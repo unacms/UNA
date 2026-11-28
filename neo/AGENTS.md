@@ -323,7 +323,7 @@ UNA's sign-in and join blocks are ordinary page blocks, so their icon, title and
 
 ### Sign up page
 
-UNA's Sign up page (`/create-account`) is drawn from its blocks in UNA's own layout, like any page: two columns (`layout_2_columns`, the universal layout), the picture and the words in the first and the form's block in the second, stacked below `lg`. Nothing about the page is NEO's own.
+UNA's Sign up page (`/create-account`) is drawn from its blocks in UNA's own layout, like any page: the centered split layout (`layout_2_columns_centered`, `components/page-layout/split-centered.tsx`, UNA layout id 22), with a wide flexible first column for the picture and words beside a thin (`max-w-md` / 28rem) second column for the form, vertically centred between the header and footer like the guest splash and stacked below `lg`. Nothing about the page is NEO's own.
 
 - The picture and the words are UNA's intro block (`system:create_account_intro`, Studio > Pages > Sign up): a picture, a title, which is the page's heading (the one `<h1>`), and a line of text. An operator who turns the block off in Studio takes it off the site and the apps.
 - UNA sends it as a `static` item with `data.element: 'page_intro'` and the content beside it (`name`, `title`, `text`, `picture`). The `static` element (`components/elements/static.js`) draws core's `PageIntro` for it (`ui/molecules/content/page-intro.tsx`), or a project's own `components_page_intro`, and passes the item's `data`. An app built before the block has neither and draws nothing there, so it keeps its own Sign up page: send a new kind of content the same way, never as a new element type, which older apps print as "Undefined element type".

@@ -320,16 +320,19 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testAuthPagesLayouts(): void
     {
         // Log in and Forgot password share the thin one-column layout (id 18), one card width on the site and in the
-        // apps. Sign up is two equal columns (id 4): the picture and the words beside the form.
+        // apps. Sign up uses the centered split layout (id 22): wide flexible intro beside a thin (max-w-md) form.
         $sSql = self::systemSql();
-        foreach (['sys_create_account' => 4, 'sys_login' => 18, 'sys_forgot_password' => 18] as $sObject => $iLayout) {
+        foreach (['sys_create_account' => 22, 'sys_login' => 18, 'sys_forgot_password' => 18] as $sObject => $iLayout) {
             $bFound = preg_match("/\\('" . $sObject . "', '[^']+', '[^']+', '[^']+', 'system', \\d+, (\\d+),/", $sSql, $aMatch);
             $this->assertSame(1, $bFound, $sObject);
             $this->assertSame($iLayout, (int)$aMatch[1], $sObject);
         }
 
         $this->assertStringContainsString('w-full max-w-md mx-auto', (string)file_get_contents(__DIR__ . '/../../../template/_row_1_column_thin.html'), 'The thin column is 448px (max-w-md), as NEO\'s.');
-        $this->assertMatchesRegularExpression("/\\(4, '2_columns', [^)]*'layout_2_columns.html', 2\\)/", $sSql, 'Layout 4 is the two columns.');
+        $this->assertMatchesRegularExpression("/\\(22, '2_columns_centered', [^)]*'layout_2_columns_centered.html', 2\\)/", $sSql, 'Layout 22 is the centered split layout.');
+        $this->assertStringContainsString("(22, 1, 'left', '2/3'), (22, 2, 'right', '1/3')", $sSql, 'Layout 22 defines left and right columns.');
+        $this->assertFileExists(__DIR__ . '/../../../template/layout_2_columns_centered.html');
+        $this->assertFileExists(__DIR__ . '/../../../template/images/layout_2_columns_centered.png');
     }
 
     public function testSignUpPageHasItsIntroBesideTheForm(): void

@@ -4131,6 +4131,7 @@
         <string name="_sys_layout_1_column_half"><![CDATA[1 column (half)]]></string>
         <string name="_sys_layout_1_column_wiki"><![CDATA[1 column (wiki)]]></string>
 	<string name="_sys_layout_2_columns"><![CDATA[2 columns]]></string>
+	<string name="_sys_layout_2_columns_centered"><![CDATA[2 columns (centered, thin right)]]></string>
 	<string name="_sys_layout_3_columns"><![CDATA[3 columns]]></string>
 	<string name="_sys_layout_bar_left"><![CDATA[With left bar]]></string>
 	<string name="_sys_layout_bar_content_bar"><![CDATA[With left and right bars]]></string>

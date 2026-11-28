@@ -207,20 +207,32 @@ html.dark body {
 #bx-content-with-toolbar-wrapper > #bx-content-main {
     flex-grow: 3;
 }
-/* The guest splash page (.bx-landing as the page's whole content, Studio > Designer > Splash) fills the screen between
-   the header and the footer, as in the apps: every wrapper from main down to it is a column that grows, so the footer
-   stays in view. The splash's own "first screen" height (in its code, for a page without these wrappers) gives way
-   here: with it the page's margins and the footer ended up below the fold. Only where the splash is the direct child
-   of .bx-content-main: as a block of a Page builder page it sits in that page's rows and columns, which stay as set. */
+/* The guest splash page (.bx-landing as the page's whole content, Studio > Designer > Splash) and the centered page
+   layouts (.bx-layout-2-columns-centered, .bx-layout-1-column-thin) fill the screen between the header and the footer,
+   as in the apps: every wrapper from main down to them is a column that grows, so the content centres vertically and
+   the footer stays in view. Only where .bx-landing is the direct child of .bx-content-main: as a block of a Page
+   builder page it sits in that page's rows and columns, which stay as set. */
 #bx-content-main:has(.bx-content-main > .bx-landing),
 #bx-content-main :has(.bx-content-main > .bx-landing),
-#bx-content-main .bx-content-main:has(> .bx-landing) {
+#bx-content-main .bx-content-main:has(> .bx-landing),
+body:not(.bx-std) #bx-content-main:has(.bx-content-main > .bx-layout-2-columns-centered),
+body:not(.bx-std) #bx-content-main :has(.bx-content-main > .bx-layout-2-columns-centered),
+body:not(.bx-std) #bx-content-main .bx-content-main:has(> .bx-layout-2-columns-centered),
+body:not(.bx-std) #bx-content-main:has(.bx-content-main > .bx-layout-1-column-thin),
+body:not(.bx-std) #bx-content-main :has(.bx-content-main > .bx-layout-1-column-thin),
+body:not(.bx-std) #bx-content-main .bx-content-main:has(> .bx-layout-1-column-thin) {
     display: flex;
     flex-direction: column;
 }
 #bx-content-main :has(.bx-content-main > .bx-landing),
 #bx-content-main .bx-content-main:has(> .bx-landing),
-#bx-content-main .bx-content-main > .bx-landing {
+#bx-content-main .bx-content-main > .bx-landing,
+body:not(.bx-std) #bx-content-main :has(.bx-content-main > .bx-layout-2-columns-centered),
+body:not(.bx-std) #bx-content-main .bx-content-main:has(> .bx-layout-2-columns-centered),
+body:not(.bx-std) #bx-content-main .bx-content-main > .bx-layout-2-columns-centered,
+body:not(.bx-std) #bx-content-main :has(.bx-content-main > .bx-layout-1-column-thin),
+body:not(.bx-std) #bx-content-main .bx-content-main:has(> .bx-layout-1-column-thin),
+body:not(.bx-std) #bx-content-main .bx-content-main > .bx-layout-1-column-thin {
     flex: 1 1 auto;
     box-sizing: border-box;
     width: 100%;
@@ -228,11 +240,58 @@ html.dark body {
 #bx-content-main .bx-content-main > .bx-landing {
     min-height: 0;
 }
-/* No page margins around it (my-4): the splash has its own padding, and the apps show it flush with the header
-   and the footer. */
-#bx-content-main .bx-content-main:has(> .bx-landing) {
+/* No page margins around splash or centered split (my-4): they have their own padding, matching the apps. */
+#bx-content-main .bx-content-main:has(> .bx-landing),
+body:not(.bx-std) #bx-content-main .bx-content-main:has(> .bx-layout-2-columns-centered) {
     margin-top: 0;
     margin-bottom: 0;
+}
+body:not(.bx-std) .bx-layout-2-columns-centered,
+body:not(.bx-std) .bx-layout-1-column-thin {
+    justify-content: center;
+}
+/* Centered 2-column split layout (wide flexible left + 28rem thin right, matching the guest splash and NEO). */
+body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1rem 0;
+    box-sizing: border-box;
+}
+body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row > .bx-layout-2-columns-centered-column1 {
+    flex: 1 1 auto !important;
+    width: 100%;
+    min-width: 0;
+}
+body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row > .bx-layout-2-columns-centered-column2 {
+    flex: 0 0 auto !important;
+    width: 100%;
+    max-width: 28rem;
+}
+body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row > .bx-layout-col:not(:has(.bx-layout-cell > *)) {
+    display: none;
+}
+body:not(.bx-std) .bx-layout-2-columns-centered .sys-join-intro {
+    align-items: center;
+    text-align: center;
+}
+@media (min-width: 640px) {
+    body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row {
+        padding: 1.5rem 0.5rem;
+    }
+}
+@media (min-width: 1024px) {
+    body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row {
+        flex-direction: row;
+        gap: 3rem;
+        padding: 3rem 2rem;
+    }
+    body:not(.bx-std) .bx-layout-2-columns-centered .sys-join-intro {
+        align-items: flex-start;
+        text-align: start;
+    }
 }
 
 /* The footer at the window's width (Designer > Settings > Footer width; its box then has no bx-def-page-width,
