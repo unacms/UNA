@@ -105,6 +105,8 @@ class BxBaseMenu extends BxDolMenu
                     break;
             }
             // The output marks the selected item (bx-menu-tab-active), so each selected item gets its own entry.
+            if($this->_bHx)
+                $sCacheKey .= '_hx';
             $sCacheKey .= $this->_getCacheKeySelected($sCacheKey);
 
             $mixedCache = bx_content_cache_get($sCacheKey);
@@ -478,7 +480,7 @@ class BxBaseMenu extends BxDolMenu
     }
 
     /**
-     * Module and name of every item, sub-items included, which is all _isSelected() looks at.
+     * Fields used by _isSelected(), including the submenu that keeps its parent tab selected.
      */
     protected function _getSelectableItems ($aItems)
     {
@@ -492,7 +494,7 @@ class BxBaseMenu extends BxDolMenu
                 continue;
             }
 
-            $aResult[] = ['module' => isset($a['module']) ? $a['module'] : '', 'name' => $a['name']];
+            $aResult[] = ['module' => $a['module'] ?? '', 'name' => $a['name'], 'submenu_object' => $a['submenu_object'] ?? ''];
             if (!empty($a['subitems'])) {
                 $aResult = array_merge($aResult, $this->_getSelectableItems($a['subitems']));
             }
@@ -606,14 +608,6 @@ class BxBaseMenu extends BxDolMenu
         if($this->_bHx && !empty($a['link']) && strpos($a['link'], 'javascript:') === false) {
             $this->_aHx['get'] = $a['link'];
             $a['attrs'] .= bx_get_htmx_attrs($this->_aHx, $this->_mHxPreload);
-
-            if(!bx_is_htmx_request() && !$bIsSelected)
-                $a['attrs_wrp'] .= bx_get_htmx_attrs([
-                    'get' => $a['link'],
-                    'trigger' => 'load',
-                    'target' => '#bx-content-preload',
-                    'swap' => 'beforeend',
-                ]);
         }
 
         $a['bx_if:image'] = [

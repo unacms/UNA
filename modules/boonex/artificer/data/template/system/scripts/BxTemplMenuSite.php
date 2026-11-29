@@ -41,12 +41,12 @@ class BxTemplMenuSite extends BxTemplMenuMoreAuto
             $this->_bIconOnlyKeepsTitle = true;
 
             $this->_bHx = getParam('bx_artificer_use_htmx') == 'on';
-            $this->_mHxPreload = $this->_bHx && true;
             $this->_aHx = [
                 'get' => '',
                 'trigger' => 'click',
                 'target' => '#bx-content-with-cover-wrapper',
-                'swap' => 'outerHTML settle:400ms',
+                'swap' => 'outerHTML settle:0',
+                'sync' => 'body:replace',
                 'push-url' => 'true',
                 'on::after:swap' => 'oBxArtificerUtils.mmenuClickAl(this)'
             ];
@@ -71,6 +71,18 @@ class BxTemplMenuSite extends BxTemplMenuMoreAuto
             'style' => $sStyle,
             'content' => parent::getCode()
         ));
+    }
+
+    protected function _isSelected ($a)
+    {
+        if(parent::_isSelected($a))
+            return true;
+
+        if(!$this->_bSiteMenu || $this->_bIsApi || empty($a['submenu_object']))
+            return false;
+
+        $oSubmenu = BxDolMenu::getObjectInstance('sys_site_submenu');
+        return $oSubmenu && $oSubmenu->getObjectSubmenu() === $a['submenu_object'];
     }
 
     protected function _getMenuItem ($a)

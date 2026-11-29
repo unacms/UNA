@@ -62,7 +62,9 @@ class BxBaseMenuCacheTest extends BxDolTestCase
 
         $aItems = bx_content_cache_get(self::KEY . '_items');
         $this->assertIsArray($aItems, 'The item list is kept next to the menu, so a cache hit needs no query.');
-        $this->assertContains(['module' => 'system', 'name' => 'about'], $aItems);
+        $aAbout = array_column($aItems, null, 'name')['about'];
+        $this->assertSame('system', $aAbout['module']);
+        $this->assertArrayHasKey('submenu_object', $aAbout);
     }
 
     public function testCachedMenuMarksTheItemOfEachPage(): void
