@@ -146,8 +146,9 @@ class BxDolStudioMenuTop extends BxDol implements iBxDolSingleton
         $aModules = array_column(BxDolModuleQuery::getInstance()->getModules(), 'enabled', 'name');
         foreach($aMenuItems as $sPageName => &$aMenuItem) {
             $sModule = $aFeatured[$sPageName]['module'] ?? $aHistoryModules[$sPageName] ?? '';
-            if(isset($aModules[$sModule]) && !(int)$aModules[$sModule])
+            if(isset($aModules[$sModule]) && !(int)$aModules[$sModule]) {
                 $aMenuItem['class_add'] = 'bx-menu-item-disabled';
+            }
         }
         unset($aMenuItem);
 

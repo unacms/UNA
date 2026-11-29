@@ -75,11 +75,13 @@ class BxTemplMenuSite extends BxTemplMenuMoreAuto
 
     protected function _isSelected ($a)
     {
-        if(parent::_isSelected($a))
+        if(parent::_isSelected($a)) {
             return true;
+        }
 
-        if(!$this->_bSiteMenu || $this->_bIsApi || empty($a['submenu_object']))
+        if(!$this->_bSiteMenu || $this->_bIsApi || empty($a['submenu_object'])) {
             return false;
+        }
 
         $oSubmenu = BxDolMenu::getObjectInstance('sys_site_submenu');
         return $oSubmenu && $oSubmenu->getObjectSubmenu() === $a['submenu_object'];

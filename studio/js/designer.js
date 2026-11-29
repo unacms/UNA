@@ -11,6 +11,11 @@ function BxDolStudioDesigner(oOptions) {
     this.sParamPrefix = oOptions.sParamPrefix == undefined ? 'dsg' : oOptions.sParamPrefix;
     this.sAnimationEffect = oOptions.sAnimationEffect == undefined ? 'fade' : oOptions.sAnimationEffect;
     this.iAnimationSpeed = oOptions.iAnimationSpeed == undefined ? 'slow' : oOptions.iAnimationSpeed;
+
+    var $this = this;
+    $(document).off('keydown.bxDsgVp').on('keydown.bxDsgVp', '.adm-dsg-fs-header .bx-std-segmented[role="tablist"]', function(oEvent) {
+        $this.previewViewportKey(oEvent);
+    });
 }
 
 /**

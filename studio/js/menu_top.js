@@ -43,10 +43,10 @@ BxDolStudioMenuTop.prototype.fitDock = function() {
         if(!window.matchMedia('(min-width: 768px)').matches)
             return;
 
-        var gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+        var gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
         var widths = items.map(item => {
             var style = getComputedStyle(item);
-            return parseFloat(style.width) + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+            return Number.parseFloat(style.width) + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight);
         });
         var remaining = list.clientWidth;
         var count = 0;

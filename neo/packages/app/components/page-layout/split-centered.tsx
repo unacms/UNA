@@ -44,7 +44,7 @@ function pickCell(
     fallbackIndex: number,
 ): { present: boolean; node: React.ReactElement | undefined } {
     for (const key of keys) {
-        if (elements && Object.prototype.hasOwnProperty.call(elements, key)) {
+        if (elements && Object.hasOwn(elements, key)) {
             return {
                 present: hasData(elements[key]),
                 node: childList.find((child) => normalizeKey(child.key) === key),

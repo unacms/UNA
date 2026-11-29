@@ -70,12 +70,14 @@ export function resolveSplitCenteredLayoutClasses(options: {
     }
 
     let gap: string;
-    if (hasExplicitGap) {
-        gap = pageConfig?.gap === false
-            ? ''
-            : (pageClasses?.gap ?? (computeGap ? computeGap(pageConfig?.gap) : ''));
-    } else {
+    if (!hasExplicitGap) {
         gap = SPLIT_CENTERED_DEFAULTS.gap;
+    } else if (pageConfig?.gap === false) {
+        gap = '';
+    } else if (pageClasses?.gap !== undefined) {
+        gap = pageClasses.gap;
+    } else {
+        gap = computeGap ? computeGap(pageConfig?.gap) : '';
     }
 
     const columnGap = hasExplicitGap ? gap : SPLIT_CENTERED_DEFAULTS.columnGap;

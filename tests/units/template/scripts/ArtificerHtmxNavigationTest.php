@@ -11,8 +11,9 @@ class ArtificerHtmxNavigationTest extends BxDolTestCase
     private static function read(string $sRelPath): string
     {
         $s = file_get_contents(__DIR__ . '/../../../../' . $sRelPath);
-        if ($s === false)
+        if ($s === false) {
             self::fail($sRelPath . ' is not readable.');
+        }
 
         return str_replace("\r\n", "\n", $s);
     }

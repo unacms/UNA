@@ -125,65 +125,25 @@ class BxBaseStudioPage extends BxDolStudioPage
     public function getPageBreadcrumb()
     {
         $bPageHome = $this->aPage['name'] == 'home';
-        $bWidgetType = !empty($this->aPage['wid_type']);
 
         $aMarkers = array('js_object_launcher' => BxTemplStudioLauncher::getInstance()->getPageJsObject());
-        if($bWidgetType)
+        if(!empty($this->aPage['wid_type'])) {
             $aMarkers['widget_type'] = $this->aPage['wid_type'];
-
+        }
         $this->addMarkers($aMarkers);
 
-        $aMenuItems = [];
-        $aMenuItems['home'] = [
-            'name' => 'home',
-            'icon' => 'tmi-launcher.svg',
-            'link' => BX_DOL_URL_STUDIO,
-            //'onclick' => bx_replace_markers('return {js_object_launcher}.browser(this)', $this->aMarkers),
-            'title' => '',
-            'area_label' => '_adm_page_cpt_home'
+        $aMenuItems = [
+            'home' => $this->_getPageBreadcrumbHomeItem($bPageHome)
         ];
-
-        if($bPageHome) {
-            $aIcons = BxTemplFunctions::getUploadedFaviconUrls();
-            $aMenuItems['home'] = [
-                'name' => 'site',
-                'icon' => $aIcons['svg'] ?: ($aIcons['fav'] ?: BxDolTemplate::getInstance()->getIconUrl('favicon.svg')),
-                'icon_dark' => $aIcons['dark'] ?: (!$aIcons['svg'] && !$aIcons['fav'] ? BxDolTemplate::getInstance()->getIconUrl('favicon-dark.svg') : ''),
-                'icon_inline' => false,
-                'icon_only' => 1,
-                'link' => BX_DOL_URL_ROOT,
-                'title' => '_sys_inst_open_site',
-                'area_label' => '_sys_inst_open_site'
-            ];
-        }
-
-        /**
-         * Hidden for now.
-         */
-        if(false && $bWidgetType)
-            $aMenuItems['type'] = [
-                'name' => 'type',
-                'icon' => $this->getPageTypeIcon(),
-                'link' => $this->getPageTypeUrl(),
-                'onclick' => bx_replace_markers("return {js_object_launcher}.browser(this, '{widget_type}')", $this->aMarkers),
-                'title' => ''
-            ];
 
         $bShowSearch = $bPageHome && getParam('sys_std_show_header_left_search') == 'on';
 
         // On the launcher the search field takes the page item's place after the separator, its
         // glyph exactly where an app's icon sits on app pages (the page heading moves into the search block for assistive tech).
         // The app item is also the trigger of the page's context menu (right-click, Menu key, long press), when it has actions.
-        if(!$bShowSearch)
-            // the app's own launcher icon next to its title, as an image (not inlined: the tile art carries gradients)
-            $aMenuItems['page'] = [
-                'name' => 'page',
-                'icon' => !empty($this->aPage['wid_icon']) ? $this->aPage['wid_icon'] : '',
-                'icon_inline' => false,
-                'link' => $this->getPageUrl(),
-                'title' => _t($this->aPage['caption']),
-                'attrs_add' => getParam('sys_std_show_header_left') == 'on' ? $this->getPageCaptionActions() : ''
-            ];
+        if(!$bShowSearch) {
+            $aMenuItems['page'] = $this->_getPageBreadcrumbPageItem();
+        }
 
         $oMenu = new BxTemplStudioMenu([
             'template' => 'page_breadcrumb.html',
@@ -198,7 +158,56 @@ class BxBaseStudioPage extends BxDolStudioPage
                     'title' => _t($this->aPage['caption'])
                 ]
             ]
-        ]); 
+        ]);
+    }
+
+    protected function _getPageBreadcrumbHomeItem($bPageHome)
+    {
+        if(!$bPageHome) {
+            return [
+                'name' => 'home',
+                'icon' => 'tmi-launcher.svg',
+                'link' => BX_DOL_URL_STUDIO,
+                'title' => '',
+                'area_label' => '_adm_page_cpt_home'
+            ];
+        }
+
+        $aIcons = BxTemplFunctions::getUploadedFaviconUrls();
+        $oTemplate = BxDolTemplate::getInstance();
+        $sLightIcon = $aIcons['svg'] ?: $aIcons['fav'];
+        if(!$sLightIcon) {
+            $sLightIcon = $oTemplate->getIconUrl('favicon.svg');
+        }
+
+        $sDarkIcon = $aIcons['dark'];
+        if(!$sDarkIcon && !$aIcons['svg'] && !$aIcons['fav']) {
+            $sDarkIcon = $oTemplate->getIconUrl('favicon-dark.svg');
+        }
+
+        return [
+            'name' => 'site',
+            'icon' => $sLightIcon,
+            'icon_dark' => $sDarkIcon,
+            'icon_inline' => false,
+            'icon_only' => 1,
+            'link' => BX_DOL_URL_ROOT,
+            'title' => '_sys_inst_open_site',
+            'area_label' => '_sys_inst_open_site'
+        ];
+    }
+
+    protected function _getPageBreadcrumbPageItem()
+    {
+        // the app's own launcher icon next to its title, as an image (not inlined: the tile art carries gradients)
+        return [
+            'name' => 'page',
+            'icon' => !empty($this->aPage['wid_icon']) ? $this->aPage['wid_icon'] : '',
+            'icon_inline' => false,
+            'link' => $this->getPageUrl(),
+            'title' => _t($this->aPage['caption']),
+            'attrs_add' => getParam('sys_std_show_header_left') == 'on' ? $this->getPageCaptionActions() : ''
+        ];
     }
 
     public function getPageCaption()

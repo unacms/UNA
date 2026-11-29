@@ -105,8 +105,9 @@ class BxBaseMenu extends BxDolMenu
                     break;
             }
             // The output marks the selected item (bx-menu-tab-active), so each selected item gets its own entry.
-            if($this->_bHx)
+            if($this->_bHx) {
                 $sCacheKey .= '_hx';
+            }
             $sCacheKey .= $this->_getCacheKeySelected($sCacheKey);
 
             $mixedCache = bx_content_cache_get($sCacheKey);

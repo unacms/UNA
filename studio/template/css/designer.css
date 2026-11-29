@@ -219,8 +219,6 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
 .dark .adm-dsg-fs-width-input {
     background-color: #3f3f46;
     color: #f4f4f5;
-}
-.dark .adm-dsg-fs-width-input {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
 .dark .adm-dsg-fs-stage {
