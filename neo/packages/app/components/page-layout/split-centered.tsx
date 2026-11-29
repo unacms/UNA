@@ -1,6 +1,12 @@
 import React from 'react';
 import { View } from 'app/design/view';
-import { appSetting } from 'app/lib/util';
+import { appSetting, getPageContentPaddingTiers, getPageSettings } from 'app/lib/util';
+import { responsiveClasses } from 'app/lib/responsive-classes';
+import { sidePaddingTiers } from 'app/lib/page-inset';
+import {
+    resolveSplitCenteredLayoutClasses,
+    type SplitCenteredPageClasses,
+} from 'app/lib/split-centered-classes';
 import { PageFooter } from 'app/components/nav/menu-footer';
 import Page from 'app/ui/molecules/page/page';
 import { PageTitle } from 'app/ui/molecules/page/page-title';
@@ -12,6 +18,8 @@ type CellMap = Record<string, unknown[] | undefined>;
 
 type SplitCenteredPageData = NonNullable<PageTitleProps['data']> &
     NonNullable<React.ComponentProps<typeof PageCoverBand>['data']> & {
+        uri?: string | number;
+        config?: unknown;
         elements?: CellMap;
         layout_parsed?: boolean;
         [key: string]: unknown;
@@ -20,9 +28,8 @@ type SplitCenteredPageData = NonNullable<PageTitleProps['data']> &
 type SplitCenteredProps = {
     data?: SplitCenteredPageData | null;
     children?: React.ReactNode;
-    pageClasses?: {
-        contentWidth?: string;
-    };
+    layoutName?: string;
+    pageClasses?: SplitCenteredPageClasses;
 };
 
 const hasData = (cellData: unknown): boolean => Array.isArray(cellData) && cellData.length > 0;
@@ -57,8 +64,18 @@ function pickCell(
  * a wide flexible left column beside a thin (`max-w-md` / 28rem) right column, vertically centred
  * between the header and footer, matching the guest splash frame on web and native.
  */
-export default function PageLayoutSplitCentered({ data, children, pageClasses }: Readonly<SplitCenteredProps>) {
-    const contentWidth = pageClasses?.contentWidth || appSetting('layout', 'max_width_landing');
+export default function PageLayoutSplitCentered({ data, children, layoutName, pageClasses }: Readonly<SplitCenteredProps>) {
+    const uri = data?.uri !== undefined ? String(data.uri) : '';
+    const pageConfig = getPageSettings(data?.config, uri);
+    const { contentWidth, padding, paddingTiers, gap, columnGap } = resolveSplitCenteredLayoutClasses({
+        pageConfig,
+        layoutPaddingTiers: getPageContentPaddingTiers(layoutName || 'layout_2_columns_centered'),
+        pageClasses,
+        fallbackContentWidth: appSetting('layout', 'max_width_landing'),
+        computePadding: (tiers) => responsiveClasses('padding', tiers),
+        computeGap: (tiers) => responsiveClasses('gap', tiers),
+        getSidePaddingTiers: sidePaddingTiers,
+    });
     const childList = React.Children.toArray(children).filter(React.isValidElement);
 
     const first = pickCell(data?.elements, childList, ['cell_left', 'cell_1'], 0);
@@ -67,20 +84,20 @@ export default function PageLayoutSplitCentered({ data, children, pageClasses }:
     return (
         <Page data={data}>
             <PageCoverBand data={data} />
-            <View className={`mx-auto w-full ${contentWidth} px-4`}>
+            <View className={`mx-auto w-full ${contentWidth} ${paddingTiers === false ? '' : 'px-4'}`}>
                 <PageTitle data={data} />
             </View>
             <View
-                className={`flex-auto items-center justify-center lg:flex-row p-4 sm:p-6 lg:p-12 gap-6 lg:gap-12 w-full mx-auto ${contentWidth}`}
+                className={`flex-auto items-center justify-center lg:flex-row ${padding} ${gap} w-full mx-auto ${contentWidth}`}
             >
-                <PageChromeProvider inset>
+                <PageChromeProvider inset={paddingTiers}>
                     {first.present ? (
-                        <View className="w-full min-w-0 lg:flex-1 gap-6">
+                        <View className={`w-full min-w-0 lg:flex-1 ${columnGap}`}>
                             {first.node}
                         </View>
                     ) : null}
                     {second.present ? (
-                        <View className="w-full max-w-md lg:flex-none gap-6">
+                        <View className={`w-full max-w-md lg:flex-none ${columnGap}`}>
                             {second.node}
                         </View>
                     ) : null}
