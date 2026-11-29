@@ -1,10 +1,14 @@
-<head>
-    <title>__page_header__</title>
-    __meta_info__
+<head><!-- NOSONAR Web:PageWithoutTitleCheck, HTMX partial fragment; title is applied from template[data-bx-navigation-meta] -->
+    <bx_include_css />
+    __dol_images__
+    __dol_lang__
+    __dol_options__
+    <bx_include_js />
 </head>
 <!-- Loaded into the page (htmx): the informer strip under the header is replaced as well. -->
 <div id="bx-informer-strip" class="bx-informer-strip" hx-swap-oob="true">__informer__</div>
 <div id="bx-content-wrapper">
+    <template data-bx-navigation-meta><title>__page_header__</title>__meta_info__ __page_robots__</template>
     <bx_include_auto:_page_content_beg.html />
     __page_main_code__
     <bx_include_auto:_page_content_end.html />

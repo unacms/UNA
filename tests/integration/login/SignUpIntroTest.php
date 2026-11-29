@@ -93,15 +93,16 @@ class SignUpIntroTest extends BxDolIntegrationTestCase
         $aForm = $oDb->getRow("SELECT `cell_id`, `active`, `active_api` FROM `sys_pages_blocks` WHERE `object` = 'sys_create_account' AND `title` = '_sys_page_block_title_create_account'");
         $this->assertSame([2, 1, 1], array_map('intval', array_values($aForm)), 'The form is in the second column.');
 
-        $aPage = $oDb->getRow("SELECT `p`.`config_api`, `l`.`name` FROM `sys_objects_page` AS `p` INNER JOIN `sys_pages_layouts` AS `l` ON `l`.`id` = `p`.`layout_id` WHERE `p`.`object` = 'sys_create_account'");
-        $this->assertSame('2_columns', $aPage['name'], 'Two equal columns.');
+        $aPage = $oDb->getRow("SELECT `p`.`config_api`, `l`.`name`, `l`.`template` FROM `sys_objects_page` AS `p` INNER JOIN `sys_pages_layouts` AS `l` ON `l`.`id` = `p`.`layout_id` WHERE `p`.`object` = 'sys_create_account'");
+        $this->assertSame('2_columns_centered', $aPage['name'], 'Centered split layout (wide intro beside thin form).');
+        $this->assertSame('layout_2_columns_centered.html', $aPage['template']);
         $this->assertStringNotContainsString('create-account', $aPage['config_api'], 'The apps draw the page from its blocks, not with a layout of their own.');
     }
 
     public function testTheAppsGetTheIntroWithItsPictureAsShapes(): void
     {
         $aData = $this->requestSignUp();
-        $this->assertSame('layout_2_columns', $aData['layout']);
+        $this->assertSame('layout_2_columns_centered', $aData['layout']);
 
         $aBlock = self::blockBySource($aData, 'system:create_account_intro');
         $this->assertNotEmpty($aBlock, 'The page has the block for the apps.');

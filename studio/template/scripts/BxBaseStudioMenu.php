@@ -64,6 +64,23 @@ class BxBaseStudioMenu extends BxDolStudioMenu
                 ],
             ]);
 
+        if($this->_aObject['template'] == 'page_breadcrumb.html') {
+            $bThemeIcon = $aItem['name'] == 'site' && $aItem['bx_if:image']['condition'];
+            $aThemeIconContent = [];
+            if($bThemeIcon) {
+                $sDarkUrl = $aItem['icon_dark'] ?: $aItem['icon'];
+                $aThemeIconContent = [
+                    'light_url' => $aItem['bx_if:image']['content']['icon_url'],
+                    'dark_url' => bx_html_attribute($sDarkUrl)
+                ];
+                $aItem['bx_if:image']['condition'] = false;
+            }
+            $aItem['bx_if:theme_icon'] = [
+                'condition' => $bThemeIcon,
+                'content' => $aThemeIconContent
+            ];
+        }
+
         if($this->_bMenuSide) {
             $aItem['bx_if:show_icon'] = [
                 'condition' => $aItem['bx_if:icon']['condition'] || $aItem['bx_if:image']['condition'] || $aItem['bx_if:image_inline']['condition'],

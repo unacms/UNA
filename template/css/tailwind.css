@@ -1589,8 +1589,8 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     }
 
-    /* Studio: Inputs: the buttons' radius, translucent black/5 (white/10 in dark) fill, a 1px inset hairline instead of a border, a 2px inset blue ring on focus. Single-line fields are as tall as the buttons beside them:
-       small 36px with 14px text in toolbars (a grid's search, a block's top panel), regular 44px with 16px text and 12px corners in a form or a dialog; textareas and lists keep their height. (The launcher's own search field in studio/template/page_breadcrumb.html is bare, see menu_top.css.) */
+    /* Studio: Inputs: the buttons' radius, translucent black/5 (white/10 in dark) fill, a 1px inset hairline instead of a border, and the site's accent focus ring (1px inset accent edge + 3px 25% accent halo, all box-shadow so nothing shifts). Single-line fields are as tall as the buttons beside them:
+       small 36px with 14px text in toolbars (a grid's search, a block's top panel), regular 44px with 16px text and 12px corners in a form or a dialog; textareas and lists keep their height. */
     .bx-std .bx-form-input-slider,
     .bx-std .bx-form-input-doublerange,
     .bx-std .bx-form-input-select_multiple,
@@ -1609,8 +1609,9 @@
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
         @apply placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:placeholder:text-gray-500 dark:focus:placeholder:text-gray-400;
         @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-        @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-opacity-100;
-        @apply transition-shadow duration-150;
+        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply transition-shadow duration-200;
     }
     .bx-std .bx-form-input-select,
     .bx-std .bx-form-input-number,
@@ -1641,11 +1642,12 @@
     }
     /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it. */
     .bx-std .bx-form-input-wrapper-password {
-        @apply focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-500 dark:focus-within:ring-blue-400;
+        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
+        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password {
         @apply h-full py-0 rounded-lg border-0 bg-transparent text-sm font-medium leading-5 text-inherit;
-        @apply focus:outline-none focus:ring-0;
+        @apply focus:outline-none focus:ring-0 focus:shadow-none;
     }
     .bx-std :where(form, .bx-std-login-form, #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt) .bx-form-input-wrapper-password .bx-form-input-password {
         @apply rounded-xl text-base leading-6;
@@ -1672,7 +1674,9 @@
     .bx-std .bx-form-input-radio_set {
         @apply rounded-lg border-0 text-sm font-medium;
         @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100;
-        @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
+        @apply ring-1 ring-inset ring-black/10 dark:ring-white/15 transition-shadow duration-200;
+        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std :where(form, .bx-std-login-form, #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt) :is(.bx-form-input-checkbox_set, .bx-form-input-radio_set) {
         @apply rounded-xl text-base;
@@ -2983,11 +2987,11 @@
         @apply flex-auto;
     }
     /* Segmented switcher, 36px (28px tabs in a 4px frame), the height of the buttons and tiles beside it: a track with the buttons' 8px
-       corners and text tabs with 5px ones, the selected one raised on white; the theme toggle below is its icon-only sibling.
+       corners and a full-height selected tab with an inset edge; the theme toggle below is its icon-only sibling.
        With page.js the raised plate is one layer of the track (::after) that slides to the selected tab with a slight overshoot
        (--bx-seg-x and --bx-seg-w; data-bx-seg="on" once it is placed, so the first placement does not slide). */
     .bx-std .bx-std-segmented {
-        @apply relative isolate inline-flex p-1 rounded-lg bg-black/5 dark:bg-white/5; /* translucent track, like the hero plates */
+        @apply relative isolate inline-flex rounded-lg bg-black/5 dark:bg-white/5; /* translucent track, like the hero plates */
         box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05); /* a 1px edge, as the switches' track has (gray-300 there, opaque) */
     }
     .bx-std .bx-std-segmented:is(.dark *) {
@@ -2997,19 +3001,19 @@
         content: '';
         position: absolute;
         z-index: -1;
-        top: 0.25rem;
-        bottom: 0.25rem;
+        top: 0;
+        bottom: 0;
         left: 0;
         width: var(--bx-seg-w, 0);
         transform: translateX(var(--bx-seg-x, 0));
-        border-radius: calc(var(--bx-radius-lg) - 0.1875rem); /* 5px */
+        border-radius: var(--bx-radius-lg);
         pointer-events: none;
-        background-color: rgb(255 255 255); /* a flat white plate with a subtle drop shadow */
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        background-color: rgb(255 255 255);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
     }
     .bx-std .bx-std-segmented[data-bx-seg]:is(.dark *)::after {
         background-color: rgb(255 255 255 / 0.1);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
     }
     .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -3026,17 +3030,17 @@
         box-shadow: none; /* its focus ring stays */
     }
     .bx-std .bx-std-segment {
-        @apply flex items-center justify-center h-7 px-3 rounded-[calc(var(--bx-radius-lg)-0.1875rem)] text-sm font-medium text-gray-600 dark:text-gray-300 transition-colors duration-150; /* 4.5:1 on the gray track */
+        @apply flex items-center justify-center h-9 px-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 transition-colors duration-150; /* 4.5:1 on the gray track */
         @apply hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
     }
     .bx-std .bx-std-segment[aria-selected="true"] {
         @apply text-gray-900 dark:text-white;
         background-color: rgb(255 255 255); /* without page.js: the tab is its own plate */
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
     }
     .bx-std .bx-std-segment[aria-selected="true"]:is(.dark *) {
         background-color: rgb(255 255 255 / 0.1);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
     }
     .bx-std .bx-std-segment:disabled {
         @apply opacity-50 cursor-default;
@@ -3672,8 +3676,9 @@
     @apply h-9 rounded-lg border-0 text-sm font-medium bg-no-repeat;
     @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100;
     @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-    @apply pl-3 pr-9;
-    @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400;
+    @apply pl-3 pr-9 transition-shadow duration-200;
+    @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+    @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
     background-position: right 0.625rem center;
     background-size: 1rem 1rem;
@@ -3682,7 +3687,8 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
 }
 .bx-std .select2-container--open .select2-selection--single {
-    @apply ring-2 ring-inset ring-blue-500 dark:ring-blue-400;
+    @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;
+    @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
 }
 /* The dropdown wrapper select2 appends to the body must not take the site's "every select2 container is 100% wide" rule: positioned at the
    field's left edge, a viewport-wide wrapper overshoots the page and adds a horizontal scrollbar. */
@@ -3727,8 +3733,9 @@
 .bx-std .select2-container--default .select2-search--dropdown .select2-search__field {
     @apply h-8 px-3 py-0 rounded-lg border-0 text-sm font-medium;
     @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400;
-    @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-    @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400;
+    @apply ring-1 ring-inset ring-black/10 dark:ring-white/15 transition-shadow duration-200;
+    @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+    @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
 }
 .bx-std .select2-container--default .select2-results > .select2-results__options {
     @apply max-h-80;

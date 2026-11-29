@@ -6,7 +6,31 @@ function BxArtificerUtils(oOptions)
     this._aHtmlIds = undefined == oOptions.aHtmlIds ? {} : oOptions.aHtmlIds;  
     this._sColorScheme = undefined == oOptions.sColorScheme ? 'auto' : oOptions.sColorScheme;
 
-    if(htmx != undefined) {
+    if(typeof htmx !== 'undefined') {
+        // Restore the whole server-rendered shell on Back/Forward, including its menu state.
+        htmx.on('htmx:before:history:restore', function() {
+            if(document.querySelector('a[hx-sync="body:replace"]'))
+                htmx.config.history = 'reload';
+        });
+        var oNavigation;
+        htmx.on('htmx:before:request', function(evt) {
+            var oContext = evt.detail.ctx;
+            if(oContext.sourceElement.matches('a[hx-sync="body:replace"]')) {
+                oNavigation = oContext;
+            }
+        });
+        htmx.on('htmx:after:request', function(evt) {
+            var oContext = evt.detail.ctx;
+            if(!oContext.sourceElement.matches('a[hx-sync="body:replace"]'))
+                return;
+            // Page assets may finish loading after another navigation has started.
+            if(oContext !== oNavigation || oContext.request.signal.aborted) {
+                evt.preventDefault();
+                return;
+            }
+            oContext.target = document.querySelector(oContext.sourceElement.getAttribute('hx-target'));
+        });
+
         // 4xx and 5xx responses stay out of the page, same as htmx 2.
         htmx.config.noSwap = [204, 304, '4xx', '5xx'];
         htmx.on('htmx:before:settle', function(evt) {
@@ -18,6 +42,16 @@ function BxArtificerUtils(oOptions)
                 var oNode = aNodes[i];
                 if(!oNode || oNode.nodeType !== 1 || oNode.id == 'bx-content-preload')
                     continue;
+
+                var oMeta = oNode.querySelector('template[data-bx-navigation-meta]');
+                if(oMeta) {
+                    document.title = oMeta.content.querySelector('title').textContent;
+                    oNode.classList.add('bx-navigation-enter');
+                    var sPageTags = 'link[rel="canonical"], link[type="application/json+oembed"], link[type="application/rss+xml"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], meta[name="keywords"], meta[name="description"], meta[name^="geo."], meta[name="ICBM"]';
+                    document.head.querySelectorAll(sPageTags).forEach(oTag => oTag.remove());
+                    document.head.append(...oMeta.content.querySelectorAll(sPageTags));
+                    oMeta.remove();
+                }
 
                 $(oNode).bxProcessHtml();
             }
@@ -199,17 +233,8 @@ BxArtificerUtils.prototype.mmenuClickAl = function(oElement) {
     oItem.siblings('.bx-menu-item-more-auto').find('li').removeClass(sClass);
 
     oItem.parents('li:first').siblings().removeClass(sClass);
-    if(oItem.parents('.bx-popup-applied.bx-popup-menu'))
+    if(oItem.closest('.bx-popup-applied.bx-popup-menu').length)
         $('.bx-popup-applied:visible').dolPopupHide();
-};
-
-BxArtificerUtils.prototype.submenuClickBl = function(oElement) {
-    var oItems = $(oElement).parents('ul:first').find('li');
-    var iPosNew = oItems.index($(oElement).parent());
-    var iPosOld = oItems.index($(oElement).parent().siblings('.bx-menu-tab-active'));
-
-    var sClassAdd = iPosOld > iPosNew ? 'ltr' : 'rtl';
-    $('#bx-content-wrapper').addClass(sClassAdd);
 };
 
 BxArtificerUtils.prototype.submenuClickAl = function(oElement) {
@@ -220,7 +245,7 @@ BxArtificerUtils.prototype.submenuClickAl = function(oElement) {
     oItem.siblings('.bx-menu-item-more-auto').find('li').removeClass(sClass);
 
     oItem.parents('li:first').siblings().removeClass(sClass);
-    if(oItem.parents('.bx-popup-applied.bx-popup-menu'))
+    if(oItem.closest('.bx-popup-applied.bx-popup-menu').length)
         $('.bx-popup-applied:visible').dolPopupHide();
 
     var sSidebar = 'site';
