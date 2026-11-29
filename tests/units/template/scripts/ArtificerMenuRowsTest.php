@@ -44,13 +44,23 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression('/\.bx-profile-stats \.bx-profile-avatar-cnt,[^{]*\{\s*margin: -0\.5rem;/', self::read('modules/boonex/artificer/data/template/system/css/menu.css'), 'The stats card\'s rows, the profile one included, sit 8px from its edges (16px block padding less 8px).');
     }
 
-    public function testBlockTabsAreCapsulesInLineWithContent(): void
+    public function testBlockTabsUseStudioSegmentedSwitcher(): void
     {
-        $s = self::read('modules/boonex/artificer/data/template/system/css/common.css');
+        $sCommon = self::read('modules/boonex/artificer/data/template/system/css/common.css');
+        $this->assertMatchesRegularExpression('/\.bx-db-menu ul\.bx-menu-custom\.bx-menu-custom-hor > li:not\(\.bx-stl-mil-sm\) \{[^}]*padding: 0;/', $sCommon, 'Tabs have no side padding, so the track lines up with the block content.');
+        $this->assertMatchesRegularExpression('/\.bx-db-menu ul\.bx-menu-hor,[^{]*\{[^}]*gap: 0;/', $sCommon, 'Segmented tabs sit flush in one track with no gap.');
+        $this->assertDoesNotMatchRegularExpression('/\.bx-db-menu ul\.bx-menu-hor > li > a\.bx-stl-mil-sm,[^{]*\{\s*border-radius: 9999px;/', $sCommon, 'Block tabs are no longer standalone capsules.');
 
-        $this->assertMatchesRegularExpression('/\.bx-db-menu ul\.bx-menu-custom\.bx-menu-custom-hor > li:not\(\.bx-stl-mil-sm\) \{[^}]*padding: 0;/', $s, 'Tabs have no side padding, so the first and last line up with the block content.');
-        $this->assertMatchesRegularExpression('/gap: 0\.5rem;/', $s, 'The tab list spaces its tabs with a gap.');
-        $this->assertMatchesRegularExpression('/\.bx-db-menu ul\.bx-menu-hor > li > a\.bx-stl-mil-sm,[^{]*\{\s*border-radius: 9999px;/', $s, 'Block tabs are capsules like the header tabs.');
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString('body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) {', $sCss);
+        $this->assertStringContainsString('@apply relative inline-flex items-center gap-0 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-black/5 dark:bg-white/5;', $sCss, 'Block tab track matches Studio\'s segmented switcher with 10px small-control corners.');
+        $this->assertStringContainsString('@apply flex items-center justify-center h-9 py-0 px-3 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-transparent hover:bg-transparent active:bg-transparent ring-0 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-150;', $sCss, 'Block tabs are 36px full-height segments with 10px small-control corners.');
+        $this->assertStringContainsString('border-radius: calc(10px * var(--bx-radius-scale));', $sCss, 'The sliding active plate shares the 10px small-control corner radius.');
+        $this->assertStringContainsString('body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {', $sCss, 'The active plate slides between tabs.');
+
+        $sJs = self::read('inc/js/functions.js');
+        $this->assertStringContainsString("var sTrackSel = '.bx-db-menu ul.bx-menu-hor:not(.bx-menu-submenu-more-auto), .bx-db-menu ul.bx-menu-custom-hor:not(.bx-menu-submenu-more-auto)';", $sJs);
+        $this->assertStringContainsString("var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');", $sJs);
     }
 
     public function testPopupMenuRowsAreRoundedNotSquare(): void

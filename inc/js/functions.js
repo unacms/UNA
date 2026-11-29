@@ -3465,4 +3465,85 @@ function bx_menu_highlight_list(eList)
     });
 }
 
+/**
+ * Block header segmented tabs (.bx-db-menu ul.bx-menu-hor / ul.bx-menu-custom-hor, tailwind.css):
+ * Studio's segmented switcher on site blocks — the selected tab's raised plate is the track's ::before,
+ * placed under the active li via --bx-seg-x and --bx-seg-w so it slides when bx-menu-tab-active moves.
+ */
+(function() {
+    if(!('MutationObserver' in window))
+        return;
+
+    var sTrackSel = '.bx-db-menu ul.bx-menu-hor:not(.bx-menu-submenu-more-auto), .bx-db-menu ul.bx-menu-custom-hor:not(.bx-menu-submenu-more-auto)';
+
+    var isTabTrack = function(oTrack) {
+        if(!oTrack || oTrack.getAttribute('aria-hidden') === 'true' || oTrack.closest('.bx-std, .bx-popup'))
+            return false;
+        return !!oTrack.querySelector(':scope > li.bx-stl-mil-sm, :scope > li > a.bx-stl-mil-sm, :scope > li > div > a.bx-stl-mil-sm');
+    };
+
+    var place = function(oTrack) {
+        var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');
+        if(!oTab || !oTab.offsetWidth) {
+            oTrack.style.setProperty('--bx-seg-w', '0px');
+            oTrack.dataset.bxSeg = 'empty';
+            return;
+        }
+
+        oTrack.style.setProperty('--bx-seg-x', oTab.offsetLeft + 'px');
+        oTrack.style.setProperty('--bx-seg-w', oTab.offsetWidth + 'px');
+        if(oTrack.dataset.bxSeg === undefined || oTrack.dataset.bxSeg === 'empty') {
+            oTrack.dataset.bxSeg = '1';
+            oTrack.getBoundingClientRect(); // first placement applies before the slide transition turns on
+            oTrack.dataset.bxSeg = 'on';
+        }
+    };
+
+    var oResize = 'ResizeObserver' in window ? new ResizeObserver(function(aEntries) {
+        aEntries.forEach(function(oEntry) {
+            place(oEntry.target);
+        });
+    }) : null;
+
+    var init = function(oRoot) {
+        if(!oRoot || document.body.classList.contains('bx-std'))
+            return;
+
+        $(oRoot).find(sTrackSel).addBack(sTrackSel).each(function() {
+            if(this.bxSeg || !isTabTrack(this))
+                return;
+
+            this.bxSeg = true;
+            place(this);
+            if(oResize)
+                oResize.observe(this);
+        });
+    };
+
+    $(document).ready(function() {
+        if(document.body.classList.contains('bx-std'))
+            return;
+
+        init(document.body);
+
+        new MutationObserver(function(aMutations) {
+            aMutations.forEach(function(oMutation) {
+                if(oMutation.type === 'attributes') {
+                    var oParent = oMutation.target.parentElement;
+                    if(oParent && oParent.bxSeg)
+                        place(oParent);
+                }
+                else {
+                    if(oMutation.target.bxSeg)
+                        place(oMutation.target);
+                    oMutation.addedNodes.forEach(function(oNode) {
+                        if(oNode.nodeType === 1)
+                            init(oNode);
+                    });
+                }
+            });
+        }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style']});
+    });
+})();
+
 /** @} */

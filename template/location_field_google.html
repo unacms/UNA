@@ -109,10 +109,15 @@
             for(var sKey in oBxLocationHashMap) 
                 $('[name="' + oBxLocationHashMap[sKey].html + '"]').val('');
 
-            $('#__id_status__').html("<bx_text_js:_sys_location_field_label />");
+            if (error && (error.message || error.code))
+                $('#__id_status__').text(error.message || "<bx_text_js:_sys_location_undefined />");
+            else
+                $('#__id_status__').html("<bx_text_js:_sys_location_field_label />");
 
             $(_self).prop("checked", false);
-            $(_self).parents('.bx-switcher-cont').removeClass('on').addClass('off');
+            var eSwitcher = $(_self).closest('.bx-switcher-cont');
+            eSwitcher.removeClass('on').addClass('off');
+            eSwitcher.find('[role="switch"]').attr('aria-checked', 'false');
         }
 
         var callbackOnLocationSucess = function (position) {
