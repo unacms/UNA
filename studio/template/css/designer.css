@@ -129,33 +129,17 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
     gap: 0.75rem;
 }
 
-/* Viewport presets: a segmented control, the pressed one raised. */
-.adm-dsg-fs-viewports {
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border-radius: var(--bx-radius-xl);
-    background-color: rgba(0, 0, 0, 0.05);
+.bx-std .adm-dsg-fs-vp > .sys-icon {
+    color: inherit;
+    width: 20px;
+    height: 20px;
 }
-.adm-dsg-fs-vp {
-    min-height: 2.25rem;
-    padding: 0 0.75rem;
-    border: 0;
-    border-radius: var(--bx-radius-lg);
-    background: transparent;
-    color: #52525b;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    cursor: pointer;
-}
-.adm-dsg-fs-vp:hover {
-    color: #18181b;
-}
-.adm-dsg-fs-vp[aria-pressed="true"] {
-    background-color: #fff;
-    color: #18181b;
-    font-weight: 500;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.1);
+.adm-dsg-preview-icon.bx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    padding-inline: 0;
 }
 .adm-dsg-fs-width {
     display: flex;
@@ -211,6 +195,8 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
     resize: none;
 }
 .adm-dsg-fs-scale {
+    flex: 0 0 5ch;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
 }
 .adm-dsg-fs-viewport iframe {
@@ -227,18 +213,9 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
 .dark .adm-dsg-fs-header {
     box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.1);
 }
-.dark .adm-dsg-fs-viewports {
-    background-color: rgba(255, 255, 255, 0.06);
-}
-.dark .adm-dsg-fs-vp,
 .dark .adm-dsg-fs-width {
     color: #a1a1aa;
 }
-.dark .adm-dsg-fs-vp:hover,
-.dark .adm-dsg-fs-vp[aria-pressed="true"] {
-    color: #f4f4f5;
-}
-.dark .adm-dsg-fs-vp[aria-pressed="true"],
 .dark .adm-dsg-fs-width-input {
     background-color: #3f3f46;
     color: #f4f4f5;
@@ -588,11 +565,12 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
     color: #18181b;
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-.adm-dsg-ht-px-input:focus-visible {
-    outline: 2px solid rgb(var(--bx-accent-600));
-    outline-offset: 2px;
+.adm-dsg-ht-px-input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px rgb(var(--bx-accent-600)), 0 0 0 3px rgb(var(--bx-accent-600) / 0.25);
 }
 
 /* A segmented control of radio buttons, the chosen one raised. The radio stays in place, transparent, for the keyboard. */
@@ -830,10 +808,10 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
 .dark .adm-dsg-ht-px-input {
     background-color: rgba(255, 255, 255, 0.06);
     color: #fafafa;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
-.dark .adm-dsg-ht-px-input:focus-visible {
-    outline-color: rgb(var(--bx-accent-400));
+.dark .adm-dsg-ht-px-input:focus {
+    box-shadow: inset 0 0 0 1px rgb(var(--bx-accent-500)), 0 0 0 3px rgb(var(--bx-accent-500) / 0.25);
 }
 .dark .adm-dsg-seg {
     background-color: rgba(255, 255, 255, 0.06);

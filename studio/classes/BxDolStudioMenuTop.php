@@ -19,8 +19,7 @@ define('BX_DOL_STUDIO_MTB_RECTANGLE', 'rect');
 class BxDolStudioMenuTop extends BxDol implements iBxDolSingleton
 {
     public static $sHistorySessionKey = 'sys_studio_history';
-    public static $iHistoryLength = 5;
-    public static $iToolbarLength = 10;
+    public static $iHistoryLength = 20;
 
     protected $sPageName;
     protected $aItems;
@@ -140,22 +139,14 @@ class BxDolStudioMenuTop extends BxDol implements iBxDolSingleton
             }
 
         // A disabled app is dimmed in the dock as it is in the launcher (the widget rows carry the module; history rows are looked up by page).
-        $oModuleQuery = BxDolModuleQuery::getInstance();
-        $oPageQuery = BxDolStudioPageQuery::getInstance();
+        $aHistoryNames = array_keys(array_diff_key($aHistory ?: [], $aFeatured));
+        $aHistoryModules = $aHistoryNames ? array_column(BxDolStudioPageQuery::getInstance()->getPages([
+            'type' => 'by_page_names_full', 'value' => $aHistoryNames
+        ]), 'wid_module', 'name') : [];
+        $aModules = array_column(BxDolModuleQuery::getInstance()->getModules(), 'enabled', 'name');
         foreach($aMenuItems as $sPageName => &$aMenuItem) {
-            if(in_array($sPageName, ['divider', 'launcher']))
-                continue;
-
-            $sModule = '';
-            if(isset($aFeatured[$sPageName]['module']))
-                $sModule = $aFeatured[$sPageName]['module'];
-            else if(($aPage = $oPageQuery->getPages(['type' => 'by_page_name_full', 'value' => $sPageName])) && !empty($aPage['wid_module']))
-                $sModule = $aPage['wid_module'];
-            if(!$sModule)
-                continue;
-
-            $aModule = $oModuleQuery->getModuleByName($sModule);
-            if(!empty($aModule) && is_array($aModule) && (int)$aModule['enabled'] == 0)
+            $sModule = $aFeatured[$sPageName]['module'] ?? $aHistoryModules[$sPageName] ?? '';
+            if(isset($aModules[$sModule]) && !(int)$aModules[$sModule])
                 $aMenuItem['class_add'] = 'bx-menu-item-disabled';
         }
         unset($aMenuItem);
@@ -165,12 +156,6 @@ class BxDolStudioMenuTop extends BxDol implements iBxDolSingleton
             unset($aMenuItems['divider']);
 
         if(!empty($aMenuItems) && is_array($aMenuItems)) {
-            if(count($aMenuItems) > BxTemplStudioMenuTop::$iToolbarLength)
-                $aMenuItems = array_slice($aMenuItems, 0, BxTemplStudioMenuTop::$iToolbarLength);
-
-            if(array_key_last($aMenuItems) == 'divider')
-                unset($aMenuItems['divider']);
-
             if(($sKey = 'launcher') && isset($this->aItems[BX_DOL_STUDIO_MT_CENTER]['menu_items'][$sKey]))
                 $this->aItems[BX_DOL_STUDIO_MT_CENTER]['menu_items'] = bx_array_insert_after($aMenuItems, $this->aItems[BX_DOL_STUDIO_MT_CENTER]['menu_items'], $sKey);
             else 

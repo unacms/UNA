@@ -201,7 +201,7 @@ BxDolStudioDesigner.prototype.syncPreviewViewport = function(oDialog) {
     oViewport.style.height = Math.round(iRoomY / fScale) + 'px';
     $(oViewport).toggleClass('adm-dsg-fs-scaled', fScale < 1);
     $(oDialog).find('.adm-dsg-fs-fit').css('width', Math.floor(iSet * fScale) + 'px');
-    $(oDialog).find('.adm-dsg-fs-scale').text(Math.round(fScale * 100) + '%').prop('hidden', fScale >= 1);
+    $(oDialog).find('.adm-dsg-fs-scale').text(Math.round(fScale * 100) + '%');
 
     var oInput = $(oDialog).find('.adm-dsg-fs-width-input');
     if(!oInput.is(':focus'))
@@ -209,13 +209,26 @@ BxDolStudioDesigner.prototype.syncPreviewViewport = function(oDialog) {
 
     // A preset is on while its width is set and Custom wasn't chosen; Custom is on otherwise.
     var bCustom = oViewport.hasAttribute('data-custom');
-    var bPreset = false;
-    $(oDialog).find('.adm-dsg-fs-vp[data-width]').each(function() {
-        var bOn = !bCustom && parseInt($(this).attr('data-width'), 10) == iSet;
-        bPreset = bPreset || bOn;
-        $(this).attr('aria-pressed', bOn ? 'true' : 'false');
-    });
-    $(oDialog).find('.adm-dsg-fs-vp:not([data-width])').attr('aria-pressed', bPreset ? 'false' : 'true');
+    var oTabs = $(oDialog).find('.adm-dsg-fs-vp');
+    var oPreset = oTabs.filter('[data-width="' + iSet + '"]');
+    var oSelected = !bCustom && oPreset.length ? oPreset : oTabs.not('[data-width]');
+    oTabs.not(oSelected).attr({'aria-selected': 'false', tabindex: -1});
+    oSelected.attr({'aria-selected': 'true', tabindex: 0});
+};
+
+BxDolStudioDesigner.prototype.previewViewportKey = function(oEvent) {
+    var aTabs = Array.from(oEvent.currentTarget.querySelectorAll('[role="tab"]'));
+    var i = aTabs.indexOf(oEvent.target);
+    switch(oEvent.key) {
+        case 'Home': i = 0; break;
+        case 'End': i = aTabs.length - 1; break;
+        case 'ArrowRight': i = (i + 1) % aTabs.length; break;
+        case 'ArrowLeft': i = (i + aTabs.length - 1) % aTabs.length; break;
+        default: return;
+    }
+    oEvent.preventDefault();
+    aTabs[i].focus();
+    aTabs[i].click();
 };
 
 /**

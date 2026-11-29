@@ -143,6 +143,20 @@ class BxBaseStudioPage extends BxDolStudioPage
             'area_label' => '_adm_page_cpt_home'
         ];
 
+        if($bPageHome) {
+            $aIcons = BxTemplFunctions::getUploadedFaviconUrls();
+            $aMenuItems['home'] = [
+                'name' => 'site',
+                'icon' => $aIcons['svg'] ?: ($aIcons['fav'] ?: BxDolTemplate::getInstance()->getIconUrl('favicon.svg')),
+                'icon_dark' => $aIcons['dark'] ?: (!$aIcons['svg'] && !$aIcons['fav'] ? BxDolTemplate::getInstance()->getIconUrl('favicon-dark.svg') : ''),
+                'icon_inline' => false,
+                'icon_only' => 1,
+                'link' => BX_DOL_URL_ROOT,
+                'title' => '_sys_inst_open_site',
+                'area_label' => '_sys_inst_open_site'
+            ];
+        }
+
         /**
          * Hidden for now.
          */
@@ -157,7 +171,7 @@ class BxBaseStudioPage extends BxDolStudioPage
 
         $bShowSearch = $bPageHome && getParam('sys_std_show_header_left_search') == 'on';
 
-        // On the launcher the launcher button stays, and the search field takes the page item's place after the separator, its
+        // On the launcher the search field takes the page item's place after the separator, its
         // glyph exactly where an app's icon sits on app pages (the page heading moves into the search block for assistive tech).
         // The app item is also the trigger of the page's context menu (right-click, Menu key, long press), when it has actions.
         if(!$bShowSearch)

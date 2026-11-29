@@ -16,6 +16,7 @@ function BxDolStudioMenuTop(oOptions) {
     var $this = this;
     $(document).ready(function() {
         $this.markTheme();
+        $this.fitDock();
         $this.searchInit();
     });
 
@@ -30,6 +31,40 @@ function BxDolStudioMenuTop(oOptions) {
         return false;
     });
 }
+
+BxDolStudioMenuTop.prototype.fitDock = function() {
+    var list = document.querySelector('.bx-menu-top-center');
+    if(!list)
+        return;
+
+    function fit() {
+        var items = Array.from(list.children);
+        items.forEach(item => item.hidden = false);
+        if(!window.matchMedia('(min-width: 768px)').matches)
+            return;
+
+        var gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+        var widths = items.map(item => {
+            var style = getComputedStyle(item);
+            return parseFloat(style.width) + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+        });
+        var remaining = list.clientWidth;
+        var count = 0;
+        while(count < items.length && widths[count] <= remaining) {
+            remaining -= widths[count] + gap;
+            count++;
+        }
+        if(count && items[count - 1].classList.contains('bx-menu-item-divider'))
+            count--;
+        items.slice(count).forEach(item => item.hidden = true);
+    }
+
+    fit();
+    if(typeof ResizeObserver !== 'undefined')
+        new ResizeObserver(fit).observe(list);
+    else
+        window.addEventListener('resize', fit);
+};
 
 /**
  * Launcher search sizing: the field needs at least 12rem next to the launcher icon; when the left
