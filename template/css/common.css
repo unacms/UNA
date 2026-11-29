@@ -159,7 +159,8 @@ blockquote {
     height:1.5rem;
 }
 
-.sys-icon-emoji{
+.sys-icon-emoji {
+    font-style: normal;
     font-weight: normal !important;
 }
 

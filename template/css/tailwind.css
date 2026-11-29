@@ -1852,7 +1852,7 @@
     }
 
     .bx-stl-mil-gaps-sm {
-        @apply px-2 py-1.5;
+        @apply px-2 py-2;
     }
 
     .bx-stl-mil-hover-text {
@@ -1908,10 +1908,14 @@
     }
 
     .bx-stl-mil,
+    .bx-stl-mil-wo-gaps {
+        @apply border border-transparent;
+    }
+
+    .bx-stl-mil,
     .bx-stl-mil-sm,
     .bx-stl-mil-wo-gaps,
     .bx-stl-mil-wo-gaps-sm {
-        @apply border border-transparent;
         @apply rounded-md;
         @apply bx-stl-mil-hover-bg bx-stl-mil-active-bg;
     }
@@ -1958,13 +1962,14 @@
     body:not(.bx-std) .bx-stl-mib.bx-menu-btn-size-large :is(.sys-action-do-icon, .bx-mi-icon):not(.bx-popup *) > * {
         @apply h-6 w-6;
     }
+    /* Small menu items follow the small button size: 36px high (8px top/bottom padding around a 20px icon or text-sm line, no border) and 10px corners (matching .bx-btn-small and NEO's rounded-control-sm). */
     .bx-stl-mil-sm,
     .bx-stl-mil-wo-gaps-sm {
-        @apply text-sm;
+        @apply text-sm rounded-[calc(10px_*_var(--bx-radius-scale))];
     }
 
     .bx-stl-mil-sm {
-        @apply px-2 py-1.5;
+        @apply px-2 py-2;
     }
     .bx-popup .bx-stl-mil-sm,
     .bx-popup .bx-stl-mil-gaps-sm {

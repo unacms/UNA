@@ -40,6 +40,7 @@ html {
 }
 
 .sys-icon-emoji {
+    font-style: normal;
     font-weight: normal !important;
 }
 

@@ -225,10 +225,10 @@ div.bx-base-general-entity-actions {
     justify-content: flex-end;
 }
 div.bx-base-general-entity-actions .bx-stl-mil-wo-gaps-sm .sys-action-element-holder > a {
-    padding: 0.375rem 0.5rem;
+    padding: 0.5rem 0.5rem;
 }
 div.bx-base-general-entity-actions .bx-stl-mil-wo-gaps-sm .sys-action-counter-holder > a {
-    padding: 0.375rem 0.5rem 0.375rem 0.375rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.375rem;
 }
 div.bx-base-general-entity-actions .bx-popup .bx-stl-mil-wo-gaps-sm .sys-action-element-holder > a {
     padding-left: 1.0rem;
