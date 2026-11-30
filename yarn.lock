@@ -1378,10 +1378,10 @@ csstype@^3.2.2:
   resolved "https://registry.yarnpkg.com/csstype/-/csstype-3.2.3.tgz#ec48c0f3e993e50648c86da559e2610995cf989a"
   integrity sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==
 
-cuelume@^0.2.8:
-  version "0.2.8"
-  resolved "https://registry.yarnpkg.com/cuelume/-/cuelume-0.2.8.tgz#330434940de52571293c6204c702b456b364b855"
-  integrity sha512-jnwAdMMUK4emaUWRd9l2RjpfixAMFOFrVkjoVK59FIfk7D3Vuvt+vBBJvU/J+2EiXrDlduialwDKJZorS5Nxqg==
+cuelume@^0.2.10:
+  version "0.2.10"
+  resolved "https://registry.yarnpkg.com/cuelume/-/cuelume-0.2.10.tgz#9268148ce14708e889b9eca06e147c326c7a01b0"
+  integrity sha512-wl/sDgUXAz/1r2JBt1TzU3HofPvtcwsh7rOy+Q2C5niWFBq/dBrEeBt9PYziot/NtuHSEd1XVHPIWDracdx5WQ==
 
 dashjs@^5.2.1:
   version "5.3.0"
