@@ -5108,11 +5108,11 @@
             <li><b>{0}</b> total</li>
             <li><b>{1}</b> deleted</li>
         </ul>]]></string>
-    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Specific membership levels...]]></string>
+    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Only selected memberships...]]></string>
     <string name="_sys_ps_group_title_custom"><![CDATA[Custom]]></string>
     <string name="_sys_ps_group_title_followers"><![CDATA[Followers]]></string>
     <string name="_sys_ps_group_title_friends"><![CDATA[Friends]]></string>
-    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Specific friends...]]></string>
+    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Only selected friends...]]></string>
     <string name="_sys_ps_group_title_relations"><![CDATA[Relationships]]></string>
     <string name="_sys_ps_group_title_relations_selected"><![CDATA[Specific relationships...]]></string>
     <string name="_sys_ps_group_title_me_only"><![CDATA[Only me]]></string>
@@ -5122,10 +5122,15 @@
     <string name="_sys_ps_group_title_closed"><![CDATA[Closed]]></string>
     <string name="_sys_ps_group_title_secret"><![CDATA[Secret]]></string>
     <string name="_sys_ps_group_title_unknown"><![CDATA[Unknown]]></string>
+    <string name="_sys_ps_search_friends"><![CDATA[Search friends]]></string>
+    <string name="_sys_ps_selected_friends"><![CDATA[Selected friends]]></string>
+    <string name="_sys_ps_all_friends"><![CDATA[All friends]]></string>
+    <string name="_sys_ps_clear_friends"><![CDATA[Clear all]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_not_allowed"><![CDATA[Custom privacy groups aren't allowed.]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_owner"><![CDATA[You are not an owner of the content.]]></string>
     <string name="_sys_ps_ferr_incorrect_select"><![CDATA[You need to select some value]]></string>
     <string name="_sys_ps_space_title_friend"><![CDATA[friend]]></string>
+    <string name="_sys_ps_visible_to_membership_levels"><![CDATA[Visible to members at these levels]]></string>
     <string name="_sys_push_notification_request"><![CDATA[Would you like to get notifications from {0}?]]></string>  
     <string name="_sys_push_notification_request_yes"><![CDATA[Yes]]></string>  
     <string name="_sys_push_notification_request_no"><![CDATA[No, thanks]]></string>

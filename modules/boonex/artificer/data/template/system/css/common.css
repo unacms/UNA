@@ -740,6 +740,25 @@ body.bx-popup-lock {
 
     transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Centered dialogs scroll their content so the wrapper can paint the full shadow. */
+.bx-artificer > .bx-popup-box-wrapper:not(.bx-popup-full-screen):not(.bx-popup-with-pointer),
+.bx-artificer > .bx-popup-applied:has(> .bx-popup-box-wrapper:not(.bx-popup-full-screen):not(.bx-popup-with-pointer)) {
+    max-height: none;
+    overflow: visible;
+}
+.bx-artificer .bx-popup-box-wrapper:not(.bx-popup-full-screen):not(.bx-popup-with-pointer) > .bx-popup-gap > .bx-popup-box {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    border-radius: var(--bx-radius-3xl);
+}
+.bx-artificer .bx-popup-box-wrapper:not(.bx-popup-full-screen):not(.bx-popup-with-pointer) > .bx-popup-gap > .bx-popup-box > .bx-popup-content {
+    min-height: 0;
+    overflow-y: auto;
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+}
 /*
  * Overlay scrollbar (bx_scrollbar_overlay in inc/js/functions.js), as on Studio's blocks: the scroll box hides its native bar, and an
  * SVG over its rounded frame runs a thumb down the right edge and round the frame's corners. It shows while the pointer is over the

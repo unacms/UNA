@@ -36,13 +36,10 @@ BxDolCreatePost.prototype.init = function () {
     // The form, its editor and uploaders are loaded on demand: when the member is about
     // to use the composer (pointer over it, focus, touch), and at the latest on click.
     $('.sys-cpf-form.sys-cpf-default').on('pointerenter focusin touchstart', function() {
-        $this._loadForm($this._sDefault);
-    }).on('keydown', function(oEvent) {
-        if(oEvent.key != 'Enter' && oEvent.key != ' ')
-            return;
-
-        oEvent.preventDefault();
-        $(this).trigger('click');
+        $this._loadForm($this._sDefault).done(function(oData) {
+            if(oData?.content)
+                $this._insertForm(oData);
+        });
     });
 
     for(var sKey in this._oPreloadingList) {
@@ -101,24 +98,104 @@ BxDolCreatePost.prototype._insertForm = function (oData) {
     var oForm = $('.sys-cpf-form.sys-cpf-' + oData.module);
     if(oForm.length == 0) {
         oForm = $('<div class="sys-cpf-form sys-cpf-' + oData.module + '"></div>').hide();
-        $('.sys-cpf-close').before(oForm);
+        $('#sys-cpf-form > .sys-cpf-close').before(oForm);
     }
 
     var oDeferred = $.Deferred();
-    if(oForm.find('form').length)
-        oDeferred.resolve(oForm);
-    else
-        bx_html_async(oForm, oData.content, function() {
+    var fWaitReady = function() {
+        // Wait for any injected stylesheets and async rich-text editors (e.g. Editor.js) to finish
+        // initializing before revealing the form, so the composer appears at its final height with no shift.
+        var aLinks = Array.prototype.slice.call(oForm.get(0).querySelectorAll('link[rel="stylesheet"]'));
+        var bHasHtmlEditor = oForm.find('textarea.bx-form-input-html').length > 0;
+        var bEditorReady = !bHasHtmlEditor || oForm.find('[data-bx-editor-ready="1"], .ql-editor, .fr-element').length > 0;
+        var iPendingCss = aLinks.filter(function(oLink) { return !oLink.sheet; }).length;
+
+        if(iPendingCss === 0 && bEditorReady) {
             oDeferred.resolve(oForm);
-        });
+            return;
+        }
+
+        var bDone = false;
+        var iTimer = setTimeout(fFinish, 1500);
+        function fFinish() {
+            if(bDone)
+                return;
+            bDone = true;
+            clearTimeout(iTimer);
+            oForm.off('bx_editor_ready.sysCpf');
+            oDeferred.resolve(oForm);
+        }
+        function fCheck() {
+            if(iPendingCss <= 0 && bEditorReady)
+                fFinish();
+        }
+
+        if(iPendingCss > 0) {
+            aLinks.forEach(function(oLink) {
+                if(oLink.sheet)
+                    return;
+                var fCssDone = function() {
+                    iPendingCss--;
+                    fCheck();
+                };
+                oLink.addEventListener('load', fCssDone, { once: true });
+                oLink.addEventListener('error', fCssDone, { once: true });
+            });
+        }
+
+        if(!bEditorReady) {
+            oForm.on('bx_editor_ready.sysCpf', function() {
+                bEditorReady = true;
+                fCheck();
+            });
+        }
+    };
+
+    if(oForm.find('form').length)
+        fWaitReady();
+    else
+        bx_html_async(oForm, oData.content, fWaitReady);
 
     this._oInserts[oData.module] = oDeferred.promise();
     return this._oInserts[oData.module];
 };
 
+// Keep a single live form and menu as the member opens and closes the composer.
+BxDolCreatePost.prototype._setActiveBox = function(active) {
+    if (active && !this._oActiveBox) {
+        var form = document.getElementById('sys-create-post-form');
+        var passive = form.closest('.bx-db-container');
+        var template = form.previousElementSibling;
+        if (!passive || !template || !template.matches('.sys-cpf-active-box'))
+            return;
+
+        var box = template.content.firstElementChild.cloneNode(true);
+        box.classList.add('bx-db-title-compact');
+        var menu = passive.querySelector('.bx-db-menu');
+        var marker = document.createComment('composer menu');
+        if (menu) {
+            menu.before(marker);
+            box.querySelector('.bx-db-header').append(menu);
+        }
+        passive.after(box);
+        box.querySelector('.bx-db-content').append(form);
+        passive.hidden = true;
+        this._oActiveBox = {box, passive, template, form, menu, marker};
+    } else if (!active && this._oActiveBox) {
+        var state = this._oActiveBox;
+        state.template.after(state.form);
+        if (state.menu)
+            state.marker.replaceWith(state.menu);
+        state.box.remove();
+        state.passive.hidden = false;
+        this._oActiveBox = null;
+    }
+};
+
 BxDolCreatePost.prototype.getForm = function (sModuleName, sModuleUri, oElement) {
     var $this = this;
 
+    var request = this._activeRequest = {};
     var oTab = $(oElement);
     var sTabActive = 'bx-menu-tab-active';
     oTab.parents('.bx-db-menu:first').find('li.' + sTabActive).removeClass(sTabActive);
@@ -128,29 +205,57 @@ BxDolCreatePost.prototype.getForm = function (sModuleName, sModuleUri, oElement)
     $('.sys-cpf-form:visible').hide({
         duration: 0,
         complete: function() {
-            $('.sys-cpf-close:visible').hide();
+            $('#sys-cpf-form > .sys-cpf-close:visible').hide();
 
-            if(!$('.sys-cpf-form.sys-cpf-' + sModuleName + ' form').length) {
+            var fRestore = function() {
+                if ($this._activeRequest !== request)
+                    return;
+                $this._placeholderInBlock(oElement, false);
+                $this._setActiveBox(false);
+                $('.sys-cpf-form.sys-cpf-default').show();
+                var menu = $('.bx-menu-object-sys_create_post');
+                menu.children('.bx-menu-tab-active').removeClass(sTabActive);
+                menu.children('.bx-menu-item-' + $this._sDefault).addClass(sTabActive);
+            };
+            var fRevealForm = function(oForm) {
+                if ($this._activeRequest !== request)
+                    return;
+                $this._placeholderInBlock(oElement, false);
+                $this._setActiveBox(true);
+                oForm.show().bxProcessHtml();
+                var oClose = oForm.siblings('.sys-cpf-close');
+                var oActions = oForm.find('.bx-tl-composer-actions');
+                if (oActions.length) {
+                    if (!oActions.children('.sys-cpf-close').length)
+                        oClose.clone().appendTo(oActions);
+                    oActions.children('.sys-cpf-close').show();
+                    oClose.hide();
+                } else
+                    oClose.show();
+
+                var oEditor = oForm.find('#bx-form-element-text textarea:visible, #bx-form-element-text [contenteditable="true"]:visible').first();
+                (oEditor.length ? oEditor : oForm.find('form :input:visible, [contenteditable="true"]:visible').first()).trigger('focus');
+            };
+
+            if($this._oInserts[sModuleName]) {
+                if($this._oInserts[sModuleName].state() === 'pending')
+                    $this._placeholderInBlock(oElement, true);
+                $this._oInserts[sModuleName].done(fRevealForm);
+            }
+            else if(!$('.sys-cpf-form.sys-cpf-' + sModuleName + ' form').length) {
                 $this._placeholderInBlock(oElement, true);
 
                 $this._loadForm(sModuleName, sModuleUri).done(function(oData) {
                     if(!oData?.content) {
-                        $this._placeholderInBlock(oElement, false);
+                        fRestore();
                         return;
                     }
 
-                    $this._insertForm(oData).done(function(oForm) {
-                        $this._placeholderInBlock(oElement, false);
-                        oForm.show().bxProcessHtml().siblings('.sys-cpf-close:hidden').show();
-                        oForm.find('form :input:visible:first').trigger('focus');
-                    });
-                }).fail(function() {
-                    $this._placeholderInBlock(oElement, false);
-                    $('.sys-cpf-form.sys-cpf-default').show();
-                });
+                    $this._insertForm(oData).done(fRevealForm);
+                }).fail(fRestore);
             }
-            else 
-                $('.sys-cpf-form.sys-cpf-' + sModuleName).show().bxProcessHtml().siblings('.sys-cpf-close:hidden').show();
+            else
+                fRevealForm($('.sys-cpf-form.sys-cpf-' + sModuleName));
         }
     });
 
@@ -163,6 +268,7 @@ BxDolCreatePost.prototype.hideForm = function(oElement) {
     var sTabActive = 'bx-menu-tab-active';
     var sTabDefault = 'bx-menu-item-' + this._sDefault;
 
+    var $this = this;
     var oMiActive = $(oElement).parents('.bx-db-container:first').find('ul > li.' + sTabActive);
     var bMiChange = !oMiActive.hasClass(sTabDefault);
 
@@ -172,10 +278,13 @@ BxDolCreatePost.prototype.hideForm = function(oElement) {
     $('.sys-cpf-form:visible').hide({
         duration: 0,
         complete: function() {
-            $('.sys-cpf-form.sys-cpf-default').show();
+            $this._setActiveBox(false);
+            var oDefault = $('.sys-cpf-form.sys-cpf-default').show();
 
             if(bMiChange)
                 $('.' + sTabDefault).addClass(sTabActive);
+
+            oDefault.find('.sys-cpf-trigger').first().trigger('focus');
         }
     });
 };

@@ -1,0 +1,35 @@
+.sys-cpf-author {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    overflow-wrap: anywhere;
+}
+#sys-create-post.bx-menu-object-sys_create_post > li > div > a:has(.bx-mi-icon) > .bx-mi-icon {
+    display: inline-flex;
+    margin: 0;
+}
+#sys-create-post.bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon > * {
+    margin-inline: 0;
+}
+#sys-create-post.bx-menu-object-sys_create_post > li > div > a:has(.bx-mi-icon) > .bx-mi-title {
+    display: none;
+}
+#sys-create-post.bx-menu-object-sys_create_post > li > div > a:focus-visible::after {
+    content: attr(aria-label);
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 2;
+    padding: .25rem .5rem;
+    border-radius: .375rem;
+    background: CanvasText;
+    color: Canvas;
+    font-size: .875rem;
+}
+
+@media (min-width: 768px) {
+    #sys-create-post.bx-menu-object-sys_create_post > li.bx-menu-tab-active > div > a:has(.bx-mi-icon) > .bx-mi-title {
+        display: inline;
+        margin-inline-start: .25rem;
+    }
+}

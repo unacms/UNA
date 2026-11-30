@@ -2061,7 +2061,7 @@ function bx_onboarding_post(bStay)
         oForm.click();
     };
 
-    var oForm = document.querySelector('.sys-cpf-default'); // the "Add new..." block's closed form
+    var oForm = document.querySelector('.sys-cpf-default .sys-cpf-trigger, .sys-cpf-default'); // the "Add new..." block's closed form
     if(oForm) {
         fOpen(oForm);
         return false;
@@ -2074,7 +2074,7 @@ function bx_onboarding_post(bStay)
         oPlaceholder.scrollIntoView({block: 'center', behavior: bReduce ? 'auto' : 'smooth'});
 
         var oObserver = new MutationObserver(function() {
-            var oLoaded = oBlock.querySelector('.sys-cpf-default');
+            var oLoaded = oBlock.querySelector('.sys-cpf-default .sys-cpf-trigger, .sys-cpf-default');
             if(!oLoaded)
                 return;
 

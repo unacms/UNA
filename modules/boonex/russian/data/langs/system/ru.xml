@@ -5033,11 +5033,11 @@
             <li><b>{0}</b> всего</li>
             <li><b>{1}</b> удалено</li>
         </ul>]]></string>
-    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Избранные уровни членства...]]></string>
+    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Только выбранные уровни членства...]]></string>
     <string name="_sys_ps_group_title_custom"><![CDATA[Индивидуально]]></string>
     <string name="_sys_ps_group_title_followers"><![CDATA[Подписчики]]></string>
     <string name="_sys_ps_group_title_friends"><![CDATA[Друзья]]></string>
-    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Определенные друзья...]]></string>
+    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Только выбранные друзья...]]></string>
     <string name="_sys_ps_group_title_relations"><![CDATA[Связи]]></string>
     <string name="_sys_ps_group_title_relations_selected"><![CDATA[Определенные связи...]]></string>
     <string name="_sys_ps_group_title_me_only"><![CDATA[Только я]]></string>
@@ -5047,10 +5047,15 @@
     <string name="_sys_ps_group_title_closed"><![CDATA[Закрытая]]></string>
     <string name="_sys_ps_group_title_secret"><![CDATA[Секретная]]></string>
     <string name="_sys_ps_group_title_unknown"><![CDATA[Неизвестная]]></string>
+    <string name="_sys_ps_search_friends"><![CDATA[Поиск друзей]]></string>
+    <string name="_sys_ps_selected_friends"><![CDATA[Выбранные друзья]]></string>
+    <string name="_sys_ps_all_friends"><![CDATA[Все друзья]]></string>
+    <string name="_sys_ps_clear_friends"><![CDATA[Очистить список]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_not_allowed"><![CDATA[Пользовательские группы конфиденциальности не доступны.]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_owner"><![CDATA[Вы не являетесь владельцем данного контента.]]></string>
     <string name="_sys_ps_ferr_incorrect_select"><![CDATA[Вам нужно выбрать значение]]></string>
     <string name="_sys_ps_space_title_friend"><![CDATA[друг]]></string>
+    <string name="_sys_ps_visible_to_membership_levels"><![CDATA[Видно участникам с этими уровнями членства]]></string>
     <string name="_sys_push_notification_request"><![CDATA[Хотите получать уведомления с сайта {0}?]]></string>   
     <string name="_sys_push_notification_request_yes"><![CDATA[Да]]></string>   
     <string name="_sys_push_notification_request_no"><![CDATA[Нет, спасибо]]></string>

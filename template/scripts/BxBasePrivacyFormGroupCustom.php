@@ -44,6 +44,10 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
 
             case 'sys_privacy_group_custom_memberships':
                 $this->aInputs['action']['value'] = 'select_memberships';
+                if (isset($this->aInputs['memberships'])) {
+                    $this->aInputs['memberships']['caption'] = '';
+                    $this->aInputs['memberships']['area_label'] = '_sys_ps_visible_to_membership_levels';
+                }
                 break;
         }
     }
@@ -64,6 +68,7 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
                     $aLevelsValues[] = array('key' => $iId, 'value' => $sTitle);
 
                 $this->aInputs['memberships']['values'] = $aLevelsValues;
+                $this->aInputs['memberships']['bulk_actions_min_options'] = 5;
             }
         }
 
@@ -89,8 +94,8 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
 
         $sItemsName = $sName . '-items';
         $aItemsValue = array();
-        if(!empty($aParams['value_items']) && is_array($aParams['value_items']))
-            $aItemsValue = $aParams['value_items'];
+        if(array_key_exists('value_items', $aParams))
+            $aItemsValue = (array)$aParams['value_items'];
         else if($this->_iGroupCustomId)
             $aItemsValue = $this->_aGroupCustomInfo['items'];
 
@@ -127,7 +132,10 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
             'js_object' => $this->_oObject->getJsObjectName(),
             'html_id' => $sName,
             'input_id' => $this->genInputStandard($aInput),
-            'input_items' => $this->genCustomInputUsernamesSuggestions($aInputItems)
+            'bx_if:show_items' => ['condition' => !empty($aItemsValue), 'content' => [
+                'input_items' => $this->genCustomInputUsernamesSuggestions($aInputItems)
+            ]],
+            'bx_if:show_edit' => ['condition' => empty($aItemsValue), 'content' => []]
         ]);
     }
 
@@ -141,10 +149,16 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
             if(empty($aItemInfo) || !is_array($aItemInfo))
                 continue;
 
+            $sIcon = $aItemInfo['icon'] ?? '';
+            $sIconHtml = $sIcon ? BxDolIconset::getObjectInstance()->getIconHtml($sIcon) : '';
+            if ($sIcon && !$sIconHtml)
+                $sIconHtml = $this->oTemplate->getImage($sIcon);
+
             $aTmplVarsItems[] = [
                 'name' => $sName,
                 'value' => $iItem,
-                'title' => _t($aItemInfo['name'])
+                'icon' => $sIconHtml,
+                'title' => htmlspecialchars(_t($aItemInfo['name']))
             ];
         }
 
@@ -174,6 +188,9 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
 
         $aConnectedIds = $oConnection->getConnectedContent($iProfileId, true);
 
+        $bFriendsPicker = $this->_iGroupId === (int)BX_DOL_PG_FRIENDS_SELECTED
+            && count($aConnectedIds) < BX_CONNECTIONS_LIST_LIMIT;
+
         $aSelected = array();
         if(!empty($this->_aGroupCustomInfo) && is_array($this->_aGroupCustomInfo))
             $aSelected = $this->_aGroupCustomInfo['items'];
@@ -192,6 +209,19 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
                 $aCheckbox['value'] = $iConnectedId;
                 $aCheckbox['checked'] = in_array($iConnectedId, $aSelected) ? 1 : 0;
 
+                if($bFriendsPicker) {
+                    $sId = 'sys-privacy-friend-' . $iConnectedId;
+                    $aCheckbox['attrs']['id'] = $sId;
+                    $aCheckbox['attrs']['aria-labelledby'] = $sId . '-label';
+                    $aTmplVarsUsers[] = [
+                        'id' => $sId,
+                        'checkbox' => $this->genInputCheckbox($aCheckbox, true),
+                        'name' => htmlspecialchars($oProfile->getDisplayName()),
+                        'avatar' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]),
+                    ];
+                    continue;
+                }
+
                 $aTmplVarsUsers[] = array(
                     'checkbox' => $this->genInputCheckbox($aCheckbox, true),
                     'unit' => $oProfile->getUnit()
@@ -199,8 +229,13 @@ class BxBasePrivacyFormGroupCustom extends BxTemplFormView
             }
         }      
 
+        if($bFriendsPicker)
+            return $this->oTemplate->parseHtmlByName('privacy_friends_picker.html', [
+                'bx_repeat:friends' => $aTmplVarsUsers
+            ]);
+
         if(empty($aTmplVarsUsers))
-            $aTmplVarsUsers = MsgBox(_t('_Empty'));
+            return MsgBox(_t('_Empty'));
 
         return $this->oTemplate->parseHtmlByName('privacy_users_select_list.html', array(
             'bx_repeat:users' => $aTmplVarsUsers

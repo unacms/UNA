@@ -1,0 +1,65 @@
+<div class="bx-tl-composer" id="__composer_id__">
+    <div class="bx-tl-composer-header">
+        <div class="bx-tl-composer-author"><div aria-hidden="true">__avatar__</div><strong>__author__</strong></div>
+        __audience__
+        <template class="bx-tl-audience-template">
+            <button type="button" class="bx-tl-audience-trigger bx-form-input-select bx-form-input-small" aria-haspopup="dialog">
+                <span class="bx-tl-audience-summary"></span>
+                <span class="bx-tl-audience-chevron" aria-hidden="true"><bx_image_auto:chevron-down /></span>
+            </button>
+            <dialog class="bx-tl-audience-dialog bx-popup-color-bg bx-def-border-radius-block" aria-label="<bx_text_attribute:_sys_form_entry_input_cf />">
+                <div class="bx-tl-audience-dialog-header">
+                    <strong><bx_text:_sys_form_entry_input_cf /></strong>
+                    <button type="button" class="bx-btn bx-btn-small bx-btn-icon" aria-label="<bx_text_attribute:_sys_close />"><bx_image_auto:x /></button>
+                </div>
+                <div class="bx-tl-audience-options"></div>
+            </dialog>
+        </template>
+    </div>
+    <div class="bx-tl-composer-body">__text____previews____fields____location__</div>
+    <div class="bx-tl-composer-footer">
+        <div class="bx-tl-composer-tools">__attachments__<template class="bx-tl-pin"><bx_image_auto:map-pin /></template></div>
+        <div class="bx-tl-composer-actions">__actions__</div>
+    </div>
+</div>
+<script>
+(function (composer) {
+    if (!composer) return;
+    var location = composer.querySelector('#bx-form-element-location');
+    var toggle = location && location.querySelector('.bx-switcher-cont');
+    if (!toggle) return;
+    var button = toggle.querySelector('[role="switch"]');
+    if (!button) return;
+    var label = button.getAttribute('aria-label') || '<bx_text_js:_sys_location_field_label />';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.appendChild(composer.querySelector('.bx-tl-pin').content.cloneNode(true));
+    composer.querySelector('.bx-tl-composer-tools').appendChild(toggle);
+    location.classList.add('bx-tl-location-status');
+    var status = location.querySelector('[id$="copyright"]');
+    var message = status ? status.parentElement : location.querySelector('.bx-form-input-location-cont > [id]');
+    if (message) {
+        message.setAttribute('aria-live', 'polite');
+        var checkbox = toggle.querySelector('input[type="checkbox"]');
+        var sync = function () {
+            var error = message.getAttribute('data-location-error') === 'true';
+            message.parentElement.style.display = checkbox.checked || error ? '' : 'none';
+            if (status && message.querySelector('span'))
+                message.querySelector('span').style.display = error ? 'none' : '';
+        };
+        $(checkbox).on('change', sync);
+        new MutationObserver(sync).observe(message, {attributes: true, attributeFilter: ['data-location-error']});
+        sync();
+    }
+})(document.getElementById('__composer_id__'));
+</script>
+<script>
+(function (composer) {
+    if (!composer || !composer.querySelector('.bx-tl-composer-header select.sys-privacy-group'))
+        return;
+
+    import(sUrlRoot + 'modules/boonex/timeline/js/composer-audience.js').then(function(module) {
+        module.mount(composer);
+    });
+})(document.getElementById('__composer_id__'));
+</script>

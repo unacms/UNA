@@ -28,10 +28,15 @@
         eCheckbox.closest('.bx-switcher-cont').trigger('click');
     });
 
+    var requestId = 0;
     eCheckbox.on('change', function () {
+        var currentRequest = ++requestId;
+        eStatus.removeAttr('data-location-error');
         var _self = this;
         var aLocationFields = ['lat', 'lng', 'country', 'state', 'city', 'zip', 'street', 'street_number'];
         var callbackOnLocationReset = function (error) {
+            if (currentRequest !== requestId) return;
+            eStatus.attr('data-location-error', error ? 'true' : 'false');
             $.each(aLocationFields, function (_, sKey) {
                 eForm.find('[name="__name___' + sKey + '"]').val('');
             });
@@ -47,54 +52,47 @@
         };
 
         var callbackOnLocationSucess = function (position) {
-            var iTimeout = 200;
-            if ('undefined' !== typeof(glBxLocationFieldPlainAutoGeocodingRequest) && glBxLocationFieldPlainAutoGeocodingRequest) { // cancel previous request
-                clearTimeout(glBxLocationFieldPlainAutoGeocodingRequest);
-                glBxLocationFieldPlainAutoGeocodingRequest = null;
-                iTimeout = 1000;
-            }
+            if (currentRequest !== requestId) return;
+            eForm.find('[name="__name___lat"]').val(position.coords.latitude);
+            eForm.find('[name="__name___lng"]').val(position.coords.longitude);
 
-            glBxLocationFieldPlainAutoGeocodingRequest = setTimeout(function () {
-                eForm.find('[name="__name___lat"]').val(position.coords.latitude);
-                eForm.find('[name="__name___lng"]').val(position.coords.longitude);
+            $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
 
-                $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
+                if (currentRequest !== requestId) return;
 
-                    glBxLocationFieldPlainAutoGeocodingRequest = false;
+                if (('object' === typeof oResult) && ('undefined' !== typeof oResult.display_name) && ('undefined' !== typeof oResult.address) && ('undefined' !== typeof oResult.address.country_code)) {
+                    eForm.find('[name="__name___country"]').val(oResult.address.country_code.toUpperCase());
 
-                    if (('object' === typeof oResult) && ('undefined' !== typeof oResult.display_name) && ('undefined' !== typeof oResult.address) && ('undefined' !== typeof oResult.address.country_code)) {
-                        eForm.find('[name="__name___country"]').val(oResult.address.country_code.toUpperCase());
+                    if ('undefined' !== typeof oResult.address.suburb)
+                        eForm.find('[name="__name___city"]').val(oResult.address.suburb);
+                    else if ('undefined' !== typeof oResult.address.town)
+                        eForm.find('[name="__name___city"]').val(oResult.address.town);
+                    else if ('undefined' !== typeof oResult.address.city)
+                        eForm.find('[name="__name___city"]').val(oResult.address.city);
 
-                        if ('undefined' !== typeof oResult.address.suburb)
-                            eForm.find('[name="__name___city"]').val(oResult.address.suburb);
-                        else if ('undefined' !== typeof oResult.address.town)
-                            eForm.find('[name="__name___city"]').val(oResult.address.town);
-                        else if ('undefined' !== typeof oResult.address.city)
-                            eForm.find('[name="__name___city"]').val(oResult.address.city);
+                    var oMap = {
+                        'postcode': '__name___zip',
+                        'state': '__name___state',
+                        'road': '__name___street',
+                        'house_number': '__name___street_number',
+                    };
+                    $.each(oMap, function (i) {
+                        if ('undefined' !== typeof oResult.address[i])
+                            eForm.find('[name="' + this + '"]').val(oResult.address[i]);
+                    });
 
-                        var oMap = {
-                            'postcode': '__name___zip',
-                            'state': '__name___state',
-                            'road': '__name___street',
-                            'house_number': '__name___street_number',
-                        };
-                        $.each(oMap, function (i) {
-                            if ('undefined' !== typeof oResult.address[i])
-                                eForm.find('[name="' + this + '"]').val(oResult.address[i]);
-                        });
-
-                        eForm.find('#__id_status__ span').text(oResult.display_name);
-                        if ('undefined' !== typeof oResult.licence)
-                            eForm.find('#__id_status__copyright').text(oResult.licence);
-                    }
-                    else {
-                        eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
-                    }
-                }).fail(function () {
-                    glBxLocationFieldPlainAutoGeocodingRequest = false;
+                    eForm.find('#__id_status__ span').text(oResult.display_name);
+                    if ('undefined' !== typeof oResult.licence)
+                        eForm.find('#__id_status__copyright').text(oResult.licence);
+                }
+                else {
                     eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
-                });
-            }, iTimeout);
+                }
+            }).fail(function () {
+                if (currentRequest !== requestId) return;
+                eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
+            });
+
         };
 
         if ($(this).is(':checked')) {

@@ -66,6 +66,7 @@ div.bx-tl-post-cnt {
 }
 #bx_timeline_post #bx-form-element-text .bx-form-input-textarea,
 #bx_timeline_post #bx-form-element-text .bx-form-input-html-editor {
+    display: block;
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -105,7 +106,7 @@ div.bx-tl-post-cnt {
 #bx_timeline_post #bx-form-element-photo:has(.bx-uploader-ghost),
 #bx_timeline_post #bx-form-element-video:has(.bx-uploader-ghost),
 #bx_timeline_post #bx-form-element-file:has(.bx-uploader-ghost),
-#bx_timeline_post #bx-form-element-polls:has(.bx-form-input-wrapper > *) {
+#bx_timeline_post #bx-form-element-polls:has(.bx-base-text-poll-form-field > *) {
     padding: 0 0.875rem 0.75rem;
 }
 
@@ -147,31 +148,14 @@ div.bx-tl-post-cnt {
 #bx_timeline_post #bx-form-element-object_privacy_view .bx-form-value {
     margin-top: 0;
 }
-#bx_timeline_post #bx-form-element-object_privacy_view select.bx-form-input-select {
-    height: 2rem;
-    min-height: 2rem;
-    width: auto;
+.bx-tl-composer-header > #bx-form-element-object_privacy_view {
     max-width: min(15rem, 100%);
-    padding-block: 0;
-    padding-inline: 0.75rem 1.875rem;
-    border-radius: 9999px;
-    border: 1px solid rgb(228 228 231);
-    background-color: rgb(255 255 255);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    text-overflow: ellipsis;
-    background-position: right 0.5rem center;
-    background-size: 1rem 1rem;
 }
-[dir="rtl"] #bx_timeline_post #bx-form-element-object_privacy_view select.bx-form-input-select,
-.bx-dir-rtl #bx_timeline_post #bx-form-element-object_privacy_view select.bx-form-input-select {
-    background-position: left 0.5rem center;
-}
-.dark #bx_timeline_post #bx-form-element-object_privacy_view select.bx-form-input-select {
-    border-color: rgb(63 63 70);
-    background-color: rgb(39 39 42);
-    color: rgb(228 228 231);
+.bx-tl-composer-author {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
 }
 
 #bx_timeline_post .bx-form-section-content > #bx-form-element-location {
@@ -423,4 +407,209 @@ div.bx-tl-ali-actions .bx-btn {
 /*--- Froala Styles ---*/
 .bx-form-input-wrapper-textarea .fr-toolbar {
     z-index: 0;
+}
+
+.bx-tl-composer-header, .bx-tl-composer-footer, .bx-tl-composer-tools, .bx-tl-composer-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+.bx-tl-composer-header { gap: .75rem; margin-bottom: .625rem; }
+.bx-tl-composer-header strong { overflow-wrap: anywhere; }
+#bx_timeline_post .bx-tl-composer .bx-form-element-wrapper { margin-block: 0; min-width: 0; }
+#bx_timeline_post .bx-tl-composer-body > #bx-form-element-text {
+    padding: .75rem;
+    border: 1px solid rgb(161 161 170 / .5);
+    border-radius: calc(.75rem * var(--bx-radius-scale, 1));
+}
+#bx_timeline_post .bx-tl-composer-body > #bx-form-element-text:focus-within {
+    border-color: rgb(var(--bx-accent-600, 37 99 235));
+}
+.bx-tl-composer-body > .bx-form-element-wrapper:not(:first-child):not(:empty) { margin-block-start: .5rem; }
+.bx-tl-composer-footer {
+    margin-top: .75rem;
+    justify-content: space-between;
+}
+.bx-tl-composer-actions { margin-inline-start: auto; }
+#bx_timeline_post .bx-tl-composer-tools [role="switch"] {
+    width: 2.25rem; height: 2.25rem;
+    align-items: center; justify-content: center;
+    background: transparent; box-shadow: none; color: inherit;
+}
+#bx_timeline_post .bx-tl-composer-tools [role="switch"] svg { width: 1.25rem; height: 1.25rem; }
+#bx_timeline_post .bx-tl-composer-tools [role="switch"] > span { display: none; }
+#bx_timeline_post .bx-tl-composer-tools [role="switch"]:hover {
+    background-color: rgb(128 128 128 / .18);
+}
+#bx_timeline_post .bx-tl-composer-tools [role="switch"]:active {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+#bx_timeline_post .bx-tl-composer-tools [role="switch"][aria-checked="true"] {
+    color: white; background: rgb(var(--bx-accent-600, 37 99 235));
+}
+#bx_timeline_post .bx-tl-composer-tools [role="switch"]:focus-visible { outline: 2px solid currentColor; }
+#bx_timeline_post #bx-form-element-location .bx-form-input-location-auto-cont > [hidden] { display: none; }
+.bx-tl-composer-actions .sys-cpf-close { position: static; }
+#bx_timeline_post .bx-tl-composer-actions .sys-cpf-close button.bx-btn {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.bx-db-container:has(> .bx-db-header .sys-cpf-author) .bx-tl-composer-author {
+    display: none;
+}
+.bx-db-container:has(> .bx-db-header .sys-cpf-author) .bx-tl-composer-header > #bx-form-element-object_privacy_view {
+    flex: 1 1 100%;
+    max-width: 100%;
+}
+.bx-tl-composer-header .bx-form-input-wrapper:has(> .sys-privacy-group-custom) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+}
+.bx-tl-composer-header .sys-privacy-group { flex: 1 1 12rem; min-width: 0; }
+.bx-tl-composer-header .sys-privacy-group-custom { max-width: 100%; }
+.bx-tl-composer-header .sys-privacy-group-custom > .bx-def-margin-top { margin-block-start: 0; }
+
+#bx_timeline_post .sys-privacy-group-custom .bx-form-input-autotoken {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+#bx_timeline_post .sys-privacy-group-custom .val {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 28px;
+    gap: .25rem;
+    margin: 0;
+    padding: 0 .5rem;
+    padding-inline-start: .25rem;
+    font-size: .75rem;
+    line-height: 1rem;
+}
+#bx_timeline_post .sys-privacy-membership > span,
+#bx_timeline_post .sys-privacy-group-custom .val .bx-def-icon-size {
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    margin: 0;
+}
+#bx_timeline_post .sys-privacy-membership > span {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+}
+#bx_timeline_post .sys-privacy-group-custom .sys-privacy-membership > span > :is(img, svg, .sys-icon) {
+    display: block;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+.bx-tl-audience-enhanced > .bx-form-element {
+    display: none;
+}
+
+.bx-tl-audience-enhanced > .bx-tl-audience-trigger.bx-form-input-small {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    width: 100%;
+    height: auto;
+    min-height: 2.25rem;
+    padding-block: .1875rem;
+    text-align: start;
+    cursor: pointer;
+}
+.bx-tl-audience-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.bx-tl-audience-chevron {
+    display: inline-flex;
+    flex: none;
+    color: rgb(82 82 91);
+}
+.dark .bx-tl-audience-chevron {
+    color: rgb(161 161 170);
+}
+.bx-tl-audience-chevron .sys-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+.bx-tl-audience-summary .bx-tl-audience-chip.bx-btn {
+    justify-content: flex-start;
+    gap: .25rem;
+    min-width: 0;
+    padding-block: 0;
+    padding-inline: .25rem .5rem;
+    border-radius: 9999px;
+    pointer-events: none;
+}
+.bx-tl-audience-chip-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+.bx-tl-audience-chip-icon .bx-base-pofile-unit-thumb {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    line-height: 1;
+}
+.bx-tl-audience-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(24rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1rem;
+    color: inherit;
+    overflow: auto;
+}
+.bx-tl-audience-dialog::backdrop {
+    background: rgb(0 0 0 / .3);
+}
+.bx-tl-audience-dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    margin-block-end: .75rem;
+}
+.bx-tl-audience-options {
+    display: grid;
+    gap: .25rem;
+}
+.bx-tl-audience-options .bx-btn {
+    display: block;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.bx-tl-audience-options .bx-btn[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+.bx-tl-audience-options small {
+    display: block;
+    font-weight: normal;
 }
