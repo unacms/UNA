@@ -213,7 +213,7 @@ function TaskTimerControl({ data, module, isCompleted }) {
 function TaskProject({ project }) {
     if (!project) return null;
     return (
-        <Text className="min-w-0 max-w-48 shrink text-xs font-medium text-muted-foreground" numberOfLines={1}>
+        <Text className="hidden sm:flex min-w-0 max-w-48 shrink text-xs font-medium text-muted-foreground" numberOfLines={1}>
             {project}
         </Text>
     );
