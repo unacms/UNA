@@ -49,6 +49,14 @@ BxDolCmts.prototype.cmtInit = function()
                 $this.showLiveUpdateForSocket(oData);
             });
 
+        // A comment deleted elsewhere: the number on the links that show it (cmtRemove covers this page's own).
+        if(window.oBxDolSockets !== undefined && $this._sSocket)
+            oBxDolSockets.subscribe($this._sSocket, $this._iObjId, 'comment_deleted', function(oData) {
+                var aData = typeof oData === 'string' ? JSON.parse(oData) : oData;
+                if(aData && aData.count !== undefined)
+                    $this._updateCountLabels(aData.count);
+            });
+
         // init post comment form    
         var sFormId = $this._sRootId + ' .cmt-post-reply form';
         if ($(sFormId).length) {
@@ -237,12 +245,26 @@ BxDolCmts.prototype.cmtUpdateCounter = function (oElement, oData)
 
     oCounter.toggleClass(sClassHidden);
 
-    //--- A link that shows the count as its label (a feed item's Comment in a menu's Counters "count" or "group").
+    this._updateCountLabels(oData.count);
+};
+
+/**
+ * Links that show the count as their label (a feed item's Comment in a menu's Counters "count" or "group"): the label
+ * and the new number, the label alone at 0, or the icon alone at 0 where the link has no label.
+ */
+BxDolCmts.prototype._updateCountLabels = function (iCount)
+{
+    iCount = parseInt(iCount);
+    if(isNaN(iCount))
+        return;
+
     $('[data-cmt-count="' + this._sObjName + '"]').each(function() {
         var sLabel = $(this).attr('data-cmt-label');
-        var sText = sLabel ? sLabel + ' ' + oData.count : String(oData.count);
+        var sText = iCount > 0 ? (sLabel ? sLabel + ' ' + iCount : String(iCount)) : (sLabel || '');
         var oTitle = $(this).find('.bx-menu-item-title');
-        if(oTitle.length)
+        if(!sText)
+            oTitle.remove();
+        else if(oTitle.length)
             oTitle.text(sText);
         else
             $(this).children().last().append($('<span class="bx-menu-item-title bx-def-margin-sec-left-auto"></span>').text(sText));
@@ -394,6 +416,8 @@ BxDolCmts.prototype.cmtRemove = function(e, iCmtId) {
                                         var oCounter = $this._getCounter(oSource, true);
                                         if(oCounter && oCounter.length > 0)
                                             oCounter.html(oData.count);
+
+                                        $this._updateCountLabels(oData.count);
                                     }
 
                                     $(this).remove();
