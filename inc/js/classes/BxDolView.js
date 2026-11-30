@@ -20,7 +20,49 @@ function BxDolView(options)
     this._iAnimationSpeed = 'slow';
     this._sSP = undefined == options.sStylePrefix ? 'bx-view' : options.sStylePrefix;
     this._aHtmlIds = options.aHtmlIds;
+    this._sSocket = undefined == options.sSocket ? '' : options.sSocket; // the object's views socket: new totals come as `viewed`
+
+    var $this = this;
+    $(document).ready(function() {
+        $this.init();
+    });
 }
+
+BxDolView.prototype.init = function() {
+    var $this = this;
+
+    if(window.oBxDolSockets !== undefined && this._sSocket)
+        oBxDolSockets.subscribe(this._sSocket, this._iObjId, 'viewed', function(oData) {
+            $this.onViewed(typeof oData == 'string' ? JSON.parse(oData) : oData);
+        });
+
+    // The totals of the views this page recorded (BxDolViewRecorder.js): they don't wait for the socket.
+    $(document).on('bx-view-counted', function(oEvent, oItem) {
+        if(oItem && oItem.system == $this._sSystem && parseInt(oItem.object_id, 10) == parseInt($this._iObjId, 10))
+            $this.onViewed(oItem);
+    });
+};
+
+/**
+ * A new total from the socket: the counters of this object that show a count take it.
+ */
+BxDolView.prototype.onViewed = function(oData) {
+    if(!oData || oData.countf == undefined)
+        return;
+
+    // An older total (a late reply after a newer socket event) changes nothing.
+    var fTs = parseFloat(oData.ts) || 0;
+    if(fTs && this._fTs && fTs < this._fTs)
+        return;
+    if(fTs)
+        this._fTs = fTs;
+
+    // A counter mounted at zero is hidden until the first view.
+    var $oCounters = $('[id="' + this._aHtmlIds['counter'] + '"]');
+    $oCounters.find('.' + this._sSP + '-counter-text').text(oData.countf);
+    if(parseInt(oData.count, 10) > 0)
+        $oCounters.css('display', '');
+};
 
 BxDolView.prototype.toggleByPopup = function(oLink) {
     var $this = this;

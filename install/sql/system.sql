@@ -1362,6 +1362,10 @@ INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`,
 SET @iIdActionViewViewViewers = LAST_INSERT_ID();
 
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
+('system', 'view_view_viewers', NULL, '_sys_acl_action_view_view_viewers', '', 0, 0);
+SET @iIdActionViewViewViewersAll = LAST_INSERT_ID();
+
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('system', 'comments post', NULL, '_sys_acl_action_comments_post', '', 1, 0);
 SET @iIdActionCmtPost = LAST_INSERT_ID();
 
@@ -1580,6 +1584,11 @@ INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`) VALUES
 -- view view viewers
 (@iModerator, @iIdActionViewViewViewers),
 (@iAdministrator, @iIdActionViewViewViewers),
+
+-- view view viewers of any content
+(@iModerator, @iIdActionViewViewViewersAll),
+(@iAdministrator, @iIdActionViewViewViewersAll),
+(@iPremium, @iIdActionViewViewViewersAll),
 
 -- comments post
 (@iStandard, @iIdActionCmtPost),

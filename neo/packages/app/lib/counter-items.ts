@@ -1,7 +1,7 @@
 /**
  * Items of a counters menu (a feed card's reactions, comments ... counts) and what they show.
- * An item the app does not draw (an element without a `type`, such as UNA's views counter sent as site
- * markup) only takes a slot in the row: `isDrawnCounter` leaves it out. A counter at zero stays mounted, as
+ * An item the app does not draw (an element without a `type`, such as an older UNA's views counter, which had
+ * none) only takes a slot in the row: `isDrawnCounter` leaves it out. A counter at zero stays mounted, as
  * its widget follows the object's state (the first reaction makes it appear); the row puts no gap between
  * items, each counter keeps its own space after it, so an empty one takes none.
  * No app imports, so `node --test packages/app/lib/counter-items.test.ts` runs it from the NEO root.

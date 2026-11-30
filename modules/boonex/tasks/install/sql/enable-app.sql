@@ -56,6 +56,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_actio
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_actions' AND `module`='bx_tasks' AND `name`='delete-task';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_actions' AND `module`='bx_tasks' AND `name`='reaction';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_actions' AND `module`='bx_tasks' AND `name`='report';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_actions' AND `module`='bx_tasks' AND `name`='view';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_context_submenu' AND `module`='bx_tasks' AND `name`='tasks-context';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_context_submenu' AND `module`='bx_tasks' AND `name`='tasks-context-time';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_tasks_view_context_submenu' AND `module`='bx_tasks' AND `name`='tasks-context-time-administration';

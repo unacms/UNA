@@ -25,6 +25,7 @@ import { isProfileFeedEntry } from 'app/lib/feed-profile-event';
 import FeedProfileComments from 'app/components/elements/feed-profile-comments';
 import { isFeedModalHash, getFeedModalHistoryUrl } from 'app/ui/molecules/dialogs/form-modal';
 import { Skeleton } from 'app/ui/atoms/skeleton';
+import ViewExposure from 'app/ui/atoms/view-exposure';
 
 function TimelineRecommendations({ data }) {
     const { t } = useTranslation()
@@ -137,6 +138,8 @@ function DefaultFeedUnit({ data, compact = false }) {
 
     return (
         <AnimatedBlock>
+          {/* The post counts a view once it was on screen (UNA's `views_record`). */}
+          <ViewExposure record={isSkeleton ? null : data?.views_record}>
             {viewState.view == 'edited' && (
                 <FeedEditForm
                     setViewState={setViewState}
@@ -187,6 +190,7 @@ function DefaultFeedUnit({ data, compact = false }) {
                     </View>
                 )}
             </CardFeed>
+          </ViewExposure>
         </AnimatedBlock>
     )
 }

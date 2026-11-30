@@ -31,3 +31,10 @@ test('a counter at zero is still drawn, an element without a type is not', () =>
     assert.equal(isDrawnCounter({ display_type: 'element', data: { type: 'reactions', counter: { items: [{ count: 0 }] } } }), true);
     assert.equal(isDrawnCounter({ display_type: 'element', data: {} }), false);
 });
+
+test('a views counter is drawn and shows its count', () => {
+    const item = { display_type: 'element', data: { type: 'views', counter: { count: 12 } } };
+    assert.equal(isDrawnCounter(item), true);
+    assert.equal(counterItemCount(item), 12);
+    assert.equal(hasCounterToShow({ display_type: 'element', data: { type: 'views', counter: { count: 0 } } }), false);
+});

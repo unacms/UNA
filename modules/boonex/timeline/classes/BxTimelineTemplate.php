@@ -115,6 +115,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     'flickity/flickity.pkgd.min.js',
                     'embedly-player.min.js',
                     'BxDolCmts.js',
+                    'BxDolViewRecorder.js',
                     'view.js',
                     'repost.js',
                     'modules/base/general/js/|polls.js',
@@ -870,13 +871,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $aEvent = $mixedId['event'];
         $sContent = $mixedId['content'];
 
-        if(!$this->_oConfig->isSystem($aEvent['type'], $aEvent['action'])) {
-            $mixedViews = $oModule->getViewsData($aEvent['views']);
-            if($mixedViews !== false) {
-                list($sSystem, $iObjectId) = $mixedViews;
-                $oModule->getViewObject($sSystem, $iObjectId)->doView();
-            }
-        }
+        // The view is recorded by the page once it shows (BxDolViewRecorder.js), not while it renders.
+        if(($aViewRecord = $this->_getViewRecordData($aEvent)) !== false)
+            $sContent .= BxTemplView::getRecordCode($aViewRecord['system'], $aViewRecord['object_id']);
 
         // The page title, description and image are set by the page, @see BxTimelinePageViewItem
         $oMetatags = BxDolMetatags::getObjectInstance($this->_oConfig->getObject('metatags'));
@@ -1158,7 +1155,6 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
          * skipped; the view it counts is counted all the same.
          */
         if(!empty($aBrowseParams['api_v2']) && bx_is_api_v2()) {
-            $this->_countViewOnPost($aEvent, $aBrowseParams);
             self::$_aMemoryCacheItems[$sMemoryCacheItemsKey] = 'OK';
             return 'OK';
         }
@@ -2278,7 +2274,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         else
             $sAuthorAction = _t($aEvent['sample_action'], _t($aEvent['sample']));
 
-        $this->_countViewOnPost($aEvent, $aBrowseParams);
+        // A card counts a view once it was on screen (BxDolViewRecorder.js), not while the feed renders.
+        $sViewRecord = !$bViewItem ? $this->_getViewRecordCode($aEvent) : '';
 
         $aTmplVarsNote = $this->_getTmplVarsNote($aEvent);
         $aTmplVarsMenuItemCounters = $this->_getTmplVarsMenuItemCounters($aEvent, $aBrowseParams);
@@ -2405,7 +2402,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 )
             ),
             'content_type' => $sType,
-            'content' => is_string($aEvent['content']) ? $aEvent['content'] : $this->_getContent($sType, $aEvent, $aBrowseParams),
+            'content' => (is_string($aEvent['content']) ? $aEvent['content'] : $this->_getContent($sType, $aEvent, $aBrowseParams)) . $sViewRecord,
             'bx_if:show_location' => array(
             	'condition' => !empty($sLocation),
             	'content' => array(
@@ -2593,19 +2590,34 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ]));
          */
 
+        // What the apps send back once the post was on screen, to record its view (TemplViewServices::record).
+        $aEvent['views_record'] = $this->_getViewRecordData($aEvent) ?: null;
+
         return array_intersect_key($aEvent, array_flip([
-            'id', 'type', 'object_privacy_view', 'content', 'labels', 'date', 'menu_actions', 'menu_counters', 'menu_manage', 'author_data', 'author_badges', 'author_actions', 'context_data', 'url', 'owners', 'cmts', 'module', 'title', 'pinned', 'sticked', 'promoted'
+            'id', 'type', 'object_privacy_view', 'content', 'labels', 'date', 'menu_actions', 'menu_counters', 'menu_manage', 'author_data', 'author_badges', 'author_actions', 'context_data', 'url', 'owners', 'cmts', 'module', 'title', 'pinned', 'sticked', 'promoted', 'views_record'
         ]));
     }
 
     /**
-     * A shown post counts a view of it: in the item view, and everywhere when all views are counted.
+     * What a client reports to record a view of the post (BxDolView::getRecordData): its view system, id and key.
      */
-    protected function _countViewOnPost($aEvent, $aBrowseParams = array())
+    protected function _getViewRecordData($aEvent)
     {
-        $bViewItem = isset($aBrowseParams['view']) && $aBrowseParams['view'] == BX_TIMELINE_VIEW_ITEM;
-        if(($bViewItem || $this->_oConfig->isCountAllViews()) && !empty($aEvent['views']) && is_array($aEvent['views']) && isset($aEvent['views']['system']))
-            $this->getModule()->getViewObject($aEvent['views']['system'], $aEvent['views']['object_id'])->doView();
+        if(empty($aEvent['views']) || !is_array($aEvent['views']))
+            return false;
+
+        $mixedViews = $this->getModule()->getViewsData($aEvent['views']);
+        if($mixedViews === false)
+            return false;
+
+        return BxDolView::getRecordData($mixedViews[0], $mixedViews[1]);
+    }
+
+    protected function _getViewRecordCode($aEvent)
+    {
+        $aData = $this->_getViewRecordData($aEvent);
+        // The whole card counts, not only the post's text the marker sits in.
+        return $aData ? BxTemplView::getRecordCode($aData['system'], $aData['object_id'], false, '.' . $this->_oConfig->getPrefix('style') . '-item') : '';
     }
 
     protected function _getContent($sType, $aEvent, $aBrowseParams = array())
