@@ -22,10 +22,15 @@ async function send(items: ViewRecordItem[], { unload }: { unload: boolean }): P
     return Array.isArray(counted) ? counted : [];
 }
 
+/** The totals UNA counted, with UNA's time (`ts`), so a later socket event or reload orders against them. */
 function onCounted(counted: ViewCounted[]) {
-    const ts = Date.now() / 1000;
-    for (const item of counted)
-        patchObjectState(socialObjectKey('views', item.system, item.object_id), { counter: { count: Number(item.count) || 0 }, ts });
+    for (const item of counted) {
+        const ts = Number(item.ts);
+        patchObjectState(socialObjectKey('views', item.system, item.object_id), {
+            counter: { count: Number(item.count) || 0 },
+            ...(Number.isFinite(ts) && ts > 0 ? { ts } : {}),
+        });
+    }
 }
 
 export function installViewRecorder() {

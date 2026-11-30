@@ -28,6 +28,7 @@ import {
     PerformedByModal,
 } from 'app/ui/molecules/objects/helpers';
 import { View } from 'app/design/view';
+import CountText from 'app/ui/atoms/count-text';
 import { ButtonMenuCounterDefault, ButtonMenuCounterText, ButtonMenuGroupItem, ButtonsGroupMenu } from 'app/design/controls';
 
 type ViewsProps = {
@@ -104,7 +105,8 @@ export default function ElementViews(props: ViewsProps) {
     const title = showActionCount || showCombined ? countLabel(count) || '' : t('views', { count });
     const counterProps = {
         startDecorator: 'Eye',
-        title,
+        // A count that changes while it is on screen (sockets, a counted batch) shows the change.
+        title: title ? <CountText text={title} value={count} owner={key} /> : '',
         accessibilityLabel: t('Views') + ': ' + count,
         onPress: allowed ? openViewers : undefined,
         disabled: !allowed,

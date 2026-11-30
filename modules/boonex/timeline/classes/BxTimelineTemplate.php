@@ -2616,7 +2616,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     protected function _getViewRecordCode($aEvent)
     {
         $aData = $this->_getViewRecordData($aEvent);
-        return $aData ? BxTemplView::getRecordCode($aData['system'], $aData['object_id'], false) : '';
+        // The whole card counts, not only the post's text the marker sits in.
+        return $aData ? BxTemplView::getRecordCode($aData['system'], $aData['object_id'], false, '.' . $this->_oConfig->getPrefix('style') . '-item') : '';
     }
 
     protected function _getContent($sType, $aEvent, $aBrowseParams = array())

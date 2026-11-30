@@ -84,9 +84,10 @@ class BxBaseView extends BxDolView
 
     /**
      * A marker the site's BxDolViewRecorder.js reports as viewed: a page's own object at once (`$bPage`), a card when
-     * half of it was on screen for a second. Empty when the system counts no views.
+     * half of it was on screen for a second. `$sCard` is a selector of the card around the marker (the marker's parent
+     * without it). Empty when the system counts no views.
      */
-    public static function getRecordCode($sSystem, $iObjectId, $bPage = true)
+    public static function getRecordCode($sSystem, $iObjectId, $bPage = true, $sCard = '')
     {
         $aData = BxDolView::getRecordData($sSystem, $iObjectId);
         if(!$aData)
@@ -100,6 +101,7 @@ class BxBaseView extends BxDolView
             'object_id' => $aData['object_id'],
             'key' => $aData['key'],
             'page' => $bPage ? 1 : 0,
+            'card' => bx_html_attribute($sCard),
         ]);
     }
 
@@ -125,10 +127,14 @@ class BxBaseView extends BxDolView
         if($bShowDoViewAsButton)
             $sClass .= ' bx-btn-height';
 
+        // `show_counter_empty`: mounted at zero too, hidden, so the first view can show it (BxDolView.js, onViewed).
         $sContent = '';
         $aView = $this->_oQuery->getView($this->getId());
-        if((int)$aView['count'] > 0)
-            $sContent = $this->_getCounterLabel($aView['count'], $aParams);
+        $bEmpty = (int)$aView['count'] <= 0;
+        if(!$bEmpty || !empty($aParams['show_counter_empty']))
+            $sContent = $this->_getCounterLabel((int)$aView['count'], $aParams);
+
+        $aAttrsHidden = $bEmpty && $sContent !== '' ? [['key' => 'style', 'value' => 'display:none']] : [];
 
         return $this->_oTemplate->parseHtmlByContent($this->_getTmplContentCounter(), array(
             'html_id' => $this->_aHtmlIds['counter'],
@@ -137,9 +143,9 @@ class BxBaseView extends BxDolView
                 'condition' => !$bAllowedViewViewViewers,
                 'content' => array(
                     'class' => $sClass,
-                    'bx_repeat:attrs' => array(
+                    'bx_repeat:attrs' => array_merge(array(
                         array('key' => 'id', 'value' => $this->_aHtmlIds['counter']),
-                    ),
+                    ), $aAttrsHidden),
                     'content' => $sContent
                 )
             ),
@@ -147,13 +153,13 @@ class BxBaseView extends BxDolView
                 'condition' => $bAllowedViewViewViewers,
                 'content' => array(
                     'class' => $sClass,
-                    'bx_repeat:attrs' => array(
+                    'bx_repeat:attrs' => array_merge($aAttrsHidden, array(
                         array('key' => 'id', 'value' => $this->_aHtmlIds['counter']),
                         array('key' => 'href', 'value' => 'javascript:void(0)'),
                         array('key' => 'role', 'value' => 'button'),
                         array('key' => 'onclick', 'value' => 'javascript:' . $this->getJsObjectName() . '.toggleByPopup(this)'),
                         array('key' => 'title', 'value' => _t('_view_do_view_by'))
-                    ),
+                    )),
                     'content' => $sContent
                 )
             ),

@@ -11,9 +11,12 @@
  * or a feed renders. An element marked `data-bx-view-s` (view system), `data-bx-view-o` (object id) and
  * `data-bx-view-k` (the key the server gave this viewer for it) is a view:
  * - with `data-bx-view-page="1"` (the page's own content) at once;
- * - otherwise (a feed card) once half of it (or half of the screen, for a tall one) has been on screen for a second.
+ * - otherwise (a feed card) once half of it (or half of the screen, for a tall one) has been on screen for a second
+ *   while the tab shows. `data-bx-view-card` (a selector) names the card around the marker; without it the marker's
+ *   parent is the card.
  * Views go to view.php?action=Record, up to 50 per request, a few seconds after the first one waiting, and when
- * the page is hidden. The server counts each person once per object per period.
+ * the page is hidden. The server counts each person once per object per period. The totals it answers with go to
+ * the counters on the page as a `bx-view-counted` event (BxDolView.js).
  */
 var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
     var DWELL_MS = 1000;
@@ -21,10 +24,13 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
     var FLUSH_MS = 3000;
     var BATCH_MAX = 50;
     var ATTR = 'data-bx-view-k';
+    var SENT_TTL_MS = 30 * 60 * 1000; // the server keeps the real period; an old page open for long sends again
 
     var aQueue = [];
     var oSent = {};
     var oTimers = {};
+    var oOnScreen = {}; // key → card, the cards partly on screen: scrolling checks them again
+    var iFrame = 0;
     var iFlushTimer = null;
     var oObserver = null;
 
@@ -34,10 +40,10 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
 
     function enqueue(e) {
         var sKey = key(e);
-        if(oSent[sKey])
+        if(oSent[sKey] && Date.now() - oSent[sKey] < SENT_TTL_MS)
             return;
 
-        oSent[sKey] = true;
+        oSent[sKey] = Date.now();
         aQueue.push({s: e.getAttribute('data-bx-view-s'), o: parseInt(e.getAttribute('data-bx-view-o'), 10), k: e.getAttribute(ATTR)});
 
         if(aQueue.length >= BATCH_MAX)
@@ -63,27 +69,61 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
                 navigator.sendBeacon(sUrl, oForm);
             }
             else
-                $.post(sUrl, {items: sItems});
+                $.post(sUrl, {items: sItems}, function(oData) {
+                    if(oData && $.isArray(oData.counted))
+                        $.each(oData.counted, function(i, oItem) {
+                            $(document).trigger('bx-view-counted', [oItem]);
+                        });
+                }, 'json');
         }
+    }
+
+    // Half of the card on screen, or half of the window for a card taller than two windows.
+    function isSeen(e) {
+        var oRect = e.getBoundingClientRect();
+        var iVisible = Math.min(oRect.bottom, window.innerHeight) - Math.max(oRect.top, 0);
+        return oRect.height > 0 && iVisible > 0 && (iVisible / oRect.height >= VISIBLE_RATIO || iVisible >= window.innerHeight * VISIBLE_RATIO);
+    }
+
+    function stopTimer(sKey) {
+        if(!oTimers[sKey])
+            return;
+
+        clearTimeout(oTimers[sKey]);
+        delete oTimers[sKey];
+    }
+
+    function check(e) {
+        var sKey = key(e);
+        if(document.visibilityState != 'hidden' && isSeen(e)) {
+            if(!oTimers[sKey])
+                oTimers[sKey] = setTimeout(function() {
+                    delete oTimers[sKey];
+                    delete oOnScreen[sKey];
+                    oObserver.unobserve(e);
+                    enqueue(e);
+                }, DWELL_MS);
+        }
+        else
+            stopTimer(sKey);
+    }
+
+    function checkOnScreen() {
+        iFrame = 0;
+        $.each(oOnScreen, function(sKey, e) {
+            check(e);
+        });
     }
 
     function onIntersect(aEntries) {
         aEntries.forEach(function(oEntry) {
             var sKey = key(oEntry.target);
-            // Half of the card on screen, or half of the screen for a card taller than two screens.
-            var bSeen = oEntry.isIntersecting && (oEntry.intersectionRatio >= VISIBLE_RATIO || oEntry.intersectionRect.height >= window.innerHeight * VISIBLE_RATIO);
-            if(bSeen) {
-                if(!oTimers[sKey])
-                    oTimers[sKey] = setTimeout(function() {
-                        delete oTimers[sKey];
-                        oObserver.unobserve(oEntry.target);
-                        enqueue(oEntry.target);
-                    }, DWELL_MS);
-            }
-            else if(oTimers[sKey]) {
-                clearTimeout(oTimers[sKey]);
-                delete oTimers[sKey];
-            }
+            if(oEntry.isIntersecting)
+                oOnScreen[sKey] = oEntry.target;
+            else
+                delete oOnScreen[sKey];
+
+            check(oEntry.target);
         });
     }
 
@@ -104,7 +144,9 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
         }
 
         // A marker without a box of its own is watched by the card it is in.
-        var eTarget = e.offsetParent === null && e.parentElement ? e.parentElement : e;
+        var sCard = e.getAttribute('data-bx-view-card');
+        var eCard = sCard && e.closest ? e.closest(sCard) : null;
+        var eTarget = eCard || (e.offsetParent === null && e.parentElement ? e.parentElement : e);
         if(eTarget !== e) {
             ['data-bx-view-s', 'data-bx-view-o', ATTR].forEach(function(sAttr) {
                 if(!eTarget.hasAttribute(sAttr))
@@ -131,6 +173,16 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
         if(window.IntersectionObserver)
             oObserver = new IntersectionObserver(onIntersect, {threshold: [0, 0.25, VISIBLE_RATIO, 0.75, 1]});
 
+        // The thresholds miss "half the window" on a tall card: scrolling checks the cards on screen again.
+        $(window).on('scroll resize', function() {
+            if(!iFrame)
+                iFrame = window.requestAnimationFrame(checkOnScreen);
+        });
+        document.addEventListener('scroll', function() {
+            if(!iFrame)
+                iFrame = window.requestAnimationFrame(checkOnScreen);
+        }, {passive: true, capture: true});
+
         scan(document.body);
 
         // Feeds add cards as they load more.
@@ -143,9 +195,16 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
                 });
             }).observe(document.body, {childList: true, subtree: true});
 
+        // A hidden tab sees nothing: the second starts again when it shows.
         document.addEventListener('visibilitychange', function() {
-            if(document.visibilityState == 'hidden')
+            if(document.visibilityState == 'hidden') {
+                $.each(oTimers, function(sKey) {
+                    stopTimer(sKey);
+                });
                 flush(true);
+            }
+            else
+                checkOnScreen();
         });
         window.addEventListener('pagehide', function() { flush(true); });
     }

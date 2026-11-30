@@ -230,7 +230,8 @@ class BxDolView extends BxDolObject
     /**
      * Record the views a client reports: items of `s` (system), `o` (object id) and `k` (getRecordKey), up to
      * BX_DOL_VIEW_RECORD_MAX of them. An item without a valid key for this viewer is skipped.
-     * @return array the items that counted, as `system`, `object_id` and `count` (the new total)
+     * @return array the items that counted, as `system`, `object_id`, `count` (the new total), `countf` (its text)
+     *         and `ts` (the server time, which orders it against socket events and reloads)
      */
     public static function record($aItems)
     {
@@ -264,8 +265,11 @@ class BxDolView extends BxDolObject
                 continue;
 
             $aCounts = $oView->getQueryObject()->getObjectCounts($aCounted);
-            foreach($aCounted as $iObjectId)
-                $aResult[] = ['system' => $sSystem, 'object_id' => $iObjectId, 'count' => (int)($aCounts[$iObjectId] ?? 0)];
+            $fTs = microtime(true);
+            foreach($aCounted as $iObjectId) {
+                $iCount = (int)($aCounts[$iObjectId] ?? 0);
+                $aResult[] = ['system' => $sSystem, 'object_id' => $iObjectId, 'count' => $iCount, 'countf' => _tn('_view_counter', $iCount), 'ts' => $fTs];
+            }
         }
 
         return $aResult;

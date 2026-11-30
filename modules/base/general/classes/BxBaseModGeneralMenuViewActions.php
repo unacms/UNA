@@ -334,8 +334,11 @@ class BxBaseModGeneralMenuViewActions extends BxTemplMenuCustom
 
                 case 'view':
                     $oObject = BxDolView::getObjectInstance($aSource['object'], $aSource['id']);
-                    if($oObject && $oObject->isEnabled() && $oObject->isAllowedViewView())
-                        $sCounter = $oObject->getCounter(['show_counter_label_icon' => true, 'show_counter_label_text' => true, 'dynamic_mode' => $this->_bDynamicMode]);
+                    if($oObject && $oObject->isEnabled() && $oObject->isAllowedViewView()) {
+                        // Mounted at zero too, hidden: the page's own view, recorded once it shows, makes it the first.
+                        $aStats[] = $oObject->getCounter(['show_counter_label_icon' => true, 'show_counter_label_text' => true, 'show_counter_empty' => true, 'dynamic_mode' => $this->_bDynamicMode]);
+                        continue 2;
+                    }
                     break;
             }
 

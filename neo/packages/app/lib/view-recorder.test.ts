@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BATCH_MAX, DWELL_MS, FLUSH_MS, createDwell, createViewRecorder, isSeen, isViewRecord, type ViewRecordItem } from './view-recorder.ts';
+import { BATCH_MAX, DWELL_MS, FLUSH_MS, SENT_TTL_MS, createDwell, createViewRecorder, isSeen, isViewRecord, type ViewRecordItem } from './view-recorder.ts';
 
 function fakeTimers() {
     let now = 0;
@@ -153,4 +153,15 @@ test('a card counts after a second on screen without a break', () => {
     dwell.update(true);
     timers.advance(DWELL_MS);
     assert.equal(seen, 1);
+});
+
+test('an object sent long ago goes again, and the server applies its period', () => {
+    let clock = 0;
+    const recorder = createViewRecorder({ ...fakeTimers(), now: () => clock });
+    recorder.record(record(1));
+    clock += SENT_TTL_MS - 1;
+    assert.equal(recorder.has(record(1)), true);
+    clock += 1;
+    assert.equal(recorder.has(record(1)), false);
+    assert.equal(recorder.record(record(1)), true);
 });

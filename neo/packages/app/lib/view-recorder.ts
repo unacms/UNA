@@ -16,7 +16,7 @@ export type ViewRecord = { system: string; object_id: number | string; key: stri
 export type ViewRecordItem = { s: string; o: number; k: string };
 
 /** An object whose views went up, with its new total. */
-export type ViewCounted = { system: string; object_id: number; count: number };
+export type ViewCounted = { system: string; object_id: number; count: number; ts?: number };
 
 export type ViewTransport = (items: ViewRecordItem[], options: { unload: boolean }) => Promise<ViewCounted[] | void> | void;
 
@@ -28,6 +28,11 @@ export const VISIBLE_RATIO = 0.5;
 export const FLUSH_MS = 3000;
 /** Views one request sends. */
 export const BATCH_MAX = 50;
+/**
+ * How long an object sent stays sent here. UNA keeps the real period (a day as installed) and counts a view again
+ * after it, so an app left open across days sends the object again and lets UNA decide.
+ */
+export const SENT_TTL_MS = 30 * 60 * 1000;
 
 /** Whether a record from UNA is usable. */
 export function isViewRecord(value: unknown): value is ViewRecord {
@@ -58,6 +63,7 @@ export type ViewRecorderOptions = {
     onCounted?: (counted: ViewCounted[]) => void;
     setTimer?: (fn: () => void, ms: number) => Timer;
     clearTimer?: (timer: Timer) => void;
+    now?: () => number;
 };
 
 /**
@@ -70,7 +76,16 @@ export function createViewRecorder(options: ViewRecorderOptions = {}) {
     let transport: ViewTransport | null = options.transport ?? null;
     let onCounted = options.onCounted;
 
-    const sent = new Set<string>();
+    const now = options.now ?? (() => Date.now());
+    // Object id → when it was sent.
+    const sent = new Map<string, number>();
+    const isSent = (id: string) => {
+        const at = sent.get(id);
+        if (at === undefined) return false;
+        if (now() - at < SENT_TTL_MS) return true;
+        sent.delete(id);
+        return false;
+    };
     let queue: ViewRecordItem[] = [];
     let flushTimer: Timer | null = null;
 
@@ -99,17 +114,17 @@ export function createViewRecorder(options: ViewRecorderOptions = {}) {
     function record(value: unknown): boolean {
         if (!isViewRecord(value)) return false;
         const id = viewRecordId(value);
-        if (sent.has(id)) return false;
-        sent.add(id);
+        if (isSent(id)) return false;
+        sent.set(id, now());
         queue.push({ s: value.system, o: Number(value.object_id), k: value.key });
         if (queue.length >= BATCH_MAX) flush(false);
         else if (!flushTimer) flushTimer = setTimer(() => flush(false), FLUSH_MS);
         return true;
     }
 
-    /** Whether the object was already queued or sent. */
+    /** Whether the object was queued or sent in the last SENT_TTL_MS. */
     function has(value: unknown): boolean {
-        return isViewRecord(value) && sent.has(viewRecordId(value));
+        return isViewRecord(value) && isSent(viewRecordId(value));
     }
 
     /** A new viewer (sign-in, sign-out, profile switch): the same object counts again for them. */
