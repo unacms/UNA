@@ -2805,7 +2805,7 @@ BLAH;
         }
 
         // A list of more than a few checkboxes can select all of them and unselect them.
-        if ('checkbox_set' == $aInput['type'] && !$this->_bIsApi && isset($aInput['values']) && is_array($aInput['values']) && count($aInput['values']) > 3)
+        if ('checkbox_set' == $aInput['type'] && !$this->_bIsApi && isset($aInput['values']) && is_array($aInput['values']) && count($aInput['values']) >= ($aInput['bulk_actions_min_options'] ?? 4))
             $sOptions = $this->oTemplate->parseHtmlByName('form_checkbox_set_toggle.html', [
                 'txt_all' => _t('_Select_all'),
                 'txt_none' => _t('_sys_form_txt_unselect_all'),

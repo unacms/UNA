@@ -197,7 +197,7 @@ class BxBasePrivacy extends BxDolPrivacy
 
         $iGroupId = $oForm->getGroupId();
         $oForm->setId($oForm->getId() . '_' . $iGroupId);
-        $sContent = BxTemplFunctions::getInstance()->popupBox($this->_aHtmlIds['group_custom_select_popup'] . $iGroupId, $this->_getGroupCustomPopupTitle($iGroupId), $this->_oTemplate->parseHtmlByName('privacy_group_custom_select_popup.html', array(
+        $sContent = BxTemplFunctions::getInstance()->popupBox($this->_aHtmlIds['group_custom_select_popup'] . $iGroupId, _t('_sys_ps_visible_to_membership_levels'), $this->_oTemplate->parseHtmlByName('privacy_group_custom_select_popup.html', array(
             'js_object' => $sJsObject,
             'group' => $iGroupId,
             'form' => $oForm->getCode(),

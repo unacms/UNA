@@ -348,30 +348,51 @@ body:not(.bx-std) .bx-layout-2-columns-centered .sys-join-intro {
 }
 
 /*--- Create Post Form ---*/
-.sys-cpf-form:not(.sys-cpf-loading) {
-    -webkit-animation: sys-cpf-scale-in 0.4s cubic-bezier(0.37, 0.82, 0.2, 1);
-    animation: sys-cpf-scale-in 0.4s cubic-bezier(0.37, 0.82, 0.2, 1);
+.sys-cpf-form:not(.sys-cpf-loading):not(.sys-cpf-default) {
+    animation: sys-cpf-scale-in 0.18s ease-out;
+}
+.sys-cpf-trigger {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background-color: rgb(0 0 0 / 0.06);
+    color: rgb(82 82 91);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
+}
+.dark .sys-cpf-trigger {
+    background-color: rgb(255 255 255 / 0.07);
+    color: rgb(161 161 170);
+}
+@media (hover: hover) {
+    .sys-cpf-trigger:hover {
+        background-color: rgb(0 0 0 / 0.1);
+        color: rgb(24 24 27);
+    }
+    .dark .sys-cpf-trigger:hover {
+        background-color: rgb(255 255 255 / 0.11);
+        color: rgb(228 228 231);
+    }
+}
+.sys-cpf-trigger:active {
+    opacity: 0.75;
+}
+.sys-cpf-trigger:focus-visible {
+    outline: 2px solid rgb(var(--bx-accent-600, 37 99 235));
+    outline-offset: 2px;
+}
+.dark .sys-cpf-trigger:focus-visible {
+    outline-color: rgb(var(--bx-accent-400, 96 165 250));
 }
 
 @keyframes sys-cpf-scale-in {
     0% {
         opacity: 0;
-        transform: scale(0.9);
+        transform: scale(0.985);
     }
     100% {
         opacity: 1;
-        transform: scale(1.0);
-    }
-}
-
-@-webkit-keyframes sys-cpf-scale-in {
-    0% {
-        opacity: 0;
-        transform: scale(0.9);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1.0);
+        transform: scale(1);
     }
 }
 

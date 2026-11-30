@@ -40,6 +40,24 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/@container \(max-width: 24rem\) \{\s*\.bx-menu-object-bx_timeline_menu_item_actions \.bx-menu-item-title,\s*\.bx-menu-object-bx_timeline_menu_item_actions \.sys-action-do-text \{[^}]*clip: rect\(0, 0, 0, 0\);/', $s, 'Labels are visually hidden, not removed, so they still name the controls.');
     }
 
+    public function testFooterButtonsAreSmall36pxWith20pxIcons(): void
+    {
+        $sTailwind = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression('/\.bx-stl-mil-gaps-sm \{\s*@apply px-2 py-2;\s*\}/', $sTailwind, 'Small menu item link padding is 8px around a 20px glyph/line for 36px height.');
+        $this->assertMatchesRegularExpression('/\.bx-stl-mil-sm,\s*\.bx-stl-mil-wo-gaps-sm \{\s*@apply text-sm rounded-\[calc\(10px_\*_var\(--bx-radius-scale\)\)\];\s*\}/', $sTailwind, 'Small menu items share the 10px small button corner radius (NEO rounded-control-sm).');
+        $this->assertMatchesRegularExpression('/\.bx-stl-mil-sm \{\s*@apply px-2 py-2;\s*\}/', $sTailwind, 'Small menu item buttons are 36px high (never 34px).');
+        $this->assertMatchesRegularExpression('/\.bx-stl-mil,\s*\.bx-stl-mil-wo-gaps \{\s*@apply border border-transparent;\s*\}/', $sTailwind, 'Small menu item buttons omit the extra 1px transparent border.');
+
+        $sView = self::read('modules/boonex/artificer/data/template/bx_timeline/css/view.css');
+        $this->assertMatchesRegularExpression('/div\.bx-tl-item div\.bx-tl-item-manage \.bx-menu-item-icon > \.sys-icon \{\s*width: 1\.25rem;\s*height: 1\.25rem;\s*\}/', $sView, 'The manage ellipsis glyph matches the 20x20px small action icons.');
+
+        $sLucide = self::read('template/css/icons_lucide.css');
+        $this->assertStringContainsString('.bx-tl-item-manage .bx-menu-item-icon i.sys-icon:empty:not([data-lucide])', $sLucide, 'The pre-swap Lucide placeholder for the manage icon is 20x20px too.');
+
+        foreach (['modules/boonex/artificer/data/template/bx_timeline/item_timeline.html', 'modules/boonex/artificer/data/template/bx_timeline/item_outline.html'] as $sPath)
+            $this->assertStringContainsString('class="flex items-center justify-between space-x-8 mt-2 md:mt-3 p-3 md:p-4 border-t border-gray-200 dark:border-gray-700"', self::read($sPath), "$sPath centres the footer buttons with equal 16px top/bottom padding.");
+    }
+
     public function testFinishedFeedHasNoDisabledLoadMore(): void
     {
         bx_import('BxDolModule');

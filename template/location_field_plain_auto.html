@@ -17,78 +17,95 @@
 <input type="hidden" name="__name___street_number" value="__street_number__" />
 
 <script>
+(function ($) {
     var eForm = $('#__form_id__');
-    eForm.find('input[name=__name__][type=checkbox]').on('change', function () {
+    var eCheckbox = eForm.find('input[name=__name__][type=checkbox]');
+    var eStatus = eForm.find('#__id_status__');
+
+    eStatus.css('cursor', 'pointer').on('click', function (e) {
+        if ($(e.target).closest('a').length)
+            return;
+        eCheckbox.closest('.bx-switcher-cont').trigger('click');
+    });
+
+    var requestId = 0;
+    eCheckbox.on('change', function () {
+        var currentRequest = ++requestId;
+        eStatus.removeAttr('data-location-error');
         var _self = this;
+        var aLocationFields = ['lat', 'lng', 'country', 'state', 'city', 'zip', 'street', 'street_number'];
         var callbackOnLocationReset = function (error) {
-            eForm.find('[name="__name___lat"]').val('');
-            eForm.find('[name="__name___lng"]').val('');
+            if (currentRequest !== requestId) return;
+            eStatus.attr('data-location-error', error ? 'true' : 'false');
+            $.each(aLocationFields, function (_, sKey) {
+                eForm.find('[name="__name___' + sKey + '"]').val('');
+            });
             eForm.find('#__id_status__ span').html("<bx_text_js:_sys_location_field_label />");
+            if (error && (error.message || error.code))
+                eForm.find('#__id_status__copyright').text(error.message || "<bx_text_js:_sys_location_undefined />");
+            else
+                eForm.find('#__id_status__copyright').text('');
             $(_self).prop("checked", false);
-            $(_self).parents('.bx-switcher-cont').removeClass('on').addClass('off');
-        }
+            var eSwitcher = $(_self).closest('.bx-switcher-cont');
+            eSwitcher.removeClass('on').addClass('off');
+            eSwitcher.find('[role="switch"]').attr('aria-checked', 'false');
+        };
 
         var callbackOnLocationSucess = function (position) {
+            if (currentRequest !== requestId) return;
+            eForm.find('[name="__name___lat"]').val(position.coords.latitude);
+            eForm.find('[name="__name___lng"]').val(position.coords.longitude);
 
-            var iTimeout = 200;
-            if ('undefined' !== typeof(glBxLocationFieldPlainAutoGeocodingRequest) && glBxLocationFieldPlainAutoGeocodingRequest) { // cancel previous request
-                clearTimeout(glBxLocationFieldPlainAutoGeocodingRequest);
-                glBxLocationFieldPlainAutoGeocodingRequest = null;
-                iTimeout = 1000;
-            }
+            $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
 
-            glBxLocationFieldPlainAutoGeocodingRequest = setTimeout(function () {
-                $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
+                if (currentRequest !== requestId) return;
 
-                    glBxLocationFieldPlainAutoGeocodingRequest = false;
+                if (('object' === typeof oResult) && ('undefined' !== typeof oResult.display_name) && ('undefined' !== typeof oResult.address) && ('undefined' !== typeof oResult.address.country_code)) {
+                    eForm.find('[name="__name___country"]').val(oResult.address.country_code.toUpperCase());
 
-                    if (('object' === typeof oResult) && ('undefined' !== typeof oResult.display_name) && ('undefined' !== typeof oResult.address) && ('undefined' !== typeof oResult.address.country_code)) {
-                        eForm.find('[name="__name___lat"]').val(position.coords.latitude);
-                        eForm.find('[name="__name___lng"]').val(position.coords.longitude);
+                    if ('undefined' !== typeof oResult.address.suburb)
+                        eForm.find('[name="__name___city"]').val(oResult.address.suburb);
+                    else if ('undefined' !== typeof oResult.address.town)
+                        eForm.find('[name="__name___city"]').val(oResult.address.town);
+                    else if ('undefined' !== typeof oResult.address.city)
+                        eForm.find('[name="__name___city"]').val(oResult.address.city);
 
-                        eForm.find('[name="__name___country"]').val(oResult.address.country_code.toUpperCase());
+                    var oMap = {
+                        'postcode': '__name___zip',
+                        'state': '__name___state',
+                        'road': '__name___street',
+                        'house_number': '__name___street_number',
+                    };
+                    $.each(oMap, function (i) {
+                        if ('undefined' !== typeof oResult.address[i])
+                            eForm.find('[name="' + this + '"]').val(oResult.address[i]);
+                    });
 
-                        if ('undefined' !== typeof oResult.address.suburb)
-                            eForm.find('[name="__name___city"]').val(oResult.address.suburb);
-                        else if ('undefined' !== typeof oResult.address.town)
-                            eForm.find('[name="__name___city"]').val(oResult.address.town);
-                        else if ('undefined' !== typeof oResult.address.city)
-                            eForm.find('[name="__name___city"]').val(oResult.address.city);
+                    eForm.find('#__id_status__ span').text(oResult.display_name);
+                    if ('undefined' !== typeof oResult.licence)
+                        eForm.find('#__id_status__copyright').text(oResult.licence);
+                }
+                else {
+                    eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
+                }
+            }).fail(function () {
+                if (currentRequest !== requestId) return;
+                eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
+            });
 
-                        var oMap = {
-                            'postcode': '__name___zip',
-                            'state': '__name___state',
-                            'road': '__name___street',
-                            'house_number': '__name___street_number',
-                        }
-                        $.each(oMap, function (i) {
-                            if ('undefined' !== typeof oResult.address[i])
-                                eForm.find('[name="' + this + '"]').val(oResult.address[i]);
-                        });
-
-                        eForm.find('#__id_status__ span').html(oResult.display_name);
-                        if  ('undefined' !== typeof oResult.licence)
-                            eForm.find('#__id_status__copyright').html(oResult.licence);
-
-                    } 
-                    else {
-                        eForm.find('#__id_status__ span').html(position.coords.latitude + ', ' + position.coords.longitude);
-                    }
-                });
-            }, iTimeout);
-
-
-        }
+        };
 
         if ($(this).is(':checked')) {
+            eForm.find('#__id_status__copyright').text('');
             eForm.find('#__id_status__ span').html('<bx_text_js:_sys_location_determining />');
             if (navigator.geolocation)
                 navigator.geolocation.getCurrentPosition(callbackOnLocationSucess, callbackOnLocationReset);
             else
-                eForm.find('#__id_status__ span').html('<bx_text_js:_sys_location_geolocation_not_supported_by_browser />');
+                callbackOnLocationReset({ message: '<bx_text_js:_sys_location_geolocation_not_supported_by_browser />' });
         }
         else {
             callbackOnLocationReset();
         }
     });
+})(jQuery);
 </script>
