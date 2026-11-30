@@ -35,6 +35,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_act
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_actions_more' AND `module`='bx_courses' AND `name`='delete-course-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_actions_all' AND `module`='bx_courses' AND `name`='profile-fan-add';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_actions_all' AND `module`='bx_courses' AND `name`='profile-fan-remove';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_actions_all' AND `module`='bx_courses' AND `name`='view';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_submenu' AND `module`='bx_courses' AND `name`='courses-home';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_submenu' AND `module`='bx_courses' AND `name`='courses-joined';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_submenu' AND `module`='bx_courses' AND `name`='view-course-profile';

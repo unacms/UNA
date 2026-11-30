@@ -11,6 +11,7 @@ import { getModalPostTitle } from 'app/customization/functions'
 import { appSetting } from 'app/lib/util';
 import { useModal, useCloseModal, useOpenModalByUrl } from 'app/context/jotai/modal';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { confirmDiscardUnsavedFormChanges } from 'app/lib/form/form-helpers';
 import { useTranslation } from 'react-i18next'
 
@@ -59,6 +60,8 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
     }, [setPageData]);
 
     const isOpen = !!pageData;
+    // A post opened in the modal counts a view, as its page does.
+    useRecordPageView(pageData && pageData !== 'loading' ? pageData.views : null);
     // A page that fails to load closes the modal without `handleClose`: take the page's address
     // back out of the address bar, or the feed would stay under a post's URL.
     useEffect(() => {

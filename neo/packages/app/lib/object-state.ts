@@ -132,6 +132,19 @@ export function storeObjectsFrom(data: unknown) {
     }
 }
 
+/**
+ * Merge `patch` into the shared state of an object that is not on screen as a widget (a total UNA sent with
+ * another request, such as the views a batch counted). Older than the stored data (`ts`), it is dropped.
+ */
+export function patchObjectState(key: string, patch: Record<string, unknown> & { ts?: number }) {
+    if (isServer || !key) return;
+    const entry = entries.get(key);
+    const ts = objectTs(patch);
+    if (entry && ts !== undefined && entry.ts !== undefined && ts < entry.ts) return;
+    const base = entry?.state ?? entry?.props ?? {};
+    put(key, { state: { ...base, ...patch }, ts: ts ?? entry?.ts });
+}
+
 let generation = 0;
 
 /**

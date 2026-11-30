@@ -37,6 +37,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_view_ac
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_view_actions_more' AND `module`='bx_channels' AND `name`='delete-channel-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_view_actions_all' AND `module`='bx_channels' AND `name`='profile-subscribe-add';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_view_actions_all' AND `module`='bx_channels' AND `name`='profile-subscribe-remove';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_view_actions_all' AND `module`='bx_channels' AND `name`='view';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_submenu' AND `module`='bx_channels' AND `name`='channels-home';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_submenu' AND `module`='bx_channels' AND `name`='channels-top';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_channels_submenu' AND `module`='bx_channels' AND `name`='channels-toplevel';
