@@ -40,6 +40,8 @@ class BxTasksConfig extends BxBaseModTextConfig
             'TABLE_PREFIXES' => $aModule['db_prefix'] . 'prefixes',
             'TABLE_FORMER_LINKS' => $aModule['db_prefix'] . 'former_links',
             'TABLE_ASSIGNMENTS' => $aModule['db_prefix'] . 'assignments',
+            'TABLE_DEPENDENCIES' => $aModule['db_prefix'] . 'dependencies',
+            'TABLE_TASK_META' => $aModule['db_prefix'] . 'task_meta',
             'TABLE_FILTERS' => $aModule['db_prefix'] . 'filters',
             'TABLE_TIME' => $aModule['db_prefix'] . 'time',
             'TABLE_TIME_TRACK' => $aModule['db_prefix'] . 'time_track',
@@ -90,6 +92,8 @@ class BxTasksConfig extends BxBaseModTextConfig
             'FIELD_DUE_DATE' => 'due_date',
             'FIELD_EXPIRED' => 'expired',
             'FIELD_COMPLETED' => 'completed',
+            'FIELD_CLAIMED_BY' => 'claimed_by',
+            'FIELD_LEASE_UNTIL' => 'lease_until',
             'FIELD_ANONYMOUS' => 'anonymous',
             'FIELD_ALLOW_COMMENTS' => 'allow_comments',
             'FIELDS_WITH_KEYWORDS' => 'auto', // can be 'auto', array of fields or comma separated string of field names, works only when OBJECT_METATAGS is specified

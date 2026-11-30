@@ -1543,6 +1543,279 @@ class BxTasksDb extends BxBaseModTextDb
         return $sResult;
     }
 
+    /*
+     * Claims: a profile holds a task until its lease ends; then anyone may claim it again.
+     */
+
+    /**
+     * The SQL that a task (alias `t`) waits for none of the tasks it depends on: each of them is
+     * completed, or gone.
+     */
+    protected function _sqlNotBlocked($sAlias = 't')
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return "NOT EXISTS (SELECT 1 FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = `" . $sAlias . "`.`" . $CNF['FIELD_ID'] . "` AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0)";
+    }
+
+    /**
+     * Claims a task for a profile until a time, in one statement: only an open task that nobody
+     * else holds (or whose lease has ended) and that waits for no open task. The profile that
+     * holds it already claims it again (a new lease).
+     * @return bool whether the profile holds it now
+     */
+    public function claimTask($iId, $iProfileId, $iUntil, $iNow)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        // MySQL refuses a subquery on the table an UPDATE changes (error 1093) unless it is
+        // materialized first: a derived table with DISTINCT is, and it needs no correlation, as
+        // it reads this one task's open dependencies
+        $sBlocked = "SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = :blocked_id AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0";
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :holder) OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND NOT EXISTS (SELECT 1 FROM (" . $sBlocked . ") AS `b`)", [
+            'id' => (int)$iId,
+            'blocked_id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'holder' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+            'now' => (int)$iNow,
+        ]);
+
+        return $this->_holds($iId, $iProfileId, $iUntil);
+    }
+
+    /**
+     * A new lease for the profile that holds a task, while its lease lasts.
+     * @return bool whether it was renewed
+     */
+    public function renewClaim($iId, $iProfileId, $iUntil, $iNow)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` >= :now", [
+            'id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+            'now' => (int)$iNow,
+        ]);
+
+        return $this->_holds($iId, $iProfileId, $iUntil);
+    }
+
+    /** Whether a profile holds a task until that time (an UPDATE counts changed rows, not matched ones). */
+    protected function _holds($iId, $iProfileId, $iUntil)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->getOne("SELECT COUNT(*) FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until", [
+            'id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+        ]) === 1;
+    }
+
+    /** Nobody holds the task any more. */
+    public function releaseClaim($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_CLAIMED_BY'] . "` = 0, `" . $CNF['FIELD_LEASE_UNTIL'] . "` = 0 WHERE `" . $CNF['FIELD_ID'] . "` = :id", ['id' => (int)$iId]) !== false;
+    }
+
+    /**
+     * Tasks of a context that may be claimed now, the oldest first: open and active, held by
+     * nobody (or their lease has ended) and waiting for no open task. `$mixedListId` null for
+     * any list, 0 for the Inbox; `$iType` 0 for any type.
+     * @return array of task ids
+     */
+    public function getReadyTaskIds($iContextId, $mixedListId, $iType, $iNow, $iLimit)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = [
+            'privacy' => -(int)$iContextId,
+            'now' => (int)$iNow,
+        ];
+        $sWhere = '';
+        if($mixedListId !== null) {
+            $sWhere .= " AND `t`.`" . $CNF['FIELD_TASKLIST'] . "` = :list";
+            $aBindings['list'] = (int)$mixedListId;
+        }
+        if($iType) {
+            $sWhere .= " AND `t`.`" . $CNF['FIELD_TYPE'] . "` = :type";
+            $aBindings['type'] = (int)$iType;
+        }
+
+        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_ENTRIES'] . "` AS `t` WHERE `t`.`" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` = :privacy AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `t`.`" . $CNF['FIELD_STATUS'] . "` = 'active' AND `t`.`" . $CNF['FIELD_STATUS_ADMIN'] . "` = 'active' AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = 0 OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND " . $this->_sqlNotBlocked('t') . $sWhere . " ORDER BY `t`.`" . $CNF['FIELD_ADDED'] . "` ASC, `t`.`" . $CNF['FIELD_ID'] . "` ASC LIMIT " . (int)$iLimit, $aBindings));
+    }
+
+    /*
+     * Dependencies: a task waits for the tasks it depends on.
+     */
+
+    /**
+     * The tasks each of these depends on, in the order they were added.
+     * @return array task id => array of task ids
+     */
+    public function getDependenciesByTasks($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        $aResult = [];
+        foreach($this->getAll("SELECT `task_id`, `depends_on` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `added`, `depends_on`") as $aRow)
+            $aResult[(int)$aRow['task_id']][] = (int)$aRow['depends_on'];
+
+        return $aResult;
+    }
+
+    /**
+     * Which of these tasks wait for an open task.
+     * @return array of task ids
+     */
+    public function getBlockedTaskIds($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        return array_map('intval', $this->getColumn("SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` IN (" . $this->implode_escape($aIds) . ") AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0"));
+    }
+
+    /**
+     * The open tasks that wait for this one and for no other open task: those that are ready
+     * once it is completed.
+     * @return array of task ids
+     */
+    public function getUnblockedDependents($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `dd` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `t` ON `t`.`" . $CNF['FIELD_ID'] . "` = `dd`.`task_id` WHERE `dd`.`depends_on` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND " . $this->_sqlNotBlocked('t'), ['id' => (int)$iId]));
+    }
+
+    /**
+     * Every task a task waits for, through the tasks it depends on, up to a number of tasks.
+     * @return array|null of task ids; null when there are more than that: the search did not end
+     */
+    public function getDependencyClosure($iId, $iMax)
+    {
+        $aSeen = [];
+        $aQueue = [(int)$iId];
+        while($aQueue && count($aSeen) < $iMax) {
+            $aNext = [];
+            foreach($this->getDependenciesByTasks($aQueue) as $aDependsOn)
+                foreach($aDependsOn as $iDependsOn)
+                    if(!isset($aSeen[$iDependsOn])) {
+                        $aSeen[$iDependsOn] = true;
+                        $aNext[] = $iDependsOn;
+                    }
+            $aQueue = $aNext;
+        }
+
+        return $aQueue ? null : array_keys($aSeen);
+    }
+
+    /**
+     * One change of a context's dependencies at a time: the check for a cycle and the write are
+     * one step (two changes at once could each pass the check and make a cycle together).
+     * @return bool whether the lock was taken in time
+     */
+    public function lockDependencies($iContextId, $iSeconds = 10)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(" . $this->_getPrefixLockName() . ", :seconds)", ['name' => $this->_dependenciesLockSuffix($iContextId), 'seconds' => (int)$iSeconds]) === 1;
+    }
+
+    public function unlockDependencies($iContextId)
+    {
+        return $this->getOne("SELECT RELEASE_LOCK(" . $this->_getPrefixLockName() . ")", ['name' => $this->_dependenciesLockSuffix($iContextId)]);
+    }
+
+    /** Named as the prefix locks are (_getPrefixLockName): the database's hash, in 64 characters at most. */
+    protected function _dependenciesLockSuffix($iContextId)
+    {
+        return $this->_oConfig->getName() . '_deps_' . (int)$iContextId;
+    }
+
+    /** Replaces the tasks a task depends on. */
+    public function setDependencies($iId, $aDependsOn)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iId = (int)$iId;
+        $aNew = array_values(array_unique(array_filter(array_map('intval', (array)$aDependsOn))));
+        $aNow = $this->getDependenciesByTasks([$iId])[$iId] ?? [];
+
+        if(($aGone = array_diff($aNow, $aNew)))
+            $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id AND `depends_on` IN (" . $this->implode_escape($aGone) . ")", ['id' => $iId]);
+        foreach(array_diff($aNew, $aNow) as $iDependsOn)
+            $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_DEPENDENCIES'] . "` (`task_id`, `depends_on`, `added`) VALUES (:id, :depends_on, :added)", [
+                'id' => $iId,
+                'depends_on' => $iDependsOn,
+                'added' => time(),
+            ]);
+
+        return true;
+    }
+
+    /*
+     * Meta: a task's named values.
+     */
+
+    /**
+     * Each task's named values, by name.
+     * @return array task id => array name => value
+     */
+    public function getMetaByTasks($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        $aResult = [];
+        foreach($this->getAll("SELECT `task_id`, `name`, `value` FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `name`") as $aRow)
+            $aResult[(int)$aRow['task_id']][$aRow['name']] = $aRow['value'];
+
+        return $aResult;
+    }
+
+    /** Sets a task's named values; a null value removes that name. */
+    public function setMeta($iId, $aValues)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        foreach($aValues as $sName => $mValue) {
+            if($mValue === null)
+                $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id AND `name` = :name", ['id' => (int)$iId, 'name' => (string)$sName]);
+            else
+                $this->query("INSERT INTO `" . $CNF['TABLE_TASK_META'] . "` (`task_id`, `name`, `value`, `changed`) VALUES (:id, :name, :value, :changed) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `changed` = VALUES(`changed`)", [
+                    'id' => (int)$iId,
+                    'name' => (string)$sName,
+                    'value' => (string)$mValue,
+                    'changed' => time(),
+                ]);
+        }
+
+        return true;
+    }
+
+    /** What a deleted task leaves: its dependencies both ways and its named values. */
+    public function deleteBoardData($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id OR `depends_on` = :other", ['id' => (int)$iId, 'other' => (int)$iId]);
+        $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id", ['id' => (int)$iId]);
+        return true;
+    }
+
     protected function _isJoinCondition($mixedCnd)
     {
         return is_array($mixedCnd) && isset($mixedCnd['j'], $mixedCnd['tj'], $mixedCnd['fj'], $mixedCnd['fm']);

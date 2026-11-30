@@ -2452,6 +2452,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the next ready task of a context
+         * @description v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.
+         */
+        post: operations["claimNextTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/facets": {
         parameters: {
             query?: never;
@@ -2495,9 +2515,53 @@ export interface paths {
         head?: never;
         /**
          * Complete, reopen, assign, move or change a task
-         * @description v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site.
+         * @description v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site. `depends_on_ids` and `meta` are saved before it is completed; 409 `busy` while another change of the context's dependencies is being saved.
          */
         patch: operations["updateTask"];
+        trace?: never;
+    };
+    "/tasks/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim a task
+         * @description v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.
+         */
+        post: operations["claimTask"];
+        /**
+         * Release a claimed task
+         * @description v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.
+         */
+        delete: operations["releaseTaskClaim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/claim/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * More time on a claimed task
+         * @description v2 only: who holds the task holds it for `lease_seconds` from now. 409 `not_held` when the viewer does not hold it (or their lease has ended: claim it again).
+         */
+        post: operations["renewTaskClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/tasks/{id}/time": {
@@ -4166,6 +4230,15 @@ export interface components {
              */
             comments_enabled?: boolean;
         };
+        NextTaskClaim: {
+            context_id: components["schemas"]["Id"];
+            /** @description One of its lists, `inbox` for its Inbox; null or left out: any */
+            list_id?: components["schemas"]["Id"] | "inbox" | null;
+            /** @description GET /tasks/choices?context_id= `types`; null or left out: any */
+            type_id?: components["schemas"]["Id"] | null;
+            /** @default 3600 */
+            lease_seconds?: number;
+        };
         /** @description A notification (`kind`, `actor`, `actors`, `data`, `updated_at`) with `source`, `module`, `text`, `url` and target fields. v2 does not coalesce: each notification is one event, so `actors` is 1 and `updated_at` is `created_at`. */
         Notification: {
             id: components["schemas"]["Id"];
@@ -4965,6 +5038,16 @@ export interface components {
             time_spent: number;
             /** @description The viewer's timer on it; null for none (and for guests) */
             timer: components["schemas"]["TaskTimer"] | null;
+            /** @description Who works on it now; null when nobody holds it (or the lease has ended) */
+            claim: components["schemas"]["TaskClaim"] | null;
+            /** @description The tasks of its context it waits for, the first added first */
+            depends_on_ids: components["schemas"]["Id"][];
+            /** @description Whether one of them is open: then nobody may claim it */
+            blocked: boolean;
+            /** @description Its named values (kind, pr, severity ...), by name */
+            meta: {
+                [key: string]: string;
+            };
             audience: components["schemas"]["Audience"];
             moderation: components["schemas"]["Moderation"];
             stats: components["schemas"]["TaskStats"];
@@ -5040,6 +5123,12 @@ export interface components {
             due_at?: string | null;
             /** @description Members of the context, replacing those it has; [] for nobody */
             assignee_ids?: components["schemas"]["Id"][] | null;
+            /** @description Other tasks of its context it waits for, replacing those; [] for none. None of them may wait for this one (422 `cycle`) */
+            depends_on_ids?: components["schemas"]["Id"][] | null;
+            /** @description Named values to set (lowercase letters, digits, `_`, `.` and `-`, a letter first); null for a name removes it, the others stay */
+            meta?: {
+                [key: string]: string | null;
+            } | null;
         };
         /** @description A type, priority, estimate, state or label the site offers a task (its form's pre-values, in the viewer's language; a context's own types and labels where it has them). */
         TaskChoice: {
@@ -5060,6 +5149,15 @@ export interface components {
             estimates: components["schemas"]["TaskChoice"][];
             states: components["schemas"]["TaskChoice"][];
             labels: components["schemas"]["TaskChoice"][];
+        };
+        /** @description Who holds a task, and until when: nobody else may claim it until then. */
+        TaskClaim: {
+            holder: components["schemas"]["Profile"];
+            /**
+             * Format: date-time
+             * @description When the lease ends, unless it is renewed
+             */
+            until: string;
         };
         TaskContext: {
             context: components["schemas"]["Profile"];
@@ -5117,6 +5215,10 @@ export interface components {
         };
         /** @description Ids of GET /tasks/choices, comma-separated: a task with any of them */
         TaskIdList: string;
+        TaskLease: {
+            /** @default 3600 */
+            lease_seconds?: number;
+        };
         /** @description A context's task list; `id` null is its Inbox, the tasks in no list. */
         TaskList: {
             id: components["schemas"]["Id"] | null;
@@ -15650,6 +15752,86 @@ export interface operations {
             };
         };
     };
+    claimNextTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NextTaskClaim"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getTaskFacets: {
         parameters: {
             query?: {
@@ -15893,6 +16075,281 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    claimTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskLease"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    releaseTaskClaim: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewTaskClaim: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskLease"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
