@@ -29,6 +29,7 @@ class BxDolStudioGrid extends BxTemplGrid
         'sys_studio_api_' => 'api',
         'sys_studio_agents_' => 'agents',
         'sys_badges_administration' => 'badges',
+        'sys_admin_log_' => 'audit',
     ];
 
     /**

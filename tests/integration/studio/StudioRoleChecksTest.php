@@ -239,6 +239,42 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $this->assertSame(BxDolStudioPage::getAccessDeniedError(), $oModule->checkAction(), 'Uninstalling is for app managers.');
     }
 
+    /**
+     * options.php saves, imports and exports settings outside the app that shows them, so it checks that app's role itself.
+     */
+    public function testSettingsFollowTheRoleOfTheAppThatShowsThem(): void
+    {
+        $this->setStudioRole(BX_DOL_STUDIO_ROLE_OPERATOR);
+        $this->assertTrue((new BxTemplStudioOptions('system'))->isAllowedForRole(), 'An operator who may use Configuration uses Settings.');
+
+        $this->revokeFromOperator('use configuration');
+        $this->assertFalse((new BxTemplStudioOptions('system'))->isAllowedForRole(), 'Settings are a Configuration app.');
+        $this->assertFalse((new BxTemplStudioOptions('system', 'site_settings'))->isAllowedForRole());
+        $this->assertFalse((new BxTemplStudioOptions('system', 'audit,site_settings'))->isAllowedForRole(), 'Every category needs its app.');
+        $this->assertFalse((new BxTemplStudioOptions('bx_no_such_app'))->isAllowedForRole(), 'Options no app shows are for Settings.');
+
+        // Audit is an Extensions app, which the operator still uses.
+        $this->assertTrue((new BxTemplStudioOptions('system', 'audit'))->isAllowedForRole());
+        $this->assertTrue(BxDolStudioGrid::isAllowedForRole('sys_admin_log_administration'));
+
+        $this->revokeFromOperator('use extensions');
+        $this->assertFalse((new BxTemplStudioOptions('system', 'audit'))->isAllowedForRole());
+        $this->assertFalse(BxDolStudioGrid::isAllowedForRole('sys_admin_log_administration'), 'The audit log grid is an Audit grid.');
+
+        // A module's own options follow its page.
+        $aPages = BxDolDb::getInstance()->getPairs("SELECT `p`.`name`, `w`.`type` FROM `sys_std_pages` AS `p` INNER JOIN `sys_std_widgets` AS `w` ON `w`.`page_id` = `p`.`id` INNER JOIN `sys_options_types` AS `t` ON `t`.`name` = `p`.`name` WHERE `w`.`type` NOT IN ('configuration', 'extensions') ORDER BY `p`.`id`", 'name', 'type');
+        if (empty($aPages))
+            return;
+
+        $sModule = array_key_first($aPages);
+        $this->assertTrue((new BxTemplStudioOptions($sModule))->isAllowedForRole(), 'A module\'s options follow its page.');
+        $this->revokeFromOperator('use ' . $aPages[$sModule]);
+        $this->assertFalse((new BxTemplStudioOptions($sModule))->isAllowedForRole());
+
+        $this->setStudioRole(BX_DOL_STUDIO_ROLE_MASTER);
+        $this->assertTrue((new BxTemplStudioOptions('system'))->isAllowedForRole());
+    }
+
     public function testStoreChangesTakeManageApps(): void
     {
         setParam('sys_security_form_token_enable', 'on');

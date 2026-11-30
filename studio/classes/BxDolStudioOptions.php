@@ -90,6 +90,51 @@ class BxDolStudioOptions extends BxDol
         $this->sErrorMessage = '';
     }
 
+    /**
+     * Whether the logged in operator's Studio role lets them see and change these options. The Settings app reaches every type
+     * of options; otherwise the role needs the app that shows them: a module's own page for its type, and for the system type
+     * the app of each category (Audit, Polyglot, Agents, API, the Developer's hidden settings), or Settings for the others.
+     */
+    public function isAllowedForRole($iAccountId = 0)
+    {
+        $oRoles = BxDolStudioRolesUtils::getInstance();
+        if($oRoles->isPageAllowed('settings', $iAccountId))
+            return true;
+
+        if($this->sType != BX_DOL_STUDIO_STG_TYPE_SYSTEM)
+            return BxDolStudioPageQuery::getInstance()->getPages(['type' => 'by_page_name_full', 'value' => $this->sType]) ? $oRoles->isPageAllowed($this->sType, $iAccountId) : false;
+
+        $aCategories = is_array($this->sCategory) ? $this->sCategory : [$this->sCategory];
+        foreach($aCategories as $sCategory) {
+            $sPage = is_string($sCategory) ? $this->getPageOfSystemCategory($sCategory) : '';
+            if($sPage === '' || !$oRoles->isPageAllowed($sPage, $iAccountId))
+                return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * The Studio app that shows a category of the system options, other than Settings; empty when only Settings shows it.
+     */
+    protected function getPageOfSystemCategory($sCategory)
+    {
+        if($sCategory == BX_DOL_STUDIO_STG_CATEGORY_AUDIT)
+            return 'audit';
+
+        if($sCategory == BX_DOL_STUDIO_STG_CATEGORY_LANGUAGES)
+            return 'polyglot';
+
+        if($sCategory == 'hidden')
+            return 'bx_developer';
+
+        foreach(['agents_' => 'agents', 'api_' => 'api'] as $sPrefix => $sPage)
+            if(str_starts_with($sCategory, $sPrefix))
+                return $sPage;
+
+        return '';
+    }
+
     public function checkAction()
     {
         $sAction = bx_get($this->sParamPrefix . '_action');
