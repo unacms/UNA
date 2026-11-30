@@ -754,6 +754,7 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         <BlockWrapper
             {...blockWrapperProps}
             fill={fillViewport || blockWrapperProps?.fill}
+            showBg
             showPadding={!fillViewport}
             clip={!fillViewport}
         >
