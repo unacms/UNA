@@ -1,6 +1,6 @@
 import { View } from 'app/design/view';
 import { cn } from 'app/lib/util';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
 import PostLayout from 'app/components/page-layout/post';
 import { useRouter } from 'app/lib/hooks/router';
@@ -8,8 +8,42 @@ import { useCurrentUser } from 'app/context/user';
 import {
     OPEN_TASK_STORAGE_KEY,
     TASKS_HOME_PATH,
+    buildTasksHomeUrl,
     isTaskViewPath,
 } from 'app/components/elements/tasks/helpers';
+
+/** What a task is judged by: chips under its title, in this order. The Info block keeps the rest. */
+const TASK_PRIMARY_FIELDS = ['state', 'initial_members', 'priority', 'due_date', 'stickers'];
+
+/**
+ * Inside the tasks section the author line's "in <context>" opens that context's tasks, not its
+ * profile: the reader stays in Tasks. Only the author block's `entry_context.url` changes.
+ */
+function withContextTasksLink(data) {
+    if (!data?.elements) return data;
+    let changed = false;
+    const mapBlock = (block) => {
+        if (!Array.isArray(block?.content)) return block;
+        let blockChanged = false;
+        const content = block.content.map((item) => {
+            const context = item?.data?.entry_context;
+            const href = context?.id ? buildTasksHomeUrl(context.id) : null;
+            if (!href || context.url === href) return item;
+            blockChanged = true;
+            return { ...item, data: { ...item.data, entry_context: { ...context, url: href } } };
+        });
+        if (!blockChanged) return block;
+        changed = true;
+        return { ...block, content };
+    };
+    const elements = Object.fromEntries(Object.entries(data.elements).map(([key, cell]) => [
+        key,
+        Array.isArray(cell)
+            ? cell.map(mapBlock)
+            : Object.fromEntries(Object.entries(cell || {}).map(([k, block]) => [k, mapBlock(block)])),
+    ]));
+    return changed ? { ...data, elements } : data;
+}
 
 /**
  * A task opened by direct URL (refresh, shared link) lands in the same
@@ -39,38 +73,29 @@ function useOpenInTasksHome(embedded, data) {
 /**
  * Task item pages reuse the post composite (UNA cells → center + sidebars)
  * so `/view-task/...` and a task opened from My Tasks / a context list share
- * one layout. List-open sits in the browse card: breadcrumb stays put and
+ * one layout. List-open sits in the browse card and
  * the post scrolls inside that card.
  */
 export default function PageLayoutTask({
-    breadcrumb,
     embedded = false,
     fill = false,
     layoutName = 'task',
     ...props
 }) {
     useOpenInTasksHome(embedded, props.data);
+    const data = useMemo(() => (embedded ? withContextTasksLink(props.data) : props.data), [embedded, props.data]);
+    // One scroll box in the list's card: the layout's own columns pad the content (`sm:p-4`).
     return (
-        <View
-            className={cn(
-                'w-full',
-                embedded && 'p-4',
-                embedded && fill && 'flex h-full min-h-0 flex-1 flex-col',
-            )}
-        >
-            {breadcrumb ? (
-                <View className="shrink-0 pb-3 px-1">
-                    {breadcrumb}
-                </View>
-            ) : null}
-            <View className={cn(embedded && fill && 'min-h-0 flex-1 web:overflow-y-auto')}>
-                <PostLayout
-                    {...props}
-                    layoutName={layoutName}
-                    embedded={embedded}
-                    headerTitle="Task"
-                />
-            </View>
+        <View className={cn('w-full', embedded && fill && 'min-h-0 flex-1 web:overflow-y-auto')}>
+            <PostLayout
+                {...props}
+                data={data}
+                layoutName={layoutName}
+                embedded={embedded}
+                headerTitle="Task"
+                infoPrimaryFields={TASK_PRIMARY_FIELDS}
+                compact
+            />
         </View>
     );
 }

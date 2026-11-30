@@ -270,6 +270,8 @@ export default function TasksTimeSummary({ data, blockWrapperProps }: TasksTimeS
 
     const people = Array.isArray(period.people) ? period.people : [];
     const firstPerson = people[0];
+    // All logged time is billed: one number under both names, not the same number twice.
+    const sameTotals = !!columns.logged && !!columns.billed && (period.minutes || 0) === (period.billed || 0);
 
     return (
         <BlockWrapper {...blockWrapperProps}>
@@ -277,9 +279,12 @@ export default function TasksTimeSummary({ data, blockWrapperProps }: TasksTimeS
                 <Row className="flex-wrap items-center justify-between gap-3">
                     <Row className="flex-wrap items-center gap-x-6 gap-y-2">
                         {columns.logged ? (
-                            <Metric value={formatTaskMinutes(period.minutes || 0)} label={labels.logged || labels.total} />
+                            <Metric
+                                value={formatTaskMinutes(period.minutes || 0)}
+                                label={sameTotals ? [labels.logged || labels.total, labels.billed].filter(Boolean).join(' · ') : labels.logged || labels.total}
+                            />
                         ) : null}
-                        {columns.billed ? (
+                        {columns.billed && !sameTotals ? (
                             <Metric value={formatTaskMinutes(period.billed || 0)} label={labels.billed} />
                         ) : null}
                     </Row>

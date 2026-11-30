@@ -117,7 +117,11 @@ const defineCells = (blocks, data) => {
     return { sideBarBlocks: sideBarBlocks, topBlocks: topBlocks, centerBlocks: centerBlocks, leftBarBlocks: leftBarBlocks };
 };
 
-export default function PageLayout({ data, blocks, isModal = false, url, pageClasses, embedded = false, headerTitle }) {
+/**
+ * `infoPrimaryFields` (names of info fields) are shown as chips under the title and left out of the
+ * Info block; `compact` is passed to the centre blocks: quiet action buttons (tasks).
+ */
+export default function PageLayout({ data, blocks, isModal = false, url, pageClasses, embedded = false, headerTitle, infoPrimaryFields, compact = false }) {
     const { contentWidth, padding, gap } = pageClasses ?? {};
     const isWeb = Platform.OS == 'web';
     const windowHeight = useWindowHeight();
@@ -249,18 +253,34 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const infoBlocks = foldedSideBlocks.filter((item) => blockHasContentType(item, data, 'entity_info'));
     const otherFoldedBlocks = foldedSideBlocks.filter((item) => !blockHasContentType(item, data, 'entity_info'));
     const hasTextBlock = centerBlocks.some((item) => blockHasContentType(item, data, 'entity_text'));
-    const afterTitle = foldSidebars && hasTextBlock && infoBlocks.length > 0
+    // The primary fields are chips under the title on every size; the Info block keeps the rest.
+    const allInfoBlocks = [...sideBarBlocks, ...leftBarBlocks].filter((item) => blockHasContentType(item, data, 'entity_info'));
+    const primaryFields = hasTextBlock && allInfoBlocks.length > 0 && infoPrimaryFields?.length ? infoPrimaryFields : null;
+    const showFoldedInfo = foldSidebars && hasTextBlock && infoBlocks.length > 0;
+    const afterTitle = showFoldedInfo || primaryFields
         ? (
-            <View className="py-3">
-                {infoBlocks.map((value) => (
+            <View className={primaryFields ? 'pt-2 pb-3 gap-2' : 'py-3'}>
+                {primaryFields ? allInfoBlocks.map((value) => (
+                    <BlockByName
+                        key={`primary_${value.name}`}
+                        isModal={isModal}
+                        data={data}
+                        name={value}
+                        contentOnly
+                        infoVariant="chips"
+                        infoOnly={primaryFields}
+                    />
+                )) : null}
+                {showFoldedInfo ? infoBlocks.map((value) => (
                     <BlockByName
                         key={value.name}
                         isModal={isModal}
                         data={data}
                         name={value}
                         contentOnly
+                        infoExclude={primaryFields || undefined}
                     />
-                ))}
+                )) : null}
             </View>
         )
         : null;
@@ -296,11 +316,12 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                     data={data}
                     name={value}
                     contentOnly={true}
+                    compact={compact}
                     afterTitle={blockHasContentType(value, data, 'entity_text') ? afterTitle : undefined}
                 />
             </View>
         )
-    })), [threadBlocks, data, isModal, afterTitle]);
+    })), [threadBlocks, data, isModal, afterTitle, compact]);
 
     const isRightCol = sideBarBlocks.length > 0 && isDesktop
     const isLeftCol = leftBarBlocks.length > 0 && isDesktop
@@ -649,7 +670,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 {
                                     leftBarBlocks.map(([key, value]) => {
                                         return (
-                                            <BlockByName key={value.name} data={data} name={value} sidebar={true} />
+                                            <BlockByName key={value.name} data={data} name={value} sidebar={true} infoExclude={primaryFields || undefined} />
                                         )
                                     })}
                             </View>
@@ -662,9 +683,11 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                     />
                 </>
             )}
-            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className="mt-0.5 sm:m-0 sm:p-4 ">
+            {/* Embedded (a task in its list) sits in a section that pads it already: no second 16px here. */}
+            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : 'mt-0.5 sm:m-0 sm:p-4 '}>
                 {embedded ? (
-                    <View className="w-full mx-auto">
+                    // A card like the side blocks next to it: on a bare background the entry read as part of the page.
+                    <Block isBg className="w-full mx-auto">
                         <CommentsBrowse
                             embedded
                             scrollToIndex={scrollToEnd}
@@ -682,7 +705,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 requestUrl={commentsRequestUrl}
                             />
                         )}
-                    </View>
+                    </Block>
                 ) : (
                 <Block isBg className={`w-full mx-auto `}>
                     <View
@@ -739,14 +762,15 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 // the center's 16px padding (-ms-4; no w-full, so the box grows into it and the outer
                                 // gutter stays 16px) and keeps its own for the blocks' shadows.
                                 className={embedded
-                                    ? 'web:sticky top-0 hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4'
+                                    // The centre has no padding to take back: 16px from it, tops aligned.
+                                    ? 'web:sticky top-0 hidden sm:flex gap-4 sm:ps-4'
                                     : 'web:sticky hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4 web:overflow-y-auto'}
                                 style={embedded ? { top: 0 } : stickySidebarScrollStyle}
                             >
                                 {
                                     sideBarBlocks.map((value) => {
                                         return (
-                                            <BlockByName key={value.name} data={data} name={value} sidebar={true} />
+                                            <BlockByName key={value.name} data={data} name={value} sidebar={true} infoExclude={primaryFields || undefined} />
                                         )
                                     })}
                             </View>

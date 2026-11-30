@@ -15,12 +15,29 @@ import { formatDate } from 'app/lib/util'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import { SelectUsers, User } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
+import { iconForTaskPriority, iconForTaskStatus } from 'app/lib/tasks-meta'
 
 const EDITABLE_VALUE_BUTTON = {
     style: 'borderless',
     controlSize: 'small',
     borderShape: 'capsule',
     align: 'start',
+}
+
+/** A value in the row of chips under an entry's title (`infoVariant="chips"`): it has no caption beside it. */
+const CHIP_VALUE_BUTTON = {
+    style: 'bordered',
+    controlSize: 'small',
+    borderShape: 'capsule',
+    align: 'start',
+}
+
+/** A value that is not set yet reads as a hint, not as data. */
+const EMPTY_VALUE_CLASS = 'font-normal text-muted-foreground'
+const CHIP_ICON_SIZE = 14
+
+function valueButtonProps(chip) {
+    return chip ? CHIP_VALUE_BUTTON : EDITABLE_VALUE_BUTTON
 }
 
 /** UNA price fields arrive as `{ value, currency }` (see form-fields/price.js). */
@@ -244,7 +261,7 @@ function dateToUnixParam(date, type) {
     return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 1000)
 }
 
-function EditableDate({ field, requestUrl }) {
+function EditableDate({ field, requestUrl, chip = false, muted = false, icon }) {
     const initialDate =
         field.value == null || field.value === ''
             ? null
@@ -287,17 +304,20 @@ function EditableDate({ field, requestUrl }) {
             type={field.type}
             name={field.name}
             onChange={handleChange}
-            buttonProps={EDITABLE_VALUE_BUTTON}
+            buttonProps={valueButtonProps(chip)}
         >
-           
-            {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> : 
-            <Text className=" text-sm text-secondary-foreground ">{pickerValue ? formatDate(pickerValue, t, {showTime: false}) : 'Select...'}</Text>}
-           
+            <Row className="items-center gap-1.5">
+                {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-secondary-foreground" /> : null}
+                {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> :
+                <Text className={cn('text-sm', pickerValue || !muted ? 'text-secondary-foreground' : EMPTY_VALUE_CLASS)}>
+                    {pickerValue ? formatDate(pickerValue, t, {showTime: false}) : (chip ? field.caption : 'Select...')}
+                </Text>}
+            </Row>
         </DatePicker>
     )
 }
 
-function EditableSelect({ field, requestUrl, openHref }) {
+function EditableSelect({ field, requestUrl, openHref, chip = false, muted = false, icon }) {
 
     const [isOpen, setIsOpen] = useState(false)
     const {
@@ -314,6 +334,12 @@ function EditableSelect({ field, requestUrl, openHref }) {
             (item) => item.key?.toString() === selectedKey?.toString()
         ) ?? options.find((item) => item.key?.toString() === '')
 
+    // The option with an empty key is the "Please select..." one.
+    const isEmpty = !selected || String(selected.key ?? '') === ''
+    // A chip has no caption beside it: unset, it names its field.
+    const label = chip && isEmpty ? field.caption : (selected?.value ?? '')
+    const image = typeof icon === 'function' ? icon(isEmpty ? '' : selected?.value) : icon
+
     const handleSelect = async (key) => {
         setIsOpen(false)
         await commitSelectedKey(key)
@@ -322,8 +348,10 @@ function EditableSelect({ field, requestUrl, openHref }) {
     const select = (
         <DropdownPopup
             buttonProps={{
-                ...EDITABLE_VALUE_BUTTON,
-                label: selected?.value ?? '',
+                ...valueButtonProps(chip),
+                ...(chip && image ? { image } : {}),
+                label,
+                ...(isEmpty && muted ? { classNames: { text: EMPTY_VALUE_CLASS } } : {}),
                 accessibilityLabel: field.caption,
             }}
             minPopupWidth={360}
@@ -395,7 +423,7 @@ function LabelChips({ options, selected, colors }) {
 }
 
 /** checkbox_set (tasks' Labels): coloured pills; when editable a popup toggles each one and saves at once. */
-function EditableCheckboxSet({ field, requestUrl }) {
+function EditableCheckboxSet({ field, requestUrl, chip = false, muted = false, icon }) {
     const [isOpen, setIsOpen] = useState(false)
     const options = normalizeSelectValues(field.values).filter((o) => String(o.key) !== '')
     const { value: selected, commit } = useEditableRequest({
@@ -413,14 +441,17 @@ function EditableCheckboxSet({ field, requestUrl }) {
     const chips = selected.length ? (
         <LabelChips options={options} selected={selected} colors={field.colors} />
     ) : (
-        <Text className="text-sm text-secondary-foreground">Select...</Text>
+        <Row className="items-center gap-1.5">
+            {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-muted-foreground" /> : null}
+            <Text className={cn('text-sm', muted ? EMPTY_VALUE_CLASS : 'text-secondary-foreground')}>{chip ? field.caption : 'Select...'}</Text>
+        </Row>
     )
 
     if (!field.editable) return selected.length ? chips : false
 
     return (
         <DropdownPopup
-            trigger={<View className="min-h-9 px-3 justify-center self-start max-w-full min-w-0">{chips}</View>}
+            trigger={<View className={cn('min-h-9 justify-center self-start max-w-full min-w-0', chip ? (selected.length ? 'px-1.5' : 'px-3 rounded-full border border-border') : 'px-3')}>{chips}</View>}
             triggerAccessibilityLabel={field.caption}
             minPopupWidth={280}
             open={isOpen}
@@ -481,9 +512,36 @@ function AssigneeChip({ profile, onPress, disabled }) {
     )
 }
 
-function AssigneeChips({ profiles, onPress, disabled }) {
+/** All the people in one chip: their avatars overlapped, one name, or the first one and how many more. */
+function AssigneeGroupChip({ profiles, onPress, disabled, caption }) {
+    const list = dedupeProfiles(profiles).map((item) => item?.author_data || item)
+    if (!list.length) return null
+    const names = list.map(profileDisplayName).filter(Boolean)
+    const label = list.length > 2 ? `${names[0]} +${list.length - 1}` : names.join(', ')
+    return (
+        <NeoButton
+            {...CHIP_VALUE_BUTTON}
+            image={
+                <Row className="items-center">
+                    {list.slice(0, 3).map((data, index) => (
+                        <View key={data.id ?? index} className={cn('rounded-full ring-2 ring-background', index > 0 && '-ml-1.5')}>
+                            <Profile {...data} displayType="unit_wo_info" displaySize="3xs" showLinks={false} />
+                        </View>
+                    ))}
+                </Row>
+            }
+            label={label}
+            accessibilityLabel={[caption, names.join(', ')].filter(Boolean).join(': ')}
+            onPress={onPress}
+            disabled={disabled || !onPress}
+        />
+    )
+}
+
+function AssigneeChips({ profiles, onPress, disabled, chip = false, caption }) {
     const list = dedupeProfiles(profiles)
     if (!list.length) return null
+    if (chip) return <AssigneeGroupChip profiles={list} onPress={onPress} disabled={disabled} caption={caption} />
     return (
         <Row className="items-center flex-wrap gap-0.5 min-w-0 self-start">
             {list.map((item) => (
@@ -504,7 +562,7 @@ function suggestionsRequestUrl(ajaxGetSuggestions) {
     return '/api.php?r=' + ajaxGetSuggestions + (ajaxGetSuggestions.includes('params[]') ? '' : '&params=')
 }
 
-function EditableInitialMembers({ field, requestUrl }) {
+function EditableInitialMembers({ field, requestUrl, chip = false }) {
     const [isEditorOpen, setIsEditorOpen] = useState(false)
     const [isSelectOpen, setIsSelectOpen] = useState(false)
     const [profiles, setProfiles] = useState(() => dedupeProfiles(field.value_data || []))
@@ -588,7 +646,17 @@ function EditableInitialMembers({ field, requestUrl }) {
             </Modal>
 
             {profiles.length > 0 ? (
-                <AssigneeChips profiles={profiles} onPress={openEditor} />
+                <AssigneeChips profiles={profiles} onPress={openEditor} chip={chip} caption={field.caption} />
+            ) : chip ? (
+                <NeoButton
+                    {...CHIP_VALUE_BUTTON}
+                    image="UserPlus"
+                    label={field.caption}
+                    classNames={{ text: EMPTY_VALUE_CLASS }}
+                    accessibilityLabel={field.caption || 'Add'}
+                    onPress={openEditor}
+                    disabled={!suggestUrl}
+                />
             ) : (
                 <NeoButton
                     image="Plus"
@@ -603,8 +671,18 @@ function EditableInitialMembers({ field, requestUrl }) {
     )
 }
 
-export default function ElementEntityInfo({ data, blockWrapperProps }) {
+/**
+ * `infoOnly` / `infoExclude` (field names) split one info block between two places: a task shows its
+ * state, people, priority, due date and labels as chips under the title (`infoVariant="chips"`, in the
+ * order of `infoOnly`) and the rest in the Info block.
+ */
+export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, infoExclude, infoVariant }) {
     const defaultIcon = appSetting('entry', 'default_info_icon');
+    const chip = infoVariant === 'chips'
+    // Only a task's Info (split into chips and the rest) gets the task look: muted empty values, no "Updated" that repeats "Created".
+    const isTask = chip || Array.isArray(infoExclude)
+    // The time the block was first drawn, for how old the entry is (render must stay pure).
+    const [now] = useState(() => Date.now() / 1000)
     const contextPid = data.params?._context_id ?? data.params?.context_id
     function getValue(a) {
         switch (a.type) {
@@ -615,6 +693,9 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                         <EditableDate
                             field={a}
                             requestUrl={data.params.request_url}
+                            chip={chip}
+                            muted={isTask}
+                            icon={getIcon(a, true)}
                         />
                     )
                 }
@@ -641,6 +722,9 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                             field={a}
                             requestUrl={data.params.request_url}
                             openHref={listHref}
+                            chip={chip}
+                            muted={isTask}
+                            icon={chipSelectIcon(a)}
                         />
                     )
                 }
@@ -673,16 +757,20 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                         <EditableInitialMembers
                             field={a}
                             requestUrl={data.params.request_url}
+                            chip={chip}
                         />
                     )
                 }
-                return <AssigneeChips profiles={a.value_data} />
+                return <AssigneeChips profiles={a.value_data} chip={chip} caption={a.caption} />
 
             case 'checkbox_set':
                 return (
                     <EditableCheckboxSet
                         field={a}
                         requestUrl={data.params?.request_url}
+                        chip={chip}
+                        muted={isTask}
+                        icon={getIcon(a, true)}
                     />
                 )
 
@@ -726,8 +814,16 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
         }
     }
 
-    function getIcon(a) {
-        const infoIcon = (icon) => <Icon icon={icon} size={INFO_ICON_SIZE} />
+    /** A state or a priority chip shows the icon of its value, as the task lists do. */
+    function chipSelectIcon(a) {
+        if (a.name === 'state') return iconForTaskStatus
+        if (a.name === 'priority') return iconForTaskPriority
+        return getIcon(a, true)
+    }
+
+    /** The field's icon; `asName` gives its name, for a button's `image`. */
+    function getIcon(a, asName = false) {
+        const infoIcon = asName ? (icon) => icon : (icon) => <Icon icon={icon} size={INFO_ICON_SIZE} />
 
         if (a.icon) {
             return infoIcon(a.icon.charAt(0).toUpperCase() + a.icon.slice(1))
@@ -830,8 +926,24 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
         }
     }
 
-    const inputs = Object.keys(data.inputs).map(function (key) {
-        const a = data.inputs[key]
+    const allFields = Object.values(data.inputs || {})
+    const fields = Array.isArray(infoOnly)
+        ? infoOnly.map((name) => allFields.find((a) => a?.name === name)).filter(Boolean)
+        : allFields.filter((a) => !infoExclude?.includes(a?.name))
+
+    // "Updated" that reads as "Created" says nothing: both are relative ("2d"), so a change made soon
+    // after the entry was added (within a tenth of its age, and the same minute at least) is left out.
+    const addedAt = fieldValueToUnix(allFields.find((a) => a?.name === 'added')?.value)
+    const isUnchanged = (a) => {
+        if (!isTask || a.name !== 'changed' || a.editable || addedAt == null) return false
+        const changedAt = fieldValueToUnix(a.value)
+        if (changedAt == null) return false
+        const age = Math.max(0, now - addedAt)
+        return Math.abs(changedAt - addedAt) < Math.max(60, age / 10)
+    }
+
+    const inputs = fields.map(function (a) {
+        if (isUnchanged(a)) return null
         const v = a.type === 'checkbox_set'
             ? checkboxSetSelected(a.value).length
             : a.values ? a.values[a.value] : a.value
@@ -839,6 +951,18 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
             if (a.type) {
                 let value = getValue(a);
                 if (value || a.editable) {
+                    if (chip) {
+                        // An editable value carries its own icon; a read-only one gets it in front, in place of the caption.
+                        const lead = !a.editable && !['initial_members', 'checkbox_set'].includes(a.type) ? getIcon(a) : null
+                        return (
+                            <Row className="items-center min-w-0 max-w-full" key={a.name}>
+                                {lead ? (
+                                    <View className="text-secondary-foreground items-center justify-center w-5 h-5">{lead}</View>
+                                ) : null}
+                                {value}
+                            </Row>
+                        )
+                    }
                     const icon = getIcon(a)
                     return (
                         <View className={(a.type != 'textarea' ? 'flex-row items-center flex-wrap  ' : '') + " gap-2"} key={a.name}>
@@ -863,7 +987,21 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                 return <Text key={a.name}>Unsupporded field type: {a.type}</Text>
             }
         }
-    })
+        return null
+    }).filter(Boolean)
+
+    // A split block with nothing on its side draws nothing, not an empty box.
+    if ((chip || infoOnly || infoExclude) && inputs.length === 0) return null
+
+    if (chip) {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <Row className="flex-wrap items-center gap-x-1.5 gap-y-1">
+                    {inputs}
+                </Row>
+            </BlockWrapper>
+        )
+    }
 
     return (
         <BlockWrapper {...blockWrapperProps}>
