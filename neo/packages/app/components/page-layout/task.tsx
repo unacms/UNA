@@ -1,6 +1,6 @@
 import { View } from 'app/design/view';
 import { cn } from 'app/lib/util';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ComponentProps } from 'react';
 import { Platform } from 'react-native';
 import PostLayout from 'app/components/page-layout/post';
 import { useRouter } from 'app/lib/hooks/router';
@@ -12,6 +12,13 @@ import {
     isTaskViewPath,
 } from 'app/components/elements/tasks/helpers';
 
+type PageData = Record<string, any>;
+
+type PageLayoutTaskProps = ComponentProps<typeof PostLayout> & {
+    /** Fill the list's card and scroll inside it (tasks-home). */
+    fill?: boolean;
+};
+
 /** What a task is judged by: chips under its title, in this order. The Info block keeps the rest. */
 const TASK_PRIMARY_FIELDS = ['state', 'initial_members', 'priority', 'due_date', 'stickers'];
 
@@ -19,13 +26,13 @@ const TASK_PRIMARY_FIELDS = ['state', 'initial_members', 'priority', 'due_date',
  * Inside the tasks section the author line's "in <context>" opens that context's tasks, not its
  * profile: the reader stays in Tasks. Only the author block's `entry_context.url` changes.
  */
-function withContextTasksLink(data) {
+function withContextTasksLink(data: PageData): PageData {
     if (!data?.elements) return data;
     let changed = false;
-    const mapBlock = (block) => {
+    const mapBlock = (block: any) => {
         if (!Array.isArray(block?.content)) return block;
         let blockChanged = false;
-        const content = block.content.map((item) => {
+        const content = block.content.map((item: any) => {
             const context = item?.data?.entry_context;
             const href = context?.id ? buildTasksHomeUrl(context.id) : null;
             if (!href || context.url === href) return item;
@@ -40,7 +47,7 @@ function withContextTasksLink(data) {
         key,
         Array.isArray(cell)
             ? cell.map(mapBlock)
-            : Object.fromEntries(Object.entries(cell || {}).map(([k, block]) => [k, mapBlock(block)])),
+            : Object.fromEntries(Object.entries((cell as Record<string, unknown>) || {}).map(([k, block]) => [k, mapBlock(block)])),
     ]));
     return changed ? { ...data, elements } : data;
 }
@@ -52,7 +59,7 @@ function withContextTasksLink(data) {
  * for a signed-in viewer on web we hand the task to tasks-home and replace
  * this history entry, so Back goes to the list like after a list-open.
  */
-function useOpenInTasksHome(embedded, data) {
+function useOpenInTasksHome(embedded: boolean, data: PageData) {
     const router = useRouter();
     const { currentUser } = useCurrentUser();
     useEffect(() => {
@@ -81,7 +88,7 @@ export default function PageLayoutTask({
     fill = false,
     layoutName = 'task',
     ...props
-}) {
+}: PageLayoutTaskProps) {
     useOpenInTasksHome(embedded, props.data);
     const data = useMemo(() => (embedded ? withContextTasksLink(props.data) : props.data), [embedded, props.data]);
     // One scroll box in the list's card: the layout's own columns pad the content (`sm:p-4`).

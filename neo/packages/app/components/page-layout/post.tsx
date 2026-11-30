@@ -1,8 +1,8 @@
-import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { View } from 'app/design/view';
 import { BlockByName, DataByName } from 'app/components/block';
 import { LAYOUT_BREAKPOINTS, isNativeTabsEnabled, findElementBySource } from 'app/lib/util';
-import { CommentsBrowse, CommentsForm } from 'app/components/elements/comments-browse'
+import { CommentsBrowse as CommentsBrowseJs, CommentsForm as CommentsFormJs } from 'app/components/elements/comments-browse'
 import KbAvoidingView, { KbStickyView, useStickyComposerListInset } from 'app/ui/atoms/kb-avoiding-view';
 import { EdgeBlurView, edgeBlurConfig } from 'app/ui/atoms/edge-blur';
 import { Platform } from 'react-native'
@@ -10,11 +10,11 @@ import { useLocalSearchParams } from 'app/lib/hooks/router'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { useIsDesktop, useWindowHeight, useBreakpoint, useBreakpointName } from 'app/context/measure';
 import { appSetting } from 'app/lib/util';
-import { Block } from 'app/ui/molecules/page/page-block';
+import { Block as BlockJs } from 'app/ui/molecules/page/page-block';
 import {
     Panel,
-    PanelGroup,
-    PanelHandler,
+    PanelGroup as PanelGroupJs,
+    PanelHandler as PanelHandlerJs,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
 import { useSetFooter, useHeaderHeight } from 'app/context/jotai/layout';
@@ -31,21 +31,57 @@ const JS_TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 52 : 56;
 // JS tab bar bounds the screen; the composer just needs breathing room above it.
 const COMPOSER_FOOTER_GAP = 4;
 
-// A cell of the page comes as a list or as an object keyed by block.
-const cellItems = (cell) => (Array.isArray(cell) ? cell : Object.values(cell || {}));
+// JavaScript components whose props are not typed yet: their optional props read as required.
+const CommentsBrowse = CommentsBrowseJs as ComponentType<any>;
+const CommentsForm = CommentsFormJs as ComponentType<any>;
+const Block = BlockJs as ComponentType<any>;
+const PanelGroup = PanelGroupJs as ComponentType<any>;
+const PanelHandler = PanelHandlerJs as ComponentType<any>;
 
-const mapLayoutBlocks = (items) =>
+/** UNA's page JSON (`get_page_by_request`): its cells and blocks are read by name. */
+type PageData = Record<string, any>;
+
+/** A block of a cell, by its source. */
+type LayoutBlock = { name: string; block?: { name: string }; [key: string]: any };
+
+type Cells = {
+    sideBarBlocks: LayoutBlock[];
+    topBlocks: LayoutBlock[];
+    centerBlocks: LayoutBlock[];
+    leftBarBlocks: LayoutBlock[];
+    bottomBlocks?: LayoutBlock[];
+};
+
+type PageLayoutProps = {
+    data: PageData;
+    /** The layout's block names from settings (`layouts`), for pages UNA sends no layout for. */
+    blocks?: Record<string, any>;
+    isModal?: boolean;
+    url?: string;
+    pageClasses?: { contentWidth?: string; padding?: string; gap?: string };
+    embedded?: boolean;
+    headerTitle?: string;
+    /** The layout's name in the registry (`task`, `post`); this layout draws the same for each. */
+    layoutName?: string;
+    infoPrimaryFields?: string[];
+    compact?: boolean;
+};
+
+// A cell of the page comes as a list or as an object keyed by block.
+const cellItems = (cell: unknown): any[] => (Array.isArray(cell) ? cell : Object.values(cell || {}));
+
+const mapLayoutBlocks = (items: unknown): LayoutBlock[] =>
     cellItems(items).map(({ source }) => ({
         name: source,
         block: { name: source },
     }));
 
-const hasContentType = (element, type) =>
-    Array.isArray(element?.content) && element.content.some((c) => c?.type === type);
+const hasContentType = (element: any, type: string): boolean =>
+    Array.isArray(element?.content) && element.content.some((c: any) => c?.type === type);
 
 // The page's own comments are the comments block of its bottom cell. Other blocks can share that
 // cell (a glossary term's actions come first), so look for the comments, not for the first block.
-const getCommentsData = (data, blocks) => {
+const getCommentsData = (data: PageData, blocks?: Record<string, any>) => {
     const bottomCell = cellItems(data?.elements?.cell_bottom);
 
     if (data?.layout_parsed && bottomCell.length > 0) {
@@ -62,15 +98,15 @@ const getCommentsData = (data, blocks) => {
  * second composer. Drop only that owned block — leave center-only comments
  * alone when the page has no comments data of its own.
  */
-function blockSource(item) {
+function blockSource(item: LayoutBlock): string | undefined {
     return item?.name || item?.block?.name;
 }
 
-function blockHasContentType(item, data, type) {
+function blockHasContentType(item: LayoutBlock, data: PageData, type: string) {
     return hasContentType(findElementBySource(data, blockSource(item)), type);
 }
 
-function isOwnedCommentsThreadItem(item, data, commentsData, commentsName) {
+function isOwnedCommentsThreadItem(item: LayoutBlock, data: PageData, commentsData: any, commentsName?: string) {
     const source = blockSource(item);
     if (!source) return false;
     if (commentsData?.source && source === commentsData.source) return true;
@@ -78,7 +114,7 @@ function isOwnedCommentsThreadItem(item, data, commentsData, commentsName) {
     return blockHasContentType(item, data, 'comments');
 }
 
-const defineCells = (blocks, data) => {
+const defineCells = (blocks: Record<string, any> | undefined, data: PageData): Cells => {
     if (data?.layout_parsed) {
         const elements = data.elements || {};
 
@@ -103,10 +139,10 @@ const defineCells = (blocks, data) => {
         return { sideBarBlocks: [], topBlocks: [], centerBlocks, leftBarBlocks: [] };
     }
 
-    const mapFromBlocks = (predicate) =>
+    const mapFromBlocks = (predicate: (block: any) => boolean): LayoutBlock[] =>
         Object.entries(blocks)
             .filter(([, value]) => predicate(value))
-            .map(([key, value]) => (value));
+            .map(([, value]) => (value));
 
     const sideBarBlocks = mapFromBlocks(b => b.sidebar);
     const topBlocks = mapFromBlocks(b => b.forHeader);
@@ -121,15 +157,15 @@ const defineCells = (blocks, data) => {
  * `infoPrimaryFields` (names of info fields) are shown as chips under the title and left out of the
  * Info block; `compact` is passed to the centre blocks: quiet action buttons (tasks).
  */
-export default function PageLayout({ data, blocks, isModal = false, url, pageClasses, embedded = false, headerTitle, infoPrimaryFields, compact = false }) {
+export default function PageLayout({ data, blocks, isModal = false, url, pageClasses, embedded = false, headerTitle, infoPrimaryFields, compact = false }: PageLayoutProps) {
     const { contentWidth, padding, gap } = pageClasses ?? {};
     const isWeb = Platform.OS == 'web';
     const windowHeight = useWindowHeight();
     const insets = useSafeAreaInsets();
     const { currentUser } = useCurrentUser();
     const isDesktop = useIsDesktop();
-    const [replyId, setReplyId] = useState(false);
-    const [scrollToEnd, setScrollToEnd] = useState(false);
+    const [replyId, setReplyId] = useState<string | false>(false);
+    const [scrollToEnd, setScrollToEnd] = useState<string | boolean>(false);
     const [formHeight, setFormHeight] = useState(0);
     const [listWidth, setListWidth] = useState(0)
     const [modalListHeight, setModalListHeight] = useState(0)
@@ -162,14 +198,14 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const currentBreakpointName = useBreakpointName()
     const isLgUp = currentBreakpoint >= LAYOUT_BREAKPOINTS.lg;
     const isFormFixed = isWeb && !isLgUp;
-    const groupRef = useRef(null)
+    const groupRef = useRef<any>(null)
     const setFooter = useSetFooter();
     const searchParams = useLocalSearchParams();
     const pageHeaderHeight = useHeaderHeight();
     const stickyTop = useStickyHeaderOffset(isWeb ? pageHeaderHeight : 0);
     const stickySidebarScrollStyle = stickySidebarStyle(stickyTop);
 
-    const localUrl = isModal ? url : searchParams.url;
+    const localUrl = (isModal ? url : searchParams.url) as string | undefined;
     const commentsData = useMemo(() => getCommentsData(data, blocks), [data, blocks?.comments]);
     const commentsContent = commentsData?.content?.[0];
     const commentsBrowse = commentsContent?.browse;
@@ -180,38 +216,36 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
 
     
 
-    useEffect(() => {
-        if (localUrl) {
-            const hash = localUrl.split('#')[1];
-            if (hash) {
-                // click on reply — focus deferred to CommentsFormInner after mention settles
-                if (hash.includes('cmt_id=')) {
-                    setReplyId(hash);
-                    setScrollToEnd(hash.replace('cmt_id=', ''));
-                }
-                else {
-                    if (hash.includes('cid=')) {
-
-                        //click from notifs
-                        setScrollToEnd(hash.replace('cid=', ''));
-                    }
-                    else {
-                        // click on comments
-                        setScrollToEnd(true);
-                        emitter.emit(EVENTS.editor, { action: 'focus', note: "a", timeout: 800 });
-                    }
-
-                }
-            }
-
+    // The URL's hash says where to go: a reply (`cmt_id=`), a comment from a notification (`cid=`), or the
+    // comments (anything else). Read as the page renders, whenever the URL or the page changes.
+    const urlHash = localUrl?.split('#')[1] || '';
+    const [seenTarget, setSeenTarget] = useState<{ url?: string; data: PageData } | null>(null);
+    if (urlHash && (seenTarget?.url !== localUrl || seenTarget?.data !== data)) {
+        setSeenTarget({ url: localUrl, data });
+        if (urlHash.includes('cmt_id=')) {
+            // click on reply — focus deferred to CommentsFormInner after mention settles
+            setReplyId(urlHash);
+            setScrollToEnd(urlHash.replace('cmt_id=', ''));
+        } else if (urlHash.includes('cid=')) {
+            // click from notifs
+            setScrollToEnd(urlHash.replace('cid=', ''));
+        } else {
+            // click on comments
+            setScrollToEnd(true);
         }
-    }, [localUrl, data]);
+    }
+
+    // Click on comments: the composer takes the focus (an event for the editor, so an effect).
+    useEffect(() => {
+        if (urlHash && !urlHash.includes('cmt_id=') && !urlHash.includes('cid='))
+            emitter.emit(EVENTS.editor, { action: 'focus', note: "a", timeout: 800 });
+    }, [localUrl, urlHash, data]);
 
 
     useEffect(() => {
 
 
-        const subscription2 = emitter.addListener(EVENTS.comment, (data) => {
+        const subscription2 = emitter.addListener(EVENTS.comment, (data: any) => {
             if (data.action == 'send') {
                 setReplyId(false)
             }
@@ -288,7 +322,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     // Folded side blocks read in the page's order, not after its comments: the author opens the
     // column (where Posts keep theirs), the rest goes before a comments block the centre holds.
     const hasAuthorBlock = centerBlocks.some((item) => blockHasContentType(item, data, 'entity_author'));
-    const isFoldedAuthor = (item) => !hasAuthorBlock && blockHasContentType(item, data, 'entity_author');
+    const isFoldedAuthor = (item: LayoutBlock) => !hasAuthorBlock && blockHasContentType(item, data, 'entity_author');
     const foldedAuthorBlocks = otherFoldedBlocks.filter(isFoldedAuthor);
     const foldedRestBlocks = otherFoldedBlocks.filter((item) => !isFoldedAuthor(item));
     const commentsAt = centerBlocks.findIndex((item) => blockHasContentType(item, data, 'comments'));
@@ -299,7 +333,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         : centerBlocks;
     // The author opens the column on every type, as on Posts, also where UNA puts it after the
     // text and actions (photos, videos).
-    const isAuthor = (item) => blockHasContentType(item, data, 'entity_author');
+    const isAuthor = (item: LayoutBlock) => blockHasContentType(item, data, 'entity_author');
     const mainBlocks = [...orderedBlocks.filter(isAuthor), ...orderedBlocks.filter((item) => !isAuthor(item))];
     const ownsPageComments = !!(commentsBrowse || commentsForm);
     const commentsBlockName = blocks?.comments?.name;
@@ -330,19 +364,19 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         style: { minHeight: !isDesktop ? windowHeight : windowHeight - 64 },
     } : {};
 
-    const handleLayout = useCallback((event) => {
+    const handleLayout = useCallback((event: any) => {
         //if (isWeb)
             setFormHeight(event.nativeEvent.layout.height)
     }, []);
 
-    const handleListLayout = (event) => {
+    const handleListLayout = (event: any) => {
         setListWidth(event.nativeEvent.layout.width - 2)
     }
 
     // Modal only: the comments list must scroll inside its own bounded box (the
     // pinned composer sits below it), and that requires a resolved px height.
     // Ignore sub-pixel jitter so the measure→height→measure loop settles.
-    const handleModalListLayout = useCallback((event) => {
+    const handleModalListLayout = useCallback((event: any) => {
         const next = Math.round(event.nativeEvent.layout.height)
         setModalListHeight(prev => (Math.abs(prev - next) > 1 ? next : prev))
     }, []);
@@ -371,7 +405,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         responsive: leftResponsive,
         ...leftBase
     } = cells.left ?? {}
-    const leftPanelProps = resolvePanelProps(
+    const leftPanelProps: Record<string, any> = resolvePanelProps(
         leftBase,
         leftResponsive,
         currentBreakpointName
@@ -383,7 +417,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         responsive: centerResponsive,
         ...centerBase
     } = cells.center ?? {}
-    const centerPanelProps = resolvePanelProps(
+    const centerPanelProps: Record<string, any> = resolvePanelProps(
         centerBase,
         centerResponsive,
         currentBreakpointName
@@ -395,13 +429,13 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         responsive: rightResponsive,
         ...rightBase
     } = cells.right ?? {}
-    const rightPanelProps = resolvePanelProps(
+    const rightPanelProps: Record<string, any> = resolvePanelProps(
         rightBase,
         rightResponsive,
         currentBreakpointName
     )
 
-    const onLayout = (sizes) => {
+    const onLayout = (_sizes: unknown) => {
         setTimeout(() => window.dispatchEvent(new Event('resize_panel')), 100)
     }
 
@@ -460,7 +494,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         return (
             <View className="w-full flex-1 relative">
                 <View className="flex-1 w-full min-h-0" onLayout={handleModalListLayout}>
-                        {data == 'loading' ?
+                        {(data as unknown) == 'loading' ?
                             <Loading />
                         : <CommentsBrowse
                             useCustomScrollHandler={true}
@@ -668,7 +702,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 style={embedded ? { top: 0 } : stickySidebarScrollStyle}
                             >
                                 {
-                                    leftBarBlocks.map(([key, value]) => {
+                                    leftBarBlocks.map(([, value]: any) => {
                                         return (
                                             <BlockByName key={value.name} data={data} name={value} sidebar={true} infoExclude={primaryFields || undefined} />
                                         )
