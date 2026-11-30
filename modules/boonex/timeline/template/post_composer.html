@@ -19,12 +19,20 @@
     <div class="bx-tl-composer-body">__text____previews____fields____location__</div>
     <div class="bx-tl-composer-footer">
         <div class="bx-tl-composer-tools">__attachments__<template class="bx-tl-pin"><bx_image_auto:map-pin /></template></div>
-        <div class="bx-tl-composer-actions">__actions__</div>
+        <div class="bx-tl-composer-actions">
+            __actions__
+            <div class="sys-cpf-close">
+                <button type="button" class="bx-btn" aria-label="<bx_text_attribute:_sys_close />" title="<bx_text_attribute:_sys_close />" onclick="oBxDolCreatePost.hideForm(this)">
+                    <bx_image_auto:x />
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 <script>
 (function (composer) {
     if (!composer) return;
+    if (composer.closest('#sys-cpf-form')) window.bx_iconset_init_lucide?.();
     var location = composer.querySelector('#bx-form-element-location');
     var toggle = location && location.querySelector('.bx-switcher-cont');
     if (!toggle) return;

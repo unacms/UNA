@@ -30,6 +30,20 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('Share an update...', $sCss, 'No hardcoded user-facing English strings in production CSS.');
     }
 
+    public function testComposerRendersItsCloseButtonOnEveryFormRender(): void
+    {
+        $sTemplate = self::read('modules/boonex/timeline/template/post_composer.html');
+        $this->assertMatchesRegularExpression(
+            '/class="bx-tl-composer-actions">\s*__actions__\s*<div class="sys-cpf-close">\s*<button type="button"/',
+            $sTemplate
+        );
+        $this->assertStringContainsString('onclick="oBxDolCreatePost.hideForm(this)"', $sTemplate);
+        $this->assertStringContainsString(
+            '#sys-cpf-form .bx-tl-composer-actions .sys-cpf-close',
+            self::read('modules/boonex/timeline/template/css/post.css')
+        );
+    }
+
     public function testEmptyToolbarEditorJsHidesBlockToolbar(): void
     {
         $sEditorCss = self::read('modules/boonex/editor/template/css/main.css');

@@ -223,15 +223,7 @@ BxDolCreatePost.prototype.getForm = function (sModuleName, sModuleUri, oElement)
                 $this._placeholderInBlock(oElement, false);
                 $this._setActiveBox(true);
                 oForm.show().bxProcessHtml();
-                var oClose = oForm.siblings('.sys-cpf-close');
-                var oActions = oForm.find('.bx-tl-composer-actions');
-                if (oActions.length) {
-                    if (!oActions.children('.sys-cpf-close').length)
-                        oClose.clone().appendTo(oActions);
-                    oActions.children('.sys-cpf-close').show();
-                    oClose.hide();
-                } else
-                    oClose.show();
+                oForm.siblings('.sys-cpf-close').toggle(!oForm.find('.bx-tl-composer-actions .sys-cpf-close').length);
 
                 var oEditor = oForm.find('#bx-form-element-text textarea:visible, #bx-form-element-text [contenteditable="true"]:visible').first();
                 (oEditor.length ? oEditor : oForm.find('form :input:visible, [contenteditable="true"]:visible').first()).trigger('focus');
@@ -263,7 +255,7 @@ BxDolCreatePost.prototype.getForm = function (sModuleName, sModuleUri, oElement)
 };
 
 BxDolCreatePost.prototype.hideForm = function(oElement) {
-    $(oElement).parents('.sys-cpf-close:first').hide();
+    $('#sys-cpf-form > .sys-cpf-close').hide();
 
     var sTabActive = 'bx-menu-tab-active';
     var sTabDefault = 'bx-menu-item-' + this._sDefault;

@@ -2061,7 +2061,10 @@ function bx_onboarding_post(bStay)
         oForm.click();
     };
 
-    var oForm = document.querySelector('.sys-cpf-default .sys-cpf-trigger, .sys-cpf-default'); // the "Add new..." block's closed form
+    var fTrigger = function(oRoot) {
+        return oRoot.querySelector('.sys-cpf-default .sys-cpf-trigger') || oRoot.querySelector('.sys-cpf-default');
+    };
+    var oForm = fTrigger(document); // the "Add new..." block's closed form
     if(oForm) {
         fOpen(oForm);
         return false;
@@ -2074,7 +2077,7 @@ function bx_onboarding_post(bStay)
         oPlaceholder.scrollIntoView({block: 'center', behavior: bReduce ? 'auto' : 'smooth'});
 
         var oObserver = new MutationObserver(function() {
-            var oLoaded = oBlock.querySelector('.sys-cpf-default .sys-cpf-trigger, .sys-cpf-default');
+            var oLoaded = fTrigger(oBlock);
             if(!oLoaded)
                 return;
 
@@ -3536,6 +3539,21 @@ function bx_menu_highlight_list(eList)
                 else {
                     if(oMutation.target.bxSeg)
                         place(oMutation.target);
+                    if(oResize) {
+                        oMutation.removedNodes.forEach(function(oNode) {
+                            if(oNode.nodeType !== 1 || oNode.isConnected)
+                                return;
+
+                            var unobserve = function(oTrack) {
+                                if(oTrack.bxSeg) {
+                                    oResize.unobserve(oTrack);
+                                    delete oTrack.bxSeg;
+                                }
+                            };
+                            unobserve(oNode);
+                            oNode.querySelectorAll('ul').forEach(unobserve);
+                        });
+                    }
                     oMutation.addedNodes.forEach(function(oNode) {
                         if(oNode.nodeType === 1)
                             init(oNode);

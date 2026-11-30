@@ -450,7 +450,13 @@ div.bx-tl-ali-actions .bx-btn {
 }
 #bx_timeline_post .bx-tl-composer-tools [role="switch"]:focus-visible { outline: 2px solid currentColor; }
 #bx_timeline_post #bx-form-element-location .bx-form-input-location-auto-cont > [hidden] { display: none; }
-.bx-tl-composer-actions .sys-cpf-close { position: static; }
+.bx-tl-composer-actions .sys-cpf-close {
+    display: none;
+    position: static;
+}
+#sys-cpf-form .bx-tl-composer-actions .sys-cpf-close {
+    display: block;
+}
 #bx_timeline_post .bx-tl-composer-actions .sys-cpf-close button.bx-btn {
     width: 2.25rem;
     min-width: 2.25rem;
