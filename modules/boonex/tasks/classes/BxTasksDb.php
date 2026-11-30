@@ -1728,17 +1728,18 @@ class BxTasksDb extends BxBaseModTextDb
      */
     public function lockDependencies($iContextId, $iSeconds = 10)
     {
-        return (int)$this->getOne("SELECT GET_LOCK(:name, :seconds)", ['name' => $this->_dependenciesLockName($iContextId), 'seconds' => (int)$iSeconds]) === 1;
+        return (int)$this->getOne("SELECT GET_LOCK(" . $this->_getPrefixLockName() . ", :seconds)", ['name' => $this->_dependenciesLockSuffix($iContextId), 'seconds' => (int)$iSeconds]) === 1;
     }
 
     public function unlockDependencies($iContextId)
     {
-        return $this->getOne("SELECT RELEASE_LOCK(:name)", ['name' => $this->_dependenciesLockName($iContextId)]);
+        return $this->getOne("SELECT RELEASE_LOCK(" . $this->_getPrefixLockName() . ")", ['name' => $this->_dependenciesLockSuffix($iContextId)]);
     }
 
-    protected function _dependenciesLockName($iContextId)
+    /** Named as the prefix locks are (_getPrefixLockName): the database's hash, in 64 characters at most. */
+    protected function _dependenciesLockSuffix($iContextId)
     {
-        return BX_DATABASE_NAME . '.bx_tasks_deps_' . (int)$iContextId;
+        return $this->_oConfig->getName() . '_deps_' . (int)$iContextId;
     }
 
     /** Replaces the tasks a task depends on. */
