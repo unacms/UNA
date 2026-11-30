@@ -35,7 +35,6 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_action
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_actions_more' AND `module`='bx_jobs' AND `name`='delete-job-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_actions_all' AND `module`='bx_jobs' AND `name`='join-job-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_actions_all' AND `module`='bx_jobs' AND `name`='profile-fan-add';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_actions_all' AND `module`='bx_jobs' AND `name`='view';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_submenu' AND `module`='bx_jobs' AND `name`='jobs-home';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_submenu' AND `module`='bx_jobs' AND `name`='jobs-top';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_submenu' AND `module`='bx_jobs' AND `name`='jobs-joined';

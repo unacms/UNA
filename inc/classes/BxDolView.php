@@ -282,14 +282,16 @@ class BxDolView extends BxDolObject
         if(!$oSockets || !$oSockets->isEnabled())
             return;
 
-        $oCache = BxDolDb::getInstance()->getDbCacheObject();
+        // The db cache's own keys, so clearing UNA's caches clears these too.
+        $oDb = BxDolDb::getInstance();
+        $oCache = $oDb->getDbCacheObject();
 
         $aSend = [];
         foreach($aObjectIds as $iObjectId) {
             if(count($aSend) >= BX_DOL_VIEW_SOCKET_MAX)
                 break;
 
-            $sKey = 'view_socket_' . $this->_sSystem . '_' . $iObjectId . '_' . bx_site_hash() . '.php';
+            $sKey = $oDb->genDbCacheKey('view_socket_' . $this->_sSystem . '_' . $iObjectId);
             if($oCache->getData($sKey, BX_DOL_VIEW_SOCKET_THROTTLE) !== null)
                 continue;
 

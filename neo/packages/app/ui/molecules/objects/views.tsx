@@ -28,7 +28,7 @@ import {
     PerformedByModal,
 } from 'app/ui/molecules/objects/helpers';
 import { View } from 'app/design/view';
-import { ButtonMenuCounterDefault, ButtonMenuCounterText, ButtonMenuGroupItem } from 'app/design/controls';
+import { ButtonMenuCounterDefault, ButtonMenuCounterText, ButtonMenuGroupItem, ButtonsGroupMenu } from 'app/design/controls';
 
 type ViewsProps = {
     type: string;
@@ -114,7 +114,10 @@ export default function ElementViews(props: ViewsProps) {
     return (
         <View>
             {counterAs === 'group' ? (
-                <ButtonMenuGroupItem {...counterProps} />
+                // A segment of a button group (a menu of button groups, the cover's actions) sits in its group.
+                <ButtonsGroupMenu {...buttonProps}>
+                    <ButtonMenuGroupItem {...counterProps} />
+                </ButtonsGroupMenu>
             ) : counterAs === 'button' ? (
                 <ButtonMenuCounterDefault {...counterProps} />
             ) : (
