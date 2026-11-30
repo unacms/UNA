@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AppState, Dimensions, type View as RNView } from 'react-native';
+import { AppState, Dimensions } from 'react-native';
 import { View } from 'app/design/view';
 import { createDwell, isSeen, isViewRecord, viewRecorder } from 'app/lib/view-recorder';
 import { installViewRecorder } from 'app/lib/view-recorder-app';
@@ -15,7 +15,8 @@ const CHECK_MS = 400;
  * a card measures itself in the window while it waits, and stops once it counted or unmounts.
  */
 export default function ViewExposure({ record, children }: ViewExposureProps) {
-    const ref = useRef<RNView>(null);
+    // The host view: it measures itself in the window.
+    const ref = useRef<any>(null);
     const usable = isViewRecord(record);
     const id = usable ? record.system + ':' + record.object_id : '';
     // A screen under another one (a hidden tab, a pushed page) is laid out where it would show: it sees nothing.
@@ -36,7 +37,7 @@ export default function ViewExposure({ record, children }: ViewExposureProps) {
                 dwell.update(false);
                 return;
             }
-            ref.current?.measureInWindow((_x, y, _width, height) => {
+            ref.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
                 if (!stopped) dwell.update(isSeen(y, height, Dimensions.get('window').height));
             });
         };

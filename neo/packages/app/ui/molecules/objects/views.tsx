@@ -23,12 +23,12 @@ import {
     objectKey,
     resolveDisplayFlags,
     buildButtonProps,
-    pickCounterButton,
     resolveCounterAsButton,
     openPerformedBy,
     PerformedByModal,
 } from 'app/ui/molecules/objects/helpers';
 import { View } from 'app/design/view';
+import { ButtonMenuCounterDefault, ButtonMenuCounterText, ButtonMenuGroupItem } from 'app/design/controls';
 
 type ViewsProps = {
     type: string;
@@ -95,30 +95,42 @@ export default function ElementViews(props: ViewsProps) {
             hapticsType: params.haptics_type,
             setPerformedBy,
             setPopupVisible,
+            extraParams: undefined,
         });
 
     const buttonProps = buildButtonProps(props);
-    const CounterButton = pickCounterButton(showCombined, resolveCounterAsButton(params) || showActionCount);
+    const counterAs = showCombined ? 'group' : resolveCounterAsButton(params) || showActionCount ? 'button' : 'text';
     // The number alone where it stands for the action (Counts) or in a group; "12 views" in a stats row.
     const title = showActionCount || showCombined ? countLabel(count) || '' : t('views', { count });
+    const counterProps = {
+        startDecorator: 'Eye',
+        title,
+        accessibilityLabel: t('Views') + ': ' + count,
+        onPress: allowed ? openViewers : undefined,
+        disabled: !allowed,
+        ...buttonProps,
+    };
 
     return (
         <View>
-            <CounterButton
-                startDecorator="Eye"
-                title={title}
-                accessibilityLabel={t('Views') + ': ' + count}
-                onPress={allowed ? openViewers : undefined}
-                disabled={!allowed}
-                {...buttonProps}
-            />
+            {counterAs === 'group' ? (
+                <ButtonMenuGroupItem {...counterProps} />
+            ) : counterAs === 'button' ? (
+                <ButtonMenuCounterDefault {...counterProps} />
+            ) : (
+                <ButtonMenuCounterText {...counterProps} />
+            )}
             {allowed && (
                 <PerformedByModal
                     title={t('Views')}
                     visible={popupVisible}
                     onClose={() => setPopupVisible(false)}
                     users={performedBy}
-                />
+                    listOptions={undefined}
+                    modalKey={undefined}
+                >
+                    {undefined}
+                </PerformedByModal>
             )}
         </View>
     );
