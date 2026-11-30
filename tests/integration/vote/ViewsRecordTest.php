@@ -206,6 +206,24 @@ class ViewsRecordTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('performed_by', $aElement, 'Who viewed never comes with the counter.');
     }
 
+    public function testActionsMenuGivesTheAppsAViewsElement(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iId = $this->addPost();
+
+        $_GET['api'] = 1;
+        $oMenu = clone BxDolMenu::getObjectInstance('bx_posts_view_actions');
+        $oMenu->setContentId($iId);
+        $oMethod = new ReflectionMethod($oMenu, '_getMenuItemView');
+        $oProp = new ReflectionProperty($oMenu, '_bIsApi');
+        $oProp->setValue($oMenu, true);
+
+        $aItem = $oMethod->invoke($oMenu, ['id' => 1, 'name' => 'view'], []);
+        $this->assertSame('element', $aItem['display_type'] ?? null, 'The apps get a menu item, not the bare element.');
+        $this->assertSame('view', $aItem['name']);
+        $this->assertSame('views', $aItem['data']['type'] ?? null);
+    }
+
     public function testWhoViewedNeedsThePermission(): void
     {
         $this->bxLoginAsAdmin();

@@ -60,7 +60,7 @@ class BxTimelinePageViewItem extends BxTemplPage
     protected function _getViewsRecordData()
     {
         $aEvent = $this->_getMetaEvent();
-        if(!$aEvent || $this->_oModule->_oConfig->isSystem($aEvent['type'], $aEvent['action']) || empty($aEvent['views']))
+        if(!$aEvent || empty($aEvent['views']) || !is_array($aEvent['views']))
             return false;
 
         $mixedViews = $this->_oModule->getViewsData($aEvent['views']);

@@ -872,13 +872,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $sContent = $mixedId['content'];
 
         // The view is recorded by the page once it shows (BxDolViewRecorder.js), not while it renders.
-        if(!$this->_oConfig->isSystem($aEvent['type'], $aEvent['action'])) {
-            $mixedViews = $oModule->getViewsData($aEvent['views']);
-            if($mixedViews !== false) {
-                list($sSystem, $iObjectId) = $mixedViews;
-                $sContent .= BxTemplView::getRecordCode($sSystem, $iObjectId);
-            }
-        }
+        if(($aViewRecord = $this->_getViewRecordData($aEvent)) !== false)
+            $sContent .= BxTemplView::getRecordCode($aViewRecord['system'], $aViewRecord['object_id']);
 
         // The page title, description and image are set by the page, @see BxTimelinePageViewItem
         $oMetatags = BxDolMetatags::getObjectInstance($this->_oConfig->getObject('metatags'));
@@ -2608,7 +2603,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
      */
     protected function _getViewRecordData($aEvent)
     {
-        if($this->_oConfig->isSystem($aEvent['type'], $aEvent['action']) || empty($aEvent['views']) || !is_array($aEvent['views']))
+        if(empty($aEvent['views']) || !is_array($aEvent['views']))
             return false;
 
         $mixedViews = $this->getModule()->getViewsData($aEvent['views']);

@@ -200,8 +200,19 @@ class BxBaseModGeneralMenuViewActions extends BxTemplMenuCustom
         if(!empty($aParams['object_options']) && is_array($aParams['object_options']))
             $aObjectOptions = array_merge($aObjectOptions, $aParams['object_options']);
 
-        if($this->_bIsApi)
-            return $oObject->getElementApi($aObjectOptions);
+        // An element of the menu, as a vote's: the apps draw it by its `data.type` (views).
+        if($this->_bIsApi) {
+            $aElement = $oObject->getElementApi($aObjectOptions);
+            if(empty($aElement['type']))
+                return '';
+
+            return [
+                'id' => $aItem['id'],
+                'name' => $aItem['name'],
+                'display_type' => 'element',
+                'data' => $aElement
+            ];
+        }
 
         $sResult = $oObject->getElementBlock($aObjectOptions);
         if(empty($sResult))
