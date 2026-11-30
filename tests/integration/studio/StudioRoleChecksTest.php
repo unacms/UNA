@@ -275,6 +275,36 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $this->assertTrue((new BxTemplStudioOptions('system'))->isAllowedForRole());
     }
 
+    /**
+     * A mix is named by its id: its download keeps its type, and an action on a mix of another type is refused.
+     */
+    public function testMixesStayWithinTheirOptions(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sType = (string)$oDb->getOne("SELECT `t`.`name` FROM `sys_options_types` AS `t` INNER JOIN `sys_std_pages` AS `p` ON `p`.`name` = `t`.`name` WHERE `t`.`name` <> 'system' ORDER BY `t`.`id` LIMIT 1");
+        if ($sType === '')
+            $this->markTestSkipped('The site has no module with its own options.');
+
+        $oDb->query("INSERT INTO `sys_options_mixes` (`type`, `category`, `name`, `title`, `active`, `published`, `editable`) VALUES ('system', '', 'test_role_checks_mix', 'Test', 0, 0, 1)");
+        $iMixId = (int)$oDb->lastId();
+        try {
+            $oOptions = new BxTemplStudioOptions($sType);
+            $sPrefix = (new ReflectionProperty($oOptions, 'sParamPrefix'))->getValue($oOptions);
+
+            $this->asGet([$sPrefix . '_action' => 'download-mix', $sPrefix . '_value' => $iMixId]);
+            $this->assertSame(BxDolStudioPage::getAccessDeniedError(), $oOptions->checkAction(), "A system mix isn't downloaded through a module's options.");
+
+            $this->asPost([$sPrefix . '_action' => 'delete-mix', $sPrefix . '_value' => $iMixId]);
+            $this->assertSame(BxDolStudioPage::getAccessDeniedError(), $oOptions->checkAction());
+            $this->assertSame($iMixId, (int)$oDb->getOne("SELECT `id` FROM `sys_options_mixes` WHERE `id` = :id", ['id' => $iMixId]), 'The mix is still there.');
+
+            $aExport = (new BxTemplStudioOptions('system'))->exportMix($iMixId);
+            $this->assertStringContainsString('type=system', $aExport['url'], "The download keeps the mix's type.");
+        } finally {
+            $oDb->query("DELETE FROM `sys_options_mixes` WHERE `id` = :id", ['id' => $iMixId]);
+        }
+    }
+
     public function testStoreChangesTakeManageApps(): void
     {
         setParam('sys_security_form_token_enable', 'on');

@@ -147,6 +147,14 @@ class BxDolStudioOptions extends BxDol
         if(bx_get($this->sParamPrefix . '_value') !== false)
             $sValue = bx_process_input(bx_get($this->sParamPrefix . '_value'));
 
+        // A mix is named by its id, so it must be one of these options: the role was checked for this type (options.php).
+        if(in_array($sAction, ['export-mix', 'download-mix', 'publish-mix', 'hide-mix', 'delete-mix'])) {
+            $aMix = [];
+            $this->oDb->getMixes(['type' => 'by_id', 'value' => (int)$sValue], $aMix, false);
+            if(!empty($aMix) && is_array($aMix) && $aMix['type'] != $this->sType)
+                return BxDolStudioPage::getAccessDeniedError();
+        }
+
         $aResult = ['code' => 0, 'message' => ''];
         switch($sAction) {
             case 'import':
@@ -295,7 +303,7 @@ class BxDolStudioOptions extends BxDol
         ]);
 
         $aResult = [];
-        if($sName == BX_DOL_STUDIO_STG_MIX_SYSTEM || $this->oDb->updateMixes(['active' => 1], ['name' => $sName])) {
+        if($sName == BX_DOL_STUDIO_STG_MIX_SYSTEM || $this->oDb->updateMixes(['active' => 1], ['name' => $sName, 'type' => $this->sType])) {
             $this->clearCache();
 
             $aResult = ['eval' => $this->getJsObject() . '.onMixSelect(oData);'];
@@ -314,10 +322,12 @@ class BxDolStudioOptions extends BxDol
             return array('message' => _t('_adm_stg_err_cannot_perform'));
 
         return [
-            'url' => bx_append_url_params($this->sBaseUrl, [
+            // The download keeps the mix's type and category, which decide the role it needs (options.php).
+            'url' => bx_append_url_params($this->sBaseUrl, array_merge([
+                'type' => $aMix['type'],
                 $this->sParamPrefix . '_action' => 'download-mix',
                 $this->sParamPrefix . '_value' => $iId,
-            ]),
+            ], !empty($aMix['category']) ? ['category' => $aMix['category']] : [])),
             'eval' => $this->getJsObject() . '.onMixExport(oData);'
         ];
     }
