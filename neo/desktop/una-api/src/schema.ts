@@ -2515,7 +2515,7 @@ export interface paths {
         head?: never;
         /**
          * Complete, reopen, assign, move or change a task
-         * @description v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site.
+         * @description v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site. `depends_on_ids` and `meta` are saved before it is completed; 409 `busy` while another change of the context's dependencies is being saved.
          */
         patch: operations["updateTask"];
         trace?: never;
@@ -16075,6 +16075,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

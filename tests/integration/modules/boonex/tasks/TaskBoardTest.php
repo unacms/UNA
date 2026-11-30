@@ -157,6 +157,14 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         $this->assertSame([], $oDb->getDependencyClosure($iA, 100));
         // A may not wait for C: C waits for A already
         $this->assertContains($iA, $oDb->getDependencyClosure($iC, 100));
+        // a search that stops before it ends says so, so no cycle passes unseen
+        $this->assertNull($oDb->getDependencyClosure($iC, 1));
+
+        // one change of a context's dependencies at a time
+        $this->assertTrue($oDb->lockDependencies($this->_iContext, 1));
+        $this->assertTrue($oDb->lockDependencies($this->_iContext + 3, 1), 'Another context has its own.');
+        $oDb->unlockDependencies($this->_iContext + 3);
+        $oDb->unlockDependencies($this->_iContext);
     }
 
     public function testNamedValuesAndWhatADeletedTaskLeaves()

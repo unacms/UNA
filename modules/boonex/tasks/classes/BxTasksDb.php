@@ -1568,8 +1568,13 @@ class BxTasksDb extends BxBaseModTextDb
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :holder) OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND " . $this->_sqlNotBlocked('t'), [
+        // MySQL refuses a subquery on the table an UPDATE changes (error 1093) unless it is
+        // materialized first: a derived table with DISTINCT is, and it needs no correlation, as
+        // it reads this one task's open dependencies
+        $sBlocked = "SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = :blocked_id AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0";
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :holder) OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND NOT EXISTS (SELECT 1 FROM (" . $sBlocked . ") AS `b`)", [
             'id' => (int)$iId,
+            'blocked_id' => (int)$iId,
             'profile' => (int)$iProfileId,
             'holder' => (int)$iProfileId,
             'until' => (int)$iUntil,
@@ -1696,7 +1701,7 @@ class BxTasksDb extends BxBaseModTextDb
 
     /**
      * Every task a task waits for, through the tasks it depends on, up to a number of tasks.
-     * @return array of task ids
+     * @return array|null of task ids; null when there are more than that: the search did not end
      */
     public function getDependencyClosure($iId, $iMax)
     {
@@ -1713,7 +1718,27 @@ class BxTasksDb extends BxBaseModTextDb
             $aQueue = $aNext;
         }
 
-        return array_keys($aSeen);
+        return $aQueue ? null : array_keys($aSeen);
+    }
+
+    /**
+     * One change of a context's dependencies at a time: the check for a cycle and the write are
+     * one step (two changes at once could each pass the check and make a cycle together).
+     * @return bool whether the lock was taken in time
+     */
+    public function lockDependencies($iContextId, $iSeconds = 10)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(:name, :seconds)", ['name' => $this->_dependenciesLockName($iContextId), 'seconds' => (int)$iSeconds]) === 1;
+    }
+
+    public function unlockDependencies($iContextId)
+    {
+        return $this->getOne("SELECT RELEASE_LOCK(:name)", ['name' => $this->_dependenciesLockName($iContextId)]);
+    }
+
+    protected function _dependenciesLockName($iContextId)
+    {
+        return BX_DATABASE_NAME . '.bx_tasks_deps_' . (int)$iContextId;
     }
 
     /** Replaces the tasks a task depends on. */

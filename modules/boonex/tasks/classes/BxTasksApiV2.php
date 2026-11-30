@@ -529,8 +529,8 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
 
     #[BxDolApiV2Operation(method: 'PATCH', path: '/tasks/{id}', id: 'updateTask', tag: 'tasks', auth: 'required',
         summary: 'Complete, reopen, assign, move or change a task',
-        description: 'v2 only. `completed` through the module\'s set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context\'s types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context\'s administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form\'s checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module\'s manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer\'s on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site.',
-        body: 'TaskChanges', responses: [200 => 'Task', 403 => null, 404 => null, 422 => null])]
+        description: 'v2 only. `completed` through the module\'s set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context\'s types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context\'s administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form\'s checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module\'s manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer\'s on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site. `depends_on_ids` and `meta` are saved before it is completed; 409 `busy` while another change of the context\'s dependencies is being saved.',
+        body: 'TaskChanges', responses: [200 => 'Task', 403 => null, 404 => null, 409 => null, 422 => null])]
     public function updateTask(BxDolApiV2Request $oReq)
     {
         $iViewerId = (int)$oReq->requireViewer();
@@ -603,6 +603,22 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             $this->_checkText($aContent, $aText);
         }
 
+        // what it waits for and its named values first: a done state or `completed` completes it,
+        // which tells the tasks that waited for it, whose hooks read these
+        if ($aDependsOn !== null) {
+            // the check for a cycle again, with the write, one change of the context's at a time
+            if (!$this->_oModule->_oDb->lockDependencies($iContextId))
+                throw new BxDolApiV2Problem(409, 'busy', 'Another change of this context\'s dependencies is being saved: try again');
+            try {
+                $this->_oModule->_oDb->setDependencies($iId, $this->_dependenciesParam($aBody['depends_on_ids'], $iId, $iContextId));
+            }
+            finally {
+                $this->_oModule->_oDb->unlockDependencies($iContextId);
+            }
+        }
+        if ($aMeta)
+            $this->_oModule->_oDb->setMeta($iId, $aMeta);
+
         // what it is already is no change: the module logs each one it makes
         $aFields = [$CNF['FIELD_TASKLIST'] => 'list_id', $CNF['FIELD_PRIORITY'] => 'priority_id', $CNF['FIELD_STATE'] => 'state_id', $CNF['FIELD_DUE_DATE'] => 'due_at', $CNF['FIELD_TYPE'] => 'type_id', $CNF['FIELD_ESTIMATE'] => 'estimate_id', $CNF['FIELD_STICKERS'] => 'label_ids'];
         foreach ($aProperties as $sField => $mValue)
@@ -613,11 +629,6 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             if (array_diff($aNow, $aAssignees) || array_diff($aAssignees, $aNow))
                 $this->_oModule->serviceSetProperty($iId, $CNF['FIELD_INITIAL_MEMBERS'], $aAssignees);
         }
-        // what it waits for and its named values before it is completed, which tells who waits for it
-        if ($aDependsOn !== null)
-            $this->_oModule->_oDb->setDependencies($iId, $aDependsOn);
-        if ($aMeta)
-            $this->_oModule->_oDb->setMeta($iId, $aMeta);
         if (array_key_exists('completed', $aBody)) {
             BxDolDb::getInstance()->cleanMemoryAll();
             $aNow = $this->_oModule->_oDb->getContentInfoById($iId);
@@ -1723,7 +1734,10 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             $aOther = $iDependsOn && $iDependsOn !== (int)$iId ? $this->_oModule->_oDb->getContentInfoById($iDependsOn) : false;
             if (empty($aOther) || (int)$aOther[$CNF['FIELD_ALLOW_VIEW_TO']] !== -(int)$iContextId)
                 throw BxDolApiV2Problem::validation([['field' => $sField, 'code' => 'not_found', 'message' => 'No other task with this id in the task\'s context']]);
-            if (in_array((int)$iId, $this->_oModule->_oDb->getDependencyClosure($iDependsOn, self::MAX_DEPENDENCY_DEPTH), true))
+            $aClosure = $this->_oModule->_oDb->getDependencyClosure($iDependsOn, self::MAX_DEPENDENCY_DEPTH);
+            if ($aClosure === null)
+                throw BxDolApiV2Problem::validation([['field' => $sField, 'code' => 'too_deep', 'message' => 'That task waits for more than ' . self::MAX_DEPENDENCY_DEPTH . ' tasks']]);
+            if (in_array((int)$iId, $aClosure, true))
                 throw BxDolApiV2Problem::validation([['field' => $sField, 'code' => 'cycle', 'message' => 'That task waits for this one']]);
             $aIds[] = $iDependsOn;
         }
