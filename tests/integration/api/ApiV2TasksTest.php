@@ -10,7 +10,8 @@ use PHPUnit\Framework\Attributes\Group;
  * date, the activity the module logs as comments, closed and secret groups, deleting a list with
  * its tasks, search and the paths only with the module; the site's choices and a context's own
  * types and labels, filters, counts and saved filters, one's contexts with their lists, timers
- * and logged time, a context's budget and its entries. Skips without bx_tasks or bx_groups.
+ * and logged time, a context's budget and its entries; claims with their leases, what a task
+ * depends on and its named values. Skips without bx_tasks or bx_groups.
  */
 #[Group('integration')]
 class ApiV2TasksTest extends ApiV2TestCase
@@ -46,7 +47,7 @@ class ApiV2TasksTest extends ApiV2TestCase
         foreach (BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules', 'active' => 1]) as $aModule)
             $aEnabled[$aModule['name']] = $aModule;
         $aWithFile = array_keys($aEnabled);
-        $aPaths = ['/task-lists', '/task-lists/{id}', '/tasks', '/tasks/{id}', '/me/tasks', '/search/tasks', '/tasks/facets', '/me/tasks/facets', '/tasks/choices', '/task-filters', '/me/task-contexts', '/me/timers', '/tasks/{id}/timer', '/tasks/{id}/time', '/task-contexts/{id}/budget', '/task-contexts/{id}/budget/entries', '/task-budget-entries/{id}'];
+        $aPaths = ['/task-lists', '/task-lists/{id}', '/tasks', '/tasks/{id}', '/me/tasks', '/search/tasks', '/tasks/facets', '/me/tasks/facets', '/tasks/choices', '/task-filters', '/me/task-contexts', '/me/timers', '/tasks/{id}/timer', '/tasks/{id}/time', '/tasks/claim', '/tasks/{id}/claim', '/tasks/{id}/claim/renew', '/task-contexts/{id}/budget', '/task-contexts/{id}/budget/entries', '/task-budget-entries/{id}'];
 
         $aWithout = $aEnabled;
         unset($aWithout['bx_tasks']);
@@ -258,6 +259,76 @@ class ApiV2TasksTest extends ApiV2TestCase
         // deleting a task
         $this->assertSame(204, $this->http('DELETE', 'tasks/' . $aSecret['id'], $aOwner)['status']);
         $this->assertSame(404, $this->http('GET', 'tasks/' . $aSecret['id'], $aOwner)['status']);
+    }
+
+    public function testClaimsLeasesDependenciesAndMeta(): void
+    {
+        list($iGroup, $iOwner, $iMember, $iOutsider) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aOutsider = $this->json($this->auth($iOutsider));
+        $aFix = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest fix', 'assignee_ids' => []]);
+        $aReview = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest review', 'assignee_ids' => []]);
+        $aOther = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest other', 'assignee_ids' => []]);
+        $this->assertSame([null, [], false], [$aFix['claim'], $aFix['depends_on_ids'], $aFix['blocked']]);
+
+        // the review waits for the fix; no cycles, no task outside the context, none twice
+        $a = $this->http('PATCH', 'tasks/' . $aReview['id'], $aOwner, json_encode(['depends_on_ids' => [$aFix['id']]]));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('Task', $a['json']);
+        $this->assertSame([[$aFix['id']], true], [$a['json']['depends_on_ids'], $a['json']['blocked']]);
+        $this->assertSame(['depends_on_ids[0]', 422], $this->problemField($this->http('PATCH', 'tasks/' . $aFix['id'], $aOwner, json_encode(['depends_on_ids' => [$aReview['id']]]))), 'a cycle');
+        $this->assertSame(['depends_on_ids[0]', 422], $this->problemField($this->http('PATCH', 'tasks/' . $aFix['id'], $aOwner, json_encode(['depends_on_ids' => [$aFix['id']]]))), 'itself');
+        $this->assertSame(['depends_on_ids[1]', 422], $this->problemField($this->http('PATCH', 'tasks/' . $aOther['id'], $aOwner, json_encode(['depends_on_ids' => [$aFix['id'], $aFix['id']]]))), 'twice');
+
+        // named values: set, kept, removed with null; names are checked
+        $a = $this->http('PATCH', 'tasks/' . $aFix['id'], $aOwner, json_encode(['meta' => ['kind' => 'bug', 'severity' => 'high']]));
+        $this->assertSame([200, ['kind' => 'bug', 'severity' => 'high']], [$a['status'], $a['json']['meta'] ?? null], $a['body']);
+        $a = $this->http('PATCH', 'tasks/' . $aFix['id'], $aOwner, json_encode(['meta' => ['severity' => null]]));
+        $this->assertSame(['kind' => 'bug'], $a['json']['meta']);
+        $this->assertSame(['meta', 422], $this->problemField($this->http('PATCH', 'tasks/' . $aFix['id'], $aOwner, json_encode(['meta' => ['Kind' => 'bug']]))));
+        $this->assertSame(403, $this->http('PATCH', 'tasks/' . $aFix['id'], $aMember, json_encode(['meta' => ['kind' => 'x']]))['status'], 'a member who does not manage it');
+
+        // claiming the next ready task: the oldest that waits for nothing; never the same twice
+        $this->assertSame(403, $this->http('POST', 'tasks/claim', $aOutsider, json_encode(['context_id' => (string)$iGroup]))['status']);
+        $this->assertSame(['context_id', 422], $this->problemField($this->http('POST', 'tasks/claim', $aMember, '{}')));
+        $this->assertSame(['lease_seconds', 422], $this->problemField($this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup, 'lease_seconds' => 5]))));
+        $a = $this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup]));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('Task', $a['json']);
+        $this->assertSame([$aFix['id'], (string)$iMember, [(string)$iMember]], [$a['json']['id'], $a['json']['claim']['holder']['id'] ?? null, array_column($a['json']['assignees'], 'id')], 'the holder is assigned');
+        $this->assertTrue($a['json']['viewer']['can_complete']);
+        $a = $this->http('POST', 'tasks/claim', $aOwner, json_encode(['context_id' => (string)$iGroup, 'list_id' => 'inbox']));
+        $this->assertSame([200, $aOther['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+        $this->assertSame(204, $this->http('POST', 'tasks/claim', $aOwner, json_encode(['context_id' => (string)$iGroup]))['status'], 'nothing else is ready');
+
+        // a task of its own: held by someone else, waiting
+        $this->assertSame('claimed', $this->http('POST', 'tasks/' . $aFix['id'] . '/claim', $aOwner, '{}')['json']['code'] ?? null);
+        $this->assertSame('blocked', $this->http('POST', 'tasks/' . $aReview['id'] . '/claim', $aOwner, '{}')['json']['code'] ?? null);
+
+        // renewing: its holder only
+        $a = $this->http('POST', 'tasks/' . $aFix['id'] . '/claim/renew', $aMember, json_encode(['lease_seconds' => 120]));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertEqualsWithDelta(time() + 120, strtotime($a['json']['claim']['until']), 30);
+        $a = $this->http('POST', 'tasks/' . $aFix['id'] . '/claim/renew', $aOwner, '{}');
+        $this->assertSame([409, 'not_held'], [$a['status'], $a['json']['code'] ?? null]);
+
+        // completing it with its pull request: released, and the review is ready
+        $a = $this->http('PATCH', 'tasks/' . $aFix['id'], $aMember, json_encode(['completed' => true, 'meta' => ['pr' => 'https://github.com/unacms/UNA/pull/1']]));
+        $this->assertSame([200, true, null], [$a['status'], $a['json']['completed'] ?? null, $a['json']['claim'] ?? 'x'], $a['body']);
+        $this->assertSame(['kind' => 'bug', 'pr' => 'https://github.com/unacms/UNA/pull/1'], $a['json']['meta']);
+        $this->assertSame('completed', $this->http('POST', 'tasks/' . $aFix['id'] . '/claim', $aMember, '{}')['json']['code'] ?? null);
+        $this->assertFalse($this->http('GET', 'tasks/' . $aReview['id'], $aMember)['json']['blocked']);
+        $a = $this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup]));
+        $this->assertSame([200, $aReview['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // releasing: its holder, or who manages it; not an outsider
+        $this->assertSame(403, $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aOutsider)['status']);
+        $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aOwner);
+        $this->assertSame([200, null], [$a['status'], $a['json']['claim'] ?? 'x'], $a['body']);
+        $this->assertSame([(string)$iMember], array_column($a['json']['assignees'], 'id'), 'its assignees stay');
+        $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aMember);
+        $this->assertSame([409, 'not_claimed'], [$a['status'], $a['json']['code'] ?? null]);
     }
 
     public function testTitlesAreCheckedBeforeAnythingChanges(): void

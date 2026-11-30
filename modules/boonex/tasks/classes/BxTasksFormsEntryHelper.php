@@ -95,6 +95,8 @@ class BxTasksFormsEntryHelper extends BxBaseModTextFormsEntryHelper
 
         // its former links go with its current ones
         $this->_oModule->_oDb->deleteFormerSeoLinks($iContentId);
+        // its dependencies (both ways) and its named values
+        $this->_oModule->_oDb->deleteBoardData($iContentId);
         return '';
     }
 }

@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_tasks` (
   `gh_issue_url` varchar(255) NOT NULL default '',
   `number` int(11) NOT NULL default '0',
   `number_context_id` int(11) NOT NULL default '0',
+  `claimed_by` int(11) NOT NULL default '0',
+  `lease_until` int(11) NOT NULL default '0',
   `completed` tinyint(4) NOT NULL DEFAULT '0',
   `expired` tinyint(4) NOT NULL DEFAULT '0', 
   `cf` int(11) NOT NULL default '1',
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_tasks` (
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
   KEY `number` (`number_context_id`,`number`),
+  KEY `claimed_by` (`claimed_by`),
   FULLTEXT KEY `title_text` (`title`,`text`)
 );
 
@@ -84,6 +87,25 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_former_links` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `page_uri` (`page_uri`(109),`uri`),
   KEY `content_id` (`content_id`)
+);
+
+-- TABLE: what a task waits for: it is ready to be claimed once every task it depends on is completed
+CREATE TABLE IF NOT EXISTS `bx_tasks_dependencies` (
+  `task_id` int(11) NOT NULL,
+  `depends_on` int(11) NOT NULL,
+  `added` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`task_id`,`depends_on`),
+  KEY `depends_on` (`depends_on`)
+);
+
+-- TABLE: a task's named values (kind=bug, pr=<url>), which agents and people set and filter by
+CREATE TABLE IF NOT EXISTS `bx_tasks_task_meta` (
+  `task_id` int(11) NOT NULL,
+  `name` varchar(64) NOT NULL,
+  `value` varchar(255) NOT NULL DEFAULT '',
+  `changed` int(11) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`task_id`,`name`),
+  KEY `name_value` (`name`,`value`(100))
 );
 
 -- TABLE: assignment

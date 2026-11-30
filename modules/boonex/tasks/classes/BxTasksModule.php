@@ -392,6 +392,10 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             foreach($aTasks as &$aTask)
                 $oConnection->onDeleteContent($aTask[$CNF['FIELD_ID']]);
 
+        if($bTasks)
+            foreach($aTasks as $aTask)
+                $this->_oDb->deleteBoardData($aTask[$CNF['FIELD_ID']]);
+
         return $this->_oDb->deleteList($iId);
     }
 
@@ -2461,6 +2465,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         $iCompleted = (int)$iCompleted;
         $this->_oDb->updateEntriesBy([$CNF['FIELD_COMPLETED'] => $iCompleted], [$CNF['FIELD_ID'] => (int)$iContentId]);
+        // a completed task is held by nobody: its claim ends with the work
+        if($iCompleted)
+            $this->_oDb->releaseClaim($iContentId);
 
         $sModule = $this->getName();
         $sAction = !$iCompleted ? 'reopened' : 'completed';
@@ -2522,7 +2529,120 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             }
         }
 
+        if($iCompleted)
+            $this->_alertDependentsReady($iContentId);
+
         return true;
+    }
+
+    /**
+     * Claims a task for a profile for a number of seconds: it holds the task until then, and no
+     * one else may claim it. The profile becomes one of its assignees, so it may change and
+     * complete it. Only an open task that nobody else holds and that waits for no open task.
+     * @return bool whether the profile holds it now
+     */
+    public function claimTask($iContentId, $iProfileId, $iLease)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iNow = time();
+        if(!$this->_oDb->claimTask($iContentId, $iProfileId, $iNow + (int)$iLease, $iNow))
+            return false;
+
+        if(($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION'])) !== false) {
+            $aAssignees = array_map('intval', (array)$oConnection->getConnectedInitiators($iContentId));
+            if(!in_array((int)$iProfileId, $aAssignees, true))
+                $this->setAssignments($iContentId, array_merge($aAssignees, [(int)$iProfileId]));
+        }
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_tasks-claimed 'bx_tasks', 'claimed' - hook on a task claimed by a profile (a person or an agent)
+         * - $unit_name - equals `bx_tasks`
+         * - $action - equals `claimed`
+         * - $object_id - task id
+         * - $sender_id - profile id of who claimed it
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `object_author_id` - [int] profile_id for task's author
+         *      - `privacy_view` - [string] privacy view value
+         *      - `lease_until` - [int] when the claim ends, unless it is renewed
+         * @hook @ref hook-bx_tasks-claimed
+         */
+        $this->_alertBoard('claimed', $iContentId, (int)$iProfileId, ['lease_until' => $iNow + (int)$iLease]);
+        return true;
+    }
+
+    /**
+     * A new lease for the profile that holds a task, while its lease lasts.
+     * @return bool whether it was renewed
+     */
+    public function renewTaskClaim($iContentId, $iProfileId, $iLease)
+    {
+        $iNow = time();
+        return $this->_oDb->renewClaim($iContentId, $iProfileId, $iNow + (int)$iLease, $iNow);
+    }
+
+    /** Nobody holds the task any more: it may be claimed again. */
+    public function releaseTaskClaim($iContentId)
+    {
+        if(!$this->_oDb->releaseClaim($iContentId))
+            return false;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_tasks-released 'bx_tasks', 'released' - hook on a task's claim released before its lease ended
+         * - $unit_name - equals `bx_tasks`
+         * - $action - equals `released`
+         * - $object_id - task id
+         * - $sender_id - profile id of who released it
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `object_author_id` - [int] profile_id for task's author
+         *      - `privacy_view` - [string] privacy view value
+         * @hook @ref hook-bx_tasks-released
+         */
+        $this->_alertBoard('released', $iContentId, (int)bx_get_logged_profile_id());
+        return true;
+    }
+
+    /**
+     * Tells that the tasks which waited for this one only are ready to be claimed, once it is
+     * completed.
+     */
+    protected function _alertDependentsReady($iContentId)
+    {
+        /**
+         * @hooks
+         * @hookdef hook-bx_tasks-ready 'bx_tasks', 'ready' - hook on a task that waits for no open task any more
+         * - $unit_name - equals `bx_tasks`
+         * - $action - equals `ready`
+         * - $object_id - task id
+         * - $sender_id - profile id of who completed the task it waited for
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `object_author_id` - [int] profile_id for task's author
+         *      - `privacy_view` - [string] privacy view value
+         *      - `completed_id` - [int] the task that was completed
+         * @hook @ref hook-bx_tasks-ready
+         */
+        foreach($this->_oDb->getUnblockedDependents($iContentId) as $iDependentId)
+            $this->_alertBoard('ready', $iDependentId, (int)bx_get_logged_profile_id(), ['completed_id' => (int)$iContentId]);
+    }
+
+    protected function _alertBoard($sAction, $iContentId, $iPerformer, $aExtra = [])
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
+        if(empty($aContentInfo))
+            return;
+
+        $sModule = $this->getName();
+        bx_alert($sModule, $sAction, $iContentId, $iPerformer, array_merge([
+            'object_author_id' => (int)$aContentInfo[$CNF['FIELD_AUTHOR']],
+            'privacy_view' => $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']],
+
+            'source' => $sModule . '_' . $sAction . '_' . $iContentId,
+            'source_mac' => $sModule . '_' . $sAction . '_' . $iPerformer . '_' . time(),
+        ], $aExtra));
     }
 
     public function logActivity($iContentId, $aMessage)
