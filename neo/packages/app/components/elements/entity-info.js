@@ -11,7 +11,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
 import DatePicker from 'app/ui/atoms/date-picker'
 import { useTranslation } from 'react-i18next';
-import { formatDate } from 'app/lib/util'
+import { formatDate, useDateLocaleTag } from 'app/lib/util'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import { SelectUsers, User } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
@@ -451,7 +451,7 @@ function EditableCheckboxSet({ field, requestUrl, chip = false, muted = false, i
 
     return (
         <DropdownPopup
-            trigger={<View className={cn('min-h-9 justify-center self-start max-w-full min-w-0', chip ? (selected.length ? 'px-1.5' : 'px-3 rounded-full border border-border') : 'px-3')}>{chips}</View>}
+            trigger={<View className={cn('min-h-9 justify-center self-start max-w-full min-w-0', chip ? (selected.length ? 'px-1.5' : 'px-3 rounded-full shadow-btn-outline dark:shadow-btn-outline-deep') : 'px-3')}>{chips}</View>}
             triggerAccessibilityLabel={field.caption}
             minPopupWidth={280}
             open={isOpen}
@@ -681,8 +681,8 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
     const chip = infoVariant === 'chips'
     // Only a task's Info (split into chips and the rest) gets the task look: muted empty values, no "Updated" that repeats "Created".
     const isTask = chip || Array.isArray(infoExclude)
-    // The time the block was first drawn, for how old the entry is (render must stay pure).
-    const [now] = useState(() => Date.now() / 1000)
+    const { t } = useTranslation()
+    const localeTag = useDateLocaleTag()
     const contextPid = data.params?._context_id ?? data.params?.context_id
     function getValue(a) {
         switch (a.type) {
@@ -931,16 +931,15 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
         ? infoOnly.map((name) => allFields.find((a) => a?.name === name)).filter(Boolean)
         : allFields.filter((a) => !infoExclude?.includes(a?.name))
 
-    // "Updated" that reads as "Created" says nothing: both are relative ("2d"), so a change made soon
-    // after the entry was added (within a tenth of its age, and the same minute at least) is left out.
-    const addedAt = fieldValueToUnix(allFields.find((a) => a?.name === 'added')?.value)
-    const isUnchanged = (a) => {
-        if (!isTask || a.name !== 'changed' || a.editable || addedAt == null) return false
-        const changedAt = fieldValueToUnix(a.value)
-        if (changedAt == null) return false
-        const age = Math.max(0, now - addedAt)
-        return Math.abs(changedAt - addedAt) < Math.max(60, age / 10)
+    // "Updated" that reads as "Created" says nothing: both show as relative time ("2d"), so it is left out
+    // when it would read exactly the same, formatted as the `Time` atom formats it.
+    const relativeTime = (value) => {
+        const ts = fieldValueToUnix(value)
+        return ts == null ? null : formatDate(new Date(ts * 1000), t, { inPast: true, locale: localeTag })
     }
+    const addedText = relativeTime(allFields.find((a) => a?.name === 'added')?.value)
+    const isUnchanged = (a) =>
+        isTask && a.name === 'changed' && !a.editable && addedText != null && relativeTime(a.value) === addedText
 
     const inputs = fields.map(function (a) {
         if (isUnchanged(a)) return null
