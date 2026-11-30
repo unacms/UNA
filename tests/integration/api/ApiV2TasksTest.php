@@ -315,7 +315,7 @@ class ApiV2TasksTest extends ApiV2TestCase
 
         // completing it with its pull request: released, and the review is ready
         $a = $this->http('PATCH', 'tasks/' . $aFix['id'], $aMember, json_encode(['completed' => true, 'meta' => ['pr' => 'https://github.com/unacms/UNA/pull/1']]));
-        $this->assertSame([200, true, null], [$a['status'], $a['json']['completed'] ?? null, $a['json']['claim'] ?? 'x'], $a['body']);
+        $this->assertSame([200, true, null], [$a['status'], $a['json']['completed'] ?? null, array_key_exists('claim', $a['json'] ?? []) ? $a['json']['claim'] : 'x'], $a['body']);
         $this->assertSame(['kind' => 'bug', 'pr' => 'https://github.com/unacms/UNA/pull/1'], $a['json']['meta']);
         $this->assertSame('completed', $this->http('POST', 'tasks/' . $aFix['id'] . '/claim', $aMember, '{}')['json']['code'] ?? null);
         $this->assertFalse($this->http('GET', 'tasks/' . $aReview['id'], $aMember)['json']['blocked']);
@@ -325,7 +325,7 @@ class ApiV2TasksTest extends ApiV2TestCase
         // releasing: its holder, or who manages it; not an outsider
         $this->assertSame(403, $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aOutsider)['status']);
         $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aOwner);
-        $this->assertSame([200, null], [$a['status'], $a['json']['claim'] ?? 'x'], $a['body']);
+        $this->assertSame([200, null], [$a['status'], array_key_exists('claim', $a['json'] ?? []) ? $a['json']['claim'] : 'x'], $a['body']);
         $this->assertSame([(string)$iMember], array_column($a['json']['assignees'], 'id'), 'its assignees stay');
         $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aMember);
         $this->assertSame([409, 'not_claimed'], [$a['status'], $a['json']['code'] ?? null]);

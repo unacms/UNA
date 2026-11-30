@@ -388,13 +388,16 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 if($this->checkAllowedDelete($aTask) !== CHECK_ACTION_RESULT_ALLOWED)
                     return false;
 
-        if($bTasks && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION'])) !== false)
-            foreach($aTasks as &$aTask)
-                $oConnection->onDeleteContent($aTask[$CNF['FIELD_ID']]);
+        if($bTasks) {
+            $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION']);
+            foreach($aTasks as $aTask) {
+                if($oConnection !== false)
+                    $oConnection->onDeleteContent($aTask[$CNF['FIELD_ID']]);
 
-        if($bTasks)
-            foreach($aTasks as $aTask)
+                // its dependencies (both ways) and its named values
                 $this->_oDb->deleteBoardData($aTask[$CNF['FIELD_ID']]);
+            }
+        }
 
         return $this->_oDb->deleteList($iId);
     }
