@@ -647,11 +647,12 @@ function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<Editab
         if (isAdd) {
             data = [...profiles, ...data]
         }
-        saveProfiles(data)
+        // saveProfiles reverts the chips itself when the request fails: nothing to wait for here.
+        void saveProfiles(data)
     }
 
     const onRemove = (profile: ProfileData) => {
-        saveProfiles(profiles.filter((item) => item.id !== profile.id))
+        void saveProfiles(profiles.filter((item) => item.id !== profile.id))
     }
 
     const suggestUrl = suggestionsRequestUrl(field.ajax_get_suggestions)
