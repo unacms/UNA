@@ -80,7 +80,10 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
      */
     public function getLogSnapshot(string $sAction): ?array
     {
-        if(in_array($sAction, ['block_edit', 'block_delete', 'block_switch'], true)) {
+        // By the method the action reaches, as checkAction does: block__delete is block_delete.
+        $sMethod = strtolower($this->getClassName($sAction));
+
+        if(in_array($sMethod, ['blockedit', 'blockdelete', 'blockswitch'], true)) {
             $iId = (int)bx_get('id');
             if(!$iId)
                 return [];
@@ -90,7 +93,7 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
             return is_array($aBlock) ? $aBlock : [];
         }
 
-        if(in_array($sAction, ['page_edit', 'page_delete'], true)) {
+        if(in_array($sMethod, ['pageedit', 'pagedelete'], true)) {
             if($this->sPage === '')
                 return [];
 
