@@ -52,6 +52,7 @@ import {
     getBrowserLocation,
     getFormNamesFromBlock,
     groupTasksByStatus,
+    tasklistContextTitles,
     hasListId,
     isProfileTasksBrowse,
     isSameListId,
@@ -690,7 +691,10 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
 
     /* ---- render ----------------------------------------------------- */
 
-    const statusLists = groupTasksByStatus(flattenListsWithTasks(listsData?.lists || []));
+    const statusLists = groupTasksByStatus(
+        flattenListsWithTasks(listsData?.lists || []),
+        tasklistContextTitles(tasklists),
+    );
     const topActions = listsData?.actions || [];
     const modalActions = topActions.filter((action) => action.type === 'modal');
     const menuActions = topActions.filter((action) => action.type === 'menu');
