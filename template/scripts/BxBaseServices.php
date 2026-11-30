@@ -150,7 +150,8 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
 
             // a name allowed in several classes lists them all: each key appears once
             'Do' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices'],
-            'GetPerformedBy' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices', 'BxBaseFavoriteServices'],
+            'GetPerformedBy' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices', 'BxBaseFavoriteServices', 'BxBaseViewServices'],
+            'Record' => 'BxBaseViewServices',
             'Perform' => ['BxBaseFeatureServices', 'BxBaseFavoriteServices', 'BxBaseServiceConnections', 'BxBaseServiceRecommendations'],
             'GetCardState' => 'BxBaseServiceConnections',
 

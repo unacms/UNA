@@ -69,6 +69,15 @@ class BxAlbumsPageMedia extends BxTemplPage
         return ($this->_bAlbumActive = $oPageEntry->isPage());
     }
 
+    protected function _getViewsRecordData()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(empty($CNF['OBJECT_VIEWS_MEDIA']) || empty($this->_aMediaInfo['id']))
+            return false;
+
+        return BxDolView::getRecordData($CNF['OBJECT_VIEWS_MEDIA'], $this->_aMediaInfo['id']);
+    }
+
     public function getCode ()
     {
         // check if content exists
@@ -84,10 +93,9 @@ class BxAlbumsPageMedia extends BxTemplPage
         }
         $this->_oModule->checkAllowedView($this->_aAlbumInfo, true);
 
-        // count views
+        // The view is recorded by the page once it shows (BxDolViewRecorder.js), not while it renders.
         $CNF = &$this->_oModule->_oConfig->CNF;
-        if (!empty($CNF['OBJECT_VIEWS_MEDIA']))
-            BxDolView::getObjectInstance($CNF['OBJECT_VIEWS_MEDIA'], $this->_aMediaInfo['id'])->doView();
+        $sViewRecord = !empty($CNF['OBJECT_VIEWS_MEDIA']) ? BxTemplView::getRecordCode($CNF['OBJECT_VIEWS_MEDIA'], $this->_aMediaInfo['id']) : '';
 
         // add content metatags
         if(!empty($CNF['OBJECT_METATAGS_MEDIA'])) {
@@ -96,7 +104,7 @@ class BxAlbumsPageMedia extends BxTemplPage
                 $oMetatags->addPageMetaInfo($this->_aMediaInfo['id']);
         }
 
-        return parent::getCode ();
+        return parent::getCode () . $sViewRecord;
     }
 
     /**

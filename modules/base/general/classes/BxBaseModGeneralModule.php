@@ -532,11 +532,9 @@ class BxBaseModGeneralModule extends BxDolModule
 
         $CNF = &$this->_oConfig->CNF;
         
-        if(!empty($CNF['OBJECT_VIEWS'])) {
-            $oView = BxDolView::getObjectInstance($CNF['OBJECT_VIEWS'], $iContentId);
-            if($oView && $oView->isEnabled())
-                $oView->doView();
-        }
+        // The view is recorded by the embed once it shows (BxDolViewRecorder.js).
+        if(!empty($CNF['OBJECT_VIEWS']))
+            $sAddCode .= BxTemplView::getRecordCode($CNF['OBJECT_VIEWS'], $iContentId);
 
         $oTemplate->getEmbed($this->_oTemplate->unit($aContentInfo, true, $sUnitTemplate, ['embed' => true]) . $sAddCode);
     }

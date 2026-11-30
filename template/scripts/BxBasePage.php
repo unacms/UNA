@@ -824,6 +824,14 @@ class BxBasePage extends BxDolPage
     /**
      * Get page array with all cells and blocks
      */
+    /**
+     * The view a client records when the page shows (BxDolView::getRecordData), false for a page of no content.
+     */
+    protected function _getViewsRecordData()
+    {
+        return false;
+    }
+
     public function getPageAPI ($aBlocks = [])
     {
         if(!defined('BX_API_PAGE'))
@@ -899,6 +907,8 @@ class BxBasePage extends BxDolPage
             'author' => $this->_aObject['author'],
             'added' => $this->_aObject['added'],
             'module' => $sModule,
+            // The page's own content, for the apps to record its view once it shows (TemplViewServices::record).
+            'views' => $bIsAllowed ? ($this->_getViewsRecordData() ?: null) : null,
             'type' => $this->getType (),
             // The header for this page's layout and this viewer, as Designer sets it: its width and where the main menu sits.
             'header' => BxDolTemplate::getHeaderLayout($this->getType()),

@@ -20,7 +20,32 @@ function BxDolView(options)
     this._iAnimationSpeed = 'slow';
     this._sSP = undefined == options.sStylePrefix ? 'bx-view' : options.sStylePrefix;
     this._aHtmlIds = options.aHtmlIds;
+    this._sSocket = undefined == options.sSocket ? '' : options.sSocket; // the object's views socket: new totals come as `viewed`
+
+    var $this = this;
+    $(document).ready(function() {
+        $this.init();
+    });
 }
+
+BxDolView.prototype.init = function() {
+    var $this = this;
+
+    if(window.oBxDolSockets !== undefined && this._sSocket)
+        oBxDolSockets.subscribe(this._sSocket, this._iObjId, 'viewed', function(oData) {
+            $this.onViewed(typeof oData == 'string' ? JSON.parse(oData) : oData);
+        });
+};
+
+/**
+ * A new total from the socket: the counters of this object that show a count take it.
+ */
+BxDolView.prototype.onViewed = function(oData) {
+    if(!oData || oData.countf == undefined)
+        return;
+
+    $('[id="' + this._aHtmlIds['counter'] + '"] .' + this._sSP + '-counter-text').text(oData.countf);
+};
 
 BxDolView.prototype.toggleByPopup = function(oLink) {
     var $this = this;

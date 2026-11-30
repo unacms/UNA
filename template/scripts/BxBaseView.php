@@ -73,12 +73,34 @@ class BxBaseView extends BxDolView
             'iAuthorId' => $this->_getAuthorId(),
             'iObjId' => $this->getId(),
             'sRootUrl' => BX_DOL_URL_ROOT,
+            'sSocket' => $this->getSocketName(),
             'sStylePrefix' => $this->_sStylePrefix,
             'aHtmlIds' => $this->_aHtmlIds
         );
         $sCode = "if(window['" . $sJsObjName . "'] == undefined) var " . $sJsObjName . " = new BxDolView(" . json_encode($aParams) . ");";
 
         return $this->_oTemplate->_wrapInTagJsCode($sCode);
+    }
+
+    /**
+     * A marker the site's BxDolViewRecorder.js reports as viewed: a page's own object at once (`$bPage`), a card when
+     * half of it was on screen for a second. Empty when the system counts no views.
+     */
+    public static function getRecordCode($sSystem, $iObjectId, $bPage = true)
+    {
+        $aData = BxDolView::getRecordData($sSystem, $iObjectId);
+        if(!$aData)
+            return '';
+
+        $oTemplate = BxDolTemplate::getInstance();
+        $oTemplate->addJs('BxDolViewRecorder.js');
+
+        return $oTemplate->parseHtmlByName('view_record.html', [
+            'system' => $aData['system'],
+            'object_id' => $aData['object_id'],
+            'key' => $aData['key'],
+            'page' => $bPage ? 1 : 0,
+        ]);
     }
 
     public function getCounter($aParams = [])
@@ -137,6 +159,60 @@ class BxBaseView extends BxDolView
             ),
             'script' => $bShowScript ? $this->getJsScript($bDynamicMode) : ''
         ));
+    }
+
+    /**
+     * The views counter for the apps: `type` views, the count and whether this viewer may open who viewed (that list
+     * comes from TemplViewServices::get_performed_by when asked, never with the counter). Nothing without view_view.
+     */
+    public function getElementAPI($aParams = [])
+    {
+        if(!($this->_bIsApi = bx_is_api()))
+            return;
+
+        if(!$this->isEnabled() || !$this->isAllowedViewView())
+            return bx_api_get_msg('');
+
+        return [
+            'type' => 'views',
+            'system' => $this->_sSystem,
+            'object_id' => $this->getId(),
+            'ts' => microtime(true),
+            'params' => [],
+            'action' => [],
+            'counter' => $this->getCounterAPI($aParams),
+            'allowed_view_viewers' => $this->isAllowedViewViewViewers(),
+        ];
+    }
+
+    public function getCounterAPI($aParams = [])
+    {
+        $aView = $this->_oQuery->getView($this->getId());
+
+        return [
+            'count' => (int)$aView['count'],
+        ];
+    }
+
+    /**
+     * Who viewed, for the apps: the viewers' profiles (0 is a guest, with the number of guest views), newest first.
+     */
+    public function getPerformedByAPI($aParams = [])
+    {
+        if(!$this->isEnabled() || !$this->isAllowedViewViewViewers())
+            return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => _t('_sys_txt_access_denied')];
+
+        $iStart = isset($aParams['start']) ? max(0, (int)$aParams['start']) : 0;
+        $iPerPage = isset($aParams['per_page']) ? min(100, max(1, (int)$aParams['per_page'])) : (int)$this->_aSystem['per_page_default'];
+
+        $aUsers = [];
+        foreach($this->_oQuery->getPerformedBy($this->getId(), $iStart, $iPerPage) as $aUser)
+            if((int)$aUser['id'] != 0)
+                $aUsers[] = BxDolProfile::getData((int)$aUser['id']);
+
+        return [
+            'performed_by' => $aUsers
+        ];
     }
 
     public function getElementBlock($aParams = array())

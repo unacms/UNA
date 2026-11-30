@@ -2893,6 +2893,7 @@
 	<string name="_sys_acl_action_feature"><![CDATA[Feature]]></string>
 	<string name="_sys_acl_action_view_view"><![CDATA[View views]]></string>
 	<string name="_sys_acl_action_view_view_viewers_own"><![CDATA[View viewers for own content]]></string>
+	<string name="_sys_acl_action_view_view_viewers"><![CDATA[View viewers for any content]]></string>
 	<string name="_sys_acl_action_limit_reached"><![CDATA[You have reached your limit for now. Your current membership ({2}) allows you to {1} no more than {3} times]]></string>
 	<string name="_sys_acl_action_not_allowed"><![CDATA[Your membership ({2}) doesn't include “{1}”.]]></string>
 	<string name="_sys_acl_action_not_allowed_after"><![CDATA[Your current membership ({2}) stopped to allow you to '{1}' {5}.]]></string>

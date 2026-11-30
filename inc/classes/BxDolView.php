@@ -13,6 +13,10 @@ define('BX_DOL_VIEW_USAGE_BLOCK', 'block');
 define('BX_DOL_VIEW_USAGE_INLINE', 'inline');
 define('BX_DOL_VIEW_USAGE_DEFAULT', BX_DOL_VIEW_USAGE_BLOCK);
 
+define('BX_DOL_VIEW_RECORD_MAX', 100); ///< views one request may record
+define('BX_DOL_VIEW_SOCKET_THROTTLE', 10); ///< seconds between two `viewed` socket events of one object
+define('BX_DOL_VIEW_SOCKET_MAX', 20); ///< `viewed` socket events one request may send
+
 /**
  * Track any object views automatically
  *
@@ -144,25 +148,179 @@ class BxDolView extends BxDolObject
         ));
     }
 
+    /**
+     * Record a view of this object now. Pages and feeds don't call it while they render: what was seen is recorded
+     * later, in batches, through record() (view.php?action=Record on the site, TemplViewServices::record for apps).
+     */
     public function doView()
     {
         if(!$this->isEnabled())
             return false;
 
-        $iObjectId = $this->getId();
+        return in_array($this->getId(), $this->doViews([$this->getId()]));
+    }
+
+    /**
+     * Record the current viewer's views of several objects of this system (once per object per `period`), raise a
+     * `view` alert for each one that counted and tell the sockets their new totals.
+     * @return array ids of the objects that counted
+     */
+    public function doViews($aObjectIds)
+    {
+        if(!$this->isEnabled())
+            return [];
+
         $iAuthorId = $this->_getAuthorId();
-        $sAuthorIp = $this->_getAuthorIp();
+        $aCounted = $this->_oQuery->doViews($aObjectIds, $iAuthorId, $this->_getAuthorIp());
+        if(empty($aCounted))
+            return [];
 
-        if($this->_oQuery->doView($iObjectId, $iAuthorId, $sAuthorIp)) {
-            $this->_trigger();
-
+        foreach($aCounted as $iObjectId) {
+            /**
+             * @hooks
+             * @hookdef hook-view-view '{object_system}', 'view' - hook on a recorded view
+             * - $unit_name - the view object's system name
+             * - $action - equals `view`
+             * - $object_id - viewed object id
+             * - $sender_id - viewer's profile id, 0 for a guest
+             * @hook @ref hook-view-view
+             */
             $oZ = new BxDolAlerts($this->_sSystem, 'view', $iObjectId, $iAuthorId);
             $oZ->alert();
-
-            return true;
         }
 
-        return false;
+        $this->_sendSocketEvents($aCounted);
+
+        return $aCounted;
+    }
+
+    public function getSocketName()
+    {
+        return $this->_sSystem . '_views';
+    }
+
+    /**
+     * The key a client sends back with an object it showed this viewer (record()). Only what was rendered for this
+     * viewer has one, so the record endpoint needs no access checks of its own.
+     */
+    public static function getRecordKey($sSystem, $iObjectId, $iViewerId = false)
+    {
+        if($iViewerId === false)
+            $iViewerId = (int)bx_get_logged_profile_id();
+
+        return substr(hash_hmac('sha256', 'view|' . $sSystem . '|' . (int)$iObjectId . '|' . (int)$iViewerId, BX_DOL_SECRET), 0, 20);
+    }
+
+    /**
+     * What a client needs to record a view of an object: its system, id and key. False when the object counts no views.
+     */
+    public static function getRecordData($sSystem, $iObjectId)
+    {
+        $iObjectId = (int)$iObjectId;
+        if(!$sSystem || !$iObjectId)
+            return false;
+
+        $aSystems = self::getSystems();
+        if(empty($aSystems[$sSystem]) || empty($aSystems[$sSystem]['is_on']))
+            return false;
+
+        return ['system' => $sSystem, 'object_id' => $iObjectId, 'key' => self::getRecordKey($sSystem, $iObjectId)];
+    }
+
+    /**
+     * Record the views a client reports: items of `s` (system), `o` (object id) and `k` (getRecordKey), up to
+     * BX_DOL_VIEW_RECORD_MAX of them. An item without a valid key for this viewer is skipped.
+     * @return array the items that counted, as `system`, `object_id` and `count` (the new total)
+     */
+    public static function record($aItems)
+    {
+        if(empty($aItems) || !is_array($aItems))
+            return [];
+
+        $aSystems = self::getSystems();
+        $iViewerId = (int)bx_get_logged_profile_id();
+
+        $aBySystem = [];
+        foreach(array_slice($aItems, 0, BX_DOL_VIEW_RECORD_MAX) as $aItem) {
+            if(!is_array($aItem) || !isset($aItem['s'], $aItem['o'], $aItem['k']) || !is_string($aItem['s']) || !is_string($aItem['k']))
+                continue;
+
+            $sSystem = $aItem['s'];
+            $iObjectId = (int)$aItem['o'];
+            if(!$iObjectId || !isset($aSystems[$sSystem]) || !hash_equals(self::getRecordKey($sSystem, $iObjectId, $iViewerId), $aItem['k']))
+                continue;
+
+            $aBySystem[$sSystem][$iObjectId] = $iObjectId;
+        }
+
+        $aResult = [];
+        foreach($aBySystem as $sSystem => $aObjectIds) {
+            $oView = self::getObjectInstance($sSystem, 0, false);
+            if(!$oView || !$oView->isEnabled())
+                continue;
+
+            $aCounted = $oView->doViews(array_values($aObjectIds));
+            if(empty($aCounted))
+                continue;
+
+            $aCounts = $oView->getQueryObject()->getObjectCounts($aCounted);
+            foreach($aCounted as $iObjectId)
+                $aResult[] = ['system' => $sSystem, 'object_id' => $iObjectId, 'count' => (int)($aCounts[$iObjectId] ?? 0)];
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * The new totals of the objects that counted, as a `viewed` event on each one's socket (system_views_<id>), at
+     * most one per object every BX_DOL_VIEW_SOCKET_THROTTLE seconds and BX_DOL_VIEW_SOCKET_MAX per request.
+     * The channels are public: the event carries the count, never the viewer.
+     */
+    protected function _sendSocketEvents($aObjectIds)
+    {
+        $oSockets = BxDolSockets::getInstance();
+        if(!$oSockets || !$oSockets->isEnabled())
+            return;
+
+        $oCache = BxDolDb::getInstance()->getDbCacheObject();
+
+        $aSend = [];
+        foreach($aObjectIds as $iObjectId) {
+            if(count($aSend) >= BX_DOL_VIEW_SOCKET_MAX)
+                break;
+
+            $sKey = 'view_socket_' . $this->_sSystem . '_' . $iObjectId . '_' . bx_site_hash() . '.php';
+            if($oCache->getData($sKey, BX_DOL_VIEW_SOCKET_THROTTLE) !== null)
+                continue;
+
+            $oCache->setData($sKey, time(), BX_DOL_VIEW_SOCKET_THROTTLE);
+            $aSend[] = $iObjectId;
+        }
+
+        if(empty($aSend))
+            return;
+
+        $aCounts = $this->_oQuery->getObjectCounts($aSend);
+        foreach($aSend as $iObjectId) {
+            $iCount = (int)($aCounts[$iObjectId] ?? 0);
+            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'viewed', json_encode([
+                'count' => $iCount,
+                'countf' => _tn('_view_counter', $iCount),
+                'ts' => microtime(true)
+            ]));
+        }
+    }
+
+    /**
+     * The items a client posted to record (`items`, a JSON array or an array).
+     */
+    public static function getRecordItemsFromRequest()
+    {
+        $mixedItems = bx_get('items');
+        if(is_string($mixedItems))
+            $mixedItems = json_decode($mixedItems, true);
+
+        return is_array($mixedItems) ? $mixedItems : [];
     }
 
 	/**
@@ -183,9 +341,19 @@ class BxDolView extends BxDolObject
         return $this->checkAction('view_view', $isPerformAction);
     }
 
+    /**
+     * Who viewed is for admins, the levels that have `view_view_viewers` (moderators, administrators and premium
+     * members on a new site) and, where a level has `view_view_viewers_own`, the object's author.
+     */
     public function isAllowedViewViewViewers($isPerformAction = false)
     {
-        if(isAdmin() || bx_acl_is_advanced())
+        if(isAdmin())
+            return true;
+
+        if(!$this->_getAuthorId())
+            return false;
+
+        if($this->checkAction('view_view_viewers', $isPerformAction))
             return true;
 
         if(!empty($this->_aSystem['module']) && BxDolRequest::serviceExists($this->_aSystem['module'], 'act_as_profile') && BxDolService::call($this->_aSystem['module'], 'act_as_profile') === true)
