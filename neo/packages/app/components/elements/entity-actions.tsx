@@ -16,6 +16,8 @@ type ActionsMenu = {
 type Props = {
     data: ActionsMenu;
     blockWrapperProps?: Record<string, unknown>;
+    /** A task: the actions are secondary to the entry's own controls, so their buttons have no fill. */
+    compact?: boolean;
 };
 
 /** Actions a content page leaves to other places (its owner's menu). */
@@ -26,7 +28,7 @@ const HIDDEN_PREFIXES = ['edit-', 'add-images-to-album', 'delete-', 'move-image'
  * shows them (`menu_actions_stats.html`). What the stats keep follows the menu's Counters (`isStatShown`):
  * every count beside labels, the reactions summary beside counts, nothing beside button groups.
  */
-export default function ElementEntityActions({ data, blockWrapperProps }: Props) {
+export default function ElementEntityActions({ data, blockWrapperProps, compact = false }: Props) {
     const mode = menuCountersMode(data) || 'group'
 
     const items = (data.items || []).filter(
@@ -53,8 +55,8 @@ export default function ElementEntityActions({ data, blockWrapperProps }: Props)
                         // The look of the buttons is UNA's (Studio > Navigation > the actions menu > "Button style" /
                         // "Button size"). The defaults are for a menu UNA leaves on Automatic.
                         params={{
-                            className: 'gap-x-2',
-                            button_variant_default: 'default',
+                            className: compact ? 'gap-x-1' : 'gap-x-2',
+                            button_variant_default: compact ? 'borderless' : 'default',
                             button_size_default: 'small',
                             button_rounded: false,
                             button_full_width: false,
