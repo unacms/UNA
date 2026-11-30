@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { createDwell, isSeen, isViewRecord, viewRecorder } from 'app/lib/view-recorder';
+import { VISIBLE_RATIO, createDwell, isViewRecord, viewRecorder } from 'app/lib/view-recorder';
 import { installViewRecorder } from 'app/lib/view-recorder-app';
 import type { ViewExposureProps } from './view-exposure.types';
 
@@ -11,6 +11,26 @@ const watchers = new Map<Element, Watcher>();
 let observer: IntersectionObserver | null = null;
 let listening = false;
 let frame = 0;
+
+/**
+ * How much of a card shows: its box clipped by the window and by every ancestor that clips (a scrolling side column).
+ * Half of that, or half of the window for a tall card, counts.
+ */
+function isCardSeen(node: Element): boolean {
+    const rect = node.getBoundingClientRect();
+    let top = Math.max(rect.top, 0);
+    let bottom = Math.min(rect.bottom, window.innerHeight);
+    for (let parent = node.parentElement; parent && parent !== document.body && bottom > top; parent = parent.parentElement) {
+        const overflow = getComputedStyle(parent).overflowY;
+        if (overflow === 'visible') continue;
+        const box = parent.getBoundingClientRect();
+        top = Math.max(top, box.top);
+        bottom = Math.min(bottom, box.bottom);
+    }
+    const visible = bottom - top;
+    if (!(rect.height > 0) || visible <= 0) return false;
+    return visible / rect.height >= VISIBLE_RATIO || visible >= window.innerHeight * VISIBLE_RATIO;
+}
 
 function checkOnScreen() {
     frame = 0;
@@ -38,12 +58,13 @@ function getObserver(): IntersectionObserver | null {
     observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
         const watcher = watchers.get(entry.target);
         if (!watcher) return;
-        if (entry.isIntersecting) onScreen.set(entry.target, watcher);
-        else {
+        if (entry.isIntersecting) {
+            onScreen.set(entry.target, watcher);
+            watcher.check();
+        } else {
             onScreen.delete(entry.target);
             watcher.hide();
         }
-        watcher.check();
     }));
     return observer;
 }
@@ -82,9 +103,7 @@ export default function ViewExposure({ record, children }: ViewExposureProps) {
         const watcher: Watcher = {
             node,
             check: () => {
-                if (document.visibilityState === 'hidden') return dwell.update(false);
-                const rect = node.getBoundingClientRect();
-                dwell.update(isSeen(rect.top, rect.height, window.innerHeight));
+                dwell.update(document.visibilityState !== 'hidden' && onScreen.has(node) && isCardSeen(node));
             },
             hide: () => dwell.update(false),
         };

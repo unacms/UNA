@@ -78,10 +78,22 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
         }
     }
 
-    // Half of the card on screen, or half of the window for a card taller than two windows.
+    // Half of the card on screen, or half of the window for a card taller than two windows. What shows is the card's
+    // box clipped by the window and by every ancestor that clips (a scrolling side column).
     function isSeen(e) {
         var oRect = e.getBoundingClientRect();
-        var iVisible = Math.min(oRect.bottom, window.innerHeight) - Math.max(oRect.top, 0);
+        var iTop = Math.max(oRect.top, 0);
+        var iBottom = Math.min(oRect.bottom, window.innerHeight);
+        for(var eParent = e.parentElement; eParent && eParent !== document.body && iBottom > iTop; eParent = eParent.parentElement) {
+            if(window.getComputedStyle(eParent).overflowY == 'visible')
+                continue;
+
+            var oBox = eParent.getBoundingClientRect();
+            iTop = Math.max(iTop, oBox.top);
+            iBottom = Math.min(iBottom, oBox.bottom);
+        }
+
+        var iVisible = iBottom - iTop;
         return oRect.height > 0 && iVisible > 0 && (iVisible / oRect.height >= VISIBLE_RATIO || iVisible >= window.innerHeight * VISIBLE_RATIO);
     }
 
@@ -95,7 +107,7 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
 
     function check(e) {
         var sKey = key(e);
-        if(document.visibilityState != 'hidden' && isSeen(e)) {
+        if(document.visibilityState != 'hidden' && oOnScreen[sKey] === e && isSeen(e)) {
             if(!oTimers[sKey])
                 oTimers[sKey] = setTimeout(function() {
                     delete oTimers[sKey];
@@ -123,6 +135,7 @@ var oBxDolViewRecorder = oBxDolViewRecorder || (function() {
             else
                 delete oOnScreen[sKey];
 
+            // Off screen: check stops its wait.
             check(oEntry.target);
         });
     }
