@@ -580,18 +580,29 @@ function bx_a11y_mark_switches()
         return;
 
     $('[data-bx-a11y-switch]').each(function() {
-        var sName = $(this).attr('data-bx-a11y-switch');
-        var bOn = bx_a11y_effective(sName);
-        // On the button itself, ahead of the forms' own switcher handler (jquery.webForms.js), which would flip the
-        // switch back: the switch shows what applies, not a form value.
-        $(this).find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
-            .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false')
-            .off('click.bx-a11y').on('click.bx-a11y', function() {
-                bx_a11y_toggle(sName);
-                return false;
-            });
+        var bOn = bx_a11y_effective($(this).attr('data-bx-a11y-switch'));
+        $(this).attr('data-bx-a11y-marked', '1').find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+            .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false');
     });
 }
+
+/*
+ * A switch is turned in the capture phase, before the forms' own switcher handler (jquery.webForms.js), which would
+ * flip it back: it shows what applies, not a form value. A menu that came after the page loaded (a block loaded
+ * later) is set before its popup opens.
+ */
+document.addEventListener('click', function(oEvent) {
+    var oSwitch = oEvent.target.closest?.('[data-bx-a11y-switch] [role="switch"]');
+    if(oSwitch) {
+        oEvent.stopPropagation();
+        oEvent.preventDefault();
+        bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').getAttribute('data-bx-a11y-switch'));
+        return;
+    }
+
+    if(document.querySelector('[data-bx-a11y-switch]:not([data-bx-a11y-marked])'))
+        bx_a11y_mark_switches();
+}, true);
 
 /**
  * Whether a setting is on now: the visitor's choice, else what the browser (the system) asks for.

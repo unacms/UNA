@@ -50,6 +50,8 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $this->assertStringNotContainsString('data-bx-a11y-option', $sMenu, 'No System/On/Off options any more.');
 
         $s = self::read('inc/js/functions.js');
+        $this->assertStringContainsString("document.addEventListener('click', function(oEvent) {\n    var oSwitch = oEvent.target.closest?.('[data-bx-a11y-switch] [role=\"switch\"]');", $s, 'Turned in the capture phase, so the forms\' switcher handler can\'t swallow the click, wherever the menu came from.');
+        $this->assertStringContainsString("bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').getAttribute('data-bx-a11y-switch'));", $s);
         $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'more' : 'less');", $s, 'Turning Increase contrast saves either way, so it no longer follows the browser.');
         $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'reduce' : 'full');", $s, 'Turning Reduce motion off saves full: the site moves although the system asks for less.');
     }
