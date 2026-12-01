@@ -1265,8 +1265,9 @@
            xlarge  64 / 32 / 18 / 28 / 16
        The rules above keep the older values (regular label 14px, icons 16 and 20px, large padding 20px, xlarge 60px) for Studio, whose
        buttons do not change. Before the menu sizes, which have the same weight and so win where a menu sets the size. */
+    /* Button labels are medium (500), as NEO's (settings/theme/buttons.js) and una-rs's. */
     body:not(.bx-std) .bx-btn {
-        @apply font-semibold;
+        @apply font-medium;
     }
     body:not(.bx-std) .bx-btn:not(.bx-btn-mini, .bx-btn-small, .bx-btn-large, .bx-btn-xlarge) {
         @apply text-base;
