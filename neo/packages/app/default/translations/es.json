@@ -26,6 +26,11 @@
     "friends_1": "{{count}} amigo",
     "friends_2": "{{count}} amigos",
     "friends_plural": "{{count}} amigos",
+    "views_0": "",
+    "views_1": "{{count}} vista",
+    "views_2": "{{count}} vistas",
+    "views_plural": "{{count}} vistas",
+    "Views": "Vistas",
     "mutual_friends": "aún no hay amigos en común",
     "mutual_friends_1": "{{count}} amigo en común",
     "mutual_friends_2": "{{count}} amigos en común",
@@ -382,6 +387,7 @@
     "Save": "Guardar",
     "Enabled": "Activado",
     "Clear": "Borrar",
+    "Clear filter": "Borrar filtro",
     "Are you sure?": "¿Estás seguro?",
     "View All": "Ver todo",
     "Search...": "Buscar...",
@@ -596,5 +602,6 @@
     "Total logged": "Total registrado",
     "optional": "opcional",
     "Upload a picture": "Subir una imagen",
-    "Change picture": "Cambiar imagen"
+    "Change picture": "Cambiar imagen",
+    "Remove preview": "Quitar vista previa"
 }

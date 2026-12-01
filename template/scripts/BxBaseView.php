@@ -73,12 +73,36 @@ class BxBaseView extends BxDolView
             'iAuthorId' => $this->_getAuthorId(),
             'iObjId' => $this->getId(),
             'sRootUrl' => BX_DOL_URL_ROOT,
+            'sSocket' => $this->getSocketName(),
             'sStylePrefix' => $this->_sStylePrefix,
             'aHtmlIds' => $this->_aHtmlIds
         );
         $sCode = "if(window['" . $sJsObjName . "'] == undefined) var " . $sJsObjName . " = new BxDolView(" . json_encode($aParams) . ");";
 
         return $this->_oTemplate->_wrapInTagJsCode($sCode);
+    }
+
+    /**
+     * A marker the site's BxDolViewRecorder.js reports as viewed: a page's own object at once (`$bPage`), a card when
+     * half of it was on screen for a second. `$sCard` is a selector of the card around the marker (the marker's parent
+     * without it). Empty when the system counts no views.
+     */
+    public static function getRecordCode($sSystem, $iObjectId, $bPage = true, $sCard = '')
+    {
+        $aData = BxDolView::getRecordData($sSystem, $iObjectId);
+        if(!$aData)
+            return '';
+
+        $oTemplate = BxDolTemplate::getInstance();
+        $oTemplate->addJs('BxDolViewRecorder.js');
+
+        return $oTemplate->parseHtmlByName('view_record.html', [
+            'system' => $aData['system'],
+            'object_id' => $aData['object_id'],
+            'key' => $aData['key'],
+            'page' => $bPage ? 1 : 0,
+            'card' => bx_html_attribute($sCard),
+        ]);
     }
 
     public function getCounter($aParams = [])
@@ -90,7 +114,8 @@ class BxBaseView extends BxDolView
         $bShowDoViewAsButton = !$bShowDoViewAsButtonSmall && isset($aParams['show_do_view_as_button']) && $aParams['show_do_view_as_button'] == true;
         $bShowScript = !isset($aParams['show_script']) || $aParams['show_script'] == true;
 
-        $bAllowedViewViewViewers = $this->isAllowedViewViewViewers();
+        // A count shown as an action's label (a menu's Counters `count`) is text: pressing it is the action's press.
+        $bAllowedViewViewViewers = $this->isAllowedViewViewViewers() && (!isset($aParams['show_counter_active']) || (bool)$aParams['show_counter_active'] === true);
 
         $sClass = 'sys-action-counter';
         if(isset($aParams['show_counter_only']) && (bool)$aParams['show_counter_only'] === true)
@@ -102,10 +127,14 @@ class BxBaseView extends BxDolView
         if($bShowDoViewAsButton)
             $sClass .= ' bx-btn-height';
 
+        // `show_counter_empty`: mounted at zero too, hidden, so the first view can show it (BxDolView.js, onViewed).
         $sContent = '';
         $aView = $this->_oQuery->getView($this->getId());
-        if((int)$aView['count'] > 0)
-            $sContent = $this->_getCounterLabel($aView['count'], $aParams);
+        $bEmpty = (int)$aView['count'] <= 0;
+        if(!$bEmpty || !empty($aParams['show_counter_empty']))
+            $sContent = $this->_getCounterLabel((int)$aView['count'], $aParams);
+
+        $aAttrsHidden = $bEmpty && $sContent !== '' ? [['key' => 'style', 'value' => 'display:none']] : [];
 
         return $this->_oTemplate->parseHtmlByContent($this->_getTmplContentCounter(), array(
             'html_id' => $this->_aHtmlIds['counter'],
@@ -114,9 +143,9 @@ class BxBaseView extends BxDolView
                 'condition' => !$bAllowedViewViewViewers,
                 'content' => array(
                     'class' => $sClass,
-                    'bx_repeat:attrs' => array(
+                    'bx_repeat:attrs' => array_merge(array(
                         array('key' => 'id', 'value' => $this->_aHtmlIds['counter']),
-                    ),
+                    ), $aAttrsHidden),
                     'content' => $sContent
                 )
             ),
@@ -124,18 +153,72 @@ class BxBaseView extends BxDolView
                 'condition' => $bAllowedViewViewViewers,
                 'content' => array(
                     'class' => $sClass,
-                    'bx_repeat:attrs' => array(
+                    'bx_repeat:attrs' => array_merge($aAttrsHidden, array(
                         array('key' => 'id', 'value' => $this->_aHtmlIds['counter']),
                         array('key' => 'href', 'value' => 'javascript:void(0)'),
                         array('key' => 'role', 'value' => 'button'),
                         array('key' => 'onclick', 'value' => 'javascript:' . $this->getJsObjectName() . '.toggleByPopup(this)'),
                         array('key' => 'title', 'value' => _t('_view_do_view_by'))
-                    ),
+                    )),
                     'content' => $sContent
                 )
             ),
             'script' => $bShowScript ? $this->getJsScript($bDynamicMode) : ''
         ));
+    }
+
+    /**
+     * The views counter for the apps: `type` views, the count and whether this viewer may open who viewed (that list
+     * comes from TemplViewServices::get_performed_by when asked, never with the counter). Nothing without view_view.
+     */
+    public function getElementAPI($aParams = [])
+    {
+        if(!($this->_bIsApi = bx_is_api()))
+            return;
+
+        if(!$this->isEnabled() || !$this->isAllowedViewView())
+            return bx_api_get_msg('');
+
+        return [
+            'type' => 'views',
+            'system' => $this->_sSystem,
+            'object_id' => $this->getId(),
+            'ts' => microtime(true),
+            'params' => [],
+            'action' => [],
+            'counter' => $this->getCounterAPI($aParams),
+            'allowed_view_viewers' => $this->isAllowedViewViewViewers(),
+        ];
+    }
+
+    public function getCounterAPI($aParams = [])
+    {
+        $aView = $this->_oQuery->getView($this->getId());
+
+        return [
+            'count' => (int)$aView['count'],
+        ];
+    }
+
+    /**
+     * Who viewed, for the apps: the viewers' profiles (0 is a guest, with the number of guest views), newest first.
+     */
+    public function getPerformedByAPI($aParams = [])
+    {
+        if(!$this->isEnabled() || !$this->isAllowedViewViewViewers())
+            return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => _t('_sys_txt_access_denied')];
+
+        $iStart = isset($aParams['start']) ? max(0, (int)$aParams['start']) : 0;
+        $iPerPage = isset($aParams['per_page']) ? min(100, max(1, (int)$aParams['per_page'])) : (int)$this->_aSystem['per_page_default'];
+
+        $aUsers = [];
+        foreach($this->_oQuery->getPerformedBy($this->getId(), $iStart, $iPerPage) as $aUser)
+            if((int)$aUser['id'] != 0)
+                $aUsers[] = BxDolProfile::getData((int)$aUser['id']);
+
+        return [
+            'performed_by' => $aUsers
+        ];
     }
 
     public function getElementBlock($aParams = array())

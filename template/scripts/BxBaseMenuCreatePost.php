@@ -42,6 +42,14 @@ class BxBaseMenuCreatePost extends BxTemplMenuCustom
         return $this->_iMenuItems;
     }
 
+    protected function _getMenuIcon($a)
+    {
+        if (!$this->_bIsApi && $a['module'] == 'bx_timeline' && ($a['icon'] ?? '') == 'clock')
+            $a['icon'] = 'pencil';
+
+        return parent::_getMenuIcon($a);
+    }
+
     protected function getMenuItemsRaw ()
     {
     	$aModules = BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'all_pairs_name_uri', 'active' => 1]);

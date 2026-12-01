@@ -29,6 +29,7 @@ import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-co
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
+import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 
 function WindowSizeSync() {
     const { width, height } = useWindowDimensions();
@@ -80,6 +81,9 @@ export default function Layouts({ path, data }) {
 
 
     const { currentUser } = useCurrentUser();
+
+    // The page's own content counts a view once it shows.
+    useRecordPageView(data?.views);
 
     const layout = useMemo(() => {
         return getLayoutName(pageData, pageData?.uri?.toString());

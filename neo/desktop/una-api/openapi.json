@@ -15527,6 +15527,111 @@
         }
       }
     },
+    "/tasks/claim": {
+      "post": {
+        "operationId": "claimNextTask",
+        "summary": "Claim the next ready task of a context",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextTaskClaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tasks/facets": {
       "get": {
         "operationId": "getTaskFacets",
@@ -15782,7 +15887,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site.",
+        "description": "v2 only. `completed` through the module's set_completed, and `list_id` (null: the Inbox), `priority_id`, `type_id`, `estimate_id` (null: none; GET /tasks/choices, the context's types where it has its own), `state_id`, `due_at` (null: none) and `assignee_ids` (members of its context; `[]` for nobody) through its set_property, and `label_ids` (`[]` for none) set the same way: who manages the task may (its author, a moderator, the context's administrators and whoever it is assigned to; `viewer.can_complete`), 403 otherwise. `title` and `body` (plain text, each line a paragraph) through its edit form: its author or a moderator (`viewer.can_edit`), 403 otherwise. Everything is checked before anything changes, the edit form's checks of `title` and `body` too (422 with its message). A task in no context (one the site made outside any) takes only `title` and `body` here (422 `context_needed` otherwise): the module's manage check reads the context. The module tells the assignees and the author, and logs each change as a comment of the viewer's on the task. A state the site counts as done (Cancelled, Duplicate, Done) completes the task, another one reopens it, as on the site. `depends_on_ids` and `meta` are saved before it is completed; 409 `busy` while another change of the context's dependencies is being saved.",
         "security": [
           {
             "oauth2": [
@@ -15849,6 +15954,16 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15950,6 +16065,374 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/claim": {
+      "post": {
+        "operationId": "claimTask",
+        "summary": "Claim a task",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskLease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "releaseTaskClaim",
+        "summary": "Release a claimed task",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/claim/renew": {
+      "post": {
+        "operationId": "renewTaskClaim",
+        "summary": "More time on a claimed task",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only: who holds the task holds it for `lease_seconds` from now. 409 `not_held` when the viewer does not hold it (or their lease has ended: claim it again).",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskLease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -21846,6 +22329,52 @@
           }
         }
       },
+      "NextTaskClaim": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context_id"
+        ],
+        "properties": {
+          "context_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "list_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "inbox"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One of its lists, `inbox` for its Inbox; null or left out: any"
+          },
+          "type_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "GET /tasks/choices?context_id= `types`; null or left out: any"
+          },
+          "lease_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 3600
+          }
+        }
+      },
       "Notification": {
         "type": "object",
         "description": "A notification (`kind`, `actor`, `actors`, `data`, `updated_at`) with `source`, `module`, `text`, `url` and target fields. v2 does not coalesce: each notification is one event, so `actors` is 1 and `updated_at` is `created_at`.",
@@ -24015,6 +24544,7 @@
         "required": [
           "id",
           "module",
+          "identifier",
           "title",
           "summary",
           "body_html",
@@ -24033,6 +24563,10 @@
           "labels",
           "time_spent",
           "timer",
+          "claim",
+          "depends_on_ids",
+          "blocked",
+          "meta",
           "audience",
           "moderation",
           "stats",
@@ -24049,6 +24583,14 @@
           "module": {
             "type": "string",
             "example": "bx_tasks"
+          },
+          "identifier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "UNA-12",
+            "description": "Its number with its community's prefix, as Linear has them; it keeps the number when it moves to another community. Its `url` ends with it in lowercase. Null for none"
           },
           "title": {
             "type": "string"
@@ -24197,6 +24739,35 @@
               }
             ],
             "description": "The viewer's timer on it; null for none (and for guests)"
+          },
+          "claim": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TaskClaim"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who works on it now; null when nobody holds it (or the lease has ended)"
+          },
+          "depends_on_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "The tasks of its context it waits for, the first added first"
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Whether one of them is open: then nobody may claim it"
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Its named values (kind, pr, severity ...), by name"
           },
           "audience": {
             "$ref": "#/components/schemas/Audience"
@@ -24479,6 +25050,32 @@
               }
             ],
             "description": "Members of the context, replacing those it has; [] for nobody"
+          },
+          "depends_on_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Other tasks of its context it waits for, replacing those; [] for none. None of them may wait for this one (422 `cycle`)"
+          },
+          "meta": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "maxProperties": 20,
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 255
+            },
+            "description": "Named values to set (lowercase letters, digits, `_`, `.` and `-`, a letter first); null for a name removes it, the others stay"
           }
         }
       },
@@ -24565,6 +25162,24 @@
             "items": {
               "$ref": "#/components/schemas/TaskChoice"
             }
+          }
+        }
+      },
+      "TaskClaim": {
+        "type": "object",
+        "description": "Who holds a task, and until when: nobody else may claim it until then.",
+        "required": [
+          "holder",
+          "until"
+        ],
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the lease ends, unless it is renewed"
           }
         }
       },
@@ -24793,6 +25408,18 @@
         "type": "string",
         "pattern": "^[1-9][0-9]{0,9}(,[1-9][0-9]{0,9}){0,49}$",
         "description": "Ids of GET /tasks/choices, comma-separated: a task with any of them"
+      },
+      "TaskLease": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lease_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 3600
+          }
+        }
       },
       "TaskList": {
         "type": "object",

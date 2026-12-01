@@ -119,10 +119,17 @@ BxDolVote.prototype.onVote = function(oLink, oData, onComplete)
 
 BxDolVote.prototype._getCounter = function(oElement)
 {
+    var oCounter;
     if($(oElement).hasClass(this._sSP))
-        return $(oElement).find('.' + this._sSP + '-counter');
+        oCounter = $(oElement).find('.' + this._sSP + '-counter');
     else 
-        return $(oElement).parents('.' + this._sSP + ':first').find('.' + this._sSP + '-counter');
+        oCounter = $(oElement).parents('.' + this._sSP + ':first').find('.' + this._sSP + '-counter');
+
+    // The object's other counters on the page (a content page's stats row) share the counter's id.
+    if(this._aHtmlIds && this._aHtmlIds['counter'])
+        oCounter = oCounter.add($('[id="' + this._aHtmlIds['counter'] + '"]').filter('.' + this._sSP + '-counter'));
+
+    return oCounter;
 };
 
 BxDolVote.prototype._loadingInButton = function(e, bShow)

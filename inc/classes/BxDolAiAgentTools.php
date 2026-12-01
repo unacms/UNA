@@ -14,7 +14,7 @@
 
 class BxDolAiAgentTools
 {
-    /** Every agent. */
+    /** Every agent, in a chat only: an alert, scheduler or webhook run has no chat to put buttons or a title on. */
     public const ALWAYS = ['chat_buttons', 'chat_title'];
 
     /** una_operator, in addition to ALWAYS. Hidden from the picker. mysql_write is not included. */
@@ -29,9 +29,9 @@ class BxDolAiAgentTools
     /** una_operator, in addition to ALWAYS and OPERATOR. Visible, so other agents can keep them. */
     public const OPERATOR_READ = ['mysql_schema', 'mysql_select'];
 
-    public static function typesFor(array $aAgent): array
+    public static function typesFor(array $aAgent, bool $bChat = true): array
     {
-        $a = self::ALWAYS;
+        $a = $bChat ? self::ALWAYS : [];
         if (($aAgent['name'] ?? '') === 'una_operator')
             $a = array_merge($a, self::OPERATOR, self::OPERATOR_READ);
 
@@ -80,9 +80,9 @@ class BxDolAiAgentTools
      *
      * @return int[]
      */
-    public static function idsFor(array $aAgent): array
+    public static function idsFor(array $aAgent, bool $bChat = true): array
     {
-        $aTypes = self::typesFor($aAgent);
+        $aTypes = self::typesFor($aAgent, $bChat);
         if (!$aTypes)
             return [];
 
@@ -118,7 +118,7 @@ class BxDolAiAgentTools
      *
      * @return int[]
      */
-    public static function resolveIds(array $aAgent): array
+    public static function resolveIds(array $aAgent, bool $bChat = true): array
     {
         $aIds = [];
         if (!empty($aAgent['tools'])) {
@@ -132,7 +132,7 @@ class BxDolAiAgentTools
         foreach (self::hiddenIds() as $iHidden)
             unset($aIds[$iHidden]);
 
-        foreach (self::idsFor($aAgent) as $iId)
+        foreach (self::idsFor($aAgent, $bChat) as $iId)
             $aIds[$iId] = $iId;
 
         return array_values($aIds);

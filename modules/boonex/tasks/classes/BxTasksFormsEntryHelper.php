@@ -92,6 +92,11 @@ class BxTasksFormsEntryHelper extends BxBaseModTextFormsEntryHelper
         $CNF = &$this->_oModule->_oConfig->CNF;
         $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION']);
         $oConnection->onDeleteContent($iContentId);
+
+        // its former links go with its current ones
+        $this->_oModule->_oDb->deleteFormerSeoLinks($iContentId);
+        // its dependencies (both ways) and its named values
+        $this->_oModule->_oDb->deleteBoardData($iContentId);
         return '';
     }
 }

@@ -31,6 +31,14 @@ div.bx-std-pt-bp-pages div.bx-form-element-wrapper {
 .bx-std .bx-layout-wrapper {
     padding-top: 0;
 }
+@media (min-width: 768px) {
+    .bx-std .bx-layout-2-columns-centered-column1 {
+        width: 66.6667%;
+    }
+    .bx-std .bx-layout-2-columns-centered-column2 {
+        width: 33.3333%;
+    }
+}
 div.adm-bp-cell {}
 div.adm-bp-cell-cnt {
     padding: 1rem;

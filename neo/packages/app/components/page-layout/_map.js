@@ -15,6 +15,7 @@ const PageCustomHome = dynamic(() => import('app/components/page-layout/home'), 
 const PageCustomNotif = dynamic(() => import('app/components/page-layout/notif'), { loading: DynamicFallback });
 const PageCustomCreateAccount = dynamic(() => import('app/components/page-layout/create-account'), { loading: DynamicFallback });
 const PageCustomLogin = dynamic(() => import('app/components/page-layout/login'), { loading: DynamicFallback });
+const PageLayoutSplitCentered = dynamic(() => import('app/components/page-layout/split-centered'), { loading: DynamicFallback });
 const PageUniversal = dynamic(() => import('app/components/page-layout/universal'), { loading: DynamicFallback });
 const PageLayoutPlay = dynamic(() => import('./play'), { loading: DynamicFallback });
 const PageCustomChat = dynamic(() => import('app/components/page-layout/chat'), { loading: DynamicFallback });
@@ -53,6 +54,7 @@ export const componentsMapDefault = {
     'layout_bar_left': PageUniversal,
     'layout_bar_right': PageUniversal,
     'layout_2_columns': PageUniversal,
+    'layout_2_columns_centered': PageLayoutSplitCentered,
     'layout_3_columns': PageUniversal,
     'layout_bar_content_bar': PageUniversal,
     'layout_top_area_bar_left': PageUniversal,

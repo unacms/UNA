@@ -43,6 +43,7 @@ function task(id: string, title: string, over: Partial<Task> = {}): Task {
     return {
         id,
         module: 'bx_tasks',
+        identifier: `MG-${id}`,
         title,
         summary: '',
         body_html: null,
@@ -61,6 +62,10 @@ function task(id: string, title: string, over: Partial<Task> = {}): Task {
         labels: [],
         time_spent: 0,
         timer: null,
+        claim: null,
+        depends_on_ids: [],
+        blocked: false,
+        meta: {},
         audience: 'context',
         moderation: 'approved',
         stats: { comments: 0, reactions: 0, views: 1 },

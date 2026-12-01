@@ -112,6 +112,10 @@ div.bx-tl-item-text div.bx-tl-content.bx-tl-overflow .bx-tl-content-overflow {
 div.bx-tl-item div.bx-tl-item-activity .bx-menu-custom.bx-menu-custom-hor {
     flex-wrap: wrap;
 }
+div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
 div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu-custom-hor li > a,
 div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu-custom-hor li > span {
     display: block;

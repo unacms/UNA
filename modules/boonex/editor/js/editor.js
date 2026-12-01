@@ -109,6 +109,9 @@ function bx_ex_editor_init(oEditor, oParams)
         inlineToolbar: oParams.toolbar_inline.concat(['mention']),
         tools: oTools,
         onReady: () => {
+            var fMarkReady = () => {
+                $('#' + oParams.name).attr('data-bx-editor-ready', '1').trigger('bx_editor_ready');
+            };
             if ($(oParams.selector).val() != ''){
                
                 const doc = new DOMParser().parseFromString($(oParams.selector).val(), "text/html");
@@ -119,8 +122,12 @@ function bx_ex_editor_init(oEditor, oParams)
                 
                 const fRendered = () => {
                     bRendered = true;
+                    fMarkReady();
                 };
                 Promise.resolve(oEditor.blocks.renderFromHTML(doc.documentElement.getElementsByTagName('body')[0].innerHTML)).then(fRendered, fRendered);
+            }
+            else {
+                fMarkReady();
             }
         },
         onChange:() =>{

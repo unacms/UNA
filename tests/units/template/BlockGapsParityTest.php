@@ -39,9 +39,10 @@ class BlockGapsParityTest extends BxDolTestCase
 
         $this->assertStringContainsString("'mb-0.5 sm:mb-4'", self::read('neo/packages/app/components/item-renderer.js'), '16px under each block from tablet up.');
 
-        $sPost = self::read('neo/packages/app/components/page-layout/post.js');
-        $this->assertStringContainsString('className="mt-0.5 sm:m-0 sm:p-4 ">', $sPost);
-        $this->assertSame(2, substr_count($sPost, ' hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4'), 'Post page side column, in the page and in the dialog.');
+        $sPost = self::read('neo/packages/app/components/page-layout/post.tsx');
+        $this->assertStringContainsString("'mt-0.5 sm:m-0 sm:p-4 '", $sPost);
+        // The dialog draws its side column flush (`sm:ps-4`); the page keeps it over the center's inset.
+        $this->assertSame(1, substr_count($sPost, ' hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4'), 'Post page side column.');
         $this->assertStringNotContainsString('w-full hidden sm:flex gap-4', $sPost, 'No w-full: the box grows into its negative margin, so the outer gutter stays 16px.');
     }
 

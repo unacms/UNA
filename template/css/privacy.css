@@ -20,3 +20,159 @@
 .sys-privacy-usl-unit .bx-base-pofile-unit {
     margin: 0;
 }
+.bx-form-input-wrapper:has(> .sys-privacy-group + .sys-privacy-group-custom > button) {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+}
+.bx-form-input-wrapper:has(> .sys-privacy-group-custom > button) > .sys-privacy-group {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sys-privacy-group-custom:has(> button) {
+    flex: none;
+}
+.sys-privacy-users-select .bx-form-input-autotoken {
+    box-sizing: border-box;
+    align-items: center;
+    gap: .375rem;
+}
+.sys-privacy-users-select .bx-form-input-autotoken > input.bx-form-input-text {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2rem;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.sys-privacy-users-select .bx-form-input-autotoken:focus-within {
+    outline: 2px solid rgb(var(--bx-accent-600, 37 99 235));
+}
+.sys-privacy-users-select #bx-form-element-memberships .bx-form-input-wrapper-checkbox_set {
+    padding: .75rem;
+    border: 1px solid rgb(161 161 170 / .5);
+    border-radius: calc(.75rem * var(--bx-radius-scale, 1));
+    background: transparent;
+}
+.sys-privacy-users-select #bx-form-element-memberships .bx-form-input-wrapper-checkbox_set:focus-within {
+    border-color: rgb(var(--bx-accent-600, 37 99 235));
+}
+.sys-privacy-users-select .bx-form-input-checkbox_set {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .25rem .625rem;
+}
+.sys-privacy-users-select .bx-form-input-checkbox_set-toggle {
+    grid-column: 1 / -1;
+}
+.sys-privacy-users-select .bx-form-input-checkbox_set > label {
+    cursor: pointer;
+    padding-block: .375rem;
+}
+.sys-privacy-users-select .bx-form-input-checkbox_set > .bx-form-input-dv-nl {
+    display: none;
+}
+
+.sys-privacy-friends-form #bx-form-element-search,
+.sys-privacy-friends-form #bx-form-element-list .bx-form-caption,
+.sys-privacy-friends-picker [hidden] {
+    display: none;
+}
+.sys-privacy-friends-form .bx-form-section-content,
+.sys-privacy-friends-form #bx-form-element-list,
+.sys-privacy-friends-form #bx-form-element-list .bx-form-value {
+    padding-block-start: 0;
+    margin-block-start: 0;
+}
+.sys-privacy-friends-picker {
+    display: grid;
+    gap: .75rem;
+}
+.sys-privacy-friends-search {
+    position: relative;
+    display: block;
+}
+.sys-privacy-friends-search > span {
+    position: absolute;
+    inset-inline-start: .75rem;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+}
+.sys-privacy-friends-search > span .sys-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+.sys-privacy-friends-form .sys-privacy-friends-search > input {
+    width: 100%;
+    padding-inline-start: 2.375rem;
+}
+.sys-privacy-friends-heading,
+.sys-privacy-friends-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+}
+.sys-privacy-friends-heading {
+    justify-content: space-between;
+    margin-block-end: .375rem;
+}
+.sys-privacy-friends-list,
+.sys-privacy-friends-chips {
+    max-height: min(16rem, 35vh);
+    overflow: auto;
+    padding: .25rem;
+}
+.sys-privacy-friends-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    padding-block: .25rem;
+}
+.sys-privacy-friends-row label {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.sys-privacy-friends-row .bx-form-input-wrapper-checkbox {
+    margin-inline-start: auto;
+}
+.sys-privacy-friends-chip.bx-btn {
+    max-width: 100%;
+    gap: .375rem;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+.sys-privacy-friends-chip .sys-privacy-friends-avatar {
+    display: flex;
+    flex: none;
+}
+.sys-privacy-friends-chip .sys-privacy-friends-avatar .bx-base-pofile-unit-thumb {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    line-height: 1;
+}
+.sys-privacy-friends-chip .sys-privacy-friends-chip-remove {
+    display: inline-flex;
+    flex: none;
+}
+.sys-privacy-friends-chip .sys-privacy-friends-chip-remove .sys-icon {
+    width: 16px;
+    height: 16px;
+}
+.sys-privacy-friends-form [type="submit"]:disabled {
+    opacity: .5;
+    cursor: default;
+}
+.sys-privacy-friends-form [name="do_submit"] {
+    width: 100%;
+}
+.sys-privacy-friends-form [name="do_cancel"] {
+    display: none;
+}

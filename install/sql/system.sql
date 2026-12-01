@@ -488,7 +488,7 @@ INSERT INTO `sys_options_categories`(`type_id`, `name`, `caption`, `hidden`, `or
 SET @iCategoryId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `extra`, `check`, `check_error`, `order`) VALUES
-(@iCategoryId, 'site_email_html_template_header', '_adm_stg_cpt_option_site_email_html_template_header', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\r\n<html dir="ltr" lang="en">\r\n<head>\r\n<meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />\r\n<meta name="x-apple-disable-message-reformatting" />\r\n<meta name="viewport" content="width=device-width, initial-scale=1" />\r\n<meta name="color-scheme" content="light dark" />\r\n<meta name="supported-color-schemes" content="light dark" />\r\n<style>\r\n:root { color-scheme: light dark; supported-color-schemes: light dark; }\r\n@media (max-width:600px) {\r\n    .m-mt-0 { margin-top:0 !important; }\r\n    .m-px-2 { padding-right:8px !important; padding-left:8px !important; }\r\n    .m-px-6 { padding-right:24px !important; padding-left:24px !important; }\r\n    .m-py-12 { padding-top:48px !important; padding-bottom:48px !important; }\r\n}\r\n.bx-email-muted a { color:#7b7d81; text-decoration:none; }\r\n.bx-email-panel p { margin:0 0 16px 0; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; }\r\n.bx-email-panel a { color:#14171e; }\r\n@media (prefers-color-scheme: dark) {\r\n    .bx-email-muted a { color:#a1a1aa !important; }\r\n    .bx-email-bg { background-color:#18181b !important; }\r\n    .bx-email-card { background-color:#18181b !important; }\r\n    .bx-email-panel { background-color:#27272a !important; }\r\n    .bx-email-title { color:#f4f4f5 !important; }\r\n    .bx-email-text, .bx-email-panel p { color:#d4d4d8 !important; }\r\n    .bx-email-panel a { color:#f4f4f5 !important; }\r\n    .bx-email-muted { color:#a1a1aa !important; }\r\n    .bx-email-btn { background-color:#f4f4f5 !important; color:#18181b !important; }\r\n    .bx-email-logo-light { display:none !important; }\r\n    .bx-email-logo-dark { display:block !important; max-height:none !important; overflow:visible !important; }\r\n}\r\n</style>\r\n</head>\r\n<body dir="ltr" lang="en" class="bx-email-bg" bgcolor="#f3f4f6" style="background-color:#f3f4f6; margin:0; padding:0;">\r\n<table border="0" width="100%" cellpadding="0" cellspacing="0" role="presentation" align="center">\r\n<tbody><tr>\r\n<td class="bx-email-bg" bgcolor="#f3f4f6" style="background-color:#f3f4f6; margin:0; text-align:center; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">\r\n  <!--[if mso]><table role="presentation" width="640" align="center" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->\r\n  <table align="center" width="100%" class="m-mt-0" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:640px; margin:32px auto 0 auto; width:100%;">\r\n  <tbody><tr><td>\r\n    <table align="center" width="100%" class="bx-email-card" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#ffffff;">\r\n    <tbody><tr>\r\n    <td class="m-px-2" style="padding:16px 24px;">\r\n\r\n      <table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:12px;">\r\n      <tbody><tr>\r\n        <td class="bx-email-title" style="padding:7px 24px 7px 24px; vertical-align:middle; text-align:left; font:600 18px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#14171e;">{site_logo}</td>\r\n        <td align="right" class="bx-email-muted" style="padding:7px 24px 7px 0; vertical-align:middle; font:13px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:right;">{site_name}</td>\r\n      </tr></tbody>\r\n      </table>\r\n\r\n      <table align="center" width="100%" class="bx-email-panel" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f3f4f6; border-radius:8px; text-align:center;">\r\n      <tbody><tr>\r\n      <td class="m-px-6 m-py-12" style="padding:64px 40px; text-align:center; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">\r\n', 'text', '', '', '', 1),
+(@iCategoryId, 'site_email_html_template_header', '_adm_stg_cpt_option_site_email_html_template_header', '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">\r\n<html dir="ltr" lang="en">\r\n<head>\r\n<meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />\r\n<meta name="x-apple-disable-message-reformatting" />\r\n<meta name="viewport" content="width=device-width, initial-scale=1" />\r\n<meta name="color-scheme" content="light dark" />\r\n<meta name="supported-color-schemes" content="light dark" />\r\n<style>\r\n:root { color-scheme: light dark; supported-color-schemes: light dark; }\r\n@media (max-width:600px) {\r\n    .m-mt-0 { margin-top:0 !important; }\r\n    .m-px-2 { padding-right:8px !important; padding-left:8px !important; }\r\n    .m-px-6 { padding-right:24px !important; padding-left:24px !important; }\r\n    .m-py-12 { padding-top:48px !important; padding-bottom:48px !important; }\r\n}\r\n.bx-email-muted a { color:#7b7d81; text-decoration:none; }\r\n.bx-email-panel p { margin:0 0 16px 0; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; }\r\n.bx-email-panel a { color:#14171e; }\r\n@media (prefers-color-scheme: dark) {\r\n    .bx-email-muted a { color:#a1a1aa !important; }\r\n    .bx-email-bg { background-color:#18181b !important; }\r\n    .bx-email-card { background-color:#18181b !important; }\r\n    .bx-email-panel { background-color:#27272a !important; }\r\n    .bx-email-title { color:#f4f4f5 !important; }\r\n    .bx-email-text, .bx-email-panel p { color:#d4d4d8 !important; }\r\n    .bx-email-panel a { color:#f4f4f5 !important; }\r\n    .bx-email-muted { color:#a1a1aa !important; }\r\n    .bx-email-btn { background-color:#f4f4f5 !important; color:#18181b !important; }\r\n    .bx-email-panel a.bx-email-btn { color:#18181b !important; }\r\n    .bx-email-logo-light { display:none !important; }\r\n    .bx-email-logo-dark { display:block !important; max-height:none !important; overflow:visible !important; }\r\n}\r\n</style>\r\n</head>\r\n<body dir="ltr" lang="en" class="bx-email-bg" bgcolor="#f3f4f6" style="background-color:#f3f4f6; margin:0; padding:0;">\r\n<table border="0" width="100%" cellpadding="0" cellspacing="0" role="presentation" align="center">\r\n<tbody><tr>\r\n<td class="bx-email-bg" bgcolor="#f3f4f6" style="background-color:#f3f4f6; margin:0; text-align:center; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">\r\n  <!--[if mso]><table role="presentation" width="640" align="center" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->\r\n  <table align="center" width="100%" class="m-mt-0" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:640px; margin:32px auto 0 auto; width:100%;">\r\n  <tbody><tr><td>\r\n    <table align="center" width="100%" class="bx-email-card" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#ffffff;">\r\n    <tbody><tr>\r\n    <td class="m-px-2" style="padding:16px 24px;">\r\n\r\n      <table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:12px;">\r\n      <tbody><tr>\r\n        <td class="bx-email-title" style="padding:7px 24px 7px 24px; vertical-align:middle; text-align:left; font:600 18px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#14171e;">{site_logo}</td>\r\n        <td align="right" class="bx-email-muted" style="padding:7px 24px 7px 0; vertical-align:middle; font:13px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:right;">{site_name}</td>\r\n      </tr></tbody>\r\n      </table>\r\n\r\n      <table align="center" width="100%" class="bx-email-panel" border="0" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f3f4f6; border-radius:8px; text-align:center;">\r\n      <tbody><tr>\r\n      <td class="m-px-6 m-py-12" style="padding:64px 40px; text-align:center; font-family:-apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">\r\n', 'text', '', '', '', 1),
 (@iCategoryId, 'site_email_html_template_footer', '_adm_stg_cpt_option_site_email_html_template_footer', '      </td>\r\n      </tr></tbody>\r\n      </table>\r\n\r\n      <table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">\r\n      <tbody><tr>\r\n      <td class="bx-email-muted" style="padding:40px 24px; text-align:center; font:11px/1.5 -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81;">\r\n        {about_us}&nbsp;&nbsp;&nbsp;{unsubscribe}\r\n      </td>\r\n      </tr></tbody>\r\n      </table>\r\n\r\n    </td></tr></tbody>\r\n    </table>\r\n  </td></tr></tbody>\r\n  </table>\r\n  <!--[if mso]></td></tr></table><![endif]-->\r\n</td>\r\n</tr></tbody>\r\n</table>\r\n</body>\r\n</html>', 'text', '', '', '', 2),
 
 (@iCategoryId, 'sys_site_icon', '', '0', 'digit', '', '', '', 15),
@@ -1362,6 +1362,10 @@ INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`,
 SET @iIdActionViewViewViewers = LAST_INSERT_ID();
 
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
+('system', 'view_view_viewers', NULL, '_sys_acl_action_view_view_viewers', '', 0, 0);
+SET @iIdActionViewViewViewersAll = LAST_INSERT_ID();
+
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('system', 'comments post', NULL, '_sys_acl_action_comments_post', '', 1, 0);
 SET @iIdActionCmtPost = LAST_INSERT_ID();
 
@@ -1580,6 +1584,11 @@ INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`) VALUES
 -- view view viewers
 (@iModerator, @iIdActionViewViewViewers),
 (@iAdministrator, @iIdActionViewViewViewers),
+
+-- view view viewers of any content
+(@iModerator, @iIdActionViewViewViewersAll),
+(@iAdministrator, @iIdActionViewViewViewersAll),
+(@iPremium, @iIdActionViewViewViewersAll),
 
 -- comments post
 (@iStandard, @iIdActionCmtPost),
@@ -2069,6 +2078,9 @@ CREATE TABLE `sys_modules` (
   `enabled` tinyint(1) NOT NULL default '0',
   `pending_uninstall` tinyint(4) NOT NULL,
   `sync_app` tinyint(1) NOT NULL default '1',
+  `deprecated` tinyint(1) NOT NULL default '0',
+  `replaced_by` varchar(32) NOT NULL default '',
+  `preview` tinyint(1) NOT NULL default '0',
   `hash` varchar(32) NOT NULL default '',
   `updated` int(11) unsigned NOT NULL default '0',
   PRIMARY KEY  (`id`),
@@ -5232,6 +5244,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `template_id` int(11) NOT NULL,
   `button_style` varchar(16) NOT NULL DEFAULT '',
   `button_size` varchar(16) NOT NULL DEFAULT '',
+  `counters` varchar(16) NOT NULL DEFAULT '',
   `section_nav` varchar(16) NOT NULL DEFAULT '',
   `section_nav_small` varchar(16) NOT NULL DEFAULT '',
   `config_api` text NOT NULL,
@@ -5740,7 +5753,7 @@ INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `fie
 ('sys_studio_categories', 'Sql', 'SELECT * FROM `sys_categories` WHERE 1 ', 'sys_categories', 'id', 'added', 'status', '', 20, NULL, 'start', '', 'value', '', 'like', '', '', 'BxTemplStudioFormsCategories', ''),
 ('sys_studio_groups_roles', 'Sql', 'SELECT * FROM `sys_form_pre_values` WHERE 1 ', 'sys_form_pre_values', 'id', 'Order', '', '', 20, NULL, 'start', '', '', 'LKey', 'like', '', '', 'BxTemplStudioFormsGroupsRoles', ''),
 
-('sys_audit_administration', 'Sql', 'SELECT * FROM `sys_audit` WHERE 1 ', 'sys_audit', 'id', 'added', '', '', 20, NULL, 'start', '', 'value', '', 'like', 'content_module,profile_id,content_id,author_id,context_profile_id,added', 'action_lang_key', 'BxTemplAuditGrid', ''),
+('sys_audit_administration', 'Sql', 'SELECT * FROM `sys_audit` WHERE 1 ', 'sys_audit', 'id', 'added', '', '', 20, NULL, 'start', '', 'profile_title,content_title,context_profile_title,content_module', '', 'like', 'content_module,profile_id,content_id,context_profile_id,added', 'action_lang_key', 'BxTemplAuditGrid', ''),
 ('sys_admin_log_administration', 'Sql', 'SELECT * FROM `sys_admin_log` WHERE 1 ', 'sys_admin_log', 'id', 'added', '', '', 20, NULL, 'start', '', 'object_type', '', 'like', 'added', '', 'BxTemplStudioAdminLogGrid', ''),
 
 ('sys_badges_administration', 'Sql', 'SELECT * FROM `sys_badges` WHERE 1 ', 'sys_badges', 'id', 'added', '', '', 20, NULL, 'start', '', 'text', '', 'like', '', '', 'BxTemplStudioBadgesGrid', ''),
@@ -6650,7 +6663,7 @@ INSERT INTO `sys_objects_page` (`object`, `uri`, `title_system`, `title`, `modul
 ('sys_dashboard_content', 'dashboard-content', '_sys_page_title_system_dashboard_content', '_sys_page_title_dashboard_content', 'system', 1, 12, '', 2147483646, 1, 'page.php?i=dashboard-content', '', '', '', 0, 1, 0, 'BxTemplPageDashboard', '', 0),
 ('sys_dashboard_reports', 'dashboard-reports', '_sys_page_title_system_dashboard_reports', '_sys_page_title_dashboard_reports', 'system', 1, 12, '', 2147483646, 1, 'page.php?i=dashboard-reports', '', '', '', 0, 1, 0, 'BxTemplPageDashboard', '', 0),
 ('sys_dashboard_audit', 'dashboard-audit', '_sys_page_title_system_dashboard_audit', '_sys_page_title_dashboard_audit', 'system', 1, 12, '', 2147483646, 1, 'page.php?i=dashboard-audit', '', '', '', 0, 1, 0, 'BxTemplPageDashboard', '', 0),
-('sys_create_account', 'create-account', '_sys_page_title_system_create_account', '_sys_page_title_create_account', 'system', 0, 4, '', 2147483647, 1, 'page.php?i=create-account', '', '', 'noindex', 0, 1, 0, '', '', 0),
+('sys_create_account', 'create-account', '_sys_page_title_system_create_account', '_sys_page_title_create_account', 'system', 0, 22, '', 2147483647, 1, 'page.php?i=create-account', '', '', 'noindex', 0, 1, 0, '', '', 0),
 ('sys_login', 'login', '_sys_page_title_system_login', '_sys_page_title_login', 'system', 0, 18, '', 2147483647, 1, 'page.php?i=login', '', '', 'noindex', 0, 1, 0, '', '', 0),
 ('sys_login_step2', 'login-step2', '_sys_page_title_system_login_step2', '_sys_page_title_login_step2', 'system', 1, 18, '', 2147483647, 1, 'page.php?i=login-step2', '', '', '', 0, 1, 0, '', '', 0),
 ('sys_login_step3', 'login-step3', '_sys_page_title_system_login_step3', '_sys_page_title_login_step3', 'system', 1, 18, '', 2147483647, 1, 'page.php?i=login-step3', '', '', '', 0, 1, 0, '', '', 0),
@@ -6741,7 +6754,8 @@ INSERT INTO `sys_pages_layouts` (`id`, `name`, `icon`, `title`, `template`, `cel
 (18, '1_column_thin', 'layout_1_column_thin.png', '_sys_layout_1_column_thin', 'layout_1_column_thin.html', 1),
 (19, '1_column_half', 'layout_1_column_half.png', '_sys_layout_1_column_half', 'layout_1_column_half.html', 1),
 (20, '1_column_wiki', 'layout_1_column_wiki.png', '_sys_layout_1_column_wiki', 'layout_1_column_wiki.html', 1),
-(21, 'topbottom_area_col2_col5_col3', 'layout_topbottom_area_col2_col5_col3.png', '_sys_layout_topbottom_area_col2_col5_col3', 'layout_topbottom_area_col2_col5_col3.html', 5);
+(21, 'topbottom_area_col2_col5_col3', 'layout_topbottom_area_col2_col5_col3.png', '_sys_layout_topbottom_area_col2_col5_col3', 'layout_topbottom_area_col2_col5_col3.html', 5),
+(22, '2_columns_centered', 'layout_2_columns_centered.png', '_sys_layout_2_columns_centered', 'layout_2_columns_centered.html', 2);
 
 CREATE TABLE IF NOT EXISTS `sys_pages_layout_columns` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -6774,7 +6788,8 @@ INSERT INTO `sys_pages_layout_columns` (`layout_id`, `index`, `name`, `width`) V
 (18, 1, 'center', '1/3'),
 (19, 1, 'center', '1/2'),
 (20, 1, 'center', '1/2'),
-(21, 1, 'top', '1'), (21, 2, 'left', '1/5'), (21, 3, 'center', '1/2'), (21, 4, 'right', '3/10'), (21, 5, 'bottom', '1');
+(21, 1, 'top', '1'), (21, 2, 'left', '1/5'), (21, 3, 'center', '1/2'), (21, 4, 'right', '3/10'), (21, 5, 'bottom', '1'),
+(22, 1, 'left', '2/3'), (22, 2, 'right', '1/3');
 
 
 CREATE TABLE IF NOT EXISTS `sys_pages_design_boxes` (

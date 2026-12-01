@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { View, Row, Pressable } from 'app/design/view';
+import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { BlockWrapper } from 'app/components/block-wrapper';
 import BrowseSimple from 'app/components/elements/browse-simple';
@@ -29,6 +29,7 @@ import { NO_CONFIRM, MenuObjectActions, runTaskAction } from './tasks/actions';
 import TasklistsPanel from './tasks/tasklists-panel';
 import TasksFilterSelector from './tasks/filter-selector';
 import {
+    OPEN_TASK_STORAGE_KEY,
     TASKS_HOME_PATH,
     TASKS_LIST_EVENT,
     apiUrl,
@@ -51,6 +52,7 @@ import {
     getBrowserLocation,
     getFormNamesFromBlock,
     groupTasksByStatus,
+    tasklistContextTitles,
     hasListId,
     isProfileTasksBrowse,
     isSameListId,
@@ -125,36 +127,36 @@ function navigateToPage(router, dest) {
 /* Sub-views                                                           */
 /* ------------------------------------------------------------------ */
 
-function TaskBreadcrumb({ originTitle, taskTitle, onBack }) {
+/**
+ * Back to the list the task was opened from. The task's own title is not repeated here: it is the
+ * heading right below.
+ */
+function TaskBreadcrumb({ originTitle, onBack }) {
     const { t } = useTranslation();
     const sourceTitle = originTitle || t('My Tasks');
 
     return (
         <Row
-            className="items-center flex-wrap min-w-0 gap-1.5 px-1"
+            className="items-center min-w-0"
             // `role`, not `accessibilityRole`: Android throws on roles outside its enum.
             role="navigation"
             accessibilityLabel={t('Breadcrumb')}
         >
-            <Pressable
-                onPress={onBack}
-                className="min-w-0 max-w-[50%] rounded-md px-1 py-0.5 web:hover:bg-muted/50"
-                accessibilityRole="link"
+            <NeoButton
+                style="borderless"
+                controlSize="small"
+                borderShape="capsule"
+                image="ArrowLeft"
+                label={sourceTitle}
                 accessibilityLabel={sourceTitle}
-            >
-                <Text numberOfLines={1} className="text-sm leading-5 text-muted-foreground web:hover:text-foreground">
-                    {sourceTitle}
-                </Text>
-            </Pressable>
-            <Icon icon="ChevronRight" size={14} className="shrink-0 text-muted-foreground" />
-            <Text numberOfLines={1} className="min-w-0 flex-1 text-sm leading-5 font-medium text-foreground">
-                {taskTitle}
-            </Text>
+                classNames={{ text: 'font-medium text-muted-foreground' }}
+                onPress={onBack}
+            />
         </Row>
     );
 }
 
-function TaskPageView({ pageData, url, breadcrumb, fill }) {
+function TaskPageView({ pageData, url, fill }) {
     const TaskLayout = components['layout']['task'] || components['layout']['post'];
     const { layoutBlocks } = getLayoutName(pageData, pageData?.uri || 'item');
     const blocks = layoutBlocks || appSetting('layouts', pageData?.uri)?.blocks;
@@ -172,26 +174,17 @@ function TaskPageView({ pageData, url, breadcrumb, fill }) {
             pageClasses={pageClasses}
             embedded
             fill={fill}
-            breadcrumb={breadcrumb}
         />
     );
 }
 
 function ActiveTaskView({ task, pageData, loading, onBack, originTitle, fill }) {
-    const { t } = useTranslation();
     const NoContent = components['molecule']['no_content'];
-    const breadcrumb = (
-        <TaskBreadcrumb
-            originTitle={originTitle}
-            taskTitle={task.title || t('Task')}
-            onBack={onBack}
-        />
-    );
 
+    // A loaded task leads back through its author line ("in <context>" opens that context's tasks).
     if (loading) {
         return (
             <View className={cn('w-full p-4', fill && 'flex h-full min-h-0 flex-1 flex-col')}>
-                <View className="shrink-0 pb-3">{breadcrumb}</View>
                 <View className="items-center justify-center py-12">
                     <Loading />
                 </View>
@@ -202,13 +195,14 @@ function ActiveTaskView({ task, pageData, loading, onBack, originTitle, fill }) 
     if (!pageData) {
         return (
             <View className="w-full p-4">
-                <View className="pb-3">{breadcrumb}</View>
+                {/* No task to lead back from: the way back to the list. */}
+                <View className="pb-3"><TaskBreadcrumb originTitle={originTitle} onBack={onBack} /></View>
                 <NoContent endpoint={{ request_url: task.url, params: {} }} />
             </View>
         );
     }
 
-    return <TaskPageView pageData={pageData} url={task.url} breadcrumb={breadcrumb} fill={fill} />;
+    return <TaskPageView pageData={pageData} url={task.url} fill={fill} />;
 }
 
 function StatusSection({ list }) {
@@ -409,6 +403,29 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         if (refresh) emitTasksListRefresh();
         if (shouldBack) window.history.back();
     }, []);
+
+    // A task opened by direct URL (refresh / shared link) was handed over by the
+    // task page layout: open it here, inside the section shell.
+    useEffect(() => {
+        if (!isWeb) return;
+        let raw = null;
+        try {
+            raw = window.sessionStorage.getItem(OPEN_TASK_STORAGE_KEY);
+            if (raw) window.sessionStorage.removeItem(OPEN_TASK_STORAGE_KEY);
+        } catch {
+            return;
+        }
+        if (!raw) return;
+        const timer = setTimeout(() => {
+            try {
+                const task = JSON.parse(raw);
+                if (task?.url) openTask(task);
+            } catch {
+                // ignore a malformed hand-off
+            }
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [openTask]);
 
     useEffect(() => {
         const url = activeTask?.url;
@@ -666,7 +683,10 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
 
     /* ---- render ----------------------------------------------------- */
 
-    const statusLists = groupTasksByStatus(flattenListsWithTasks(listsData?.lists || []));
+    const statusLists = groupTasksByStatus(
+        flattenListsWithTasks(listsData?.lists || []),
+        tasklistContextTitles(tasklists),
+    );
     const topActions = listsData?.actions || [];
     const modalActions = topActions.filter((action) => action.type === 'modal');
     const menuActions = topActions.filter((action) => action.type === 'menu');
@@ -705,10 +725,13 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         </>
     );
 
+    // No block title over the list or a task: the section nav names them. Full width: no `max_width_block` cap.
     if (activeTask) {
         return (
             <BlockWrapper
                 {...blockWrapperProps}
+                showTitle={false}
+                fullWidth
                 fill={fillViewport || blockWrapperProps?.fill}
                 showPadding={!fillViewport}
                 clip={fillViewport}
@@ -729,7 +752,10 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
     return (
         <BlockWrapper
             {...blockWrapperProps}
+            showTitle={false}
+            fullWidth
             fill={fillViewport || blockWrapperProps?.fill}
+            showBg
             showPadding={!fillViewport}
             clip={!fillViewport}
         >

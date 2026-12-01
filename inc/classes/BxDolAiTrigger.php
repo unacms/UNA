@@ -102,6 +102,9 @@ class BxDolAiTrigger extends BxDol implements iBxDolAiTrigger
             $o = BxDolAi::getAgentInstance($aAgent['id'], $aParams);
             if (!$o)
                 return false;
+            // an alert, scheduler, webhook, form or Messenger run: no chat for chat_buttons / chat_title
+            if ($o instanceof BxDolAiAgent)
+                $o->setChat(false);
 
             $oMessage = $o->chat(new NeuronAI\Chat\Messages\UserMessage($sParams))->getMessage();
             $mixed = $oMessage ? $oMessage->getContent() : '';

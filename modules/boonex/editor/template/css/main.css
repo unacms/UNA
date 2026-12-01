@@ -87,3 +87,18 @@
 .bx-form-input-html-editor{
     height: auto !important;
 }
+/* Prevent Editor.js's built-in 30vh loader from inflating the box and shifting the layout while initializing. */
+.bx-form-input-html-editor .codex-editor__loader {
+    display: none;
+}
+/* Hide Editor.js block toolbar (+ and drag handle) when no block tools are configured (only default Text exists). */
+.bx-form-input-html-editor-empty .ce-toolbar {
+    display: none !important;
+}
+.bx-form-input-html-editor-empty .codex-editor__redactor {
+    margin-right: 0 !important;
+}
+.bx-form-input-html-editor-empty .ce-block__content {
+    max-width: none !important;
+    margin-inline: 0 !important;
+}

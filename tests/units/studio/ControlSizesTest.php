@@ -117,11 +117,33 @@ class ControlSizesTest extends BxDolTestCase
         $this->assertDoesNotMatchRegularExpression('/(?<![\d.])(width|height|min-width): 2rem;/', $s, 'No 32px header control is left.');
 
         $sBreadcrumb = file_get_contents(__DIR__ . '/../../../studio/template/page_breadcrumb.html');
-        $this->assertSame(3, substr_count($sBreadcrumb, 'justify-center w-9 h-9 rounded-lg'), 'The launcher button and the current app tile.');
+        $this->assertSame(4, substr_count($sBreadcrumb, 'justify-center w-9 h-9 rounded-lg'), 'The launcher button, themed site icon and current app tile.');
         $this->assertStringNotContainsString('h-8', $sBreadcrumb);
+        $this->assertStringContainsString('id="bx-std-launcher-search"', $sBreadcrumb);
+        $this->assertStringContainsString('class="bx-def-font-inputs bx-form-input-text block w-full h-9"', $sBreadcrumb, 'Launcher search uses Studio\'s standard toolbar input styling.');
+        $this->assertStringNotContainsString('max-w-80', $sBreadcrumb, 'Mobile launcher search expands full width rather than capping at 20rem.');
+
+        // desktop launcher search and app breadcrumb slot share the same 15rem (240px) width so the dock stays steady
+        $this->assertMatchesRegularExpression('/\.bx-std-menu-top-left \.bx-menu-tab-search:not\(\.bx-mt-active\) \.bx-std-search-field \{\s*width: 15rem;/', $s);
+        $this->assertMatchesRegularExpression('/li\.bx-menu-bc-item\.bx-menu-bc-page \{\s*flex: 0 1 15rem;\s*justify-content: flex-start;\s*width: 15rem;/', $s);
+        // mobile mirrors the left breadcrumb separator between the full-width search field and the right menu button
+        $this->assertStringContainsString('@media (max-width: 767.98px)', $s);
+        $this->assertStringContainsString('div.bx-std-menu-top.bx-std-menu-top-left:has(li.bx-menu-tab-search:not(.bx-mt-compact))::after', $s);
+        // toolbar search transparency stays scoped to the legacy toolbar box so it does not strip the launcher input's fill/ring
+        $this->assertStringContainsString('div.bx-std-menu-top ul li.bx-menu-tab-search > div.bx-menu-tab-item .bx-form-input-text {', $s);
 
         // the shared hit area grows a 36px control to 44px
         $this->assertStringContainsString("        content: '';\n        position: absolute;\n        inset: -0.25rem; /* 36px → 44px */", self::css());
+    }
+
+    public function testStudioInputsUseFrontendAccentFocusRing(): void
+    {
+        $s = self::css();
+
+        $this->assertStringContainsString('@apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;', $s);
+        $this->assertStringContainsString('@apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
+        $this->assertStringContainsString('@apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
+        $this->assertStringContainsString(".bx-std .select2-container--open .select2-selection--single {\n    @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;\n    @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];", $s);
     }
 
     public function testContentStartsUnderThe68pxBar(): void

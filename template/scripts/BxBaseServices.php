@@ -150,7 +150,8 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
 
             // a name allowed in several classes lists them all: each key appears once
             'Do' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices'],
-            'GetPerformedBy' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices', 'BxBaseFavoriteServices'],
+            'GetPerformedBy' => ['BxBaseReportServices', 'BxBaseVoteServices', 'BxBaseScoreServices', 'BxBaseFavoriteServices', 'BxBaseViewServices'],
+            'Record' => 'BxBaseViewServices',
             'Perform' => ['BxBaseFeatureServices', 'BxBaseFavoriteServices', 'BxBaseServiceConnections', 'BxBaseServiceRecommendations'],
             'GetCardState' => 'BxBaseServiceConnections',
 
@@ -905,6 +906,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             ];
         }
 
+        $oTemplate->addCss(['create_post.css']);
     	$sJsObject = 'oBxDolCreatePost';
         $aDefaultModule = $oDbModules->getModuleByName($sDefault);
         $sJsContent = $oTemplate->_wrapInTagJsCode("var " . $sJsObject . " = new BxDolCreatePost(" . json_encode([
@@ -917,13 +919,22 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             'oCustom' => $aCustom
         ]) . ");");
 
-    	return [
-            'title' => $sTitle,
+        $sAuthor = $oTemplate->parseHtmlByName('create_post_author.html', [
+            'avatar' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]),
+            'author' => htmlspecialchars($oProfile->getDisplayName()),
+            'bx_if:context' => [
+                'condition' => $mixedContextId < 0,
+                'content' => ['destination' => htmlspecialchars($sTitle)]
+            ]
+        ]);
+
+        return [
             /*
              * The form itself (editor, uploaders and their scripts) isn't rendered here:
              * BxDolCreatePost.js loads it when the member hovers, focuses or opens the composer.
              */
             'content' => $oTemplate->parseHtmlByName('create_post_form.html', [
+                'active_box' => BxTemplFunctions::getInstance()->designBoxContent($sAuthor, '', BX_DB_PADDING_DEF),
                 'default' => $sDefault,
                 'default_uri' => !empty($aDefaultModule['uri']) ? $aDefaultModule['uri'] : '',
                 'placeholder' => $sPlaceholder,

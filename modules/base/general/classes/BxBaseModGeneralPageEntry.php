@@ -56,12 +56,8 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
         if ($oCover)
             $oCover->setCoverClass($this->_sCoverClass);
 
-        // count views
-        if(!empty($CNF['OBJECT_VIEWS'])) {
-            $oView = BxDolView::getObjectInstance($CNF['OBJECT_VIEWS'], $this->_aContentInfo[$CNF['FIELD_ID']]);
-            if($oView && $oView->isEnabled())
-                $oView->doView();
-        }
+        // The view is recorded by the page once it shows (BxDolViewRecorder.js), not while it renders.
+        $sViewRecord = !empty($CNF['OBJECT_VIEWS']) ? BxTemplView::getRecordCode($CNF['OBJECT_VIEWS'], $this->_aContentInfo[$CNF['FIELD_ID']]) : '';
 
         // set cover image
         $mixedCover = method_exists($this, '_getImageForPageCover') ? $this->_getImageForPageCover() : $this->_getThumbForMetaObject();
@@ -99,7 +95,16 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
         
         BxDolTemplate::getInstance()->setPageUrl('page.php?i=' . $this->_aObject['uri'] . '&id=' . $this->_aContentInfo[$CNF['FIELD_ID']]);
         
-        return parent::getCode ();
+        return parent::getCode () . $sViewRecord;
+    }
+
+    protected function _getViewsRecordData()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(empty($CNF['OBJECT_VIEWS']) || empty($this->_aContentInfo[$CNF['FIELD_ID']]))
+            return false;
+
+        return BxDolView::getRecordData($CNF['OBJECT_VIEWS'], $this->_aContentInfo[$CNF['FIELD_ID']]);
     }
 
     protected function _isAvailablePage ($a)

@@ -55,6 +55,19 @@ class BxTimelinePageViewItem extends BxTemplPage
     }
 
     /**
+     * The view of the post, for the apps to record once the page shows.
+     */
+    protected function _getViewsRecordData()
+    {
+        $aEvent = $this->_getMetaEvent();
+        if(!$aEvent || empty($aEvent['views']) || !is_array($aEvent['views']))
+            return false;
+
+        $mixedViews = $this->_oModule->getViewsData($aEvent['views']);
+        return $mixedViews !== false ? BxDolView::getRecordData($mixedViews[0], $mixedViews[1]) : false;
+    }
+
+    /**
      * The item the page head (link previews included) may describe: a viewable active one.
      * @return array event or false
      */

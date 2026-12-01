@@ -1107,6 +1107,7 @@
 	<string name="_adm_err_modules_cannot_delete_from_cart"><![CDATA[Cannot delete the product(s) from shopping cart.]]></string>
 	<string name="_adm_err_modules_cannot_remove_package"><![CDATA[Cannot remove package.]]></string>
 	<string name="_adm_err_modules_cannot_subscribe"><![CDATA[Cannot initialize the subscription.]]></string>
+	<string name="_adm_err_modules_deprecated"><![CDATA[{0} is deprecated and cannot be installed.]]></string>
 	<string name="_adm_err_modules_missing_php_packages"><![CDATA[This module needs PHP libraries that are not installed: {0}. Run "composer install" in the UNA folder, or install UNA from a release package, which includes them.]]></string>
 	<string name="_adm_err_modules_module_not_found"><![CDATA[Module not found]]></string>
 	<string name="_adm_err_modules_module_not_match"><![CDATA[Update is not suitable for this module.]]></string>
@@ -1582,6 +1583,10 @@
     <string name="_adm_mod_err_only_admin_can_perform_operations_with_modules"><![CDATA[Only admin can perform operations with modules]]></string>
 	<string name="_adm_mod_err_process_operation_failed"><![CDATA[Cannot {0} module from "{1}" directory]]></string>
 	<string name="_adm_mod_msg_process_operation_scheduled"><![CDATA[Operation was scheduled and will be performed in a few minutes. Please wait.]]></string>	
+	<string name="_adm_msg_module_deprecated"><![CDATA[{0} is deprecated and gets no new versions. It will be removed in the next major version of UNA.]]></string>
+	<string name="_adm_msg_module_deprecated_core"><![CDATA[{0} is deprecated: what it does is now part of UNA. It will be removed in the next major version of UNA.]]></string>
+	<string name="_adm_msg_module_deprecated_replaced"><![CDATA[{0} is deprecated and replaced by {1}. It will be removed in the next major version of UNA.]]></string>
+	<string name="_adm_msg_module_preview"><![CDATA[{0} is a preview: it is still being built and may change in an update. Try it on a test site before you rely on it.]]></string>
 	<string name="_adm_msg_modules_success_added_to_cart"><![CDATA[Added to the cart.]]></string>
 	<string name="_adm_msg_modules_success_checkouted"><![CDATA[Payment accepted. The purchased apps show up in Apps -&gt; Purchases within a few minutes. If they don't, contact the vendor with your payment details.]]></string>
 	<string name="_adm_msg_modules_success_delete"><![CDATA[The package was deleted.]]></string>
@@ -1629,6 +1634,7 @@
 	<string name="_adm_nav_dsc_items_visible_for_levels"><![CDATA[Select user levels that can see this menu item]]></string>
 	<string name="_adm_nav_dsc_menus_button_size"><![CDATA[The size of every button in this menu, on the site and in the apps. Automatic leaves each button the size the menu's style gives it.]]></string>
 	<string name="_adm_nav_dsc_menus_button_style"><![CDATA[How the buttons in this menu look, on the site and in the apps. Automatic keeps the button of the menu's style and makes it glass over a cover picture. Choose Glass for a menu that sits over a picture, Regular for one on a plain surface.]]></string>
+	<string name="_adm_nav_dsc_menus_counters"><![CDATA[How the actions in this menu show their counts, on the site and in the apps. Labels: each action shows its name, and a stats menu can show the counts. Counts: each action shows its count in place of its name, and its icon alone while the count is 0. Button groups: each action is two joined buttons, the action and its count, which shows who did it. Automatic uses the menu's own choice.]]></string>
 	<string name="_adm_nav_dsc_menus_persistent"><![CDATA[Number of persistent menu items. Applicable for menus with 'Auto More' mechanism only.]]></string>
         <string name="_adm_nav_dsc_menus_set_name"><![CDATA[Assign a Set of menu Items]]></string>
 	<string name="_adm_nav_dsc_menus_set_title"><![CDATA[Descriptive name displayed in Studio only. Use at least 3 characters.]]></string>
@@ -1720,6 +1726,10 @@
 	<string name="_adm_nav_txt_menus_button_style_glass"><![CDATA[Glass]]></string>
 	<string name="_adm_nav_txt_menus_button_style_plain"><![CDATA[Plain]]></string>
 	<string name="_adm_nav_txt_menus_button_style_regular"><![CDATA[Regular]]></string>
+	<string name="_adm_nav_txt_menus_counters"><![CDATA[Counts]]></string>
+	<string name="_adm_nav_txt_menus_counters_count"><![CDATA[Counts]]></string>
+	<string name="_adm_nav_txt_menus_counters_group"><![CDATA[Button groups]]></string>
+	<string name="_adm_nav_txt_menus_counters_label"><![CDATA[Labels]]></string>
 	<string name="_adm_nav_txt_menus_create_popup"><![CDATA[Add New Menu]]></string>
 	<string name="_adm_nav_txt_menus_edit_popup"><![CDATA[Edit "{0}" Menu]]></string>
 	<string name="_adm_nav_txt_menus_gl_items"><![CDATA[Items]]></string>
@@ -2883,6 +2893,7 @@
 	<string name="_sys_acl_action_feature"><![CDATA[Feature]]></string>
 	<string name="_sys_acl_action_view_view"><![CDATA[View views]]></string>
 	<string name="_sys_acl_action_view_view_viewers_own"><![CDATA[View viewers for own content]]></string>
+	<string name="_sys_acl_action_view_view_viewers"><![CDATA[View viewers for any content]]></string>
 	<string name="_sys_acl_action_limit_reached"><![CDATA[You have reached your limit for now. Your current membership ({2}) allows you to {1} no more than {3} times]]></string>
 	<string name="_sys_acl_action_not_allowed"><![CDATA[Your membership ({2}) doesn't include “{1}”.]]></string>
 	<string name="_sys_acl_action_not_allowed_after"><![CDATA[Your current membership ({2}) stopped to allow you to '{1}' {5}.]]></string>
@@ -4121,6 +4132,7 @@
         <string name="_sys_layout_1_column_half"><![CDATA[1 column (half)]]></string>
         <string name="_sys_layout_1_column_wiki"><![CDATA[1 column (wiki)]]></string>
 	<string name="_sys_layout_2_columns"><![CDATA[2 columns]]></string>
+	<string name="_sys_layout_2_columns_centered"><![CDATA[2 columns (centered, thin right)]]></string>
 	<string name="_sys_layout_3_columns"><![CDATA[3 columns]]></string>
 	<string name="_sys_layout_bar_left"><![CDATA[With left bar]]></string>
 	<string name="_sys_layout_bar_content_bar"><![CDATA[With left and right bars]]></string>
@@ -5097,11 +5109,11 @@
             <li><b>{0}</b> total</li>
             <li><b>{1}</b> deleted</li>
         </ul>]]></string>
-    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Specific membership levels...]]></string>
+    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Only selected memberships...]]></string>
     <string name="_sys_ps_group_title_custom"><![CDATA[Custom]]></string>
     <string name="_sys_ps_group_title_followers"><![CDATA[Followers]]></string>
     <string name="_sys_ps_group_title_friends"><![CDATA[Friends]]></string>
-    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Specific friends...]]></string>
+    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Only selected friends...]]></string>
     <string name="_sys_ps_group_title_relations"><![CDATA[Relationships]]></string>
     <string name="_sys_ps_group_title_relations_selected"><![CDATA[Specific relationships...]]></string>
     <string name="_sys_ps_group_title_me_only"><![CDATA[Only me]]></string>
@@ -5111,10 +5123,15 @@
     <string name="_sys_ps_group_title_closed"><![CDATA[Closed]]></string>
     <string name="_sys_ps_group_title_secret"><![CDATA[Secret]]></string>
     <string name="_sys_ps_group_title_unknown"><![CDATA[Unknown]]></string>
+    <string name="_sys_ps_search_friends"><![CDATA[Search friends]]></string>
+    <string name="_sys_ps_selected_friends"><![CDATA[Selected friends]]></string>
+    <string name="_sys_ps_all_friends"><![CDATA[All friends]]></string>
+    <string name="_sys_ps_clear_friends"><![CDATA[Clear all]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_not_allowed"><![CDATA[Custom privacy groups aren't allowed.]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_owner"><![CDATA[You are not an owner of the content.]]></string>
     <string name="_sys_ps_ferr_incorrect_select"><![CDATA[You need to select some value]]></string>
     <string name="_sys_ps_space_title_friend"><![CDATA[friend]]></string>
+    <string name="_sys_ps_visible_to_membership_levels"><![CDATA[Visible to members at these levels]]></string>
     <string name="_sys_push_notification_request"><![CDATA[Would you like to get notifications from {0}?]]></string>  
     <string name="_sys_push_notification_request_yes"><![CDATA[Yes]]></string>  
     <string name="_sys_push_notification_request_no"><![CDATA[No, thanks]]></string>
@@ -5140,6 +5157,7 @@
     <string name="_sys_score_err_duplicate_vote"><![CDATA[Duplicate vote]]></string>
     <string name="_sys_search_action_context"><![CDATA[Search in {0}]]></string>
     <string name="_sys_search_action_section"><![CDATA[Search {0}]]></string>
+    <string name="_sys_search_ai_txt_placeholder"><![CDATA[Describe what you are looking for…]]></string>
     <string name="_sys_search_chip_all"><![CDATA[All]]></string>
     <string name="_sys_search_chip_any_time"><![CDATA[Any time]]></string>
     <string name="_sys_search_chip_anyone"><![CDATA[Anyone]]></string>
@@ -5181,6 +5199,9 @@
     <string name="_sys_search_window_keys"><![CDATA[↑ ↓ to choose, Enter to open, Esc to close]]></string>
     <string name="_sys_search_window_loading"><![CDATA[Searching…]]></string>
     <string name="_sys_search_window_more"><![CDATA[Show more]]></string>
+    <string name="_sys_search_window_no_results"><![CDATA[No results]]></string>
+    <string name="_sys_search_window_no_results_for"><![CDATA[No results for “{0}”]]></string>
+    <string name="_sys_search_window_open"><![CDATA[Open]]></string>
     <string name="_sys_search_window_placeholder"><![CDATA[Search…]]></string>
     <string name="_sys_search_window_placeholder_ai"><![CDATA[Search or ask a question…]]></string>
     <string name="_sys_search_window_show_all"><![CDATA[Show all {0} in {1}]]></string>
@@ -5370,6 +5391,7 @@
     <string name="_sys_txt_login_description_action"><![CDATA[Sign up]]></string>
     <string name="_sys_txt_login_error"><![CDATA[Entered email or password is incorrect. Please try again.]]></string>
     <string name="_sys_txt_login_locked"><![CDATA[Your account is locked and needs to be unlocked using <a href="{0}">forgot password page</a>.]]></string>
+    <string name="_sys_txt_module_preview"><![CDATA[Preview]]></string>
   
     <string name="_sys_txt_following_counter"><![CDATA[Following: {0}]]></string>
     <string name="_sys_txt_followers_counter"><![CDATA[Followers: {0}]]></string>

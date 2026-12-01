@@ -27,6 +27,16 @@ if(!$mixedCategory && ($mixedCategory = bx_get('categories')) !== false)
 
 $oOptions = new BxTemplStudioOptions($sType, $mixedCategory);
 
+// The options follow the Studio role of the app that shows them, for showing them and for every action (save, import, export).
+if(!$oOptions->isAllowedForRole()) {
+    if(bx_is_dynamic_request()) {
+        echoJson(BxDolStudioPage::getAccessDeniedError());
+        exit;
+    }
+
+    BxDolStudioTemplate::getInstance()->displayMsg([403, '_Access denied'], true);
+}
+
 if(($mixedResult = $oOptions->checkAction()) !== false) {
     echoJson($mixedResult);
     exit;

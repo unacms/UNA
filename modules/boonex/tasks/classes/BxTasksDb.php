@@ -1093,6 +1093,236 @@ class BxTasksDb extends BxBaseModTextDb
         ]) !== false;
     }
 
+    /*
+     * Numbers of tasks (UNA-12). A community's row in bx_tasks_contexts keeps its current prefix and
+     * the last number it gave; the row of id 0 does it for the tasks in no community. Every prefix a
+     * community ever had stays in bx_tasks_prefixes, so no other community takes it and its old
+     * numbers still find the tasks.
+     */
+
+    public function addContextRow($iContextId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_CONTEXTS'] . "` (`id`) VALUES (:id)", [
+            'id' => (int)$iContextId
+        ]) !== false;
+    }
+
+    public function getContextPrefix($iContextId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (string)$this->getOne("SELECT `prefix` FROM `" . $CNF['TABLE_CONTEXTS'] . "` WHERE `id` = :id", [
+            'id' => (int)$iContextId
+        ]);
+    }
+
+    /**
+     * The current prefixes of communities (id => prefix), for a page of tasks at once.
+     */
+    public function getContextsPrefixes($aContextIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aContextIds = array_unique(array_map('intval', $aContextIds));
+        if(!$aContextIds)
+            return [];
+
+        return $this->getPairs("SELECT `id`, `prefix` FROM `" . $CNF['TABLE_CONTEXTS'] . "` WHERE `id` IN (" . $this->implode_escape($aContextIds) . ")", 'id', 'prefix');
+    }
+
+    /**
+     * Sets a community's prefix, only while it is still $sPrior (another request may have set it).
+     */
+    public function updateContextPrefix($iContextId, $sPrefix, $sPrior)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_CONTEXTS'] . "` SET `prefix` = :prefix WHERE `id` = :id AND `prefix` = :prior", [
+            'id' => (int)$iContextId,
+            'prefix' => $sPrefix,
+            'prior' => $sPrior
+        ]) > 0;
+    }
+
+    /**
+     * The community a prefix is (or was) of, false for a free one.
+     */
+    public function getPrefixContextId($sPrefix)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $mixedResult = $this->getOne("SELECT `context_id` FROM `" . $CNF['TABLE_PREFIXES'] . "` WHERE `prefix` = :prefix", [
+            'prefix' => $sPrefix
+        ]);
+
+        return $mixedResult === false || $mixedResult === null ? false : (int)$mixedResult;
+    }
+
+    /**
+     * Keeps a prefix for a community: true when it is that community's now, false when another has it.
+     */
+    public function reservePrefix($sPrefix, $iContextId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_PREFIXES'] . "` (`prefix`, `context_id`, `added`) VALUES (:prefix, :context_id, :added)", [
+            'prefix' => $sPrefix,
+            'context_id' => (int)$iContextId,
+            'added' => time()
+        ]);
+
+        return $this->getPrefixContextId($sPrefix) === (int)$iContextId;
+    }
+
+    /**
+     * The next number of a community's counter. LAST_INSERT_ID(expr) gives it to this connection
+     * only, so two tasks added at once never get the same number.
+     */
+    public function getNextNumber($iContextId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if(!$this->query("UPDATE `" . $CNF['TABLE_CONTEXTS'] . "` SET `last_number` = LAST_INSERT_ID(`last_number` + 1) WHERE `id` = :id", ['id' => (int)$iContextId]))
+            return 0;
+
+        return (int)$this->getOne("SELECT LAST_INSERT_ID()");
+    }
+
+    /**
+     * Gives a task its number, once: a number never changes, even when the task moves to another community.
+     */
+    public function setTaskNumber($iContentId, $iContextId, $iNumber)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_NUMBER'] . "` = :number, `" . $CNF['FIELD_NUMBER_CONTEXT'] . "` = :context_id WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_NUMBER'] . "` = 0", [
+            'id' => (int)$iContentId,
+            'context_id' => (int)$iContextId,
+            'number' => (int)$iNumber
+        ]) > 0;
+    }
+
+    /**
+     * The tasks which have no number yet (added before numbers), the oldest first.
+     */
+    public function getTasksWithoutNumber($iLimit = 1000)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->getAll("SELECT `" . $CNF['FIELD_ID'] . "` AS `id`, `" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` AS `allow_view_to` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_NUMBER'] . "` = 0 ORDER BY `" . $CNF['FIELD_ADDED'] . "` ASC, `" . $CNF['FIELD_ID'] . "` ASC LIMIT " . (int)$iLimit);
+    }
+
+    /**
+     * A task by its prefix, the community's current one or a former one, and its number.
+     */
+    public function getTaskIdByNumber($sPrefix, $iNumber)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->getOne("SELECT `te`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_PREFIXES'] . "` AS `tp` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `te` ON `te`.`" . $CNF['FIELD_NUMBER_CONTEXT'] . "` = `tp`.`context_id` AND `te`.`" . $CNF['FIELD_NUMBER'] . "` = :number WHERE `tp`.`prefix` = :prefix LIMIT 1", [
+            'prefix' => $sPrefix,
+            'number' => (int)$iNumber
+        ]);
+    }
+
+    /**
+     * The SEO links of a community's tasks (on every page of a task) take its prefix: una-12.
+     */
+    public function updateSeoLinksByNumberContext($iContextId, $sPrefix)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `sys_seo_links` AS `sl` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `te` ON `sl`.`param_value` = CAST(`te`.`" . $CNF['FIELD_ID'] . "` AS CHAR) SET `sl`.`uri` = CONCAT(:prefix, '-', `te`.`" . $CNF['FIELD_NUMBER'] . "`) WHERE `sl`.`module` = :module AND `sl`.`param_name` = 'id' AND `te`.`" . $CNF['FIELD_NUMBER_CONTEXT'] . "` = :context_id AND `te`.`" . $CNF['FIELD_NUMBER'] . "` > 0", [
+            'module' => $this->_oConfig->getName(),
+            'context_id' => (int)$iContextId,
+            'prefix' => mb_strtolower($sPrefix)
+        ]) !== false;
+    }
+
+    /**
+     * Keeps the SEO links of the tasks which have no number yet (made from their titles), before
+     * their numbers become their links, so the former links still lead to them. Then moves those
+     * links out of the way (~12, which no title makes): a title link `una-1` of one task would
+     * otherwise stop another from getting `una-1` as its number's link.
+     */
+    public function saveFormerSeoLinks()
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $sJoin = "`sys_seo_links` AS `sl` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `te` ON `sl`.`param_value` = CAST(`te`.`" . $CNF['FIELD_ID'] . "` AS CHAR)";
+        $sWhere = "`sl`.`module` = :module AND `sl`.`param_name` = 'id' AND `te`.`" . $CNF['FIELD_NUMBER'] . "` = 0";
+        $aBindings = ['module' => $this->_oConfig->getName()];
+
+        if($this->query("INSERT IGNORE INTO `" . $CNF['TABLE_FORMER_LINKS'] . "` (`page_uri`, `uri`, `content_id`) SELECT `sl`.`page_uri`, `sl`.`uri`, `te`.`" . $CNF['FIELD_ID'] . "` FROM " . $sJoin . " WHERE " . $sWhere . " AND `sl`.`uri` NOT LIKE '~%'", $aBindings) === false)
+            return false;
+
+        return $this->query("UPDATE " . $sJoin . " SET `sl`.`uri` = CONCAT('~', `sl`.`param_value`) WHERE " . $sWhere, $aBindings) !== false;
+    }
+
+    /**
+     * A lock of a community's prefix and counter for this connection, while its prefix changes or
+     * a task gets its number, so the links of its tasks always take the prefix it has.
+     */
+    public function lockPrefix($iContextId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(" . $this->_getPrefixLockName() . ", 10)", ['name' => $this->_getPrefixLockSuffix($iContextId)]) === 1;
+    }
+
+    public function unlockPrefix($iContextId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(" . $this->_getPrefixLockName() . ")", ['name' => $this->_getPrefixLockSuffix($iContextId)]);
+    }
+
+    /**
+     * Locks are per server: the connection's database keeps sites on one server apart (DATABASE(),
+     * since BX_DATABASE_NAME is a list with several database servers), in 64 characters at most.
+     */
+    protected function _getPrefixLockName()
+    {
+        return "CONCAT(LEFT(MD5(IFNULL(DATABASE(), '')), 12), '_', :name)";
+    }
+
+    protected function _getPrefixLockSuffix($iContextId)
+    {
+        return $this->_oConfig->getName() . '_prefix_' . (int)$iContextId;
+    }
+
+    /**
+     * The task a former SEO link of a page named, 0 for none.
+     */
+    public function getContentIdByFormerSeoLink($sPageUri, $sUri)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->getOne("SELECT `content_id` FROM `" . $CNF['TABLE_FORMER_LINKS'] . "` WHERE `page_uri` = :page_uri AND `uri` = :uri LIMIT 1", [
+            'page_uri' => $sPageUri,
+            'uri' => $sUri
+        ]);
+    }
+
+    public function deleteFormerSeoLinks($iContentId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("DELETE FROM `" . $CNF['TABLE_FORMER_LINKS'] . "` WHERE `content_id` = :content_id", [
+            'content_id' => (int)$iContentId
+        ]) !== false;
+    }
+
+    /**
+     * The SEO link of one task (on every page of it) after it got its number.
+     */
+    public function updateSeoLinksByTask($iContentId, $sUri)
+    {
+        return $this->query("UPDATE `sys_seo_links` SET `uri` = :uri WHERE `module` = :module AND `param_name` = 'id' AND `param_value` = :id", [
+            'module' => $this->_oConfig->getName(),
+            'id' => (string)(int)$iContentId,
+            'uri' => $sUri
+        ]) !== false;
+    }
+
     public function getPreLists($aParams = []) 
     {
         $CNF = &$this->_oConfig->CNF;
@@ -1311,6 +1541,279 @@ class BxTasksDb extends BxBaseModTextDb
         }
 
         return $sResult;
+    }
+
+    /*
+     * Claims: a profile holds a task until its lease ends; then anyone may claim it again.
+     */
+
+    /**
+     * The SQL that a task (alias `t`) waits for none of the tasks it depends on: each of them is
+     * completed, or gone.
+     */
+    protected function _sqlNotBlocked($sAlias = 't')
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return "NOT EXISTS (SELECT 1 FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = `" . $sAlias . "`.`" . $CNF['FIELD_ID'] . "` AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0)";
+    }
+
+    /**
+     * Claims a task for a profile until a time, in one statement: only an open task that nobody
+     * else holds (or whose lease has ended) and that waits for no open task. The profile that
+     * holds it already claims it again (a new lease).
+     * @return bool whether the profile holds it now
+     */
+    public function claimTask($iId, $iProfileId, $iUntil, $iNow)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        // MySQL refuses a subquery on the table an UPDATE changes (error 1093) unless it is
+        // materialized first: a derived table with DISTINCT is, and it needs no correlation, as
+        // it reads this one task's open dependencies
+        $sBlocked = "SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = :blocked_id AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0";
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :holder) OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND NOT EXISTS (SELECT 1 FROM (" . $sBlocked . ") AS `b`)", [
+            'id' => (int)$iId,
+            'blocked_id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'holder' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+            'now' => (int)$iNow,
+        ]);
+
+        return $this->_holds($iId, $iProfileId, $iUntil);
+    }
+
+    /**
+     * A new lease for the profile that holds a task, while its lease lasts.
+     * @return bool whether it was renewed
+     */
+    public function renewClaim($iId, $iProfileId, $iUntil, $iNow)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` >= :now", [
+            'id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+            'now' => (int)$iNow,
+        ]);
+
+        return $this->_holds($iId, $iProfileId, $iUntil);
+    }
+
+    /** Whether a profile holds a task until that time (an UPDATE counts changed rows, not matched ones). */
+    protected function _holds($iId, $iProfileId, $iUntil)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->getOne("SELECT COUNT(*) FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until", [
+            'id' => (int)$iId,
+            'profile' => (int)$iProfileId,
+            'until' => (int)$iUntil,
+        ]) === 1;
+    }
+
+    /** Nobody holds the task any more. */
+    public function releaseClaim($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_CLAIMED_BY'] . "` = 0, `" . $CNF['FIELD_LEASE_UNTIL'] . "` = 0 WHERE `" . $CNF['FIELD_ID'] . "` = :id", ['id' => (int)$iId]) !== false;
+    }
+
+    /**
+     * Tasks of a context that may be claimed now, the oldest first: open and active, held by
+     * nobody (or their lease has ended) and waiting for no open task. `$mixedListId` null for
+     * any list, 0 for the Inbox; `$iType` 0 for any type.
+     * @return array of task ids
+     */
+    public function getReadyTaskIds($iContextId, $mixedListId, $iType, $iNow, $iLimit)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = [
+            'privacy' => -(int)$iContextId,
+            'now' => (int)$iNow,
+        ];
+        $sWhere = '';
+        if($mixedListId !== null) {
+            $sWhere .= " AND `t`.`" . $CNF['FIELD_TASKLIST'] . "` = :list";
+            $aBindings['list'] = (int)$mixedListId;
+        }
+        if($iType) {
+            $sWhere .= " AND `t`.`" . $CNF['FIELD_TYPE'] . "` = :type";
+            $aBindings['type'] = (int)$iType;
+        }
+
+        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_ENTRIES'] . "` AS `t` WHERE `t`.`" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` = :privacy AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `t`.`" . $CNF['FIELD_STATUS'] . "` = 'active' AND `t`.`" . $CNF['FIELD_STATUS_ADMIN'] . "` = 'active' AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = 0 OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND " . $this->_sqlNotBlocked('t') . $sWhere . " ORDER BY `t`.`" . $CNF['FIELD_ADDED'] . "` ASC, `t`.`" . $CNF['FIELD_ID'] . "` ASC LIMIT " . (int)$iLimit, $aBindings));
+    }
+
+    /*
+     * Dependencies: a task waits for the tasks it depends on.
+     */
+
+    /**
+     * The tasks each of these depends on, in the order they were added.
+     * @return array task id => array of task ids
+     */
+    public function getDependenciesByTasks($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        $aResult = [];
+        foreach($this->getAll("SELECT `task_id`, `depends_on` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `added`, `depends_on`") as $aRow)
+            $aResult[(int)$aRow['task_id']][] = (int)$aRow['depends_on'];
+
+        return $aResult;
+    }
+
+    /**
+     * Which of these tasks wait for an open task.
+     * @return array of task ids
+     */
+    public function getBlockedTaskIds($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        return array_map('intval', $this->getColumn("SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` IN (" . $this->implode_escape($aIds) . ") AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0"));
+    }
+
+    /**
+     * The open tasks that wait for this one and for no other open task: those that are ready
+     * once it is completed.
+     * @return array of task ids
+     */
+    public function getUnblockedDependents($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `dd` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `t` ON `t`.`" . $CNF['FIELD_ID'] . "` = `dd`.`task_id` WHERE `dd`.`depends_on` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND " . $this->_sqlNotBlocked('t'), ['id' => (int)$iId]));
+    }
+
+    /**
+     * Every task a task waits for, through the tasks it depends on, up to a number of tasks.
+     * @return array|null of task ids; null when there are more than that: the search did not end
+     */
+    public function getDependencyClosure($iId, $iMax)
+    {
+        $aSeen = [];
+        $aQueue = [(int)$iId];
+        while($aQueue && count($aSeen) < $iMax) {
+            $aNext = [];
+            foreach($this->getDependenciesByTasks($aQueue) as $aDependsOn)
+                foreach($aDependsOn as $iDependsOn)
+                    if(!isset($aSeen[$iDependsOn])) {
+                        $aSeen[$iDependsOn] = true;
+                        $aNext[] = $iDependsOn;
+                    }
+            $aQueue = $aNext;
+        }
+
+        return $aQueue ? null : array_keys($aSeen);
+    }
+
+    /**
+     * One change of a context's dependencies at a time: the check for a cycle and the write are
+     * one step (two changes at once could each pass the check and make a cycle together).
+     * @return bool whether the lock was taken in time
+     */
+    public function lockDependencies($iContextId, $iSeconds = 10)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(" . $this->_getPrefixLockName() . ", :seconds)", ['name' => $this->_dependenciesLockSuffix($iContextId), 'seconds' => (int)$iSeconds]) === 1;
+    }
+
+    public function unlockDependencies($iContextId)
+    {
+        return $this->getOne("SELECT RELEASE_LOCK(" . $this->_getPrefixLockName() . ")", ['name' => $this->_dependenciesLockSuffix($iContextId)]);
+    }
+
+    /** Named as the prefix locks are (_getPrefixLockName): the database's hash, in 64 characters at most. */
+    protected function _dependenciesLockSuffix($iContextId)
+    {
+        return $this->_oConfig->getName() . '_deps_' . (int)$iContextId;
+    }
+
+    /** Replaces the tasks a task depends on. */
+    public function setDependencies($iId, $aDependsOn)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iId = (int)$iId;
+        $aNew = array_values(array_unique(array_filter(array_map('intval', (array)$aDependsOn))));
+        $aNow = $this->getDependenciesByTasks([$iId])[$iId] ?? [];
+
+        if(($aGone = array_diff($aNow, $aNew)))
+            $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id AND `depends_on` IN (" . $this->implode_escape($aGone) . ")", ['id' => $iId]);
+        foreach(array_diff($aNew, $aNow) as $iDependsOn)
+            $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_DEPENDENCIES'] . "` (`task_id`, `depends_on`, `added`) VALUES (:id, :depends_on, :added)", [
+                'id' => $iId,
+                'depends_on' => $iDependsOn,
+                'added' => time(),
+            ]);
+
+        return true;
+    }
+
+    /*
+     * Meta: a task's named values.
+     */
+
+    /**
+     * Each task's named values, by name.
+     * @return array task id => array name => value
+     */
+    public function getMetaByTasks($aIds)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        $aResult = [];
+        foreach($this->getAll("SELECT `task_id`, `name`, `value` FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `name`") as $aRow)
+            $aResult[(int)$aRow['task_id']][$aRow['name']] = $aRow['value'];
+
+        return $aResult;
+    }
+
+    /** Sets a task's named values; a null value removes that name. */
+    public function setMeta($iId, $aValues)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        foreach($aValues as $sName => $mValue) {
+            if($mValue === null)
+                $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id AND `name` = :name", ['id' => (int)$iId, 'name' => (string)$sName]);
+            else
+                $this->query("INSERT INTO `" . $CNF['TABLE_TASK_META'] . "` (`task_id`, `name`, `value`, `changed`) VALUES (:id, :name, :value, :changed) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `changed` = VALUES(`changed`)", [
+                    'id' => (int)$iId,
+                    'name' => (string)$sName,
+                    'value' => (string)$mValue,
+                    'changed' => time(),
+                ]);
+        }
+
+        return true;
+    }
+
+    /** What a deleted task leaves: its dependencies both ways and its named values. */
+    public function deleteBoardData($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id OR `depends_on` = :other", ['id' => (int)$iId, 'other' => (int)$iId]);
+        $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id", ['id' => (int)$iId]);
+        return true;
     }
 
     protected function _isJoinCondition($mixedCnd)

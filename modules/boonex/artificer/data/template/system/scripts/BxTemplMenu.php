@@ -20,14 +20,13 @@ class BxTemplMenu extends BxBaseMenu
             //--- For page submenus ---//
             if(strpos($aObject['object'], '_submenu') !== false) {
                 $this->_bHx = getParam('bx_artificer_use_htmx') == 'on';
-                $this->_mHxPreload = $this->_bHx && true;
                 $this->_aHx = [
                     'get' => '',
                     'trigger' => 'click',
                     'target' => '#bx-content-wrapper',
                     'swap' => 'outerHTML settle:0',
+                    'sync' => 'body:replace',
                     'push-url' => 'true',
-                    'on::before:swap' => 'oBxArtificerUtils.submenuClickBl(this)',
                     'on::after:swap' => 'oBxArtificerUtils.submenuClickAl(this)'
                 ];
             }

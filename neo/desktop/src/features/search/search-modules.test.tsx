@@ -151,6 +151,7 @@ const poll = {
 const task = {
     id: '91',
     module: 'bx_tasks',
+    identifier: 'MG-7',
     title: 'Print Lily’s posters',
     summary: '',
     body_html: null,
@@ -169,6 +170,10 @@ const task = {
     labels: [],
     time_spent: 0,
     timer: null,
+    claim: null,
+    depends_on_ids: [],
+    blocked: false,
+    meta: {},
     audience: 'context',
     moderation: 'approved',
     stats: { comments: 0, reactions: 0, views: 1 },

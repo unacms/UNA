@@ -209,6 +209,16 @@ function TaskTimerControl({ data, module, isCompleted }) {
     );
 }
 
+/** The tasklist (and context) the task is in, where the list mixes tasks from several. */
+function TaskProject({ project }) {
+    if (!project) return null;
+    return (
+        <Text className="hidden sm:flex min-w-0 max-w-48 shrink text-xs font-medium text-muted-foreground" numberOfLines={1}>
+            {project}
+        </Text>
+    );
+}
+
 function TaskMeta({ data, module, isCompleted }) {
     const items = META_FIELDS.flatMap((field) => {
         const value = data?.[field.key]
@@ -220,6 +230,7 @@ function TaskMeta({ data, module, isCompleted }) {
 
     return (
         <Row className="items-center gap-x-2.5 shrink-0">
+            <TaskProject project={data?.project} />
             {items.map((item) => (
                 item.variant === 'button' ? (
                     <TaskPropertySelect

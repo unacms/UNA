@@ -84,7 +84,8 @@ class BxDolPageDesignboxTest extends BxDolTestCase
         foreach (BxDolPageDesignbox::SIZES as $sSize) {
             $this->assertStringContainsString('.bx-db-padding-' . $sSize . ' > .bx-db-container > .bx-db-header {', $sCss, $sSize);
             $this->assertStringContainsString('.bx-db-padding-' . $sSize . ' > .bx-db-container > .bx-content-padding-block {', $sCss, $sSize);
-            $this->assertStringContainsString('.bx-db-title-' . $sSize . ' > .bx-db-container > .bx-db-header .bx-db-title {', $sCss, $sSize);
+            $sTitleSelector = '.bx-db-title-' . $sSize . ' > .bx-db-container > .bx-db-header .bx-db-title';
+            $this->assertMatchesRegularExpression('/' . preg_quote($sTitleSelector, '/') . '\s*[{,]/', $sCss, $sSize);
         }
 
         // "Padding hidden on" takes the title's side padding off with a selector of the same weight, so it comes later.

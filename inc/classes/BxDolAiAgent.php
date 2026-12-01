@@ -17,6 +17,12 @@ use NeuronAI\Observability\ObservabilityEvent;
 
 class BxDolAiAgent extends RAG
 {
+    /**
+     * Run inside a chat (BxDolAiTriggerChat): chat_buttons and chat_title are attached.
+     * An alert, scheduler, webhook, form or Messenger run has no chat for them.
+     */
+    protected bool $bChat = false;
+
     public function __construct(protected array $aAgent, protected array $aParams = [])
     {
         // the thread of the agent is the identity of its workflow run and of its chat history
@@ -38,6 +44,15 @@ class BxDolAiAgent extends RAG
         $this->subscribe(ToolCalled::class, new BxDolAiActivityObserver($this->aAgent, $this->aParams));
     }
 
+    /**
+     * The instance is cached per agent id, so every caller that runs it sets this.
+     */
+    public function setChat(bool $bChat): static
+    {
+        $this->bChat = $bChat;
+        return $this;
+    }
+
     protected function provider(): NeuronAI\Providers\AIProviderInterface
     {
         $aOverrides = [];
@@ -55,6 +70,10 @@ class BxDolAiAgent extends RAG
         $aPromptOutput = !empty($this->aAgent['prompt_output']) ? [$this->aAgent['prompt_output']] : [];
 
         $aPromptTools[] = "Always use agent profile id = {$this->aAgent['profile_id']} as author ('profile_id' or 'author_profile_id' tool parameter), unless explicitly specified in the user instructions, no other variants strictly.";
+
+        // chat_buttons is attached in a chat (BxDolAiAgentTools::ALWAYS); some models print options as text unless told
+        if ($this->bChat)
+            $aPromptTools[] = "Whenever your reply asks the user to choose from a closed set of options (yes/no, or 2-8 named choices), call chat_buttons with exactly those options as reply buttons. Never ask the user to type one of the options.";
 
         if ('alert' == $this->aAgent['trigger']) {
             if (!$this->aAgent['async']) {
@@ -82,7 +101,7 @@ class BxDolAiAgent extends RAG
     protected function tools(): array
     {
         $aToolInstances = [];
-        foreach (BxDolAiAgentTools::resolveIds($this->aAgent) as $iToolId) {
+        foreach (BxDolAiAgentTools::resolveIds($this->aAgent, $this->bChat) as $iToolId) {
             if (!BxDolAiQuery::getToolObject($iToolId))
                 continue;
             $aToolInstances[] = BxDolAIToolFactory::getToolInstance($iToolId);

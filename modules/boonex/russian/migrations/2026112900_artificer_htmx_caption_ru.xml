@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<resources name="ru" flag="ru" title="Russian" category="Boonex Artificer Template">
+    <string_upd name="_bx_artificer_stg_cpt_option_use_htmx"><![CDATA[Использовать HTMX в верхнем меню и подменю страницы]]></string_upd>
+</resources>

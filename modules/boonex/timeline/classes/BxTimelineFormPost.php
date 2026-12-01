@@ -55,6 +55,63 @@ class BxTimelineFormPost extends BxBaseModGeneralFormEntry
         $this->_aUploadersInfo = [];
     }
 
+    protected $_aComposerRows;
+
+    public function genRows()
+    {
+        if ((!$this->_bAccountMode && !$this->_bProfileMode && !$this->_bPublicMode) || $this->isViewMode()
+            || $this->aParams['display'] === $this->_oModule->_oConfig->getObject('form_display_post_edit')
+            || array_intersect(['block_header', 'block_end'], array_column($this->aInputs, 'type')))
+            return parent::genRows();
+
+        $this->_aComposerRows = [];
+        try {
+            parent::genRows(); // Run the standard visibility checks and generate hidden inputs.
+            $aRows = $this->_aComposerRows;
+        } finally {
+            $this->_aComposerRows = null;
+        }
+
+        $sPreviews = '';
+        foreach (['link', 'photo', 'video', 'file', 'polls'] as $sName)
+            $sPreviews .= $aRows[$sName] ?? '';
+
+        $aReserved = ['object_privacy_view', 'text', 'link', 'photo', 'video', 'file', 'polls',
+            'location', 'attachments', 'tlb_do_submit', 'controls'];
+        $oAuthor = $this->_oModule->getObjectUser($this->_oModule->getUserId());
+        return $this->_oModule->_oTemplate->parseHtmlByName('post_composer.html', [
+            'composer_id' => 'bx-tl-composer-' . genRndPwd(12, false),
+            'author' => htmlspecialchars($oAuthor->getDisplayName()),
+            'avatar' => $oAuthor->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]),
+            'audience' => $aRows['object_privacy_view'] ?? '',
+            'text' => $aRows['text'] ?? '',
+            'previews' => $sPreviews,
+            'fields' => implode('', array_diff_key($aRows, array_flip($aReserved))),
+            'location' => $aRows['location'] ?? '',
+            'attachments' => $aRows['attachments'] ?? '',
+            'actions' => ($aRows['tlb_do_submit'] ?? '') . ($aRows['controls'] ?? ''),
+        ]);
+    }
+
+    public function genRow(&$aInput)
+    {
+        $aRow = $aInput;
+        if ($this->_aComposerRows !== null && $aRow['name'] === 'object_privacy_view' && $aRow['type'] === 'select') {
+            $aRow['attrs']['class'] = trim(($aRow['attrs']['class'] ?? '') . ' bx-form-input-small');
+            $sRow = parent::genRow($aRow);
+        } else
+            $sRow = parent::genRow($aInput);
+        if ($this->_aComposerRows === null)
+            return $sRow;
+
+        if ($aInput['name'] === 'object_privacy_view' && $aInput['type'] === 'hidden' && $this->_bProfileMode
+            && ($aInput['value'] ?? 0) == -$this->_oModule->getOwnerId())
+            $sRow = htmlspecialchars($this->_oModule->getObjectUser($this->_oModule->getOwnerId())->getDisplayName());
+
+        $this->_aComposerRows[$aInput['name']] = $sRow;
+        return '';
+    }
+
     public function addCssJsPolls($bDynamicMode = false)
     {
         $sInclude = parent::addCssJsPolls($bDynamicMode);

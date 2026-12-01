@@ -37,7 +37,11 @@ class BxTasksConfig extends BxBaseModTextConfig
             'TABLE_ENTRIES' => $aModule['db_prefix'] . 'tasks',
             'TABLE_LISTS' => $aModule['db_prefix'] . 'lists',
             'TABLE_CONTEXTS' => $aModule['db_prefix'] . 'contexts',
+            'TABLE_PREFIXES' => $aModule['db_prefix'] . 'prefixes',
+            'TABLE_FORMER_LINKS' => $aModule['db_prefix'] . 'former_links',
             'TABLE_ASSIGNMENTS' => $aModule['db_prefix'] . 'assignments',
+            'TABLE_DEPENDENCIES' => $aModule['db_prefix'] . 'dependencies',
+            'TABLE_TASK_META' => $aModule['db_prefix'] . 'task_meta',
             'TABLE_FILTERS' => $aModule['db_prefix'] . 'filters',
             'TABLE_TIME' => $aModule['db_prefix'] . 'time',
             'TABLE_TIME_TRACK' => $aModule['db_prefix'] . 'time_track',
@@ -82,10 +86,14 @@ class BxTasksConfig extends BxBaseModTextConfig
             'FIELD_TASKS_LIST' => 'tasks_list',
             'FIELD_GH_ISSUE' => 'gh_issue',
             'FIELD_GH_ISSUE_URL' => 'gh_issue_url',
+            'FIELD_NUMBER' => 'number',
+            'FIELD_NUMBER_CONTEXT' => 'number_context_id',
             'FIELD_INITIAL_MEMBERS' => 'initial_members',
             'FIELD_DUE_DATE' => 'due_date',
             'FIELD_EXPIRED' => 'expired',
             'FIELD_COMPLETED' => 'completed',
+            'FIELD_CLAIMED_BY' => 'claimed_by',
+            'FIELD_LEASE_UNTIL' => 'lease_until',
             'FIELD_ANONYMOUS' => 'anonymous',
             'FIELD_ALLOW_COMMENTS' => 'allow_comments',
             'FIELDS_WITH_KEYWORDS' => 'auto', // can be 'auto', array of fields or comma separated string of field names, works only when OBJECT_METATAGS is specified
@@ -128,6 +136,9 @@ class BxTasksConfig extends BxBaseModTextConfig
 
             // hours a timer runs without a pause before the cron pauses it (BxTasksCronTimers), 0 for never
             'PARAM_TIMER_RUNNING_LIMIT' => 'bx_tasks_timer_running_limit',
+
+            // the prefix of the numbers of tasks in no community (TASK-12); a community has its own
+            'PARAM_PERSONAL_PREFIX' => 'bx_tasks_personal_prefix',
 
             // objects
             'OBJECT_STORAGE' => 'bx_tasks_covers',
