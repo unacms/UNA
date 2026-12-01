@@ -511,7 +511,9 @@ describe('My tasks', () => {
         // drawn before the title, apart from it (a title written right to left keeps its direction)
         const number = row.querySelector<HTMLElement>('.task-number')!;
         expect(number.textContent).toBe('MG-1');
-        expect(number.getAttribute('dir')).toBe('ltr');
+        // the number left to right inside a wrapper that keeps the line's direction (the gap on the title's side)
+        expect(number.querySelector('bdi')?.getAttribute('dir')).toBe('ltr');
+        expect(number.hasAttribute('dir')).toBe(false);
         expect(number.nextElementSibling?.textContent).toBe('Print the posters');
 
         fireEvent.click(row);
