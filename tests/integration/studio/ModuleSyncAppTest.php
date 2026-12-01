@@ -87,6 +87,27 @@ class ModuleSyncAppTest extends BxDolIntegrationTestCase
         $this->assertSame(1, $this->sync());
     }
 
+    public function testSwitchOnAModuleWithoutAppSettingsSavesTheFlag(): void
+    {
+        $aConfig = $this->config();
+        $iId = $this->_oDb->insertModule($aConfig);
+        $this->setSync('bx_test_sync_app', 0);
+
+        // Built directly: getObjectInstance() checks the viewer's level, and a test has no admin.
+        $aOptions = BxDolGridQuery::getGridObject('sys_studio_api_configs');
+        $this->assertNotEmpty($aOptions);
+        $oGrid = new BxTemplStudioApiConfigs($aOptions);
+        $oEnable = new ReflectionMethod($oGrid, '_enable');
+
+        // The fixture has no install/sql/enable-app.sql: nothing to apply, so the switch just turns sync on.
+        $this->assertNotEmpty($oEnable->invoke($oGrid, $iId, 1));
+        $this->_oDb->cleanModulesListCache();
+        $this->assertSame(1, $this->sync());
+
+        $this->assertNotEmpty($oEnable->invoke($oGrid, $iId, 0));
+        $this->assertSame(0, $this->sync());
+    }
+
     private function cleanup(): void
     {
         $this->_oDb->query("DELETE FROM `sys_modules` WHERE `uri` = :uri", ['uri' => self::URI]);
