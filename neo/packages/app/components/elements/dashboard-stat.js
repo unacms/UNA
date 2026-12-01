@@ -23,7 +23,7 @@ import { useFetch } from 'app/lib/hooks/use-fetch'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level'
-import { CONTRAST_ITEMS, MOTION_ITEMS } from 'app/lib/hooks/use-a11y'
+import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y'
 
 const DASHBOARD_GRID =
     'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
@@ -333,15 +333,14 @@ function DashboardManageMenu({ items }) {
  * each while the app offers a choice. The Settings section shows them without the Settings link (`settingsLink`),
  * under a title.
  */
-/** The Accessibility settings (per device): Increase contrast and Reduce motion, System by default. */
+/** The Accessibility settings (per device): Increase contrast and Reduce motion, On or Off, the system's until picked. */
 function DashboardA11yButtons() {
-    const { contrastPref, setContrast, motionPref, setMotion } = useLayoutSettings()
     const { t } = useTranslation()
-    const contrast = CONTRAST_ITEMS.find((option) => option.id === contrastPref) ?? CONTRAST_ITEMS[0]
-    const motion = MOTION_ITEMS.find((option) => option.id === motionPref) ?? MOTION_ITEMS[0]
+    const contrast = useContrastChoice()
+    const motion = useMotionChoice()
     return [
-        [CONTRAST_ITEMS, contrast, contrastPref, setContrast],
-        [MOTION_ITEMS, motion, motionPref, setMotion],
+        [CONTRAST_ITEMS, contrast.item, contrast.item.id, contrast.set],
+        [MOTION_ITEMS, motion.item, motion.item.id, motion.set],
     ].map(([items, current, value, set]) => (
         <View key={current.labelKey} className="w-full min-w-0">
             <DropdownMenu

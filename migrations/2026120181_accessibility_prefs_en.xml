@@ -6,7 +6,4 @@
     <string_add name="_sys_menu_item_title_system_accessibility"><![CDATA[Accessibility]]></string_add>
     <string_add name="_sys_txt_accessibility_contrast"><![CDATA[Increase contrast]]></string_add>
     <string_add name="_sys_txt_accessibility_motion"><![CDATA[Reduce motion]]></string_add>
-    <string_add name="_sys_txt_accessibility_off"><![CDATA[Off]]></string_add>
-    <string_add name="_sys_txt_accessibility_on"><![CDATA[On]]></string_add>
-    <string_add name="_sys_txt_accessibility_system"><![CDATA[System]]></string_add>
 </resources>

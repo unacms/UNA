@@ -29,7 +29,7 @@ class ReducedMotionTest extends BxDolTestCase
     public function testOneRuleEndsMotionOnTheWholePage(string $sPath): void
     {
         $s = self::read($sPath);
-        $this->assertSame(1, preg_match('/@media \(prefers-reduced-motion: reduce\) \{\s*\*:not\(\.bx-loading-ajax\)[^{]*\{([^}]*)\}\s*\}/s', $s, $aMatch), $sPath);
+        $this->assertSame(1, preg_match('/@media \(prefers-reduced-motion: reduce\) \{\s*html:not\(\[data-motion="full"\]\) \*:not\(\.bx-loading-ajax\)[^{]*\{([^}]*)\}\s*\}/s', $s, $aMatch), $sPath);
 
         foreach (['transition-duration: 0.01ms !important;', 'animation-duration: 0.01ms !important;', 'animation-iteration-count: 1 !important;'] as $sDeclaration)
             $this->assertStringContainsString($sDeclaration, $aMatch[1]);
@@ -67,8 +67,8 @@ class ReducedMotionTest extends BxDolTestCase
     {
         // Reduce motion (data-motion on <html>) or the system's setting: one answer for every script.
         $s = self::read('inc/js/functions.js');
-        $this->assertSame(1, preg_match('/function bx_prefers_reduced_motion\(\)\n\{\n    if\(document\.documentElement\.dataset\.motion == \'reduce\'\)\n        return true;\n\n    return !!window\.matchMedia\?\.\(\'\(prefers-reduced-motion: reduce\)\'\)\.matches;\n\}/', $s));
-        $this->assertSame(2, substr_count($s, "'(prefers-reduced-motion: reduce)'"), 'The helper and the listener; the other scripts call the helper.');
+        $this->assertStringContainsString("function bx_prefers_reduced_motion()\n{\n    var sMotion = document.documentElement.dataset.motion;\n    if(sMotion == 'reduce' || sMotion == 'full')\n        return sMotion == 'reduce';\n\n    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;\n}", $s, 'Reduce motion off (full) wins over the system\'s setting.');
+        $this->assertSame(3, substr_count($s, "'(prefers-reduced-motion: reduce)'"), 'The helper and two listeners (jQuery, the menu\'s switch); the other scripts call the helper.');
 
         $this->assertStringContainsString('bx_prefers_reduced_motion()', self::read('inc/js/classes/BxDolMenuMoreAuto.js'));
     }

@@ -115,15 +115,16 @@ export default function Layout(props) {
         root.setAttribute('data-theme', theme);
     }, [theme]);
 
-    // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Standard, which wins over the system's
-    // prefers-contrast) and `data-motion` (`reduce`); none for Auto, where CSS follows the system (global.web.css).
+    // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Off, which wins over the system's
+    // prefers-contrast) and `data-motion` (`reduce`, or `full` for Off, which wins over the system's); none until the
+    // viewer turns one, where CSS follows the system (global.web.css).
     const { contrastPref, motionPref } = useLayoutSettings();
     useEffect(() => {
         const root = document.documentElement;
         if (contrastPref === 'more') root.dataset.contrast = 'more';
         else if (contrastPref === 'standard') root.dataset.contrast = 'less';
         else delete root.dataset.contrast;
-        if (motionPref === 'reduce') root.dataset.motion = 'reduce';
+        if (motionPref === 'reduce' || motionPref === 'full') root.dataset.motion = motionPref;
         else delete root.dataset.motion;
     }, [contrastPref, motionPref]);
 

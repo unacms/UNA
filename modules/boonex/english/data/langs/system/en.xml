@@ -5281,9 +5281,6 @@
     <string name="_sys_txt_access_denied_title"><![CDATA[No access]]></string>
     <string name="_sys_txt_accessibility_contrast"><![CDATA[Increase contrast]]></string>
     <string name="_sys_txt_accessibility_motion"><![CDATA[Reduce motion]]></string>
-    <string name="_sys_txt_accessibility_off"><![CDATA[Off]]></string>
-    <string name="_sys_txt_accessibility_on"><![CDATA[On]]></string>
-    <string name="_sys_txt_accessibility_system"><![CDATA[System]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Your account is pending approval, please wait until it is activated.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[This is your profile, you can <a href="{0}">change your current profile</a> to this profile]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[You can <a href="{0}">change your current profile</a> to this profile]]></string>

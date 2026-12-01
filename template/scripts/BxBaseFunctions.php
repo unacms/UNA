@@ -1467,46 +1467,41 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
     /**
      * The Accessibility menu, hidden until a trigger opens it with bx_menu_popup_inline('#' + $sId, ...): Increase
-     * contrast (System, On, Off) and Reduce motion (System, On), kept in this browser like the theme and the sounds
-     * level. functions.js applies a choice at once (bx_a11y_set) and marks the visitor's (bx_a11y_mark_switches), so
-     * the menu is the same for everyone and stays outside the menus' cache.
+     * contrast and Reduce motion, each a switch. A switch starts at what the browser (the system) asks for; turning it
+     * keeps the visitor's choice in this browser, like the theme and the sounds level. functions.js sets the switches
+     * (bx_a11y_mark_switches) and applies a choice at once (bx_a11y_toggle), so the menu is the same for everyone and
+     * stays outside the menus' cache.
      */
     public function getAccessibilityMenu($sId)
     {
+        // Each setting is a switch that shows what applies now: the visitor's choice, else the browser's (the system's)
+        // setting. Turning it saves the choice (functions.js, bx_a11y_toggle). The switch is the forms' (form_field_switcher.html).
         $aSettings = [
-            'contrast' => ['system' => 'monitor', 'more' => 'toggle-right', 'less' => 'toggle-left'],
-            'motion' => ['system' => 'monitor', 'reduce' => 'toggle-right'],
+            'contrast' => 'contrast',
+            'motion' => 'circle-speed-lines',
         ];
-        $aTitles = ['system' => '_sys_txt_accessibility_system', 'more' => '_sys_txt_accessibility_on', 'reduce' => '_sys_txt_accessibility_on', 'less' => '_sys_txt_accessibility_off'];
 
-        $aGroups = [];
-        foreach($aSettings as $sSetting => $aOptions) {
-            $aItems = [];
-            foreach($aOptions as $sValue => $sIcon) {
-                $aItems[] = [
-                    'id' => $sId . '-' . $sSetting . '-' . $sValue,
-                    'name' => 'accessibility-' . $sSetting . '-' . $sValue,
-                    'class' => '',
-                    'link' => 'javascript:void(0)',
-                    'onclick' => "bx_a11y_set('" . $sSetting . "', '" . $sValue . "');",
-                    'target' => '',
-                    'icon' => $sIcon,
-                    'title' => _t($aTitles[$sValue]),
-                    'attrs_add' => 'data-bx-a11y-option="' . $sSetting . ':' . $sValue . '"',
-                ];
-            }
-
-            $oMenu = new BxTemplMenu(['template' => 'menu_vertical.html', 'menu_id' => $sId . '-' . $sSetting, 'menu_items' => $aItems], $this->_oTemplate);
-
-            $aGroups[] = [
-                'id' => $sId . '-' . $sSetting,
-                'title' => _t('_sys_txt_accessibility_' . $sSetting),
-                'menu' => $oMenu->getCode(),
+        $aRows = [];
+        foreach($aSettings as $sSetting => $sIcon) {
+            $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
+            $aRows[] = [
+                'icon' => $this->getIconAsHtml($sIcon),
+                'title' => $sTitle,
+                'switcher' => $this->_oTemplate->parseHtmlByName('form_field_switcher.html', [
+                    'class' => 'bx-a11y-switch off',
+                    'checked' => 'false',
+                    'bx_if:show_label' => [
+                        'condition' => true,
+                        'content' => ['label' => bx_html_attribute($sTitle)],
+                    ],
+                    'checkbox' => '',
+                ]),
+                'name' => $sSetting,
             ];
         }
 
         return $this->transBox($sId, $this->_oTemplate->parseHtmlByName('menu_accessibility.html', [
-            'bx_repeat:groups' => $aGroups,
+            'bx_repeat:rows' => $aRows,
         ]), true);
     }
 

@@ -10,7 +10,8 @@ import { useLayoutSettingsStore } from 'app/context/layout-settings';
  * as off. Kept out of the hook: React Compiler can't compile a conditional inside try/catch.
  */
 async function prefersReducedMotion(): Promise<boolean> {
-    if (useLayoutSettingsStore.getState().layoutSettings?.motion === 'reduce') return true;
+    const motion = useLayoutSettingsStore.getState().layoutSettings?.motion;
+    if (motion === 'reduce' || motion === 'full') return motion === 'reduce';
     try {
         return AccessibilityInfo.isReduceMotionEnabled ? await AccessibilityInfo.isReduceMotionEnabled() : false;
     } catch {

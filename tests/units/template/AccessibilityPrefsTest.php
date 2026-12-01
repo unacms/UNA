@@ -2,9 +2,10 @@
 
 /**
  * Accessibility preferences of a browser (the Accessibility menu in the footer and in "Your account"): Increase
- * contrast (System, On, Off) and Reduce motion (System, On). They are kept in localStorage like the theme and the
- * sounds level, set on <html> from <head> before the page is drawn, and the styles follow the attributes as they
- * follow the system's settings (InputRingParityTest, ReducedMotionTest).
+ * contrast and Reduce motion, each an on/off switch. A switch starts at what the browser asks for (prefers-contrast,
+ * prefers-reduced-motion); turning it saves the choice (more/less, reduce/full) in localStorage like the theme and the
+ * sounds level. The choice is set on <html> from <head> before the page is drawn, and the styles follow the
+ * attributes as they follow the system's settings (InputRingParityTest, ReducedMotionTest).
  */
 class AccessibilityPrefsTest extends BxDolTestCase
 {
@@ -22,7 +23,7 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $s = self::read('inc/js/functions.js');
 
         $this->assertStringContainsString("contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},", $s);
-        $this->assertStringContainsString("motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce']}", $s);
+        $this->assertStringContainsString("motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}", $s);
         $this->assertMatchesRegularExpression('/\n\}\n\nbx_a11y_set_html\(\);\n/', $s, 'Applied as functions.js loads, in <head>, before the page is drawn.');
         $this->assertLessThan(strpos($s, "\nfunction bx_reduced_motion_sync()"), strpos($s, "\nbx_a11y_set_html();"), 'data-motion is on <html> before jQuery\'s animations read it.');
 
@@ -30,25 +31,27 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/function bx_a11y_changed\(\)\n\{\n    bx_a11y_set_html\(\);\n    bx_reduced_motion_sync\(\);\n    bx_a11y_mark_switches\(\);\n\}/', $s);
     }
 
-    public function testTheMenuOffersEachChoice(): void
+    public function testTheMenuHasASwitchForEachSetting(): void
     {
         $sMenu = BxTemplFunctions::getInstance()->getAccessibilityMenu('bx-test-accessibility');
 
         $this->assertStringContainsString('id="bx-test-accessibility"', $sMenu);
-        foreach (['contrast' => ['system', 'more', 'less'], 'motion' => ['system', 'reduce']] as $sSetting => $aValues) {
-            $this->assertStringContainsString('role="group" aria-labelledby="bx-test-accessibility-' . $sSetting . '-title"', $sMenu, 'Each setting names its options: "On" alone says nothing.');
-            $this->assertStringContainsString('id="bx-test-accessibility-' . $sSetting . '-title"', $sMenu);
-            $this->assertStringContainsString(_t('_sys_txt_accessibility_' . $sSetting), $sMenu);
-
-            foreach ($aValues as $sValue) {
-                $this->assertStringContainsString('data-bx-a11y-option="' . $sSetting . ':' . $sValue . '"', $sMenu, 'bx_a11y_mark_switches marks the visitor\'s choice by this attribute.');
-                $this->assertStringContainsString("bx_a11y_set('" . $sSetting . "', '" . $sValue . "');", $sMenu);
-            }
+        foreach (['contrast' => 'contrast', 'motion' => 'circle-speed-lines'] as $sSetting => $sIcon) {
+            $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
+            $this->assertNotSame('_sys_txt_accessibility_' . $sSetting, $sTitle, 'The title is installed.');
+            $this->assertStringContainsString('data-bx-a11y-switch="' . $sSetting . '"', $sMenu, 'bx_a11y_mark_switches and bx_a11y_toggle find the row by this attribute.');
+            $this->assertStringContainsString($sTitle, $sMenu);
+            $this->assertStringContainsString($sIcon, $sMenu);
         }
 
-        $this->assertSame(0, substr_count($sMenu, 'data-bx-a11y-option="motion:less"'), 'Reduce motion has no Off: without it the system decides.');
-        foreach (['_sys_txt_accessibility_system', '_sys_txt_accessibility_on', '_sys_txt_accessibility_off'] as $sKey)
-            $this->assertNotSame($sKey, _t($sKey), $sKey . ' is installed.');
+        // The standard switch, named by its row's title; script sets it from the browser's setting or the saved choice.
+        $this->assertSame(2, substr_count($sMenu, 'role="switch"'));
+        $this->assertSame(2, substr_count($sMenu, 'bx-switcher-cont bx-a11y-switch off'));
+        $this->assertStringNotContainsString('data-bx-a11y-option', $sMenu, 'No System/On/Off options any more.');
+
+        $s = self::read('inc/js/functions.js');
+        $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'more' : 'less');", $s, 'Turning Increase contrast saves either way, so it no longer follows the browser.');
+        $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'reduce' : 'full');", $s, 'Turning Reduce motion off saves full: the site moves although the system asks for less.');
     }
 
     public function testFooterAndYourAccountOpenTheMenu(): void

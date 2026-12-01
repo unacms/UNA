@@ -94,7 +94,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         // Icon-only items (no title) that open their menus above them: BxBaseMenuFooter renders the menus and shows
         // the Theme item only where the template has a colour scheme, the Sounds item where sounds play on the site,
         // and the Accessibility item (Increase contrast, Reduce motion) everywhere.
-        foreach (['color_scheme' => 'eclipse', 'sounds' => 'volume-2', 'accessibility' => 'accessibility'] as $sName => $sIcon) {
+        foreach (['color_scheme' => 'eclipse', 'sounds' => 'volume-2', 'accessibility' => 'circle-person-arms-spread'] as $sName => $sIcon) {
             $bFound = preg_match("/\\('sys_footer', 'system', '" . $sName . "', '_sys_menu_item_title_system_" . $sName . "', '', 'javascript:void\\(0\\);', '([^']|'')*', '', '([a-z0-9-]+)',/", self::systemSql(), $aMatch);
 
             $this->assertSame(1, $bFound, "system.sql adds the footer's " . $sName . ' item.');

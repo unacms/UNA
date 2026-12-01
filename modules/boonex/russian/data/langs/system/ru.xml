@@ -5206,9 +5206,6 @@
     <string name="_sys_txt_access_denied_title"><![CDATA[Нет доступа]]></string>
     <string name="_sys_txt_accessibility_contrast"><![CDATA[Увеличение контраста]]></string>
     <string name="_sys_txt_accessibility_motion"><![CDATA[Уменьшение движения]]></string>
-    <string name="_sys_txt_accessibility_off"><![CDATA[Выкл.]]></string>
-    <string name="_sys_txt_accessibility_on"><![CDATA[Вкл.]]></string>
-    <string name="_sys_txt_accessibility_system"><![CDATA[Как в системе]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Ваш аккаунт ожидает одобрения, пожалуйста, дождитесь его активации.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[Это Ваш профиль, Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>

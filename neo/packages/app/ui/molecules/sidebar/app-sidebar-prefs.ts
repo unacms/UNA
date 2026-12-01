@@ -4,7 +4,7 @@ import { appSetting } from 'app/lib/util';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMenuData } from 'app/context/menu-data';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
-import { CONTRAST_ITEMS, MOTION_ITEMS } from 'app/lib/hooks/use-a11y';
+import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y';
 import type { DrawerPref } from './app-sidebar.types';
 
 const THEMES = [
@@ -20,7 +20,9 @@ const THEMES = [
  */
 export function useDrawerPrefs(): DrawerPref[] {
     const { t } = useTranslation();
-    const { hydrated, lang, langCode, autoLangCode, setLang, themeName, setThemeName, contrastPref, setContrast, motionPref, setMotion } = useLayoutSettings();
+    const { hydrated, lang, langCode, autoLangCode, setLang, themeName, setThemeName } = useLayoutSettings();
+    const contrast = useContrastChoice();
+    const motion = useMotionChoice();
     const { available: soundsAvailable, level, setLevel } = useSoundsLevel();
     const { menuData } = useMenuData(hydrated ? appSetting('menu_items', 'objects', 'footer') : null);
 
@@ -74,28 +76,26 @@ export function useDrawerPrefs(): DrawerPref[] {
         });
     }
     if (hydrated) {
-        const contrast = CONTRAST_ITEMS.find((option) => option.id === contrastPref) ?? CONTRAST_ITEMS[0]!;
         prefs.push({
             key: 'contrast',
             title: t('a11y_contrast'),
-            icon: contrast.icon,
-            value: contrast.id,
+            icon: contrast.item.icon,
+            value: contrast.item.id,
             options: CONTRAST_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
             onSelect: (id) => {
                 const next = CONTRAST_ITEMS.find((option) => option.id === id);
-                if (next) setContrast(next.id);
+                if (next) contrast.set(next.id);
             },
         });
-        const motion = MOTION_ITEMS.find((option) => option.id === motionPref) ?? MOTION_ITEMS[0]!;
         prefs.push({
             key: 'motion',
             title: t('a11y_motion'),
-            icon: motion.icon,
-            value: motion.id,
+            icon: motion.item.icon,
+            value: motion.item.id,
             options: MOTION_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
             onSelect: (id) => {
                 const next = MOTION_ITEMS.find((option) => option.id === id);
-                if (next) setMotion(next.id);
+                if (next) motion.set(next.id);
             },
         });
     }

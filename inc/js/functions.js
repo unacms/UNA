@@ -496,14 +496,14 @@ function bx_loading_orb_add(oCanvas, oModule)
 
 /*
  * The visitor's accessibility preferences in this browser (the Accessibility menu in the footer and in "Your account"),
- * kept like the theme and the sounds level. localStorage 'bx-contrast' is 'more' (Increase contrast: On) or 'less'
- * (Off), 'bx-motion' is 'reduce' (Reduce motion: On); without them the system's settings apply (prefers-contrast,
- * prefers-reduced-motion). <html> carries them as data-contrast and data-motion, set here in <head> before the page
+ * kept like the theme and the sounds level. Each is an on/off switch that starts at the system's setting
+ * (prefers-contrast, prefers-reduced-motion); turning it saves the choice: localStorage 'bx-contrast' is 'more'
+ * (Increase contrast on) or 'less' (off), 'bx-motion' is 'reduce' (Reduce motion on) or 'full' (off). <html> carries them as data-contrast and data-motion, set here in <head> before the page
  * is drawn, and the styles follow the attributes as they follow the system's settings (tailwind.css, common.css).
  */
 var BX_A11Y_PREFS = {
     contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},
-    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce']}
+    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}
 };
 
 /**
@@ -572,20 +572,58 @@ function bx_a11y_changed()
 }
 
 /**
- * Marks the visitor's choice in every Accessibility menu (BxBaseFunctions::getAccessibilityMenu), as the Sounds menu
- * marks its level: the options are links, so every one stays in the tab order.
+ * Sets the switches in every Accessibility menu (BxBaseFunctions::getAccessibilityMenu) to what applies now.
  */
 function bx_a11y_mark_switches()
 {
     if(typeof jQuery === 'undefined')
         return;
 
-    $('[data-bx-a11y-option]').each(function() {
-        var aOption = $(this).attr('data-bx-a11y-option').split(':');
-        var bCurrent = bx_a11y_pref(aOption[0]) == aOption[1];
-        $(this).attr('aria-current', bCurrent ? 'true' : null).closest('li').toggleClass('bx-menu-tab-active', bCurrent);
+    $('[data-bx-a11y-switch]').each(function() {
+        var sName = $(this).attr('data-bx-a11y-switch');
+        var bOn = bx_a11y_effective(sName);
+        // On the button itself, ahead of the forms' own switcher handler (jquery.webForms.js), which would flip the
+        // switch back: the switch shows what applies, not a form value.
+        $(this).find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+            .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false')
+            .off('click.bx-a11y').on('click.bx-a11y', function() {
+                bx_a11y_toggle(sName);
+                return false;
+            });
     });
 }
+
+/**
+ * Whether a setting is on now: the visitor's choice, else what the browser (the system) asks for.
+ */
+function bx_a11y_effective(sName)
+{
+    var sPref = bx_a11y_pref(sName);
+    if(sName == 'contrast')
+        return sPref == 'system' ? !!window.matchMedia?.('(prefers-contrast: more)').matches : sPref == 'more';
+
+    return bx_prefers_reduced_motion();
+}
+
+/**
+ * Turns a setting's switch: the opposite of what applies now becomes the visitor's choice (Off over the system's
+ * setting too).
+ */
+function bx_a11y_toggle(sName)
+{
+    var bOn = !bx_a11y_effective(sName);
+    if(sName == 'contrast')
+        bx_a11y_set(sName, bOn ? 'more' : 'less');
+    else
+        bx_a11y_set(sName, bOn ? 'reduce' : 'full');
+}
+
+// The switches follow the system's settings while there is no choice here.
+['(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'].forEach(function(sQuery) {
+    window.matchMedia?.(sQuery).addEventListener?.('change', function() {
+        bx_a11y_mark_switches();
+    });
+});
 
 if(typeof jQuery !== 'undefined')
     $(document).ready(bx_a11y_mark_switches);
@@ -602,12 +640,14 @@ window.addEventListener('storage', function(oEvent) {
 });
 
 /**
- * Less motion: Reduce motion is on here (data-motion) or in the system's settings.
+ * Less motion: Reduce motion is on here (data-motion="reduce"), or the system asks for it and it isn't off here
+ * (data-motion="full").
  */
 function bx_prefers_reduced_motion()
 {
-    if(document.documentElement.dataset.motion == 'reduce')
-        return true;
+    var sMotion = document.documentElement.dataset.motion;
+    if(sMotion == 'reduce' || sMotion == 'full')
+        return sMotion == 'reduce';
 
     return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }

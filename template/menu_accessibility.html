@@ -1,8 +1,9 @@
-<div class="bx-menu-accessibility">
-    <bx_repeat:groups>
-        <div class="bx-menu-accessibility-group" role="group" aria-labelledby="__id__-title">
-            <div id="__id__-title" class="px-2 pt-2 pb-1 text-sm font-medium text-gray-600 dark:text-gray-400">__title__</div>
-            __menu__
+<div class="bx-menu-accessibility flex flex-col py-1">
+    <bx_repeat:rows>
+        <div class="flex items-center gap-2 px-3 py-2" data-bx-a11y-switch="__name__">
+            <span class="flex-none flex items-center justify-center w-5 h-5 text-gray-700 dark:text-gray-300" aria-hidden="true">__icon__</span>
+            <span class="flex-1 min-w-0 text-sm font-medium text-gray-800 dark:text-gray-200">__title__</span>
+            <div class="flex-none">__switcher__</div>
         </div>
-    </bx_repeat:groups>
+    </bx_repeat:rows>
 </div>

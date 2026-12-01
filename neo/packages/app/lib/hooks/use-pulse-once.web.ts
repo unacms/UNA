@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PulseOnceOptions } from './use-pulse-once.types';
+import { documentPrefersReducedMotion } from 'app/lib/document-reduced-motion';
 
 /**
  * Web-specific implementation using CSS animations instead of React Native Animated.
@@ -40,7 +41,7 @@ export function usePulseOne({
 
         // Check for reduced motion preference
         if (respectReducedMotion && typeof window !== 'undefined') {
-            const prefersReducedMotion = document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReducedMotion = documentPrefersReducedMotion();
             if (prefersReducedMotion) {
                 setOpacity(1);
                 onEnd && onEnd();

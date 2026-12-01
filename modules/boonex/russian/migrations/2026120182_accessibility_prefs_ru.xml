@@ -6,7 +6,4 @@
     <string_add name="_sys_menu_item_title_system_accessibility"><![CDATA[Специальные возможности]]></string_add>
     <string_add name="_sys_txt_accessibility_contrast"><![CDATA[Увеличение контраста]]></string_add>
     <string_add name="_sys_txt_accessibility_motion"><![CDATA[Уменьшение движения]]></string_add>
-    <string_add name="_sys_txt_accessibility_off"><![CDATA[Выкл.]]></string_add>
-    <string_add name="_sys_txt_accessibility_on"><![CDATA[Вкл.]]></string_add>
-    <string_add name="_sys_txt_accessibility_system"><![CDATA[Как в системе]]></string_add>
 </resources>
