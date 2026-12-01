@@ -8,7 +8,7 @@ export type AppSidebarProps = {
 
 /** One of the drawer's Preferences (app-sidebar-prefs): a choice among a few options. */
 export type DrawerPref = {
-    key: 'language' | 'theme' | 'sounds';
+    key: 'language' | 'theme' | 'sounds' | 'contrast' | 'motion';
     title: string;
     /** Lucide name; it shows the current choice (the sun for the light theme). */
     icon: string;

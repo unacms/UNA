@@ -1,3 +1,4 @@
+import { useLayoutSettings } from 'app/context/layout-settings'
 import React, { useEffect, useCallback, useState } from 'react';
 import Footer from 'app/customization/nav/footer';
 import { Modal } from 'app/design/controls'
@@ -113,6 +114,18 @@ export default function Layout(props) {
         root.setAttribute('theme', theme);
         root.setAttribute('data-theme', theme);
     }, [theme]);
+
+    // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Standard, which wins over the system's
+    // prefers-contrast) and `data-motion` (`reduce`); none for Auto, where CSS follows the system (global.web.css).
+    const { contrastPref, motionPref } = useLayoutSettings();
+    useEffect(() => {
+        const root = document.documentElement;
+        if (contrastPref === 'more') root.setAttribute('data-contrast', 'more');
+        else if (contrastPref === 'standard') root.setAttribute('data-contrast', 'less');
+        else root.removeAttribute('data-contrast');
+        if (motionPref === 'reduce') root.setAttribute('data-motion', 'reduce');
+        else root.removeAttribute('data-motion');
+    }, [contrastPref, motionPref]);
 
     const handlePageShow = useCallback((event) => {
         storageClear();

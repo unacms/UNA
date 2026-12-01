@@ -1,3 +1,28 @@
+/* More contrast (the viewer's Accessibility setting, `data-contrast` on <html>, else the OS's prefers-contrast): text
+ * fields take the ring that keeps 3:1 (WCAG 1.4.11), theme.css `--neo-shadow-input-outline-contrast`. `less` is the
+ * setting turned off, which wins over the OS. Native swaps the same tokens (lib/a11y-prefs). */
+:root[data-contrast='more'] {
+    --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
+    --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+}
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='less']) {
+        --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
+        --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+    }
+}
+
+/* Reduce motion (the viewer's Accessibility setting, `data-motion` on <html>): what the system's prefers-reduced-motion
+ * does, for every animation and transition, as UNA's site does (template/css/common.css). Loading spinners keep turning. */
+:root[data-motion='reduce'] *:not(.animate-spin, .neo-spinner, [role='progressbar']),
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
 /* The page's colour scheme for the browser's own parts (scrollbars, autofill, date pickers), as UNA's site sets it:
  * the system's, unless the theme is picked (the same switches as the `dark` variant in global.css). */
 :root {

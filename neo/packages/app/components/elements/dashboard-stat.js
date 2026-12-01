@@ -23,6 +23,7 @@ import { useFetch } from 'app/lib/hooks/use-fetch'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level'
+import { CONTRAST_ITEMS, MOTION_ITEMS } from 'app/lib/hooks/use-a11y'
 
 const DASHBOARD_GRID =
     'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
@@ -332,6 +333,42 @@ function DashboardManageMenu({ items }) {
  * each while the app offers a choice. The Settings section shows them without the Settings link (`settingsLink`),
  * under a title.
  */
+/** The Accessibility settings (per device): Increase contrast and Reduce motion, System by default. */
+function DashboardA11yButtons() {
+    const { contrastPref, setContrast, motionPref, setMotion } = useLayoutSettings()
+    const { t } = useTranslation()
+    const contrast = CONTRAST_ITEMS.find((option) => option.id === contrastPref) ?? CONTRAST_ITEMS[0]
+    const motion = MOTION_ITEMS.find((option) => option.id === motionPref) ?? MOTION_ITEMS[0]
+    return [
+        [CONTRAST_ITEMS, contrast, contrastPref, setContrast],
+        [MOTION_ITEMS, motion, motionPref, setMotion],
+    ].map(([items, current, value, set]) => (
+        <View key={current.labelKey} className="w-full min-w-0">
+            <DropdownMenu
+                triggerClassName="w-full"
+                items={items.map((option) => ({
+                    key: option.id,
+                    id: option.id,
+                    name: option.id,
+                    title: t(option.titleKey),
+                    selected: value === option.id,
+                }))}
+                onSelect={(oItem) => set(oItem.id)}
+            >
+                <NeoButton
+                    label={t(current.labelKey)}
+                    style="bordered"
+                    controlSize="large"
+                    image={current.icon}
+                    width="fill"
+                    align="start"
+                    interactive
+                />
+            </DropdownMenu>
+        </View>
+    ))
+}
+
 export function DashboardSettingsMenu({ settingsLink = true, title = '' }) {
     const { updateLayoutSettings, feedUnit } = useLayoutSettings()
     const { t } = useTranslation()
@@ -389,6 +426,7 @@ export function DashboardSettingsMenu({ settingsLink = true, title = '' }) {
                     </DropdownMenu>
                 </View>
             ) : null}
+            <DashboardA11yButtons />
             {showSounds ? (
                 <View className="w-full min-w-0">
                     <DropdownMenu

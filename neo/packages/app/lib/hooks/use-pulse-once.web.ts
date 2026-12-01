@@ -40,7 +40,7 @@ export function usePulseOne({
 
         // Check for reduced motion preference
         if (respectReducedMotion && typeof window !== 'undefined') {
-            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const prefersReducedMotion = document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (prefersReducedMotion) {
                 setOpacity(1);
                 onEnd && onEnd();

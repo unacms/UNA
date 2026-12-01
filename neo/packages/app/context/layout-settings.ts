@@ -12,6 +12,10 @@ import { clearAllPageCache } from 'app/lib/cache/clear-page-cache';
 import type { SoundLevel } from 'app/lib/sound/config';
 
 const STORAGE_KEY = 'layout-settings';
+
+/** Accessibility preferences, per device like the theme: `auto` follows the system (lib/hooks/use-a11y). */
+export type ContrastPref = 'auto' | 'more' | 'standard';
+export type MotionPref = 'auto' | 'reduce';
 const LANG_MODE_COOKIE = 'neo_lang';
 const LANG_CODE_COOKIE = 'neo_lang_code';
 // Settings use the historical misspelling; keep this key aligned with settings/layout.js.
@@ -27,6 +31,10 @@ export type LayoutSettings = {
     feed_unit?: string;
     /** The user's level of interface sounds; unset follows UNA's settings. `false` (older builds) is `off`. */
     sounds?: SoundLevel | boolean;
+    /** Increase contrast: `more`, `standard` or `auto` (unset; the system's setting). */
+    contrast?: ContrastPref;
+    /** Reduce motion: `reduce` or `auto` (unset; the system's setting). */
+    motion?: MotionPref;
     [key: string]: unknown;
 };
 
@@ -245,6 +253,18 @@ export const useLayoutSettings = () => {
         }, []
     );
 
+    const setContrast = useCallback(
+        async (value: ContrastPref) => {
+            await useLayoutSettingsStore.getState().updateLayoutSettings({ contrast: value });
+        }, []
+    );
+
+    const setMotion = useCallback(
+        async (value: MotionPref) => {
+            await useLayoutSettingsStore.getState().updateLayoutSettings({ motion: value });
+        }, []
+    );
+
 
     const setLang = useCallback(
         async (value: any) => {
@@ -282,5 +302,8 @@ export const useLayoutSettings = () => {
     const storedSounds = layoutSettings?.sounds;
     const ownSoundLevel: SoundLevel | undefined = storedSounds === false ? 'off' : typeof storedSounds === 'string' ? storedSounds : undefined;
 
-    return { layoutSettings, setLayoutSettings, updateLayoutSettings, hydrated, themeName, setThemeName, feedUnit, setLang, lang, langCode, autoLangCode, ownSoundLevel, setSoundLevel };
+    const contrastPref: ContrastPref = layoutSettings?.contrast === 'more' || layoutSettings?.contrast === 'standard' ? layoutSettings.contrast : 'auto';
+    const motionPref: MotionPref = layoutSettings?.motion === 'reduce' ? 'reduce' : 'auto';
+
+    return { layoutSettings, setLayoutSettings, updateLayoutSettings, hydrated, themeName, setThemeName, feedUnit, setLang, lang, langCode, autoLangCode, ownSoundLevel, setSoundLevel, contrastPref, setContrast, motionPref, setMotion };
 };

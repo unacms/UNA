@@ -495,31 +495,137 @@ function bx_loading_orb_add(oCanvas, oModule)
 }
 
 /*
- * Less motion on request (the system's "reduce motion" setting): jQuery's animations (fadeIn, slideDown, animate)
+ * The visitor's accessibility preferences in this browser (the Accessibility menu in the footer and in "Your account"),
+ * kept like the theme and the sounds level. localStorage 'bx-contrast' is 'more' (Increase contrast: On) or 'less'
+ * (Off), 'bx-motion' is 'reduce' (Reduce motion: On); without them the system's settings apply (prefers-contrast,
+ * prefers-reduced-motion). <html> carries them as data-contrast and data-motion, set here in <head> before the page
+ * is drawn, and the styles follow the attributes as they follow the system's settings (tailwind.css, common.css).
+ */
+var BX_A11Y_PREFS = {
+    contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},
+    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce']}
+};
+
+/**
+ * The visitor's choice for a preference ('contrast' or 'motion'): one of its values, or 'system'.
+ */
+function bx_a11y_pref(sName)
+{
+    var oPref = BX_A11Y_PREFS[sName];
+    var sValue = null;
+    try {
+        sValue = localStorage.getItem(oPref.key);
+    }
+    catch(e) {
+        // no storage: the system's settings
+    }
+
+    return oPref.values.indexOf(sValue) !== -1 ? sValue : 'system';
+}
+
+function bx_a11y_set_html()
+{
+    var oHtml = document.documentElement;
+    for(var sName in BX_A11Y_PREFS) {
+        var sValue = bx_a11y_pref(sName);
+        if(sValue != 'system')
+            oHtml.setAttribute(BX_A11Y_PREFS[sName].attr, sValue);
+        else
+            oHtml.removeAttribute(BX_A11Y_PREFS[sName].attr);
+    }
+}
+
+bx_a11y_set_html();
+
+/**
+ * Sets a preference ('system' forgets the choice) and applies it at once, without a reload.
+ */
+function bx_a11y_set(sName, sValue)
+{
+    var oPref = BX_A11Y_PREFS[sName];
+    if(!oPref)
+        return;
+
+    try {
+        if(oPref.values.indexOf(sValue) !== -1)
+            localStorage.setItem(oPref.key, sValue);
+        else
+            localStorage.removeItem(oPref.key);
+    }
+    catch(e) {
+        // no storage: nothing to keep
+    }
+
+    bx_a11y_changed();
+}
+
+function bx_a11y_changed()
+{
+    bx_a11y_set_html();
+    bx_reduced_motion_sync();
+    bx_a11y_mark_switches();
+}
+
+/**
+ * Marks the visitor's choice in every Accessibility menu (BxBaseFunctions::getAccessibilityMenu), as the Sounds menu
+ * marks its level: the options are links, so every one stays in the tab order.
+ */
+function bx_a11y_mark_switches()
+{
+    if(typeof jQuery === 'undefined')
+        return;
+
+    $('[data-bx-a11y-option]').each(function() {
+        var aOption = $(this).attr('data-bx-a11y-option').split(':');
+        var bCurrent = bx_a11y_pref(aOption[0]) == aOption[1];
+        $(this).attr('aria-current', bCurrent ? 'true' : null).closest('li').toggleClass('bx-menu-tab-active', bCurrent);
+    });
+}
+
+if(typeof jQuery !== 'undefined')
+    $(document).ready(bx_a11y_mark_switches);
+
+// A choice made in another tab applies here too.
+window.addEventListener('storage', function(oEvent) {
+    for(var sName in BX_A11Y_PREFS)
+        if(oEvent.key === null || oEvent.key == BX_A11Y_PREFS[sName].key)
+            return bx_a11y_changed();
+});
+
+/**
+ * Less motion: Reduce motion is on here (data-motion) or in the system's settings.
+ */
+function bx_prefers_reduced_motion()
+{
+    if(document.documentElement.getAttribute('data-motion') == 'reduce')
+        return true;
+
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/*
+ * Less motion on request (Reduce motion, or the system's setting): jQuery's animations (fadeIn, slideDown, animate)
  * jump to their end and still call their callbacks. The styles do the same for CSS transitions and animations
  * (common.css). It follows the setting when it changes.
  */
 function bx_reduced_motion_sync()
 {
-    var oQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    if(!oQuery || typeof jQuery === 'undefined')
+    if(typeof jQuery === 'undefined')
         return;
 
-    jQuery.fx.off = oQuery.matches;
-    return oQuery;
+    jQuery.fx.off = bx_prefers_reduced_motion();
 }
 
 (function () {
-    var oQuery = bx_reduced_motion_sync();
-    if(!oQuery)
-        return;
+    bx_reduced_motion_sync();
 
-    oQuery.addEventListener('change', bx_reduced_motion_sync);
+    if(window.matchMedia)
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', bx_reduced_motion_sync);
 })();
 
 function bx_loading_orb_still()
 {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return bx_prefers_reduced_motion();
 }
 
 /**
@@ -2055,7 +2161,7 @@ function bx_chart_series_colors(iCount, fAlpha)
  */
 function bx_onboarding_post(bStay)
 {
-    var bReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bReduce = bx_prefers_reduced_motion();
     var fOpen = function(oForm) {
         oForm.scrollIntoView({block: 'center', behavior: bReduce ? 'auto' : 'smooth'});
         oForm.click();
@@ -2135,7 +2241,7 @@ $(document).ready(function() {
 function bx_tour(oOptions)
 {
     var oLabels = oOptions.labels || {};
-    var bStill = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bStill = bx_prefers_reduced_motion();
 
     var oTour = new Shepherd.Tour({
         useModalOverlay: true,
@@ -2326,7 +2432,7 @@ function bx_tour_spotlight_tick(fNow)
         oTo = {x: oBox.left - iPad, y: oBox.top - iPad, w: oBox.width + 2 * iPad, h: oBox.height + 2 * iPad};
     }
 
-    var bStill = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bStill = bx_prefers_reduced_motion();
     var f = o.from && !bStill ? Math.min(1, (fNow - o.start) / 260) : 1;
     f = 1 - Math.pow(1 - f, 3);
 

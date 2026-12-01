@@ -8,14 +8,15 @@
  */
 
 /**
- * The member's preferences in "Your account" on the dashboard (sys_account_preferences): Settings, the language and
- * the theme, as buttons. The language button names the language in use and shows while the site has two or more;
- * the theme button shows while the visitor may choose (the template's colour scheme is Auto). Both open the same
- * menus as the footer's switchers. The apps draw their own switchers for these items, by name.
+ * The member's preferences in "Your account" on the dashboard (sys_account_preferences): Settings, the language,
+ * the theme and accessibility, as buttons. The language button names the language in use and shows while the site
+ * has two or more; the theme button shows while the visitor may choose (the template's colour scheme is Auto). They
+ * open the same menus as the footer's switchers. The apps draw their own switchers for these items, by name.
  */
 class BxBaseMenuAccountPreferences extends BxTemplMenu
 {
     public const POPUP_COLOR_SCHEME = 'bx-menu-account-preferences-color-scheme';
+    public const POPUP_ACCESSIBILITY = 'bx-menu-account-preferences-accessibility';
 
     public function __construct ($aObject, $oTemplate)
     {
@@ -28,9 +29,12 @@ class BxBaseMenuAccountPreferences extends BxTemplMenu
         if(!$sCode)
             return $sCode;
 
-        // The theme's menu is outside the menu's cache, and the visitor's choice is marked by script.
+        // The theme's and accessibility menus are outside the menu's cache, and the visitor's choice is marked by script.
         if($this->_isItemShown('color-scheme'))
             $sCode .= BxTemplFunctions::getInstance()->getColorSchemeMenu(self::POPUP_COLOR_SCHEME);
+
+        if($this->_isItemShown('accessibility'))
+            $sCode .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
 
         return $sCode;
     }
@@ -50,6 +54,10 @@ class BxBaseMenuAccountPreferences extends BxTemplMenu
 
                 case 'color-scheme':
                     $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-color-scheme-switch="1"';
+                    break;
+
+                case 'accessibility':
+                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
                     break;
             }
         }

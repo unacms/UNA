@@ -1,9 +1,10 @@
 <?php
 
 /**
- * A visitor who asks the system for less motion gets it on the whole page: one rule in the site's common.css (the
- * base template's and Artificer's own copy) ends transitions and animations at once, apart from the loading
- * indicators, and functions.js turns jQuery's animations off with the same setting.
+ * A visitor who asks the system for less motion, or turns Reduce motion on in the Accessibility menu, gets it on the
+ * whole page: one rule in the site's common.css (the base template's and Artificer's own copy) ends transitions and
+ * animations at once, apart from the loading indicators, and functions.js turns jQuery's animations off with the
+ * same setting.
  */
 class ReducedMotionTest extends BxDolTestCase
 {
@@ -35,6 +36,17 @@ class ReducedMotionTest extends BxDolTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('stylesheets')]
+    public function testReduceMotionInTheMenuEndsItToo(string $sPath): void
+    {
+        $s = self::read($sPath);
+        $sNot = '*:not(.bx-loading-ajax):not(.bx-loading-ajax *):not(.bx-loading-ajax-btn):not(.bx-loading-ajax-btn *)';
+        $this->assertSame(1, preg_match('/\n' . preg_quote('html[data-motion="reduce"] ' . $sNot . ',', '/') . '\n' . preg_quote('html[data-motion="reduce"] ' . $sNot . '::before,', '/') . '\n' . preg_quote('html[data-motion="reduce"] ' . $sNot . '::after {', '/') . '([^}]*)\}/', $s, $aMatch), $sPath);
+
+        foreach (['transition-duration: 0.01ms !important;', 'animation-duration: 0.01ms !important;', 'animation-iteration-count: 1 !important;'] as $sDeclaration)
+            $this->assertStringContainsString($sDeclaration, $aMatch[1]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('stylesheets')]
     public function testLoadingIndicatorsAreLeftOut(string $sPath): void
     {
         $s = self::read($sPath);
@@ -47,7 +59,17 @@ class ReducedMotionTest extends BxDolTestCase
         $s = self::read('inc/js/functions.js');
 
         $this->assertStringContainsString('function bx_reduced_motion_sync()', $s);
-        $this->assertStringContainsString('jQuery.fx.off = oQuery.matches;', $s);
-        $this->assertStringContainsString("oQuery.addEventListener('change', bx_reduced_motion_sync);", $s, 'It follows the setting when it changes.');
+        $this->assertStringContainsString('jQuery.fx.off = bx_prefers_reduced_motion();', $s);
+        $this->assertStringContainsString("window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', bx_reduced_motion_sync);", $s, 'It follows the setting when it changes.');
+    }
+
+    public function testScriptsAskOneHelper(): void
+    {
+        // Reduce motion (data-motion on <html>) or the system's setting: one answer for every script.
+        $s = self::read('inc/js/functions.js');
+        $this->assertSame(1, preg_match('/function bx_prefers_reduced_motion\(\)\n\{\n    if\(document\.documentElement\.getAttribute\(\'data-motion\'\) == \'reduce\'\)\n        return true;\n\n    return !!\(window\.matchMedia && window\.matchMedia\(\'\(prefers-reduced-motion: reduce\)\'\)\.matches\);\n\}/', $s));
+        $this->assertSame(2, substr_count($s, "'(prefers-reduced-motion: reduce)'"), 'The helper and the listener; the other scripts call the helper.');
+
+        $this->assertStringContainsString('bx_prefers_reduced_motion()', self::read('inc/js/classes/BxDolMenuMoreAuto.js'));
     }
 }

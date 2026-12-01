@@ -11,7 +11,7 @@ const HOVER_PREVIEW_DELAY_MS = 500;
 function canHoverPreview() {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return false;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if ((document.documentElement.dataset.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     return !connection?.saveData;
 }
