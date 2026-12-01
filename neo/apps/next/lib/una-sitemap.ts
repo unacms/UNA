@@ -20,11 +20,11 @@ function decodeXml(text: string): string {
 
 function escapeXml(text: string): string {
     return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&apos;');
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
 }
 
 function originOf(url: string): string | null {
@@ -64,9 +64,10 @@ export function sitemapBase(xml: string, unaBase: string): string {
 export function neoSitemap(xml: string, unaBase: string, neoOrigin: string, toPath: UnaPathMapper): string | null {
     if (!ROOT.test(xml)) return null;
     const base = sitemapBase(xml, unaBase);
-    const origin = neoOrigin.replace(/\/+$/, '');
+    let origin = neoOrigin;
+    while (origin.endsWith('/')) origin = origin.slice(0, -1);
     return xml.replace(ENTRY, (entry) => {
-        const loc = entry.match(LOC);
+        const loc = LOC.exec(entry);
         const path = loc ? toPath(decodeXml(loc[1] ?? ''), base) : null;
         // proxy.js sends every path with `.php` in it to UNA.
         if (!path || (path.split(/[?#]/)[0] ?? '').includes('.php')) return '';
