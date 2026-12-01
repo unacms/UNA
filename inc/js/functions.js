@@ -512,6 +512,10 @@ var BX_A11Y_PREFS = {
 function bx_a11y_pref(sName)
 {
     var oPref = BX_A11Y_PREFS[sName];
+    // A choice made on this page, kept also where the browser can't store it.
+    if(oPref.chosen !== undefined)
+        return oPref.chosen;
+
     var sValue = null;
     try {
         sValue = localStorage.getItem(oPref.key);
@@ -520,7 +524,7 @@ function bx_a11y_pref(sName)
         // no storage: the system's settings
     }
 
-    return oPref.values.indexOf(sValue) !== -1 ? sValue : 'system';
+    return oPref.values.includes(sValue) ? sValue : 'system';
 }
 
 function bx_a11y_set_html()
@@ -546,14 +550,15 @@ function bx_a11y_set(sName, sValue)
     if(!oPref)
         return;
 
+    oPref.chosen = oPref.values.includes(sValue) ? sValue : 'system';
     try {
-        if(oPref.values.indexOf(sValue) !== -1)
-            localStorage.setItem(oPref.key, sValue);
+        if(oPref.chosen != 'system')
+            localStorage.setItem(oPref.key, oPref.chosen);
         else
             localStorage.removeItem(oPref.key);
     }
     catch(e) {
-        // no storage: nothing to keep
+        // no storage: the choice holds on this page only
     }
 
     bx_a11y_changed();
@@ -588,8 +593,12 @@ if(typeof jQuery !== 'undefined')
 // A choice made in another tab applies here too.
 window.addEventListener('storage', function(oEvent) {
     for(var sName in BX_A11Y_PREFS)
-        if(oEvent.key === null || oEvent.key == BX_A11Y_PREFS[sName].key)
+        if(oEvent.key === null || oEvent.key == BX_A11Y_PREFS[sName].key) {
+            // the other tab's choice wins over one made here
+            for(var sPref in BX_A11Y_PREFS)
+                delete BX_A11Y_PREFS[sPref].chosen;
             return bx_a11y_changed();
+        }
 });
 
 /**
@@ -597,10 +606,10 @@ window.addEventListener('storage', function(oEvent) {
  */
 function bx_prefers_reduced_motion()
 {
-    if(document.documentElement.getAttribute('data-motion') == 'reduce')
+    if(document.documentElement.dataset.motion == 'reduce')
         return true;
 
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
 /*

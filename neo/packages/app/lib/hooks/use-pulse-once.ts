@@ -3,12 +3,14 @@ import { useAnimatedValue } from 'app/lib/hooks/use-animated-value';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { nativeDriver } from 'app/lib/platform/animation';
 import type { PulseOnceOptions } from './use-pulse-once.types';
+import { useLayoutSettingsStore } from 'app/context/layout-settings';
 
 /**
- * The system "reduce motion" setting; a failed or missing lookup counts as off.
- * Kept out of the hook: React Compiler can't compile a conditional inside try/catch.
+ * Reduce motion: the app's Accessibility setting when it is On, else the system's; a failed or missing lookup counts
+ * as off. Kept out of the hook: React Compiler can't compile a conditional inside try/catch.
  */
 async function prefersReducedMotion(): Promise<boolean> {
+    if (useLayoutSettingsStore.getState().layoutSettings?.motion === 'reduce') return true;
     try {
         return AccessibilityInfo.isReduceMotionEnabled ? await AccessibilityInfo.isReduceMotionEnabled() : false;
     } catch {

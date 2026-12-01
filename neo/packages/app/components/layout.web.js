@@ -120,11 +120,11 @@ export default function Layout(props) {
     const { contrastPref, motionPref } = useLayoutSettings();
     useEffect(() => {
         const root = document.documentElement;
-        if (contrastPref === 'more') root.setAttribute('data-contrast', 'more');
-        else if (contrastPref === 'standard') root.setAttribute('data-contrast', 'less');
-        else root.removeAttribute('data-contrast');
-        if (motionPref === 'reduce') root.setAttribute('data-motion', 'reduce');
-        else root.removeAttribute('data-motion');
+        if (contrastPref === 'more') root.dataset.contrast = 'more';
+        else if (contrastPref === 'standard') root.dataset.contrast = 'less';
+        else delete root.dataset.contrast;
+        if (motionPref === 'reduce') root.dataset.motion = 'reduce';
+        else delete root.dataset.motion;
     }, [contrastPref, motionPref]);
 
     const handlePageShow = useCallback((event) => {

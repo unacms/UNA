@@ -380,7 +380,7 @@ export function DashboardSettingsMenu({ settingsLink = true, title = '' }) {
     const currentSoundLevel = SOUND_LEVEL_ITEMS.find((option) => option.id === soundLevel) ?? SOUND_LEVEL_ITEMS[0]
     // The account settings pages (email, password, notifications ...): elsewhere only the desktop member menu links them.
     const settingsUrl = settingsLink ? appSetting('dashboard', 'settings_url') : ''
-    if (!(settingsUrl || showLangs || showTheme || showFeedUnits || showSounds)) return null
+    // Never empty: the Accessibility settings (DashboardA11yButtons) are always offered.
 
     const grid = (
         <View className={DASHBOARD_GRID}>

@@ -33,8 +33,9 @@ class BxBaseMenuAccountPreferences extends BxTemplMenu
         if($this->_isItemShown('color-scheme'))
             $sCode .= BxTemplFunctions::getInstance()->getColorSchemeMenu(self::POPUP_COLOR_SCHEME);
 
-        if($this->_isItemShown('accessibility'))
+        if($this->_isItemShown('accessibility')) {
             $sCode .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
+        }
 
         return $sCode;
     }

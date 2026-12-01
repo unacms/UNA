@@ -67,7 +67,7 @@ class ReducedMotionTest extends BxDolTestCase
     {
         // Reduce motion (data-motion on <html>) or the system's setting: one answer for every script.
         $s = self::read('inc/js/functions.js');
-        $this->assertSame(1, preg_match('/function bx_prefers_reduced_motion\(\)\n\{\n    if\(document\.documentElement\.getAttribute\(\'data-motion\'\) == \'reduce\'\)\n        return true;\n\n    return !!\(window\.matchMedia && window\.matchMedia\(\'\(prefers-reduced-motion: reduce\)\'\)\.matches\);\n\}/', $s));
+        $this->assertSame(1, preg_match('/function bx_prefers_reduced_motion\(\)\n\{\n    if\(document\.documentElement\.dataset\.motion == \'reduce\'\)\n        return true;\n\n    return !!window\.matchMedia\?\.\(\'\(prefers-reduced-motion: reduce\)\'\)\.matches;\n\}/', $s));
         $this->assertSame(2, substr_count($s, "'(prefers-reduced-motion: reduce)'"), 'The helper and the listener; the other scripts call the helper.');
 
         $this->assertStringContainsString('bx_prefers_reduced_motion()', self::read('inc/js/classes/BxDolMenuMoreAuto.js'));

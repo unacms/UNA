@@ -1482,7 +1482,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         $aGroups = [];
         foreach($aSettings as $sSetting => $aOptions) {
             $aItems = [];
-            foreach($aOptions as $sValue => $sIcon)
+            foreach($aOptions as $sValue => $sIcon) {
                 $aItems[] = [
                     'id' => $sId . '-' . $sSetting . '-' . $sValue,
                     'name' => 'accessibility-' . $sSetting . '-' . $sValue,
@@ -1494,6 +1494,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
                     'title' => _t($aTitles[$sValue]),
                     'attrs_add' => 'data-bx-a11y-option="' . $sSetting . ':' . $sValue . '"',
                 ];
+            }
 
             $oMenu = new BxTemplMenu(['template' => 'menu_vertical.html', 'menu_id' => $sId . '-' . $sSetting, 'menu_items' => $aItems], $this->_oTemplate);
 
