@@ -122,7 +122,26 @@ class BxDolMigrationsQuery extends BxDolDb
     }
 
     /**
-     * Installed and enabled modules, the ones whose migrations run.
+     * Installed modules with their state, which decides what of their migrations runs.
+     * `sync_app` reads 1, its column default, on a database that does not have the column yet.
+     *
+     * @return list<array{name: string, uri: string, path: string, lang_category: string, dependencies: string, enabled: int, sync_app: int}>
+     */
+    public function getInstalledModules(): array
+    {
+        $sSync = $this->isColumn('sys_modules', 'sync_app') ? '`sync_app`' : '1';
+        $oStatement = $this->_pdo()->query("SELECT `name`, `uri`, `path`, `lang_category`, `dependencies`, `enabled`, $sSync AS `sync_app` FROM `sys_modules` ORDER BY `name`", PDO::FETCH_ASSOC);
+        $aResult = $oStatement->fetchAll();
+        $oStatement->closeCursor();
+        foreach ($aResult as &$aRow) {
+            $aRow['enabled'] = (int)$aRow['enabled'];
+            $aRow['sync_app'] = (int)$aRow['sync_app'];
+        }
+        return $aResult;
+    }
+
+    /**
+     * Installed and enabled modules.
      *
      * @return list<array{name: string, uri: string, path: string, lang_category: string, dependencies: string}>
      */

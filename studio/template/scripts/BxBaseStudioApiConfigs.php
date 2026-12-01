@@ -264,6 +264,18 @@ class BxBaseStudioApiConfigs extends BxDolStudioApiConfigs
         return $mixedResult ? [true, $sFile] : [false, '_adm_err_operation_failed'];
     }
 
+    /**
+     * Turning sync on applies the module's app settings again, as Apply does. Turning it off
+     * changes no settings: Remove does that.
+     */
+    protected function _enable($mixedId, $isChecked)
+    {
+        if($isChecked)
+            return $this->_performActionApply((int)$mixedId) === true;
+
+        return parent::_enable($mixedId, $isChecked);
+    }
+
     protected function _isRowDisabled($aRow)
     {
         return false;

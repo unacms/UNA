@@ -29,9 +29,9 @@ update started from Studio or `scripts/manage.php` is refused with that reason.
 
 - `migrations/` (this folder): common migrations, which belong to no module.
 - `modules/<vendor>/<module>/migrations/`: a module's migrations, `modules/system/migrations/`
-  for the system module. They run while the module is installed and enabled. Installing a
-  module records its migrations without running them, because its install SQL already has
-  them. A disabled module's migrations wait until it is enabled again.
+  for the system module. They run while the module is installed, as their scope allows (see
+  "Scope"). Installing a module records its migrations without running them, because its
+  install SQL already has them.
 
 A module without a `migrations/` folder installs and updates as before.
 
@@ -54,11 +54,49 @@ migration, unless the PR description says there is no database migration
 Editing a migration that is already on master does not count: sites that ran it never run it
 again.
 
+## Scope
+
+Every migration says which install SQL file its change belongs to, in a comment next to its
+version line:
+
+```
+UNA-Migration-Scope: install
+```
+
+| Scope | Its change belongs to | Examples |
+|---|---|---|
+| `install` | `install.sql`, install/sql of the core, language files | tables and columns, options, objects, language strings |
+| `enable` | `enable.sql` | pages, blocks, menu items, alerts, ACL actions |
+| `app` | `enable-app.sql` (`enable-app-menus.sql`, `enable-app-pages.sql` for the core) | `active_api`, `config_api` |
+
+Whether a migration runs depends on its scope and its module's state:
+
+| Module | install | enable | app |
+|---|---|---|---|
+| enabled, `sync_app` on | runs | runs | runs |
+| enabled, `sync_app` off | runs | runs | skipped |
+| disabled | runs | skipped | skipped |
+
+A skipped migration is recorded as `skipped` and never runs: enabling the module runs its
+`enable.sql`, and turning `sync_app` on (or Apply in Studio's API settings) runs its
+`enable-app.sql`, which already have the change. Common migrations follow the system module's
+`sync_app`. Nothing waits for a module's state to change.
+
+So an `enable` or `app` migration changes no tables (`ALTER`, `CREATE TABLE`, `CREATE INDEX`,
+or `BxDolMigrationsHelper::addColumn` and the like); `--check` refuses one that does. Language
+strings (`.xml`) are always `install`: a module's strings are there while it is installed.
+
+Files up to `2026120199` (`BxDolMigrations::SCOPE_REQUIRED_AFTER`) have no scope. They run
+while their module is enabled; a disabled module's files wait from the first of them on, until
+it is enabled. The first fold into baselines removes them, and this rule with them.
+
 ## Names and order
 
-`YYYYMMDDNN_short_desc.ext`: the date you write it, NN a serial number for that day (00, 01,
-02, ...), then a short description in lowercase words joined by `_`. For example
-`2026102900_sockets_type_default.sql`. The name without extension is the migration id. The
+`YYYYMMDDNN_<scope>_short_desc.ext`: the date you write it, NN a serial number for that day
+(00, 01, 02, ...), the scope, then a short description in lowercase words joined by `_`. A
+language file ends with `_` and its language. For example `2026120200_install_sockets_type.sql`,
+`2026120201_app_menu_icons.sql`, `2026120202_install_vocabulary_en.xml`. `--check` refuses a
+name that does not match the file's scope. The name without extension is the migration id. The
 `YYYYMMDDNN` part is unique within a folder, and an id is never changed or reused once it is on
 master.
 
@@ -95,10 +133,11 @@ statements of the same file. `DELIMITER` lines work as in install SQL.
 
 ```sql
 -- UNA-Migration-Min-System-Version: 15.0.0
--- Posts: "Popular" menu item for the API (#6100). sys_menu_items has no unique key on the
--- name, so INSERT IGNORE would add it again on every run.
-INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title`, `link`, `active`, `active_api`, `order`)
-SELECT 'bx_posts_submenu', 'bx_posts', 'posts-popular', '_bx_posts_menu_item_title_entries_popular', 'page.php?i=posts-popular', 1, 1, 3 FROM DUAL
+-- UNA-Migration-Scope: enable
+-- Posts: "Popular" menu item (#6100). sys_menu_items has no unique key on the name, so
+-- INSERT IGNORE would add it again on every run.
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title`, `link`, `active`, `order`)
+SELECT 'bx_posts_submenu', 'bx_posts', 'posts-popular', '_bx_posts_menu_item_title_entries_popular', 'page.php?i=posts-popular', 1, 3 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name` = 'bx_posts_submenu' AND `name` = 'posts-popular');
 ```
 
@@ -112,6 +151,7 @@ returned function is called the same way.
 <?php defined('BX_DOL') or die('hack attempt');
 /*
  * UNA-Migration-Min-System-Version: 15.0.0
+ * UNA-Migration-Scope: install
  * Editor videos: transcoder handlers for the new sys_videos_editor_* objects (#5776)
  */
 
@@ -155,6 +195,7 @@ strings of other modules, one file per module, with `category` set to the module
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- UNA-Migration-Min-System-Version: 15.0.0 -->
+<!-- UNA-Migration-Scope: install -->
 <resources name="en" flag="gb" title="English">
     <string_add name="_bx_posts_txt_popular"><![CDATA[Popular]]></string_add>
     <string_upd name="_sys_txt_login"><![CDATA[Sign in]]></string_upd>
