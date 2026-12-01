@@ -55,6 +55,32 @@
     }
 }
 
+/*
+ * `motion-reduce:` / `motion-safe:` follow the viewer's Reduce motion setting (`data-motion` on <html>, Accessibility
+ * settings) before the system's: `reduce` is on, `full` is off over prefers-reduced-motion, none follows the system.
+ * The plain CSS rules for reduced motion here and in global.web.css are gated the same way.
+ */
+@custom-variant motion-reduce {
+    @media (prefers-reduced-motion: reduce) {
+        &:where(:root:not([data-motion='full']) *) { /* NOSONAR css:S8776: Tailwind @custom-variant rule, & is the variant's target */
+            @slot;
+        }
+    }
+    &:where(:root[data-motion='reduce'] *) { /* NOSONAR css:S8776: Tailwind @custom-variant rule, & is the variant's target */
+        @slot;
+    }
+}
+@custom-variant motion-safe {
+    @media (prefers-reduced-motion: no-preference) {
+        &:where(:root:not([data-motion='reduce']) *) { /* NOSONAR css:S8776: Tailwind @custom-variant rule, & is the variant's target */
+            @slot;
+        }
+    }
+    &:where(:root[data-motion='full'] *) { /* NOSONAR css:S8776: Tailwind @custom-variant rule, & is the variant's target */
+        @slot;
+    }
+}
+
 /* Content scanning — Next app + shared package */
 @source '../../**/*.{js,jsx,ts,tsx}';
 
@@ -643,10 +669,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .neo-glass-wrap[data-neo-glass],
-    .neo-glass-wrap[data-neo-glass] > .neo-glass {
+    :where(:root:not([data-motion='full'])) .neo-glass-wrap[data-neo-glass],
+    :where(:root:not([data-motion='full'])) .neo-glass-wrap[data-neo-glass] > .neo-glass {
         transform: none;
     }
+}
+:where(:root[data-motion='reduce']) .neo-glass-wrap[data-neo-glass],
+:where(:root[data-motion='reduce']) .neo-glass-wrap[data-neo-glass] > .neo-glass {
+    transform: none;
 }
 
 /*
