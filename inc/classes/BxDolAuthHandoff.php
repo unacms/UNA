@@ -48,30 +48,37 @@ class BxDolAuthHandoff
      */
     public static function getReturnUrl($sUrl)
     {
-        if (!is_string($sUrl) || $sUrl === '' || strlen($sUrl) > 512 || preg_match('/[\s\\\\]/', $sUrl))
+        if (!is_string($sUrl) || $sUrl === '' || strlen($sUrl) > 512 || preg_match('/[\s\\\\]/', $sUrl)) {
             return false;
+        }
 
         $a = parse_url($sUrl);
-        if (!is_array($a) || empty($a['scheme']) || empty($a['host']) || !isset($a['path']))
+        if (!is_array($a) || empty($a['scheme']) || empty($a['host']) || !isset($a['path'])) {
             return false;
+        }
 
-        if (isset($a['user']) || isset($a['pass']) || isset($a['query']) || isset($a['fragment']))
+        if (isset($a['user']) || isset($a['pass']) || isset($a['query']) || isset($a['fragment'])) {
             return false;
+        }
 
-        if (!preg_match('/^[a-z][a-z0-9+.-]*$/', $a['scheme']) || !preg_match('/^[A-Za-z0-9.-]+$/', $a['host']))
+        if (!preg_match('/^[a-z][a-z0-9+.-]*$/', $a['scheme']) || !preg_match('/^[A-Za-z0-9.-]+$/', $a['host'])) {
             return false;
+        }
 
-        if (self::RETURN_PATH !== $a['path'])
+        if (self::RETURN_PATH !== $a['path']) {
             return false;
+        }
 
         $sOrigin = $a['scheme'] . '://' . $a['host'] . (isset($a['port']) ? ':' . (int)$a['port'] : '');
         // the same address put together again, so nothing parse_url skipped gets through
-        if ($sOrigin . self::RETURN_PATH !== $sUrl)
+        if ($sOrigin . self::RETURN_PATH !== $sUrl) {
             return false;
+        }
 
         $oApiQuery = BxDolApiQuery::getInstance();
-        if (!$oApiQuery->getOrigin($sOrigin) && !$oApiQuery->getOrigin($sOrigin . '/'))
+        if (!$oApiQuery->getOrigin($sOrigin) && !$oApiQuery->getOrigin($sOrigin . '/')) {
             return false;
+        }
 
         return $sUrl;
     }
@@ -90,8 +97,9 @@ class BxDolAuthHandoff
      */
     public static function getChallenge($sVerifier)
     {
-        if (!is_string($sVerifier) || !preg_match('/^[A-Za-z0-9._~-]{43,128}$/D', $sVerifier))
+        if (!is_string($sVerifier) || !preg_match('/^[A-Za-z0-9._~-]{43,128}$/D', $sVerifier)) {
             return false;
+        }
 
         return rtrim(strtr(base64_encode(hash('sha256', $sVerifier, true)), '+/', '-_'), '=');
     }
@@ -103,8 +111,9 @@ class BxDolAuthHandoff
      */
     public static function start($sReturn, $sChallenge, $sMethod)
     {
-        if (!self::getReturnUrl($sReturn) || !self::isChallenge($sChallenge))
+        if (!self::getReturnUrl($sReturn) || !self::isChallenge($sChallenge)) {
             return false;
+        }
 
         BxDolSession::getInstance()->setValue(self::SESSION_KEY, [
             'return' => $sReturn,
@@ -124,8 +133,9 @@ class BxDolAuthHandoff
     {
         $oSession = BxDolSession::getInstance();
         $a = $oSession->getValue(self::SESSION_KEY);
-        if (!is_array($a) || empty($a['return']) || empty($a['challenge']) || empty($a['time']))
+        if (!is_array($a) || empty($a['return']) || empty($a['challenge']) || empty($a['time'])) {
             return false;
+        }
 
         if ((int)$a['time'] + self::PENDING_TTL < time()) {
             $oSession->unsetValue(self::SESSION_KEY);
@@ -149,17 +159,20 @@ class BxDolAuthHandoff
     {
         $aPending = self::getPending();
         $iAccountId = (int)getLoggedId();
-        if (!$aPending || !$iAccountId)
+        if (!$aPending || !$iAccountId) {
             return false;
+        }
 
         // the origin could have been removed from the list since the start
-        if (!self::getReturnUrl($aPending['return']))
+        if (!self::getReturnUrl($aPending['return'])) {
             return false;
+        }
 
         $sCode = bin2hex(random_bytes(32));
         $bAdded = (new BxDolKeyQuery())->insertByParams([
             'key' => self::_getKey($sCode),
-            'data' => json_encode([
+            // serialized like the other keys, with none of the fields their readers look for (email, account_id ...)
+            'data' => serialize([
                 'account' => $iAccountId,
                 'return' => $aPending['return'],
                 'challenge' => $aPending['challenge'],
@@ -168,12 +181,16 @@ class BxDolAuthHandoff
             'expire' => self::CODE_TTL,
             'salt' => '',
         ]);
-        if (!$bAdded)
+        if (!$bAdded) {
             return false;
+        }
 
         BxDolSession::getInstance()->unsetValue(self::SESSION_KEY);
-        if (empty($aPending['was_logged']))
-            bx_logout();
+        // without the account/logout alert: it isn't the member signing out, and a connect app's handler would
+        // sign them out of the provider too (Cidaas shows its own page then)
+        if (empty($aPending['was_logged'])) {
+            bx_logout(false);
+        }
 
         return $aPending['return'] . '?code=' . $sCode;
     }
@@ -186,17 +203,20 @@ class BxDolAuthHandoff
      */
     public static function exchange($sCode, $sVerifier, $sReturn)
     {
-        if (!is_string($sCode) || !preg_match('/^[0-9a-f]{64}$/D', $sCode) || !is_string($sReturn))
+        if (!is_string($sCode) || !preg_match('/^[0-9a-f]{64}$/D', $sCode) || !is_string($sReturn)) {
             return 0;
+        }
 
         $sData = (new BxDolKeyQuery())->take(self::_getKey($sCode), self::KEY_SCOPE);
-        $a = $sData ? json_decode($sData, true) : null;
-        if (!is_array($a) || empty($a['account']) || !isset($a['return'], $a['challenge']))
+        $a = $sData ? @unserialize($sData, ['allowed_classes' => false]) : null;
+        if (!is_array($a) || empty($a['account']) || !isset($a['return'], $a['challenge'])) {
             return 0;
+        }
 
         $sChallenge = self::getChallenge($sVerifier);
-        if (false === $sChallenge || !hash_equals((string)$a['challenge'], $sChallenge) || !hash_equals((string)$a['return'], $sReturn))
+        if (false === $sChallenge || !hash_equals((string)$a['challenge'], $sChallenge) || !hash_equals((string)$a['return'], $sReturn)) {
             return 0;
+        }
 
         return (int)$a['account'];
     }

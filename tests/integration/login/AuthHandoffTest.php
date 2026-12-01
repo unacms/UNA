@@ -141,6 +141,14 @@ class AuthHandoffTest extends BxDolIntegrationTestCase
         $this->assertNotFalse(BxDolDb::getInstance()->getOne("SELECT `key` FROM `sys_keys` WHERE `scope` = :scope", ['scope' => BxDolAuthHandoff::KEY_SCOPE]));
         $this->assertFalse(BxDolDb::getInstance()->getOne("SELECT `key` FROM `sys_keys` WHERE `key` = :key", ['key' => substr($sCode, 0, 32)]), 'only a hash of the code is kept');
 
+        // the row's key is the code's hash, which the member can work out: the other readers of sys_keys find
+        // none of their fields in it (password reset and the API's email check: email, email confirmation: account_id)
+        $aOther = BxDolKey::getInstance()->getKeyData(substr(hash('sha256', $sCode), 0, 32));
+        $this->assertIsArray($aOther);
+        $this->assertArrayNotHasKey('email', $aOther);
+        $this->assertArrayNotHasKey('account_id', $aOther);
+        $this->assertArrayNotHasKey('action', $aOther);
+
         $this->assertSame((int)$oAccount->id(), BxDolAuthHandoff::exchange($sCode, $sVerifier, $sReturn));
     }
 

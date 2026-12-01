@@ -158,11 +158,13 @@ class BxDolKeyQuery extends BxDolDb
             'key' => $sKey,
             'scope' => (int)$iScope,
         ]);
-        if (empty($aRow))
+        if (empty($aRow)) {
             return false;
+        }
 
-        if (1 !== (int)$this->query("DELETE FROM `sys_keys` WHERE `key` = :key AND `scope` = :scope", ['key' => $sKey, 'scope' => (int)$iScope]))
+        if (1 !== (int)$this->query("DELETE FROM `sys_keys` WHERE `key` = :key AND `scope` = :scope", ['key' => $sKey, 'scope' => (int)$iScope])) {
             return false;
+        }
 
         return (int)$aRow['expire'] >= time() ? $aRow['data'] : false;
     }
