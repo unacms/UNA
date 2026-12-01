@@ -80,7 +80,10 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
      */
     public function getLogSnapshot(string $sAction): ?array
     {
-        if(in_array($sAction, ['block_edit', 'block_delete', 'block_switch'], true)) {
+        // By the method the action reaches, as checkAction does: block__delete is block_delete.
+        $sMethod = strtolower($this->getClassName($sAction));
+
+        if(in_array($sMethod, ['blockedit', 'blockdelete', 'blockswitch'], true)) {
             $iId = (int)bx_get('id');
             if(!$iId)
                 return [];
@@ -90,7 +93,7 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
             return is_array($aBlock) ? $aBlock : [];
         }
 
-        if(in_array($sAction, ['page_edit', 'page_delete'], true)) {
+        if(in_array($sMethod, ['pageedit', 'pagedelete'], true)) {
             if($this->sPage === '')
                 return [];
 
@@ -108,6 +111,14 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
             return false;
 
         $sAction = bx_process_input($sAction);
+
+        // Moving, switching and deleting blocks and deleting a page are changes: a POST with the Studio's CSRF token. Creating and
+        // editing go through forms, which carry their own. The action is compared by the method it reaches (any spelling of
+        // block_switch, such as block__switch or BLOCK_SWITCH, reaches actionBlockSwitch), not by how the request spelled it.
+        $sActionMethod = $this->getClassName($sAction);
+        foreach(['Reorder', 'BlockSwitch', 'BlockDelete', 'PageDelete'] as $sWriteMethod)
+            if(strcasecmp($sActionMethod, $sWriteMethod) == 0 && !self::isWriteRequest())
+                return self::getWriteRequestError();
 
         $aResult = array('code' => 1, 'message' => _t('_adm_bp_err_cannot_process_action'));
         switch($sAction) {
