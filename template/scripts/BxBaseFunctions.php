@@ -1133,8 +1133,9 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
      */
     public static function getUploadedAppleIconUrl()
     {
-        if(($iId = (int)getParam('sys_site_icon_apple')) == 0)
+        if(($iId = (int)getParam('sys_site_icon_apple')) == 0) {
             return '';
+        }
 
         return (string)BxDolTranscoderImage::getObjectInstance(BX_DOL_TRANSCODER_OBJ_ICON_APPLE)->getFileUrl($iId);
     }

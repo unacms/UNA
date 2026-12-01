@@ -124,20 +124,23 @@ class BxBaseServiceLogin extends BxDol
      */
     public function serviceGetAuthsApi()
     {
-        if(isLogged())
+        if(isLogged()) {
             return [];
+        }
 
         $aResult = [];
         $aAuthTypes = BxDolAccountQuery::getInstance()->getAuthTypes();
         foreach($aAuthTypes as $aAuth) {
-            if(!$this->isAuthShown($aAuth))
+            if(!$this->isAuthShown($aAuth)) {
                 continue;
+            }
 
             $aApp = null;
             if(!empty($aAuth['Name']) && BxDolModuleQuery::getInstance()->isEnabledByName($aAuth['Name'])) {
                 $oModule = BxDolModule::getInstance($aAuth['Name']);
-                if($oModule && method_exists($oModule, 'getAuthAppConfig') && is_array($aConfig = $oModule->getAuthAppConfig()))
+                if($oModule && method_exists($oModule, 'getAuthAppConfig') && is_array($aConfig = $oModule->getAuthAppConfig())) {
                     $aApp = $aConfig;
+                }
             }
 
             $aResult[] = [

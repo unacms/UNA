@@ -30,8 +30,9 @@ class BxGoogleConModule extends BxBaseModConnectModule
      */
     public function getAuthAppConfig()
     {
-        if(!$this->isConfigured())
+        if(!$this->isConfigured()) {
             return null;
+        }
 
         return [
             'type' => 'google',
