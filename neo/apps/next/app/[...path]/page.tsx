@@ -1,4 +1,4 @@
-import { UNA_URL, UNA_API_KEY, MULTITENANT, PREVIEW_DOMAIN, APP_URL, appSetting } from 'app/config';
+import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
 import { cache } from 'react'
@@ -10,6 +10,7 @@ import { headers } from "next/headers"
 import { resolveLangCode } from '../../lib/resolve-lang'
 import { cachedUnaPageJson, unaPageCacheKey } from '../../lib/una-page-cache'
 import { resolveRequestTenant } from '../../lib/request-tenant'
+import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
 import { faviconLinks, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
 
@@ -71,9 +72,6 @@ async function loadPage(props: PageProps): Promise<UnaPageResponse> {
     return getData((params.path ?? []).join('/'), JSON.stringify(searchParams));
 }
 
-// Multi-tenant mode and CI preview hosts: the Host header picks the UNA backend.
-const hostPicksBackend = (): boolean => !!MULTITENANT || !!PREVIEW_DOMAIN;
-
 /**
  * This request's UNA backend, resolved from the Host header as proxy.js does (lib/tenant.ts).
  * Not from request headers: a request the proxy's matcher skips keeps the ones the client sent.
@@ -88,22 +86,9 @@ async function unaBaseUrl(): Promise<string> {
     return (await requestTenant())?.unaUrl ?? UNA_URL;
 }
 
-/**
- * Origin of the public page URL. Multi-tenant and preview hosts use the Host header
- * proxy.js resolved the tenant from; otherwise APP_URL. Never x-forwarded-host.
- */
+/** Origin of the public page URL (lib/site-origin.ts). */
 async function siteOrigin(): Promise<string> {
-    if (!hostPicksBackend() && APP_URL) {
-        try {
-            return new URL(APP_URL).origin;
-        } catch {
-            // fall back to the Host header
-        }
-    }
-    const host = (await headers()).get('host') || '';
-    if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return '';
-    const local = /^(localhost|[^:]+\.localhost)(:\d+)?$/i.test(host);
-    return (local ? 'http://' : 'https://') + host;
+    return siteOriginFor((await headers()).get('host'));
 }
 
 /** `/` for home, else `/<path>`, with the query; tracking parameters dropped when asked. */
