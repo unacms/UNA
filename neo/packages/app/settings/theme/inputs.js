@@ -76,8 +76,8 @@ export const settingsInputs = {
         // in forced colours, where the outline stays.
         base:
         'text-card-foreground placeholder:text-muted-foreground bg-card web:border web:border-transparent text-base placeholder-muted-foreground web:transition-[box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
-        // The ring per state. `rest` is `shadow-input-outline`: control-border at 80%
-        // (`--color-control-border-soft`), which keeps 3:1 (WCAG 1.4.11) against the field in both schemes.
+        // The ring per state. `rest` is `shadow-input-outline`: control-border at 80% in light
+        // (`--color-control-border-soft`), in full in dark, the least that keeps 3:1 (WCAG 1.4.11) on the field.
         // Focus on web (`:focus-within`, so a wrapper drawn with `base` takes it too): an accent ring (`ring`, so Designer's accent applies) over it and a soft 3px `ring`/25 halo
         // outside, which takes no room. Native has no focus selector: `Input` uses `focused` while the field
         // has focus (no halo; the ring alone, as iOS and Android fields do). `invalid` (`aria-invalid`) is the

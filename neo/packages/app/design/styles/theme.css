@@ -20,8 +20,8 @@
     --container-list-xl: 80rem;
     --color-border: rgb(var(--border));
     --color-control-border: rgb(var(--control-border));
-    /* A text field's edge: control-border at 80% (3.3:1 on a white field, 4.3:1 on the dark one). A colour of the theme
-       map, so native resolves the mix; native drops a box-shadow that holds color-mix() itself. */
+    /* A text field's edge in light: control-border at 80% (3.3:1 on a white field). A colour of the theme map, so native
+       resolves the mix; native drops a box-shadow that holds color-mix() itself. Dark fields take control-border itself. */
     --color-control-border-soft: color-mix(in srgb, rgb(var(--control-border)) 80%, transparent);
     --color-input: rgb(var(--input));
     /*
@@ -253,14 +253,14 @@
         --neo-shadow-block-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
 
 
-        /* Inputs, wells and boxes that take input: a 1px ring inside them in `--color-control-border-soft`, control-border
-           (the checkboxes' and radios' edge: neutral-500, neutral-400 in dark) at 80%: 3.3:1 on a white field, 4.3:1 on the
-           dark one (WCAG 1.4.11 asks 3:1). A theme that changes `--control-border` changes it too. A box-shadow, not a
-           border, so iOS keeps the continuous corners. Focus and invalid fields (theme.inputs.ring) take the same ring in
-           the accent (accent-600, accent-500 in dark) or the destructive colour, as literal colours. UNA's fields use the
-           same values (gray-500/80, gray-400/80 in dark). */
+        /* Inputs, wells and boxes that take input: a 1px ring inside them in the checkboxes' and radios' edge colour,
+           control-border (neutral-500): at 80% in light (`--color-control-border-soft`, 3.3:1 on a white field), in full in
+           dark (3.1:1 on the dark field), the least that keeps 3:1 (WCAG 1.4.11) in each. A theme that changes
+           `--control-border` changes it too. A box-shadow, not a border, so iOS keeps the continuous corners. Focus and
+           invalid fields (theme.inputs.ring) take the same ring in the accent (accent-600, accent-500 in dark) or the
+           destructive colour, as literal colours. UNA's fields use the same values (gray-500/80, gray-500 in dark). */
         --neo-shadow-input-outline:      inset 0 0 0 1px var(--color-control-border-soft);
-        --neo-shadow-input-outline-deep: inset 0 0 0 1px var(--color-control-border-soft);
+        --neo-shadow-input-outline-deep: inset 0 0 0 1px var(--color-control-border);
         --neo-shadow-input-focus:        inset 0 0 0 1px rgb(37 99 235);
         --neo-shadow-input-focus-deep:   inset 0 0 0 1px rgb(59 130 246);
         --neo-shadow-input-invalid:      inset 0 0 0 1px rgb(225 29 72);

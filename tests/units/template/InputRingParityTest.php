@@ -4,8 +4,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Text fields draw their edge inside them, the same on UNA's site and in NEO: a 1px ring in the control border colour
- * (NEO's --control-border, UNA's gray-500; neutral-400 / gray-400 in dark) at 80%, which keeps 3:1 (WCAG 1.4.11) against
- * the field in both schemes. In NEO it is a box-shadow and never a border, which would cost iOS its continuous corners.
+ * (NEO's --control-border, UNA's gray-500), at 80% in light and in full in dark, the least that keeps 3:1 (WCAG 1.4.11)
+ * against the field in each. In NEO it is a box-shadow and never a border, which would cost iOS its continuous corners.
  */
 class InputRingParityTest extends TestCase
 {
@@ -17,14 +17,13 @@ class InputRingParityTest extends TestCase
     public function testNeoRingTokensHoldTheContrast(): void
     {
         $s = self::read('neo/packages/app/design/styles/palette-schemes.css');
-        $this->assertStringContainsString('--control-border: var(--neutral-500);', $s);
-        $this->assertStringContainsString('--control-border: var(--neutral-400);', $s, 'At 80% neutral-500 would be 2.5:1 on the dark field.');
+        $this->assertSame(2, substr_count($s, '--control-border: var(--neutral-500);'), 'neutral-500 in both schemes.');
 
         $s = self::read('neo/packages/app/design/styles/theme.css');
 
         $this->assertStringContainsString('--color-control-border-soft: color-mix(in srgb, rgb(var(--control-border)) 80%, transparent);', $s);
         $this->assertStringContainsString('--neo-shadow-input-outline:      inset 0 0 0 1px var(--color-control-border-soft);', $s);
-        $this->assertStringContainsString('--neo-shadow-input-outline-deep: inset 0 0 0 1px var(--color-control-border-soft);', $s);
+        $this->assertStringContainsString('--neo-shadow-input-outline-deep: inset 0 0 0 1px var(--color-control-border);', $s, 'At 80% it would be 2.5:1 on the dark field.');
     }
 
     public function testNeoFieldsHaveNoBorderColour(): void
@@ -39,6 +38,6 @@ class InputRingParityTest extends TestCase
     {
         $s = self::read('template/css/tailwind.css');
 
-        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-gray-500/80 dark:ring-gray-400/80;'), 'Fields, the password and search wrappers, and the editor.');
+        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;'), 'Fields, the password and search wrappers, and the editor.');
     }
 }
