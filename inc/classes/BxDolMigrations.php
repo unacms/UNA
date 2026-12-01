@@ -235,16 +235,19 @@ class BxDolMigrations
         $aResult = $this->forUpdate($sModule)->run();
 
         if ($aResult['problems']) {
-            return implode('; ', $aResult['problems']);
+            $sError = implode('; ', $aResult['problems']);
         }
-        if ($aResult['failed'] !== '') {
-            return $aResult['failed'] . ': ' . $aResult['error'];
+        elseif ($aResult['failed'] !== '') {
+            $sError = $aResult['failed'] . ': ' . $aResult['error'];
         }
-        if ($aResult['waiting']) {
-            return 'migrations wait: ' . implode(', ', $aResult['waiting']);
+        elseif ($aResult['waiting']) {
+            $sError = 'migrations wait: ' . implode(', ', $aResult['waiting']);
+        }
+        else {
+            $sError = $aResult['refresh_error'];
         }
 
-        return $aResult['refresh_error'];
+        return $sError;
     }
 
     /**
