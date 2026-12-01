@@ -250,14 +250,15 @@
         --neo-shadow-block-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
 
 
-        /* Inputs, wells and boxes that take input: a 1px ring inside, the scheme's ink (neutral-950, neutral-50 in
-           dark) at the least that keeps 3:1 (WCAG 1.4.11) against the field and a block, popover or page around it:
-           50% in light (3.6:1 on white, 3.3:1 on the page), 38% in dark (3.4:1 on the field, 4.5:1 on the page).
-           A ring, not a border, so iOS keeps the continuous corners. Literal colours: native can't read a colour
-           variable inside a box-shadow. Focus and invalid fields (theme.inputs.ring) take the same ring in the
-           accent (accent-600, accent-500 in dark) or the destructive colour. UNA's fields use the same values. */
-        --neo-shadow-input-outline:      inset 0 0 0 1px rgb(10 10 12 / 0.5);
-        --neo-shadow-input-outline-deep: inset 0 0 0 1px rgb(250 250 250 / 0.38);
+        /* Inputs, wells and boxes that take input: a faint 1px hairline inside (black/10, white/5 in dark) and over it a
+           1px bottom edge in the scheme's ink (neutral-950, neutral-50 in dark) at the least that keeps 3:1 (WCAG 1.4.11)
+           against the field and a block, popover or page around it: 50% in light (3.6:1 on white, 3.3:1 on the page),
+           38% in dark (3.4:1 on the field). The bottom edge marks the field out; the sides stay light. Box-shadows, not a
+           border, so iOS keeps the continuous corners. Literal colours: native can't read a colour variable inside a
+           box-shadow. Focus and invalid fields (theme.inputs.ring) take a full ring in the accent (accent-600, accent-500
+           in dark) or the destructive colour. UNA's fields use the same values. */
+        --neo-shadow-input-outline:      inset 0 -1px 0 0 rgb(10 10 12 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.1);
+        --neo-shadow-input-outline-deep: inset 0 -1px 0 0 rgb(250 250 250 / 0.38), inset 0 0 0 1px rgb(255 255 255 / 0.05);
         --neo-shadow-input-focus:        inset 0 0 0 1px rgb(37 99 235);
         --neo-shadow-input-focus-deep:   inset 0 0 0 1px rgb(59 130 246);
         --neo-shadow-input-invalid:      inset 0 0 0 1px rgb(225 29 72);

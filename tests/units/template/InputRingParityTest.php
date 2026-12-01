@@ -3,9 +3,9 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * Text fields draw their edge as a 1px ring inside them, the same on UNA's site and in NEO: the ink at 50% (38% in dark),
- * the least that keeps 3:1 (WCAG 1.4.11) against the field, a block and the page. In NEO it is a box-shadow and never a
- * border, which would cost iOS its continuous corners.
+ * Text fields draw their edge inside them, the same on UNA's site and in NEO: a faint hairline and a 1px bottom edge in
+ * the ink at 50% (38% in dark), the least that keeps 3:1 (WCAG 1.4.11) against the field, a block and the page. In NEO it
+ * is a box-shadow and never a border, which would cost iOS its continuous corners.
  */
 class InputRingParityTest extends TestCase
 {
@@ -18,8 +18,8 @@ class InputRingParityTest extends TestCase
     {
         $s = self::read('neo/packages/app/design/styles/theme.css');
 
-        $this->assertStringContainsString('--neo-shadow-input-outline:      inset 0 0 0 1px rgb(10 10 12 / 0.5);', $s);
-        $this->assertStringContainsString('--neo-shadow-input-outline-deep: inset 0 0 0 1px rgb(250 250 250 / 0.38);', $s);
+        $this->assertStringContainsString('--neo-shadow-input-outline:      inset 0 -1px 0 0 rgb(10 10 12 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.1);', $s);
+        $this->assertStringContainsString('--neo-shadow-input-outline-deep: inset 0 -1px 0 0 rgb(250 250 250 / 0.38), inset 0 0 0 1px rgb(255 255 255 / 0.05);', $s);
     }
 
     public function testNeoFieldsHaveNoBorderColour(): void
@@ -34,7 +34,6 @@ class InputRingParityTest extends TestCase
     {
         $s = self::read('template/css/tailwind.css');
 
-        $this->assertStringNotContainsString('ring-inset ring-black/10 dark:ring-white/5', $s);
-        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-gray-950/50 dark:ring-gray-50/[0.38];'), 'Fields, the password and search wrappers, and the editor.');
+        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-black/10 dark:ring-white/5 shadow-[inset_0_-1px_0_0_rgb(10_10_12/0.5)] dark:shadow-[inset_0_-1px_0_0_rgb(250_250_252/0.38)];'), 'Fields, the password and search wrappers, and the editor.');
     }
 }
