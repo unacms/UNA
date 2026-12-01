@@ -68,7 +68,7 @@ class BxDolAIModelFactory extends BxDolFactory
                     model: $a['model'],
                     version: $aParameters['version'] ?? '2023-06-01',
                     max_tokens: $aParameters['max_tokens'] ?? 8192,
-                    parameters: $aParameters['parameters'] ?? [],
+                    parameters: self::_getAnthropicParameters($aParameters),
                 );
                 break;
             case 'openai-responses':
@@ -218,6 +218,19 @@ class BxDolAIModelFactory extends BxDolFactory
         $GLOBALS['bxDolClasses'][$sCacheKey] = $o;
 
         return $o;
+    }
+
+    /**
+     * Request parameters of an Anthropic model with automatic prompt caching on.
+     * An agent resends its tools, system prompt and history on every request and every
+     * tool round; with caching that repeated prefix is billed at about a tenth of the
+     * input price. A model's own "cache_control" in its parameters wins.
+     */
+    protected static function _getAnthropicParameters(array $aParameters): array
+    {
+        $a = is_array($aParameters['parameters'] ?? null) ? $aParameters['parameters'] : [];
+
+        return $a + ['cache_control' => ['type' => 'ephemeral']];
     }
 
     /**
