@@ -14,9 +14,10 @@ const TTL_SECONDS = 300;
 const FETCH_TIMEOUT_MS = 10_000;
 
 // One sitemap per UNA and NEO origin; `null` when UNA has none. A failed request isn't kept.
+// Once five minutes old it is refreshed in the background, and given out at most ten minutes old.
 const sitemaps = createSharedCache<string | null>({
     ttlMs: TTL_SECONDS * 1000,
-    staleMs: 3600 * 1000,
+    staleMs: TTL_SECONDS * 1000,
     waitMs: FETCH_TIMEOUT_MS + 2000,
     maxEntries: 50,
 });
