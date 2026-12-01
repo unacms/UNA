@@ -25,6 +25,23 @@ class BxGoogleConModule extends BxBaseModConnectModule
     }
 
     /**
+     * The client IDs the apps sign in with: the web one is this module's Client ID, the iOS and Android ones are
+     * their own settings. Client IDs are public (Google puts them in every sign-in URL); the secret never leaves.
+     */
+    public function getAuthAppConfig()
+    {
+        if(!$this->isConfigured())
+            return null;
+
+        return [
+            'type' => 'google',
+            'web_client_id' => $this->_oConfig->sApiID,
+            'ios_client_id' => $this->_oConfig->sIosClientId,
+            'android_client_id' => $this->_oConfig->sAndroidClientId,
+        ];
+    }
+
+    /**
      * Redirect to remote site login form
      *
      * @return n/a - redirect or HTML page in case of error

@@ -58,6 +58,8 @@
     --color-popover-foreground: rgb(var(--popover-foreground));
     --color-primary: rgb(var(--primary));
     --color-primary-hover: rgb(var(--primary-hover));
+    /* A pressed primary button, as UNA's (.bx-btn-primary:active, blue-800). */
+    --color-primary-pressed: rgb(var(--primary-pressed));
     --color-primary-foreground: rgb(var(--primary-foreground));
     --color-secondary: rgb(var(--secondary));
     --color-secondary-foreground: rgb(var(--secondary-foreground));

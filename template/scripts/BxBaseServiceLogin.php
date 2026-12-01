@@ -115,6 +115,44 @@ class BxBaseServiceLogin extends BxDol
     }
 
     /**
+     * The other sign-in methods for the apps (NEO), the ones the login form shows: each one's name, title, icon and
+     * the site's link that starts it, and `app`, what an app needs to sign in with it on its own (the connect module's
+     * getAuthAppConfig: the method and its public settings, as Google's client IDs), null when an app can't.
+     * The apps show the methods they can sign in with, so turning a connect module on and off in Studio and its
+     * settings drive the apps' buttons. A member signed in already gets an empty list.
+     * @return array
+     */
+    public function serviceGetAuthsApi()
+    {
+        if(isLogged())
+            return [];
+
+        $aResult = [];
+        $aAuthTypes = BxDolDb::getInstance()->fromCache('sys_objects_auths', 'getAll', 'SELECT * FROM `sys_objects_auths`');
+        foreach($aAuthTypes as $aAuth) {
+            if(!$this->isAuthShown($aAuth))
+                continue;
+
+            $aApp = null;
+            if(!empty($aAuth['Name']) && BxDolModuleQuery::getInstance()->isEnabledByName($aAuth['Name'])) {
+                $oModule = BxDolModule::getInstance($aAuth['Name']);
+                if($oModule && method_exists($oModule, 'getAuthAppConfig') && is_array($aConfig = $oModule->getAuthAppConfig()))
+                    $aApp = $aConfig;
+            }
+
+            $aResult[] = [
+                'name' => $aAuth['Name'],
+                'title' => _t($aAuth['Title']),
+                'icon' => !empty($aAuth['Icon']) ? $aAuth['Icon'] : '',
+                'url' => !empty($aAuth['Link']) ? BX_DOL_URL_ROOT . $aAuth['Link'] : '',
+                'app' => $aApp,
+            ];
+        }
+
+        return $aResult;
+    }
+
+    /**
      * A sign-in method added by a connect module is shown once that module is configured: before that its button
      * leads to a "Please configure the module" message.
      */

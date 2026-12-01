@@ -39,6 +39,16 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
         return $this->isConfigured();
     }
 
+    /**
+     * What the apps (NEO) need to sign people in with this method on their own, without the site's pages:
+     * an array with `type` (the method the app implements, as 'google') and the method's public settings,
+     * or null when the apps can't use it. Never a secret: the apps get it with every page.
+     */
+    public function getAuthAppConfig()
+    {
+        return null;
+    }
+
     public function serviceGetProfilesModules ()
     {
         $aModules = array();

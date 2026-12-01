@@ -554,14 +554,14 @@ export const settingsButtons = {
             },
 
             // SwiftUI .borderedProminent — primary action, flat fill.
-            // No shadow — the only signal is the primary background colour
-            // and the press background swap.
+            // No shadow — the only signal is the primary background colour:
+            // a step darker on hover, another on press, as UNA's primary button.
             borderedProminent: {
                 container: {
                     default: 'bg-primary',
                     hovered: 'bg-primary-hover',
                     focused: 'bg-primary',
-                    pressed: 'bg-primary',
+                    pressed: 'bg-primary-pressed',
                     active: 'bg-primary-hover',
                     pressedToggle: 'bg-primary-hover',
                     disabled: 'bg-primary opacity-50',

@@ -27,6 +27,12 @@ class BxGoogleConConfig extends BxBaseModConnectConfig
      */
     public $aClientIds = [];
 
+    /**
+     * Client IDs of the iOS and Android apps, which the apps sign in with (getAuthAppConfig).
+     */
+    public $sIosClientId = '';
+    public $sAndroidClientId = '';
+
     public $sFields = 'id,firstName,lastName,picture-url,email-address';
 
     public $sPageStart;
@@ -41,7 +47,10 @@ class BxGoogleConConfig extends BxBaseModConnectConfig
         $this -> sApiID = getParam('bx_googlecon_api_key');
         $this -> sApiSecret = getParam('bx_googlecon_secret');
 
-        $aClientIds = [$this -> sApiID];
+        $this -> sIosClientId = trim((string)getParam('bx_googlecon_ios_client_id'));
+        $this -> sAndroidClientId = trim((string)getParam('bx_googlecon_android_client_id'));
+
+        $aClientIds = [$this -> sApiID, $this -> sIosClientId, $this -> sAndroidClientId];
         if(($sClientIds = getParam('bx_googlecon_client_ids')) && is_string($sClientIds))
             $aClientIds = array_merge($aClientIds, preg_split('/[\s,;]+/', $sClientIds, -1, PREG_SPLIT_NO_EMPTY));
         $this -> aClientIds = array_values(array_unique(array_filter(array_map('trim', $aClientIds))));

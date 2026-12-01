@@ -6,6 +6,7 @@ import { appSetting, getLayoutName, getPageContentPaddingTiers, getPageContentWi
 import PageWidthStyle from 'app/ui/molecules/page/page-width-style'
 import PageAccentStyle from 'app/ui/molecules/page/page-accent-style'
 import { PageFooterWidth } from 'app/ui/molecules/page/page-footer-width'
+import { SiteAuthsProvider } from 'app/context/site-auths'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { responsiveClasses } from 'app/lib/responsive-classes'
 import { sidePaddingTiers } from 'app/lib/page-inset'
@@ -105,9 +106,11 @@ export default function Layouts({ path, data }) {
             <PageWidthStyle data={pageData} />
             <PageAccentStyle data={pageData} />
             <PageFooterWidth data={pageData}>
-                <ExploreSearchProvider>
-                    <PageLayoutContent layout={layout} path={path} data={pageData} />
-                </ExploreSearchProvider>
+                <SiteAuthsProvider pageData={pageData}>
+                    <ExploreSearchProvider>
+                        <PageLayoutContent layout={layout} path={path} data={pageData} />
+                    </ExploreSearchProvider>
+                </SiteAuthsProvider>
             </PageFooterWidth>
             <WindowSizeSync />
             <UnsavedFormConfirmHost />

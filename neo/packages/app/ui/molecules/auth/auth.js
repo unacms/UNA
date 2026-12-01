@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 import { View, Row } from 'app/design/view'
 import dynamic from 'next/dynamic'
 import { DynamicFallback } from 'app/lib/dynamic-fallback'
@@ -8,6 +7,7 @@ import AuthX from 'app/ui/atoms/auth/AuthX'
 import AuthPasskey from 'app/ui/atoms/auth/AuthPasskey'
 import AuthSAML from 'app/ui/atoms/auth/AuthSAML'
 import { appSetting } from 'app/lib/util'
+import { useGoogleClientIds, googleClientIdForPlatform } from 'app/context/site-auths'
 import Link from 'app/ui/atoms/link'
 import { NeoButtonLink } from 'app/design/controls'
 import { Text } from 'app/design/typography'
@@ -16,19 +16,14 @@ import { useTranslation } from 'react-i18next'
 // expo-auth-session is its own chunk: only pages with this panel load it.
 const AuthGoogle = dynamic(() => import('app/ui/atoms/auth/google'), { loading: DynamicFallback })
 
-function hasGoogleAuth() {
-    const google = appSetting('auth', 'google')
-    if (!google || typeof google !== 'object') return false
-    return !!Platform.select({
-        ios: google.ios_client_id,
-        android: google.android_client_id,
-        default: google.web_client_id,
-    })
-}
-
-export function hasAltAuth() {
+/**
+ * Other sign-in methods are offered: Google where UNA's Google Connect app is on for this platform (the app's own
+ * `auth.google` with an older UNA, see `useGoogleClientIds`), and the methods the app turns on itself.
+ */
+export function useAltAuth() {
+    const google = googleClientIdForPlatform(useGoogleClientIds())
     return !!(
-        hasGoogleAuth() ||
+        google ||
         appSetting('auth', 'github') ||
         appSetting('auth', 'linkedin') ||
         appSetting('auth', 'x') ||
@@ -45,7 +40,9 @@ export default function AuthPanel({
 }) {
 
     const { t } = useTranslation()
-    const altAuth = hasAltAuth()
+    const googleIds = useGoogleClientIds()
+    const hasGoogle = !!googleClientIdForPlatform(googleIds)
+    const altAuth = useAltAuth()
     return (
         <View className="w-full gap-6">
             {forgotPasswordLink && (
@@ -125,7 +122,7 @@ export default function AuthPanel({
                     accessibilityRole="group"
                     accessibilityLabel={t('auth_alt_methods_a11y')}
                 >
-                    {hasGoogleAuth() ? <AuthGoogle /> : null}
+                    {hasGoogle ? <AuthGoogle clientIds={googleIds} /> : null}
                     {appSetting('auth', 'github') ? <AuthGitHub /> : null}
                     {appSetting('auth', 'linkedin') ? <AuthLinkedIn /> : null}
                     {appSetting('auth', 'x') ? <AuthX /> : null}

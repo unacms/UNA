@@ -1,3 +1,15 @@
+/* The page's colour scheme for the browser's own parts (scrollbars, autofill, date pickers), as UNA's site sets it:
+ * the system's, unless the theme is picked (the same switches as the `dark` variant in global.css). */
+:root {
+    color-scheme: light dark;
+}
+:root:where([data-theme='light'], [theme='light'], .light) {
+    color-scheme: light;
+}
+:root:where([data-theme='dark'], [theme='dark'], .dark) {
+    color-scheme: dark;
+}
+
 /* Global focus ring. Use solid (not auto) — auto ignores custom outline-color
  * in Firefox/Safari. Keep offset ≥ 0 so overflow:hidden/clip on inputs doesn't
  * eat the ring. A 2px opaque ring: --ring is 3:1 or more against the page and a
