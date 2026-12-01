@@ -8,7 +8,7 @@ import type { Task } from './tasks';
  * hear the title first and the number at the end of a row's text (taskRowText, taskLineText), so
  * it is hidden from them here.
  */
-export function TaskNumber({ task }: { task: Pick<Task, 'identifier'> }) {
+export function TaskNumber({ task }: Readonly<{ task: Pick<Task, 'identifier'> }>) {
     if (!task.identifier) return null;
     return (
         <span className="task-number" aria-hidden="true">
