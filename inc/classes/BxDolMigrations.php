@@ -101,7 +101,7 @@ class BxDolMigrations
     /** A file without a scope of a disabled module: it and its folder's later files wait. */
     protected const DECISION_HOLD = 'hold';
     /** Table changes belong in install SQL, so an enable or app migration has none. */
-    protected const TABLE_CHANGE_PATTERN = '/\b(?:ALTER|CREATE)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)\b|BxDolMigrationsHelper::(?:addColumn|dropColumn|addIndex)\b/i';
+    protected const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper::(?:addColumn|dropColumn|addIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
     /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */

@@ -116,6 +116,9 @@ class BxDolMigrationsTest extends BxDolTestCase
             'xml other language' => ['2026120200_install_strings_ru.xml', self::XML_HEAD . "<!-- $sScope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'the name ends with _en'],
             'enable alters a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nALTER TABLE `t` ADD `c` int;", 'an enable migration changes no tables'],
             'app creates an index' => ['2026120200_app_first.sql', self::SQL_META . "-- $sScope: app\ncreate unique index `i` ON `t` (`c`);", 'an app migration changes no tables'],
+            'enable drops a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nDROP TABLE IF EXISTS `t`;", 'an enable migration changes no tables'],
+            'app drops an index' => ['2026120200_app_first.sql', self::SQL_META . "-- $sScope: app\nDROP INDEX `i` ON `t`;", 'an app migration changes no tables'],
+            'enable renames a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nRENAME TABLE `a` TO `b`;", 'an enable migration changes no tables'],
             'enable adds a column in php' => ['2026120200_enable_first.php', self::PHP_HEAD . "// $sScope: enable\nreturn BxDolMigrationsHelper::addColumn('t', 'c', 'int');", 'changes no tables'],
         ];
     }

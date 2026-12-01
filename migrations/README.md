@@ -82,7 +82,8 @@ A skipped migration is recorded as `skipped` and never runs: enabling the module
 `enable-app.sql`, which already have the change. Common migrations follow the system module's
 `sync_app`. Nothing waits for a module's state to change.
 
-So an `enable` or `app` migration changes no tables (`ALTER`, `CREATE TABLE`, `CREATE INDEX`,
+So an `enable` or `app` migration changes no tables (`ALTER`, `CREATE` or `DROP` of a table or
+index, `RENAME TABLE`,
 or `BxDolMigrationsHelper::addColumn` and the like); `--check` refuses one that does. Language
 strings (`.xml`) are always `install`: a module's strings are there while it is installed.
 
