@@ -1459,7 +1459,7 @@
         @apply rounded-xl border-0 p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-black/10 dark:ring-white/5 shadow-[inset_0_-1px_0_0_theme(colors.gray.500)];
+        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-400/80;
         @apply transition-shadow duration-200;
         @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
         @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
@@ -1479,9 +1479,8 @@
     }
 
     /* Site inputs as NEO's Input (packages/app/settings/theme/inputs.js): a single-line field is 52px, a large button's height, with 16px sides,
-       16px regular text, 12px corners, the card's fill and, instead of a border, a faint inset hairline (black/10, white/5 in dark) with a 1px bottom edge in the control
-       border colour, gray-500 (NEO's --control-border, which its checkboxes and radios use too): 4.8:1 on a white field, 3.1:1 on the dark one
-       (WCAG 1.4.11 asks 3:1), so the field is marked out while its sides stay light. Focus is NEO's input
+       16px regular text, 12px corners, the card's fill and, instead of a border, a 1px inset ring in the control border colour at 80%, gray-500 (gray-400 in dark):
+       NEO's --color-control-border-soft, 3.3:1 on a white field and 4.3:1 on the dark one (WCAG 1.4.11 asks 3:1). Focus is NEO's input
        focus: the 1px edge turns the full accent (blue-600, blue-500 in dark, 3:1 and more on the field, the page and a card) with a soft
        3px accent halo at 25% outside it, a box-shadow like the edge, so nothing moves. Textareas
        and lists keep their height. */
@@ -1501,7 +1500,7 @@
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
         @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
-        @apply ring-1 ring-inset ring-black/10 dark:ring-white/5 shadow-[inset_0_-1px_0_0_theme(colors.gray.500)];
+        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-400/80;
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-slider:focus-visible,
@@ -1532,7 +1531,7 @@
     .bx-artificer .bx-form-input-html-editor,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) {
         @apply rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-black/10 dark:ring-white/5 shadow-[inset_0_-1px_0_0_theme(colors.gray.500)];
+        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-400/80;
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-html-editor {

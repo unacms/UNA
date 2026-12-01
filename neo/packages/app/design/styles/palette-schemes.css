@@ -102,7 +102,9 @@
     --destructive-foreground: var(--neutral-950);
     --border: var(--neutral-700);
     --input: var(--neutral-900);
-    --control-border: var(--neutral-500);
+    /* neutral-400 in dark, as UNA's fields (gray-400): at 80% (a text field's edge, --color-control-border-soft) it keeps
+       4.3:1 on the dark field, where neutral-500 would drop to 2.5:1. */
+    --control-border: var(--neutral-400);
     /* Near-white ink in dark mode (see the light scheme). */
     --ink: var(--neutral-50);
     /* The same alphas as light (see the light scheme). */
