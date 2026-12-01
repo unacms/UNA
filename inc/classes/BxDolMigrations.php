@@ -223,9 +223,9 @@ class BxDolMigrations
     }
 
     /**
-     * Run a module's pending migrations, whatever the site's update channel: after its update pack
-     * copied them (BxDolStudioUpdater), and when it is enabled (BxDolStudioInstaller), which catches
-     * up a module whose pack came while it was disabled. A disabled module's run does nothing.
+     * Run a module's pending migrations, whatever the site's update channel, after its update
+     * pack copied them (BxDolStudioUpdater). A migration that waits is an error here, so the pack
+     * stops before it sets the new version and can be run again later.
      *
      * @param string $sModule module name (`sys_modules`.`name`)
      * @return string '' when nothing failed, otherwise what did
@@ -239,6 +239,9 @@ class BxDolMigrations
         }
         if ($aResult['failed'] !== '') {
             return $aResult['failed'] . ': ' . $aResult['error'];
+        }
+        if ($aResult['waiting']) {
+            return 'migrations wait: ' . implode(', ', $aResult['waiting']);
         }
 
         return $aResult['refresh_error'];

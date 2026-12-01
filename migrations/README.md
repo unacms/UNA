@@ -229,9 +229,10 @@ runs them with `BxDolMigrations::forUpdate()`, whatever the site's update channe
   module packs, which need the new version, wait;
 - a module's pack runs that module's folder in its `execute_sql` step
   (`BxDolStudioUpdater::actionExecuteSql`, through `BxDolMigrations::runForModule()`), after
-  `update_files` copied it from the pack's `source/migrations/`. For a disabled module nothing
-  runs: its files and version are updated, and its migrations run when it is enabled
-  (`BxDolStudioInstaller::enable`), whatever the channel.
+  `update_files` copied it from the pack's `source/migrations/`.
+
+A migration that waits (its Min-System-Version is above the site's) stops the pack before it
+sets the new version, so the pack can be run again later.
 
 Each migration runs once and is recorded in the ledger, so the site has nothing pending
 afterwards. A pack carries the module's whole `migrations/` folder: a site that got earlier

@@ -126,6 +126,8 @@ SYSTEM_SCRIPT = """<?php
         return 'Migrations did not run: ' . implode('; ', $aResult['problems']);
     if ($aResult['failed'] !== '')
         return 'Migration ' . $aResult['failed'] . ' failed: ' . $aResult['error'];
+    if ($aResult['waiting'])
+        return 'Migrations wait, so the version stays: ' . implode(', ', $aResult['waiting']) . '. Run the update again later.';
     if ($aResult['refresh_error'] !== '')
         return 'Migrations ran, but ' . $aResult['refresh_error'] . ' failed';
 

@@ -266,7 +266,7 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
 
         $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'stable', [$this->_source('module')]);
 
-        // Pack and enable both go through it: the good one is applied, the bad one is named.
+        // A module's update pack goes through it: the good one is applied, the bad one is named.
         $sError = $oMigrations->runForModule('bx_test');
         $this->assertStringContainsString('2026110300_bad', $sError);
         $this->assertSame(['two' => ''], $this->_rows($sData));
