@@ -67,28 +67,34 @@ export const settingsInputs = {
             regular: 'p-1 gap-1',
             large: 'p-2 gap-1.5',
         },
-        // One 1px border in every state, so focus, error and read only change colours only and the
-        // text never moves. At rest it is the hairline the wells and boxes draw (`shadow-input-outline`:
-        // black/10, white/5 in dark). Focus (web; `:focus-within`, so a wrapper drawn with `base` takes it
-        // too): the border turns `ring` (accent-600 light, accent-500 dark: 3:1 or more against the field and
-        // the page) and a soft 3px `ring`/25 halo outside it, a box-shadow that takes no room. The global
-        // 2px `:focus-visible` outline is turned off here, as the border and halo replace it, except in forced
-        // colours (Windows High Contrast), which drop box-shadows and border colours: there the outline stays.
+        // The field's edge is a 1px ring drawn inside it with a box-shadow, never a border: iOS draws borders
+        // around continuous (smooth) corners with plain arcs, so a bordered field lost its smooth corners. The
+        // ring is in `ring`, picked by the field's state (Input in design/controls/inputs.tsx and .web.tsx), so
+        // the text never moves. On web a 1px transparent border stays for forced colours (Windows High
+        // Contrast), which drops box-shadows; native has none, so a field there is 1px roomier inside.
+        // The global 2px `:focus-visible` outline is turned off here, as the ring and halo replace it, except
+        // in forced colours, where the outline stays.
         base:
-        'text-card-foreground placeholder:text-muted-foreground bg-card border border-black/10 dark:border-white/5 text-base placeholder-muted-foreground web:transition-[border-color,box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:focus-within:border-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25 web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
-        // A box that holds bare inputs (the date picker's time box): the same border, and the same focus
-        // border and halo while any input inside has focus.
-        surface: 'bg-card border border-black/10 dark:border-white/5 web:transition-[border-color,box-shadow] web:duration-150 web:focus-within:border-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25',
-        // Native has no focus selector: `Input` adds this while the field has focus (no halo; the
-        // border colour alone, as iOS and Android fields do).
-        focused: 'border-ring dark:border-ring',
-        // An invalid field (`aria-invalid`): the same border and halo in the destructive colour. After
-        // `focused`, so it wins on native too.
-        invalid: 'border-destructive dark:border-destructive web:focus-within:border-destructive web:focus-within:ring-destructive/25',
-        // A read only / disabled input: no focus, and it shows it. The border stays, transparent.
-        locked: 'bg-muted text-muted-foreground border-transparent dark:border-transparent web:cursor-not-allowed',
+        'text-card-foreground placeholder:text-muted-foreground bg-card web:border web:border-transparent text-base placeholder-muted-foreground web:transition-[box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
+        // The ring per state. `rest` is ink at 50% (light) and 38% (dark), `shadow-input-outline`: the
+        // least that keeps 3:1 (WCAG 1.4.11) against the field and against a block, a popover or the page
+        // around it in both schemes. Focus on web (`:focus-within`, so a wrapper drawn with `base` takes it
+        // too): an accent ring (`ring`, so Designer's accent applies) over it and a soft 3px `ring`/25 halo
+        // outside, which takes no room. Native has no focus selector: `Input` uses `focused` while the field
+        // has focus (no halo; the ring alone, as iOS and Android fields do). `invalid` (`aria-invalid`) is the
+        // destructive colour, with its halo on web. A read only / disabled field (`locked`) has no ring.
+        ring: {
+            rest: 'shadow-input-outline dark:shadow-input-outline-deep web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25',
+            focused: 'shadow-input-focus dark:shadow-input-focus-deep',
+            invalid: 'shadow-input-invalid web:focus-within:ring-[3px] web:focus-within:ring-destructive/25',
+        },
+        // A box that holds bare inputs (the date picker's time box): the same ring, and the same focus
+        // ring and halo while any input inside has focus.
+        surface: 'bg-card web:border web:border-transparent shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25',
+        // A read only / disabled input: no focus, and it shows it, with no ring (`ring` isn't added).
+        locked: 'bg-muted text-muted-foreground web:cursor-not-allowed',
         // Height/padding come from `size` (same as Input) so select stays in sync.
-        select: ' pr-9.75 bg-card border border-black/10 dark:border-white/5 web:transition-[border-color,box-shadow] web:duration-150 web:focus:border-ring web:focus:ring-[3px] web:focus:ring-ring/25 web:not-forced-colors:focus-visible:outline-none! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
+        select: ' pr-9.75 bg-card web:border web:border-transparent shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:ring-[3px] web:focus:ring-ring/25 web:not-forced-colors:focus-visible:outline-none! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
 
         // Adaptive / floating eyebrow labels (`forms.adaptive_labels`)
         // Chip owns height; web `[&_label]` kills the inherited line-height strut
