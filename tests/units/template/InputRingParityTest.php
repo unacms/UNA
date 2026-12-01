@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
  * (NEO's --control-border, UNA's gray-500), at 80% in light and in full in dark, the least that keeps 3:1 (WCAG 1.4.11)
  * against the field in each. In NEO it is a box-shadow and never a border, which would cost iOS its continuous corners.
  * On the site that ring is the one for more contrast (Increase contrast in the Accessibility menu, or the system's
- * setting); by default it is softer, at 40% (60% in dark).
+ * setting); by default it is faint, at 20%.
  */
 class InputRingParityTest extends TestCase
 {
@@ -23,10 +23,10 @@ class InputRingParityTest extends TestCase
 
         $s = self::read('neo/packages/app/design/styles/theme.css');
 
-        foreach ([40, 60, 80] as $iPercent)
+        foreach ([20, 80] as $iPercent)
             $this->assertStringContainsString('--color-control-border-' . $iPercent . ': color-mix(in srgb, rgb(var(--control-border)) ' . $iPercent . '%, transparent);', $s);
-        $this->assertStringContainsString('--neo-shadow-input-outline:               inset 0 0 0 1px var(--color-control-border-40);', $s, 'Default, light.');
-        $this->assertStringContainsString('--neo-shadow-input-outline-deep:          inset 0 0 0 1px var(--color-control-border-60);', $s, 'Default, dark.');
+        $this->assertStringContainsString('--neo-shadow-input-outline:               inset 0 0 0 1px var(--color-control-border-20);', $s, 'Default, light.');
+        $this->assertStringContainsString('--neo-shadow-input-outline-deep:          inset 0 0 0 1px var(--color-control-border-20);', $s, 'Default, dark.');
         $this->assertStringContainsString('--neo-shadow-input-outline-contrast:      inset 0 0 0 1px var(--color-control-border-80);', $s, 'More contrast, light: 3.3:1.');
         $this->assertStringContainsString('--neo-shadow-input-outline-contrast-deep: inset 0 0 0 1px var(--color-control-border);', $s, 'More contrast, dark: 3.1:1 (at 80% it would be 2.5:1).');
 
@@ -48,7 +48,7 @@ class InputRingParityTest extends TestCase
     {
         $s = self::read('template/css/tailwind.css');
 
-        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-gray-500/40 dark:ring-gray-500/60;'), 'Fields, the password and search wrappers, and the editor.');
+        $this->assertSame(3, substr_count($s, 'ring-1 ring-inset ring-gray-500/20;'), 'Fields, the password and search wrappers, and the editor.');
         $this->assertSame(0, substr_count($s, 'ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;'), 'The 3:1 ring is for more contrast only.');
     }
 

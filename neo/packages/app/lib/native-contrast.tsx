@@ -12,15 +12,15 @@ export function hexWithAlpha(color: unknown, alpha: number): string {
 
 /**
  * Native has no `data-contrast` or `prefers-contrast` selector (web swaps the tokens in global.web.css), so the field
- * ring tokens are set here: control-border at 80% in light and in full in dark with more contrast, at 40% / 60% by
+ * ring tokens are set here: control-border at 80% in light and in full in dark with more contrast, at 20% by
  * default, as theme.css. The ring's colour is written out as hex: Uniwind's runtime variables take colours, not var().
  */
 export function NativeContrastSync() {
     const more = useMoreContrast();
     const controlBorder = useCSSVariable('--color-control-border');
     useEffect(() => {
-        const light = hexWithAlpha(controlBorder, more ? 0.8 : 0.4);
-        const dark = hexWithAlpha(controlBorder, more ? 1 : 0.6);
+        const light = hexWithAlpha(controlBorder, more ? 0.8 : 0.2);
+        const dark = hexWithAlpha(controlBorder, more ? 1 : 0.2);
         if (!light || !dark) return;
         const variables = {
             '--neo-shadow-input-outline': `inset 0 0 0 1px ${light}`,
