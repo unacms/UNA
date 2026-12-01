@@ -80,11 +80,11 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     public function actionAppStart()
     {
         if (!$this->isAppHandoffSupported() || !$this->isAuthButtonShown()) {
-            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_unavailable'));
+            return $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
         }
 
         if (!BxDolAuthHandoff::start(bx_get('return'), bx_get('challenge'), $this->getName())) {
-            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_return'));
+            return $this->_showHandoffError('_sys_txt_auth_handoff_return');
         }
 
         if (isLogged()) {
@@ -93,7 +93,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
 
         $sStart = $this->_getAuthStartUrl();
         if (!$sStart) {
-            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_unavailable'));
+            return $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
         }
 
         $this->_redirect(bx_append_url_params($sStart, [self::HANDOFF_START_PARAM => 1]));
@@ -107,7 +107,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     {
         $sUrl = BxDolAuthHandoff::finish();
         if (!$sUrl) {
-            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_invalid'));
+            return $this->_showHandoffError('_sys_txt_auth_handoff_invalid');
         }
 
         $this->_redirect($sUrl);
@@ -163,9 +163,15 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
         return BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'app_finish';
     }
 
-    protected function _showHandoffError($sError)
+    /**
+     * @param $sKey language key of the message
+     */
+    protected function _showHandoffError($sKey)
     {
-        $this->_oTemplate->getPage(_t('_Error'), MsgBox($sError));
+        require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
+        bx_import('BxDolLanguages');
+
+        $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t($sKey)));
         exit;
     }
 

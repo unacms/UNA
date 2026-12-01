@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import { APP_ORIGIN } from 'app/config';
 import { fetcher } from 'app/lib/fetcher';
-import { sessionCacheGet, sessionCacheSet } from 'app/lib/util/storage';
 import { createPkcePair } from './pkce';
 import { HANDOFF_PENDING_MS, handoffCodeFromUrl, handoffReturnUrl, handoffStartUrl } from './url';
 
@@ -18,7 +17,35 @@ export { handoffCodeFromUrl } from './url';
 /** A sign-in this tab (web) or this app run (native) started and has not finished. */
 type PendingHandoff = { verifier: string; returnUrl: string; method: string; at: number };
 
-const STORAGE_KEY = 'auth-handoff';
+/**
+ * Web keeps it in sessionStorage under its own key, outside NEO's session cache (`app/lib/util/storage`), which the
+ * web layout empties on `beforeunload`: the tab leaves for UNA right after the start. Native keeps it in memory.
+ */
+const STORAGE_KEY = 'neo:auth-handoff';
+let memoryPending: PendingHandoff | null = null;
+
+function savePending(pending: PendingHandoff | null): void {
+    if (Platform.OS !== 'web') {
+        memoryPending = pending;
+        return;
+    }
+    try {
+        if (pending) window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pending));
+        else window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // storage blocked: the sign-in can't finish in this tab, and the return page says so
+    }
+}
+
+function loadPending(): PendingHandoff | null {
+    if (Platform.OS !== 'web') return memoryPending;
+    try {
+        const raw = window.sessionStorage.getItem(STORAGE_KEY);
+        return raw ? (JSON.parse(raw) as PendingHandoff) : null;
+    } catch {
+        return null;
+    }
+}
 
 /** The address UNA sends the code to: this site's `/auth/complete`, or `neo://app/auth/complete` in the apps. */
 export function appReturnUrl(): string | null {
@@ -34,15 +61,15 @@ export async function startHandoff(startUrl: string, method: string): Promise<{ 
 
     const { verifier, challenge } = await createPkcePair();
     const pending: PendingHandoff = { verifier, returnUrl, method, at: Date.now() };
-    sessionCacheSet(STORAGE_KEY, pending);
+    savePending(pending);
     return { url: handoffStartUrl(startUrl, returnUrl, challenge), returnUrl };
 }
 
 /** The started sign-in, once: whoever takes it does the exchange (on Android both the auth session and the deep link see the code). */
 export function takePendingHandoff(): PendingHandoff | null {
-    const pending = sessionCacheGet(STORAGE_KEY) as PendingHandoff | null;
+    const pending = loadPending();
     if (!pending) return null;
-    sessionCacheSet(STORAGE_KEY, null);
+    savePending(null);
     if (typeof pending.verifier !== 'string' || typeof pending.returnUrl !== 'string') return null;
     return Date.now() - Number(pending.at) <= HANDOFF_PENDING_MS ? pending : null;
 }
