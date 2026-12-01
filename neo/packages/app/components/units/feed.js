@@ -7,8 +7,7 @@ import { NeoButtonLink } from 'app/design/controls'
 import {
     CommentsSection,
     MenuManage,
-    ActionMenu,
-    CounterMenu,
+    ActionsAndStats,
     Author,
     AuthorActions,
     UnitFeed,
@@ -26,6 +25,7 @@ import { isProfileFeedEntry } from 'app/lib/feed-profile-event';
 import FeedProfileComments from 'app/components/elements/feed-profile-comments';
 import { isFeedModalHash, getFeedModalHistoryUrl } from 'app/ui/molecules/dialogs/form-modal';
 import { Skeleton } from 'app/ui/atoms/skeleton';
+import ViewExposure from 'app/ui/atoms/view-exposure';
 
 function TimelineRecommendations({ data }) {
     const { t } = useTranslation()
@@ -138,6 +138,8 @@ function DefaultFeedUnit({ data, compact = false }) {
 
     return (
         <AnimatedBlock>
+          {/* The post counts a view once it was on screen (UNA's `views_record`). */}
+          <ViewExposure record={isSkeleton ? null : data?.views_record}>
             {viewState.view == 'edited' && (
                 <FeedEditForm
                     setViewState={setViewState}
@@ -170,22 +172,10 @@ function DefaultFeedUnit({ data, compact = false }) {
                         <MainContent url={url} data={data} compact={compact} />
                     </Skeleton>
                 </View>
-                {!!menuCounters?.items?.length && <>
-                
-                    <View className="flex-auto px-4 ">
-                        {appSetting('feed', 'counters_menu') && (
-                            <CounterMenu
-                                data={menuCounters}
-                            />
-                        )}
-                    </View>
-                </>}
-
-                <Row className="gap-2 items-center flex-auto justify-between p-4 pt-3">
-                    <ActionMenu
-                        data={menuActions}
-                    />
-                </Row>
+                {/* Actions and stats on one line, the stats above when both don't fit (the menu's Counters). */}
+                <View className="flex-auto p-4 pt-3">
+                    <ActionsAndStats actions={menuActions} counters={appSetting('feed', 'counters_menu') ? menuCounters : null} />
+                </View>
                 {commentsData && !compact && (
                     <View className="">
                         <CommentsSection
@@ -200,6 +190,7 @@ function DefaultFeedUnit({ data, compact = false }) {
                     </View>
                 )}
             </CardFeed>
+          </ViewExposure>
         </AnimatedBlock>
     )
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_ps_visible_to_membership_levels"><![CDATA[Visible to members at these levels]]></string_add>
+</resources>

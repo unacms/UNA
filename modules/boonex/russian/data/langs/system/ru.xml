@@ -1566,6 +1566,7 @@
 	<string name="_adm_msg_module_deprecated"><![CDATA[Приложение {0} устарело и больше не получает новых версий. Оно будет удалено в следующей основной версии UNA.]]></string>
 	<string name="_adm_msg_module_deprecated_core"><![CDATA[Приложение {0} устарело: его возможности теперь есть в UNA. Оно будет удалено в следующей основной версии UNA.]]></string>
 	<string name="_adm_msg_module_deprecated_replaced"><![CDATA[Приложение {0} устарело, его заменяет {1}. Оно будет удалено в следующей основной версии UNA.]]></string>
+	<string name="_adm_msg_module_preview"><![CDATA[Приложение {0} — предварительная версия: оно ещё в разработке и может измениться с обновлением. Проверьте его на тестовом сайте, прежде чем на него полагаться.]]></string>
 	<string name="_adm_msg_modules_success_added_to_cart"><![CDATA[Товар был успешно добавлен в корзину.]]></string>
 	<string name="_adm_msg_modules_success_checkouted"><![CDATA[Оплата успешно принята и будет автоматически обработана через несколько минут. Затем приобретённые товары будут доступны в меню Приложения -> Покупки. Если по какой-то причине этого не произошло, пожалуйста свяжитесь с продавцом товара, предоставив ему детали транзакции.]]></string>
 	<string name="_adm_msg_modules_success_delete"><![CDATA[Пакет удачно удалён]]></string>
@@ -1613,6 +1614,7 @@
 	<string name="_adm_nav_dsc_items_visible_for_levels"><![CDATA[Выбрать членства, разрешённые для просмотра элемента данного меню]]></string>
         <string name="_adm_nav_dsc_menus_button_size"><![CDATA[Размер всех кнопок этого меню на сайте и в приложениях. «Автоматически» оставляет каждой кнопке размер, заданный стилем меню.]]></string>
         <string name="_adm_nav_dsc_menus_button_style"><![CDATA[Как выглядят кнопки этого меню на сайте и в приложениях. «Автоматически» оставляет кнопку стиля меню и делает её стеклянной поверх обложки. Выберите «Стекло» для меню поверх изображения, «Обычные» для меню на ровном фоне.]]></string>
+        <string name="_adm_nav_dsc_menus_counters"><![CDATA[Как действия в этом меню показывают свои счётчики, на сайте и в приложениях. Подписи: каждое действие показывает своё название, а счётчики может показать меню статистики. Счётчики: каждое действие показывает свой счётчик вместо названия, и только значок, пока счётчик равен 0. Группы кнопок: каждое действие — две соединённые кнопки, действие и его счётчик, который показывает, кто это сделал. Автоматически: выбор самого меню.]]></string>
         <string name="_adm_nav_dsc_menus_persistent"><![CDATA[Количество постоянных пунктов меню. Применимо только для авто-перестраиваемых меню.]]></string>
 	<string name="_adm_nav_dsc_menus_set_name"><![CDATA[Назначить набор для элемента меню]]></string>
 	<string name="_adm_nav_dsc_menus_set_title"><![CDATA[Описательное имя для использования только в Студии. Используйте как минимум 3 символа.]]></string>
@@ -1703,6 +1705,10 @@
 	<string name="_adm_nav_txt_menus_button_style_glass"><![CDATA[Стекло]]></string>
 	<string name="_adm_nav_txt_menus_button_style_plain"><![CDATA[Без фона]]></string>
 	<string name="_adm_nav_txt_menus_button_style_regular"><![CDATA[Обычные]]></string>
+	<string name="_adm_nav_txt_menus_counters"><![CDATA[Счётчики]]></string>
+	<string name="_adm_nav_txt_menus_counters_count"><![CDATA[Счётчики]]></string>
+	<string name="_adm_nav_txt_menus_counters_group"><![CDATA[Группы кнопок]]></string>
+	<string name="_adm_nav_txt_menus_counters_label"><![CDATA[Подписи]]></string>
 	<string name="_adm_nav_txt_menus_create_popup"><![CDATA[Добавить новое меню]]></string>
 	<string name="_adm_nav_txt_menus_edit_popup"><![CDATA[Редактировать "{0}" меню]]></string>
 	<string name="_adm_nav_txt_menus_gl_items"><![CDATA[Элементы]]></string>
@@ -2860,6 +2866,7 @@
 	<string name="_sys_acl_action_feature"><![CDATA[Продвинутое - Добавлять]]></string>
 	<string name="_sys_acl_action_view_view"><![CDATA[Просмотры - Просматривать]]></string>
 	<string name="_sys_acl_action_view_view_viewers_own"><![CDATA[Просмотры - Просматривать смотревших для своего контента]]></string>
+	<string name="_sys_acl_action_view_view_viewers"><![CDATA[Просмотры - Просматривать смотревших для любого контента]]></string>
 	<string name="_sys_acl_action_limit_reached"><![CDATA[Вы достигли лимита. Ваше текущее членство ({2}) позволяет {1} не более {3} раз]]></string>
 	<string name="_sys_acl_action_not_allowed"><![CDATA[Ваше членство ({2}) не включает «{1}».]]></string>
 	<string name="_sys_acl_action_not_allowed_after"><![CDATA[Ваше текущее членство ({2}) более не позволяет '{1}' {5}.]]></string>
@@ -4095,6 +4102,7 @@
         <string name="_sys_layout_1_column_half"><![CDATA[1 столбец (половина)]]></string>
         <string name="_sys_layout_1_column_wiki"><![CDATA[1 столбец (вики)]]></string>
 	<string name="_sys_layout_2_columns"><![CDATA[2 столбца]]></string>
+	<string name="_sys_layout_2_columns_centered"><![CDATA[2 столбца (по центру, узкий правый)]]></string>
 	<string name="_sys_layout_3_columns"><![CDATA[3 столбца]]></string>
 	<string name="_sys_layout_bar_left"><![CDATA[С левой линейкой]]></string>
 	<string name="_sys_layout_bar_content_bar"><![CDATA[С левой и правой линейками]]></string>
@@ -5026,11 +5034,11 @@
             <li><b>{0}</b> всего</li>
             <li><b>{1}</b> удалено</li>
         </ul>]]></string>
-    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Избранные уровни членства...]]></string>
+    <string name="_sys_ps_group_title_memberships_selected"><![CDATA[Только выбранные уровни членства...]]></string>
     <string name="_sys_ps_group_title_custom"><![CDATA[Индивидуально]]></string>
     <string name="_sys_ps_group_title_followers"><![CDATA[Подписчики]]></string>
     <string name="_sys_ps_group_title_friends"><![CDATA[Друзья]]></string>
-    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Определенные друзья...]]></string>
+    <string name="_sys_ps_group_title_friends_selected"><![CDATA[Только выбранные друзья...]]></string>
     <string name="_sys_ps_group_title_relations"><![CDATA[Связи]]></string>
     <string name="_sys_ps_group_title_relations_selected"><![CDATA[Определенные связи...]]></string>
     <string name="_sys_ps_group_title_me_only"><![CDATA[Только я]]></string>
@@ -5040,10 +5048,15 @@
     <string name="_sys_ps_group_title_closed"><![CDATA[Закрытая]]></string>
     <string name="_sys_ps_group_title_secret"><![CDATA[Секретная]]></string>
     <string name="_sys_ps_group_title_unknown"><![CDATA[Неизвестная]]></string>
+    <string name="_sys_ps_search_friends"><![CDATA[Поиск друзей]]></string>
+    <string name="_sys_ps_selected_friends"><![CDATA[Выбранные друзья]]></string>
+    <string name="_sys_ps_all_friends"><![CDATA[Все друзья]]></string>
+    <string name="_sys_ps_clear_friends"><![CDATA[Очистить список]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_not_allowed"><![CDATA[Пользовательские группы конфиденциальности не доступны.]]></string>
     <string name="_sys_ps_ferr_incorrect_gc_owner"><![CDATA[Вы не являетесь владельцем данного контента.]]></string>
     <string name="_sys_ps_ferr_incorrect_select"><![CDATA[Вам нужно выбрать значение]]></string>
     <string name="_sys_ps_space_title_friend"><![CDATA[друг]]></string>
+    <string name="_sys_ps_visible_to_membership_levels"><![CDATA[Видно участникам с этими уровнями членства]]></string>
     <string name="_sys_push_notification_request"><![CDATA[Хотите получать уведомления с сайта {0}?]]></string>   
     <string name="_sys_push_notification_request_yes"><![CDATA[Да]]></string>   
     <string name="_sys_push_notification_request_no"><![CDATA[Нет, спасибо]]></string>
@@ -5111,6 +5124,9 @@
     <string name="_sys_search_window_keys"><![CDATA[↑ ↓ — выбрать, Enter — открыть, Esc — закрыть]]></string>
     <string name="_sys_search_window_loading"><![CDATA[Ищем…]]></string>
     <string name="_sys_search_window_more"><![CDATA[Показать ещё]]></string>
+    <string name="_sys_search_window_no_results"><![CDATA[Ничего не найдено]]></string>
+    <string name="_sys_search_window_no_results_for"><![CDATA[Ничего не найдено по запросу «{0}»]]></string>
+    <string name="_sys_search_window_open"><![CDATA[Открыть]]></string>
     <string name="_sys_search_window_placeholder"><![CDATA[Поиск…]]></string>
     <string name="_sys_search_window_placeholder_ai"><![CDATA[Найдите или задайте вопрос…]]></string>
     <string name="_sys_search_window_show_all"><![CDATA[Показать все ({0}) в разделе «{1}»]]></string>
@@ -5294,6 +5310,7 @@
     <string name="_sys_txt_login_description_action"><![CDATA[Зарегистрироваться]]></string>
     <string name="_sys_txt_login_error"><![CDATA[Введённый email или пароль неправильны. Пожалуйста, попытайтесь снова.]]></string>
     <string name="_sys_txt_login_locked"><![CDATA[Ваш аккаунт заблокирован, для разблокировки, пожалуйста, используйте  <a href="{0}">страницу сброса пароля</a>.]]></string>
+    <string name="_sys_txt_module_preview"><![CDATA[Предварительная версия]]></string>
     <string name="_sys_txt_following_counter"><![CDATA[Подписки: {0}]]></string>
     <string name="_sys_txt_followers_counter"><![CDATA[Подписчики: {0}]]></string>
     <string name="_sys_txt_friends_counter"><![CDATA[Друзья: {0}]]></string>

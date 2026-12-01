@@ -9,6 +9,7 @@ class BxBaseCreatePostFormLazyTest extends BxDolTestCase
     protected function render(): string
     {
         return BxDolTemplate::getInstance()->parseHtmlByName('create_post_form.html', [
+            'active_box' => '<div class="bx-db-container"></div>',
             'default' => 'bx_posts',
             'default_uri' => 'posts',
             'placeholder' => 'Write here...',
@@ -22,8 +23,10 @@ class BxBaseCreatePostFormLazyTest extends BxDolTestCase
     {
         $s = $this->render();
 
-        $this->assertMatchesRegularExpression('/class="sys-cpf-form sys-cpf-default[^"]*"[^>]*role="button"[^>]*tabindex="0"/', $s);
-        $this->assertStringContainsString("oBxDolCreatePost.getForm('bx_posts', 'posts', this)", $s);
+        $this->assertStringContainsString('<template class="sys-cpf-active-box"><div class="bx-db-container"></div></template>', $s);
+        $this->assertMatchesRegularExpression('/<div class="sys-cpf-form sys-cpf-default[^"]*">/', $s);
+        $this->assertMatchesRegularExpression('/<button type="button" class="sys-cpf-trigger[^"]*"[^>]*onclick="oBxDolCreatePost\.getForm\(\'bx_posts\', \'posts\', this\)"/', $s);
+        $this->assertStringNotContainsString('role="button"', $s, 'Native <button> replaces the ARIA role="button" div.');
     }
 
     public function testFormIsNotRenderedUpFront()

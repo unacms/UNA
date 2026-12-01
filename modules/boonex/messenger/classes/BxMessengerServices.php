@@ -822,6 +822,58 @@ class BxMessengerServices extends BxDol
         return $aResult;
     }
 
+    /**
+     * AI agents that answer messages (trigger `message`) and the viewer may talk to, as profiles
+     * to add to a talk. Optional `term` in params filters them by name.
+     */
+    public function serviceGetAgents($sParams = '')
+    {
+        if (!$this->_iProfileId)
+            return [];
+
+        $aOptions = is_array($sParams) ? $sParams : (json_decode((string)$sParams, true) ?: []);
+        $sTerm = isset($aOptions['term']) ? mb_strtolower(trim((string)$aOptions['term'])) : '';
+
+        $oAi = BxDolAi::getInstance();
+        $aAgents = $oAi->getAgentsByTriggerType('message');
+        if (empty($aAgents) || !is_array($aAgents))
+            return [];
+
+        $aResult = [];
+        $aSeen = [];
+        foreach ($aAgents as $aAgent) {
+            $iProfileId = (int)($aAgent['profile_id'] ?? 0);
+            if ($iProfileId <= 0 || isset($aSeen[$iProfileId]) || !$oAi->canInteract($aAgent, $this->_iProfileId))
+                continue;
+
+            $oProfile = BxDolProfile::getInstance($iProfileId);
+            if (!$oProfile)
+                continue;
+
+            $sTitle = trim((string)($aAgent['title'] ?? ''));
+            if ($sTitle === '')
+                $sTitle = trim((string)($aAgent['name'] ?? ''));
+
+            if ($sTerm !== '' && mb_strpos(mb_strtolower($sTitle . ' ' . $oProfile->getDisplayName()), $sTerm) === false)
+                continue;
+
+            $aProfile = BxDolProfile::getData($oProfile);
+            if (empty($aProfile) || empty($aProfile['id']))
+                continue;
+
+            if ($sTitle !== '') {
+                $aProfile['display_name'] = $sTitle;
+                $aProfile['title'] = $sTitle;
+            }
+            $aProfile['agent_id'] = (int)$aAgent['id'];
+
+            $aSeen[$iProfileId] = true;
+            $aResult[] = $aProfile;
+        }
+
+        return $aResult;
+    }
+
     public function serviceSearchUsers($sParams)
     {
         $aOptions = json_decode($sParams, true);

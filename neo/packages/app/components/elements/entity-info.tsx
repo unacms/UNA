@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { View, Row, Pressable } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Time from 'app/ui/atoms/time'
@@ -11,10 +11,57 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
 import DatePicker from 'app/ui/atoms/date-picker'
 import { useTranslation } from 'react-i18next';
-import { formatDate } from 'app/lib/util'
+import { formatDate, useDateLocaleTag } from 'app/lib/util'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import { SelectUsers, User } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
+import { iconForTaskPriority, iconForTaskStatus } from 'app/lib/tasks-meta'
+
+/** A field of UNA's view form as the API sends it (`BxBaseFormView::getCodeAPI`); modules add keys of their own. */
+type InfoField = {
+    name: string
+    type?: string
+    caption?: string
+    value?: any
+    values?: any
+    value_data?: ProfileData[]
+    value_currency?: string
+    editable?: boolean
+    icon?: string
+    colors?: Record<string, string>
+    ajax_get_suggestions?: string
+    [key: string]: any
+}
+
+type ProfileData = {
+    id?: number | string
+    value?: number | string
+    display_name?: string
+    title?: string
+    name?: string
+    author_data?: ProfileData
+    [key: string]: any
+}
+
+type SelectOption = { key: string | number; value: string }
+
+/** A Lucide icon name, or one that depends on the chosen value (a task's state or priority). */
+type ChipIcon = string | ((value: string) => string) | null
+
+type EntityInfoData = {
+    inputs?: Record<string, InfoField>
+    params?: { request_url?: string; _context_id?: number | string; context_id?: number | string }
+}
+
+type EntityInfoProps = {
+    data: EntityInfoData
+    blockWrapperProps?: any
+    /** Only these fields, in this order (the chips under a task's title). */
+    infoOnly?: string[]
+    /** All fields but these (a task's Info block, without the chips). */
+    infoExclude?: string[]
+    infoVariant?: 'chips'
+}
 
 const EDITABLE_VALUE_BUTTON = {
     style: 'borderless',
@@ -23,8 +70,24 @@ const EDITABLE_VALUE_BUTTON = {
     align: 'start',
 }
 
+/** A value in the row of chips under an entry's title (`infoVariant="chips"`): it has no caption beside it. */
+const CHIP_VALUE_BUTTON = {
+    style: 'bordered',
+    controlSize: 'small',
+    borderShape: 'capsule',
+    align: 'start',
+}
+
+/** A value that is not set yet reads as a hint, not as data. */
+const EMPTY_VALUE_CLASS = 'font-normal text-muted-foreground'
+const CHIP_ICON_SIZE = 14
+
+function valueButtonProps(chip: boolean) {
+    return chip ? CHIP_VALUE_BUTTON : EDITABLE_VALUE_BUTTON
+}
+
 /** UNA price fields arrive as `{ value, currency }` (see form-fields/price.js). */
-function isPriceObject(value) {
+function isPriceObject(value: any): boolean {
     return (
         value != null &&
         typeof value === 'object' &&
@@ -34,7 +97,7 @@ function isPriceObject(value) {
     )
 }
 
-function formatPriceLabel(value, valueCurrency) {
+function formatPriceLabel(value: any, valueCurrency?: string) {
     if (isPriceObject(value)) {
         const amount = value.value
         const currency = value.currency || valueCurrency || ''
@@ -45,7 +108,7 @@ function formatPriceLabel(value, valueCurrency) {
     return valueCurrency ? `${value} ${valueCurrency}` : String(value)
 }
 
-function TasksListOpenLink({ href, label }) {
+function TasksListOpenLink({ href, label }: { href?: string | null; label?: string }) {
     if (!href) return null
     return (
         <NeoButtonLink
@@ -59,7 +122,7 @@ function TasksListOpenLink({ href, label }) {
     )
 }
 
-function withTasksListLink(value, href, label) {
+function withTasksListLink(value: ReactNode, href?: string | null, label?: string) {
     if (!href) return value
     return (
         <Row className="items-center gap-0.5 min-w-0">
@@ -69,7 +132,7 @@ function withTasksListLink(value, href, label) {
     )
 }
 
-function ReadonlyValue({ href, label, children }) {
+function ReadonlyValue({ href, label, children }: { href?: string; label?: ReactNode; children?: ReactNode }) {
     if (href) {
         const props = {
             ...EDITABLE_VALUE_BUTTON,
@@ -96,7 +159,7 @@ function ReadonlyValue({ href, label, children }) {
 
 const INFO_ICON_SIZE = 16
 
-function getHandleForDisplay(input) {
+function getHandleForDisplay(input: any): any {
     if (typeof input !== 'string') return input;
 
     const original = input;
@@ -116,9 +179,9 @@ function getHandleForDisplay(input) {
         const pathSegments = url.pathname.split('/').filter(Boolean);
         if (pathSegments.length === 0) return original;
 
-        const firstSegment = decodeURIComponent(pathSegments[0]);
+        const firstSegment = decodeURIComponent(pathSegments[0] ?? '');
 
-        const getSlug = (segment) => {
+        const getSlug = (segment?: string) => {
             if (!segment) return null;
             const cleaned = segment.replace(/^@/, '').trim();
             return cleaned || null;
@@ -202,13 +265,13 @@ function getHandleForDisplay(input) {
     }
 }
 
-function normalizeSelectValues(values) {
+function normalizeSelectValues(values: any): SelectOption[] {
     if (!values) return []
     if (Array.isArray(values)) return values
-    return Object.entries(values).map(([key, value]) => ({ key, value }))
+    return Object.entries(values).map(([key, value]) => ({ key, value: value as string }))
 }
 
-function fieldValueToUnix(value) {
+function fieldValueToUnix(value: unknown): number | null {
     if (value == null || value === '') return null
 
     if (
@@ -220,7 +283,7 @@ function fieldValueToUnix(value) {
 
     const str = String(value).replace('Z', '')
     const [datePart, timePart] = str.split(/[T ]/)
-    const [year, month, day] = datePart.split('-').map(Number)
+    const [year = 0, month = 1, day = 1] = (datePart ?? '').split('-').map(Number)
     const [hours = 0, minutes = 0, seconds = 0] = timePart
         ? timePart.split(':').map(Number)
         : []
@@ -228,12 +291,12 @@ function fieldValueToUnix(value) {
     return Math.floor(new Date(year, month - 1, day, hours, minutes, seconds).getTime() / 1000)
 }
 
-function calendarDayKey(date) {
+function calendarDayKey(date: Date | null) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function dateToUnixParam(date, type) {
+function dateToUnixParam(date: Date | null, type?: string) {
     if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
     if (type === 'datetime') {
         return Math.floor(date.getTime() / 1000)
@@ -244,23 +307,30 @@ function dateToUnixParam(date, type) {
     return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 1000)
 }
 
-function EditableDate({ field, requestUrl }) {
+type EditableFieldProps = {
+    field: InfoField
+    requestUrl?: string
+    chip?: boolean
+    muted?: boolean
+}
+
+function EditableDate({ field, requestUrl, chip = false, muted = false, icon }: EditableFieldProps & { icon?: string | null }) {
     const initialDate =
         field.value == null || field.value === ''
             ? null
-            : new Date(fieldValueToUnix(field.value) * 1000)
+            : new Date((fieldValueToUnix(field.value) ?? 0) * 1000)
 
     const {
         value: pickerValue,
         commit: commitPickerValue,
     } = useEditableRequest({
         initialValue: initialDate,
-        requestUrl,
+        requestUrl: requestUrl ?? '',
         fieldName: field.name,
         toParam: (date) => dateToUnixParam(date, field.type),
     })
 
-    const toPickerString = (date, type) => {
+    const toPickerString = (date: Date | null, type?: string) => {
         if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
         const datePart = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
         if (type === 'datetime') {
@@ -270,7 +340,7 @@ function EditableDate({ field, requestUrl }) {
     }
 
 
-    const handleChange = async (unixTs) => {
+    const handleChange = async (unixTs: number) => {
         const nextPickerValue = new Date(unixTs * 1000)
         if (field.type !== 'datetime' && calendarDayKey(nextPickerValue) === calendarDayKey(pickerValue)) {
             return
@@ -284,20 +354,26 @@ function EditableDate({ field, requestUrl }) {
         <DatePicker
 
             value={toPickerString(pickerValue, field.type)}
-            type={field.type}
+            type={field.type as 'date' | 'datetime' | undefined}
             name={field.name}
             onChange={handleChange}
-            buttonProps={EDITABLE_VALUE_BUTTON}
+            buttonProps={valueButtonProps(chip)}
         >
-           
-            {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> : 
-            <Text className=" text-sm text-secondary-foreground ">{pickerValue ? formatDate(pickerValue, t, {showTime: false}) : 'Select...'}</Text>}
-           
+            <Row className="items-center gap-1.5">
+                {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-secondary-foreground" /> : null}
+                {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> :
+                <Text className={cn('text-sm', pickerValue || !muted ? 'text-secondary-foreground' : EMPTY_VALUE_CLASS)}>
+                    {pickerValue ? formatDate(pickerValue, t, {showTime: false}) : (chip ? field.caption : 'Select...')}
+                </Text>}
+            </Row>
         </DatePicker>
     )
 }
 
-function EditableSelect({ field, requestUrl, openHref }) {
+function EditableSelect({ field, requestUrl, openHref, chip = false, muted = false, icon }: EditableFieldProps & {
+    openHref?: string | ((key: any) => string | null)
+    icon?: ChipIcon
+}) {
 
     const [isOpen, setIsOpen] = useState(false)
     const {
@@ -305,7 +381,7 @@ function EditableSelect({ field, requestUrl, openHref }) {
         commit: commitSelectedKey,
     } = useEditableRequest({
         initialValue: field.value,
-        requestUrl,
+        requestUrl: requestUrl ?? '',
         fieldName: field.name,
     })
     const options = normalizeSelectValues(field.values)
@@ -314,7 +390,13 @@ function EditableSelect({ field, requestUrl, openHref }) {
             (item) => item.key?.toString() === selectedKey?.toString()
         ) ?? options.find((item) => item.key?.toString() === '')
 
-    const handleSelect = async (key) => {
+    // The option with an empty key is the "Please select..." one.
+    const isEmpty = !selected || String(selected.key ?? '') === ''
+    // A chip has no caption beside it: unset, it names its field.
+    const label = chip && isEmpty ? field.caption : (selected?.value ?? '')
+    const image = typeof icon === 'function' ? icon(isEmpty ? '' : selected?.value) : icon
+
+    const handleSelect = async (key: string | number) => {
         setIsOpen(false)
         await commitSelectedKey(key)
     }
@@ -322,8 +404,10 @@ function EditableSelect({ field, requestUrl, openHref }) {
     const select = (
         <DropdownPopup
             buttonProps={{
-                ...EDITABLE_VALUE_BUTTON,
-                label: selected?.value ?? '',
+                ...valueButtonProps(chip),
+                ...(chip && image ? { image } : {}),
+                label,
+                ...(isEmpty && muted ? { classNames: { text: EMPTY_VALUE_CLASS } } : {}),
                 accessibilityLabel: field.caption,
             }}
             minPopupWidth={360}
@@ -361,13 +445,13 @@ function EditableSelect({ field, requestUrl, openHref }) {
     return withTasksListLink(select, href, field.caption)
 }
 
-function checkboxSetSelected(value) {
+function checkboxSetSelected(value: unknown): string[] {
     const list = Array.isArray(value) ? value : String(value ?? '').split(',')
     return list.map((v) => String(v).trim()).filter(Boolean)
 }
 
 /** A label (UNA sticker): a pill in the colour the module gives it, as UNA draws `.bx-def-label`. */
-function LabelChip({ title, color }) {
+function LabelChip({ title, color }: { title: string; color?: string }) {
     return (
         <View
             className={cn('px-2.5 py-0.5 rounded-full max-w-full', !color && 'bg-button')}
@@ -383,7 +467,7 @@ function LabelChip({ title, color }) {
     )
 }
 
-function LabelChips({ options, selected, colors }) {
+function LabelChips({ options, selected, colors }: { options: SelectOption[]; selected: string[]; colors?: Record<string, string> }) {
     const chosen = options.filter((o) => selected.includes(String(o.key)))
     return (
         <Row className="items-center flex-wrap gap-1 min-w-0 max-w-full">
@@ -395,32 +479,35 @@ function LabelChips({ options, selected, colors }) {
 }
 
 /** checkbox_set (tasks' Labels): coloured pills; when editable a popup toggles each one and saves at once. */
-function EditableCheckboxSet({ field, requestUrl }) {
+function EditableCheckboxSet({ field, requestUrl, chip = false, muted = false, icon }: EditableFieldProps & { icon?: string | null }) {
     const [isOpen, setIsOpen] = useState(false)
     const options = normalizeSelectValues(field.values).filter((o) => String(o.key) !== '')
     const { value: selected, commit } = useEditableRequest({
         initialValue: checkboxSetSelected(field.value),
-        requestUrl,
+        requestUrl: requestUrl ?? '',
         fieldName: field.name,
         toParam: (ids) => encodeURIComponent((Array.isArray(ids) ? ids : []).join(',')),
     })
 
-    const toggle = (key) => {
+    const toggle = (key: string | number) => {
         const id = String(key)
-        commit(selected.includes(id) ? selected.filter((v) => v !== id) : [...selected, id])
+        commit(selected.includes(id) ? selected.filter((v: string) => v !== id) : [...selected, id])
     }
 
     const chips = selected.length ? (
         <LabelChips options={options} selected={selected} colors={field.colors} />
     ) : (
-        <Text className="text-sm text-secondary-foreground">Select...</Text>
+        <Row className="items-center gap-1.5">
+            {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-muted-foreground" /> : null}
+            <Text className={cn('text-sm', muted ? EMPTY_VALUE_CLASS : 'text-secondary-foreground')}>{chip ? field.caption : 'Select...'}</Text>
+        </Row>
     )
 
     if (!field.editable) return selected.length ? chips : false
 
     return (
         <DropdownPopup
-            trigger={<View className="min-h-9 px-3 justify-center self-start max-w-full min-w-0">{chips}</View>}
+            trigger={<View className={cn('min-h-9 justify-center self-start max-w-full min-w-0', chip ? (selected.length ? 'px-1.5' : 'px-3 rounded-full shadow-btn-outline dark:shadow-btn-outline-deep') : 'px-3')}>{chips}</View>}
             triggerAccessibilityLabel={field.caption}
             minPopupWidth={280}
             open={isOpen}
@@ -449,16 +536,18 @@ function EditableCheckboxSet({ field, requestUrl }) {
     )
 }
 
-function dedupeProfiles(list) {
+function dedupeProfiles(list: unknown): ProfileData[] {
     if (!Array.isArray(list)) return []
     return list.filter((item, index, arr) => arr.findIndex((x) => x.id === item.id) === index)
 }
 
-function profileDisplayName(profile) {
+function profileDisplayName(profile?: ProfileData) {
     return profile?.display_name || profile?.title || profile?.name || ''
 }
 
-function AssigneeChip({ profile, onPress, disabled }) {
+type AssigneeProps = { onPress?: () => void; disabled?: boolean }
+
+function AssigneeChip({ profile, onPress, disabled }: AssigneeProps & { profile: ProfileData }) {
     const data = profile?.author_data || profile
     const name = profileDisplayName(data)
     return (
@@ -481,9 +570,36 @@ function AssigneeChip({ profile, onPress, disabled }) {
     )
 }
 
-function AssigneeChips({ profiles, onPress, disabled }) {
+/** All the people in one chip: their avatars overlapped, one name, or the first one and how many more. */
+function AssigneeGroupChip({ profiles, onPress, disabled, caption }: AssigneeProps & { profiles: ProfileData[]; caption?: string }) {
+    const list = dedupeProfiles(profiles).map((item) => item?.author_data || item)
+    if (!list.length) return null
+    const names = list.map(profileDisplayName).filter(Boolean)
+    const label = list.length > 2 ? `${names[0]} +${list.length - 1}` : names.join(', ')
+    return (
+        <NeoButton
+            {...CHIP_VALUE_BUTTON}
+            image={
+                <Row className="items-center">
+                    {list.slice(0, 3).map((data, index) => (
+                        <View key={data.id ?? index} className={cn('rounded-full ring-2 ring-background', index > 0 && '-ml-1.5')}>
+                            <Profile {...data} displayType="unit_wo_info" displaySize="3xs" showLinks={false} />
+                        </View>
+                    ))}
+                </Row>
+            }
+            label={label}
+            accessibilityLabel={[caption, names.join(', ')].filter(Boolean).join(': ')}
+            onPress={onPress}
+            disabled={disabled || !onPress}
+        />
+    )
+}
+
+function AssigneeChips({ profiles, onPress, disabled, chip = false, caption }: AssigneeProps & { profiles?: ProfileData[]; chip?: boolean; caption?: string }) {
     const list = dedupeProfiles(profiles)
     if (!list.length) return null
+    if (chip) return <AssigneeGroupChip profiles={list} onPress={onPress} disabled={disabled} caption={caption} />
     return (
         <Row className="items-center flex-wrap gap-0.5 min-w-0 self-start">
             {list.map((item) => (
@@ -498,13 +614,13 @@ function AssigneeChips({ profiles, onPress, disabled }) {
     )
 }
 
-function suggestionsRequestUrl(ajaxGetSuggestions) {
+function suggestionsRequestUrl(ajaxGetSuggestions?: string) {
     if (!ajaxGetSuggestions) return null
     // Same URL build as FormFieldInitialMembers
     return '/api.php?r=' + ajaxGetSuggestions + (ajaxGetSuggestions.includes('params[]') ? '' : '&params=')
 }
 
-function EditableInitialMembers({ field, requestUrl }) {
+function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<EditableFieldProps, 'muted'>) {
     const [isEditorOpen, setIsEditorOpen] = useState(false)
     const [isSelectOpen, setIsSelectOpen] = useState(false)
     const [profiles, setProfiles] = useState(() => dedupeProfiles(field.value_data || []))
@@ -512,12 +628,12 @@ function EditableInitialMembers({ field, requestUrl }) {
         commit: commitIds,
     } = useEditableRequest({
         initialValue: field.value || (field.value_data || []).map((item) => item.id),
-        requestUrl,
+        requestUrl: requestUrl ?? '',
         fieldName: field.name,
         toParam: (ids) => encodeURIComponent((Array.isArray(ids) ? ids : []).join(',')),
     })
 
-    const saveProfiles = async (nextProfiles) => {
+    const saveProfiles = async (nextProfiles: ProfileData[]) => {
         const deduped = dedupeProfiles(nextProfiles)
         const prevProfiles = profiles
         setProfiles(deduped)
@@ -527,15 +643,16 @@ function EditableInitialMembers({ field, requestUrl }) {
     }
 
     // Same as FormFieldInitialMembers.onSave
-    const onSave = (data, isAdd = false) => {
+    const onSave = (data: ProfileData[], isAdd = false) => {
         if (isAdd) {
             data = [...profiles, ...data]
         }
-        saveProfiles(data)
+        // saveProfiles reverts the chips itself when the request fails: nothing to wait for here.
+        void saveProfiles(data)
     }
 
-    const onRemove = (profile) => {
-        saveProfiles(profiles.filter((item) => item.id !== profile.id))
+    const onRemove = (profile: ProfileData) => {
+        void saveProfiles(profiles.filter((item) => item.id !== profile.id))
     }
 
     const suggestUrl = suggestionsRequestUrl(field.ajax_get_suggestions)
@@ -588,7 +705,17 @@ function EditableInitialMembers({ field, requestUrl }) {
             </Modal>
 
             {profiles.length > 0 ? (
-                <AssigneeChips profiles={profiles} onPress={openEditor} />
+                <AssigneeChips profiles={profiles} onPress={openEditor} chip={chip} caption={field.caption} />
+            ) : chip ? (
+                <NeoButton
+                    {...CHIP_VALUE_BUTTON}
+                    image="UserPlus"
+                    label={field.caption}
+                    classNames={{ text: EMPTY_VALUE_CLASS }}
+                    accessibilityLabel={field.caption || 'Add'}
+                    onPress={openEditor}
+                    disabled={!suggestUrl}
+                />
             ) : (
                 <NeoButton
                     image="Plus"
@@ -603,10 +730,20 @@ function EditableInitialMembers({ field, requestUrl }) {
     )
 }
 
-export default function ElementEntityInfo({ data, blockWrapperProps }) {
+/**
+ * `infoOnly` / `infoExclude` (field names) split one info block between two places: a task shows its
+ * state, people, priority, due date and labels as chips under the title (`infoVariant="chips"`, in the
+ * order of `infoOnly`) and the rest in the Info block.
+ */
+export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, infoExclude, infoVariant }: EntityInfoProps) {
     const defaultIcon = appSetting('entry', 'default_info_icon');
+    const chip = infoVariant === 'chips'
+    // Only a task's Info (split into chips and the rest) gets the task look: muted empty values, no "Updated" that repeats "Created".
+    const isTask = chip || Array.isArray(infoExclude)
+    const { t } = useTranslation()
+    const localeTag = useDateLocaleTag()
     const contextPid = data.params?._context_id ?? data.params?.context_id
-    function getValue(a) {
+    function getValue(a: InfoField): ReactNode {
         switch (a.type) {
             case 'datepicker':
             case 'datetime':
@@ -614,33 +751,39 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                     return (
                         <EditableDate
                             field={a}
-                            requestUrl={data.params.request_url}
+                            requestUrl={data.params?.request_url}
+                            chip={chip}
+                            muted={isTask}
+                            icon={getIcon(a, true)}
                         />
                     )
                 }
 
                 if (isNaN(a.value)) {
-                    a.value = (new Date(a.value) / 1000);
+                    a.value = (new Date(a.value).getTime() / 1000);
                 }
 
                 return (
                     <ReadonlyValue>
-                        <Time stylesName=" text-sm text-secondary-foreground " ts={a.type=='datetime' ? a.value : (new Date(a.value) / 1000)} />
+                        <Time stylesName=" text-sm text-secondary-foreground " ts={a.type=='datetime' ? a.value : (new Date(a.value).getTime() / 1000)} />
                     </ReadonlyValue>
                 )
 
             case 'select': {
                 const isTasksList = a.name === 'tasks_list'
                 const listHref = isTasksList
-                    ? (listId) => buildTasksHomeUrl(contextPid, listId)
+                    ? (listId: any) => buildTasksHomeUrl(contextPid, listId)
                     : undefined
 
                 if (a.editable) {
                     return (
                         <EditableSelect
                             field={a}
-                            requestUrl={data.params.request_url}
+                            requestUrl={data.params?.request_url}
                             openHref={listHref}
+                            chip={chip}
+                            muted={isTask}
+                            icon={chipSelectIcon(a)}
                         />
                     )
                 }
@@ -648,7 +791,7 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                 const hasValue = (a.value != 0 && a.value != '') || isTasksList
                 if (!hasValue) return false
 
-                const sel = a?.values?.find(item => item.key?.toString() === a.value?.toString())
+                const sel = a?.values?.find((item: SelectOption) => item.key?.toString() === a.value?.toString())
                 const value = (
                     <ReadonlyValue
                         label={a.values ? (sel ? sel.value : a.values[a.value]) : a.value}
@@ -672,17 +815,21 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                     return (
                         <EditableInitialMembers
                             field={a}
-                            requestUrl={data.params.request_url}
+                            requestUrl={data.params?.request_url}
+                            chip={chip}
                         />
                     )
                 }
-                return <AssigneeChips profiles={a.value_data} />
+                return <AssigneeChips profiles={a.value_data} chip={chip} caption={a.caption} />
 
             case 'checkbox_set':
                 return (
                     <EditableCheckboxSet
                         field={a}
                         requestUrl={data.params?.request_url}
+                        chip={chip}
+                        muted={isTask}
+                        icon={getIcon(a, true)}
                     />
                 )
 
@@ -697,7 +844,7 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
             default:
                 if (a.name == "profile_last_active") {
                     if (isNaN(a.value)) {
-                        a.value = (new Date(a.value) / 1000);
+                        a.value = (new Date(a.value).getTime() / 1000);
                     }
 
                     return (
@@ -726,8 +873,16 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
         }
     }
 
-    function getIcon(a) {
-        const infoIcon = (icon) => <Icon icon={icon} size={INFO_ICON_SIZE} />
+    /** A state or a priority chip shows the icon of its value, as the task lists do. */
+    function chipSelectIcon(a: InfoField): ChipIcon {
+        if (a.name === 'state') return iconForTaskStatus
+        if (a.name === 'priority') return iconForTaskPriority
+        return getIcon(a, true)
+    }
+
+    /** The field's icon; `asName` gives its name, for a button's `image`. */
+    function getIcon(a: InfoField, asName = false): any {
+        const infoIcon = (icon: string): any => (asName ? icon : <Icon icon={icon} size={INFO_ICON_SIZE} />)
 
         if (a.icon) {
             return infoIcon(a.icon.charAt(0).toUpperCase() + a.icon.slice(1))
@@ -830,8 +985,23 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
         }
     }
 
-    const inputs = Object.keys(data.inputs).map(function (key) {
-        const a = data.inputs[key]
+    const allFields: InfoField[] = Object.values(data.inputs || {})
+    const fields = Array.isArray(infoOnly)
+        ? infoOnly.map((name) => allFields.find((a) => a?.name === name)).filter((a): a is InfoField => !!a)
+        : allFields.filter((a) => !infoExclude?.includes(a?.name))
+
+    // "Updated" that reads as "Created" says nothing: both show as relative time ("2d"), so it is left out
+    // when it would read exactly the same, formatted as the `Time` atom formats it.
+    const relativeTime = (value: unknown) => {
+        const ts = fieldValueToUnix(value)
+        return ts == null ? null : formatDate(new Date(ts * 1000), t, { inPast: true, locale: localeTag })
+    }
+    const addedText = relativeTime(allFields.find((a) => a?.name === 'added')?.value)
+    const isUnchanged = (a: InfoField) =>
+        isTask && a.name === 'changed' && !a.editable && addedText != null && relativeTime(a.value) === addedText
+
+    const inputs = fields.map(function (a: InfoField) {
+        if (isUnchanged(a)) return null
         const v = a.type === 'checkbox_set'
             ? checkboxSetSelected(a.value).length
             : a.values ? a.values[a.value] : a.value
@@ -839,6 +1009,18 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
             if (a.type) {
                 let value = getValue(a);
                 if (value || a.editable) {
+                    if (chip) {
+                        // An editable value carries its own icon; a read-only one gets it in front, in place of the caption.
+                        const lead = !a.editable && !['initial_members', 'checkbox_set'].includes(a.type) ? getIcon(a) : null
+                        return (
+                            <Row className="items-center min-w-0 max-w-full" key={a.name}>
+                                {lead ? (
+                                    <View className="text-secondary-foreground items-center justify-center w-5 h-5">{lead}</View>
+                                ) : null}
+                                {value}
+                            </Row>
+                        )
+                    }
                     const icon = getIcon(a)
                     return (
                         <View className={(a.type != 'textarea' ? 'flex-row items-center flex-wrap  ' : '') + " gap-2"} key={a.name}>
@@ -863,7 +1045,21 @@ export default function ElementEntityInfo({ data, blockWrapperProps }) {
                 return <Text key={a.name}>Unsupporded field type: {a.type}</Text>
             }
         }
-    })
+        return null
+    }).filter(Boolean)
+
+    // A split block with nothing on its side draws nothing, not an empty box.
+    if ((chip || infoOnly || infoExclude) && inputs.length === 0) return null
+
+    if (chip) {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <Row className="flex-wrap items-center gap-x-1.5 gap-y-1">
+                    {inputs}
+                </Row>
+            </BlockWrapper>
+        )
+    }
 
     return (
         <BlockWrapper {...blockWrapperProps}>

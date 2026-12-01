@@ -104,18 +104,29 @@
 
     $('input[name=__name__][type=checkbox]').on('change', function () {
         var _self = this;
+        var currentRequest = (_self.bxLocationRequest || 0) + 1;
+        _self.bxLocationRequest = currentRequest;
+        $('#__id_status__').removeAttr('data-location-error');
 
         var callbackOnLocationReset = function (error) {
+            if (currentRequest !== _self.bxLocationRequest) return;
+            $('#__id_status__').attr('data-location-error', error ? 'true' : 'false');
             for(var sKey in oBxLocationHashMap) 
                 $('[name="' + oBxLocationHashMap[sKey].html + '"]').val('');
 
-            $('#__id_status__').html("<bx_text_js:_sys_location_field_label />");
+            if (error && (error.message || error.code))
+                $('#__id_status__').text(error.message || "<bx_text_js:_sys_location_undefined />");
+            else
+                $('#__id_status__').html("<bx_text_js:_sys_location_field_label />");
 
             $(_self).prop("checked", false);
-            $(_self).parents('.bx-switcher-cont').removeClass('on').addClass('off');
+            var eSwitcher = $(_self).closest('.bx-switcher-cont');
+            eSwitcher.removeClass('on').addClass('off');
+            eSwitcher.find('[role="switch"]').attr('aria-checked', 'false');
         }
 
         var callbackOnLocationSucess = function (position) {
+            if (currentRequest !== _self.bxLocationRequest) return;
             bx_location_reset ();
 
             $('[name="__name___lat"]').val(position.coords.latitude);
@@ -125,6 +136,7 @@
             var geocoder = new google.maps.Geocoder();
 
             geocoder.geocode({'latLng': latlng}, function (results, status) {
+                if (currentRequest !== _self.bxLocationRequest) return;
                 if (status == google.maps.GeocoderStatus.OK) {
                     bx_location_process_address(results[0]['address_components']);
                 } 
@@ -140,7 +152,7 @@
             if (navigator.geolocation)
                 navigator.geolocation.getCurrentPosition(callbackOnLocationSucess, callbackOnLocationReset);
             else
-                $('#__id_status__').html('<bx_text_js:_sys_location_geolocation_not_supported_by_browser />');
+                callbackOnLocationReset({ message: '<bx_text_js:_sys_location_geolocation_not_supported_by_browser />' });
         } else {
             callbackOnLocationReset();
         }

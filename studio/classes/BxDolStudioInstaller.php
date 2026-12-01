@@ -231,6 +231,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         if($aResult['result']) {
             $iModuleId = $this->oDb->insertModule($this->_aConfig);
             $this->oDb->setModuleDeprecation($iModuleId, $this->_aConfig);
+            $this->oDb->setModulePreview($iModuleId, $this->_aConfig);
 
             // The install SQL that just ran has every change of the module's migrations.
             try {
@@ -680,7 +681,8 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         if($sOperation != 'enable')
             return false;
 
-        if(!$bForcePerform && !$this->oDb->isSystemSyncApp())
+        // Enabling a module applies its app settings only while its own sync_app is on.
+        if(!$bForcePerform && (int)($this->oDb->getModuleByName($this->_aConfig['name'])['sync_app'] ?? 0) == 0)
             return false;
 
         $sAbsolutePath = $sAbsolutePath ?: $this->_sHomePath . 'install/sql/enable-app.sql';

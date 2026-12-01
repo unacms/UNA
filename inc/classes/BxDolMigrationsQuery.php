@@ -122,7 +122,26 @@ class BxDolMigrationsQuery extends BxDolDb
     }
 
     /**
-     * Installed and enabled modules, the ones whose migrations run.
+     * Installed modules with their state, which decides what of their migrations runs.
+     * `sync_app` reads 1, its column default, on a database that does not have the column yet.
+     *
+     * @return list<array{name: string, uri: string, path: string, lang_category: string, dependencies: string, enabled: int, sync_app: int}>
+     */
+    public function getInstalledModules(): array
+    {
+        $sSync = $this->isColumn('sys_modules', 'sync_app') ? '`sync_app`' : '1';
+        $oStatement = $this->_pdo()->query("SELECT `name`, `uri`, `path`, `lang_category`, `dependencies`, `enabled`, $sSync AS `sync_app` FROM `sys_modules` ORDER BY `name`", PDO::FETCH_ASSOC);
+        $aResult = $oStatement->fetchAll();
+        $oStatement->closeCursor();
+        foreach ($aResult as &$aRow) {
+            $aRow['enabled'] = (int)$aRow['enabled'];
+            $aRow['sync_app'] = (int)$aRow['sync_app'];
+        }
+        return $aResult;
+    }
+
+    /**
+     * Installed and enabled modules.
      *
      * @return list<array{name: string, uri: string, path: string, lang_category: string, dependencies: string}>
      */
@@ -217,6 +236,34 @@ class BxDolMigrationsQuery extends BxDolDb
 
         $oStatement = $this->_pdo()->prepare("UPDATE `sys_modules` SET `deprecated` = ?, `replaced_by` = ? WHERE `uri` = ?");
         $oStatement->execute([$aSet['deprecated'], $aSet['replaced_by'], $sUri]);
+    }
+
+    /**
+     * Whether a module's install/config.php marks it as a preview (`'preview' => true`); a config without the key
+     * is a finished module. Here rather than in BxDolModuleQuery (which calls it) for the reason given at
+     * getConfigDeprecation: a system update pack runs migrations with the previous BxDolModuleQuery loaded.
+     *
+     * @return array{preview: int}|null null when there is no config to read
+     */
+    public static function getConfigPreview($aConfig): ?array
+    {
+        if (!is_array($aConfig) || empty($aConfig['name']))
+            return null;
+
+        return ['preview' => !empty($aConfig['preview']) ? 1 : 0];
+    }
+
+    /**
+     * Copies a module config's preview mark to `sys_modules`, when the column is there.
+     */
+    public function setModulePreview(string $sUri, array $aConfig): void
+    {
+        $aSet = self::getConfigPreview($aConfig);
+        if ($aSet === null || !$this->isColumn('sys_modules', 'preview'))
+            return;
+
+        $oStatement = $this->_pdo()->prepare("UPDATE `sys_modules` SET `preview` = ? WHERE `uri` = ?");
+        $oStatement->execute([$aSet['preview'], $sUri]);
     }
 
     public function isColumn(string $sTable, string $sColumn): bool

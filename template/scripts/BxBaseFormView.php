@@ -519,6 +519,15 @@ class BxBaseFormView extends BxDolForm
                 $aInput['name'] = $sKey;
             }
 
+            // A value field's language key is translated as on the site (genInput), also inside a set of fields.
+            if ($bType && 'value' == $aInput['type'])
+                $aInput['value'] = $this->_getValueTextAPI($aInput['value'] ?? null);
+
+            if ($bType && 'input_set' == $aInput['type'])
+                foreach ($aInput as $mixedSetKey => $mixedSetInput)
+                    if (is_numeric($mixedSetKey) && is_array($mixedSetInput) && ($mixedSetInput['type'] ?? '') == 'value')
+                        $aInput[$mixedSetKey]['value'] = $this->_getValueTextAPI($mixedSetInput['value'] ?? null);
+
             if ($bType && 'location' == $aInput['type']){
                 $oLocation = BxDolLocationField::getObjectInstance(getParam('sys_location_field_default'));
 
@@ -624,6 +633,17 @@ class BxBaseFormView extends BxDolForm
             'attrs' => $this->aFormAttrs, 
             'params' => array_merge($this->aParams, ['label_style' => $this->getLabelStyle(), 'required_mark' => $this->getRequiredMark()])
         ];
+    }
+
+    /**
+     * The text of a value field for the apps: a language key (it starts with `_`) is translated, as genInput does on the site.
+     */
+    protected function _getValueTextAPI($mixedValue)
+    {
+        if (is_string($mixedValue) && get_mb_substr($mixedValue, 0, 1) == '_')
+            return _t($mixedValue);
+
+        return $mixedValue;
     }
 
     public function getJsClassName()
@@ -2805,7 +2825,7 @@ BLAH;
         }
 
         // A list of more than a few checkboxes can select all of them and unselect them.
-        if ('checkbox_set' == $aInput['type'] && !$this->_bIsApi && isset($aInput['values']) && is_array($aInput['values']) && count($aInput['values']) > 3)
+        if ('checkbox_set' == $aInput['type'] && !$this->_bIsApi && isset($aInput['values']) && is_array($aInput['values']) && count($aInput['values']) >= ($aInput['bulk_actions_min_options'] ?? 4))
             $sOptions = $this->oTemplate->parseHtmlByName('form_checkbox_set_toggle.html', [
                 'txt_all' => _t('_Select_all'),
                 'txt_none' => _t('_sys_form_txt_unselect_all'),

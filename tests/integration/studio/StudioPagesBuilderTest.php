@@ -139,4 +139,26 @@ class StudioPagesBuilderTest extends BxDolIntegrationTestCase
 
         $this->assertSame('Guests', BxDolStudioUtils::getVisibilityTitle(1));
     }
+
+    public function testTheLogSnapshotKnowsAnActionByTheMethodItReaches(): void
+    {
+        $iBlock = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_pages_blocks` ORDER BY `id` LIMIT 1");
+        $this->assertGreaterThan(0, $iBlock);
+
+        $aGet = $_GET;
+        try {
+            $_GET['id'] = (string)$iBlock;
+            $oBuilder = $this->builder();
+            foreach(['block_delete', 'block__delete', 'BLOCK_DELETE', 'block_switch', 'block__switch'] as $sAction) {
+                $aRow = $oBuilder->getLogSnapshot($sAction);
+                $this->assertIsArray($aRow, $sAction . ' keeps the block it changes in the Studio log.');
+                $this->assertSame($iBlock, (int)($aRow['id'] ?? 0), $sAction);
+            }
+
+            $this->assertNull($oBuilder->getLogSnapshot('reorder'), 'An action without one saved row has no snapshot.');
+        }
+        finally {
+            $_GET = $aGet;
+        }
+    }
 }

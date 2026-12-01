@@ -1751,6 +1751,37 @@ function bx_file_get_contents($sFileUrl, $aParams = array(), $sMethod = 'get', $
     }
 }
 
+/**
+ * Content type an http(s) URL answers with, in lower case, or an empty string when the URL is refused,
+ * can not be read or sends none. Only headers are requested.
+ *
+ * It goes through bx_file_get_contents(): the URL and every redirect pass bx_remote_url_is_allowed(),
+ * and each connection is pinned to the address which was just checked.
+ *
+ * @param string $sUrl
+ * @param int $iTimeout - seconds, 0 for the default one.
+ * @param bool $bAllowRestricted - read it even when the host resolves to a private or reserved address
+ * @return string
+ */
+function bx_remote_url_content_type($sUrl, $iTimeout = 0, $bAllowRestricted = false)
+{
+    // without curl there are no response headers to read and no way to pin the connection
+    if (!function_exists('curl_init'))
+        return '';
+
+    $sCode = 0;
+    $sHeaders = bx_file_get_contents($sUrl, [], 'get', [], $sCode, [], (int)$iTimeout, [CURLOPT_NOBODY => true, CURLOPT_HEADER => true], $bAllowRestricted);
+    if (!is_string($sHeaders) || $sHeaders === '')
+        return '';
+
+    // headers of earlier answers (a redirect which curl followed, 100 Continue) come before the last ones
+    $aBlocks = preg_split('/\r?\n\r?\n/', trim($sHeaders));
+    if (!preg_match('/^Content-Type:[ \t]*([^\r\n]*)/mi', (string)end($aBlocks), $aMatch))
+        return '';
+
+    return mb_strtolower(trim($aMatch[1]));
+}
+
 function bx_make_utf8($s)
 {
     // Test it and see if it is UTF-8 or not
@@ -2439,6 +2470,31 @@ function bx_acl_is_moderator(int $iProfileId = 0)
 function bx_acl_is_administrator(int $iProfileId = 0)
 {
     return bx_acl_is_advanced($iProfileId, [MEMBERSHIP_ID_ADMINISTRATOR]);
+}
+
+/**
+ * Whether one member of staff may act on another person's profile: delete or suspend it, or switch into it. Only an operator
+ * (a Studio account) acts on a profile of an operator's account, and a moderator doesn't act on moderators or administrators.
+ * @param int $iActorProfileId - the profile acting, the logged in one when 0
+ * @param int $iTargetProfileId - the profile acted on
+ * @return bool
+ */
+function bx_acl_can_manage_profile(int $iActorProfileId, int $iTargetProfileId)
+{
+    if(!$iActorProfileId)
+        $iActorProfileId = (int)bx_get_logged_profile_id();
+
+    $oTarget = $iTargetProfileId ? BxDolProfile::getInstance($iTargetProfileId) : false;
+    if($oTarget && ($iTargetAccountId = (int)$oTarget->getAccountId()) && isAdmin($iTargetAccountId)) {
+        $oActor = $iActorProfileId ? BxDolProfile::getInstance($iActorProfileId) : false;
+        if(!$oActor || !($iActorAccountId = (int)$oActor->getAccountId()) || !isAdmin($iActorAccountId))
+            return false;
+    }
+
+    if($iActorProfileId && bx_acl_is_moderator($iActorProfileId) && bx_acl_is_advanced($iTargetProfileId))
+        return false;
+
+    return true;
 }
 
 /**

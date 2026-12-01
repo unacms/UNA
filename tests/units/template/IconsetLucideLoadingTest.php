@@ -91,4 +91,12 @@ class IconsetLucideLoadingTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/^i\.sys-icon:empty:not\(\[data-lucide\]\) \{\s*display: inline-block;\s*width: 24px;\s*height: 24px;/m', $s);
         $this->assertSame(0, preg_match_all('/i\.sys-icon:empty(?!:not\(\[data-lucide\]\))/', $s), 'A name the set does not have takes no room once the script has run.');
     }
+
+    public function testEmojiIconsAreNotItalicised(): void
+    {
+        // Emojis sit in <i class="sys-icon sys-icon-emoji">; under Lucide, Font Awesome's icons.css is not loaded to reset <i>'s italic default.
+        foreach (['template/css/common.css', 'modules/boonex/artificer/data/template/system/css/common.css'] as $sFile) {
+            $this->assertMatchesRegularExpression('/\.sys-icon-emoji\s*\{[^}]*font-style:\s*normal;/', self::read($sFile), $sFile . ' resets italic on emoji <i> elements.');
+        }
+    }
 }

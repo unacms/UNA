@@ -370,6 +370,34 @@ class BxDolModuleQuery extends BxDolDb implements iBxDolSingleton
     }
 
     /**
+     * Whether a module's install/config.php marks it as a preview: unfinished work that is installed and updated
+     * like any module, labelled so admins know it may change. The config says `'preview' => true`; a config
+     * without the key is a finished module, so dropping the key clears the mark on the next update.
+     * @param array $aConfig module config
+     * @return array|null `preview`, or null when there is no config to read
+     */
+    public static function getConfigPreview($aConfig)
+    {
+        return BxDolMigrationsQuery::getConfigPreview($aConfig);
+    }
+
+    /**
+     * Copy the preview mark from a module's config to its `sys_modules` row, apart from the other columns
+     * for the same reason as setModuleDeprecation.
+     * @param int $iModuleId module id
+     * @param array $aConfig module config
+     * @return bool whether the row was written
+     */
+    public function setModulePreview($iModuleId, $aConfig)
+    {
+        $aSet = self::getConfigPreview($aConfig);
+        if($aSet === null || !$this->isFieldExists('sys_modules', 'preview'))
+            return false;
+
+        return $this->updateModule($aSet, ['id' => (int)$iModuleId]) !== false;
+    }
+
+    /**
      * Installed modules that are deprecated.
      * @return array module rows, in title order
      */

@@ -3,7 +3,86 @@
         __form__
         <script language="javascript">
             $(document).ready(function () {
-                $("#__form_id__").ajaxForm({ 
+                const form = document.getElementById('__form_id__');
+                const picker = form?.querySelector('.sys-privacy-friends-picker');
+                if (picker) {
+                    const search = picker.querySelector('input[type="search"]');
+                    const selected = picker.querySelector('.sys-privacy-friends-selected');
+                    const chips = picker.querySelector('.sys-privacy-friends-chips');
+                    const count = selected.querySelector('[aria-live]');
+                    const empty = picker.querySelector('.sys-privacy-friends-empty');
+                    const template = picker.querySelector('template');
+                    const submit = form.querySelector('[type="submit"]');
+                    if (submit) {
+                        submit.setAttribute('aria-label', picker.dataset.doneLabel);
+                        (submit.querySelector('u') || submit).textContent = picker.dataset.doneLabel;
+                    }
+                    const rows = Array.from(picker.querySelectorAll('.sys-privacy-friends-row')).map(row => ({
+                        row,
+                        input: row.querySelector('input[type="checkbox"]'),
+                        name: row.querySelector('label').textContent,
+                        avatar: row.querySelector('.bx-base-pofile-unit-thumb')
+                    }));
+
+                    function filter() {
+                        const query = search.value.trim().toLocaleLowerCase();
+                        let matches = 0;
+                        for (const friend of rows) {
+                            friend.row.hidden = !friend.name.toLocaleLowerCase().includes(query);
+                            if (!friend.row.hidden) matches++;
+                        }
+                        empty.hidden = matches > 0;
+                    }
+
+                    function renderSelection() {
+                        const checked = rows.filter(friend => friend.input.checked);
+                        selected.hidden = checked.length === 0;
+                        count.textContent = '(' + checked.length + ')';
+                        chips.replaceChildren();
+                        for (const friend of checked) {
+                            const chip = template.content.firstElementChild.cloneNode(true);
+                            if (friend.avatar) {
+                                const thumb = friend.avatar;
+                                const avatar = thumb.matches('img') ? thumb.cloneNode() : document.createElement('span');
+                                if (!thumb.matches('img')) {
+                                    avatar.className = thumb.className;
+                                    avatar.textContent = thumb.textContent;
+                                    avatar.style.backgroundColor = thumb.style.backgroundColor;
+                                }
+                                chip.querySelector('.sys-privacy-friends-avatar').append(avatar);
+                            }
+                            chip.querySelector('.sys-privacy-friends-chip-name').textContent = friend.name;
+                            chip.setAttribute('aria-label', chip.dataset.removeLabel.replace('{0}', () => friend.name));
+                            chip.addEventListener('click', () => {
+                                const index = Array.from(chips.children).indexOf(chip);
+                                friend.input.checked = false;
+                                renderSelection();
+                                (chips.children[index] || chips.lastElementChild || search).focus();
+                            });
+                            chips.append(chip);
+                        }
+                        if (checked.length) window.bx_iconset_init_lucide?.();
+                        if (submit) submit.disabled = checked.length === 0;
+                    }
+
+                    form.classList.add('sys-privacy-friends-form');
+                    search.addEventListener('input', filter);
+                    search.addEventListener('keydown', event => {
+                        if (event.key === 'Enter') event.preventDefault();
+                    });
+                    picker.addEventListener('change', event => {
+                        if (event.target.matches('input[type="checkbox"]')) renderSelection();
+                    });
+                    picker.querySelector('.sys-privacy-friends-clear').addEventListener('click', () => {
+                        for (const friend of rows) friend.input.checked = false;
+                        renderSelection();
+                        search.focus();
+                    });
+                    filter();
+                    renderSelection();
+                }
+
+                $(form).ajaxForm({
                     dataType: "json",
                     beforeSubmit: function (formData, jqForm, options) {
                         bx_loading($("#__form_id__"), true);

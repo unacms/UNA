@@ -92,6 +92,7 @@ patches/         patch-package patches, applied on postinstall
 - Blocks render through the component registry: `components[type][name]` from `app/components/registry`. It is a plain object on purpose; a `getComponent()` call trips `react-hooks/static-components`. `components/registry-init.js` registers each type from its customization `_map.js`. Default maps load components with `next/dynamic`; on native, `apps/expo/babel-inline-dynamic-imports.js` and the Metro shim turn those into `require` calls.
 - On web, `[...path]/page.tsx` is a Server Component. It fetches the page JSON with `fetch` (`cache: 'no-store'`), sending `Authorization: Bearer <UNA_API_KEY or tenant key>` and the viewer's cookies. React `cache()` shares that request between `generateMetadata` and `Page`, and `apps/next/lib/una-page-cache.js` keeps guests' results per URL and tenant for `appSetting('cache', 'una_page_ttl')` seconds (20; 30 for profiles). Only a request without cookies that can change the page, and only a reply without `user`, is cached: UNA keeps the session cookie when its owner signs in. `proxy.js` resets the cache on any sign-in or sign-out request (a non-GET API call whose route has `login` or `logout`). It renders `Root` from `app/root-client` inside `Suspense`.
 - `cacheComponents` is off, so `'use cache'`, `cacheLife` and PPR don't work here. Don't add them.
+- `/sitemap.xml` is UNA's (`BxDolSitemap`) with its links moved to NEO's origin (`app/sitemap.xml/route.ts`, rules and tests in `lib/una-sitemap.ts`), refreshed from UNA every five minutes per UNA and origin; `app/robots.ts` names it, so a project serves no `public/robots.txt` (Next refuses a public file and a route on one path). `proxy.js` skips both paths, so the route resolves the tenant from the Host header itself, and the origin comes from `lib/site-origin.ts`, as the page's canonical URL does.
 - All other data is fetched on the client with `fetcher`, because the same code runs in Expo, which has no server.
 - The client boundary is `app/root-client.js`, `app/root.js` and `apps/next/app/providers.js`. Most of `packages/app` has no `'use client'` and needs none. Don't remove the directives that exist, and don't turn shared code into Server Components.
 
@@ -258,9 +259,17 @@ UNA says per menu how its buttons look and how big they are: Studio > Navigation
 - UNA's style is set as `button_style` and also as `button_variant`, because the items drawn by the legacy adapter (likes, favorites, reports and the like) read only the variant. The adapter and `ButtonsGroupMenu` take a NeoButton style name there.
 - Menus that follow UNA this way, with their defaults for Automatic:
   - the cover's actions (`CoverMenu`, `CoverMenuMore` in `components/elements/covers/menu-cover.js`): glass on phone and tablet, where the actions sit over the cover picture, bordered on desktop;
-  - a content page's actions (`components/elements/entity-actions.js`): the legacy default variant (bordered), small;
+  - a content page's actions (`components/elements/entity-actions.tsx`): the legacy default variant (bordered), small;
   - the action button of a people or groups card (`UnitRecommendation` in `components/units/helpers.js`), from the card's snippet meta menu: borderless, small.
 - Glass is for a menu over a picture or another backdrop that varies (a cover, a header without chrome). Prefer setting it on the menu in UNA over hard-coding `glass` at a call site, so the site and the apps agree.
+
+### Action counters
+
+UNA says per menu of actions how the actions show their counts: Studio > Navigation > a menu > "Counts" (Automatic, Labels, Counts, Button groups), sent as the menu's `counters` (`label`, `count`, `group`; Automatic is resolved to the menu class's own choice: counts for a feed item's and a comment's actions, button groups for a content page's, labels elsewhere).
+
+- `lib/counters-mode.ts` (with tests) turns it into the molecules' flags (`countersModeParams`): `label` is the action alone (icon and name, with its state: your reaction, undo); `count` sets `show_action_count`, the action's count as its label and its icon alone at 0, pressing it acts (reactions, likes and comments draw it); `group` is the action and its count as a button group, the count opening who did it.
+- A feed item draws its actions and its stats (`menu_counters`) on one line, actions at the start and stats at the end, the stats above when both don't fit (`ActionsAndStats` in `components/elements/feed-item-parts.js`). What the stats row keeps follows the actions (`isStatShown`): every count beside labels, the reactions summary beside counts, nothing beside button groups. UNA's site applies the same rule to its own row; the apps get the whole row, so an older app keeps its counts.
+- A content page's actions (`components/elements/entity-actions.tsx`) and a comment's (`components/units/comments.js`) take the same setting. A content page has a stats row too, from its own actions menu: the items that are counts (`isCountStat`: reactions, votes, scores, comments, views) drawn as counters at the end of the actions' line, kept by the same rule; UNA's site draws it with `menu_actions_stats.html` (`BxBaseModGeneralMenuViewActions::getCode`). Where UNA sends none (an older UNA), the call site's own settings apply: `feed.actions_menu` / `counters_menu`, button groups on a content page, labels with the counts apart under a comment.
 
 ### Card buttons
 
@@ -315,7 +324,7 @@ UNA's sign-in and join blocks are ordinary page blocks, so their icon, title and
 
 ### Sign up page
 
-UNA's Sign up page (`/create-account`) is drawn from its blocks in UNA's own layout, like any page: two columns (`layout_2_columns`, the universal layout), the picture and the words in the first and the form's block in the second, stacked below `lg`. Nothing about the page is NEO's own.
+UNA's Sign up page (`/create-account`) is drawn from its blocks in UNA's own layout, like any page: the centered split layout (`layout_2_columns_centered`, `components/page-layout/split-centered.tsx`, UNA layout id 22), with a wide flexible first column for the picture and words beside a thin (`max-w-md` / 28rem) second column for the form, vertically centred between the header and footer like the guest splash and stacked below `lg`. Nothing about the page is NEO's own.
 
 - The picture and the words are UNA's intro block (`system:create_account_intro`, Studio > Pages > Sign up): a picture, a title, which is the page's heading (the one `<h1>`), and a line of text. An operator who turns the block off in Studio takes it off the site and the apps.
 - UNA sends it as a `static` item with `data.element: 'page_intro'` and the content beside it (`name`, `title`, `text`, `picture`). The `static` element (`components/elements/static.js`) draws core's `PageIntro` for it (`ui/molecules/content/page-intro.tsx`), or a project's own `components_page_intro`, and passes the item's `data`. An app built before the block has neither and draws nothing there, so it keeps its own Sign up page: send a new kind of content the same way, never as a new element type, which older apps print as "Undefined element type".

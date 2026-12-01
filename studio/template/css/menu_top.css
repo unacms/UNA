@@ -136,6 +136,15 @@ div.bx-std-menu-top .bx-menu-breadcrumb .bx-menu-bc-sep {
     background-color: rgba(255, 255, 255, 0.1);
 }
 /* Page item: the app's launcher icon fills its 36px tile (8px corners), as large as the header buttons; the tile's darker edge line sits over the art's outer pixel (tailwind.css), the title 12px after it. */
+.bx-menu-bc-site .bx-std-header-btn {
+    box-sizing: border-box;
+    padding: 6px;
+}
+div.bx-std-menu-top .bx-menu-breadcrumb .bx-menu-bc-site .bx-mi-icon.bx-std-header-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page .bx-mi-icon.bx-icon-tile img,
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page .bx-mi-icon.bx-icon-tile svg.bx-std-app-icon {
     display: block;
@@ -161,9 +170,9 @@ div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-bc-item .bx-mi-title {
     text-overflow: ellipsis;
 }
 /*
- * Launcher search: the field fills the space left of the dock, clamped between 12rem and 20rem.
- * Below 12rem (menu_top.js measures this) the item collapses to a button; opening it then hands
- * the whole header to the field until it is closed again.
+ * Launcher search: on desktop the field is capped at 15rem (240px); on mobile it fills the bar
+ * between the logo and menu separators. Below 12rem (menu_top.js measures this) the item collapses
+ * to a button; opening it then hands the whole header to the field until it is closed again.
  */
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-tab-search {
     justify-content: flex-start;
@@ -172,7 +181,7 @@ div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-tab-search {
     width: auto;
     padding: 0; /* the separator before it provides the spacing, so its glyph box lands where an app icon sits on app pages */
 }
-/* On the launcher the field is bare: no fill, ring or focus ring (the caret marks focus; a ring would come back the moment the user types); the search glyph is centred in a transparent 36px box at the field's left edge and the text starts 4px after that box. */
+/* Center the search glyph inside the input. */
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-tab-search .bx-std-search-field > span {
     justify-content: center;
     width: 2.25rem;
@@ -181,8 +190,6 @@ div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-tab-search .bx-std-search-fie
 }
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-tab-search .bx-std-search-field > input {
     padding: 0 2.5rem; /* the glyph box on one side, the clear button on the other, whichever way the text runs */
-    background-color: transparent;
-    box-shadow: none;
 }
 /* The browser's own clear control is replaced by a Lucide x: a 16px glyph in a 36px hover target at the field's right edge, shown while there is text (menu_top.js). */
 div.bx-std-menu-top .bx-menu-breadcrumb li.bx-menu-tab-search .bx-std-search-field > input::-webkit-search-cancel-button {
@@ -393,7 +400,7 @@ div.bx-std-menu-top ul li.bx-menu-tab-search > div.bx-menu-tab-item > a,
 div.bx-std-menu-top ul li.bx-menu-tab-search > div.bx-menu-tab-item > button {
     height: 100%; /* overrides the 3rem toolbar link height from template/css/menu.css */
 }
-div.bx-std-menu-top ul li.bx-menu-tab-search .bx-form-input-text {
+div.bx-std-menu-top ul li.bx-menu-tab-search > div.bx-menu-tab-item .bx-form-input-text {
     height: 2.25rem;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
@@ -405,7 +412,7 @@ div.bx-std-menu-top ul li.bx-menu-tab-search .bx-form-input-text {
     font-weight: 500;
 }
 
-div.bx-std-menu-top ul li.bx-menu-tab-search .bx-form-input-text:focus {
+div.bx-std-menu-top ul li.bx-menu-tab-search > div.bx-menu-tab-item .bx-form-input-text:focus {
     border-color: transparent;
     background-color: transparent;
     box-shadow: none;
@@ -548,4 +555,82 @@ body > .bx-popup-wrapper.bx-std-mod-popup-settings-wrapper,
 }
 .cmt-body.cmt-body-agents .bx-form-value .bx-form-input-textarea {
     height: 4.0rem;
+}
+div.bx-std-menu-top .bx-menu-breadcrumb .bx-menu-bc-item.bx-menu-bc-site .bx-mi-icon.bx-std-header-btn img.bx-site-icon-dark,
+.dark div.bx-std-menu-top .bx-menu-breadcrumb .bx-menu-bc-item.bx-menu-bc-site .bx-mi-icon.bx-std-header-btn img:has(+ .bx-site-icon-dark) {
+    display: none;
+}
+.dark div.bx-std-menu-top .bx-menu-breadcrumb .bx-menu-bc-item.bx-menu-bc-site .bx-mi-icon.bx-std-header-btn img.bx-site-icon-dark {
+    display: block;
+}
+@media (max-width: 767.98px) {
+    div.bx-std-menu-top-gap:has(.bx-std-menu-top-right li) > div.bx-std-menu-top.bx-std-menu-top-left:has(li.bx-menu-tab-search:not(.bx-mt-active)) {
+        margin-inline-end: 0.6875rem;
+        padding-inline-end: 0.6875rem;
+    }
+    div.bx-std-menu-top-gap:has(.bx-std-menu-top-right li) > div.bx-std-menu-top.bx-std-menu-top-left:has(li.bx-menu-tab-search:not(.bx-mt-compact))::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        inset-inline-end: -1px;
+        width: 2px;
+        height: 1rem;
+        border-radius: 1px;
+        transform: translateY(-50%);
+        background-color: rgba(0, 0, 0, 0.1);
+    }
+    .dark div.bx-std-menu-top-gap:has(.bx-std-menu-top-right li) > div.bx-std-menu-top.bx-std-menu-top-left:has(li.bx-menu-tab-search:not(.bx-mt-compact))::after {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    div.bx-std-menu-top.bx-std-menu-top-left:has(li.bx-menu-tab-search.bx-mt-compact.bx-mt-active) {
+        padding-inline-end: 0;
+    }
+}
+@media (min-width: 768px) {
+    .bx-std-menu-top-gap {
+        min-width: 0;
+    }
+    .bx-std-menu-top-gap:has(.bx-menu-top-center li) > div.bx-std-menu-top-left {
+        flex: 0 1 auto;
+        max-width: 60%;
+        padding-inline-end: 64px;
+    }
+    .bx-std-menu-top-left .bx-menu-tab-search:not(.bx-mt-active) .bx-std-search-field {
+        width: 15rem;
+        max-width: 100%;
+    }
+    /* Reserve the launcher search's 15rem slot for the current app icon + title so the dock width and icon count stay steady across pages. */
+    .bx-std-menu-top-gap:has(.bx-menu-top-center li) > div.bx-std-menu-top-left .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page {
+        flex: 0 1 15rem;
+        justify-content: flex-start;
+        width: 15rem;
+        max-width: 100%;
+    }
+    .bx-std-menu-top-gap:has(.bx-menu-top-center li) > div.bx-std-menu-top-left .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page > a {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .bx-std-menu-top-gap:has(.bx-menu-top-center li) > div.bx-std-menu-top-left .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page .bx-mi-icon {
+        flex-shrink: 0;
+    }
+    .bx-std-menu-top-gap:has(.bx-menu-top-center li) > div.bx-std-menu-top-left .bx-menu-breadcrumb li.bx-menu-bc-item.bx-menu-bc-page .bx-mi-title {
+        min-width: 0;
+        text-align: start;
+    }
+    div.bx-std-menu-top.bx-std-menu-top-center {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    div.bx-std-menu-top .bx-menu-top-center li {
+        flex: none;
+    }
+    .bx-std-menu-top-center-cnt {
+        width: 100%;
+    }
+    div.bx-std-menu-top .bx-menu-top-center {
+        justify-content: flex-end;
+    }
+}
+div.bx-std-menu-top .bx-menu-top-center li[hidden] {
+    display: none;
 }

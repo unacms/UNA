@@ -264,6 +264,34 @@ class BxBaseStudioApiConfigs extends BxDolStudioApiConfigs
         return $mixedResult ? [true, $sFile] : [false, '_adm_err_operation_failed'];
     }
 
+    /**
+     * Turning sync on applies the module's app settings again, as Apply does. Turning it off
+     * changes no settings: Remove does that.
+     */
+    protected function _enable($mixedId, $isChecked)
+    {
+        // A module without app settings files has nothing to apply: the switch only saves the flag.
+        if($isChecked && $this->_hasAppSettings((int)$mixedId))
+            return $this->_performActionApply((int)$mixedId) === true;
+
+        return parent::_enable($mixedId, $isChecked);
+    }
+
+    protected function _hasAppSettings($iId)
+    {
+        $aModule = $this->oDb->getModuleById($iId);
+        if(!$aModule || !is_array($aModule))
+            return false;
+
+        $sPath = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'install/sql/';
+        $aFiles = $aModule['name'] == 'system' ? ['enable-app-menus.sql', 'enable-app-pages.sql'] : ['enable-app.sql'];
+        foreach($aFiles as $sFile)
+            if(file_exists($sPath . $sFile))
+                return true;
+
+        return false;
+    }
+
     protected function _isRowDisabled($aRow)
     {
         return false;

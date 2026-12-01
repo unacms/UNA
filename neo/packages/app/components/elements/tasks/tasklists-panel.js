@@ -1,62 +1,23 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Svg, { Circle } from 'react-native-svg';
 import { View, Row, Pressable } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { Card } from 'app/ui/molecules/page/card';
 import { Icon } from 'app/ui/atoms/icon';
-import { useIconClassColor } from 'app/ui/atoms/icon-class-color';
 import { cn, decodeTextNode } from 'app/lib/util';
 import { TaskActionsDropdown } from './actions';
 import { isSameListId, isTasklistGroup, listIdOrNull, tasklistProgress } from './helpers';
 
-const PROGRESS_SIZE = 14;
-const PROGRESS_VIEW = 16;
-const PROGRESS_STROKE = 2.2;
-const PROGRESS_CX = PROGRESS_VIEW / 2;
-const PROGRESS_RADIUS = (PROGRESS_VIEW - PROGRESS_STROKE) / 2;
-const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
-
-function ProgressArc({ className, dasharray, cap = false, opacity = 1 }) {
-    const color = useIconClassColor(className) || 'currentColor';
-    return (
-        <View className={cn('absolute inset-0 items-center justify-center', className)}>
-            <Svg width={PROGRESS_SIZE} height={PROGRESS_SIZE} viewBox={`0 0 ${PROGRESS_VIEW} ${PROGRESS_VIEW}`}>
-                <Circle
-                    cx={PROGRESS_CX}
-                    cy={PROGRESS_CX}
-                    r={PROGRESS_RADIUS}
-                    stroke={color}
-                    strokeWidth={PROGRESS_STROKE}
-                    strokeOpacity={opacity}
-                    fill="none"
-                    strokeLinecap={cap ? 'round' : 'butt'}
-                    strokeDasharray={dasharray}
-                    strokeDashoffset={dasharray ? PROGRESS_CIRCUMFERENCE * 0.25 : undefined}
-                />
-            </Svg>
-        </View>
-    );
-}
-
 function TasklistProgress({ percent = 0 }) {
     const clamped = Math.min(100, Math.max(0, Number(percent) || 0));
-    const dash = (clamped / 100) * PROGRESS_CIRCUMFERENCE;
 
     return (
         <View
-            className="relative shrink-0"
-            style={{ width: PROGRESS_SIZE, height: PROGRESS_SIZE }}
+            className="h-1 w-full overflow-hidden rounded-full bg-button"
             accessibilityRole="progressbar"
             accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
         >
-            <ProgressArc className="text-muted-foreground" opacity={0.35} />
             {clamped > 0 ? (
-                <ProgressArc
-                    className="text-primary"
-                    dasharray={clamped >= 100 ? undefined : `${dash} ${PROGRESS_CIRCUMFERENCE}`}
-                    cap={clamped < 100}
-                />
+                <View className="h-full rounded-full bg-primary" style={{ width: `${clamped}%` }} />
             ) : null}
         </View>
     );
@@ -66,11 +27,6 @@ function isRowSelected(item, selectedId, selectedContextId) {
     if (!isSameListId(selectedId, item?.id)) return false;
     if (item?.context_id == null || selectedContextId == null) return true;
     return String(item.context_id) === String(selectedContextId);
-}
-
-function Count({ value }) {
-    if (value == null) return null;
-    return <Text className="shrink-0 text-xs tabular-nums text-muted-foreground">{value}</Text>;
 }
 
 function Chevron({ expanded, size = 16 }) {
@@ -84,23 +40,28 @@ function Chevron({ expanded, size = 16 }) {
 }
 
 function TasklistRow({ item, selected, onSelect, actionHandlers }) {
-    const { percent, total } = tasklistProgress(item);
+    const { percent, total, done } = tasklistProgress(item);
+    const completed = item?.done != null ? done : Math.round((percent / 100) * total);
     return (
         <Row className={cn('items-center gap-1 rounded-lg pr-1', selected && 'bg-muted/50')}>
             <Pressable
                 onPress={() => onSelect(item)}
-                className={cn(
-                    'min-w-0 flex-1 flex-row items-center gap-2 px-2 py-2 web:hover:bg-muted/50 rounded-lg'
-                )}
+                className="min-w-0 flex-1 gap-1.5 px-2 py-2 web:hover:bg-muted/50 rounded-lg"
                 accessibilityLabel={total
-                    ? `${item.title}, ${Math.round(percent)}% of ${total}`
+                    ? `${item.title}, ${completed} / ${total}`
                     : item.title}
             >
+                <Row className="items-center gap-2">
+                    <Text className="min-w-0 flex-1 text-sm font-medium text-card-foreground" numberOfLines={1}>
+                        {item.title}
+                    </Text>
+                    {total ? (
+                        <Text className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                            {completed} / {total}
+                        </Text>
+                    ) : null}
+                </Row>
                 <TasklistProgress percent={percent} />
-                <Text className="min-w-0 flex-1 text-sm font-medium text-card-foreground" numberOfLines={1}>
-                    {item.title}
-                </Text>
-                <Count value={item.count} />
             </Pressable>
             {item.actions?.length ? (
                 <TaskActionsDropdown actions={item.actions} {...actionHandlers} />
@@ -132,7 +93,6 @@ function TasklistGroup({ group, selectedId, selectedContextId, onSelect, actionH
                     <Text className="min-w-0 flex-1 text-sm font-semibold text-foreground" numberOfLines={1}>
                         {group.title}
                     </Text>
-                    <Count value={group.count} />
                 </Pressable>
                 <Pressable
                     onPress={() => setExpanded((prev) => !prev)}
@@ -177,10 +137,9 @@ export default function TasklistsPanel({
     const itemProps = { selectedId, selectedContextId, onSelect, actionHandlers };
 
     return (
-        <Card
-            padding="p-0"
+        <View
             className={cn(
-                'w-full lg:w-72 shrink-0 rounded-xl overflow-visible',
+                'w-full lg:w-72 shrink-0',
                 fill && 'lg:h-full lg:max-h-full lg:min-h-0',
             )}
         >
@@ -214,6 +173,6 @@ export default function TasklistsPanel({
                     ))}
                 </View>
             ) : null}
-        </Card>
+        </View>
     );
 }

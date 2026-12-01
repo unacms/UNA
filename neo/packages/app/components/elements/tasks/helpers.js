@@ -656,19 +656,44 @@ export function flattenListsWithTasks(lists = []) {
     return out;
 }
 
-/** Regroups all tasks by status (Linear-style sections), sorted by priority then title. */
-export function groupTasksByStatus(lists = []) {
+/** Context titles by id, from the tasklists panel's groups (one per context). */
+export function tasklistContextTitles(tasklists = []) {
+    const titles = new Map();
+    for (const item of (Array.isArray(tasklists) ? tasklists : [])) {
+        if (!isTasklistGroup(item) || !item.title) continue;
+        const title = decodeText(item.title);
+        for (const id of contextIdsOf(item)) {
+            if (!titles.has(id)) titles.set(id, title);
+        }
+    }
+    return titles;
+}
+
+/**
+ * Regroups all tasks by status (Linear-style sections), sorted by priority then title.
+ * Each task gets `project`: its tasklist, after its context when the tasks come from more
+ * than one context (`contextTitles` from tasklistContextTitles).
+ */
+export function groupTasksByStatus(lists = [], contextTitles = null) {
     const groups = new Map();
+    const contexts = new Set(lists.map((list) => String(list?.context_id ?? '')));
+    const showContext = contexts.size > 1;
     for (const list of lists) {
+        const contextTitle = showContext ? contextTitles?.get(String(list?.context_id ?? '')) : null;
+        const listTitle = list?.list_title ? decodeText(list.list_title) : '';
+        // On the tasks home each list is a whole context, titled "<context> (<module>)".
+        const project = contextTitle && listTitle.startsWith(contextTitle)
+            ? contextTitle
+            : [contextTitle, listTitle].filter(Boolean).join(' / ');
         for (const task of (Array.isArray(list?.tasks) ? list.tasks : [])) {
             const title = canonicalTaskStatus(task?.state || task?.status);
             if (!groups.has(title)) groups.set(title, []);
             const contextId = task?.context_id ?? list?.context_id;
-            groups.get(title).push(
-                contextId != null && task?.context_id == null
-                    ? { ...task, context_id: contextId }
-                    : task
-            );
+            groups.get(title).push({
+                ...task,
+                ...(contextId != null && task?.context_id == null ? { context_id: contextId } : null),
+                ...(project && task?.project == null ? { project } : null),
+            });
         }
     }
 

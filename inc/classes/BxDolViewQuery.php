@@ -49,31 +49,64 @@ class BxDolViewQuery extends BxDolObjectQuery
         return array('count' => $this->getObjectCount($iObjectId));
     }
 
+    /**
+     * Record a view of one object, by the rule doViews keeps.
+     */
     public function doView($iObjectId, $iAuthorId, $sAuthorIp)
     {
-        $iAuthorNip = bx_get_ip_hash($sAuthorIp);
+        return in_array((int)$iObjectId, $this->doViews([$iObjectId], $iAuthorId, $sAuthorIp));
+    }
 
-        $aBindings = array(
-            'object_id' => $iObjectId
-        );
-        if($iAuthorId) {
-            $aBindings['viewer_id'] = $iAuthorId;
+    /**
+     * Record one viewer's views of several objects of this system, and give the ids that counted. A person counts
+     * once per object per `period`: a member by profile id, a guest by the hash of the IP address. It is one SELECT
+     * of that viewer's views still in their period, one multi-row INSERT of the rest and one UPDATE of their totals.
+     * The track tables have no unique key on (object, viewer), as they keep a row per period, so the period check
+     * is the SELECT and not INSERT IGNORE.
+     *
+     * @param array $aObjectIds object ids
+     * @param int $iAuthorId viewer profile id, 0 for a guest
+     * @param string $sAuthorIp the guest's IP address
+     * @return array ids of the objects whose views went up by one
+     */
+    public function doViews($aObjectIds, $iAuthorId, $sAuthorIp)
+    {
+        $aObjectIds = array_values(array_unique(array_filter(array_map('intval', (array)$aObjectIds))));
+        if(empty($aObjectIds))
+            return [];
 
-            $sWhere = " AND `viewer_id` = :viewer_id ";
-        }
-        else {
-            $aBindings['viewer_nip'] = $iAuthorNip;
-
-            $sWhere = " AND `viewer_id` = '0' AND `viewer_nip` = :viewer_nip ";
-        }
-
-        $iDate = (int)$this->getOne("SELECT `date` FROM `{$this->_sTableTrack}` WHERE `object_id` = :object_id " . $sWhere . " ORDER BY `date` DESC LIMIT 1", $aBindings);
+        $iAuthorId = (int)$iAuthorId;
+        $iAuthorNip = $iAuthorId ? 0 : (int)bx_get_ip_hash($sAuthorIp);
         $iDateNow = time();
 
-        if(!$iDate || ($iDateNow - $iDate) > $this->_iPeriod) {
-            $sQuery = $this->prepare("INSERT IGNORE INTO `{$this->_sTableTrack}` SET `object_id` = ?, `viewer_id` = ?, `viewer_nip` = ?, `date` = ?", $iObjectId, $iAuthorId, $iAuthorNip, $iDateNow);
-            return (int)$this->query($sQuery) > 0;
-        }
+        $sWhereViewer = $iAuthorId ? $this->prepareAsString("`viewer_id` = ?", $iAuthorId) : $this->prepareAsString("`viewer_id` = 0 AND `viewer_nip` = ?", $iAuthorNip);
+        $aSeen = $this->getColumn("SELECT DISTINCT `object_id` FROM `{$this->_sTableTrack}` WHERE `object_id` IN (" . $this->implode_escape($aObjectIds) . ") AND " . $sWhereViewer . $this->prepareAsString(" AND `date` > ?", $iDateNow - $this->_iPeriod));
+        $aNew = array_values(array_diff($aObjectIds, array_map('intval', $aSeen)));
+        if(empty($aNew))
+            return [];
+
+        $aValues = [];
+        foreach($aNew as $iObjectId)
+            $aValues[] = $this->prepareAsString("(?, ?, ?, ?)", $iObjectId, $iAuthorId, $iAuthorNip, $iDateNow);
+        if(!$this->query("INSERT INTO `{$this->_sTableTrack}` (`object_id`, `viewer_id`, `viewer_nip`, `date`) VALUES " . implode(', ', $aValues)))
+            return [];
+
+        if(!empty($this->_sTriggerTable) && !empty($this->_sTriggerFieldCount))
+            $this->query("UPDATE `{$this->_sTriggerTable}` SET `{$this->_sTriggerFieldCount}` = `{$this->_sTriggerFieldCount}` + 1 WHERE `{$this->_sTriggerFieldId}` IN (" . $this->implode_escape($aNew) . ")");
+
+        return $aNew;
+    }
+
+    /**
+     * The totals of several objects, by id, from the trigger table.
+     */
+    public function getObjectCounts($aObjectIds)
+    {
+        $aObjectIds = array_values(array_filter(array_map('intval', (array)$aObjectIds)));
+        if(empty($aObjectIds) || empty($this->_sTriggerTable) || empty($this->_sTriggerFieldCount))
+            return [];
+
+        return $this->getPairs("SELECT `{$this->_sTriggerFieldId}` AS `id`, `{$this->_sTriggerFieldCount}` AS `count` FROM `{$this->_sTriggerTable}` WHERE `{$this->_sTriggerFieldId}` IN (" . $this->implode_escape($aObjectIds) . ")", 'id', 'count');
     }
 
     public function updateTriggerTable($iObjectId)

@@ -6,10 +6,10 @@ export const TASK_STATUS_ORDER = [
     'In Review',
     'In Progress',
     'Todo',
+    'Backlog',
     'Duplicate',
     'Done',
     'Cancelled',
-    'Backlog',
 ];
 
 export const TASK_PRIORITY_ORDER = [

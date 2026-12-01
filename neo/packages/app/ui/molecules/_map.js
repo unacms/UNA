@@ -12,6 +12,7 @@ const Stars = dynamic(() => import('./objects/stars'), { loading: DynamicFallbac
 const Reactions = dynamic(() => import('./objects/reactions'), { loading: DynamicFallback });
 const Scores = dynamic(() => import('./objects/scores'), { loading: DynamicFallback });
 const Comments = dynamic(() => import('./objects/comments'), { loading: DynamicFallback });
+const Views = dynamic(() => import('./objects/views'), { loading: DynamicFallback });
 const Features = dynamic(() => import('./objects/features'), { loading: DynamicFallback });
 const Favorites = dynamic(() => import('./objects/favorites'), { loading: DynamicFallback });
 const Reports = dynamic(() => import('./objects/reports'), { loading: DynamicFallback });
@@ -39,6 +40,7 @@ export const componentsMapDefault = {
     reactions: (Reactions),
     scores: memo(Scores),
     comments: (Comments),
+    views: memo(Views),
     features:memo(Features),
     favorites:memo(Favorites),
     reports: memo(Reports),

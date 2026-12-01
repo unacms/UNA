@@ -1167,6 +1167,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             $oTemplate = BxDolTemplate::getInstance();
 
         $oTemplate->setPageNameIndex(BX_PAGE_DEFAULT);
+        header('Vary: HX-Request, HX-Target', false);
         if(($sHxTarget = bx_get_htmx_target()) !== false) 
             $oTemplate->setPageNameIndexByTarget($sHxTarget);
 

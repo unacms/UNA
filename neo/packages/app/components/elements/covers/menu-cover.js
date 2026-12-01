@@ -89,11 +89,19 @@ export function CoverMenuSmall(props) {
     )
 }
 
+/**
+ * Views are a stat, not an action: the cover has no stats row yet, and on phones its actions sit beside the title,
+ * where a count runs into it. The content page's own stats row shows them.
+ */
+function withoutStats(items) {
+    return (items || []).filter((aItem) => aItem?.data?.type !== 'views');
+}
+
 export function CoverMenu(props) {
     const isDesktop = useIsDesktop();
     const isSplitMenu = props.isSplitMenu;
 
-    let propsCopy = { ...props } // Create a copy of the array
+    let propsCopy = { ...props, items: withoutStats(props.items) } // Create a copy of the array
 
     if (isSplitMenu) {
         propsCopy.items = splitPersistentItems(propsCopy.items, props.persistent).outside
@@ -152,7 +160,7 @@ export function CoverMenuMore(props) {
     const isDesktop = useIsDesktop();
     const isSplitMenu = props.isSplitMenu;
 
-    let propsCopy = { ...props } // Create a copy of the array
+    let propsCopy = { ...props, items: withoutStats(props.items) } // Create a copy of the array
 
     if (isSplitMenu) {
         propsCopy.items = splitPersistentItems(propsCopy.items, props.persistent).overflow

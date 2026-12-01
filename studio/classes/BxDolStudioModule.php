@@ -92,6 +92,18 @@ class BxDolStudioModule extends BxTemplStudioWidget
         return _t('_adm_msg_module_deprecated', $sTitle);
     }
 
+    /**
+     * What Studio says about a preview module, or '' when it is not one.
+     * @param array $aModule `sys_modules` row
+     */
+    public static function getPreviewMessage($aModule)
+    {
+        if(empty($aModule['preview']))
+            return '';
+
+        return _t('_adm_msg_module_preview', _t($aModule['title']));
+    }
+
     public function init()
     {
         $this->aModule = BxDolModuleQuery::getInstance()->getModuleByName($this->sModule);
@@ -138,6 +150,21 @@ class BxDolStudioModule extends BxTemplStudioWidget
             return array('code' => 1, 'message' => _t('_sys_request_page_not_found_cpt'));
 
         $sAction = bx_process_input($sAction);
+
+        // Turning an app on or off and uninstalling it are changes: a POST with the Studio's CSRF token.
+        if(in_array($sAction, ['activate', 'uninstall']) && !self::isWriteRequest())
+            return self::getWriteRequestError();
+
+        // An action names the app it acts on: the role needs that app's type too, not only the type of the page it came through.
+        if(in_array($sAction, ['settings', 'activate', 'uninstall', 'context'])) {
+            $sValue = bx_get($this->sParamPrefix . '_value');
+            if(is_string($sValue) && $sValue !== '' && !BxDolStudioRolesUtils::getInstance()->isPageAllowed(bx_process_input($sValue)))
+                return self::getAccessDeniedError();
+        }
+
+        // Uninstalling is for app managers, as its place in the context menu is.
+        if($sAction == 'uninstall' && !BxDolStudioRolesUtils::getInstance()->isActionAllowed(BX_SRA_MANAGE_APPS))
+            return self::getAccessDeniedError();
 
         $aResult = array('code' => 2, 'message' => _t('_adm_mod_err_cannot_process_action'));
         switch($sAction) {

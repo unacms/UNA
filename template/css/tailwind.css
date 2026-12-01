@@ -1081,14 +1081,97 @@
         @apply bg-blue-700 border-blue-700;
     }
 
+    /* Button group (.bx-btn-group around .bx-btn segments, as NEO's NeoButtonGroup): one shape, the segments' own fills joined edge to edge,
+       the group's outer corners on its first and last segment and square ones between, a hairline between segments, each segment with its own
+       focus ring (lifted over its neighbours), hover and press. A main button with attached ones, such as an active filter and its remove button.
+       common.css has the older rules (corners, a white divider); these replace its divider. Studio has its own (see "Joined button groups"). */
+    body:not(.bx-std) .bx-btn-group {
+        @apply inline-flex items-stretch;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn {
+        @apply m-0 focus-visible:z-10;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:first-child) {
+        @apply rounded-s-none;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:last-child) {
+        @apply rounded-e-none;
+    }
+    /* an icon-only segment (.bx-btn-icon, round on its own) takes the outer corners of a labelled button of its size */
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon:first-child {
+        @apply rounded-s-xl;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon:last-child {
+        @apply rounded-e-xl;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon.bx-btn-small:first-child {
+        @apply rounded-s-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon.bx-btn-small:last-child {
+        @apply rounded-e-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn + .bx-btn:not(:focus-visible) {
+        @apply border-s-black/10 dark:border-s-white/10;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:first-child)::after {
+        content: none;
+    }
+
     /* Search window (BxBaseSearchWindow, inc/js/classes/BxDolSearchWindow.js): a wider dialog than other popups, as tall as its content up
        to the window less room around it, the results scrolling inside. Active chips, a pressed "Title only" and the current results tab take
        the open button's accent colours (the rule above), so the window reads like NEO's (Chip selected). */
     .bx-artificer .bx-popup-width.bx-search-window-box {
-        @apply w-full md:w-[42rem];
+        @apply w-full md:w-[42rem] overflow-visible;
     }
     .bx-search-window-popup {
-        max-height: min(44rem, calc(100vh - 4rem));
+        max-height: min(44rem, calc(100vh - 5rem)); /* 4rem above it (BxDolSearchWindow.open), 1rem below */
+    }
+    /* The window keeps its height while it asks again: the last results stay, dimmed, until the new ones replace them, so only a real
+       change in the results moves the window's bottom edge (its top never moves). Before a search the window is only its field, the
+       chips and a line of hint; nothing found is three rows tall, as a few results (BxBaseFunctions::emptyState, 'rows'). */
+    .bx-search-window-results {
+        @apply transition-opacity duration-150;
+    }
+    .bx-search-window-results[aria-busy="true"] {
+        @apply opacity-50;
+    }
+    /* In a block (Explore, the results page) the window is the feed's composer trigger: one row with the standard field (the
+       wrapper look of the site's fields, search icon inside, 44px) and "+ Filter" at its side (moved there by BxDolSearchWindow,
+       44px, icon-only below lg), no divider; the chips and the sort on a second row only when there is one to show. */
+    .bx-search-window-page .bx-search-window-form {
+        @apply gap-2 border-0 p-0;
+    }
+    .bx-artificer .bx-search-window-page .bx-search-window-form .bx-search-window-field {
+        @apply h-11 ps-3 pe-3; /* over the field wrapper's p-0 */
+    }
+    .bx-search-window-page .bx-search-window-input {
+        @apply text-base;
+    }
+    .bx-search-window-page .bx-search-window-chips-wrap {
+        @apply px-0;
+    }
+    .bx-search-window-page .bx-search-window-chips-wrap:not(:has(.bx-search-window-chips > *)) {
+        @apply pt-0;
+    }
+    .bx-search-window-page .bx-search-window-chips:not(:has(> *)) {
+        @apply hidden;
+    }
+    .bx-search-window-page .bx-search-window-dropdown {
+        @apply start-auto end-0 top-0;
+    }
+    .bx-search-window-page .bx-search-window-results {
+        @apply -mx-2 px-0;
+    }
+    /* "+ Filter" and a filter's own picker (Created by, Date, a module's field) open as a small dropdown under the chips, over the
+       results, with the site's popup surface and menu rows (.bx-menu-ver in a .bx-popup), not as rows of full-width fields. */
+    .bx-search-window-chips-wrap {
+        @apply relative z-10;
+    }
+    .bx-search-window-dropdown {
+        @apply absolute start-4 top-full z-20 mt-1 w-72 max-w-[calc(100%-2rem)] max-h-80 overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-gray-800 p-2 smooth-shadow-popover;
+    }
+    .bx-search-window-dropdown-sep {
+        @apply my-1 border-t border-gray-200 dark:border-gray-700;
     }
     .bx-search-window-input::-webkit-search-cancel-button {
         @apply hidden;
@@ -1098,8 +1181,43 @@
     body:not(.bx-std) .bx-btn.bx-search-window-tab[aria-selected="true"] {
         @apply bg-blue-200/60 hover:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
     }
-    .bx-search-window-items > .bx-search-window-item-active {
-        @apply rounded-xl ring-2 ring-blue-600 dark:ring-blue-400;
+    /* Results as a command palette's list: the list sits 8px from the window's edge and each row pads 8px, so pictures line up
+       with the group labels and the search icon 16px in, while a row's highlight (the popup menus' hover colour, 12px round)
+       reaches 8px past them. Rows are flat (the modules' live search units without their card), a 40px picture, the title and
+       one muted line; the row chosen with the arrow keys takes the highlight and "Open ↵" at its end. */
+    /* an icon-only chip ("+ Filter" in the window) has no caption: its empty label takes no room */
+    .bx-search-window-chip > span:empty {
+        @apply hidden;
+    }
+    .bx-search-window-items {
+        @apply gap-0;
+    }
+    .bx-search-window-items > .bx-def-unit-live-search {
+        @apply relative mb-0;
+    }
+    .bx-search-window-items > .bx-def-unit-live-search > a {
+        @apply rounded-xl bg-transparent p-2 shadow-none ring-0 hover:bg-gray-200/50 dark:bg-transparent dark:hover:bg-gray-700/50 transition-colors duration-150 ease-out;
+    }
+    .bx-search-window-items .bx-def-thumb,
+    .bx-search-window-items .bx-def-thumb-size {
+        @apply size-10 min-w-10;
+    }
+    .bx-search-window-items .bx-def-unit-info {
+        @apply min-w-0 flex-1 ps-3;
+    }
+    .bx-search-window-items .bx-def-ui-title {
+        @apply truncate text-sm font-medium text-gray-900 dark:text-gray-100;
+    }
+    .bx-search-window-items .bx-def-ui-type,
+    .bx-search-window-items .bx-def-font-meta {
+        @apply truncate text-xs text-gray-500 dark:text-gray-400;
+    }
+    .bx-search-window-items > .bx-search-window-item-active > a {
+        @apply bg-gray-200/50 dark:bg-gray-700/50;
+    }
+    .bx-search-window-items > .bx-search-window-item-active > a::after {
+        content: attr(data-open) " \21B5";
+        @apply ms-auto shrink-0 ps-3 text-xs font-medium text-gray-500 dark:text-gray-400;
     }
 
     /* Help tour (Shepherd): the vendored plugins_public/shepherd/css/shepherd.css paints the primary button #3288e6 with 75% white text (#cce1f9, 2.71:1) and is
@@ -1336,7 +1454,8 @@
         @apply rounded-md;
     }
     /* The wrapper carries the field look (the site inputs' below) and its focus ring, as the input inside it takes the focus; that input is bare and takes the sides. */
-    .bx-artificer .bx-form-input-wrapper-password {
+    .bx-artificer .bx-form-input-wrapper-password,
+    .bx-artificer .bx-search-window-page .bx-search-window-field {
         @apply rounded-xl border-0 p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
@@ -1453,6 +1572,13 @@
         @apply min-h-[3.25rem] py-2 leading-6;
     }
 
+    /* Small fields (.bx-form-input-small): as tall as a small button (bx-btn-small, 36px) with 14px text, for a field in a row of
+       small buttons (the search window's sort beside its chips), as Studio's toolbar fields. */
+    .bx-artificer .bx-form-input-select.bx-form-input-small,
+    .bx-artificer .bx-form-input-text.bx-form-input-small {
+        @apply min-h-0 h-9 py-0 text-sm leading-5;
+    }
+
     /* A single select is a menu, not a text field: NEO's chevron (Lucide chevron-down, 20px, muted: gray-600, gray-400 in dark) 16px from the end. */
     .bx-artificer select.bx-form-input-select:not([multiple]) {
         @apply appearance-none bg-no-repeat ltr:pr-11 rtl:pl-11 ltr:[background-position:right_1rem_center] rtl:[background-position:left_1rem_center];
@@ -1463,8 +1589,8 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     }
 
-    /* Studio: Inputs: the buttons' radius, translucent black/5 (white/10 in dark) fill, a 1px inset hairline instead of a border, a 2px inset blue ring on focus. Single-line fields are as tall as the buttons beside them:
-       small 36px with 14px text in toolbars (a grid's search, a block's top panel), regular 44px with 16px text and 12px corners in a form or a dialog; textareas and lists keep their height. (The launcher's own search field in studio/template/page_breadcrumb.html is bare, see menu_top.css.) */
+    /* Studio: Inputs: the buttons' radius, translucent black/5 (white/10 in dark) fill, a 1px inset hairline instead of a border, and the site's accent focus ring (1px inset accent edge + 3px 25% accent halo, all box-shadow so nothing shifts). Single-line fields are as tall as the buttons beside them:
+       small 36px with 14px text in toolbars (a grid's search, a block's top panel), regular 44px with 16px text and 12px corners in a form or a dialog; textareas and lists keep their height. */
     .bx-std .bx-form-input-slider,
     .bx-std .bx-form-input-doublerange,
     .bx-std .bx-form-input-select_multiple,
@@ -1483,8 +1609,9 @@
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
         @apply placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:placeholder:text-gray-500 dark:focus:placeholder:text-gray-400;
         @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-        @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-opacity-100;
-        @apply transition-shadow duration-150;
+        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply transition-shadow duration-200;
     }
     .bx-std .bx-form-input-select,
     .bx-std .bx-form-input-number,
@@ -1515,11 +1642,12 @@
     }
     /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it. */
     .bx-std .bx-form-input-wrapper-password {
-        @apply focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-500 dark:focus-within:ring-blue-400;
+        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
+        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password {
         @apply h-full py-0 rounded-lg border-0 bg-transparent text-sm font-medium leading-5 text-inherit;
-        @apply focus:outline-none focus:ring-0;
+        @apply focus:outline-none focus:ring-0 focus:shadow-none;
     }
     .bx-std :where(form, .bx-std-login-form, #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt) .bx-form-input-wrapper-password .bx-form-input-password {
         @apply rounded-xl text-base leading-6;
@@ -1546,7 +1674,9 @@
     .bx-std .bx-form-input-radio_set {
         @apply rounded-lg border-0 text-sm font-medium;
         @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100;
-        @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
+        @apply ring-1 ring-inset ring-black/10 dark:ring-white/15 transition-shadow duration-200;
+        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std :where(form, .bx-std-login-form, #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt) :is(.bx-form-input-checkbox_set, .bx-form-input-radio_set) {
         @apply rounded-xl text-base;
@@ -1722,7 +1852,7 @@
     }
 
     .bx-stl-mil-gaps-sm {
-        @apply px-2 py-1.5;
+        @apply px-2 py-2;
     }
 
     .bx-stl-mil-hover-text {
@@ -1778,10 +1908,14 @@
     }
 
     .bx-stl-mil,
+    .bx-stl-mil-wo-gaps {
+        @apply border border-transparent;
+    }
+
+    .bx-stl-mil,
     .bx-stl-mil-sm,
     .bx-stl-mil-wo-gaps,
     .bx-stl-mil-wo-gaps-sm {
-        @apply border border-transparent;
         @apply rounded-md;
         @apply bx-stl-mil-hover-bg bx-stl-mil-active-bg;
     }
@@ -1828,13 +1962,14 @@
     body:not(.bx-std) .bx-stl-mib.bx-menu-btn-size-large :is(.sys-action-do-icon, .bx-mi-icon):not(.bx-popup *) > * {
         @apply h-6 w-6;
     }
+    /* Small menu items follow the small button size: 36px high (8px top/bottom padding around a 20px icon or text-sm line, no border) and 10px corners (matching .bx-btn-small and NEO's rounded-control-sm). */
     .bx-stl-mil-sm,
     .bx-stl-mil-wo-gaps-sm {
-        @apply text-sm;
+        @apply text-sm rounded-[calc(10px_*_var(--bx-radius-scale))];
     }
 
     .bx-stl-mil-sm {
-        @apply px-2 py-1.5;
+        @apply px-2 py-2;
     }
     .bx-popup .bx-stl-mil-sm,
     .bx-popup .bx-stl-mil-gaps-sm {
@@ -1930,6 +2065,96 @@
     .bx-artificer .bx-menu-hor li.bx-menu-tab-active a,
     .bx-artificer .bx-menu-custom-hor li.bx-menu-tab-active a {
         @apply text-gray-700 dark:text-gray-200 font-medium;
+    }
+
+    /* Block header tabs (.bx-db-menu): Studio's segmented switcher (36px track, 10px small-control corners, full-height sliding active plate with 1px inset edge).
+       Uses ::before (instead of isolation + z-index:-1) so a nested More-auto popup inside a tab item is never trapped in a lower stacking context. */
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) {
+        @apply relative inline-flex items-center gap-0 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-black/5 dark:bg-white/5;
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm):is(.dark *) {
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg]::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--bx-seg-w, 0);
+        transform: translateX(var(--bx-seg-x, 0));
+        border-radius: calc(10px * var(--bx-radius-scale));
+        pointer-events: none;
+        background-color: rgb(255 255 255);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg]:is(.dark *)::before {
+        background-color: rgb(255 255 255 / 0.1);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="empty"]::before {
+        opacity: 0;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+        transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+            transition: none;
+        }
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) > li {
+        @apply relative m-0 p-0 border-0;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm {
+        @apply flex items-center justify-center h-9 py-0 px-3 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-transparent hover:bg-transparent active:bg-transparent ring-0 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-150;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > div > a.bx-stl-mil-sm {
+        @apply px-2;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm > a,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+        @apply text-gray-900 dark:text-white ring-0;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+        background-color: rgb(255 255 255);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm:is(.dark *),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm:is(.dark *),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm:is(.dark *) {
+        background-color: rgb(255 255 255 / 0.1);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+        background-color: transparent;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm:not(:focus-visible) {
+        box-shadow: none;
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm > a:focus-visible,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm:focus-visible,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm:focus-visible {
+        @apply outline-none ring-2 ring-inset ring-blue-500;
+    }
+    @media (max-width: 767px) {
+        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm,
+        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm,
+        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm {
+            @apply px-2 text-xs;
+        }
     }
 
     /* Common elements: Vertical menu */
@@ -2104,7 +2329,8 @@
         }
     }
     /*
-     * Menus in popups (More, add content, item menus, language and design switchers) all take the header More list's
+     * Menus in popups (More, add content, item menus, language and design switchers, and the search window's dropdowns, also
+     * on a page) all take the header More list's
      * look: 44px rows like the header tabs and NEO's regular menu items, 16px from the label to either side, 12px corners,
      * 4px apart (NEO's gap-1). The list is inset 8px, so each row's 12px corner sits inside the popup's 20px one. Horizontal menus
      * (share icons and the like), the apps grid (the homepage menu) and the cards of "Create your profile" keep
@@ -2112,7 +2338,7 @@
      * The rows are matched by structure and styled in plain CSS:
      * naming the bx-stl-mil* classes here would make Tailwind's @apply of them circular.
      */
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
         padding-left: 0.5rem;
         padding-right: 0.5rem;
         /* A column with a gap rather than Artificer's 1px row margins (menu.css): hidden rows leave no gap, and the
@@ -2121,21 +2347,21 @@
         flex-direction: column;
         gap: 0.25rem;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)::after,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list)::before {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)::after,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list)::before {
         display: none; /* bx-clearfix's table boxes would be flex items, with a gap of their own; the highlight's ::before stays */
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li {
         position: relative;
         margin-top: 0;
         border-width: 0;
     }
     /* A focused row draws its ring on its edge, as NEO's do, and above its neighbours, so the current item's blue row
        next to it doesn't cover the ring. */
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:has(:focus-visible) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:has(:focus-visible) {
         z-index: 1;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li a:focus-visible {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li a:focus-visible {
         outline-offset: 0;
     }
     /* The indent wrapper already gives these popups 8px above and below the list. */
@@ -2143,17 +2369,17 @@
         margin-top: 0;
         margin-bottom: 0;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
         border-radius: var(--bx-radius-xl);
         font-size: 1rem;
         line-height: 1.5rem;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
         display: flex;
         align-items: center;
         width: 100%;
@@ -2172,37 +2398,37 @@
      * accent row (blue-100 / blue-900, its label blue-700 / blue-300) with a solid blue-600 circle and a white glyph,
      * so the circle still shows on the blue row. Rows without an icon only take the label.
      */
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a:has(> .bx-stl-mii > *) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a:has(> .bx-stl-mii > *) {
         padding-inline-start: 0.5rem; /* the circle sits 8px in from the row's side; 6px above and below in the 44px row */
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
         @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-200/50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400;
         transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
         @apply w-5 h-5 m-0 text-xl;
         color: inherit;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > img {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > img {
         @apply w-8 h-8 rounded-full object-cover; /* a picture fills the circle */
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
         @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
         transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mii:has(> *) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mii:has(> *) {
         @apply bg-gray-300 dark:bg-gray-700 text-gray-950 dark:text-gray-50;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mit {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mit {
         @apply text-gray-950 dark:text-gray-50;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active {
         @apply bg-blue-100 dark:bg-blue-900;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active .bx-stl-mit {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active .bx-stl-mit {
         @apply text-blue-700 dark:text-blue-300;
     }
-    .bx-artificer .bx-popup ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active .bx-stl-mii:has(> *) {
+    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-tab-active .bx-stl-mii:has(> *) {
         @apply bg-blue-600 text-white;
     }
     /* Header: the More list's rows are drawn as the main menu's tabs: a 24px icon without its circle, 12px from the row's side and
@@ -2856,11 +3082,11 @@
         @apply flex-auto;
     }
     /* Segmented switcher, 36px (28px tabs in a 4px frame), the height of the buttons and tiles beside it: a track with the buttons' 8px
-       corners and text tabs with 5px ones, the selected one raised on white; the theme toggle below is its icon-only sibling.
+       corners and a full-height selected tab with an inset edge; the theme toggle below is its icon-only sibling.
        With page.js the raised plate is one layer of the track (::after) that slides to the selected tab with a slight overshoot
        (--bx-seg-x and --bx-seg-w; data-bx-seg="on" once it is placed, so the first placement does not slide). */
     .bx-std .bx-std-segmented {
-        @apply relative isolate inline-flex p-1 rounded-lg bg-black/5 dark:bg-white/5; /* translucent track, like the hero plates */
+        @apply relative isolate inline-flex rounded-lg bg-black/5 dark:bg-white/5; /* translucent track, like the hero plates */
         box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05); /* a 1px edge, as the switches' track has (gray-300 there, opaque) */
     }
     .bx-std .bx-std-segmented:is(.dark *) {
@@ -2870,19 +3096,19 @@
         content: '';
         position: absolute;
         z-index: -1;
-        top: 0.25rem;
-        bottom: 0.25rem;
+        top: 0;
+        bottom: 0;
         left: 0;
         width: var(--bx-seg-w, 0);
         transform: translateX(var(--bx-seg-x, 0));
-        border-radius: calc(var(--bx-radius-lg) - 0.1875rem); /* 5px */
+        border-radius: var(--bx-radius-lg);
         pointer-events: none;
-        background-color: rgb(255 255 255); /* a flat white plate with a subtle drop shadow */
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        background-color: rgb(255 255 255);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
     }
     .bx-std .bx-std-segmented[data-bx-seg]:is(.dark *)::after {
         background-color: rgb(255 255 255 / 0.1);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
     }
     .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -2899,17 +3125,17 @@
         box-shadow: none; /* its focus ring stays */
     }
     .bx-std .bx-std-segment {
-        @apply flex items-center justify-center h-7 px-3 rounded-[calc(var(--bx-radius-lg)-0.1875rem)] text-sm font-medium text-gray-600 dark:text-gray-300 transition-colors duration-150; /* 4.5:1 on the gray track */
+        @apply flex items-center justify-center h-9 px-3 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 transition-colors duration-150; /* 4.5:1 on the gray track */
         @apply hover:text-gray-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
     }
     .bx-std .bx-std-segment[aria-selected="true"] {
         @apply text-gray-900 dark:text-white;
         background-color: rgb(255 255 255); /* without page.js: the tab is its own plate */
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
     }
     .bx-std .bx-std-segment[aria-selected="true"]:is(.dark *) {
         background-color: rgb(255 255 255 / 0.1);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
     }
     .bx-std .bx-std-segment:disabled {
         @apply opacity-50 cursor-default;
@@ -3545,8 +3771,9 @@
     @apply h-9 rounded-lg border-0 text-sm font-medium bg-no-repeat;
     @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100;
     @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-    @apply pl-3 pr-9;
-    @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400;
+    @apply pl-3 pr-9 transition-shadow duration-200;
+    @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+    @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
     background-position: right 0.625rem center;
     background-size: 1rem 1rem;
@@ -3555,7 +3782,8 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
 }
 .bx-std .select2-container--open .select2-selection--single {
-    @apply ring-2 ring-inset ring-blue-500 dark:ring-blue-400;
+    @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;
+    @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
 }
 /* The dropdown wrapper select2 appends to the body must not take the site's "every select2 container is 100% wide" rule: positioned at the
    field's left edge, a viewport-wide wrapper overshoots the page and adds a horizontal scrollbar. */
@@ -3600,8 +3828,9 @@
 .bx-std .select2-container--default .select2-search--dropdown .select2-search__field {
     @apply h-8 px-3 py-0 rounded-lg border-0 text-sm font-medium;
     @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400;
-    @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-    @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500 dark:focus:ring-blue-400;
+    @apply ring-1 ring-inset ring-black/10 dark:ring-white/15 transition-shadow duration-200;
+    @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+    @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
 }
 .bx-std .select2-container--default .select2-results > .select2-results__options {
     @apply max-h-80;
