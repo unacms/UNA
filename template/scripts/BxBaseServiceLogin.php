@@ -680,7 +680,8 @@ class BxBaseServiceLogin extends BxDol
             return $aError;
         }
 
-        if (($sError = bx_check_login_allowed($iAccountId))) {
+        $sError = bx_check_login_allowed($iAccountId);
+        if ($sError) {
             return [bx_api_get_msg($sError)];
         }
 

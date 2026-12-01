@@ -37,7 +37,7 @@ export default function AuthComplete({ code, onNothingToDo, go }: Readonly<{
                 return;
             }
             if (!result || !result.ok) {
-                setError(result && !result.ok && result.error ? result.error : t('auth_handoff_failed'));
+                setError((result?.ok === false && result.error) || t('auth_handoff_failed'));
                 return;
             }
             await signedIn(go);

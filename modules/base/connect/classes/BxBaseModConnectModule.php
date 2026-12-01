@@ -80,20 +80,21 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     public function actionAppStart()
     {
         if (!$this->isAppHandoffSupported() || !$this->isAuthButtonShown()) {
-            return $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
+            $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
         }
 
         if (!BxDolAuthHandoff::start(bx_get('return'), bx_get('challenge'), $this->getName())) {
-            return $this->_showHandoffError('_sys_txt_auth_handoff_return');
+            $this->_showHandoffError('_sys_txt_auth_handoff_return');
         }
 
         if (isLogged()) {
-            return $this->actionAppFinish();
+            $this->actionAppFinish(); // redirects or shows an error, and exits
+            return;
         }
 
         $sStart = $this->_getAuthStartUrl();
         if (!$sStart) {
-            return $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
+            $this->_showHandoffError('_sys_txt_auth_handoff_unavailable');
         }
 
         $this->_redirect(bx_append_url_params($sStart, [self::HANDOFF_START_PARAM => 1]));
@@ -107,7 +108,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     {
         $sUrl = BxDolAuthHandoff::finish();
         if (!$sUrl) {
-            return $this->_showHandoffError('_sys_txt_auth_handoff_invalid');
+            $this->_showHandoffError('_sys_txt_auth_handoff_invalid');
         }
 
         $this->_redirect($sUrl);
@@ -164,11 +165,12 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     }
 
     /**
+     * Show the error page and exit.
      * @param $sKey language key of the message
      */
     protected function _showHandoffError($sKey)
     {
-        require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
         BxDolLanguages::getInstance(); // _t() comes with the class's file, which a module action hasn't loaded yet
 
         $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t($sKey)));

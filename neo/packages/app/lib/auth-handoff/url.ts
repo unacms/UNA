@@ -12,7 +12,9 @@ export const HANDOFF_PENDING_MS = 30 * 60 * 1000;
 
 /** The return address for an app origin: `https://neo.example` or `neo://app`, without a trailing slash. */
 export function handoffReturnUrl(origin: string): string {
-    return origin.replace(/\/+$/, '') + HANDOFF_RETURN_PATH;
+    let end = origin.length;
+    while (end > 0 && origin[end - 1] === '/') end--;
+    return origin.slice(0, end) + HANDOFF_RETURN_PATH;
 }
 
 /** The method's start address with the return address and the PKCE challenge. */
