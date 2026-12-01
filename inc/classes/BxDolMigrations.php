@@ -889,14 +889,20 @@ class BxDolMigrations
         $bEnabled = $aMigration['enabled'] ?? true;
         switch ($aMigration['kind'] ?? '') {
             case self::KIND_INSTALL:
-                return '';
-            case self::KIND_ENABLE:
-                return $bEnabled ? '' : self::STATUS_SKIPPED;
+                $bRuns = true;
+                break;
             case self::KIND_APP:
-                return $bEnabled && ($aMigration['sync_app'] ?? true) ? '' : self::STATUS_SKIPPED;
+                $bRuns = $bEnabled && ($aMigration['sync_app'] ?? true);
+                break;
+            case self::KIND_ENABLE:
+                $bRuns = $bEnabled;
+                break;
+            default:
+                // No scope: from before scopes.
+                return $bEnabled ? '' : self::DECISION_HOLD;
         }
 
-        return $bEnabled ? '' : self::DECISION_HOLD;
+        return $bRuns ? '' : self::STATUS_SKIPPED;
     }
 
     protected function _fail(array $aMigration, string $sError, array &$aResult): void
