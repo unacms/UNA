@@ -6,7 +6,8 @@ import { appSetting } from 'app/lib/util';
 /**
  * The other sign-in methods UNA turns on (Studio: the connect apps and their settings), as the page sends them in
  * `auths` (BxBaseServiceLogin::serviceGetAuthsApi). `app` is what an app needs to sign in with the method on its
- * own, null when it can't; NEO shows the methods whose `app.type` it implements.
+ * own, null when it can't; NEO shows the methods whose `app.type` it implements: `google` (its own token sign-in)
+ * and `redirect` (a sign-in on UNA's pages handed over to the app, `app/lib/auth-handoff`).
  */
 export type SiteAuth = {
     name: string;
@@ -62,6 +63,15 @@ export function useGoogleClientIds(): GoogleClientIds | null {
     }
     const google = auths.find((a) => a.app?.type === 'google')?.app as GoogleClientIds | undefined;
     return google ?? null;
+}
+
+/**
+ * The methods the apps sign in with through UNA's own pages (`app.type: 'redirect'`, `app.start_url`): the connect apps
+ * that hand the sign-in over to the app (BxDolAuthHandoff), Facebook, LinkedIn, X and the like.
+ */
+export function useRedirectAuths(): SiteAuth[] {
+    const auths = useSiteAuths();
+    return (auths || []).filter((a) => a.app?.type === 'redirect' && typeof a.app.start_url === 'string' && a.app.start_url !== '');
 }
 
 /** The client ID this platform signs in with, '' when there is none. */

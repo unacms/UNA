@@ -91,6 +91,8 @@
     "splash_page_login2": "¿No tienes una cuenta?",
     "splash_page_login3": "O",
     "google_auth_portless_hint": "El inicio de sesión con Google no funciona en URLs .localhost. Abre http://localhost:3000 (yarn web2) o https://neo.so.",
+    "auth_handoff_failed": "No se completó el inicio de sesión. Inténtalo de nuevo.",
+    "auth_handoff_completing": "Iniciando sesión…",
     "splash_page_rp": "¿Olvidaste tu contraseña?",
     "create_account_page_caption": "Crear una cuenta",
     "create_account_page_caption2": "¡Bienvenido! Completa el formulario para empezar.",
