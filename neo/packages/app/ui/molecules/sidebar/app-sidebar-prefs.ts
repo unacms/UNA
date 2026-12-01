@@ -76,28 +76,30 @@ export function useDrawerPrefs(): DrawerPref[] {
         });
     }
     if (hydrated) {
-        prefs.push({
-            key: 'contrast',
-            title: t('a11y_contrast'),
-            icon: contrast.item.icon,
-            value: contrast.item.id,
-            options: CONTRAST_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
-            onSelect: (id) => {
-                const next = CONTRAST_ITEMS.find((option) => option.id === id);
-                if (next) contrast.set(next.id);
+        prefs.push(
+            {
+                key: 'contrast',
+                title: t('a11y_contrast'),
+                icon: contrast.item.icon,
+                value: contrast.item.id,
+                options: CONTRAST_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
+                onSelect: (id) => {
+                    const next = CONTRAST_ITEMS.find((option) => option.id === id);
+                    if (next) contrast.set(next.id);
+                },
             },
-        });
-        prefs.push({
-            key: 'motion',
-            title: t('a11y_motion'),
-            icon: motion.item.icon,
-            value: motion.item.id,
-            options: MOTION_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
-            onSelect: (id) => {
-                const next = MOTION_ITEMS.find((option) => option.id === id);
-                if (next) motion.set(next.id);
+            {
+                key: 'motion',
+                title: t('a11y_motion'),
+                icon: motion.item.icon,
+                value: motion.item.id,
+                options: MOTION_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
+                onSelect: (id) => {
+                    const next = MOTION_ITEMS.find((option) => option.id === id);
+                    if (next) motion.set(next.id);
+                },
             },
-        });
+        );
     }
     return prefs;
 }

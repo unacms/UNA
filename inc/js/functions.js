@@ -596,7 +596,7 @@ document.addEventListener('click', function(oEvent) {
     if(oSwitch) {
         oEvent.stopPropagation();
         oEvent.preventDefault();
-        bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').getAttribute('data-bx-a11y-switch'));
+        bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').dataset.bxA11ySwitch);
         return;
     }
 
