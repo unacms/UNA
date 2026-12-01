@@ -212,9 +212,27 @@ class BxDolAIModelFactory extends BxDolFactory
                 throw new Exception("Model type {$a['type']} is not supported");
         }
 
+        if (!empty($aParameters['baseUri']))
+            self::_setBaseUri($o, (string)$aParameters['baseUri']);
+
         $GLOBALS['bxDolClasses'][$sCacheKey] = $o;
 
         return $o;
+    }
+
+    /**
+     * "baseUri" in a model's parameters points any provider at another endpoint,
+     * e.g. Voyage AI models through MongoDB Atlas (https://ai.mongodb.com/v1).
+     * Neuron AI 4.x providers keep it in a protected property read on every request.
+     */
+    protected static function _setBaseUri(object $o, string $sBaseUri): void
+    {
+        if (!property_exists($o, 'baseUri'))
+            return;
+
+        (function (string $sBaseUri) {
+            $this->baseUri = $sBaseUri;
+        })->call($o, $sBaseUri);
     }
 
     /**
