@@ -38,6 +38,7 @@ import {
     useTaskAddField,
 } from './tasks';
 import { type TaskListActions, useTaskListActions } from './task-list-actions';
+import { TaskNumber } from './task-number';
 import { BOARDS_KEY } from './board';
 import { TASK_CONTEXTS_KEY, TASK_FACETS_KEY } from './tasks';
 
@@ -134,6 +135,7 @@ export function TaskRow({ task, selected, where, announce }: { task: Task; selec
                         openInWindow(detail);
                     }}
                 >
+                    <TaskNumber task={task} />
                     <bdi>{task.title}</bdi>
                     <span className="sr-only">{taskRowText(task, { where })}</span>
                 </button>

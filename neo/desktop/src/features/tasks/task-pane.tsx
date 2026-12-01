@@ -13,7 +13,7 @@ import { errorMessage } from '../../lib/errors';
 import { goneWords } from '../../lib/gone';
 import { t } from '../../lib/i18n';
 import { rich } from '../../lib/i18n-rich';
-import { confirmAction, isSecondaryWindow } from '../../lib/native';
+import { confirmAction, copyText, isSecondaryWindow } from '../../lib/native';
 import { type MenuEntry, showMenu, useMenuExpanded } from '../../lib/native-menu';
 import { useNavigation } from '../../lib/navigation';
 import { openInWindowEntry, useOpenInWindow } from '../../lib/open-in-window';
@@ -25,6 +25,7 @@ import { EntryActions, EntryComments, useEntryItem } from '../photos/entry-item'
 import { ProfileName } from '../profile/profile-link';
 import { neighbours, subscribeTaskOrder, taskOrder } from './board';
 import { TaskCheck } from './task-list';
+import { TaskNumber } from './task-number';
 import { TaskProperties, TaskPropertyChips, useTaskKeys } from './task-props';
 import { dropTask, dueText, isOverdue, type Task, taskFromLists, taskKey, taskListsKey } from './tasks';
 import { ago, longTime } from '../../lib/dates';
@@ -76,6 +77,7 @@ function TaskDetail({
                         <div className="task-head" data-completed={task.completed || undefined}>
                             <TaskCheck task={task} announce={announce} size="large" />
                             <div className="profile-name video-heading task-heading" aria-hidden="true" dir="auto">
+                                <TaskNumber task={task} />
                                 {task.title}
                             </div>
                         </div>
@@ -172,6 +174,11 @@ export function TaskPane({ id }: { id: string }) {
     };
 
     const copyLink = useCopyLink(announce);
+    const copyNumber = (number: string) =>
+        void copyText(number).then(
+            () => announce(t('Copied {{number}}', { number })),
+            (e: unknown) => announce(t('Could not copy the number: {{reason}}', { reason: errorMessage(e) })),
+        );
 
     const moreEntries = (): MenuEntry[] => {
         if (!current) return [];
@@ -179,6 +186,8 @@ export function TaskPane({ id }: { id: string }) {
         if (openInWindow) out.push(openInWindowEntry(() => openInWindow({ kind: 'task', id })));
         const url = current.url;
         if (url) out.push({ text: t('Copy Link'), run: () => copyLink(url) });
+        const number = current.identifier;
+        if (number) out.push({ text: t('Copy Number'), run: () => copyNumber(number) });
         if (current.viewer?.can_delete) out.push('separator', { text: t('Delete Task…'), run: () => void remove() });
         return out;
     };
@@ -216,7 +225,7 @@ export function TaskPane({ id }: { id: string }) {
         </>
     );
     return (
-        <Pane pane="detail" title={title} hideTitle={current ? 'until-scrolled' : undefined} actions={actions} ready={!!current} busy={task.isLoading}>
+        <Pane pane="detail" title={current?.identifier ? `${current.identifier} ${title}` : title} hideTitle={current ? 'until-scrolled' : undefined} actions={actions} ready={!!current} busy={task.isLoading}>
             <div className="thread task-detail" onKeyDown={onKeyDown}>
                 <p className="sr-only" role="status" aria-live="polite">
                     {announcement.text ? <span key={announcement.seq}>{announcement.text}</span> : null}
