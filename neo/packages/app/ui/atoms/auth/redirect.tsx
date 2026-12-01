@@ -40,7 +40,9 @@ export default function AuthRedirect({ auth }: Readonly<{ auth: SiteAuth }>) {
     const onPress = async () => {
         setError('');
         setBusy(true);
+        let leaving = false;
         try {
+            // Web Crypto's digest needs a secure context: on plain http (other than localhost) the start fails here.
             const started = await startHandoff(startUrl, auth.name);
             if (!started) {
                 setError(t('auth_handoff_failed'));
@@ -48,8 +50,9 @@ export default function AuthRedirect({ auth }: Readonly<{ auth: SiteAuth }>) {
             }
 
             if (Platform.OS === 'web') {
+                leaving = true; // the page goes away; the button stays busy until it does
                 window.location.assign(started.url);
-                return; // the page goes away; the button stays busy until it does
+                return;
             }
 
             const session = await WebBrowser.openAuthSessionAsync(started.url, started.returnUrl);
@@ -63,8 +66,11 @@ export default function AuthRedirect({ auth }: Readonly<{ auth: SiteAuth }>) {
                 return;
             }
             await signedIn((url) => redirectRef.current?.redirect(url));
+        } catch (err) {
+            console.error('Sign-in: the start failed', err);
+            setError(t('auth_handoff_failed'));
         } finally {
-            if (Platform.OS !== 'web') setBusy(false);
+            if (!leaving) setBusy(false);
         }
     };
 

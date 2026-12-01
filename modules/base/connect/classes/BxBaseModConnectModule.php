@@ -169,7 +169,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     protected function _showHandoffError($sKey)
     {
         require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-        bx_import('BxDolLanguages');
+        BxDolLanguages::getInstance(); // _t() comes with the class's file, which a module action hasn't loaded yet
 
         $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t($sKey)));
         exit;
