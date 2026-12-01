@@ -60,7 +60,7 @@ class BxBaseServiceLogin extends BxDol
     public function serviceMemberAuthCode($aAuthTypes = array(), $bSeparator = false)
     {
         // The first argument is ignored: a caller-supplied OnClick would be written into the page.
-        $aAuthTypes = BxDolDb::getInstance()->fromCache('sys_objects_auths', 'getAll', 'SELECT * FROM `sys_objects_auths`');
+        $aAuthTypes = BxDolAccountQuery::getInstance()->getAuthTypes();
 
         $oTemplate = BxDolTemplate::getInstance();
 
@@ -128,7 +128,7 @@ class BxBaseServiceLogin extends BxDol
             return [];
 
         $aResult = [];
-        $aAuthTypes = BxDolDb::getInstance()->fromCache('sys_objects_auths', 'getAll', 'SELECT * FROM `sys_objects_auths`');
+        $aAuthTypes = BxDolAccountQuery::getInstance()->getAuthTypes();
         foreach($aAuthTypes as $aAuth) {
             if(!$this->isAuthShown($aAuth))
                 continue;

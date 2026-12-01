@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class DarkFaviconTest extends BxDolIntegrationTestCase
 {
-    private const OPTIONS = ['sys_site_icon', 'sys_site_icon_svg', 'sys_site_icon_dark'];
+    private const OPTIONS = ['sys_site_icon', 'sys_site_icon_svg', 'sys_site_icon_dark', 'sys_site_icon_apple'];
 
     private array $_aPrior = [];
     private array $_aFileIds = [];
