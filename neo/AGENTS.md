@@ -246,7 +246,7 @@ Use `NeoButton`, `NeoButtonLink` or `NeoButtonRef` from `app/design/controls`. T
 
 ### Menu labels
 
-Every menu's labels are the same in NEO and UNA: 14px on a 20px line, medium (500), normal tracking; `text-secondary-foreground` at rest (gray-600, gray-400 in dark), `text-foreground` on hover, `text-accent-foreground` for the current item (blue-700, blue-300 in dark). That covers the main menu and its More rows, a section's subtabs (`menu-items/submenu.js`, which sets `font-medium` over NeoButton's semibold: tabs are navigation, not actions), dropdown rows (`dropdown_menu.item_text`, the footer's language, theme and sounds switchers among them) and the home menu grid. UNA's popup rows (`.bx-popup ... .bx-stl-mit` in `template/css/tailwind.css`) and current subtab (`.bx-menu-main-submenu`) match. Buttons keep semibold.
+Every menu's labels are the same in NEO and UNA: 14px on a 20px line, medium (500), normal tracking; `text-secondary-foreground` at rest (gray-600, gray-400 in dark), `text-foreground` on hover, `text-accent-foreground` for the current item (blue-700, blue-300 in dark). That covers the main menu and its More rows, a section's subtabs (`menu-items/submenu.js`), dropdown rows (`dropdown_menu.item_text`, the footer's language, theme and sounds switchers among them) and the home menu grid. UNA's popup rows (`.bx-popup ... .bx-stl-mit` in `template/css/tailwind.css`) and current subtab (`.bx-menu-main-submenu`) match. Button labels are medium (500) too, in NEO (`settings/theme/buttons.js`), on UNA's site (`.bx-btn`) and in una-rs.
 
 ### Menu button style and size
 
