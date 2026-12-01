@@ -11,9 +11,14 @@
 
 class BxBaseModConnectModule extends BxBaseModGeneralModule
 {
+    /** query parameter app_start adds to the method's start address, see _forgetHandoffOnSiteStart */
+    const HANDOFF_START_PARAM = 'app_handoff';
+
     function __construct(&$aModule)
     {
         parent::__construct($aModule);
+
+        $this->_forgetHandoffOnSiteStart();
     }
 
     public function serviceGetSafeServices()
@@ -46,7 +51,122 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
      */
     public function getAuthAppConfig()
     {
-        return null;
+        if (!$this->isAppHandoffSupported() || 'join' == $this->_oConfig->sRedirectPage) {
+            return null;
+        }
+
+        return [
+            'type' => 'redirect',
+            'start_url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'app_start',
+        ];
+    }
+
+    /**
+     * The module's sign-in on the site can hand the member over to an app (BxDolAuthHandoff): it starts at its
+     * `Link` in sys_objects_auths and ends in setLogged or _createProfile, whose redirects then go to `app_finish`.
+     * A module whose sign-in ends some other way keeps false. With "Redirect after join" set to the join form the
+     * apps don't get the method either (getAuthAppConfig): the member would finish on the site's form.
+     */
+    protected function isAppHandoffSupported()
+    {
+        return false;
+    }
+
+    /**
+     * An app starts signing in with this method here: `return` is the app's address that takes the code and
+     * `challenge` its PKCE S256 challenge (see BxDolAuthHandoff). A browser that is signed in already finishes
+     * at once with that account; otherwise it goes on to the method's usual start.
+     */
+    public function actionAppStart()
+    {
+        if (!$this->isAppHandoffSupported() || !$this->isAuthButtonShown()) {
+            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_unavailable'));
+        }
+
+        if (!BxDolAuthHandoff::start(bx_get('return'), bx_get('challenge'), $this->getName())) {
+            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_return'));
+        }
+
+        if (isLogged()) {
+            return $this->actionAppFinish();
+        }
+
+        $sStart = $this->_getAuthStartUrl();
+        if (!$sStart) {
+            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_unavailable'));
+        }
+
+        $this->_redirect(bx_append_url_params($sStart, [self::HANDOFF_START_PARAM => 1]));
+    }
+
+    /**
+     * The sign-in started by actionAppStart ended with the member signed in: the browser goes back to the app
+     * with a one-time code.
+     */
+    public function actionAppFinish()
+    {
+        $sUrl = BxDolAuthHandoff::finish();
+        if (!$sUrl) {
+            return $this->_showHandoffError(_t('_sys_txt_auth_handoff_invalid'));
+        }
+
+        $this->_redirect($sUrl);
+    }
+
+    /**
+     * Where the site's sign-in with this method starts: the method's `Link` in sys_objects_auths.
+     */
+    protected function _getAuthStartUrl()
+    {
+        foreach (BxDolAccountQuery::getInstance()->getAuthTypes() as $aAuth) {
+            if ($aAuth['Name'] == $this->getName() && !empty($aAuth['Link'])) {
+                return BX_DOL_URL_ROOT . $aAuth['Link'];
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * A sign-in with this method started from the site's own button (its start address without the app_start
+     * mark) is the site's: an app's sign-in left unfinished in this browser no longer takes it over, so it
+     * doesn't end in the app or sign the browser out.
+     */
+    protected function _forgetHandoffOnSiteStart()
+    {
+        if (empty($_GET['r']) || !is_string($_GET['r']) || isset($_GET[self::HANDOFF_START_PARAM]) || !$this->isAppHandoffSupported()) {
+            return;
+        }
+
+        $sStart = $this->_getAuthStartUrl();
+        $aQuery = [];
+        parse_str((string)parse_url($sStart, PHP_URL_QUERY), $aQuery);
+        if (empty($aQuery['r']) || trim($aQuery['r'], '/') !== trim($_GET['r'], '/')) {
+            return;
+        }
+
+        $oSession = BxDolSession::getInstance();
+        if ($oSession->isValue(BxDolAuthHandoff::SESSION_KEY)) {
+            $oSession->unsetValue(BxDolAuthHandoff::SESSION_KEY);
+        }
+    }
+
+    /**
+     * While an app's sign-in is going on in this browser, the last redirect of the sign-in goes to `app_finish`.
+     */
+    protected function _getHandoffFinishUrl()
+    {
+        if ($this->_bIsApi || !$this->isAppHandoffSupported() || !BxDolAuthHandoff::isPending()) {
+            return '';
+        }
+
+        return BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'app_finish';
+    }
+
+    protected function _showHandoffError($sError)
+    {
+        $this->_oTemplate->getPage(_t('_Error'), MsgBox($sError));
+        exit;
     }
 
     public function serviceGetProfilesModules ()
@@ -114,6 +234,10 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
      */
     protected function _getRelocateUrl($sCallbackUrl = '')
     {
+        if ($sFinish = $this->_getHandoffFinishUrl()) {
+            return $sFinish;
+        }
+
         $oSession = BxDolSession::getInstance();
         $sSessionKey = $this->_oConfig->getName() . '_relocate';
         if (!$sCallbackUrl && $oSession->isValue($sSessionKey)) {
@@ -428,6 +552,10 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
      */
     function _getRedirectUrl($iProfileId, $isExistingProfile = false)
     {
+        if ($sFinish = $this->_getHandoffFinishUrl()) {
+            return $sFinish;
+        }
+
         $sRedirectUrl = $this->_oConfig->sDefaultRedirectUrl;
 
         switch($this->_oConfig->sRedirectPage) {

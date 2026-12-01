@@ -5272,6 +5272,9 @@
     <string name="_sys_tour_close"><![CDATA[Close tour]]></string>
 
     <string name="_sys_txt_api_key"><![CDATA[API key]]></string>
+    <string name="_sys_txt_auth_handoff_invalid"><![CDATA[This sign-in has expired or was already used. Please try again.]]></string>
+    <string name="_sys_txt_auth_handoff_return"><![CDATA[This app cannot sign in here: its address is not in Studio > API > Origins.]]></string>
+    <string name="_sys_txt_auth_handoff_unavailable"><![CDATA[This sign-in method is not available in the app.]]></string>
     <string name="_sys_txt_auth_or"><![CDATA[or]]></string>
     <string name="_sys_txt_access_denied"><![CDATA[Access denied]]></string>
     <string name="_sys_txt_access_denied_guest_page"><![CDATA[Sign in or sign up to see this page.]]></string>

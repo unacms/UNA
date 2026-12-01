@@ -106,16 +106,34 @@ class AuthsApiTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('bx_googlecon', $this->bxAuths(), 'An app shows no Google button the site does not show.');
     }
 
-    public function testAMethodTheAppsCantUseIsListedWithoutAppSettings(): void
+    public function testARedirectMethodGivesTheAppsItsStartAndNoSecret(): void
     {
         $this->bxRequire('bx_facebook');
         $this->bxSetParamCache('bx_facebook_connect_api_key', 'phpunit');
-        $this->bxSetParamCache('bx_facebook_connect_secret', 'phpunit');
+        $this->bxSetParamCache('bx_facebook_connect_secret', 'phpunit-secret-value');
+        $this->bxSetParamCache('bx_facebook_connect_redirect_page', 'dashboard');
         $this->bxResetModules();
 
         $aAuths = $this->bxAuths();
         $this->assertArrayHasKey('bx_facebook', $aAuths);
-        $this->assertNull($aAuths['bx_facebook']['app'], 'The apps have no Facebook sign-in of their own.');
+        $this->assertSame([
+            'type' => 'redirect',
+            'start_url' => BX_DOL_URL_ROOT . BxDolPermalinks::getInstance()->permalink('modules/?r=facebook_connect/') . 'app_start',
+        ], $aAuths['bx_facebook']['app'], 'The apps sign in through the site\'s pages (BxDolAuthHandoff).');
+        $this->assertStringNotContainsString('phpunit-secret-value', json_encode($aAuths));
+    }
+
+    public function testAMethodEndingOnTheJoinFormIsListedWithoutAppSettings(): void
+    {
+        $this->bxRequire('bx_facebook');
+        $this->bxSetParamCache('bx_facebook_connect_api_key', 'phpunit');
+        $this->bxSetParamCache('bx_facebook_connect_secret', 'phpunit');
+        $this->bxSetParamCache('bx_facebook_connect_redirect_page', 'join');
+        $this->bxResetModules();
+
+        $aAuths = $this->bxAuths();
+        $this->assertArrayHasKey('bx_facebook', $aAuths);
+        $this->assertNull($aAuths['bx_facebook']['app'], 'The member would finish on the site\'s join form.');
     }
 
     public function testAMemberGetsNoMethods(): void

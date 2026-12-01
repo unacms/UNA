@@ -5197,6 +5197,9 @@
     <string name="_sys_tour_close"><![CDATA[Закрыть тур]]></string>
 
     <string name="_sys_txt_api_key"><![CDATA[Ключ API]]></string>
+    <string name="_sys_txt_auth_handoff_invalid"><![CDATA[Время входа истекло, или он уже был использован. Попробуйте ещё раз.]]></string>
+    <string name="_sys_txt_auth_handoff_return"><![CDATA[Это приложение не может войти здесь: его адреса нет в Студии > API > Источники.]]></string>
+    <string name="_sys_txt_auth_handoff_unavailable"><![CDATA[Этот способ входа недоступен в приложении.]]></string>
     <string name="_sys_txt_auth_or"><![CDATA[или]]></string>
     <string name="_sys_txt_access_denied"><![CDATA[Доступ запрещён]]></string>
     <string name="_sys_txt_access_denied_guest_page"><![CDATA[Войдите или зарегистрируйтесь, чтобы открыть эту страницу.]]></string>
