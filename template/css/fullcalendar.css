@@ -11,7 +11,7 @@
    transparency. The library stylesheets are loaded before this file, and the
    theme rules are more specific, so the opacity reset has to be flagged important. */
 .fc .fc-daygrid-day-number {
-    color: #3f3f46;
+    color: rgb(var(--bx-text-gray-700));
 }
 
 .fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-top {
@@ -19,22 +19,22 @@
 }
 
 .fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
 }
 
 .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-    color: #18181b;
+    color: rgb(var(--bx-text-gray-900));
     font-weight: 600;
 }
 
 .dark .fc .fc-daygrid-day-number {
-    color: #e4e4e7;
+    color: rgb(var(--bx-text-gray-200));
 }
 
 .dark .fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
-    color: #a1a1aa;
+    color: rgb(var(--bx-text-gray-400));
 }
 
 .dark .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-    color: #f4f4f5;
+    color: rgb(var(--bx-text-gray-100));
 }

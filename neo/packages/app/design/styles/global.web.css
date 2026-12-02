@@ -1,14 +1,32 @@
 /* More contrast (the viewer's Accessibility setting, `data-contrast` on <html>, else the OS's prefers-contrast): text
  * fields take the ring that keeps 3:1 (WCAG 1.4.11), theme.css `--neo-shadow-input-outline-contrast`. `less` is the
- * setting turned off, which wins over the OS. Native swaps the same tokens (lib/a11y-prefs). */
+ * setting turned off, which wins over the OS. Native swaps the same tokens (lib/native-contrast.tsx). */
+/* Cards, blocks, bars and popovers draw their outer line in the border colour (its Increase contrast step,
+ * palette-schemes.css) instead of a near-invisible black line. */
 :root[data-contrast='more'] {
     --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
     --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+    --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+    --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+    --neo-shadow-border-b: inset 0 -1px 0 0 rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
+    --neo-shadow-border-b-deep: inset 0 -1px 0 0 rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
+    --neo-shadow-block-outline: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    --neo-shadow-popover: 0 0 0 1px rgb(var(--border)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
+    --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--border)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
 }
 @media (prefers-contrast: more) {
     :root:not([data-contrast='less']) {
         --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
         --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+        --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+        --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+        --neo-shadow-border-b: inset 0 -1px 0 0 rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
+        --neo-shadow-border-b-deep: inset 0 -1px 0 0 rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
+        --neo-shadow-block-outline: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        --neo-shadow-popover: 0 0 0 1px rgb(var(--border)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
+        --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--border)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
     }
 }
 

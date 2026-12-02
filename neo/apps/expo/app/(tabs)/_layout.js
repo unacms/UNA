@@ -35,7 +35,7 @@ import { useLayoutSettings } from 'app/context/layout-settings';
 import { Uniwind } from 'uniwind';
 import { View } from 'react-native';
 import { useTheme } from 'app/design/theme';
-import { NativeContrastSync } from 'app/lib/native-contrast';
+import { NativeContrastScope, NativeContrastSync } from 'app/lib/native-contrast';
 
 const AppLayout = React.memo(() => {
 
@@ -102,6 +102,7 @@ const AppLayout = React.memo(() => {
                 backgroundColor={nativeTabs ? 'transparent' : colors.barsBackground}
                 translucent={true}
             />
+            <NativeContrastScope>
             <JotaiProvider>
                 <NetworkStatus >
                     <QueryClientProvider client={queryClient}>
@@ -116,6 +117,7 @@ const AppLayout = React.memo(() => {
                     </QueryClientProvider>
                 </NetworkStatus>
             </JotaiProvider>
+            </NativeContrastScope>
         </ThemeProvider>
     );
 });

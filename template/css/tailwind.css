@@ -45,6 +45,179 @@
         --bx-accent-800: 30 64 175;
         --bx-accent-900: 30 58 138;
         --bx-accent-950: 23 37 84;
+
+        /* Role colours (tailwind.config.js): text, placeholders and borders in gray, accent text and focus rings in blue.
+           Each is its scale's own step; Increase contrast moves them (below). Fills (bg-*) keep the scales. */
+        --bx-text-gray-50: 250 250 252;
+        --bx-text-gray-100: 244 244 245;
+        --bx-text-gray-200: 228 228 231;
+        --bx-text-gray-300: 212 212 216;
+        --bx-text-gray-400: 161 161 170;
+        --bx-text-gray-500: 113 113 122;
+        --bx-text-gray-600: 82 82 91;
+        --bx-text-gray-700: 63 63 70;
+        --bx-text-gray-800: 39 39 42;
+        --bx-text-gray-900: 24 24 27;
+        --bx-text-gray-950: 10 10 12;
+        --bx-placeholder-gray-50: 250 250 252;
+        --bx-placeholder-gray-100: 244 244 245;
+        --bx-placeholder-gray-200: 228 228 231;
+        --bx-placeholder-gray-300: 212 212 216;
+        --bx-placeholder-gray-400: 161 161 170;
+        --bx-placeholder-gray-500: 113 113 122;
+        --bx-placeholder-gray-600: 82 82 91;
+        --bx-placeholder-gray-700: 63 63 70;
+        --bx-placeholder-gray-800: 39 39 42;
+        --bx-placeholder-gray-900: 24 24 27;
+        --bx-placeholder-gray-950: 10 10 12;
+        --bx-border-gray-50: 250 250 252;
+        --bx-border-gray-100: 244 244 245;
+        --bx-border-gray-200: 228 228 231;
+        --bx-border-gray-300: 212 212 216;
+        --bx-border-gray-400: 161 161 170;
+        --bx-border-gray-500: 113 113 122;
+        --bx-border-gray-600: 82 82 91;
+        --bx-border-gray-700: 63 63 70;
+        --bx-border-gray-800: 39 39 42;
+        --bx-border-gray-900: 24 24 27;
+        --bx-border-gray-950: 10 10 12;
+        --bx-text-blue-50: var(--bx-accent-50);
+        --bx-text-blue-100: var(--bx-accent-100);
+        --bx-text-blue-200: var(--bx-accent-200);
+        --bx-text-blue-300: var(--bx-accent-300);
+        --bx-text-blue-400: var(--bx-accent-400);
+        --bx-text-blue-500: var(--bx-accent-500);
+        --bx-text-blue-600: var(--bx-accent-600);
+        --bx-text-blue-700: var(--bx-accent-700);
+        --bx-text-blue-800: var(--bx-accent-800);
+        --bx-text-blue-900: var(--bx-accent-900);
+        --bx-text-blue-950: var(--bx-accent-950);
+        --bx-ring-blue-50: var(--bx-accent-50);
+        --bx-ring-blue-100: var(--bx-accent-100);
+        --bx-ring-blue-200: var(--bx-accent-200);
+        --bx-ring-blue-300: var(--bx-accent-300);
+        --bx-ring-blue-400: var(--bx-accent-400);
+        --bx-ring-blue-500: var(--bx-accent-500);
+        --bx-ring-blue-600: var(--bx-accent-600);
+        --bx-ring-blue-700: var(--bx-accent-700);
+        --bx-ring-blue-800: var(--bx-accent-800);
+        --bx-ring-blue-900: var(--bx-accent-900);
+        --bx-ring-blue-950: var(--bx-accent-950);
+    }
+
+    /* Increase contrast: for the Accessibility setting (html[data-contrast="more"]) and for the system's prefers-contrast
+       unless the setting is off (data-contrast="less"), text moves a step or two towards black on a light page and towards
+       white on a dark one, so it keeps 7:1 or more; placeholders, dividers, accent text, focus rings and the primary button
+       follow (the primary button in light only: in dark its fill stays, as NEO's). Steps on the scheme's other side (light text on a dark chip in light mode, and the reverse) are left alone.
+       NEO's tokens move the same way (neo/packages/app/design/styles/palette-schemes.css, the -more tokens). Field rings
+       and checkboxes keep their own rules (the field ring rules above, control-border). */
+    html[data-contrast="more"]:not(.dark) {
+        --bx-text-gray-400: 82 82 91;
+        --bx-text-gray-500: 39 39 42;
+        --bx-text-gray-600: 39 39 42;
+        --bx-text-gray-700: 24 24 27;
+        --bx-text-gray-800: 10 10 12;
+        --bx-text-gray-900: 10 10 12;
+        --bx-placeholder-gray-400: 82 82 91;
+        --bx-placeholder-gray-500: 63 63 70;
+        --bx-placeholder-gray-600: 63 63 70;
+        --bx-border-gray-100: 212 212 216;
+        --bx-border-gray-200: 161 161 170;
+        --bx-border-gray-300: 161 161 170;
+        --bx-border-gray-400: 113 113 122;
+        --bx-border-gray-500: 82 82 91;
+        --bx-text-blue-500: var(--bx-accent-700);
+        --bx-text-blue-600: var(--bx-accent-700);
+        --bx-text-blue-700: var(--bx-accent-800);
+        --bx-text-blue-800: var(--bx-accent-900);
+        --bx-ring-blue-500: var(--bx-accent-700);
+        --bx-ring-blue-600: var(--bx-accent-700);
+    }
+    html.dark[data-contrast="more"] {
+        --bx-text-gray-50: 255 255 255;
+        --bx-text-gray-100: 250 250 252;
+        --bx-text-gray-200: 250 250 252;
+        --bx-text-gray-300: 244 244 245;
+        --bx-text-gray-400: 228 228 231;
+        --bx-text-gray-500: 212 212 216;
+        --bx-placeholder-gray-400: 212 212 216;
+        --bx-placeholder-gray-500: 212 212 216;
+        --bx-border-gray-600: 113 113 122;
+        --bx-border-gray-400: 212 212 216;
+        --bx-border-gray-700: 82 82 91;
+        --bx-border-gray-800: 82 82 91;
+        --bx-text-blue-300: var(--bx-accent-200);
+        --bx-text-blue-400: var(--bx-accent-200);
+        --bx-text-blue-500: var(--bx-accent-300);
+        --bx-ring-blue-400: var(--bx-accent-300);
+        --bx-ring-blue-500: var(--bx-accent-400);
+    }
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary {
+        background-color: rgb(var(--bx-accent-700));
+        border-color: rgb(var(--bx-accent-700));
+    }
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary:hover {
+        background-color: rgb(var(--bx-accent-800));
+        border-color: rgb(var(--bx-accent-800));
+    }
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary:active {
+        background-color: rgb(var(--bx-accent-900));
+        border-color: rgb(var(--bx-accent-900));
+    }
+    @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]):not(.dark) {
+            --bx-text-gray-400: 82 82 91;
+            --bx-text-gray-500: 39 39 42;
+            --bx-text-gray-600: 39 39 42;
+            --bx-text-gray-700: 24 24 27;
+            --bx-text-gray-800: 10 10 12;
+            --bx-text-gray-900: 10 10 12;
+            --bx-placeholder-gray-400: 82 82 91;
+            --bx-placeholder-gray-500: 63 63 70;
+            --bx-placeholder-gray-600: 63 63 70;
+            --bx-border-gray-100: 212 212 216;
+            --bx-border-gray-200: 161 161 170;
+            --bx-border-gray-300: 161 161 170;
+            --bx-border-gray-400: 113 113 122;
+            --bx-border-gray-500: 82 82 91;
+            --bx-text-blue-500: var(--bx-accent-700);
+            --bx-text-blue-600: var(--bx-accent-700);
+            --bx-text-blue-700: var(--bx-accent-800);
+            --bx-text-blue-800: var(--bx-accent-900);
+            --bx-ring-blue-500: var(--bx-accent-700);
+            --bx-ring-blue-600: var(--bx-accent-700);
+        }
+        html.dark:not([data-contrast="less"]) {
+            --bx-text-gray-50: 255 255 255;
+            --bx-text-gray-100: 250 250 252;
+            --bx-text-gray-200: 250 250 252;
+            --bx-text-gray-300: 244 244 245;
+            --bx-text-gray-400: 228 228 231;
+            --bx-text-gray-500: 212 212 216;
+            --bx-placeholder-gray-400: 212 212 216;
+            --bx-placeholder-gray-500: 212 212 216;
+            --bx-border-gray-600: 113 113 122;
+            --bx-border-gray-400: 212 212 216;
+            --bx-border-gray-700: 82 82 91;
+            --bx-border-gray-800: 82 82 91;
+            --bx-text-blue-300: var(--bx-accent-200);
+            --bx-text-blue-400: var(--bx-accent-200);
+            --bx-text-blue-500: var(--bx-accent-300);
+            --bx-ring-blue-400: var(--bx-accent-300);
+            --bx-ring-blue-500: var(--bx-accent-400);
+        }
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary {
+            background-color: rgb(var(--bx-accent-700));
+            border-color: rgb(var(--bx-accent-700));
+        }
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary:hover {
+            background-color: rgb(var(--bx-accent-800));
+            border-color: rgb(var(--bx-accent-800));
+        }
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary:active {
+            background-color: rgb(var(--bx-accent-900));
+            border-color: rgb(var(--bx-accent-900));
+        }
     }
 }
 
@@ -376,7 +549,7 @@
     }
 
     .bx-artificer .col-gray {
-        @apply text-gray-500;
+        @apply text-gray-600;
     }
     .bx-artificer .bg-col-gray {
         @apply bg-gray-400;
@@ -1216,14 +1389,14 @@
     }
     .bx-search-window-items .bx-def-ui-type,
     .bx-search-window-items .bx-def-font-meta {
-        @apply truncate text-xs text-gray-500 dark:text-gray-400;
+        @apply truncate text-xs text-gray-600 dark:text-gray-400;
     }
     .bx-search-window-items > .bx-search-window-item-active > a {
         @apply bg-gray-200/50 dark:bg-gray-700/50;
     }
     .bx-search-window-items > .bx-search-window-item-active > a::after {
         content: attr(data-open) " \21B5";
-        @apply ms-auto shrink-0 ps-3 text-xs font-medium text-gray-500 dark:text-gray-400;
+        @apply ms-auto shrink-0 ps-3 text-xs font-medium text-gray-600 dark:text-gray-400;
     }
 
     /* Help tour (Shepherd): the vendored plugins_public/shepherd/css/shepherd.css paints the primary button #3288e6 with 75% white text (#cce1f9, 2.71:1) and is
@@ -1446,7 +1619,7 @@
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
         @apply leading-6 text-base font-medium text-gray-800 dark:text-gray-200 focus:text-gray-900 dark:focus:text-gray-100;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply rounded-md;
     }
 	
@@ -1457,7 +1630,7 @@
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
         @apply leading-6 text-base font-medium text-gray-800 dark:text-gray-200 focus:text-gray-900 dark:focus:text-gray-100;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply rounded-md;
     }
     /* The wrapper carries the field look (the site inputs' below) and its focus ring, as the input inside it takes the focus; that input is bare and takes the sides. */
@@ -1508,7 +1681,7 @@
         @apply rounded-xl border-0 px-4 font-normal;
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
     }
@@ -1658,7 +1831,7 @@
         @apply rounded-lg border-0 text-sm font-medium;
         @apply bg-black/5 dark:bg-gray-900/50 focus:bg-black/5 dark:focus:bg-gray-900;
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
-        @apply placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:placeholder:text-gray-500 dark:focus:placeholder:text-gray-400;
+        @apply placeholder-gray-500 dark:placeholder-gray-400 focus:placeholder-gray-500 dark:focus:placeholder-gray-400;
         @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
         @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
         @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
@@ -1717,7 +1890,7 @@
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
         @apply leading-6 text-base font-medium text-gray-800 dark:text-gray-200 focus:text-gray-900 dark:focus:text-gray-100;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply rounded-md;
     }
     /* Studio: the set container is a field too (see "Studio: Inputs"); this sits after the site rule above so it wins. */
@@ -1744,8 +1917,8 @@
     .bx-form-input-radio {
         @apply block w-4 h-4;
         @apply bg-gray-50 dark:bg-gray-900/50 bg-origin-border;
-        @apply border-2 border-gray-500 focus:border-blue-600 dark:focus:border-blue-400;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply border-2 border-gray-500 dark:border-gray-400 focus:border-blue-600 dark:focus:border-blue-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply scale-150 rounded;
         @apply appearance-none select-none;
     }
@@ -1801,7 +1974,7 @@
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
         @apply leading-6 text-base font-medium text-gray-800 dark:text-gray-200 focus:text-gray-900 dark:focus:text-gray-100;
-        @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
+        @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply rounded-md;
     }
     .bx-artificer .bx-form-input-autotoken b.val {
@@ -3687,7 +3860,7 @@
         @apply my-1 border-t border-black/10 dark:border-white/10;
     }
     .bx-std .bx-std-cm-label {
-        @apply px-2.5 pt-2 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400;
+        @apply px-2.5 pt-2 pb-1 text-xs font-medium text-gray-600 dark:text-gray-400;
     }
     .bx-std [data-bx-context-menu] {
         -webkit-touch-callout: none; /* a long press opens the menu, not the browser's link sheet */
@@ -3895,7 +4068,7 @@
 }
 .bx-std .select2-container--default .select2-search--dropdown .select2-search__field {
     @apply h-8 px-3 py-0 rounded-lg border-0 text-sm font-medium;
-    @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400;
+    @apply bg-black/5 dark:bg-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400;
     @apply ring-1 ring-inset ring-black/10 dark:ring-white/15 transition-shadow duration-200;
     @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
     @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];

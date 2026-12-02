@@ -76,8 +76,8 @@ export const settingsInputs = {
         // in forced colours, where the outline stays.
         base:
         'text-card-foreground placeholder:text-muted-foreground bg-card web:border web:border-transparent text-base placeholder-muted-foreground web:transition-[box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
-        // The ring per state. `rest` is `shadow-input-outline`: control-border at 80% in light
-        // (`--color-control-border-soft`), in full in dark, the least that keeps 3:1 (WCAG 1.4.11) on the field.
+        // The ring per state. `rest` is `shadow-input-outline`: control-border at 20% (faint), and with more contrast
+        // at 80% in light and in full in dark, the least that keeps 3:1 (WCAG 1.4.11) on the field (theme.css).
         // Focus on web (`:focus-within`, so a wrapper drawn with `base` takes it too): an accent ring (`ring`, so Designer's accent applies) over it and a soft 3px `ring`/25 halo
         // outside, which takes no room. Native has no focus selector: `Input` uses `focused` while the field
         // has focus (no halo; the ring alone, as iOS and Android fields do). `invalid` (`aria-invalid`) is the
@@ -208,14 +208,14 @@ export const settingsInputs = {
         // Checkbox square indicator
         'u-controls-checkbox-indicator':
             'shrink-0 h-5 w-5 rounded-md shadow-btn-outline dark:shadow-btn-outline-deep  bg-card justify-center items-center',
-        // The box's outline: control-border keeps 3:1 against the input fill, cards and the page
+        // The box's outline: control-edge keeps 3:1 against the input fill, cards, the page and muted fills
         // in both schemes (WCAG 1.4.11), so an unchecked box is still visible.
         'u-controls-checkbox-indicator-border':
-            'border border-control-border',
+            'border border-control-edge',
 
         // Radiobutton circular indicator
         'u-controls-radiobutton-indicator':
-            'h-5 w-5 m-1 rounded-full border-2 border-control-border bg-transparent justify-center items-center ',
+            'h-5 w-5 m-1 rounded-full border-2 border-control-edge bg-transparent justify-center items-center ',
 
         // Active mark inside checkbox (filled square) — no margin; parent centers it
         'u-controls-checkbox-indicator-active':

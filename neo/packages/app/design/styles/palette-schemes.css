@@ -2,8 +2,9 @@
  * Semantic colour tokens per scheme, as Tailwind utilities so one definition serves two
  * places: palette.css applies them inside `:root` (web and native), and on web global.css
  * applies them to colour-scheme scopes (`.light` / `.dark` on any element), so a subtree
- * can take the other scheme's tokens. Keep only these two utilities here; the raw palette
+ * can take the other scheme's tokens. Keep only these utilities here; the raw palette
  * stays in palette.css.
+ * scheme-contrast-more (at the end) swaps in the Increase contrast values both schemes declare.
  */
 /* Semantic — light (explicit light/dark variants for Uniwind parity) */
 @utility scheme-tokens-light {
@@ -30,6 +31,9 @@
     --input: var(--white);
     /* Outline that identifies a form control (an unchecked checkbox or radio): 3:1 against inputs, cards and the page. */
     --control-border: var(--neutral-500);
+    /* The edge of an unchecked checkbox or radio: 3:1 against cards, the page and muted fills. control-border's step in
+       light; a step lighter in dark, where neutral-500 is 2.2:1 on a muted fill. The field ring keeps control-border. */
+    --control-edge: var(--neutral-500);
     /*
      * The ink of the neutral fills (`bg-bubble`, `bg-button`, `bg-button-hover`
      * in theme.css): this colour at an alpha, so fills stack instead of
@@ -75,6 +79,26 @@
     /* Text of a change for the better or the worse (4.5:1 on cards) */
     --trend-good: 4 120 87;
     --trend-bad: 190 18 60;
+    /*
+     * Increase contrast (the Accessibility setting, else the OS's prefers-contrast): these take the place of the tokens
+     * above (scheme-contrast-more below; native through lib/native-contrast.tsx). Text reaches 7:1 or more on cards,
+     * the page and muted fills. control-border stays: the field ring keeps its own steps.
+     */
+    --foreground-more: var(--neutral-950);
+    --card-foreground-more: var(--neutral-950);
+    --popover-foreground-more: var(--neutral-950);
+    --secondary-foreground-more: var(--neutral-800);
+    --muted-foreground-more: var(--neutral-700);
+    --button-foreground-more: var(--neutral-900);
+    --button-foreground-hover-more: var(--neutral-950);
+    --segment-foreground-more: var(--neutral-900);
+    --accent-foreground-more: var(--accent-800);
+    --primary-more: var(--accent-700);
+    --primary-hover-more: var(--accent-800);
+    --primary-pressed-more: var(--accent-900);
+    --ring-more: var(--accent-700);
+    --border-more: var(--neutral-400);
+    --control-edge-more: var(--neutral-600);
 }
 
 /* Semantic — dark overrides */
@@ -103,6 +127,7 @@
     --border: var(--neutral-700);
     --input: var(--neutral-900);
     --control-border: var(--neutral-500);
+    --control-edge: var(--neutral-400);
     /* Near-white ink in dark mode (see the light scheme). */
     --ink: var(--neutral-50);
     /* The same alphas as light (see the light scheme). */
@@ -136,4 +161,42 @@
     --chart-good: 52 211 153;
     --trend-good: 110 231 183;
     --trend-bad: 253 164 175;
+    /* Increase contrast, as in the light scheme. */
+    --foreground-more: var(--white);
+    --card-foreground-more: var(--neutral-50);
+    --popover-foreground-more: var(--neutral-50);
+    --secondary-foreground-more: var(--neutral-200);
+    --muted-foreground-more: var(--neutral-300);
+    --button-foreground-more: var(--neutral-100);
+    --button-foreground-hover-more: var(--neutral-50);
+    --segment-foreground-more: var(--neutral-50);
+    --accent-foreground-more: var(--accent-200);
+    /* The primary fill stays: a darker one would take checked marks (bg-primary) under 3:1 on the dark page, and the
+       button's label is already 5.2:1 on it. */
+    --primary-more: var(--accent-600);
+    --primary-hover-more: var(--accent-700);
+    --primary-pressed-more: var(--accent-800);
+    --ring-more: var(--accent-400);
+    --border-more: var(--neutral-600);
+    --control-edge-more: var(--neutral-300);
+}
+
+/* Increase contrast: the tokens take their `-more` values. global.css applies it on <html> and in colour-scheme scopes
+ * for `data-contrast="more"`, and for the OS's prefers-contrast unless the setting is off (`data-contrast="less"`). */
+@utility scheme-contrast-more {
+    --foreground: var(--foreground-more);
+    --card-foreground: var(--card-foreground-more);
+    --popover-foreground: var(--popover-foreground-more);
+    --secondary-foreground: var(--secondary-foreground-more);
+    --muted-foreground: var(--muted-foreground-more);
+    --button-foreground: var(--button-foreground-more);
+    --button-foreground-hover: var(--button-foreground-hover-more);
+    --segment-foreground: var(--segment-foreground-more);
+    --accent-foreground: var(--accent-foreground-more);
+    --primary: var(--primary-more);
+    --primary-hover: var(--primary-hover-more);
+    --primary-pressed: var(--primary-pressed-more);
+    --ring: var(--ring-more);
+    --border: var(--border-more);
+    --control-edge: var(--control-edge-more);
 }

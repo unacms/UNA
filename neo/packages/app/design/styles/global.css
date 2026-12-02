@@ -116,6 +116,22 @@
     }
 }
 
+/*
+ * Increase contrast (web): text, accent and edge tokens take their `-more` values (palette-schemes.css) on <html> and in
+ * colour-scheme scopes, for the Accessibility setting (`data-contrast="more"` on <html>) and for the OS's
+ * prefers-contrast unless the setting is off (`data-contrast="less"`). Native does the same in lib/native-contrast.tsx.
+ */
+:root[data-contrast='more'],
+:root[data-contrast='more'] :is(.light, .dark) {
+    @apply scheme-contrast-more;
+}
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='less']),
+    :root:not([data-contrast='less']) :is(.light, .dark) {
+        @apply scheme-contrast-more;
+    }
+}
+
 @plugin 'tailwindcss-animate';
 
 /*
