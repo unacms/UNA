@@ -102,6 +102,23 @@ function fakeApi(calls: string[], groups: 'none' | 'some'): UnaApi {
                                       { module: 'bx_forum', tag: 'discussions', title: 'Discussions', kind: 'discussion' },
                                   ],
                     });
+                case '/search': {
+                    // the site's search: how many each module found, for the tabs' labels
+                    const counts: [string, number][] = groups === 'none' ? [['bx_persons', 2]] : [['bx_persons', 1], ['bx_organizations', 1], ['bx_groups', 1], ['bx_spaces', 1], ['bx_forum', 1]];
+                    const found = url.searchParams.get('q') === 'nobody' ? [] : counts;
+                    // the modules it searched: those asked for that the site has
+                    const has = groups === 'none' ? ['bx_persons', 'bx_organizations'] : ['bx_persons', 'bx_organizations', 'bx_groups', 'bx_spaces', 'bx_forum'];
+                    const section = (url.searchParams.get('section') ?? '').split(',').filter((name) => has.includes(name));
+                    return json(200, {
+                        query: { keyword: url.searchParams.get('q'), section: section.join(',') },
+                        scope: 'global',
+                        context: null,
+                        chips: [],
+                        groups: found.map(([name, count]) => ({ name, title: name, icon: 'search', count, count_more: false, items: [], next_cursor: null })),
+                        total: found.length,
+                        total_more: false,
+                    });
+                }
                 case '/search/spaces':
                     return json(200, [{ ...lily, id: '725', kind: 'group', module: 'bx_spaces', display_name: 'Lily Makers Guild' }]);
                 case '/search/profiles':
@@ -265,6 +282,8 @@ describe('the Search view', () => {
         const row = within(list).getByRole('button', { name: /Lily’s reading list/ });
         expect(row.textContent).toContain('2 replies, last from Lily');
         expect(screen.getByRole('tab', { name: 'Discussions 1' }).getAttribute('aria-selected')).toBe('true');
+        // People's search, not asked on this tab, does not keep the results busy
+        await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
         fireEvent.click(row);
         expect(routeToPath(history.current)).toBe('/search/discussion/15?q=lily&tab=discussions');
     });
@@ -312,11 +331,31 @@ describe('the Search view', () => {
     it('refreshes a search on a site without groups without failing', async () => {
         const { calls } = renderSearch({ list: searchRoute('lily'), detail: null }, 'none');
         await screen.findByRole('list', { name: 'People matching “lily”' });
-        await waitFor(() => expect(calls.filter((c) => c.startsWith('GET /search/groups'))).toHaveLength(1));
+        // the site's search counts the tabs of the modules it has; Groups' own search waits until it is shown
+        await waitFor(() => expect(calls.some((c) => c.startsWith('GET /search?'))).toBe(true));
+        await waitFor(() => expect(screen.getByRole('tab', { name: 'People 2' })).toBeTruthy());
+        expect(screen.getByRole('tab', { name: 'Groups' })).toBeTruthy();
+        expect(calls.filter((c) => c.startsWith('GET /search/groups'))).toEqual([]);
         fireEvent.keyDown(document.body, { key: 'r', code: 'KeyR', ctrlKey: true });
         expect(await screen.findByText('Up to date')).toBeTruthy();
         expect(screen.queryByText('Could not refresh')).toBeNull();
-        expect(screen.getByRole('tab', { name: 'Groups 0' })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Groups' })).toBeTruthy();
+    });
+
+    it('counts every tab from one search, and a shown tab by what its own search found', async () => {
+        const { calls } = renderSearch({ list: searchRoute('lily'), detail: null });
+        await waitFor(() => expect(screen.getByRole('tab', { name: 'Groups 1' })).toBeTruthy());
+        expect(screen.getByRole('tab', { name: 'Spaces 1' })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Discussions 1' })).toBeTruthy();
+        expect(calls.filter((c) => /^GET \/search\/(groups|spaces|events|discussions)\b/.test(c))).toEqual([]);
+        // People: its own search's two, as the site's search counted a person and an organization
+        expect(screen.getByRole('tab', { name: 'People 2' }).getAttribute('aria-selected')).toBe('true');
+        // nothing found: the tabs say so before they are shown
+        cleanup();
+        setSiteModules(null);
+        renderSearch({ list: searchRoute('nobody'), detail: null });
+        expect(await screen.findByText('Nobody matches “nobody”.')).toBeTruthy();
+        await waitFor(() => expect(screen.getByRole('tab', { name: 'Groups 0' })).toBeTruthy());
     });
 
     it('does not say no posts were found while later pages may hold some', async () => {

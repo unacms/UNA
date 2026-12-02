@@ -290,13 +290,14 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame('', $a['date_from']);
         $this->assertSame(['cat' => ['1']], $a['filters']);
         $this->assertSame('best', $a['sort']);
+        $this->assertSame(1, $a['comments'], 'comments are searched unless left out');
         $this->assertArrayNotHasKey('unknown', $a);
 
         // field filters belong to one module
         $this->assertSame([], $o->normalize(['filters' => ['cat' => '1']])['filters']);
 
         // the URL params give the same query back, so a results link can be shared
-        $aIn = ['keyword' => 'garden', 'section' => 'bx_posts', 'date_from' => '2026-01-01', 'date_to' => '2026-01-31', 'filters' => json_encode(['cat' => ['1']]), 'sort' => 'new', 'title_only' => 1];
+        $aIn = ['keyword' => 'garden', 'section' => 'bx_posts', 'date_from' => '2026-01-01', 'date_to' => '2026-01-31', 'filters' => json_encode(['cat' => ['1']]), 'sort' => 'new', 'title_only' => 1, 'comments' => 0];
         $aQuery = $o->normalize($aIn);
         $this->assertSame($aQuery, $o->normalize($o->toUrlParams($aQuery)));
         $this->assertStringContainsString('searchKeyword.php?', $o->getResultsUrl($aQuery));
@@ -335,6 +336,76 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame(['keyword' => $sWord, 'section' => 'bx_posts'], $aData['query']);
         $this->assertSame('module', $aData['scope']['scope']);
         $this->assertSame([$iPublic], array_map('intval', array_column($aData['results']['group']['items'], 'id')));
+    }
+
+    public function testAHitSaysWhichProfileItIsAndWhatACommentSays(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'srchhit' . bin2hex(random_bytes(4));
+        $iPost = $this->post($iOwner, $sWord . ' post');
+        $sLong = str_repeat('Plenty to say here. ', 8);
+        $iCmt = $this->comment($iOwner, $iPost, '<p>' . $sWord . ' <b>bold</b> and &amp; ' . $sLong . '</p>');
+        $this->asViewer(0);
+
+        // several modules: the apps' list (Studio > API) does not narrow them
+        $sOption = getParam('sys_api_search_sections');
+        setParam('sys_api_search_sections', 'bx_persons');
+        try {
+            $a = $this->http('GET', 'search?q=' . $sWord . '&section=bx_persons,bx_posts');
+        }
+        finally {
+            setParam('sys_api_search_sections', $sOption);
+        }
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('SearchResults', $a['json']);
+        $aGroup = array_values(array_filter($a['json']['groups'], function ($g) { return $g['name'] == 'bx_posts'; }))[0] ?? null;
+        $this->assertNotNull($aGroup, 'the posts group, though the apps\' list leaves Posts out');
+        $this->assertSame(2, $aGroup['count'], 'the post and its comment');
+        $aByKind = array_column($aGroup['items'], null, 'kind');
+        $this->assertSame((string)$iPost, $aByKind['content']['id']);
+        $this->assertNull($aByKind['content']['profile_id']);
+        $this->assertSame((string)$iCmt, $aByKind['comment']['id']);
+        $this->assertNull($aByKind['comment']['profile_id']);
+        // a comment's title is the start of its text, as plain text on one line
+        $sTitle = $aByKind['comment']['title'];
+        $this->assertStringStartsWith($sWord . ' bold and & Plenty to say here.', $sTitle);
+        $this->assertSame(BxDolSearchUnified::EXCERPT_MAX, mb_strlen($sTitle));
+        $this->assertStringEndsWith('…', $sTitle);
+
+        // without comments: the entries alone, in the hits and the count
+        $a = $this->http('GET', 'search?q=' . $sWord . '&section=bx_persons,bx_posts&comments=false');
+        $this->assertSame(200, $a['status'], $a['body']);
+        $aGroup = array_values(array_filter($a['json']['groups'], function ($g) { return $g['name'] == 'bx_posts'; }))[0] ?? null;
+        $this->assertSame(1, $aGroup['count']);
+        $this->assertSame(['content'], array_column($aGroup['items'], 'kind'));
+        $this->assertSame(0, $a['json']['query']['comments'] ?? null, 'the query says so');
+
+        // a person: a profile, with its profile id beside its entry's id
+        $oOwner = BxDolProfile::getInstance($iOwner);
+        $sName = $oOwner->getDisplayName();
+        $a = $this->http('GET', 'search?q=' . rawurlencode($sName) . '&section=bx_persons,bx_posts&comments=false&limit=50');
+        $this->assertSame(200, $a['status'], $a['body']);
+        $aPeople = array_values(array_filter($a['json']['groups'], function ($g) { return $g['name'] == 'bx_persons'; }))[0]['items'] ?? [];
+        $aHit = array_values(array_filter($aPeople, function ($h) use ($iOwner) { return $h['profile_id'] === (string)$iOwner; }))[0] ?? null;
+        if (!$aHit && count($aPeople) >= BxDolSearchUnified::ALL_PER_GROUP)
+            $this->markTestSkipped('Other people with this name come first.');
+        $this->assertNotNull($aHit, 'the person is found');
+        $this->assertSame('profile', $aHit['kind']);
+        $this->assertSame((string)$oOwner->getContentId(), $aHit['id']);
+
+        // a group is a profile too, though members don't act as it
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups')) {
+            $iGroup = (int)BxDolDb::getInstance()->getOne("SELECT `p`.`id` FROM `sys_profiles` AS `p` INNER JOIN `bx_groups_data` AS `g` ON `g`.`id` = `p`.`content_id` WHERE `p`.`type` = 'bx_groups' AND `p`.`status` = 'active' AND `g`.`allow_view_to` = :view ORDER BY `p`.`id` LIMIT 1", ['view' => BX_DOL_PG_ALL]);
+            if ($iGroup) {
+                $oGroup = BxDolProfile::getInstance($iGroup);
+                $a = $this->http('GET', 'search?q=' . rawurlencode($oGroup->getDisplayName()) . '&section=bx_groups');
+                $this->assertSame(200, $a['status'], $a['body']);
+                $aHit = array_values(array_filter($a['json']['groups'][0]['items'] ?? [], function ($h) use ($iGroup) { return $h['profile_id'] === (string)$iGroup; }))[0] ?? null;
+                $this->assertNotNull($aHit, 'the group is found with its profile id');
+                $this->assertSame('profile', $aHit['kind']);
+                $this->assertSame((string)$oGroup->getContentId(), $aHit['id']);
+            }
+        }
     }
 
     public function testTheAppsGlobalSearchHasItsModulesAndASectionKeepsItsOwn(): void

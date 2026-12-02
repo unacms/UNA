@@ -216,6 +216,23 @@ function fakeApi(calls: string[], { modules = ALL, off = [], broken = [], gaps =
             const nothing = url.searchParams.get('q') === 'zzz';
             if (path === '/') return json(200, { name: 'Network', api_version: '2', modules });
             if (path === '/search/profiles') return json(200, nothing ? [] : [lily]);
+            if (path === '/search') {
+                // the site's search: how many each module it has found, its entries alone
+                expect(url.searchParams.get('comments')).toBe('false');
+                const asked = (url.searchParams.get('section') ?? '').split(',');
+                const counts: Record<string, number> = { bx_persons: 1, bx_videos: 2 };
+                for (const m of modules) if (found[`/search/${m.tag}`]) counts[m.module] = found[`/search/${m.tag}`]!.length;
+                const groups = nothing ? [] : Object.entries(counts).filter(([name]) => asked.includes(name) && (name === 'bx_persons' || modules.some((m) => m.module === name)));
+                return json(200, {
+                    query: { keyword: url.searchParams.get('q'), section: asked.filter((name) => name === 'bx_persons' || modules.some((m) => m.module === name)).join(',') },
+                    scope: 'global',
+                    context: null,
+                    chips: [],
+                    groups: groups.map(([name, count]) => ({ name, title: name, icon: 'search', count, count_more: false, items: [], next_cursor: null })),
+                    total: groups.reduce((sum, [, count]) => sum + count, 0),
+                    total_more: false,
+                });
+            }
             if (path === '/search/content') return json(200, { items: [], next_cursor: null });
             if (path === '/search/videos') {
                 // two pages, by cursor
@@ -312,16 +329,22 @@ describe('what the module tabs say', () => {
 });
 
 describe('Search’s module tabs', () => {
-    it('has a tab for each module the site lists, and asks none of them until its tab is shown', async () => {
+    it('has a tab for each module the site lists, counted by one search, and asks none of them until its tab is shown', async () => {
         const { calls } = renderSearch({ list: searchRoute('lily'), detail: null });
         // the feed's tab is Feed next to the Posts module's Posts
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0', 'Posts', 'Photos', 'Albums', 'Videos', 'Files', 'Polls', 'Tasks']));
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Polls 1', 'Tasks 1']));
         expect(moduleCalls(calls)).toEqual([]);
+        // one search of the site for every count, the tabs' modules without their comments
+        expect(calls.filter((c) => c.startsWith('GET /search?'))).toEqual([
+            'GET /search?q=lily&section=bx_persons%2Cbx_organizations%2Cbx_groups%2Cbx_spaces%2Cbx_events%2Cbx_forum%2Cbx_posts%2Cbx_photos%2Cbx_albums%2Cbx_videos%2Cbx_files%2Cbx_polls%2Cbx_tasks&comments=false',
+        ]);
+        // and only the shown tab's own search
+        expect(calls.filter((c) => /^GET \/search\/(groups|spaces|events|discussions)\b/.test(c))).toEqual([]);
     });
 
     it('has none on a site that lists none of them', async () => {
         const { calls } = renderSearch({ list: searchRoute('lily'), detail: null }, { modules: [] });
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Posts 0', 'Groups 0']));
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Posts 0', 'Groups']));
         expect(moduleCalls(calls)).toEqual([]);
     });
 
@@ -336,7 +359,7 @@ describe('Search’s module tabs', () => {
 
     it('loads videos in cursor pages and opens one beside the list', async () => {
         const { history, calls } = renderSearch({ list: searchRoute('lily'), detail: null });
-        fireEvent.click(await screen.findByRole('tab', { name: 'Videos' }));
+        fireEvent.click(await screen.findByRole('tab', { name: 'Videos 2' }));
         expect(routeToPath(history.current)).toBe('/search?q=lily&tab=videos');
         const list = await screen.findByRole('list', { name: 'Videos matching “lily”' });
         expect(calls).toContain('GET /search/videos?q=lily&limit=24');
@@ -392,7 +415,7 @@ describe('Search’s module tabs', () => {
         const { client } = renderSearch({ list: searchRoute('lily', 'polls'), detail: null }, { off: ['/search/polls'] });
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
-        expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0', 'Posts', 'Photos', 'Albums', 'Videos', 'Files', 'Tasks']);
+        expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Tasks 1']);
         // Refresh asks every list again and fails on none
         await expect(client.refetchQueries({ queryKey: ['polls'] }, { throwOnError: true })).resolves.toBeUndefined();
     });
@@ -400,10 +423,10 @@ describe('Search’s module tabs', () => {
     it('moves focus to the first tab when the focused tab is taken away, and leaves focus in the field', async () => {
         const { history } = renderSearch({ list: searchRoute('lily'), detail: null }, { off: ['/search/polls'] });
         // reached with the keyboard: the tab has focus when its search answers 404
-        const polls = await screen.findByRole('tab', { name: 'Polls' });
+        const polls = await screen.findByRole('tab', { name: 'Polls 1' });
         polls.focus();
         fireEvent.click(polls);
-        expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Polls' }));
+        expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Polls 1' }));
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         expect(tabs().queryByRole('tab', { name: /^Polls/ })).toBeNull();
         const first = tabs().getAllByRole('tab')[0]!;
@@ -421,7 +444,7 @@ describe('Search’s module tabs', () => {
         renderSearch({ list: searchRoute('lily'), detail: null }, { off: ['/search/polls'] });
         const field = screen.getAllByRole('searchbox')[0]!;
         field.focus();
-        fireEvent.click(await screen.findByRole('tab', { name: 'Polls' }));
+        fireEvent.click(await screen.findByRole('tab', { name: 'Polls 1' }));
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         expect(document.activeElement).toBe(field);
     });
@@ -441,7 +464,7 @@ describe('Search’s module tabs', () => {
         expect(moduleCalls(calls)).toEqual(['GET /search/files?q=lily&cursor=g2&limit=30', 'GET /search/files?q=lily&cursor=g3&limit=30']);
 
         // left while its first page is on the way: the empty page that arrives asks for nothing more
-        fireEvent.click(screen.getByRole('tab', { name: 'Polls' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Polls 1' }));
         fireEvent.click(screen.getByRole('tab', { name: /^People/ }));
         await screen.findByRole('tab', { name: 'Polls 0+' });
         await new Promise((resolve) => setTimeout(resolve, 20));
@@ -461,7 +484,8 @@ describe('Search’s module tabs', () => {
 
         const { calls } = renderSearch({ list: searchRoute('lily', 'tasks'), detail: null }, { broken: ['/search/tasks'] });
         expect(await screen.findByText('The search is down')).toBeTruthy();
-        expect(tabs().getByRole('tab', { name: 'Tasks' })).toBeTruthy();
+        // the site's search still counts it
+        expect(tabs().getByRole('tab', { name: 'Tasks 1' })).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
         await waitFor(() => expect(calls.filter((c) => c.startsWith('GET /search/tasks'))).toHaveLength(2));
     });
@@ -497,8 +521,8 @@ describe('Search’s module tabs', () => {
         const { history } = renderSearch({ list: searchRoute('lily', 'polls'), detail: null }, { off: ['/search/polls'] });
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         // no tab is the shown one: three and More fit, and Tab stops on the first
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0']));
-        expect(screen.getByRole('button', { name: /^More Results: Posts, Photos, Albums, Videos, Files, Tasks$/ })).toBeTruthy();
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups']));
+        expect(screen.getByRole('button', { name: /^More Results: Posts 1, Photos 2, Albums 1, Videos 2, Files 1, Tasks 1$/ })).toBeTruthy();
         const row = tabs().getAllByRole('tab');
         expect(row.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
         expect(row.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'false', 'false']);
@@ -513,7 +537,7 @@ describe('Search’s module tabs', () => {
         const { history } = renderSearch({ list: searchRoute('lily', 'tasks'), detail: null });
         await screen.findByRole('list', { name: 'Tasks matching “lily”' });
         await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Tasks 1']));
-        const more = screen.getByRole('button', { name: /^More Results: Groups 0, Posts, Photos, Albums, Videos, Files, Polls$/ });
+        const more = screen.getByRole('button', { name: /^More Results: Groups, Posts 1, Photos 2, Albums 1, Videos 2, Files 1, Polls 1$/ });
         expect(more.getAttribute('aria-haspopup')).toBe('menu');
         // the arrows still go through every tab, shown or not
         fireEvent.keyDown(screen.getByRole('tab', { name: 'Tasks 1' }), { key: 'ArrowLeft' });
