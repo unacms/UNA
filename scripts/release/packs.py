@@ -370,6 +370,7 @@ $aConfig = array(
 VERSION_MIGRATION = """<?php defined('BX_DOL') or die('hack attempt');
 /*
  * UNA-Migration-Min-System-Version: %s
+ * UNA-Migration-Scope: install
  *
  * The version of the module, as its update pack (%s to %s) leaves it. Database only: only a module that has
  * the old version gets the new one, and files come with git or with the pack.
@@ -387,10 +388,11 @@ def release_slug(version):
 
 def system_finish(args):
     """The system version, for sites that follow the repository; a site with the update pack has it already."""
-    path = 'migrations/%s91_%s_system_finish.php' % (args.date, release_slug(args.v_to))
+    path = 'migrations/%s91_install_%s_system_finish.php' % (args.date, release_slug(args.v_to))
     write(os.path.join(args.out, path), """<?php defined('BX_DOL') or die('hack attempt');
 /*
  * UNA-Migration-Min-System-Version: %s
+ * UNA-Migration-Scope: install
  *
  * The version of the system module, as the update pack (%s to %s) leaves it. Only a site that has the old
  * version gets the new one. Files are not touched, they come with git or with the pack.
@@ -534,7 +536,7 @@ def module_packs(args):
 
         # For sites that follow the repository and get no packs: the module's version, as this pack leaves it.
         uri = config_value(config, 'home_uri')
-        version_file = 'migrations/%s90_%s_%s_version.php' % (args.date, release_slug(args.system_version), re.sub(r'[^a-z0-9]+', '_', module.lower()))
+        version_file = 'migrations/%s90_install_%s_%s_version.php' % (args.date, release_slug(args.system_version), re.sub(r'[^a-z0-9]+', '_', module.lower()))
         version_migration = VERSION_MIGRATION % (args.min_system_version, v_from, v_to, uri, v_from, v_to)
         write(os.path.join(pack, 'source', version_file), version_migration)
         write(os.path.join(args.out, home, version_file), version_migration)
