@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_resources_form_entry_input_title_inf"><![CDATA[Leave empty to use link as title.]]></string_upd>
+    <string_upd name="_bx_resources_page_title_create_entry"><![CDATA[New resource]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_create_entry"><![CDATA[New resource]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_entry_text"><![CDATA[Resource text]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_resources_page_title_manage"><![CDATA[Manage resources]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_manage"><![CDATA[Manage resources]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_popular_keywords"><![CDATA[Popular hashtags]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_cats"><![CDATA[Resources categories]]></string_upd>
+    <string_upd name="_bx_resources_page_block_title_my_entries"><![CDATA[My resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_entries_manage"><![CDATA[Manage resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_manage_my"><![CDATA[My resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_manage_all"><![CDATA[All resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_mt_submenu_entries_common"><![CDATA[My resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_mt_submenu_entries_administration"><![CDATA[All resources]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_mt_submenu_time_common"><![CDATA[My time]]></string_upd>
+    <string_upd name="_bx_resources_menu_item_title_mt_submenu_time_administration"><![CDATA[All time]]></string_upd>
+    <string_upd name="_bx_resources_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_resources_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_resources_grid_filter_item_title_adm_select_one_filter3"><![CDATA[All modules]]></string_upd>
+    <string_upd name="_bx_resources_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_resources_grid_popup_title_adm_add"><![CDATA[Add resource]]></string_upd>
+    <string_upd name="_bx_resources_grid_popup_title_adm_edit"><![CDATA[Edit resource]]></string_upd>
+    <string_upd name="_bx_resources_txt_list_default"><![CDATA[Default list]]></string_upd>
+    <string_upd name="_bx_resources_txt_list_add"><![CDATA[Add list]]></string_upd>
+    <string_upd name="_bx_resources_txt_entry_add"><![CDATA[Add resource]]></string_upd>
+    <string_upd name="_bx_resources_txt_title_empty"><![CDATA[No caption]]></string_upd>
+</resources>

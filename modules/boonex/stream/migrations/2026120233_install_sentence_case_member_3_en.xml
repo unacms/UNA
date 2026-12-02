@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_stream_form_entry_input_covers"><![CDATA[Poster image]]></string_upd>
+    <string_upd name="_bx_stream_form_entry_input_stream_key"><![CDATA[Stream key]]></string_upd>
+    <string_upd name="_bx_stream_page_title_create_entry"><![CDATA[New stream]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_create_entry"><![CDATA[New stream]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_entry_text"><![CDATA[Stream text]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_entry_rtmp_settings"><![CDATA[RTMP settings]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_viewers"><![CDATA[Stream viewers]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_player"><![CDATA[Stream player]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_featured_entries_view_extended"><![CDATA[Featured streams]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_recent_entries"><![CDATA[Latest streams (gallery view)]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_recent_entries_view_extended"><![CDATA[Latest streams]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_recent_entries_view_full"><![CDATA[Latest streams (full view)]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_cats"><![CDATA[Streams categories]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_multicats"><![CDATA[Streams categories]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_my_entries"><![CDATA[{display_name} streams]]></string_upd>
+    <string_upd name="_bx_stream_page_title_broadcast"><![CDATA[Broadcast with webcam]]></string_upd>
+    <string_upd name="_bx_stream_page_block_title_broadcast"><![CDATA[Broadcast with webcam]]></string_upd>
+    <string_upd name="_bx_stream_menu_item_title_manage_my"><![CDATA[My streams]]></string_upd>
+    <string_upd name="_bx_stream_menu_item_title_manage_all"><![CDATA[All streams]]></string_upd>
+    <string_upd name="_bx_stream_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_stream_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_stream_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_stream_txt_live_now"><![CDATA[Live now]]></string_upd>
+</resources>

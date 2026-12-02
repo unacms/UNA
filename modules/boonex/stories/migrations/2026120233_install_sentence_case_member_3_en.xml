@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_stories_form_entry_input_text"><![CDATA[Story description]]></string_upd>
+    <string_upd name="_bx_stories_page_title_create_entry"><![CDATA[New story]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_create_entry"><![CDATA[New story]]></string_upd>
+    <string_upd name="_bx_stories_page_title_add_media"><![CDATA[Add/Edit media]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_add_media"><![CDATA[Add/Edit media]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_entry_view_media"><![CDATA[View image]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_entry_text"><![CDATA[Story description]]></string_upd>
+    <string_upd name="_bx_stories_page_title_browse_by_author"><![CDATA[{display_name}'s stories]]></string_upd>
+    <string_upd name="_bx_stories_page_title_browse_recent"><![CDATA[Latest stories]]></string_upd>
+    <string_upd name="_bx_stories_page_title_browse_popular"><![CDATA[Popular stories]]></string_upd>
+    <string_upd name="_bx_stories_page_title_browse_top"><![CDATA[Top stories]]></string_upd>
+    <string_upd name="_bx_stories_page_title_browse_updated"><![CDATA[Updated stories]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_recent_entries"><![CDATA[Latest stories]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_updated_entries"><![CDATA[Updated stories]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_popular_keywords_stories"><![CDATA[Popular stories hashtags]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_my_entries"><![CDATA[{display_name} stories]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_stories_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_stories_menu_item_title_edit_story"><![CDATA[Edit story]]></string_upd>
+    <string_upd name="_bx_stories_menu_item_title_manage_my"><![CDATA[My stories]]></string_upd>
+    <string_upd name="_bx_stories_menu_item_title_manage_all"><![CDATA[All stories]]></string_upd>
+    <string_upd name="_bx_stories_menu_item_title_edit_image"><![CDATA[Edit media]]></string_upd>
+    <string_upd name="_bx_stories_menu_item_title_delete_image"><![CDATA[Delete media]]></string_upd>
+    <string_upd name="_bx_stories_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_stories_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_stories_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_stories_txt_media_title_empty"><![CDATA[No title]]></string_upd>
+</resources>

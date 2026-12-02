@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_market_form_entry_input_cover_raw"><![CDATA[Header image RAW]]></string_upd>
+    <string_upd name="_bx_market_form_entry_input_pictures_use_as_cover"><![CDATA[Header image]]></string_upd>
+    <string_upd name="_bx_market_form_entry_input_files_use_as_main"><![CDATA[Use as main]]></string_upd>
+    <string_upd name="_bx_market_page_title_create_entry"><![CDATA[New product]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_create_entry"><![CDATA[New product]]></string_upd>
+    <string_upd name="_bx_market_page_title_edit_entry"><![CDATA[Edit product]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_edit_entry"><![CDATA[Edit product]]></string_upd>
+    <string_upd name="_bx_market_page_title_delete_entry"><![CDATA[Delete product]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_delete_entry"><![CDATA[Delete product]]></string_upd>
+    <string_upd name="_bx_market_page_title_download_entry"><![CDATA[Download product]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_download_entry"><![CDATA[Download product]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_entry_text"><![CDATA[Product overview]]></string_upd>
+    <string_upd name="_bx_market_page_title_browse_featured"><![CDATA[Featured products]]></string_upd>
+    <string_upd name="_bx_market_page_title_browse_latest"><![CDATA[Latest products]]></string_upd>
+    <string_upd name="_bx_market_page_title_browse_popular"><![CDATA[Popular products]]></string_upd>
+    <string_upd name="_bx_market_page_title_browse_top"><![CDATA[Top products]]></string_upd>
+    <string_upd name="_bx_market_page_title_browse_updated"><![CDATA[Updated products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_featured_entries"><![CDATA[Featured products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_featured_entries_view_extended"><![CDATA[Featured products (extended view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_featured_entries_view_full"><![CDATA[Featured products (full view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_latest_entries"><![CDATA[Latest products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_latest_entries_view_extended"><![CDATA[Latest products (extended view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_latest_entries_view_full"><![CDATA[Latest products (full view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_entry_author_entries"><![CDATA[More products from {0}]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_latest"><![CDATA[Latest products]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_featured"><![CDATA[Featured products]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_popular"><![CDATA[Popular products]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_top"><![CDATA[Top products]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_updated"><![CDATA[Updated products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_popular_entries"><![CDATA[Popular products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_popular_entries_view_extended"><![CDATA[Popular products (extended view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_popular_entries_view_full"><![CDATA[Popular products (full view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_top_entries"><![CDATA[Top products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_updated_entries"><![CDATA[Updated products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_updated_entries_view_extended"><![CDATA[Updated products (extended view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_updated_entries_view_full"><![CDATA[Updated products (full view)]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_favorites_entries"><![CDATA["{title}" list]]></string_upd>
+    <string_upd name="_bx_market_page_title_view_entry_info"><![CDATA[{title} info]]></string_upd>
+    <string_upd name="_bx_market_page_title_manage"><![CDATA[Manage products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_manage"><![CDATA[Manage products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_popular_keywords"><![CDATA[Popular hashtags]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_cats"><![CDATA[Products categories]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_view_profile"><![CDATA[{display_name} products]]></string_upd>
+    <string_upd name="_bx_market_page_title_entries_favorites"><![CDATA[Favorites products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_recent_entries_view_showcase"><![CDATA[Latest products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_popular_entries_view_showcase"><![CDATA[Popular products]]></string_upd>
+    <string_upd name="_bx_market_page_block_title_featured_entries_view_showcase"><![CDATA[Featured products]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_manage_my"><![CDATA[My products]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_manage_all"><![CDATA[All products]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_snippet_more"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_downloads_more"><![CDATA[Show more]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_products_licenses_administration"><![CDATA[All licenses]]></string_upd>
+    <string_upd name="_bx_market_menu_item_title_products_licenses"><![CDATA[My licenses]]></string_upd>
+    <string_upd name="_bx_market_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_market_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_market_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_market_popup_title_lcs_edit"><![CDATA[Edit license]]></string_upd>
+    <string_upd name="_bx_market_txt_all_categories"><![CDATA[All categories]]></string_upd>
+    <string_upd name="_bx_market_txt_last_active"><![CDATA[Last active:]]></string_upd>
+    <string_upd name="_bx_market_txt_get_for_free"><![CDATA[Download for free]]></string_upd>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_glossary_form_entry_input_picture_use_as_thumb"><![CDATA[Cover image]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_create_entry"><![CDATA[New term]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_create_entry"><![CDATA[New term]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_entry_text"><![CDATA[Term text]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_featured"><![CDATA[Featured terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_recent"><![CDATA[Latest terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_popular"><![CDATA[Popular terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_top"><![CDATA[Top terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_alphabetical"><![CDATA[Alphabetical index]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_browse_updated"><![CDATA[Updated terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_featured_entries_view_extended"><![CDATA[Featured terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_featured_entries_view_alphabetical"><![CDATA[Alphabetical terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_recent_entries"><![CDATA[Latest terms (gallery view)]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_recent_entries_view_extended"><![CDATA[Latest terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_recent_entries_view_full"><![CDATA[Latest terms (full view)]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_entries_popular"><![CDATA[Popular terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_entries_top"><![CDATA[Top terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_entries_updated"><![CDATA[Updated terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_title_entries_favorites"><![CDATA[Favorites terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_popular_entries"><![CDATA[Popular terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_popular_entries_view_extended"><![CDATA[Popular terms (extended view)]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_popular_entries_view_full"><![CDATA[Popular terms (full view)]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_top_entries"><![CDATA[Top terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_updated_entries"><![CDATA[Updated terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_favorites_entries"><![CDATA["{title}" list]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_favorites_entries_actions"><![CDATA[Favorites list actions]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_popular_keywords"><![CDATA[Popular hashtags]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_cats"><![CDATA[Terms categories]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_my_entries"><![CDATA[{display_name} terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_recent_entries_view_showcase"><![CDATA[Latest terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_popular_entries_view_showcase"><![CDATA[Popular terms]]></string_upd>
+    <string_upd name="_bx_glossary_page_block_title_featured_entries_view_showcase"><![CDATA[Featured terms]]></string_upd>
+    <string_upd name="_bx_glossary_menu_item_title_manage_my"><![CDATA[My terms]]></string_upd>
+    <string_upd name="_bx_glossary_menu_item_title_manage_all"><![CDATA[All terms]]></string_upd>
+    <string_upd name="_bx_glossary_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_glossary_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_glossary_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+</resources>
