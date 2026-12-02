@@ -22,6 +22,7 @@ class BxDolStudioNavigationQuery extends BxDolDb
             `tm`.`object` AS `object`,
             `tm`.`title` AS `title`,
             `tm`.`title_public` AS `title_public`,
+            `tm`.`info` AS `info`,
             `tm`.`set_name` AS `set_name`,
             `tm`.`module` AS `module`,
             `tm`.`template_id` AS `template_id`,

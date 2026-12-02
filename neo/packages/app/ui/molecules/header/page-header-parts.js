@@ -597,13 +597,15 @@ export const PageHeaderBody = memo(({
         );
     }
 
+    const headerActions = header.headerActions ?? <HeaderElement url={pageData?.url} uri={pageData?.uri} pageData={pageData} />;
     const headerRow = (
         <>
                 <View className={`${appSetting('layout', 'header', 'content_left')} ${appSetting('layout', 'header', 'content_left_align')?.[headerLayout.align] ?? ''}`}>
                     <Row className='min-w-0 shrink items-center gap-3'>
-                        {/* The start of the header. Native: Menu, which opens the drawer, on a tab's first page; a page
-                            pushed over it has Back there. Web: the Application layout's sidebar as a drawer, below `xl`. */}
-                        {(isWeb || !isPushedScreen) && <AppSidebarOpenButton />}
+                        {/* The start of the header. Native: a member's Menu, which opens the drawer, on a tab's first
+                            page; a page pushed over it has Back there. Web: the Application layout's sidebar as a
+                            drawer, below `xl`. */}
+                        {(isWeb || !isPushedScreen) && <AppSidebarOpenButton side="start" />}
                         {canShowBackButton && (
                             <BackButtonElement />
                         )}
@@ -615,9 +617,13 @@ export const PageHeaderBody = memo(({
                 {/* A 404 borrows the home page's data for its chrome: no tab is the current page there. */}
                 {isWeb && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
                 <View className={`${appSetting('layout', 'header', 'content_right')} ${appSetting('layout', 'header', 'content_right_align')?.[headerLayout.align] ?? ''}`}>
-                
-                    {header.headerActions ?? <HeaderElement url={pageData?.url} uri={pageData?.uri} pageData={pageData} />}
-                
+                    {/* Native: a guest's Menu ends the header, after Log In, on every page, as the mobile web's menu does. */}
+                    {isWeb ? headerActions : (
+                        <Row className="items-center gap-2">
+                            {headerActions}
+                            <AppSidebarOpenButton side="end" />
+                        </Row>
+                    )}
                 </View>
         </>
     );

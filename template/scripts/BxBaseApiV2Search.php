@@ -38,7 +38,7 @@ class BxBaseApiV2Search
     #[BxDolApiV2Operation(
         method: 'GET', path: '/search', id: 'search', tag: 'search', limit: 'search',
         summary: 'The site\'s search: every module the viewer may see, one module, or what is posted in a context',
-        description: "The search window's query and results, as the site and the apps show them. Without `section` or `tab`: a few hits of every searched module (Studio > Search) with how many each has, counted up to 10 (`count_more`: more). With one `section` (the module scope) or a `tab`: that module's hits, a page at a time (`cursor`), counted up to 50 on the first page. `context` limits hits to what is posted in a group, an event or another context the viewer may see. Every hit is one the viewer may open, and counts only count those. `scope` has the chips the query can have: the module's own search fields among them.",
+        description: "The search window's query and results, as the site and the apps show them. Without `section` or `tab`: a few hits of every searched module (Studio > Search; for the apps those Studio > API lists) with how many each has, counted up to 10 (`count_more`: more), a module's comments with it unless `comments` is false. With several modules in `section`: the same, of those modules. With one `section` (the module scope) or a `tab`: that module's hits, a page at a time (`cursor`), counted up to 50 on the first page. `context` limits hits to what is posted in a group, an event or another context the viewer may see. Every hit is one the viewer may open, and counts only count those. `scope` has the chips the query can have: the module's own search fields among them.",
         params: [
             'q' => ['in' => 'query', 'schema' => ['type' => 'string', 'maxLength' => 200], 'description' => 'What to look for; may be left out when another filter is set'],
             'section' => ['in' => 'query', 'schema' => ['type' => 'string'], 'description' => 'Module names, comma separated; one is the module scope'],
@@ -46,6 +46,7 @@ class BxBaseApiV2Search
             'context' => ['in' => 'query', 'schema' => ['$ref' => '#/components/schemas/Id'], 'description' => 'A context profile: what is posted in it'],
             'author' => ['in' => 'query', 'schema' => ['$ref' => '#/components/schemas/Id'], 'description' => 'Created by this profile'],
             'title_only' => ['in' => 'query', 'schema' => ['type' => 'boolean']],
+            'comments' => ['in' => 'query', 'schema' => ['type' => 'boolean', 'default' => true], 'description' => 'false: the modules\' entries only, without their comments, in the hits and the counts'],
             'date_from' => ['in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
             'date_to' => ['in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
             'date_field' => ['in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['created', 'starts', 'ends']]],
@@ -65,6 +66,7 @@ class BxBaseApiV2Search
                 $aIn[$sName] = $s;
         $aIn['keyword'] = (string)$oReq->query('q', '');
         $aIn['title_only'] = $oReq->queryBool('title_only') ? 1 : 0;
+        $aIn['comments'] = $oReq->queryBool('comments', true) ? 1 : 0;
         $aIn['per_page'] = $oReq->limit();
 
         // the modules the site searches for its apps (sys_api_search_sections), as GET /search/content does
@@ -98,12 +100,13 @@ class BxBaseApiV2Search
         return [
             'SearchHit' => [
                 'type' => 'object',
-                'required' => ['kind', 'module', 'id', 'title', 'url', 'date'],
+                'required' => ['kind', 'module', 'id', 'profile_id', 'title', 'url', 'date'],
                 'properties' => [
                     'kind' => ['type' => 'string', 'enum' => ['content', 'comment', 'profile', 'page']],
                     'module' => ['type' => 'string'],
                     'id' => ['$ref' => '#/components/schemas/Id'],
-                    'title' => ['type' => 'string'],
+                    'profile_id' => ['type' => ['string', 'null'], 'description' => 'For a profile (a person, a group, an event ...): its profile id, as GET /profiles/{id} takes it; `id` is its module\'s entry. null for anything else'],
+                    'title' => ['type' => 'string', 'description' => 'A comment\'s is the start of its text'],
                     'url' => ['type' => 'string', 'format' => 'uri'],
                     'date' => ['type' => 'integer', 'description' => 'Unix time it was added or changed'],
                 ],

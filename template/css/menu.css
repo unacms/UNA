@@ -192,7 +192,8 @@ ul.bx-menu-custom-ver {
 /* --------------- main menu */
 
 /*--- Main (Top) menu ---*/
-#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site li.bx-menu-item-more-auto {
+#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site li.bx-menu-item-more-auto,
+#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site_visitor li.bx-menu-item-more-auto {
     display: none;
 }
 

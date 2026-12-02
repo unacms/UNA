@@ -40,6 +40,16 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
         return $GLOBALS['bxDolClasses'][__CLASS__];
     }
 
+    /**
+     * The other sign-in methods the connect modules add (sys_objects_auths), cached: the login and join forms
+     * and the apps' list of methods read them on every page.
+     * @return array of rows
+     */
+    public function getAuthTypes()
+    {
+        return $this->fromCache('sys_objects_auths', 'getAll', 'SELECT * FROM `sys_objects_auths`');
+    }
+
     public function getOperators ()
     {
         $sSql = $this->prepare("SELECT `id` FROM `sys_accounts` WHERE `role`&" . BX_DOL_ROLE_ADMIN);

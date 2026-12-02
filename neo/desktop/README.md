@@ -223,10 +223,10 @@ and conversations.
 
 ## Sidebar
 
-The sidebar is the network's own: UNA's Apps Sidebar menu (`sys_apps_sidebar`), which a site
+The sidebar is the network's own: UNA's Desktop sidebar menu (`sys_apps_sidebar`), which a site
 owner edits in Studio > Navigation, from `GET /navigation?platform=desktop-app`. It is a menu of
 the apps' own: the site's own menus, which the site and NEO (API v1) read, are not changed for
-it. Its first group is the Apps Menu (`sys_apps_menu`: Home, Explore, Profile, Messages,
+it. Its first group is the Desktop menu (`sys_apps_menu`: Home, Explore, Profile, Messages,
 Notifications, Connections), then the site menu headed Browse, then the contexts one belongs
 to. Where each part is edited, which item fields count and how a module adds an item are in
 [docs/api-v2.md](../../docs/api-v2.md), "Navigation: how the apps' sidebar is built and edited
@@ -249,8 +249,8 @@ in Studio"; the server's side is `template/scripts/BxBaseApiV2Navigation.php`.
   developer console, and so is one that goes where a row above it goes. `currentRow` picks the
   row the content pane shows (the most specific one; a group's or someone's page only its own).
 - `src/shell/sidebar-navigation.tsx` draws it: each group of the site's under its heading (its
-  Studio title: none for the Apps Menu, Browse for the site menu), Member Memberships (and
-  Member Following, where the owner turns it on) as a folding heading per module with one's
+  Studio title: none for the Desktop menu, Browse for the site menu), Memberships (and
+  Following, where the owner turns it on) as a folding heading per module with one's
   contexts (their pictures; Cmd+click or Cmd+Enter opens one in a new tab,
   Cmd+Option+click or a double-click in a window of its own) and Browse. Icons are Studio's (Lucide names; `components/site-icon.tsx`
   loads one the app's set lacks from the bundled Lucide, or draws the place's own icon).

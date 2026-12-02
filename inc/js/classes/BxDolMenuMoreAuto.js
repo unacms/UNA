@@ -659,7 +659,7 @@ BxDolMenuMoreAuto.prototype._getPositions = function()
 
 BxDolMenuMoreAuto.prototype._animateFrom = function(aBefore)
 {
-    if(!aBefore.length || typeof(Element.prototype.animate) != 'function' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches))
+    if(!aBefore.length || typeof(Element.prototype.animate) != 'function' || (typeof(bx_prefers_reduced_motion) == 'function' ? bx_prefers_reduced_motion() : (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)))
         return;
 
     var oOptions = {duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)'};

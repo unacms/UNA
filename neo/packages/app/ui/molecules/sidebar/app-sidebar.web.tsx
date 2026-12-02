@@ -18,7 +18,7 @@ import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
 import Search from 'app/ui/molecules/sections/search';
 import MenuAdd, { useMenuAddItems } from 'app/components/nav/menu-add';
 import MenuAccount from 'app/components/nav/menu-account';
-import type { AppSidebarProps } from './app-sidebar.types';
+import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-sidebar-entries';
 
 /**
@@ -376,9 +376,11 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
 }
 
 /** In the header, below the `xl` breakpoint: opens the sidebar as a drawer. Hidden wherever there is no sidebar. */
-export function AppSidebarOpenButton() {
+/** The web's sidebar is the Application layout's, at the start; `side` is the native menu's (app-sidebar.tsx). */
+export function AppSidebarOpenButton({ side = 'start' }: Readonly<AppSidebarOpenButtonProps>) {
     const { t } = useTranslation();
     const open = useAppSidebarOpen();
+    if (side !== 'start') return null;
 
     return (
         <View className="neo-app-sidebar-open">

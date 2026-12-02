@@ -5,7 +5,8 @@ import { useAuthRequest } from 'expo-auth-session/providers/google';
 import { makeRedirectUri, ResponseType } from 'expo-auth-session';
 import { NeoButton } from 'app/design/controls'
 import { useRef, useEffect, useState } from 'react';
-import { appSetting, storageClear, getPageData } from 'app/lib/util'
+import { storageClear, getPageData } from 'app/lib/util'
+import { type GoogleClientIds, googleClientIdForPlatform } from 'app/context/site-auths'
 import { useCurrentUser } from 'app/context/user'
 import { useTranslation } from 'react-i18next'
 import { fetcher } from 'app/lib/fetcher';
@@ -26,30 +27,18 @@ function isGoogleOAuthWebOriginAllowed(): boolean {
     return true
 }
 
-/** Client ids per platform from the `auth.google` setting. */
-type GoogleSettings = {
-    web_client_id?: string
-    ios_client_id?: string
-    android_client_id?: string
-}
+/** Client ids per platform: UNA's Google Connect app's (`useGoogleClientIds`). */
+type GoogleSettings = GoogleClientIds
 
 /** UNA API reply: a list of blocks, e.g. { type: 'redirect', data: { uri } } or { type: 'msg', data }. */
 type UnaApiResult = { data?: Array<{ type?: string; data?: any }> | any }
 
-export default function AuthGoogle() {
-    const googleSettings: GoogleSettings = appSetting('auth', 'google') || {}
+export default function AuthGoogle({ clientIds }: Readonly<{ clientIds?: GoogleClientIds | null }>) {
+    const googleSettings: GoogleSettings = clientIds || {}
 
-    // The platform-specific client id must be configured (e.g. via the
-    // GOOGLE_WEB_CLIENT_ID env var on web), otherwise expo-auth-session's
-    // invariantClientId throws during render and crashes the whole page.
-    // Bail out before any hooks run when it isn't set so the button is simply
-    // hidden instead of breaking the auth panel.
-    const platformClientId = Platform.select({
-        ios: googleSettings.ios_client_id,
-        android: googleSettings.android_client_id,
-        default: googleSettings.web_client_id,
-    });
-    if (!platformClientId) {
+    // Without this platform's client id expo-auth-session's invariantClientId throws during render and
+    // crashes the whole page, so the button is left out before any hooks run.
+    if (!googleClientIdForPlatform(googleSettings)) {
         return null;
     }
 

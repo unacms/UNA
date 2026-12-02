@@ -729,8 +729,39 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             'entry_url' => bx_absolute_url(str_replace(BX_DOL_URL_ROOT, '', $oEventProfile->getUrl()), '{bx_url_root}'),
             'entry_caption' => $oEventProfile->getDisplayName(),
             'entry_author' => $oEventProfile->id(),
+            // the email names when and where the event is
+            'entry_summary' => $this->_getNotificationsWhenWhere($aContentInfo),
             'lang_key' => '_bx_events_txt_ntfs_reminder_' . $aEvent['content']['reminder']
         ];
+    }
+
+    /**
+     * When and where an event is, as plain text: its start in its own time zone and its place.
+     */
+    protected function _getNotificationsWhenWhere($aContentInfo)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aParts = [];
+        if(($iStart = (int)($aContentInfo[$CNF['FIELD_DATE_START']] ?? 0)) > 0) {
+            $sTimezone = $aContentInfo[$CNF['FIELD_TIMEZONE']] ?? '';
+            try {
+                $oTimezone = new DateTimeZone($sTimezone ? $sTimezone : 'UTC');
+            }
+            catch(Exception $e) {
+                $oTimezone = new DateTimeZone('UTC');
+            }
+
+            $oStart = date_create('@' . $iStart);
+            $oStart->setTimezone($oTimezone);
+            $aParts[] = $oStart->format('Y-m-d H:i');
+        }
+
+        if(!empty($CNF['OBJECT_METATAGS']) && ($oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS'])) && $oMetatags->locationsIsEnabled())
+            if(($sPlace = trim(strip_tags($oMetatags->locationsString((int)$aContentInfo[$CNF['FIELD_ID']], false)))) !== '')
+                $aParts[] = $sPlace;
+
+        return implode(' · ', $aParts);
     }
 
     /**

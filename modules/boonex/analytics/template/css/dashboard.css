@@ -168,12 +168,18 @@ html.dark .bx-analytics-std {
     100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .bx-analytics-online-dot {
+    html:not([data-motion="full"]) .bx-analytics-online-dot {
         animation: none;
     }
-    .bx-analytics {
+    html:not([data-motion="full"]) .bx-analytics {
         transition: none;
     }
+}
+html[data-motion="reduce"] .bx-analytics-online-dot {
+    animation: none;
+}
+html[data-motion="reduce"] .bx-analytics {
+    transition: none;
 }
 
 /* key figures */

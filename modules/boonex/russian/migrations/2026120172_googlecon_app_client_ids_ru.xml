@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- Google Connect: captions of the iOS and Android app Client ID settings. -->
+<resources name="ru" flag="ru" title="Russian" category="Google Connect">
+    <string_add name="_bx_googlecon_option_ios_client_id"><![CDATA[Client ID приложения iOS]]></string_add>
+    <string_add name="_bx_googlecon_option_android_client_id"><![CDATA[Client ID приложения Android]]></string_add>
+</resources>
