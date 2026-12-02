@@ -115,6 +115,8 @@ function linkHashtags(doc: Document, root: Node): void {
  */
 export function displayHtml(html: string, site: string | null, inApp = true): string {
     const fragment = DOMPurify.sanitize(html, { ...config, RETURN_DOM_FRAGMENT: true });
+    // DOMPurify's types allow no fragment (no DOM to build it in): nothing is shown then
+    if (!fragment) return '';
     const doc = fragment.ownerDocument;
 
     for (const img of Array.from(fragment.querySelectorAll('img'))) {

@@ -1876,16 +1876,19 @@ BxDolGridAgCell.prototype._text = function (eGui, mixed, oAg, bHtml) {
 
 /**
  * A name that is a link, cut by its column: pointing at it shows the whole name, instead of the link's own title
- * ("Manage items"), which comes back when the name fits again.
+ * ("Manage items"), which comes back when the name fits again. The link is the cell's only element, or the only
+ * element of the cell's first line where a second line follows it (a menu's description under its name).
  */
 BxDolGridAgCell.prototype._fullTextOnHover = function (e) {
-    const eLink = e.childElementCount === 1 && e.firstElementChild.tagName === 'A' && !e.firstElementChild.classList.contains('bx-btn') ? e.firstElementChild : null;
+    const fName = (eBox) => eBox && eBox.childElementCount === 1 && eBox.firstElementChild.tagName === 'A' && !eBox.firstElementChild.classList.contains('bx-btn') ? eBox.firstElementChild : null;
+    const eLink = fName(e) || (e.firstElementChild?.tagName === 'DIV' ? fName(e.firstElementChild) : null);
     if (!eLink)
         return;
 
+    const eBox = eLink.parentElement;
     const sOwn = eLink.getAttribute('title') || '';
     eLink.addEventListener('mouseenter', () => {
-        const bCut = e.scrollWidth > e.clientWidth;
+        const bCut = eBox.scrollWidth > eBox.clientWidth;
         eLink.title = bCut ? eLink.textContent : sOwn;
     });
 };
