@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_classes_form_entry_input_covers"><![CDATA[Header image]]></string_upd>
+    <string_upd name="_bx_classes_form_poll_input_answers_add"><![CDATA[Add more]]></string_upd>
+    <string_upd name="_bx_classes_page_title_create_entry"><![CDATA[New class]]></string_upd>
+    <string_upd name="_bx_classes_page_block_title_create_entry"><![CDATA[New class]]></string_upd>
+    <string_upd name="_bx_classes_page_block_title_entry_text"><![CDATA[Class text]]></string_upd>
+    <string_upd name="_bx_classes_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_photo_simple"><![CDATA[Add photo]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_photo_html5"><![CDATA[Add photos]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_video_simple"><![CDATA[Add video]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_video_html5"><![CDATA[Add videos]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_video_record"><![CDATA[Record video]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_sound_simple"><![CDATA[Add sound]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_sound_html5"><![CDATA[Add sound]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_file_simple"><![CDATA[Add file]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_file_html5"><![CDATA[Add files]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_cpa_poll"><![CDATA[Add poll]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_add_link"><![CDATA[Add link]]></string_upd>
+    <string_upd name="_bx_classes_form_post_input_link_alt"><![CDATA[Add link]]></string_upd>
+    <string_upd name="_bx_classes_form_attach_link"><![CDATA[Attach link]]></string_upd>
+    <string_upd name="_bx_classes_form_attach_link_input_url"><![CDATA[Add link]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_manage_my"><![CDATA[My classes]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_manage_all"><![CDATA[All classes]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_complete_class"><![CDATA[Mark as completed]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_sm_date_start"><![CDATA[Start date]]></string_upd>
+    <string_upd name="_bx_classes_menu_item_title_sm_date_end"><![CDATA[Due date]]></string_upd>
+    <string_upd name="_bx_classes_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_classes_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_classes_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_classes_txt_add_class"><![CDATA[Add class]]></string_upd>
+    <string_upd name="_bx_classes_txt_add_module"><![CDATA[Add module]]></string_upd>
+    <string_upd name="_bx_classes_txt_reorder_modules"><![CDATA[Reorder modules]]></string_upd>
+    <string_upd name="_bx_classes_txt_reorder_classes"><![CDATA[Reorder classes]]></string_upd>
+</resources>

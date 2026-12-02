@@ -41,7 +41,7 @@
     <string name="_bx_classes_form_entry_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string>
     <string name="_bx_classes_form_entry_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete the class]]></string>
     <string name="_bx_classes_form_entry_input_sys_covers"><![CDATA[Header Image]]></string>
-    <string name="_bx_classes_form_entry_input_covers"><![CDATA[Header Image]]></string>
+    <string name="_bx_classes_form_entry_input_covers"><![CDATA[Header image]]></string>
     <string name="_bx_classes_form_entry_input_covers_uploader_simple_title"><![CDATA[Upload]]></string>
     <string name="_bx_classes_form_entry_input_covers_uploader_html5_title"><![CDATA[Upload]]></string>
     <string name="_bx_classes_form_entry_input_sys_pictures"><![CDATA[Images]]></string>
@@ -77,7 +77,7 @@
     <string name="_bx_classes_form_poll_input_sys_answers"><![CDATA[Answers]]></string>
     <string name="_bx_classes_form_poll_input_answers"><![CDATA[Answers]]></string>
     <string name="_bx_classes_form_poll_input_answers_err"><![CDATA[Poll should have at least 2 non-empty answers.]]></string>
-    <string name="_bx_classes_form_poll_input_answers_add"><![CDATA[Add More]]></string>
+    <string name="_bx_classes_form_poll_input_answers_add"><![CDATA[Add more]]></string>
     <string name="_bx_classes_form_poll_input_sys_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_classes_form_poll_input_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_classes_form_poll_input_do_cancel"><![CDATA[Close]]></string>
@@ -98,8 +98,8 @@
 	<string name="_bx_classes_acl_action_delete_any_entry"><![CDATA[Delete Any Class]]></string>
 
     <string name="_bx_classes_page_title_sys_create_entry"><![CDATA[New Class]]></string>
-    <string name="_bx_classes_page_title_create_entry"><![CDATA[New Class]]></string>
-    <string name="_bx_classes_page_block_title_create_entry"><![CDATA[New Class]]></string>
+    <string name="_bx_classes_page_title_create_entry"><![CDATA[New class]]></string>
+    <string name="_bx_classes_page_block_title_create_entry"><![CDATA[New class]]></string>
     <string name="_bx_classes_page_title_sys_edit_entry"><![CDATA[Edit]]></string>
     <string name="_bx_classes_page_title_edit_entry"><![CDATA[Edit]]></string>
     <string name="_bx_classes_page_block_title_edit_entry"><![CDATA[Edit]]></string>
@@ -108,7 +108,7 @@
     <string name="_bx_classes_page_block_title_delete_entry"><![CDATA[Delete]]></string>
     <string name="_bx_classes_page_title_sys_view_entry"><![CDATA[View Class]]></string>
     <string name="_bx_classes_page_title_view_entry"><![CDATA[{title}]]></string>
-    <string name="_bx_classes_page_block_title_entry_text"><![CDATA[Class Text]]></string>
+    <string name="_bx_classes_page_block_title_entry_text"><![CDATA[Class text]]></string>
     <string name="_bx_classes_page_title_browse"><![CDATA[Classes]]></string>
     <string name="_bx_classes_page_title_browse_by_context"><![CDATA[Classes in {display_name}]]></string>
     <string name="_bx_classes_page_block_title_entry_social_sharing"><![CDATA[Share]]></string>
@@ -120,7 +120,7 @@
     <string name="_bx_classes_page_block_title_entry_location"><![CDATA[Location]]></string>
     <string name="_bx_classes_page_block_title_entry_attachments"><![CDATA[Attachments]]></string>
     <string name="_bx_classes_page_block_title_entry_polls"><![CDATA[Polls]]></string>
-    <string name="_bx_classes_page_block_title_entry_all_actions"><![CDATA[All Actions]]></string>
+    <string name="_bx_classes_page_block_title_entry_all_actions"><![CDATA[All actions]]></string>
     <string name="_bx_classes_page_title_sys_view_entry_comments"><![CDATA[Class Comments]]></string>
     <string name="_bx_classes_page_title_view_entry_comments"><![CDATA[Comments to {title}]]></string>
     <string name="_bx_classes_page_title_sys_entries_in_context"><![CDATA[Classes in context]]></string>
@@ -149,39 +149,39 @@
     <string name="_bx_classes_menu_title_entry_attachments"><![CDATA[Form Attachments]]></string>
     <string name="_bx_classes_menu_set_title_entry_attachments"><![CDATA[Form Attachments]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_photo_simple"><![CDATA[Add Photo (simple)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_photo_simple"><![CDATA[Add Photo]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_photo_simple"><![CDATA[Add photo]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_photo_html5"><![CDATA[Add Photo (html5)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_photo_html5"><![CDATA[Add Photos]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_photo_html5"><![CDATA[Add photos]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_video_simple"><![CDATA[Add Video (simple)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_video_simple"><![CDATA[Add Video]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_video_simple"><![CDATA[Add video]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_video_html5"><![CDATA[Add Video (html5)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_video_html5"><![CDATA[Add Videos]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_video_html5"><![CDATA[Add videos]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_video_record"><![CDATA[Record Video]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_video_record"><![CDATA[Record Video]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_video_record"><![CDATA[Record video]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_file_simple"><![CDATA[Add File (simple)]]></string>
 
     <string name="_bx_classes_menu_item_title_system_cpa_sound_simple"><![CDATA[Add Sound (simple)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_sound_simple"><![CDATA[Add Sound]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_sound_simple"><![CDATA[Add sound]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_sound_html5"><![CDATA[Add Sound (html5)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_sound_html5"><![CDATA[Add Sound]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_sound_html5"><![CDATA[Add sound]]></string>
 
-    <string name="_bx_classes_menu_item_title_cpa_file_simple"><![CDATA[Add File]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_file_simple"><![CDATA[Add file]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_file_html5"><![CDATA[Add File (html5)]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_file_html5"><![CDATA[Add Files]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_file_html5"><![CDATA[Add files]]></string>
     <string name="_bx_classes_menu_item_title_system_cpa_poll"><![CDATA[Add Poll]]></string>
-    <string name="_bx_classes_menu_item_title_cpa_poll"><![CDATA[Add Poll]]></string>
+    <string name="_bx_classes_menu_item_title_cpa_poll"><![CDATA[Add poll]]></string>
     
     <string name="_bx_classes_menu_item_title_system_add_link"><![CDATA[Add Link]]></string>
-    <string name="_bx_classes_menu_item_title_add_link"><![CDATA[Add Link]]></string>
+    <string name="_bx_classes_menu_item_title_add_link"><![CDATA[Add link]]></string>
     <string name="_bx_classes_form_post_input_link_err_delete"><![CDATA[The link could not be removed. Please try again.]]></string>
     <string name="_bx_classes_form_post_input_sys_link"><![CDATA[Link]]></string>
-    <string name="_bx_classes_form_post_input_link_alt"><![CDATA[Add Link]]></string>
-    <string name="_bx_classes_form_attach_link"><![CDATA[Attach Link]]></string>
+    <string name="_bx_classes_form_post_input_link_alt"><![CDATA[Add link]]></string>
+    <string name="_bx_classes_form_attach_link"><![CDATA[Attach link]]></string>
     <string name="_bx_classes_form_attach_link_display_add"><![CDATA[Attach Link]]></string>
     <string name="_bx_classes_form_attach_link_input_sys_content_id"><![CDATA[Content Id]]></string>
     <string name="_bx_classes_form_attach_link_input_sys_url"><![CDATA[Add Link]]></string>
     <string name="_bx_classes_form_attach_link_input_url_err"><![CDATA[Correct Link is required. Please fill in this field.]]></string>
-    <string name="_bx_classes_form_attach_link_input_url"><![CDATA[Add Link]]></string>
+    <string name="_bx_classes_form_attach_link_input_url"><![CDATA[Add link]]></string>
     <string name="_bx_classes_form_attach_link_input_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_classes_form_attach_link_input_sys_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_classes_form_attach_link_input_do_cancel"><![CDATA[Close]]></string>
@@ -218,14 +218,14 @@
     <string name="_bx_classes_menu_item_title_manage_account"><![CDATA[Manage account]]></string>
     <string name="_bx_classes_menu_item_title_system_admt_classes"><![CDATA[Classes]]></string>
     <string name="_bx_classes_menu_item_title_admt_classes"><![CDATA[Classes]]></string>
-    <string name="_bx_classes_menu_item_title_manage_my"><![CDATA[My Classes]]></string>
-    <string name="_bx_classes_menu_item_title_manage_all"><![CDATA[All Classes]]></string>
-    <string name="_bx_classes_menu_item_title_complete_class"><![CDATA[Mark as Completed]]></string>
-    <string name="_bx_classes_menu_item_title_sm_date_start"><![CDATA[Start Date]]></string>
-    <string name="_bx_classes_menu_item_title_sm_date_end"><![CDATA[Due Date]]></string>
+    <string name="_bx_classes_menu_item_title_manage_my"><![CDATA[My classes]]></string>
+    <string name="_bx_classes_menu_item_title_manage_all"><![CDATA[All classes]]></string>
+    <string name="_bx_classes_menu_item_title_complete_class"><![CDATA[Mark as completed]]></string>
+    <string name="_bx_classes_menu_item_title_sm_date_start"><![CDATA[Start date]]></string>
+    <string name="_bx_classes_menu_item_title_sm_date_end"><![CDATA[Due date]]></string>
 
-    <string name="_bx_classes_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
-    <string name="_bx_classes_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any Audience]]></string>
+    <string name="_bx_classes_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
+    <string name="_bx_classes_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_classes_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_classes_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
     <string name="_bx_classes_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -238,7 +238,7 @@
     <string name="_bx_classes_grid_action_title_adm_add"><![CDATA[Add]]></string>
     <string name="_bx_classes_grid_action_title_adm_edit"><![CDATA[Edit]]></string>
     <string name="_bx_classes_grid_action_title_adm_delete"><![CDATA[Delete]]></string>
-    <string name="_bx_classes_grid_action_title_adm_more_actions"><![CDATA[More Actions]]></string>
+    <string name="_bx_classes_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string>
     <string name="_bx_classes_grid_column_title_adm_status_admin"><![CDATA[Moderation]]></string>
     <string name="_bx_classes_grid_action_err_delete"><![CDATA[Cannot delete the selected class(s).]]></string>
     <string name="_bx_classes_grid_txt_account_manager"><![CDATA[Redirect to manage account.]]></string>
@@ -282,10 +282,10 @@
     <string name="_bx_classes_txt_start_x"><![CDATA[start {0}]]></string>
     <string name="_bx_classes_txt_due_x"><![CDATA[due {0}]]></string>
     <string name="_bx_classes_txt_empty_title"><![CDATA[No classes yet]]></string>
-    <string name="_bx_classes_txt_add_class"><![CDATA[Add Class]]></string>
-    <string name="_bx_classes_txt_add_module"><![CDATA[Add Module]]></string>
-    <string name="_bx_classes_txt_reorder_modules"><![CDATA[Reorder Modules]]></string>
-    <string name="_bx_classes_txt_reorder_classes"><![CDATA[Reorder Classes]]></string>
+    <string name="_bx_classes_txt_add_class"><![CDATA[Add class]]></string>
+    <string name="_bx_classes_txt_add_module"><![CDATA[Add module]]></string>
+    <string name="_bx_classes_txt_reorder_modules"><![CDATA[Reorder modules]]></string>
+    <string name="_bx_classes_txt_reorder_classes"><![CDATA[Reorder classes]]></string>
 
     <string name="_bx_classes_txt_msg_status_hidden"><![CDATA[This class was hidden.]]></string>
     <string name="_bx_classes_txt_msg_status_pending"><![CDATA[This class is pending approval.]]></string>

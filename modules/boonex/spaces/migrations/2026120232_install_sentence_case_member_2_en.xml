@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_spaces_form_profile_input_initial_members"><![CDATA[Invite members]]></string_upd>
+    <string_upd name="_bx_spaces_form_profile_input_parent_space"><![CDATA[Parent space]]></string_upd>
+    <string_upd name="_bx_spaces_form_profile_input_space_name"><![CDATA[Space name]]></string_upd>
+    <string_upd name="_bx_spaces_form_profile_input_picture"><![CDATA[Upload new space picture]]></string_upd>
+    <string_upd name="_bx_spaces_form_profile_input_cover"><![CDATA[Upload new cover picture]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_joined_entries"><![CDATA[Profile spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_create_profile"><![CDATA[Create space]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_edit_profile"><![CDATA[Edit space]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_edit_profile_settings"><![CDATA[Edit settings]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_delete_profile"><![CDATA[Delete space]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_join_profile"><![CDATA[Join space]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_browse_featured"><![CDATA[Featured spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_browse_top"><![CDATA[Top spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_browse_recent"><![CDATA[New spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_recent"><![CDATA[New spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_manage"><![CDATA[Manage spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_top"><![CDATA[Top spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_joined"><![CDATA[Joined spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_invite_to_space"><![CDATA[Invite members to the space]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_entries_favorites"><![CDATA[Favorites spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_favorites_entries"><![CDATA["{title}" list]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_favorites_entries_actions"><![CDATA[Favorites list actions]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_favorites_of_author"><![CDATA[Favorite spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_joined_entries"><![CDATA[Joined spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_parent"><![CDATA[Parent space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_childs"><![CDATA[Child spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_create_profile"><![CDATA[Create space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_edit_profile"><![CDATA[Edit space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_edit_profile_settings"><![CDATA[Edit settings]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_delete_profile"><![CDATA[Delete space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_join_profile"><![CDATA[Join space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_featured_profiles"><![CDATA[Featured spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_latest_profiles"><![CDATA[New spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_manage"><![CDATA[Manage spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_top_profiles"><![CDATA[Top spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_joined_profiles"><![CDATA[Joined spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_categories"><![CDATA[Spaces categories]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_multicats"><![CDATA[Spaces categories]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_invite_to_space"><![CDATA[Invite members to the space]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_featured_entries_view_showcase"><![CDATA[Featured spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_top_level_spaces"><![CDATA[Top level spaces]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_recom_fans"><![CDATA[Space suggestions]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_edit_pricing"><![CDATA[Edit pricing]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_edit_profile"><![CDATA[Edit space]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_edit_settings"><![CDATA[Edit settings]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_delete_profile"><![CDATA[Delete space]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_delete_account"><![CDATA[Delete account]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_add_content"><![CDATA[Add content]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_become_fan"><![CDATA[Join space]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_become_fan_sent"><![CDATA[Join space (requested)]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_become_fan_confirm"><![CDATA[Accept request]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_leave_group"><![CDATA[Leave space]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_leave_group_cancel_request"><![CDATA[Cancel request]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_leave_group_reject_request"><![CDATA[Reject request]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_manage_my"><![CDATA[My spaces]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_manage_all"><![CDATA[All spaces]]></string_upd>
+    <string_upd name="_bx_spaces_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_spaces_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_spaces_grid_action_title_adm_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+    <string_upd name="_bx_spaces_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_spaces_popup_title_price_add"><![CDATA[Add pricing plan]]></string_upd>
+    <string_upd name="_bx_spaces_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string_upd>
+    <string_upd name="_bx_spaces_txt_set_role"><![CDATA[Set role]]></string_upd>
+</resources>
