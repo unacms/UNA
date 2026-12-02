@@ -48,6 +48,8 @@ class BxDolSearchUnified extends BxDol
     /** rows a module's results check at most per request, so rows the viewer may not see can't make a search slow:
      * the count shows "+" and the next page goes on after them */
     const SCAN_MAX = 120;
+    /** characters of a comment's text a hit takes as its title */
+    const EXCERPT_MAX = 100;
 
     protected static $_oInstance;
 
@@ -56,6 +58,9 @@ class BxDolSearchUnified extends BxDol
 
     /** only the modules the apps search (sys_api_search_sections), see setApiSections */
     protected $_bApiSections = false;
+
+    /** whether a module's entries are profiles, see _hasProfiles */
+    protected $_aHasProfiles = [];
 
     public static function getInstance()
     {
@@ -111,6 +116,8 @@ class BxDolSearchUnified extends BxDol
             // a profile the viewer may not see is no filter at all: its chip couldn't show it, nor take it away
             'author' => ($iAuthor = max(0, (int)($aIn['author'] ?? 0))) && $this->getProfileInfo($iAuthor) ? $iAuthor : 0,
             'title_only' => !empty($aIn['title_only']) ? 1 : 0,
+            // 0: the modules' entries only, without their comments (the apps' tab counts)
+            'comments' => !isset($aIn['comments']) || !empty($aIn['comments']) ? 1 : 0,
             'date_from' => $sDateFrom,
             'date_to' => $sDateTo,
             'date_field' => $sDateField,
@@ -141,6 +148,8 @@ class BxDolSearchUnified extends BxDol
             $aResult['filters'] = json_encode($aQuery['filters']);
         if(($aQuery['sort'] ?? 'best') == 'new')
             $aResult['sort'] = 'new';
+        if(isset($aQuery['comments']) && !$aQuery['comments'])
+            $aResult['comments'] = 0;
 
         return $aResult;
     }
@@ -504,7 +513,7 @@ class BxDolSearchUnified extends BxDol
             // a module's comments are with it in the "All" view and its tab, not in the module scope (its entries only)
             if($sKind == 'cmts' && ($aContext || $aQuery['title_only'] || count($aQuery['section']) == 1 || $aQuery['keyword'] === ''))
                 continue;
-            if($sKind == 'cmts' && !empty($aQuery['filters']))
+            if($sKind == 'cmts' && (!empty($aQuery['filters']) || (isset($aQuery['comments']) && !$aQuery['comments'])))
                 continue;
             $aSections[$sSection] = $sKind;
         }
@@ -811,7 +820,7 @@ class BxDolSearchUnified extends BxDol
             }
 
             if($sOutput == 'hits')
-                return ['kind' => 'page', 'module' => 'system', 'id' => (string)$aPage['id'], 'title' => $aItem['row']['title'], 'url' => $sUrl, 'date' => (int)$aItem['row']['date']];
+                return ['kind' => 'page', 'module' => 'system', 'id' => (string)$aPage['id'], 'profile_id' => null, 'title' => $aItem['row']['title'], 'url' => $sUrl, 'date' => (int)$aItem['row']['date']];
 
             return ['search_kind' => 'page', 'id' => (int)$aPage['id'], 'title' => $aItem['row']['title'], 'url' => bx_api_get_relative_url($sUrl), 'module' => 'system'];
         }
@@ -822,14 +831,7 @@ class BxDolSearchUnified extends BxDol
             return false;
 
         if($sOutput == 'hits')
-            return [
-                'kind' => $aItem['kind'] == 'cmts' ? 'comment' : ($this->getGroups()[$oResult->getModuleName()]['profile'] ?? false ? 'profile' : 'content'),
-                'module' => $oResult->getModuleName(),
-                'id' => (string)$aItem['id'],
-                'title' => strip_tags((string)($aItem['row']['title'] ?? '')),
-                'url' => bx_absolute_url((string)$oCi->getContentLink($aItem['id'])),
-                'date' => (int)$aItem['row']['date'],
-            ];
+            return $this->_hitOut($aItem, $oResult->getModuleName(), $oCi);
 
         if($sOutput == 'html')
             return $oCi->getContentSearchResultUnit($aItem['id'], $aItem['kind'] == 'cmts' ? 'comment_live_search.html' : 'unit_live_search.html');
@@ -853,6 +855,60 @@ class BxDolSearchUnified extends BxDol
         $aData['search_kind'] = $aItem['kind'] == 'cmts' ? 'comment' : ($this->getGroups()[$oResult->getModuleName()]['profile'] ?? false ? 'profile' : 'content');
         $aData['search_module'] = $oResult->getModuleName();
         return $aData;
+    }
+
+    /**
+     * A row as an API v2 SearchHit. An entry of a module of profiles (a person, a group, an event) is a profile, with
+     * its profile id beside its content id; a comment's title is the start of its text.
+     */
+    protected function _hitOut($aItem, $sModule, $oCi)
+    {
+        $sKind = 'content';
+        $sProfileId = null;
+        if($aItem['kind'] == 'cmts')
+            $sKind = 'comment';
+        else if($this->_hasProfiles($sModule) && ($oProfile = BxDolProfile::getInstanceByContentAndType($aItem['id'], $sModule))) {
+            $sKind = 'profile';
+            $sProfileId = (string)$oProfile->id();
+        }
+
+        $sTitle = trim(strip_tags((string)($aItem['row']['title'] ?? '')));
+        if($sTitle === '' && $sKind == 'comment')
+            $sTitle = $this->_excerpt((string)$oCi->getContentText($aItem['id']));
+
+        return [
+            'kind' => $sKind,
+            'module' => $sModule,
+            'id' => (string)$aItem['id'],
+            'profile_id' => $sProfileId,
+            'title' => $sTitle,
+            'url' => bx_absolute_url((string)$oCi->getContentLink($aItem['id'])),
+            'date' => (int)$aItem['row']['date'],
+        ];
+    }
+
+    /**
+     * Whether a module's entries are profiles (persons, organizations, groups, events, spaces ...): its profile
+     * service exists, whether or not members act as them.
+     */
+    protected function _hasProfiles($sModule)
+    {
+        if(!isset($this->_aHasProfiles[$sModule]))
+            $this->_aHasProfiles[$sModule] = $sModule !== 'system' && BxDolRequest::serviceExists($sModule, 'act_as_profile');
+
+        return $this->_aHasProfiles[$sModule];
+    }
+
+    /**
+     * Plain text of HTML on one line, cut to a title's length.
+     */
+    protected function _excerpt($sHtml)
+    {
+        $sText = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['<br', '</p>'], [' <br', ' </p>'], $sHtml)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        if(get_mb_len($sText) > self::EXCERPT_MAX)
+            $sText = rtrim(get_mb_substr($sText, 0, self::EXCERPT_MAX - 1)) . '…';
+
+        return $sText;
     }
 
     /**

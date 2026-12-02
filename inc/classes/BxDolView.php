@@ -129,7 +129,7 @@ class BxDolView extends BxDolObject
 
     public function actionGetViewedBy()
     {
-        if (!$this->isEnabled())
+        if (!$this->isEnabled() || !$this->isAllowedViewViewViewers())
            return '';
 
         return $this->_getViewedBy();
@@ -137,7 +137,7 @@ class BxDolView extends BxDolObject
     
     public function actionGetUsers()
     {
-        if (!$this->isEnabled())
+        if (!$this->isEnabled() || !$this->isAllowedViewViewViewers())
            return echoJson(array());
 
         $iStart = (int)bx_get('start');

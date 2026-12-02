@@ -8,7 +8,7 @@
  */
 
 /**
- * Apps Sidebar (`sys_apps_sidebar`, Studio > Navigation > Apps Sidebar): the sidebar of the apps
+ * Desktop sidebar (`sys_apps_sidebar`, Studio > Navigation > Desktop sidebar): the sidebar of the apps
  * that use API v2 (GET /navigation, BxBaseApiV2Navigation). Each of its items is a group of that
  * sidebar: its submenu's items, under the item's title when it has one. The site draws this menu
  * nowhere and API v1 is not asked for it, so editing it changes the apps' sidebar only; the

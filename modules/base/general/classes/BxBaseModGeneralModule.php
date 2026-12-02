@@ -263,23 +263,14 @@ class BxBaseModGeneralModule extends BxDolModule
             return echoJson([]);
         
         $sUrl = htmlspecialchars_decode($sUrl);
-        $oStreamContext = stream_context_create([
-            'http' => [
-                'timeout' => getParam('sys_default_socket_timeout'), 
-            ]
-        ]);
 
-        $sHeader = 'Content-Type';
-        $aHeaders = @get_headers($sUrl, 1, $oStreamContext);
-        if(!empty($aHeaders) && is_array($aHeaders) && !empty($aHeaders[$sHeader])) {
-            $mixedContentType = $aHeaders[$sHeader];
-            if(!is_array($mixedContentType))
-                $mixedContentType = [$mixedContentType];
-
-            foreach($mixedContentType as $sContentType)
-                if(strpos($sContentType, 'image') !== false) 
-                    return echoJson([]);
-        }
+        /**
+         * A picture is not attached as a link. Its type is read only where a remote fetch may go:
+         * a link which is refused there has no type here and gets the answer of addAttachLink.
+         */
+        $sContentType = bx_remote_url_content_type($sUrl, (int)getParam('sys_default_socket_timeout'));
+        if(bx_mb_strpos($sContentType, 'image') !== false)
+            return echoJson([]);
 
         echoJson($this->addAttachLink([
             $CNF['FIELD_ATTACH_LINK_CONTENT_ID'] => ($iContentId = bx_get($CNF['FIELD_ATTACH_LINK_CONTENT_ID'])) !== false ? (int)$iContentId : 0,
@@ -3124,6 +3115,8 @@ class BxBaseModGeneralModule extends BxDolModule
             'entry_author' => $aContentInfo[$CNF['FIELD_AUTHOR']],
             'subentry_sample' => $CNF['T']['txt_sample_reaction_single'],
             'subentry_sample_params' => $aSubentrySampleParams,
+            // the email shows the reaction as its emoji
+            'subentry_emoji' => $aReaction['emoji'] ?? '',
             'lang_key' => '', //may be empty or not specified. In this case the default one from Notification module will be used.
         ];
     }

@@ -147,6 +147,28 @@ class BxDolKeyQuery extends BxDolDb
         ]);
     }
 
+    /**
+     * Take a key that works once: its data, deleted in the same go. Of two requests with the same key only one
+     * gets the data, the one whose DELETE removed the row.
+     * @return string data, or false when there is no such key of this scope or it has expired
+     */
+    public function take ($sKey, $iScope)
+    {
+        $aRow = $this->getRow("SELECT `data`, `expire` FROM `sys_keys` WHERE `key` = :key AND `scope` = :scope", [
+            'key' => $sKey,
+            'scope' => (int)$iScope,
+        ]);
+        if (empty($aRow)) {
+            return false;
+        }
+
+        if (1 !== (int)$this->query("DELETE FROM `sys_keys` WHERE `key` = :key AND `scope` = :scope", ['key' => $sKey, 'scope' => (int)$iScope])) {
+            return false;
+        }
+
+        return (int)$aRow['expire'] >= time() ? $aRow['data'] : false;
+    }
+
     public function prune ()
     {
         $sQuery = $this->prepare("DELETE FROM `sys_keys` WHERE `expire` < ?", time());

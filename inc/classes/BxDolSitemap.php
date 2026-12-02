@@ -19,7 +19,7 @@
 class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
 {
     /** Menus whose guest links the sitemap lists. */
-    public const MENUS = ['sys_site', 'sys_homepage', 'sys_footer'];
+    public const MENUS = ['sys_site', 'sys_site_visitor', 'sys_homepage', 'sys_footer'];
 
     /** At most this many entries of one module, newest first. */
     public const LIMIT_MODULE = 1000;

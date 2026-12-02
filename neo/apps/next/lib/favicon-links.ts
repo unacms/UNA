@@ -10,6 +10,8 @@ export type UnaPageIcons = {
     fav?: unknown;
     svg?: unknown;
     dark?: unknown;
+    /** The home screen icon for Apple devices uploaded in Designer, '' when none was. */
+    apple?: unknown;
 };
 
 export type FaviconLink = {
@@ -22,7 +24,8 @@ export type FaviconLink = {
 const LIGHT = '(prefers-color-scheme: light)';
 const DARK = '(prefers-color-scheme: dark)';
 
-function httpUrl(value: unknown): string {
+/** An http(s) URL, '' for anything else (a `javascript:` link from a compromised site setting, a number...). */
+export function httpUrl(value: unknown): string {
     return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : '';
 }
 

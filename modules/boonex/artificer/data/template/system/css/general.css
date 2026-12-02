@@ -296,9 +296,12 @@ body:not(.bx-std) .bx-layout-2-columns-centered .sys-join-intro {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .bx-navigation-enter {
+    html:not([data-motion="reduce"]) .bx-navigation-enter {
         animation: bx-navigation-enter 140ms ease-out;
     }
+}
+html[data-motion="full"] .bx-navigation-enter {
+    animation: bx-navigation-enter 140ms ease-out;
 }
 @keyframes bx-navigation-enter {
     from { opacity: 0.85; }
@@ -507,11 +510,16 @@ html.dark .bx-menu-object-sys_profile_stats.bx-menu-highlight-list::before {
     transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-    #bx-toolbar .bx-menu-main.bx-menu-highlight-list::before,
-    .bx-menu-object-sys_homepage.bx-menu-highlight-list::before,
-    .bx-menu-object-sys_profile_stats.bx-menu-highlight-list::before {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-main.bx-menu-highlight-list::before,
+    html:not([data-motion="full"]) .bx-menu-object-sys_homepage.bx-menu-highlight-list::before,
+    html:not([data-motion="full"]) .bx-menu-object-sys_profile_stats.bx-menu-highlight-list::before {
         transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-main.bx-menu-highlight-list::before,
+html[data-motion="reduce"] .bx-menu-object-sys_homepage.bx-menu-highlight-list::before,
+html[data-motion="reduce"] .bx-menu-object-sys_profile_stats.bx-menu-highlight-list::before {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 #bx-toolbar .bx-menu-main.bx-menu-highlight-list > li:not(.bx-menu-tab-active) > .bx-stl-mil:hover,
 .bx-menu-object-sys_homepage.bx-menu-highlight-list > li > a:hover,
@@ -551,18 +559,30 @@ html.dark #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list.bx-menu-
     background-color: rgb(63, 63, 70); /* gray-700 */
 }
 @media (prefers-reduced-motion: reduce) {
-    #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
         scale: none;
     }
-    #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
         transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
     }
-    #bx-toolbar .bx-menu-main.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-main.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
         scale: none;
     }
-    #bx-toolbar .bx-menu-main.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-main.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
         transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
     }
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
+    scale: none;
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
+    transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-main.bx-menu-highlight-list > li:has(> .bx-stl-mil:active) {
+    scale: none;
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-main.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
+    transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
 }
 
 /* The profile menu beside the feed has the popup menus' rows (tailwind.css, "Popup menu items look and behave like

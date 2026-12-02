@@ -31,7 +31,7 @@ class SignInBlockParityTest extends BxDolTestCase
         $this->assertStringContainsString("    .bx-artificer .bx-def-a-colored {\n        @apply text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200;", $sCss);
         $this->assertMatchesRegularExpression('/\.bx-artificer form a:not\(\.bx-btn\),[^{]*\{\s*@apply font-normal text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200;/', $sCss, 'Links in forms ("Forgot password?").');
         $this->assertStringContainsString('dark:prose-a:text-blue-300', $sCss, 'Links in rich text.');
-        $this->assertStringNotContainsString('text-blue-400', $sCss, 'No text keeps the old dark link colour.');
+        $this->assertDoesNotMatchRegularExpression('/(?<!--bx-)text-blue-400/', $sCss, 'No text keeps the old dark link colour (--bx-text-blue-400 is the variable the class reads).');
 
         foreach (['block_login.html', 'block_join.html'] as $sFile)
             $this->assertStringContainsString('text-blue-700 dark:text-blue-300 hover:underline', self::read('modules/boonex/artificer/data/template/system/' . $sFile), $sFile . ': the link to the other form.');

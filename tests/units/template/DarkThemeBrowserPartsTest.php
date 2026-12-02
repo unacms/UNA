@@ -33,7 +33,7 @@ class DarkThemeBrowserPartsTest extends BxDolTestCase
     {
         $s = self::read('modules/boonex/artificer/data/template/system/_header_meta.html');
 
-        $this->assertStringContainsString('<meta name="theme-color" content="#f5faff" data-bx-dark="#0a0a0c" />', $s);
+        $this->assertStringContainsString('<meta name="theme-color" content="#f4f4f5" data-bx-dark="#0a0a0c" />', $s);
         $this->assertStringStartsWith('__theme_color_meta__', $s, 'The colour set in Designer > PWA comes first and stays as set.');
         $this->assertStringNotContainsString('data-bx-dark', self::read('template/meta_theme_color.html'));
     }

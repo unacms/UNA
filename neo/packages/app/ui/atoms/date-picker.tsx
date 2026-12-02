@@ -16,7 +16,7 @@ const inputSize: string = inputSettings.default_size || 'regular';
 // inside (3px inside its 1px border).
 const timeBoxClass = cn(
     'w-auto shrink-0 flex-none flex-row items-center gap-1 px-0.75',
-    inputSettings.surface ?? 'bg-card border border-black/10 dark:border-white/5',
+    inputSettings.surface ?? 'bg-card shadow-input-outline dark:shadow-input-outline-deep',
     inputSettings.rounded?.default ?? 'rounded-xl',
     inputSettings.surface_size?.[inputSize] ?? 'min-h-11',
 );

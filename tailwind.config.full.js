@@ -1,3 +1,8 @@
+// A colour scale read from variables, as tailwind.config.js (keep the two together).
+const GRAY_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const BLUE_STEPS = GRAY_STEPS;
+const roleScale = (prefix, steps) => Object.fromEntries(steps.map((step) => [step, `rgb(var(--bx-${prefix}-${step}) / <alpha-value>)`]));
+
 module.exports = {
   future: {
     hoverOnlyWhenSupported: true, // hover: utilities only on devices with a hover pointer, so a tap never leaves a stuck hover state
@@ -50,6 +55,12 @@ module.exports = {
         'inter': ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"'],
     },
     extend: {
+        // Role colours that Increase contrast moves (template/css/tailwind.css), as tailwind.config.js.
+        textColor: { gray: roleScale('text-gray', GRAY_STEPS), blue: roleScale('text-blue', BLUE_STEPS) },
+        placeholderColor: { gray: roleScale('placeholder-gray', GRAY_STEPS) },
+        borderColor: { gray: roleScale('border-gray', GRAY_STEPS) },
+        divideColor: { gray: roleScale('border-gray', GRAY_STEPS) },
+        ringColor: { blue: roleScale('ring-blue', BLUE_STEPS) },
         // UNA's gray is NEO's neutral scale (--neutral-* in neo/packages/app/design/styles/palette.css:
         // Tailwind zinc with a cooler 50 and 950), so the site, Studio and the NEO app share one set of grays.
         colors: {

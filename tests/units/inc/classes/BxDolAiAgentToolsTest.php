@@ -35,6 +35,31 @@ class BxDolAiAgentToolsTest extends \PHPUnit\Framework\TestCase
         );
     }
 
+    public function testTypesOutsideChatLeaveChatToolsOut()
+    {
+        $this->assertSame([], BxDolAiAgentTools::typesFor(['name' => 'site_helper'], false));
+        $this->assertSame([
+            'agent_create',
+            'mockup_upsert',
+            'splash_update',
+            'mysql_write_safe',
+            'mysql_undo',
+            'mysql_schema',
+            'mysql_select',
+        ], BxDolAiAgentTools::typesFor(['name' => 'una_operator'], false));
+    }
+
+    public function testResolveIdsOutsideChatLeavesChatToolsOut()
+    {
+        $iContent = $this->toolId('content_get');
+        $this->assertGreaterThan(0, $iContent);
+
+        $aIds = BxDolAiAgentTools::resolveIds(['name' => 'site_helper', 'tools' => (string)$iContent], false);
+        $this->assertSame([$iContent], $aIds);
+        $this->assertNotContains($this->toolId('chat_buttons'), $aIds);
+        $this->assertNotContains($this->toolId('chat_title'), $aIds);
+    }
+
     public function testTypesForOperatorIncludesReadToolsThatStayVisible()
     {
         $this->assertSame([

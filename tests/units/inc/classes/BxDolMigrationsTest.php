@@ -84,6 +84,7 @@ class BxDolMigrationsTest extends BxDolTestCase
     {
         $sVersion = BxDolMigrations::META_MIN_VERSION;
         $sCovers = BxDolMigrations::META_COVERS;
+        $sScope = BxDolMigrations::META_SCOPE;
         return [
             'dashes' => ['2026-11-01_first.sql', self::SQL_META . 'SELECT 1;', 'file names are'],
             'no serial' => ['20261101_first.sql', self::SQL_META . 'SELECT 1;', 'file names are'],
@@ -104,6 +105,22 @@ class BxDolMigrationsTest extends BxDolTestCase
             'xml no flag' => ['2026110100_first.xml', self::XML_HEAD . '<resources name="en" title="English"/>', 'no flag attribute'],
             'xml operation' => ['2026110100_first.xml', self::XML_HEAD . '<resources name="en" flag="gb" title="English"><string name="_a">x</string></resources>', '<string> is not one of'],
             'xml no key' => ['2026110100_first.xml', self::XML_HEAD . '<resources name="en" flag="gb" title="English"><string_upd>x</string_upd></resources>', 'no name attribute'],
+            // After SCOPE_REQUIRED_AFTER every file declares its scope, and its name says it.
+            'no scope' => ['2026120200_install_first.sql', self::SQL_META . 'SELECT 1;', 'no UNA-Migration-Scope line'],
+            'unknown scope' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: setup\nSELECT 1;", "is 'setup', not one of install, enable, app"],
+            'name without scope' => ['2026120200_first.sql', self::SQL_META . "-- $sScope: install\nSELECT 1;", 'is named YYYYMMDDNN_install_short_desc.sql'],
+            'name with other scope' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: install\nSELECT 1;", 'is named YYYYMMDDNN_install_short_desc.sql'],
+            'old file with a wrong name' => ['2026110100_first.sql', self::SQL_META . "-- $sScope: app\nSELECT 1;", 'is named YYYYMMDDNN_app_short_desc.sql'],
+            'xml enable' => ['2026120200_enable_strings_en.xml', self::XML_HEAD . "<!-- $sScope: enable -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'language strings are install'],
+            'xml without language' => ['2026120200_install_strings.xml', self::XML_HEAD . "<!-- $sScope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'the name ends with _en'],
+            'xml other language' => ['2026120200_install_strings_ru.xml', self::XML_HEAD . "<!-- $sScope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'the name ends with _en'],
+            'enable alters a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nALTER TABLE `t` ADD `c` int;", 'an enable migration changes no tables'],
+            'app creates an index' => ['2026120200_app_first.sql', self::SQL_META . "-- $sScope: app\ncreate unique index `i` ON `t` (`c`);", 'an app migration changes no tables'],
+            'enable drops a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nDROP TABLE IF EXISTS `t`;", 'an enable migration changes no tables'],
+            'app drops an index' => ['2026120200_app_first.sql', self::SQL_META . "-- $sScope: app\nDROP INDEX `i` ON `t`;", 'an app migration changes no tables'],
+            'enable renames a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nRENAME TABLE `a` TO `b`;", 'an enable migration changes no tables'],
+            'app adds an index in php, spaced' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper ::\n    addIndex('t', 'i', ['c']);", 'changes no tables'],
+            'enable adds a column in php' => ['2026120200_enable_first.php', self::PHP_HEAD . "// $sScope: enable\nreturn BxDolMigrationsHelper::addColumn('t', 'c', 'int');", 'changes no tables'],
         ];
     }
 
@@ -137,7 +154,29 @@ class BxDolMigrationsTest extends BxDolTestCase
             'checksum' => hash('sha256', $sContent),
             'min_version' => '15.0.0',
             'covers' => ['2026100100_old', '2026100200_older'],
+            'kind' => '',
         ], BxDolMigrations::readFile($this->_sDir . '/2026110100_baseline_one.php'));
+    }
+
+    public static function providerScopes(): array
+    {
+        $sScope = BxDolMigrations::META_SCOPE;
+        return [
+            'old file without scope' => ['2026120199_first.sql', self::SQL_META . 'ALTER TABLE `t` ADD `c` int;', ''],
+            'install changes a table' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\nALTER TABLE `t` ADD `c` int;", 'install'],
+            'enable mentions a table in a comment' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\n-- no CREATE TABLE here\nUPDATE `t` SET `c` = 'alter table';", 'enable'],
+            'app' => ['2026120200_app_menu_icons.sql', self::SQL_META . "-- $sScope: app\nUPDATE `sys_menu_items` SET `active_api` = 1 WHERE `module` = 'bx_test';", 'app'],
+            'strings' => ['2026120200_install_vocabulary_en.xml', self::XML_HEAD . "<!-- $sScope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'install'],
+            'baseline' => ['2026120200_install_baseline_15_0_0_rc5.php', self::PHP_HEAD . "// $sScope: install\n// " . BxDolMigrations::META_COVERS . ": 2026100100_old\nreturn true;", 'install'],
+        ];
+    }
+
+    #[DataProvider('providerScopes')]
+    public function testReadFileScope(string $sName, string $sContent, string $sKind): void
+    {
+        file_put_contents($this->_sDir . '/' . $sName, $sContent);
+
+        $this->assertSame($sKind, BxDolMigrations::readFile($this->_sDir . '/' . $sName)['kind']);
     }
 
     public function testReadLanguageFile(): void
@@ -281,6 +320,19 @@ class BxDolMigrationsTest extends BxDolTestCase
         asort($aRank);
         $this->assertSame(['bx_albums', 'bx_oauth', 'bx_api', 'bx_ai_proxy', 'system'], array_keys($aRank));
         $this->assertSame([], $aResult['errors']);
+    }
+
+    public function testOrderModulesDisabledDependency(): void
+    {
+        $aResult = BxDolMigrations::orderModules([
+            ['name' => 'bx_api', 'uri' => 'api', 'dependencies' => 'oauth2', 'enabled' => 1],
+            ['name' => 'bx_ai_proxy', 'uri' => 'ai_proxy', 'dependencies' => 'oauth2', 'enabled' => 0],
+            ['name' => 'bx_oauth', 'uri' => 'oauth2', 'dependencies' => '', 'enabled' => 0],
+        ]);
+
+        // An enabled module needs its dependencies enabled; a disabled one, installed.
+        $this->assertSame(['bx_api' => 'needs the oauth2 module, which is not installed and enabled'], $aResult['errors']);
+        $this->assertLessThan($aResult['rank']['bx_ai_proxy'], $aResult['rank']['bx_oauth']);
     }
 
     public function testOrderModulesReportsMissingAndCycles(): void

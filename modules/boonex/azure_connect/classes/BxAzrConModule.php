@@ -30,6 +30,14 @@ class BxAzrConModule extends BxBaseModConnectModule
     }
 
     /**
+     * The sign-in ends in setLogged or _createProfile, so the apps can use it (BxDolAuthHandoff).
+     */
+    protected function isAppHandoffSupported()
+    {
+        return true;
+    }
+
+    /**
      * Redirect to remote site login form
      *
      * @return n/a - redirect or HTML page in case of error

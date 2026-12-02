@@ -27,7 +27,7 @@
     <string name="_bx_invites_form_request"><![CDATA[Request Invitation]]></string>
     <string name="_bx_invites_form_request_display_send"><![CDATA[Send]]></string>
     <string name="_bx_invites_form_request_input_sys_name"><![CDATA[Your Name]]></string>
-    <string name="_bx_invites_form_request_input_name"><![CDATA[Your Name]]></string>
+    <string name="_bx_invites_form_request_input_name"><![CDATA[Your name]]></string>
     <string name="_bx_invites_form_request_input_name_err"><![CDATA[You need to type your name.]]></string>
     <string name="_bx_invites_form_request_input_sys_email"><![CDATA[Your email]]></string>
     <string name="_bx_invites_form_request_input_email"><![CDATA[Your email]]></string>
@@ -75,23 +75,23 @@
     <string name="_bx_invites_page_block_title_invite_form"><![CDATA[Invite]]></string>
 
     <string name="_bx_invites_page_title_sys_request"><![CDATA[Request Invitation]]></string>
-    <string name="_bx_invites_page_title_request"><![CDATA[Request Invitation]]></string>
-    <string name="_bx_invites_page_block_title_request_form"><![CDATA[Request Invitation]]></string>
+    <string name="_bx_invites_page_title_request"><![CDATA[Request invitation]]></string>
+    <string name="_bx_invites_page_block_title_request_form"><![CDATA[Request invitation]]></string>
 
     <string name="_bx_invites_page_title_sys_requests"><![CDATA[Manage Requests]]></string>
-    <string name="_bx_invites_page_title_requests"><![CDATA[Manage Requests]]></string>
-    <string name="_bx_invites_page_block_title_requests"><![CDATA[Manage Requests]]></string>
+    <string name="_bx_invites_page_title_requests"><![CDATA[Manage requests]]></string>
+    <string name="_bx_invites_page_block_title_requests"><![CDATA[Manage requests]]></string>
 
     <string name="_bx_invites_page_title_sys_invites"><![CDATA[Manage Invites]]></string>
-    <string name="_bx_invites_page_title_invites"><![CDATA[Manage Invites]]></string>
-    <string name="_bx_invites_page_block_title_invites"><![CDATA[Manage Invites]]></string>
+    <string name="_bx_invites_page_title_invites"><![CDATA[Manage invites]]></string>
+    <string name="_bx_invites_page_block_title_invites"><![CDATA[Manage invites]]></string>
 
     <string name="_bx_invites_page_block_title_system_invite_with_redirect"><![CDATA[Invite (with redirect)]]></string>
     <string name="_bx_invites_page_block_title_system_invite_to_context"><![CDATA[Invite (to context)]]></string>
     <string name="_bx_invites_page_block_title_invite"><![CDATA[Invite]]></string>
 
     <string name="_bx_invites_page_block_title_system_accept_by_code"><![CDATA[Accept Invitation (by code)]]></string>
-    <string name="_bx_invites_page_block_title_accept_by_code"><![CDATA[Accept Invitation]]></string>
+    <string name="_bx_invites_page_block_title_accept_by_code"><![CDATA[Accept invitation]]></string>
 
 
     <!-- Menus -->
@@ -171,19 +171,19 @@
 
 
     <!-- Common Texts -->
-    <string name="_bx_invites_txt_code_popup_title"><![CDATA[Invitation Code]]></string>
-    <string name="_bx_invites_txt_link_popup_title"><![CDATA[Invitation Link]]></string>
+    <string name="_bx_invites_txt_code_popup_title"><![CDATA[Invitation code]]></string>
+    <string name="_bx_invites_txt_link_popup_title"><![CDATA[Invitation link]]></string>
     <string name="_bx_invites_txt_invite_block_text"><![CDATA[You can invite your friends to join. You have <b>{0}</b> invites to share.]]></string>
     <string name="_bx_invites_txt_request_block_text"><![CDATA[Registration is by invitation only.]]></string>
     <string name="_bx_invites_txt_unlimited"><![CDATA[unlimited]]></string>
 
-    <string name="_bx_invites_btn_invite_code"><![CDATA[Invite By Code]]></string>
-    <string name="_bx_invites_btn_invite_email"><![CDATA[Invite By Email]]></string>
-    <string name="_bx_invites_btn_invite_link"><![CDATA[Get Invitation Link]]></string>
+    <string name="_bx_invites_btn_invite_code"><![CDATA[Invite by code]]></string>
+    <string name="_bx_invites_btn_invite_email"><![CDATA[Invite by email]]></string>
+    <string name="_bx_invites_btn_invite_link"><![CDATA[Get invitation link]]></string>
     <string name="_bx_invites_btn_copy"><![CDATA[Copy]]></string>
     <string name="_bx_invites_btn_copy_as_link"><![CDATA[Copy as link]]></string>
-    <string name="_bx_invites_btn_request"><![CDATA[Request Invitation]]></string>
-    <string name="_bx_invites_msg_invitation"><![CDATA[Hello! This site might be interesting for you.]]></string>
+    <string name="_bx_invites_btn_request"><![CDATA[Request invitation]]></string>
+    <string name="_bx_invites_msg_invitation"><![CDATA[Hello! You might like this site.]]></string>
     <string name="_bx_invites_msg_invitation_sent"><![CDATA[Invitation message was queued to send to {0} email addresses from the list.]]></string>
     <string name="_bx_invites_msg_request_sent"><![CDATA[Invitation request received. We'll send an invite when it's your turn.]]></string>
     <string name="_bx_invites_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>

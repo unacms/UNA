@@ -1,0 +1,75 @@
+<?php
+
+/**
+ * Accessibility preferences of a browser (the Accessibility menu in the footer and in "Your account"): Increase
+ * contrast and Reduce motion, each an on/off switch. A switch starts at what the browser asks for (prefers-contrast,
+ * prefers-reduced-motion); turning it saves the choice (more/less, reduce/full) in localStorage like the theme and the
+ * sounds level. The choice is set on <html> from <head> before the page is drawn, and the styles follow the
+ * attributes as they follow the system's settings (InputRingParityTest, ReducedMotionTest).
+ */
+class AccessibilityPrefsTest extends BxDolTestCase
+{
+    private static function read(string $sPath): string
+    {
+        $s = file_get_contents(BX_DIRECTORY_PATH_ROOT . $sPath);
+        if ($s === false)
+            self::fail($sPath . ' is not readable.');
+
+        return str_replace("\r\n", "\n", $s);
+    }
+
+    public function testPreferencesAreKeptAndAppliedFromTheHead(): void
+    {
+        $s = self::read('inc/js/functions.js');
+
+        $this->assertStringContainsString("contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},", $s);
+        $this->assertStringContainsString("motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}", $s);
+        $this->assertMatchesRegularExpression('/\n\}\n\nbx_a11y_set_html\(\);\n/', $s, 'Applied as functions.js loads, in <head>, before the page is drawn.');
+        $this->assertLessThan(strpos($s, "\nfunction bx_reduced_motion_sync()"), strpos($s, "\nbx_a11y_set_html();"), 'data-motion is on <html> before jQuery\'s animations read it.');
+
+        // A choice applies at once: the attributes, jQuery's animations and the marks in the menus.
+        $this->assertMatchesRegularExpression('/function bx_a11y_changed\(\)\n\{\n    bx_a11y_set_html\(\);\n    bx_reduced_motion_sync\(\);\n    bx_a11y_mark_switches\(\);\n\}/', $s);
+    }
+
+    public function testTheMenuHasASwitchForEachSetting(): void
+    {
+        $sMenu = BxTemplFunctions::getInstance()->getAccessibilityMenu('bx-test-accessibility');
+
+        $this->assertStringContainsString('id="bx-test-accessibility"', $sMenu);
+        foreach (['contrast' => 'contrast', 'motion' => 'circle-speed-lines'] as $sSetting => $sIcon) {
+            $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
+            $this->assertNotSame('_sys_txt_accessibility_' . $sSetting, $sTitle, 'The title is installed.');
+            $this->assertStringContainsString('data-bx-a11y-switch="' . $sSetting . '"', $sMenu, 'bx_a11y_mark_switches and bx_a11y_toggle find the row by this attribute.');
+            $this->assertStringContainsString($sTitle, $sMenu);
+            $this->assertStringContainsString($sIcon, $sMenu);
+        }
+
+        // The standard switch, named by its row's title; script sets it from the browser's setting or the saved choice.
+        $this->assertSame(2, substr_count($sMenu, 'role="switch"'));
+        $this->assertSame(2, substr_count($sMenu, 'bx-switcher-cont bx-a11y-switch off'));
+        $this->assertStringNotContainsString('data-bx-a11y-option', $sMenu, 'No System/On/Off options any more.');
+
+        $s = self::read('inc/js/functions.js');
+        $this->assertStringContainsString("document.addEventListener('click', function(oEvent) {\n    var oSwitch = oEvent.target.closest?.('[data-bx-a11y-switch] [role=\"switch\"]');", $s, 'Turned in the capture phase, so the forms\' switcher handler can\'t swallow the click, wherever the menu came from.');
+        $this->assertStringContainsString("bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').dataset.bxA11ySwitch);", $s);
+        $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'more' : 'less');", $s, 'Turning Increase contrast saves either way, so it no longer follows the browser.');
+        $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'reduce' : 'full');", $s, 'Turning Reduce motion off saves full: the site moves although the system asks for less.');
+    }
+
+    public function testFooterAndYourAccountOpenTheMenu(): void
+    {
+        $this->assertContains('accessibility', BxBaseMenuFooter::TOOLS, 'A tool, on the right, not one of the apps\' footer links.');
+
+        $aItems = [];
+        foreach (BxDolMenu::getObjectInstance('sys_footer')->getMenuItems() as $aItem)
+            $aItems[$aItem['name']] = $aItem;
+        if (!isset($aItems['accessibility']))
+            $this->markTestSkipped('The site has not run the accessibility migration.');
+
+        $this->assertStringContainsString('aria-haspopup="menu"', $aItems['accessibility']['attrs'], 'Styled and announced as the other switchers.');
+        $this->assertStringContainsString('id="' . BxBaseMenuFooter::POPUP_ACCESSIBILITY . '"', BxDolMenu::getObjectInstance('sys_footer')->getSwitcherPopups());
+
+        $sSql = self::read('install/sql/system.sql');
+        $this->assertStringContainsString("('sys_account_preferences', 'system', 'accessibility', '_sys_menu_item_title_system_accessibility', '_sys_menu_item_title_accessibility', 'javascript:void(0);', 'bx_menu_popup_inline(''#" . BxBaseMenuAccountPreferences::POPUP_ACCESSIBILITY . "'', this, {pointer: {flip: true}});',", $sSql);
+    }
+}

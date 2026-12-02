@@ -35,28 +35,25 @@ function copyCustomizationResources() {
 
     }
 
-    // Client projects reference /static/* in metadata; copy repo defaults when
-    // customization/resources/web does not supply overrides.
-    const staticDefaults = [
-        { src: path.resolve(__dirname, 'public/manifest.json'), dest: 'manifest.json' },
-        { src: path.resolve(__dirname, 'public/favicon.svg'), dest: 'favicon.svg' },
-        // PNG icon and apple-touch-icon: link previews (iMessage, Slack, Telegram) can't use SVG.
-        { src: path.resolve(__dirname, 'public/logo192.png'), dest: 'logo192.png' },
-    ];
+    // Client projects reference /static/* in metadata. public/static/ is build output (gitignored): each run refreshes
+    // what customization/resources/web does not supply from the repo's defaults, so a new default reaches existing
+    // checkouts too (copying only missing files kept a checkout on its first defaults for good).
+    const ownResource = (name) => fs.existsSync(path.join(resourcesSource, name));
+    const copyDefault = (src, dest) => {
+        if (ownResource(dest) || !fs.existsSync(src)) return;
+        const destPath = path.join(staticDest, dest);
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.copyFileSync(src, destPath);
+    };
+    copyDefault(path.resolve(__dirname, 'public/manifest.json'), 'manifest.json');
+    copyDefault(path.resolve(__dirname, 'public/favicon.svg'), 'favicon.svg');
+    // PNG icon and apple-touch-icon: link previews (iMessage, Slack, Telegram) can't use SVG.
+    copyDefault(path.resolve(__dirname, 'public/logo192.png'), 'logo192.png');
+    copyDefault(path.resolve(__dirname, 'public/apple-touch-icon.png'), 'apple-touch-icon.png');
     // The dark tab icon (linked with media="(prefers-color-scheme: dark)"): the repo's white glyph goes with the
     // repo's favicon only. A project that brings its own favicon.svg and no dark one shows its own on dark tabs too.
-    const staticDark = path.join(staticDest, 'favicon-dark.svg');
-    const staticFavicon = path.join(staticDest, 'favicon.svg');
-    const ownFavicon = fs.existsSync(staticFavicon)
-        && !fs.readFileSync(staticFavicon).equals(fs.readFileSync(path.resolve(__dirname, 'public/favicon.svg')));
-    staticDefaults.forEach(({ src, dest }) => {
-        const destPath = path.join(staticDest, dest);
-        if (!fs.existsSync(destPath) && fs.existsSync(src)) {
-            fs.copyFileSync(src, destPath);
-        }
-    });
-    if (!fs.existsSync(staticDark)) {
-        fs.copyFileSync(ownFavicon ? path.join(staticDest, 'favicon.svg') : path.resolve(__dirname, 'public/favicon-dark.svg'), staticDark);
+    if (!ownResource('favicon-dark.svg')) {
+        copyDefault(ownResource('favicon.svg') ? path.join(resourcesSource, 'favicon.svg') : path.resolve(__dirname, 'public/favicon-dark.svg'), 'favicon-dark.svg');
     }
 
     // The manifest's icon paths are relative, so they resolve under /static/ too. Fill in the
@@ -72,12 +69,7 @@ function copyCustomizationResources() {
         }
         icons.forEach(({ src }) => {
             if (!src || src.startsWith('/') || /^[a-z]+:/i.test(src)) return;
-            const destPath = path.join(staticDest, src);
-            const defaultPath = path.resolve(__dirname, 'public', src);
-            if (!fs.existsSync(destPath) && fs.existsSync(defaultPath)) {
-                fs.mkdirSync(path.dirname(destPath), { recursive: true });
-                fs.copyFileSync(defaultPath, destPath);
-            }
+            copyDefault(path.resolve(__dirname, 'public', src), src);
         });
     }
 }

@@ -678,22 +678,22 @@ div.bx-account-unit-online {
     border: 1px solid transparent;
     border-radius: 9999px;
     background-color: rgb(0 0 0 / 0.06);
-    color: rgb(82 82 91);
+    color: rgb(var(--bx-text-gray-600));
     -webkit-tap-highlight-color: transparent;
     transition: background-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
 }
 .dark .sys-cpf-trigger {
     background-color: rgb(255 255 255 / 0.07);
-    color: rgb(161 161 170);
+    color: rgb(var(--bx-text-gray-400));
 }
 @media (hover: hover) {
     .sys-cpf-trigger:hover {
         background-color: rgb(0 0 0 / 0.1);
-        color: rgb(24 24 27);
+        color: rgb(var(--bx-text-gray-900));
     }
     .dark .sys-cpf-trigger:hover {
         background-color: rgb(255 255 255 / 0.11);
-        color: rgb(228 228 231);
+        color: rgb(var(--bx-text-gray-200));
     }
 }
 .sys-cpf-trigger:active {

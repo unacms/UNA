@@ -2176,8 +2176,10 @@ img.cover { box-shadow: none; border-block-end: 1px solid var(--image-outline); 
 .task-check { width: 18px; height: 18px; margin: 3px; accent-color: var(--accent-fill); cursor: pointer; }
 .task-check:disabled { cursor: default; }
 .task-check-large { width: 22px; height: 22px; margin: 1px; }
-.task-row[data-completed] .task-title bdi, .task-head[data-completed] .task-heading { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--text-secondary); }
+.task-row[data-completed] .task-title > bdi, .task-head[data-completed] .task-heading { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--text-secondary); }
 .task-title { text-align: start; }
+/* a task's number before its title (UNA-12): quieter than the title, digits of one width, never struck through (an inline block takes no line-through from the heading) */
+.task-number { display: inline-block; margin-inline-end: 0.5ch; color: var(--text-secondary); font-weight: 500; font-variant-numeric: tabular-nums; text-decoration: none; }
 .task-due { display: inline-flex; align-items: center; gap: var(--space-1); }
 /* overdue is said in words too (the row's text, the facts' Status): the colour only adds to it */
 .task-overdue { color: var(--danger-text); font-weight: 600; }
@@ -2281,7 +2283,7 @@ img.cover { box-shadow: none; border-block-end: 1px solid var(--image-outline); 
 .task-line :is(.task-state-button) { position: relative; z-index: 1; }
 .task-line-title:focus-visible { outline: none; }
 .task-line:has(.task-line-title:focus-visible) { outline: var(--focus-width) solid var(--focus-ring); outline-offset: -2px; }
-.task-line[data-completed] .task-line-title bdi { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--text-secondary); }
+.task-line[data-completed] .task-line-title > bdi { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--text-secondary); }
 .task-line-meta { display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-sm); }
 .task-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-round); box-shadow: inset 0 0 0 1px var(--separator); white-space: nowrap; max-width: 14em; font-size: var(--text-sm); color: var(--text-secondary); }
 .task-chip bdi { overflow: hidden; text-overflow: ellipsis; }

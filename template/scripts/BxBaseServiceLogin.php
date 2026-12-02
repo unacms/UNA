@@ -60,7 +60,7 @@ class BxBaseServiceLogin extends BxDol
     public function serviceMemberAuthCode($aAuthTypes = array(), $bSeparator = false)
     {
         // The first argument is ignored: a caller-supplied OnClick would be written into the page.
-        $aAuthTypes = BxDolDb::getInstance()->fromCache('sys_objects_auths', 'getAll', 'SELECT * FROM `sys_objects_auths`');
+        $aAuthTypes = BxDolAccountQuery::getInstance()->getAuthTypes();
 
         $oTemplate = BxDolTemplate::getInstance();
 
@@ -112,6 +112,47 @@ class BxBaseServiceLogin extends BxDol
             ),
             'bx_repeat:buttons' => $aTmplButtons,
         ));
+    }
+
+    /**
+     * The other sign-in methods for the apps (NEO), the ones the login form shows: each one's name, title, icon and
+     * the site's link that starts it, and `app`, what an app needs to sign in with it on its own (the connect module's
+     * getAuthAppConfig: the method and its public settings, as Google's client IDs), null when an app can't.
+     * The apps show the methods they can sign in with, so turning a connect module on and off in Studio and its
+     * settings drive the apps' buttons. A member signed in already gets an empty list.
+     * @return array
+     */
+    public function serviceGetAuthsApi()
+    {
+        if(isLogged()) {
+            return [];
+        }
+
+        $aResult = [];
+        $aAuthTypes = BxDolAccountQuery::getInstance()->getAuthTypes();
+        foreach($aAuthTypes as $aAuth) {
+            if(!$this->isAuthShown($aAuth)) {
+                continue;
+            }
+
+            $aApp = null;
+            if(!empty($aAuth['Name']) && BxDolModuleQuery::getInstance()->isEnabledByName($aAuth['Name'])) {
+                $oModule = BxDolModule::getInstance($aAuth['Name']);
+                if($oModule && method_exists($oModule, 'getAuthAppConfig') && is_array($aConfig = $oModule->getAuthAppConfig())) {
+                    $aApp = $aConfig;
+                }
+            }
+
+            $aResult[] = [
+                'name' => $aAuth['Name'],
+                'title' => _t($aAuth['Title']),
+                'icon' => !empty($aAuth['Icon']) ? $aAuth['Icon'] : '',
+                'url' => !empty($aAuth['Link']) ? BX_DOL_URL_ROOT . $aAuth['Link'] : '',
+                'app' => $aApp,
+            ];
+        }
+
+        return $aResult;
     }
 
     /**
@@ -600,6 +641,55 @@ class BxBaseServiceLogin extends BxDol
         }
 
         return true;
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_general System Services
+     * @subsection bx_system_general-login Login
+     * @subsubsection bx_system_general-auth_code_exchange auth_code_exchange
+     *
+     * @code bx_srv('system', 'auth_code_exchange', [['code' => '...', 'verifier' => '...', 'return' => 'neo://app/auth/complete']], 'TemplServiceLogin'); @endcode
+     *
+     * Signs an app in with the one-time code a connect app's sign-in on the site sent to the app's return
+     * address (BxDolAuthHandoff). The app proves the code is its own with the PKCE verifier of the challenge
+     * it started with. POST only, so the code stays out of URLs and logs; a code works once.
+     *
+     * @param $mParams array or JSON string: `code`, `verifier`, `return` (the return address the sign-in
+     *        started with) and `remember` (keep the session, when the site offers "Remember me")
+     * @return array API blocks: a redirect to the home page when signed in, a message otherwise
+     *
+     * @see BxBaseServiceLogin::serviceAuthCodeExchange
+     */
+    /**
+     * @ref bx_system_general-auth_code_exchange "auth_code_exchange"
+     */
+    public function serviceAuthCodeExchange ($mParams = [])
+    {
+        if (is_string($mParams)) {
+            $mParams = bx_api_get_browse_params($mParams);
+        }
+
+        $aError = [bx_api_get_msg(_t('_sys_txt_auth_handoff_invalid'))];
+        if (!is_array($mParams) || 'POST' !== ($_SERVER['REQUEST_METHOD'] ?? '')) {
+            return $aError;
+        }
+
+        $iAccountId = BxDolAuthHandoff::exchange($mParams['code'] ?? '', $mParams['verifier'] ?? '', $mParams['return'] ?? '');
+        if (!$iAccountId) {
+            return $aError;
+        }
+
+        $sError = bx_check_login_allowed($iAccountId);
+        if ($sError) {
+            return [bx_api_get_msg($sError)];
+        }
+
+        if (!bx_login($iAccountId, bx_is_remember_me() && !empty($mParams['remember']))) {
+            return $aError;
+        }
+
+        return [bx_api_get_block('redirect', ['uri' => '/'])];
     }
 
     /**

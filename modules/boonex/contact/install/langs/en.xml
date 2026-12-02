@@ -6,7 +6,7 @@
 	<string name="_bx_contact_form_contact"><![CDATA[Contact]]></string>
 	<string name="_bx_contact_form_contact_display_send"><![CDATA[Send]]></string>
 	<string name="_bx_contact_form_contact_input_sys_name"><![CDATA[Your Name]]></string>
-	<string name="_bx_contact_form_contact_input_name"><![CDATA[Your Name]]></string>
+	<string name="_bx_contact_form_contact_input_name"><![CDATA[Your name]]></string>
 	<string name="_bx_contact_form_contact_input_name_err"><![CDATA[You need to type your name here.]]></string>
 	<string name="_bx_contact_form_contact_input_sys_email"><![CDATA[Your email]]></string>
 	<string name="_bx_contact_form_contact_input_email"><![CDATA[Your email]]></string>
@@ -18,14 +18,14 @@
 	<string name="_bx_contact_form_contact_input_body"><![CDATA[Message text]]></string>
 	<string name="_bx_contact_form_contact_input_body_err"><![CDATA[You need to type message's body here.]]></string>
 	<string name="_bx_contact_form_contact_input_sys_captcha"><![CDATA[Captcha]]></string>
-	<string name="_bx_contact_form_contact_input_captcha"><![CDATA[Security Image]]></string>
+	<string name="_bx_contact_form_contact_input_captcha"><![CDATA[Security image]]></string>
 	<string name="_bx_contact_form_contact_input_captcha_err"><![CDATA[Security image input failed. Please try again.]]></string>
 	<string name="_bx_contact_form_contact_input_sys_do_submit"><![CDATA[Send]]></string>
 	<string name="_bx_contact_form_contact_input_do_submit"><![CDATA[Send]]></string>
 
 	<string name="_bx_contact_page_title_sys_contact"><![CDATA[Contact Us]]></string>
-	<string name="_bx_contact_page_title_contact"><![CDATA[Contact Us]]></string>
-	<string name="_bx_contact_page_block_title_form"><![CDATA[Contact Us]]></string>
+	<string name="_bx_contact_page_title_contact"><![CDATA[Contact us]]></string>
+	<string name="_bx_contact_page_block_title_form"><![CDATA[Contact us]]></string>
 
     <string name="_bx_contact_menu_item_title_system_contact"><![CDATA[Contact]]></string>
     <string name="_bx_contact_menu_item_title_contact"><![CDATA[Contact]]></string>

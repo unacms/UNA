@@ -129,7 +129,7 @@ const PageNotFound = () => {
     return (
         <>
             <View className="p-8 mx-auto">
-                <View className="gap-2 items-center justify-center mx-auto my-auto py-4 px-8 h-full rounded-2xl bg-muted ">
+                <View className="gap-2 items-center justify-center mx-auto my-auto py-4 px-8 h-full rounded-2xl bg-muted/50 ">
                     <View className="mx-auto m-4 text-muted-foreground ">
                         <Icon icon="Binoculars" width={32} height={32} />
                     </View>
@@ -151,7 +151,7 @@ const PageError = ({ error, reset }) => {
     const { t } = useTranslation()
     return (
         <View className="mx-auto max-w-full px-2">
-            <View className="m-8 gap-y-4 items-center justify-center mx-auto my-auto py-4 px-8 rounded-2xl bg-muted ">
+            <View className="m-8 gap-y-4 items-center justify-center mx-auto my-auto py-4 px-8 rounded-2xl bg-muted/50 ">
                 <View className=" mx-auto m-4 text-muted-foreground ">
                     <Icon icon="BugOff" width={32} height={32} />
                 </View>

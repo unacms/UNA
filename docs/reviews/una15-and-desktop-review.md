@@ -46,7 +46,7 @@ repository and in the local commits that fixed them.
 
 ## What each score rests on, and what moves it
 
-*Snapshot as of 2026-11-11 (last score update). Subsequent Lane A items completed on `master` (per-section `ListRoute`, `src/lib/dates.ts`, lazy editor/task chunks, section registry, shell hooks, query-key factories, route codecs) are recorded in [Plan after the merge](#plan-after-the-merge-revised-2026-11-12) and the [Log](#log) below and are awaiting a re-score.*
+*Snapshot as of 2026-11-11 (last score update). Subsequent Lane A items completed on `master` (per-section `ListRoute`, `src/lib/dates.ts`, lazy editor/task chunks, section registry, shell hooks, query-key factories, route codecs) are recorded in [Plan after the merge](#plan-after-the-merge-revised-2026-11-12) and the [Log](#log) below and are awaiting a re-score. So are the 2026-11-24 to 12-02 changes in the Log (task numbers, the search window and its API, the task board's API).*
 
 ### 1. Parity with UNA and NEO: 4
 - 15 of the 35 app-enabled modules have API v2 endpoints and a desktop feature. Inside those, reading
@@ -328,6 +328,8 @@ earlier plan for a local branch (do not push, cut PRs at ship time, rebase onto 
    and update address in `brand/`. Decide whether the mirror carries it while it is a preview.
 4. API v2 tests now gate every master PR. Fix or quarantine the known order-sensitive ones (four
    query-count tests after the migrations tests; `testPrivatePhotosKeepTheirLinksAndEtag`).
+   Status 2026-12-02: #6706 checks the private photo links within one token period; the four
+   query-count tests are not checked again.
 5. `BxDolAiTriggerChat::stream` was restructured with no gate: a 15.0.0 regression risk to test.
 
 ### Work, in order
@@ -359,8 +361,40 @@ Lane B (PHP), in dependency order:
 7. Sockets for notifications and Conversations messages (a classic-site change, see the rules).
 8. Comment attachments; Organizations (a profile module, cheap on the existing base).
 
+Lane B exceptions the owner asked for before final: #6525 (consent without a profile) and #6726
+(`GET /search` hits with profile ids, comment titles and `comments=false`). The other lane B items
+still wait for final.
+
 Shipping (unchanged): certificates, the update key in the release secrets, a first release run,
 Windows and Linux at run time. Hold the first `desktop-v*` tag until the brand decision above.
+
+### Next (revised 2026-12-02)
+
+Master is still `15.0.0-RC4` (no RC5 or final tag), so lane B stays closed but for items the
+owner names. Lane A, in order:
+
+1. **The task board in the app.** #6686 added claims with leases (`/tasks/{id}/claim`,
+   `/claim/renew`), dependencies (`depends_on_ids`, `blocked`) and named values (`meta`) to the
+   API. The app reads none of them: a task shows no holder, no lease, nothing it waits for.
+   Show who holds a task and until when, Claim and Release in its pane, "Blocked by" with links
+   to those tasks, a blocked mark in the rows, and the named values in the properties card.
+2. **The first launch that stays on "Signing in…"** when the refresh is refused before the page
+   asks (open since 2026-11-21). The app should say "Sign in again".
+3. **Search beyond the tabs.** `GET /search` already finds the modules the app has no tab for
+   (Market, Ads, Courses ...); show them under one "On the site" group whose rows open the hit's
+   `url` in the browser, until the page fallback (lane B 1) can draw them.
+4. **Re-score** metrics 1, 2, 3 and 10 against the work since 2026-11-11.
+
+Lane B additions, after final:
+
+9. `GET /links/resolve` has no task kind: a link to `view-task/una-12` opens as content, and only
+   the current number's link is found. Add the kind, and the app opens a task's link as the task.
+10. Search filters in the app: the per-module searches (`/search/tasks` ...) take no author, date
+    or title-only filter, while `GET /search` does. Either they take the same query, or the tabs
+    list `/search` hits with rows of their own.
+
+Decisions still open (owner): whether the unacms/neo mirror carries `neo/desktop` while it is a
+preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's version rules.
 
 ## Log
 
@@ -818,3 +852,19 @@ Windows and Linux at run time. Hold the first `desktop-v*` tag until the brand d
   on, README says what CI runs on Windows and Linux; the platform lines were checked against
   the shell code again today and match). Release item 2 (Caddyfile rule) went in with it.
   Lane A is complete; what is left is lane B (after final) and shipping.
+
+### 2026-11-24 to 12-02: task numbers, one search, the task board's API
+- #6614: one search window for the site, one query format and `GET /search` (scopes, chips, AI
+  fill). #6651: task numbers as in Linear (`UNA-12`), `identifier` on API v2's `Task`. #6686:
+  the task board for people and agents (claims with leases, dependencies, named values) in the API.
+- #6688: the app shows a task's number before its title (rows, board, heading, window title) and
+  has Copy Number. It also fixed a flaky drop on a form that had just been sent
+  (`useLayoutEffect` for the drop zone's refs).
+- #6726 (lane B, owner's say-so): `GET /search` hits carry `profile_id` (a group was `content`
+  with only its entry id), a comment's title is the start of its text, and `comments=false`
+  counts a module's entries alone. The app's Search counts every tab from that one request and
+  asks a tab's own search only when it is shown (it was five searches on every query, and no
+  count on the module tabs). Checked in a rebuilt app against the local site.
+- #6726 also made rich text build with DOMPurify 3.5.1 (out 2026-12-02), whose types let
+  `sanitize` return no fragment; the app's `^3.4.0` range takes it in CI.
+- Open: the app reads none of #6686's board fields; task links still open as content (lane B 9).
