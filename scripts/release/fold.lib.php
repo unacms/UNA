@@ -13,6 +13,9 @@ class Fold
     /** Tables whose rows have no unique key of their own, with the columns that name a row. */
     public const KEYS = [
         'sys_acl_actions' => ['Module', 'Name'],
+        // Only the id is unique: the seeds are told apart by what they are, and a site's copy of one (duplicate = 1) is not looked up.
+        'sys_agents_models' => ['type', 'model'],
+        'sys_agents_vector_store' => ['type', 'title'],
         'sys_agents_tools' => ['type', 'title'],
         'sys_cron_jobs' => ['name'],
         'sys_email_templates' => ['Name'],
@@ -37,6 +40,9 @@ class Fold
         'sys_options.category_id' => 'sys_options_categories',
         'sys_options_categories.type_id' => 'sys_options_types',
         'sys_acl_matrix.IDAction' => 'sys_acl_actions',
+        'sys_agents_agents.model_id' => 'sys_agents_models',
+        'sys_agents_agents.vector_store_id' => 'sys_agents_vector_store',
+        'sys_agents_vector_store.embedding_provider_id' => 'sys_agents_models',
         'sys_menu_items.parent_id' => 'sys_menu_items',
         'sys_objects_menu.template_id' => 'sys_menu_templates',
         'sys_alerts.handler_id' => 'sys_alerts_handlers',
@@ -373,7 +379,8 @@ class Fold
             return 'NULL';
         if (is_array($v)) {
             $sAuto = $this->_aSchema['new'][$v['ref']]['auto'] ?? 'id';
-            return "(SELECT `$sAuto` FROM (SELECT `$sAuto` FROM `{$v['ref']}` WHERE " . $this->_where($v['key']) . ") AS `ref`)";
+            // The first of the rows when a site has copied the one the key names.
+            return "(SELECT `$sAuto` FROM (SELECT `$sAuto` FROM `{$v['ref']}` WHERE " . $this->_where($v['key']) . " ORDER BY `$sAuto` LIMIT 1) AS `ref`)";
         }
         return $this->_oPdo->quote((string)$v);
     }
