@@ -9,7 +9,7 @@ DELETE FROM `sys_pages_blocks` WHERE `module` = @sName; -- OR `object` IN ();
 -- MENU: dropdown menu
 DELETE FROM `sys_menu_templates` WHERE `template`='menu_sidebar_site.html' AND `title`='_bx_artificer_menu_template_title_sidebar_site';
 
-DELETE FROM `sys_objects_menu` WHERE `object`='bx_artificer_sidebar_site';
+DELETE FROM `sys_objects_menu` WHERE `object` IN ('bx_artificer_sidebar_site', 'bx_artificer_sidebar_site_visitor');
 
 
 -- ALERTS

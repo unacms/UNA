@@ -32,7 +32,7 @@ class SegmentedSlideTest extends BxDolTestCase
         $this->assertStringContainsString("    .bx-std .bx-std-segmented[data-bx-seg]::after {\n", $s);
         $this->assertStringContainsString('transform: translateX(var(--bx-seg-x, 0));', $s);
         $this->assertStringContainsString('transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);', $s);
-        $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*\.bx-std \.bx-std-segmented\[data-bx-seg="on"\]::after \{\s*transition: none;/', $s);
+        $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*html:not\(\[data-motion="full"\]\) \.bx-std \.bx-std-segmented\[data-bx-seg="on"\]::after \{\s*transition: none;/', $s);
 
         $sJs = self::read('studio/js/page.js');
         $this->assertStringContainsString("attributeFilter: ['aria-selected']", $sJs, 'The plate follows aria-selected, which the block scripts set.');

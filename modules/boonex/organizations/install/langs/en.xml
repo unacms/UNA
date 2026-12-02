@@ -26,7 +26,7 @@
     <string name="_bx_orgs_option_friends"><![CDATA[Friendship]]></string>
     <string name="_bx_orgs_option_public_subscriptions"><![CDATA[Public following list]]></string>
     <string name="_bx_orgs_option_public_subscribed_me"><![CDATA[Public followers list]]></string>
-    <string name="_bx_orgs_option_enable_subscribe_wo_join"><![CDATA[Allow to follow without join]]></string>
+    <string name="_bx_orgs_option_enable_subscribe_wo_join"><![CDATA[Allow following without joining]]></string>
     <string name="_bx_orgs_option_auto_activation_for_categories"><![CDATA[Auto activation for categories]]></string>
     <string name="_bx_orgs_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
     <string name="_bx_orgs_option_internal_notifications"><![CDATA[Use internal notifications]]></string>
@@ -76,7 +76,7 @@
     <string name="_bx_orgs_form_profile_input_sys_badge"><![CDATA[Badge Image]]></string>
     <string name="_bx_orgs_form_profile_input_badge"><![CDATA[Upload new badge image]]></string>
     <string name="_bx_orgs_form_profile_input_sys_badge_link_custom"><![CDATA[Badge Custom Link]]></string>
-    <string name="_bx_orgs_form_profile_input_badge_link_custom"><![CDATA[Badge Custom Link]]></string>
+    <string name="_bx_orgs_form_profile_input_badge_link_custom"><![CDATA[Badge custom link]]></string>
     <string name="_bx_orgs_form_profile_input_badge_link_custom_placeholder"><![CDATA[or enter your own here]]></string>
     <string name="_bx_orgs_form_profile_input_sys_badge_link_select"><![CDATA[Badge Link Select]]></string>
     <string name="_bx_orgs_form_profile_input_badge_link_select"><![CDATA[Badge link]]></string>
@@ -147,7 +147,7 @@
     <string name="_bx_orgs_page_title_sys_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_orgs_page_title_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_orgs_page_title_sys_edit_profile_cover"><![CDATA[Edit Profile Cover]]></string>
-    <string name="_bx_orgs_page_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_orgs_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_orgs_page_title_sys_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_orgs_page_title_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_orgs_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -160,17 +160,17 @@
     <string name="_bx_orgs_page_title_sys_view_profile_closed"><![CDATA[View profile with limited visibility]]></string>
     <string name="_bx_orgs_page_title_view_profile"><![CDATA[{display_name}]]></string>
     <string name="_bx_orgs_page_title_browse"><![CDATA[Organizations]]></string>
-    <string name="_bx_orgs_page_title_browse_alphabetical"><![CDATA[Organizations Alphabetical Index]]></string>
+    <string name="_bx_orgs_page_title_browse_alphabetical"><![CDATA[Organizations alphabetical index]]></string>
     <string name="_bx_orgs_page_title_browse_by_author"><![CDATA[Organizations of {display_name}]]></string>
-    <string name="_bx_orgs_page_title_browse_featured"><![CDATA[Featured Organizations]]></string>
-    <string name="_bx_orgs_page_title_browse_active"><![CDATA[Active Organizations]]></string>
-    <string name="_bx_orgs_page_title_browse_online"><![CDATA[Online Organizations]]></string>
-    <string name="_bx_orgs_page_title_browse_recent"><![CDATA[New Organizations]]></string>
+    <string name="_bx_orgs_page_title_browse_featured"><![CDATA[Featured organizations]]></string>
+    <string name="_bx_orgs_page_title_browse_active"><![CDATA[Active organizations]]></string>
+    <string name="_bx_orgs_page_title_browse_online"><![CDATA[Online organizations]]></string>
+    <string name="_bx_orgs_page_title_browse_recent"><![CDATA[New organizations]]></string>
     <string name="_bx_orgs_page_title_browse_connections"><![CDATA[{0} connections]]></string>
     <string name="_bx_orgs_page_title_browse_connections_mutual"><![CDATA[{0} and {1} mutual connections]]></string>
-    <string name="_bx_orgs_page_title_browse_familiar"><![CDATA[Organizations You May Know]]></string>
+    <string name="_bx_orgs_page_title_browse_familiar"><![CDATA[Organizations you may know]]></string>
     <string name="_bx_orgs_page_title_browse_favorites"><![CDATA[{0} favorites]]></string>
-    <string name="_bx_orgs_page_title_browse_by_acl"><![CDATA[{0} Organizations]]></string>
+    <string name="_bx_orgs_page_title_browse_by_acl"><![CDATA[{0} organizations]]></string>
     <string name="_bx_orgs_page_title_browse_by_cmts"><![CDATA[Organizations' Comments]]></string>
     <string name="_bx_orgs_page_title_sys_profile_favorites"><![CDATA[Favorite organizations]]></string>
     <string name="_bx_orgs_page_title_profile_favorites"><![CDATA[Favorite organizations]]></string>
@@ -208,14 +208,14 @@
     <string name="_bx_orgs_page_title_sys_joined_entries"><![CDATA[Joined organizations]]></string>
     <string name="_bx_orgs_page_title_joined_entries"><![CDATA[Joined organizations]]></string>
 
-    <string name="_bx_orgs_page_block_title_profile_private"><![CDATA[Private Profile]]></string>
-    <string name="_bx_orgs_page_block_title_choose_type"><![CDATA[Choose Profile Type]]></string>
+    <string name="_bx_orgs_page_block_title_profile_private"><![CDATA[Private profile]]></string>
+    <string name="_bx_orgs_page_block_title_choose_type"><![CDATA[Choose profile type]]></string>
     <string name="_bx_orgs_page_block_title_create_profile"><![CDATA[Create a profile - organization]]></string>
     <string name="_bx_orgs_page_block_title_edit_profile"><![CDATA[Edit profile]]></string>
-    <string name="_bx_orgs_page_block_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_orgs_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_orgs_page_block_title_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_orgs_page_block_title_delete_profile"><![CDATA[Delete profile]]></string>
-    <string name="_bx_orgs_page_block_title_profile_all_actions"><![CDATA[All Actions]]></string>
+    <string name="_bx_orgs_page_block_title_profile_all_actions"><![CDATA[All actions]]></string>
     <string name="_bx_orgs_page_block_title_join_profile"><![CDATA[Join organization]]></string>
     <string name="_bx_orgs_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_orgs_page_block_title_profile_info"><![CDATA[Info]]></string>
@@ -261,11 +261,11 @@
     <string name="_bx_orgs_page_block_title_manage"><![CDATA[Manage organizations]]></string>
     <string name="_bx_orgs_page_block_title_sys_active_profiles"><![CDATA[Active Organizations]]></string>
     <string name="_bx_orgs_page_block_title_sys_multicats"><![CDATA[Organizations Categories(Multi)]]></string>
-    <string name="_bx_orgs_page_block_title_multicats"><![CDATA[Organizations Categories]]></string>
+    <string name="_bx_orgs_page_block_title_multicats"><![CDATA[Organizations categories]]></string>
     <string name="_bx_orgs_page_block_title_active_profiles"><![CDATA[Active organizations]]></string>
     <string name="_bx_orgs_page_block_title_online_profiles"><![CDATA[Online organizations]]></string>
-    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Familiar Organizations]]></string>
-    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations You May Know]]></string>
+    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Organizations you may know]]></string>
+    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations you may know]]></string>
     <string name="_bx_orgs_page_block_title_categories"><![CDATA[Organization categories]]></string>
     <string name="_bx_orgs_page_block_title_invite_to_organization"><![CDATA[Invite members to the organization]]></string>
     <string name="_bx_orgs_page_block_title_search_form"><![CDATA[Search form]]></string>
@@ -283,11 +283,11 @@
     <string name="_bx_orgs_page_block_title_sys_entries_actions"><![CDATA[Organizations actions]]></string>
     <string name="_bx_orgs_page_block_title_entries_actions"><![CDATA[Organizations actions]]></string>
     <string name="_bx_orgs_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Featured Organizations (Showcase View)]]></string>
-    <string name="_bx_orgs_page_block_title_featured_entries_view_showcase"><![CDATA[Featured Organizations]]></string>
+    <string name="_bx_orgs_page_block_title_featured_entries_view_showcase"><![CDATA[Featured organizations]]></string>
     <string name="_bx_orgs_page_block_title_sys_recommended_entries_view_showcase"><![CDATA[Recommended Organizations (Showcase View)]]></string>
-    <string name="_bx_orgs_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended Organizations]]></string>
+    <string name="_bx_orgs_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended organizations]]></string>
     <string name="_bx_orgs_page_block_title_sys_active_entries_view_showcase"><![CDATA[Active Organizations (Showcase View)]]></string>
-    <string name="_bx_orgs_page_block_title_active_entries_view_showcase"><![CDATA[Active Organizations]]></string>
+    <string name="_bx_orgs_page_block_title_active_entries_view_showcase"><![CDATA[Active organizations]]></string>
     <string name="_bx_orgs_page_block_title_sys_cover_block"><![CDATA[Cover]]></string>
     <string name="_bx_orgs_page_block_title_cover_block"><![CDATA[Cover]]></string>
 
@@ -312,7 +312,7 @@
     <string name="_bx_orgs_menu_item_title_system_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_orgs_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_orgs_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_orgs_menu_item_title_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_orgs_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_orgs_menu_item_title_system_edit_pricing"><![CDATA[Edit pricing]]></string>
     <string name="_bx_orgs_menu_item_title_edit_pricing"><![CDATA[Edit pricing]]></string>
     <string name="_bx_orgs_menu_item_title_system_edit_profile"><![CDATA[Edit organization]]></string>
@@ -364,13 +364,13 @@
     <string name="_bx_orgs_menu_item_title_system_fans"><![CDATA[Members]]></string>
     <string name="_bx_orgs_menu_item_title_fans"><![CDATA[Members]]></string>
     <string name="_bx_orgs_menu_item_title_system_become_fan"><![CDATA[Join organization]]></string>
-    <string name="_bx_orgs_menu_item_title_become_fan"><![CDATA[Join Organization]]></string>
-    <string name="_bx_orgs_menu_item_title_become_fan_sent"><![CDATA[Join Organization (requested)]]></string>
-    <string name="_bx_orgs_menu_item_title_become_fan_confirm"><![CDATA[Accept Request]]></string>
+    <string name="_bx_orgs_menu_item_title_become_fan"><![CDATA[Join organization]]></string>
+    <string name="_bx_orgs_menu_item_title_become_fan_sent"><![CDATA[Join organization (requested)]]></string>
+    <string name="_bx_orgs_menu_item_title_become_fan_confirm"><![CDATA[Accept request]]></string>
     <string name="_bx_orgs_menu_item_title_system_leave_organization"><![CDATA[Leave organization]]></string>
-    <string name="_bx_orgs_menu_item_title_leave_organization"><![CDATA[Leave Organization]]></string>
-    <string name="_bx_orgs_menu_item_title_leave_organization_cancel_request"><![CDATA[Cancel Request]]></string>
-    <string name="_bx_orgs_menu_item_title_leave_organization_reject_request"><![CDATA[Reject Request]]></string>
+    <string name="_bx_orgs_menu_item_title_leave_organization"><![CDATA[Leave organization]]></string>
+    <string name="_bx_orgs_menu_item_title_leave_organization_cancel_request"><![CDATA[Cancel request]]></string>
+    <string name="_bx_orgs_menu_item_title_leave_organization_reject_request"><![CDATA[Reject request]]></string>
     <string name="_bx_orgs_menu_item_title_system_pay_and_join"><![CDATA[Pay & join]]></string>
     <string name="_bx_orgs_menu_item_title_pay_and_join"><![CDATA[Join {0}]]></string>
     <string name="_bx_orgs_menu_item_title_system_subscriptions"><![CDATA[Following]]></string>
@@ -416,14 +416,14 @@
     <string name="_bx_orgs_menu_item_title_entries_home"><![CDATA[Organizations]]></string>
     <string name="_bx_orgs_menu_item_title_system_admt_organizations"><![CDATA[Organizations]]></string>
     <string name="_bx_orgs_menu_item_title_admt_organizations"><![CDATA[Organizations]]></string>
-    <string name="_bx_orgs_menu_item_title_manage_my"><![CDATA[My Organizations]]></string>
-    <string name="_bx_orgs_menu_item_title_manage_all"><![CDATA[All Organizations]]></string>
+    <string name="_bx_orgs_menu_item_title_manage_my"><![CDATA[My organizations]]></string>
+    <string name="_bx_orgs_menu_item_title_manage_all"><![CDATA[All organizations]]></string>
     <string name="_bx_orgs_menu_item_title_system_entries_active"><![CDATA[Active]]></string>
     <string name="_bx_orgs_menu_item_title_entries_active"><![CDATA[Active]]></string>
     <string name="_bx_orgs_menu_item_title_system_entries_online"><![CDATA[Online]]></string>
     <string name="_bx_orgs_menu_item_title_entries_online"><![CDATA[Online]]></string>
 
-    <string name="_bx_orgs_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
+    <string name="_bx_orgs_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
     <string name="_bx_orgs_grid_filter_item_title_adm_select_one_filter2"><![CDATA[All]]></string>
     <string name="_bx_orgs_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_orgs_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -457,8 +457,8 @@
     <string name="_bx_orgs_grid_action_title_subscribe_title"><![CDATA[Create a subscription with recurring billing]]></string>
     <string name="_bx_orgs_grid_action_title_choose"><![CDATA[Choose]]></string>
     <string name="_bx_orgs_grid_action_title_choose_title"><![CDATA[Switch to the level for free]]></string>
-    <string name="_bx_orgs_popup_title_price_add"><![CDATA[Add Pricing Plan]]></string>
-    <string name="_bx_orgs_popup_title_price_edit"><![CDATA[Edit Pricing Plan]]></string>
+    <string name="_bx_orgs_popup_title_price_add"><![CDATA[Add pricing plan]]></string>
+    <string name="_bx_orgs_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string>
 
     <string name="_bx_orgs_chart_growth"><![CDATA[Organizations: Growth]]></string>
     <string name="_bx_orgs_chart_growth_speed"><![CDATA[Organizations: Growth Speed]]></string>

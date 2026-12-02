@@ -108,7 +108,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
         // sidebar's foot), then the three that are for the apps' drawer and off on
         // the site (the modules, the account's menu, the footer's links). A title heads a menu in the apps; the site
         // draws the menus without one.
-        $this->assertSame(['member-avatar', 'public-menu', 'member-menu', 'member-followings', 'homepage-menu', 'account-menu', 'footer-menu'], array_keys(self::items($sSystem, 'sys_site_panel')));
+        $this->assertSame(['member-avatar', 'public-menu', 'member-menu', 'member-followings', 'homepage-menu', 'account-menu', 'footer-menu', 'site-menu'], array_keys(self::items($sSystem, 'sys_site_panel')));
         $aPanel = [
             'public-menu' => ['_sys_menu_item_title_system_public_menu', '', 'sys_site_in_panel', '2147483647, 0, 0, 2'],
             'member-menu' => ['_sys_menu_item_title_system_member_menu', '_sys_menu_item_title_member_menu', 'sys_profile_stats', '2147483646, 1, 0, 3'],

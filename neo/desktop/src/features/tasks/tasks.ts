@@ -303,6 +303,8 @@ export function taskRowText(task: Task, { where = true, now = new Date(), zone =
         task.due_at ? t('due {{when}}', { when: dueText(task, now, zone) }) : null,
         where && task.context ? (task.list_title ? t('in {{place}}, {{list}}', { place: task.context.display_name, list: task.list_title }) : t('in {{place}}', { place: task.context.display_name })) : null,
         task.assignees.length ? t('assigned to {{names}}', { names: assigneesText(task) }) : null,
+        // its number (UNA-12) last: drawn before the title, but the title is what one listens for
+        task.identifier,
     ];
     return `, ${parts.filter(Boolean).join(', ')}`;
 }

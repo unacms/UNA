@@ -1875,7 +1875,7 @@ export interface paths {
         };
         /**
          * The site's search: every module the viewer may see, one module, or what is posted in a context
-         * @description The search window's query and results, as the site and the apps show them. Without `section` or `tab`: a few hits of every searched module (Studio > Search) with how many each has, counted up to 10 (`count_more`: more). With one `section` (the module scope) or a `tab`: that module's hits, a page at a time (`cursor`), counted up to 50 on the first page. `context` limits hits to what is posted in a group, an event or another context the viewer may see. Every hit is one the viewer may open, and counts only count those. `scope` has the chips the query can have: the module's own search fields among them.
+         * @description The search window's query and results, as the site and the apps show them. Without `section` or `tab`: a few hits of every searched module (Studio > Search; for the apps those Studio > API lists) with how many each has, counted up to 10 (`count_more`: more), a module's comments with it unless `comments` is false. With several modules in `section`: the same, of those modules. With one `section` (the module scope) or a `tab`: that module's hits, a page at a time (`cursor`), counted up to 50 on the first page. `context` limits hits to what is posted in a group, an event or another context the viewer may see. Every hit is one the viewer may open, and counts only count those. `scope` has the chips the query can have: the module's own search fields among them.
          */
         get: operations["search"];
         put?: never;
@@ -4882,6 +4882,9 @@ export interface components {
             kind: "content" | "comment" | "profile" | "page";
             module: string;
             id: components["schemas"]["Id"];
+            /** @description For a profile (a person, a group, an event ...): its profile id, as GET /profiles/{id} takes it; `id` is its module's entry. null for anything else */
+            profile_id: string | null;
+            /** @description A comment's is the start of its text */
             title: string;
             /** Format: uri */
             url: string;
@@ -13536,6 +13539,8 @@ export interface operations {
                 /** @description Created by this profile */
                 author?: components["schemas"]["Id"];
                 title_only?: boolean;
+                /** @description false: the modules' entries only, without their comments, in the hits and the counts */
+                comments?: boolean;
                 date_from?: string;
                 date_to?: string;
                 date_field?: "created" | "starts" | "ends";

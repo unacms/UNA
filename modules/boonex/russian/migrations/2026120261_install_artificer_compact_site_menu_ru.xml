@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Compact site menu: its name and description. -->
+<resources name="ru" flag="ru" title="Russian" category="Boonex Artificer Template">
+    <string_add name="_bx_artificer_menu_title_sidebar_site_visitor"><![CDATA[Компактное меню сайта]]></string_add>
+    <string_add name="_bx_artificer_menu_info_sidebar_site_visitor"><![CDATA[Меню сайта на небольших экранах, открывается кнопкой меню.]]></string_add>
+</resources>

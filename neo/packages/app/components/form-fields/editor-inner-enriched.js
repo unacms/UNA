@@ -470,7 +470,7 @@ export default function RftTextEnriched(props) {
     if (bg != 'transparent') {
         surfaceClass = isToolBar
             ? ' px-4 py-2 bg-card shadow-input-outline dark:shadow-input-outline-deep rounded-xl flex-auto overflow-hidden text-card-foreground '
-            : cn(inputSettings.base, inputSettings.size.regular)
+            : cn(inputSettings.base, inputSettings.ring?.rest, inputSettings.size.regular)
     }
 
     return (

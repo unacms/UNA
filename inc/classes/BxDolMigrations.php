@@ -17,8 +17,9 @@
  * Folders:
  * - `migrations/` at the root: common migrations, which belong to no module;
  * - `modules/<vendor>/<module>/migrations/` (`modules/system/migrations/` for the system
- *   module): a module's own. They run while the module is installed and enabled; installing
- *   a module records its migrations without running them, since its install SQL has them.
+ *   module): a module's own. They run while the module is installed, as its scope allows (see
+ *   below); installing a module records its migrations without running them, since its
+ *   install SQL has them.
  *
  * File names are `YYYYMMDDNN_short_desc.ext`, NN a serial number for the day (00, 01, ...).
  * The name without extension is the migration id; the YYYYMMDDNN part is unique in its folder.
@@ -32,6 +33,18 @@
  * Every file declares `UNA-Migration-Min-System-Version: X.Y.Z` in a comment: it does not run,
  * and the run stops, while the installed system is older.
  *
+ * A file also declares `UNA-Migration-Scope: install | enable | app`, the install SQL file its
+ * change belongs to, and its name starts with that word after the date
+ * (`YYYYMMDDNN_<scope>_short_desc.ext`, `.xml` ending in `_<language>`). The scope decides
+ * whether it runs, from the state of its module (see _decide()):
+ * - `install` (also every `.xml`): whenever the module is installed, enabled or not;
+ * - `enable`: while the module is enabled; otherwise it is recorded as `skipped`, since enabling
+ *   the module runs its enable.sql, which already has the change;
+ * - `app`: while the module is enabled and its `sync_app` is on (the system module's for common
+ *   files); otherwise `skipped`, since turning `sync_app` on runs enable-app.sql again.
+ * Files up to SCOPE_REQUIRED_AFTER may have no scope: they run only while their module is
+ * enabled, and a disabled module's files wait from the first of them on.
+ *
  * A baseline also declares `UNA-Migration-Baseline-Covers: <id> <id> ...`, earlier migrations
  * of its folder that were folded into install SQL and deleted. A database that has all of them
  * in the ledger just records the baseline. One that misses some runs the baseline's own
@@ -43,9 +56,11 @@
  * stops the run: it is rolled back where the tables allow, recorded as `failed` with its error,
  * and tried again on the next run.
  *
- * Which migrations may run depends on the site's update channel, the `sys_upgrade_channel`
- * option. On `dev` every migration in the files may. On `beta` and `stable` only those a signed
- * release manifest lists will; reading manifests is not built yet, so there none run.
+ * A run takes every migration in the site's files, on any update channel: the channel
+ * (`sys_upgrade_channel`) only decides which files a site gets. A migration whose
+ * Min-System-Version is above the site's version waits, and so do the later files of its
+ * folder; other folders go on. The caller decides what waiting means: periodic/migration.php
+ * reports it, and an update pack stops before it sets the new version.
  *
  * A run first compares the files of migrations that ran with the checksums in the ledger. A
  * changed or removed file (one no baseline covers) stops it until someone checks the database
@@ -57,12 +72,25 @@ class BxDolMigrations
     public const TYPES = ['sql', 'php', 'xml'];
     public const META_MIN_VERSION = 'UNA-Migration-Min-System-Version';
     public const META_COVERS = 'UNA-Migration-Baseline-Covers';
+    public const META_SCOPE = 'UNA-Migration-Scope';
+    public const KIND_INSTALL = 'install';
+    public const KIND_ENABLE = 'enable';
+    public const KIND_APP = 'app';
+    public const KINDS = [self::KIND_INSTALL, self::KIND_ENABLE, self::KIND_APP];
+    /**
+     * YYYYMMDDNN of the last file that may have no UNA-Migration-Scope. The first fold into
+     * baselines removes every older file; this constant and the case of a file without a scope
+     * go with them.
+     */
+    public const SCOPE_REQUIRED_AFTER = '2026120199';
     public const VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?$/';
     public const SCOPE_COMMON = 'common';
     public const SCOPE_SYSTEM = 'system';
     public const SCOPE_MODULE = 'module';
     public const STATUS_APPLIED = 'applied';
     public const STATUS_BASELINE = 'baseline';
+    /** Not run, and never will be: its module was disabled, or its sync_app off (see _decide()). */
+    public const STATUS_SKIPPED = 'skipped';
     public const STATUS_FAILED = 'failed';
     public const CHANNEL_OPTION = 'sys_upgrade_channel';
     public const CHANNEL_DEV = 'dev';
@@ -72,9 +100,15 @@ class BxDolMigrations
 
     protected const SCOPE_ORDER = [self::SCOPE_COMMON => 0, self::SCOPE_SYSTEM => 1, self::SCOPE_MODULE => 2];
     protected const LANGUAGE_OPERATIONS = ['string_add', 'string_upd', 'string_del'];
+    /** A file without a scope of a disabled module: it and its folder's later files wait. */
+    protected const DECISION_HOLD = 'hold';
+    /** Its Min-System-Version is above the site's version: it and its folder's later files wait. */
+    protected const DECISION_WAIT = 'wait';
+    /** Table changes belong in install SQL, so an enable or app migration has none. */
+    protected const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
-    /** @var list<array{scope: string, module: string, dir: string, lang_category: string}>|null */
+    /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */
     protected ?array $_aSources;
     /** @var callable */
     protected $_fLog;
@@ -114,29 +148,39 @@ class BxDolMigrations
     }
 
     /**
-     * Folders whose migrations run: the common one and those of enabled modules. A module's
-     * `rank` puts it after the modules it depends on; `dependency_error` says why its
-     * migrations cannot run.
+     * Folders of migrations: the common one and those of installed modules. `enabled` and
+     * `sync_app` are the module's state, which decides what runs (see _decide()); the common
+     * folder takes the system module's `sync_app`. A module's `rank` puts it after the modules
+     * it depends on; `dependency_error` says why its migrations cannot run.
      *
-     * @return list<array{scope: string, module: string, dir: string, lang_category: string, rank?: int, dependency_error?: string}>
+     * @return list<array{scope: string, module: string, dir: string, lang_category: string, enabled: bool, sync_app: bool, rank?: int, dependency_error?: string}>
      */
     public function getSources(): array
     {
         if ($this->_aSources !== null)
             return $this->_aSources;
 
+        $aModules = $this->_oQuery->getInstalledModules();
+        $bSystemSync = true;
+        foreach ($aModules as $aModule)
+            if ($aModule['name'] === 'system')
+                $bSystemSync = (int)$aModule['sync_app'] !== 0;
+
         $aResult = [[
             'scope' => self::SCOPE_COMMON,
             'module' => '',
             'dir' => BX_DIRECTORY_PATH_ROOT . 'migrations',
             'lang_category' => '',
+            'enabled' => true,
+            'sync_app' => $bSystemSync,
         ]];
 
-        $aModules = $this->_oQuery->getEnabledModules();
         $aOrder = self::orderModules($aModules);
         foreach ($aModules as $aModule)
             if (($aSource = $this->_getModuleSource($aModule)) !== null)
                 $aResult[] = array_merge($aSource, [
+                    'enabled' => (int)$aModule['enabled'] !== 0,
+                    'sync_app' => (int)$aModule['sync_app'] !== 0,
                     'rank' => $aOrder['rank'][$aModule['name']],
                     'dependency_error' => $aOrder['errors'][$aModule['name']] ?? '',
                 ]);
@@ -148,16 +192,18 @@ class BxDolMigrations
      * Order modules so each comes after the modules it depends on (`sys_modules`.`dependencies`,
      * from `dependencies` in the module's config.php: names or URIs), otherwise by name.
      *
-     * @param list<array{name: string, uri: string, dependencies: string}> $aModules enabled modules
-     * @return array{rank: array<string, int>, errors: array<string, string>} rank by module name; errors for modules whose dependencies are not enabled or depend on each other
+     * @param list<array{name: string, uri: string, dependencies: string, enabled?: int|bool}> $aModules installed modules; `enabled` defaults to on
+     * @return array{rank: array<string, int>, errors: array<string, string>} rank by module name; errors for enabled modules whose dependencies are not installed and enabled, and for modules that depend on each other
      */
     public static function orderModules(array $aModules): array
     {
         $aByKey = [];
+        $aEnabled = [];
         foreach ($aModules as $aModule) {
             $aByKey[$aModule['name']] = $aModule['name'];
             if (($aModule['uri'] ?? '') !== '' && !isset($aByKey[$aModule['uri']]))
                 $aByKey[$aModule['uri']] = $aModule['name'];
+            $aEnabled[$aModule['name']] = (int)($aModule['enabled'] ?? 1) !== 0;
         }
 
         $aErrors = [];
@@ -166,7 +212,8 @@ class BxDolMigrations
             $sName = $aModule['name'];
             $aDepends[$sName] = [];
             foreach (preg_split('/\s*,\s*/', trim((string)($aModule['dependencies'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) as $sKey) {
-                if (!isset($aByKey[$sKey]))
+                // A disabled module runs only install migrations, which need its dependencies installed.
+                if (!isset($aByKey[$sKey]) || ($aEnabled[$sName] && !$aEnabled[$aByKey[$sKey]]))
                     $aErrors[$sName] = "needs the $sKey module, which is not installed and enabled";
                 else if ($aByKey[$sKey] !== $sName)
                     $aDepends[$sName][$aByKey[$sKey]] = true;
@@ -201,6 +248,29 @@ class BxDolMigrations
     }
 
     /**
+     * Set each installed module's version to the version of its files, on a site that follows
+     * the code repository (the dev channel), where no update pack sets it: a module's
+     * install/config.php, and BX_DOL_VERSION for the system (whose folder is the common one).
+     *
+     * A version says that the module's update finished, so a module keeps its old one while
+     * its folder has a migration that has not run: failed, waiting or held. Call it after
+     * run(), as run(..., true) does; a later run sets the rest once their migrations ran.
+     *
+     * @param callable|null $fVersion function (array $aModule): ?string, the version of a module's
+     * files (null leaves the module as it is); null reads the files
+     * @return list<string> what changed, as "name: old -> new"
+     */
+    public function syncVersions(?callable $fVersion = null): array
+    {
+        $aResult = [];
+        $this->_withLock(function () use ($fVersion, &$aResult) {
+            $aResult = $this->_syncVersions($fVersion);
+        });
+
+        return $aResult;
+    }
+
+    /**
      * Every migration of the sources, in the order they run.
      *
      * @return list<array> source fields plus readFile() fields and `label`
@@ -231,27 +301,34 @@ class BxDolMigrations
      * Run every migration the ledger lacks, in order, and stop at the first failure.
      *
      * Nothing runs while a migration that ran has a changed or removed file (`problems`, see
-     * accept()). Migrations the channel does not allow wait (`waiting`), and so do all after
-     * the first of them.
+     * accept()). A migration that needs a newer UNA waits (`waiting`), and so do the later
+     * files of its folder.
      *
      * $fRefresh rebuilds what the migrations made stale and returns what failed, or ''; null
      * means refresh(). It runs while the refresh flag is set, also after a failure (the
      * migrations before it did run), and under the same lock as the migrations, so one run
      * cannot clear the flag that another run set after its own migrations.
      *
-     * @return array{applied: list<string>, baseline: list<string>, waiting: list<string>, failed: string, error: string, problems: list<string>, refreshed: bool, refresh_error: string}
+     * With $bSyncVersions (the dev channel), a run that had no failure and no problem then sets
+     * module versions from the files (see syncVersions()), before that refresh. A run that
+     * failed leaves every version as it was, so the version still shows what did not finish.
+     *
+     * @param callable|null $fVersion for syncVersions(); null reads the files
+     * @return array{applied: list<string>, baseline: list<string>, skipped: list<string>, waiting: list<string>, failed: string, error: string, problems: list<string>, versions: list<string>, refreshed: bool, refresh_error: string}
      */
-    public function run(?callable $fRefresh = null): array
+    public function run(?callable $fRefresh = null, bool $bSyncVersions = false, ?callable $fVersion = null): array
     {
-        $aResult = ['applied' => [], 'baseline' => [], 'waiting' => [], 'failed' => '', 'error' => '', 'problems' => [], 'refreshed' => false, 'refresh_error' => ''];
+        $aResult = ['applied' => [], 'baseline' => [], 'skipped' => [], 'waiting' => [], 'failed' => '', 'error' => '', 'problems' => [], 'versions' => [], 'refreshed' => false, 'refresh_error' => ''];
         $fRefresh = $fRefresh ?? [$this, 'refresh'];
 
-        $this->_withLock(function () use ($fRefresh, &$aResult) {
+        $this->_withLock(function () use ($fRefresh, $bSyncVersions, $fVersion, &$aResult) {
             $aMigrations = $this->listMigrations();
             foreach ($this->_checkFiles($aMigrations) as $aProblem)
                 $aResult['problems'][] = $aProblem['message'];
             if (!$aResult['problems'])
                 $this->_runMigrations($aMigrations, $aResult);
+            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '')
+                $aResult['versions'] = $this->_syncVersions($fVersion);
             if (!$this->isRefreshPending())
                 return;
 
@@ -273,25 +350,35 @@ class BxDolMigrations
     /**
      * What a run would do, without running anything.
      *
-     * @return array{channel: string, version: string, recorded: int, pending: list<string>, failures: list<string>, problems: list<string>}
+     * @return array{channel: string, version: string, recorded: int, pending: list<string>, waiting: list<string>, failures: list<string>, problems: list<string>}
      */
     public function status(): array
     {
         $aMigrations = $this->listMigrations();
         $aDone = $this->getRecorded();
 
+        $sVersion = $this->_getSystemVersion();
         $aResult = [
             'channel' => $this->getChannel(),
-            'version' => $this->_sSystemVersion ?? $this->_oQuery->getSystemVersion(),
+            'version' => $sVersion,
             'recorded' => array_sum(array_map('count', $aDone)),
             'pending' => [],
+            'waiting' => [],
             'failures' => [],
             'problems' => array_column($this->_checkFiles($aMigrations), 'message'),
         ];
         $aFailures = $this->getFailures();
+        $aHeld = [];
         foreach ($aMigrations as $aMigration) {
             if (isset($aDone[$aMigration['module']][$aMigration['id']]))
                 continue;
+            $sDecision = $this->_hold($aMigration, $sVersion, $aHeld);
+            if ($sDecision === self::DECISION_HOLD)
+                continue;
+            if ($sDecision === self::DECISION_WAIT) {
+                $aResult['waiting'][] = $aMigration['label'] . ': ' . $this->_waitReason($aMigration, $sVersion);
+                continue;
+            }
 
             $aResult['pending'][] = $aMigration['label'];
             // Only for files still waiting: a failed file that was removed has nothing to fix.
@@ -366,14 +453,14 @@ class BxDolMigrations
     }
 
     /**
-     * Migrations that are done: applied, or recorded as a baseline.
+     * Migrations that are done: applied, recorded as a baseline, or skipped.
      *
      * @return array<string, array<string, array{checksum: string, status: string, applied: int, attempted: int, error: string}>> by module ('' for common), then by id
      */
     public function getRecorded(): array
     {
         return $this->_getRows(function (array $aRow) {
-            return in_array($aRow['status'], [self::STATUS_APPLIED, self::STATUS_BASELINE], true);
+            return in_array($aRow['status'], [self::STATUS_APPLIED, self::STATUS_BASELINE, self::STATUS_SKIPPED], true);
         });
     }
 
@@ -471,7 +558,7 @@ class BxDolMigrations
     /**
      * Read and check one migration file.
      *
-     * @return array{name: string, id: string, path: string, type: string, checksum: string, min_version: string, covers: list<string>}
+     * @return array{name: string, id: string, path: string, type: string, checksum: string, min_version: string, covers: list<string>, kind: string}
      * @throws UnexpectedValueException naming the file
      */
     public static function readFile(string $sPath): array
@@ -514,14 +601,17 @@ class BxDolMigrations
         if ($sType === 'php' && !preg_match('/^<\?php\s+defined\(\s*[\'"]BX_DOL[\'"]\s*\)\s+or\s+die\b/', $sContent))
             throw new UnexpectedValueException("$sName: a PHP migration starts with <?php defined('BX_DOL') or die('hack attempt');");
 
+        $sLanguage = '';
         if ($sType === 'xml') {
             try {
-                self::readLanguageFile($sContent);
+                $sLanguage = self::readLanguageFile($sContent)['name'];
             }
             catch (UnexpectedValueException $e) {
                 throw new UnexpectedValueException("$sName: " . $e->getMessage(), 0, $e);
             }
         }
+
+        $sKind = self::_readKind($sName, $sId, $sType, $sContent, $sLanguage);
 
         return [
             'name' => $sName,
@@ -531,7 +621,39 @@ class BxDolMigrations
             'checksum' => hash('sha256', $sContent),
             'min_version' => $sVersion,
             'covers' => $aCovers,
+            'kind' => $sKind,
         ];
+    }
+
+    /**
+     * Read and check the scope (UNA-Migration-Scope) against the name and the content.
+     *
+     * @return string one of KINDS, or '' for a file up to SCOPE_REQUIRED_AFTER without one
+     * @throws UnexpectedValueException naming the file
+     */
+    protected static function _readKind(string $sName, string $sId, string $sType, string $sContent, string $sLanguage): string
+    {
+        $sKind = self::parseMeta($sContent, self::META_SCOPE);
+        if ($sKind === null) {
+            if (strcmp(substr($sId, 0, 10), self::SCOPE_REQUIRED_AFTER) > 0)
+                throw new UnexpectedValueException("$sName: no " . self::META_SCOPE . ' line; use ' . implode(', ', self::KINDS));
+            return '';
+        }
+
+        if (!in_array($sKind, self::KINDS, true))
+            throw new UnexpectedValueException("$sName: " . self::META_SCOPE . " is '$sKind', not one of " . implode(', ', self::KINDS));
+        if (!preg_match('/^\d{10}_' . $sKind . '_/', $sId))
+            throw new UnexpectedValueException("$sName: a migration with " . self::META_SCOPE . ": $sKind is named YYYYMMDDNN_{$sKind}_short_desc.$sType");
+        if ($sType === 'xml') {
+            if ($sKind !== self::KIND_INSTALL)
+                throw new UnexpectedValueException("$sName: language strings are " . self::KIND_INSTALL . ', whether the module is enabled or not');
+            if (!str_ends_with($sId, '_' . $sLanguage))
+                throw new UnexpectedValueException("$sName: the name ends with _$sLanguage, the language of its strings");
+        }
+        else if ($sKind !== self::KIND_INSTALL && preg_match(self::TABLE_CHANGE_PATTERN, $sType === 'sql' ? self::_withoutStrings(implode("\n", self::splitSql($sContent))) : $sContent))
+            throw new UnexpectedValueException("$sName: an $sKind migration changes no tables; table changes are " . self::KIND_INSTALL);
+
+        return $sKind;
     }
 
     /**
@@ -703,9 +825,9 @@ class BxDolMigrations
     protected function _runMigrations(array $aMigrations, array &$aResult): void
     {
         $aDone = $this->getRecorded();
-        $sVersion = $this->_sSystemVersion ?? $this->_oQuery->getSystemVersion();
-        $bAllowed = $this->getChannel() === self::CHANNEL_DEV;
+        $sVersion = $this->_getSystemVersion();
         $bFlagged = false;
+        $aHeld = [];
 
         foreach ($aMigrations as $aMigration) {
             $sModule = $aMigration['module'];
@@ -715,19 +837,26 @@ class BxDolMigrations
             if (isset($aDone[$sModule][$sId]))
                 continue;
 
-            // The manifest check of beta and stable goes here; until then only dev runs migrations.
-            if (!$bAllowed || $aResult['waiting']) {
-                $aResult['waiting'][] = $sLabel;
-                continue;
+            switch ($this->_hold($aMigration, $sVersion, $aHeld)) {
+                case self::DECISION_HOLD:
+                    continue 2;
+                case self::DECISION_WAIT:
+                    $aResult['waiting'][] = $sLabel;
+                    ($this->_fLog)("$sLabel waits: " . $this->_waitReason($aMigration, $sVersion));
+                    continue 2;
+                case self::STATUS_SKIPPED:
+                    $this->_record($aMigration, self::STATUS_SKIPPED);
+                    $aDone[$sModule][$sId] = ['checksum' => $aMigration['checksum'], 'status' => self::STATUS_SKIPPED];
+                    $aResult['skipped'][] = $sLabel;
+                    ($this->_fLog)("$sLabel skipped: " . ($aMigration['enabled'] ?? true ? 'sync_app is off' : 'the module is disabled'));
+                    continue 2;
+                default:
+                    // Runs: the checks below.
+                    break;
             }
 
-            $sError = '';
-            if (version_compare($sVersion, $aMigration['min_version'], '<'))
-                $sError = "needs UNA {$aMigration['min_version']} or later; this site has " . ($sVersion !== '' ? $sVersion : 'no version');
-            else if (($aMigration['dependency_error'] ?? '') !== '')
-                $sError = "the $sModule module " . $aMigration['dependency_error'];
-            if ($sError !== '') {
-                $this->_fail($aMigration, $sError, $aResult);
+            if (($aMigration['dependency_error'] ?? '') !== '') {
+                $this->_fail($aMigration, "the $sModule module " . $aMigration['dependency_error'], $aResult);
                 return;
             }
 
@@ -766,6 +895,142 @@ class BxDolMigrations
         }
     }
 
+    /**
+     * SQL with its quoted strings emptied, so a value that reads like a statement is not one.
+     */
+    protected static function _withoutStrings(string $sSql): string
+    {
+        return (string)preg_replace('/\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"/su', "''", $sSql);
+    }
+
+    /**
+     * What happens to a pending migration in this run. A folder stops at its first migration that
+     * waits or is held, so its later files, which may depend on it, wait too; other folders go on.
+     *
+     * @param array<string, string> $aHeld folders that stopped, with why; updated
+     * @return string '' to run it, STATUS_SKIPPED, DECISION_WAIT (Min-System-Version above
+     * $sVersion) or DECISION_HOLD (a file without a scope of a disabled module; not reported)
+     */
+    protected function _hold(array $aMigration, string $sVersion, array &$aHeld): string
+    {
+        $sModule = $aMigration['module'];
+        if (isset($aHeld[$sModule]))
+            return $aHeld[$sModule];
+
+        $sDecision = $this->_decide($aMigration);
+        if ($sDecision === '' && version_compare($sVersion, $aMigration['min_version'], '<'))
+            $sDecision = self::DECISION_WAIT;
+        if ($sDecision === self::DECISION_HOLD || $sDecision === self::DECISION_WAIT)
+            $aHeld[$sModule] = $sDecision;
+
+        return $sDecision;
+    }
+
+    protected function _waitReason(array $aMigration, string $sVersion): string
+    {
+        if (!version_compare($sVersion, $aMigration['min_version'], '<'))
+            return 'an earlier migration of its folder waits';
+
+        $sHas = $sVersion !== '' ? $sVersion : 'no version';
+        return "needs UNA {$aMigration['min_version']} or later; this site has $sHas";
+    }
+
+    /**
+     * syncVersions() without the lock.
+     *
+     * @return list<string> what changed
+     */
+    protected function _syncVersions(?callable $fVersion): array
+    {
+        $fVersion = $fVersion ?? Closure::fromCallable([$this, '_getFilesVersion']);
+
+        $aUnfinished = $this->_getUnfinishedModules();
+        $aResult = [];
+        foreach ($this->_oQuery->getInstalledModules() as $aModule) {
+            if (isset($aUnfinished[$aModule['name']]))
+                continue;
+            $sVersion = $fVersion($aModule);
+            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
+                continue;
+            // Pages, menus and Studio read versions through caches, which the run's refresh
+            // clears. Flagged before the write, so a sync stopped after it still gets one.
+            if (!$aResult)
+                $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
+            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
+                $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
+        }
+        if ($aResult)
+            ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
+
+        return $aResult;
+    }
+
+    /**
+     * Modules whose folder has a migration that has not run; the common folder is the system's.
+     *
+     * @return array<string, true> by module name
+     */
+    protected function _getUnfinishedModules(): array
+    {
+        $aDone = $this->getRecorded();
+        $aResult = [];
+        foreach ($this->listMigrations() as $aMigration)
+            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
+                $aResult[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
+
+        return $aResult;
+    }
+
+    /**
+     * The version of a module's files, for syncVersions(): BX_DOL_VERSION for the system, its
+     * install/config.php for a module; null when there is none.
+     */
+    protected function _getFilesVersion(array $aModule): ?string
+    {
+        if ($aModule['name'] === 'system')
+            return defined('BX_DOL_VERSION') ? BX_DOL_VERSION : null;
+
+        $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
+        return isset($aConfig['version']) && is_string($aConfig['version']) ? $aConfig['version'] : null;
+    }
+
+    protected function _getSystemVersion(): string
+    {
+        return $this->_sSystemVersion ?? $this->_oQuery->getSystemVersion();
+    }
+
+    /**
+     * Whether a pending migration runs, from its scope and its module's state:
+     *
+     * | module                 | install | enable  | app     | no scope |
+     * |------------------------|---------|---------|---------|----------|
+     * | enabled, sync_app on   | runs    | runs    | runs    | runs     |
+     * | enabled, sync_app off  | runs    | runs    | skipped | runs     |
+     * | disabled               | runs    | skipped | skipped | waits    |
+     *
+     * @return string '' to run it, STATUS_SKIPPED or DECISION_HOLD
+     */
+    protected function _decide(array $aMigration): string
+    {
+        $bEnabled = $aMigration['enabled'] ?? true;
+        switch ($aMigration['kind'] ?? '') {
+            case self::KIND_INSTALL:
+                $bRuns = true;
+                break;
+            case self::KIND_APP:
+                $bRuns = $bEnabled && ($aMigration['sync_app'] ?? true);
+                break;
+            case self::KIND_ENABLE:
+                $bRuns = $bEnabled;
+                break;
+            default:
+                // No scope: from before scopes.
+                return $bEnabled ? '' : self::DECISION_HOLD;
+        }
+
+        return $bRuns ? '' : self::STATUS_SKIPPED;
+    }
+
     protected function _fail(array $aMigration, string $sError, array &$aResult): void
     {
         $aResult['failed'] = $aMigration['label'];
@@ -798,12 +1063,16 @@ class BxDolMigrations
 
         $aResult = [];
         foreach ($this->getRecorded() as $sModule => $aRows) {
-            // A disabled module's files are not read, so there is nothing to compare.
+            // A module that is not installed has no folder to compare.
             if (!isset($aModules[$sModule]))
                 continue;
 
             $sPrefix = ($sModule !== '' ? $sModule : self::SCOPE_COMMON) . ': ';
             foreach ($aRows as $sId => $aRow) {
+                // It never ran, so a change to its file changes nothing in this database.
+                if ($aRow['status'] === self::STATUS_SKIPPED)
+                    continue;
+
                 $aFile = $aFiles[$sModule][$sId] ?? null;
                 if ($aFile !== null && $aFile['checksum'] !== $aRow['checksum'])
                     $aResult[] = ['module' => $sModule, 'id' => $sId, 'checksum' => $aFile['checksum'],

@@ -8,7 +8,8 @@ import { useReduceMotion } from 'app/lib/hooks/use-reduce-motion';
  * The drawer's place in the window of a native app, around the tabs: over them while it is open. The tabs keep their
  * place in the tree whether there is a drawer or not (`enabled`), so signing in or out never mounts them again.
  *
- * The drawer slides in from the leading edge over a scrim. A press on the scrim, a swipe towards the edge and
+ * The drawer slides in over a scrim from the leading edge, or from the trailing one (`edge`: a guest's Menu button is at
+ * the header's end). A press on the scrim, a swipe towards the edge and
  * Android's back button close it; while it is open the page behind is hidden from the screen reader. Its content is
  * mounted while it is open or on its way out, and from then on once it is `warm`: mounted off screen ahead of the
  * first opening, so its menus are loaded and laid out when it slides in.
@@ -19,6 +20,8 @@ type AppSidebarDrawerProps = {
     /** Keep the content mounted while the drawer is closed. */
     warm?: boolean;
     width: number;
+    /** The side it comes from: `start` (the default) or `end`. */
+    edge?: 'start' | 'end';
     onClose: () => void;
     /** The scrim's name for the screen reader. */
     closeLabel: string;
@@ -33,7 +36,7 @@ const DURATION = 250;
 const SCRIM_OPACITY = 0.4;
 const EASING = Easing.bezier(0.32, 0.72, 0, 1);
 
-export default function AppSidebarDrawer({ enabled, open, warm = false, width, onClose, closeLabel, renderSidebar, overlay, style, children }: Readonly<AppSidebarDrawerProps>) {
+export default function AppSidebarDrawer({ enabled, open, warm = false, width, edge = 'start', onClose, closeLabel, renderSidebar, overlay, style, children }: Readonly<AppSidebarDrawerProps>) {
     const reduceMotion = useReduceMotion();
     const shown = enabled && open;
     // 0 closed, 1 open.
@@ -41,8 +44,8 @@ export default function AppSidebarDrawer({ enabled, open, warm = false, width, o
     // Mounted from the render that opens it, until the way out ends.
     const [mounted, setMounted] = useState(false);
     if (shown && !mounted) setMounted(true);
-    // The leading edge is the right one in a right-to-left interface.
-    const side = I18nManager.isRTL ? 1 : -1;
+    // Off screen towards its edge: the leading edge is the right one in a right-to-left interface.
+    const side = (I18nManager.isRTL ? 1 : -1) * (edge === 'end' ? -1 : 1);
 
     useEffect(() => {
         progress.set(withTiming(shown ? 1 : 0, { duration: reduceMotion ? 0 : DURATION, easing: EASING }, (finished) => {
@@ -103,7 +106,7 @@ export default function AppSidebarDrawer({ enabled, open, warm = false, width, o
                 <GestureDetector gesture={pan}>
                     {/* Closed, it waits off screen: out of reach of touches and of the screen reader. */}
                     <Animated.View
-                        style={[styles.panel, { width }, panelStyle]}
+                        style={[styles.panel, edge === 'end' ? styles.panelEnd : styles.panelStart, { width }, panelStyle]}
                         pointerEvents={shown ? 'auto' : 'none'}
                         accessibilityViewIsModal={shown}
                         accessibilityElementsHidden={!shown}
@@ -121,5 +124,7 @@ const styles = StyleSheet.create({
     root: { flex: 1 },
     main: { flex: 1 },
     scrim: { backgroundColor: '#000' },
-    panel: { position: 'absolute', top: 0, bottom: 0, start: 0 },
+    panel: { position: 'absolute', top: 0, bottom: 0 },
+    panelStart: { start: 0 },
+    panelEnd: { end: 0 },
 });

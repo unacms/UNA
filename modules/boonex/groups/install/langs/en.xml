@@ -3,7 +3,7 @@
     <string name="_bx_groups"><![CDATA[Groups]]></string>
     <string name="_bx_groups_cmts"><![CDATA[Groups' Comments]]></string>
 
-    <string name="_bx_groups_option_enable_auto_approve"><![CDATA[Auto approve a group after creation]]></string>
+    <string name="_bx_groups_option_enable_auto_approve"><![CDATA[Approve new groups automatically]]></string>
     <string name="_bx_groups_option_use_cover_as_thumb"><![CDATA[Use cover image only]]></string>
     <string name="_bx_groups_option_use_cover_as_thumb_inf"><![CDATA[After disabling don't forget to activate 'Upload Picture' field in Create/Edit group forms.]]></string>
     <string name="_bx_groups_option_num_connections_quick"><![CDATA[Number of items in friends block]]></string>
@@ -13,7 +13,7 @@
     <string name="_bx_groups_option_members_mode"><![CDATA[Special mode for group members]]></string>
     <string name="_bx_groups_option_members_mode_multi_roles"><![CDATA[Multi Roles]]></string>
     <string name="_bx_groups_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
-    <string name="_bx_groups_option_enable_subscribe_wo_join"><![CDATA[Allow to follow without join]]></string>
+    <string name="_bx_groups_option_enable_subscribe_wo_join"><![CDATA[Allow following without joining]]></string>
     <string name="_bx_groups_option_internal_notifications"><![CDATA[Use internal notifications]]></string>
     <string name="_bx_groups_option_allow_in_contexts"><![CDATA[Allow posting groups in the following contexts (requires additional setup)]]></string>
 
@@ -47,7 +47,7 @@
     <string name="_bx_groups_form_profile_input_group_cat"><![CDATA[Category]]></string>
     <string name="_bx_groups_form_profile_input_group_cat_err"><![CDATA[Category field is mandatory]]></string>
     <string name="_bx_groups_form_profile_input_sys_picture"><![CDATA[Group Picture]]></string>
-    <string name="_bx_groups_form_profile_input_picture"><![CDATA[Upload New Group Picture]]></string>
+    <string name="_bx_groups_form_profile_input_picture"><![CDATA[Upload new group picture]]></string>
     <string name="_bx_groups_form_profile_input_picture_err"><![CDATA[Group picture is mandatory.]]></string>
     <string name="_bx_groups_form_profile_input_sys_cover"><![CDATA[Cover Picture]]></string>
     <string name="_bx_groups_form_profile_input_cover"><![CDATA[Upload new cover picture]]></string>
@@ -107,7 +107,7 @@
     <string name="_bx_groups_page_title_sys_edit_profile"><![CDATA[Edit group]]></string>
     <string name="_bx_groups_page_title_edit_profile"><![CDATA[Edit group]]></string>
     <string name="_bx_groups_page_title_sys_edit_profile_cover"><![CDATA[Edit Group Cover]]></string>
-    <string name="_bx_groups_page_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_groups_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_groups_page_title_sys_edit_profile_settings"><![CDATA[Edit group settings]]></string>
     <string name="_bx_groups_page_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
     <string name="_bx_groups_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -122,9 +122,9 @@
     <string name="_bx_groups_page_title_browse"><![CDATA[Groups]]></string>
     <string name="_bx_groups_page_title_browse_by_author"><![CDATA[Groups of {display_name}]]></string>
     <string name="_bx_groups_page_title_browse_by_context"><![CDATA[Groups in {display_name}]]></string>
-    <string name="_bx_groups_page_title_browse_featured"><![CDATA[Featured Groups]]></string>
-    <string name="_bx_groups_page_title_browse_top"><![CDATA[Top Groups]]></string>
-    <string name="_bx_groups_page_title_browse_recent"><![CDATA[New Groups]]></string>
+    <string name="_bx_groups_page_title_browse_featured"><![CDATA[Featured groups]]></string>
+    <string name="_bx_groups_page_title_browse_top"><![CDATA[Top groups]]></string>
+    <string name="_bx_groups_page_title_browse_recent"><![CDATA[New groups]]></string>
     <string name="_bx_groups_page_title_browse_connections"><![CDATA[{0} connections]]></string>
     <string name="_bx_groups_page_title_browse_connections_mutual"><![CDATA[{0} and {1} mutual connections]]></string>
     <string name="_bx_groups_page_title_sys_profile_friends"><![CDATA[Friends]]></string>
@@ -175,7 +175,7 @@
     <string name="_bx_groups_page_block_title_followed_entries"><![CDATA[Groups I follow]]></string>
     <string name="_bx_groups_page_block_title_create_profile"><![CDATA[Create group]]></string>
     <string name="_bx_groups_page_block_title_edit_profile"><![CDATA[Edit group]]></string>
-    <string name="_bx_groups_page_block_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_groups_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_groups_page_block_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
     <string name="_bx_groups_page_block_title_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_page_block_title_join_profile"><![CDATA[Join group]]></string>
@@ -209,19 +209,19 @@
     <string name="_bx_groups_page_block_title_system_manage_administration"><![CDATA[Manage All Groups]]></string>
     <string name="_bx_groups_page_block_title_manage"><![CDATA[Manage groups]]></string>
     <string name="_bx_groups_page_block_title_top_profiles"><![CDATA[Top groups]]></string>
-    <string name="_bx_groups_page_block_title_joined_profiles"><![CDATA[Joined Groups]]></string>
-    <string name="_bx_groups_page_block_title_entry_all_actions"><![CDATA[All Actions]]></string>
+    <string name="_bx_groups_page_block_title_joined_profiles"><![CDATA[Joined groups]]></string>
+    <string name="_bx_groups_page_block_title_entry_all_actions"><![CDATA[All actions]]></string>
     <string name="_bx_groups_page_block_title_entry_social_sharing"><![CDATA[Share]]></string>
-    <string name="_bx_groups_page_block_title_categories"><![CDATA[Groups Categories]]></string>
+    <string name="_bx_groups_page_block_title_categories"><![CDATA[Groups categories]]></string>
     <string name="_bx_groups_page_block_title_invite_to_group"><![CDATA[Invite members to the group]]></string>
     <string name="_bx_groups_page_block_title_search_form"><![CDATA[Search form]]></string>
     <string name="_bx_groups_page_block_title_search_results"><![CDATA[Search results]]></string>
     <string name="_bx_groups_page_block_title_search_form_cmts"><![CDATA[Comments Search Form]]></string>
     <string name="_bx_groups_page_block_title_search_results_cmts"><![CDATA[Comments Search Results]]></string>
     <string name="_bx_groups_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Featured Groups (Showcase View)]]></string>
-    <string name="_bx_groups_page_block_title_featured_entries_view_showcase"><![CDATA[Featured Groups]]></string>
+    <string name="_bx_groups_page_block_title_featured_entries_view_showcase"><![CDATA[Featured groups]]></string>
     <string name="_bx_groups_page_block_title_sys_recommended_entries_view_showcase"><![CDATA[Recommended Groups (Showcase View)]]></string>
-    <string name="_bx_groups_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended Groups]]></string>
+    <string name="_bx_groups_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended groups]]></string>
     <string name="_bx_groups_page_block_title_sys_labels_tree"><![CDATA[Labels tree]]></string>
     <string name="_bx_groups_page_block_title_labels_tree"><![CDATA[Labels tree]]></string>
     <string name="_bx_groups_page_block_title_sys_groups_browse_by_label"><![CDATA[Browse by label]]></string>
@@ -231,7 +231,7 @@
     <string name="_bx_groups_page_block_title_sys_cover_block"><![CDATA[Cover]]></string>
     <string name="_bx_groups_page_block_title_cover_block"><![CDATA[Cover]]></string>
     <string name="_bx_groups_page_block_title_sys_recom_fans"><![CDATA[Recommended groups (Join)]]></string>
-    <string name="_bx_groups_page_block_title_recom_fans"><![CDATA[Group Suggestions]]></string>
+    <string name="_bx_groups_page_block_title_recom_fans"><![CDATA[Group suggestions]]></string>
 
 
     <string name="_bx_groups_menu_title_submenu"><![CDATA[Groups Submenu]]></string>
@@ -253,11 +253,11 @@
     <string name="_bx_groups_menu_item_title_system_delete"><![CDATA[Delete]]></string>
     <string name="_bx_groups_menu_item_title_delete"><![CDATA[Delete]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_with_content"><![CDATA[Delete With Content]]></string>
-    <string name="_bx_groups_menu_item_title_delete_with_content"><![CDATA[Delete With Content]]></string>
+    <string name="_bx_groups_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string>
     <string name="_bx_groups_menu_item_title_system_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_groups_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_groups_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_groups_menu_item_title_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_groups_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_groups_menu_item_title_system_edit_pricing"><![CDATA[Edit pricing]]></string>
     <string name="_bx_groups_menu_item_title_edit_pricing"><![CDATA[Edit pricing]]></string>
     <string name="_bx_groups_menu_item_title_system_edit_profile"><![CDATA[Edit group]]></string>
@@ -267,7 +267,7 @@
     <string name="_bx_groups_menu_item_title_system_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_menu_item_title_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>
-    <string name="_bx_groups_menu_item_title_delete_account"><![CDATA[Delete Account]]></string>
+    <string name="_bx_groups_menu_item_title_delete_account"><![CDATA[Delete account]]></string>
     <string name="_bx_groups_menu_item_title_system_profile_type"><![CDATA[Group]]></string>
     <string name="_bx_groups_menu_item_title_profile_type"><![CDATA[Group]]></string>
     <string name="_bx_groups_menu_item_title_system_create_profile"><![CDATA[Group]]></string>
@@ -307,13 +307,13 @@
     <string name="_bx_groups_menu_item_title_system_fans"><![CDATA[Members]]></string>
     <string name="_bx_groups_menu_item_title_fans"><![CDATA[Members]]></string>
     <string name="_bx_groups_menu_item_title_system_become_fan"><![CDATA[Join group]]></string>
-    <string name="_bx_groups_menu_item_title_become_fan"><![CDATA[Join Group]]></string>
-    <string name="_bx_groups_menu_item_title_become_fan_sent"><![CDATA[Join Group (requested)]]></string>
-    <string name="_bx_groups_menu_item_title_become_fan_confirm"><![CDATA[Accept Request]]></string>
+    <string name="_bx_groups_menu_item_title_become_fan"><![CDATA[Join group]]></string>
+    <string name="_bx_groups_menu_item_title_become_fan_sent"><![CDATA[Join group (requested)]]></string>
+    <string name="_bx_groups_menu_item_title_become_fan_confirm"><![CDATA[Accept request]]></string>
     <string name="_bx_groups_menu_item_title_system_leave_group"><![CDATA[Leave group]]></string>
-    <string name="_bx_groups_menu_item_title_leave_group"><![CDATA[Leave Group]]></string>
-    <string name="_bx_groups_menu_item_title_leave_group_cancel_request"><![CDATA[Cancel Request]]></string>
-    <string name="_bx_groups_menu_item_title_leave_group_reject_request"><![CDATA[Reject Request]]></string>
+    <string name="_bx_groups_menu_item_title_leave_group"><![CDATA[Leave group]]></string>
+    <string name="_bx_groups_menu_item_title_leave_group_cancel_request"><![CDATA[Cancel request]]></string>
+    <string name="_bx_groups_menu_item_title_leave_group_reject_request"><![CDATA[Reject request]]></string>
     <string name="_bx_groups_menu_item_title_system_pay_and_join"><![CDATA[Pay & join]]></string>
     <string name="_bx_groups_menu_item_title_pay_and_join"><![CDATA[Join {0}]]></string>
     <string name="_bx_groups_menu_item_title_system_subscriptions"><![CDATA[Following]]></string>
@@ -345,15 +345,15 @@
     <string name="_bx_groups_menu_item_title_entries_home"><![CDATA[Groups]]></string>
     <string name="_bx_groups_menu_item_title_system_admt_groups"><![CDATA[Groups]]></string>
     <string name="_bx_groups_menu_item_title_admt_groups"><![CDATA[Groups]]></string>
-    <string name="_bx_groups_menu_item_title_manage_my"><![CDATA[My Groups]]></string>
-    <string name="_bx_groups_menu_item_title_manage_all"><![CDATA[All Groups]]></string>
+    <string name="_bx_groups_menu_item_title_manage_my"><![CDATA[My groups]]></string>
+    <string name="_bx_groups_menu_item_title_manage_all"><![CDATA[All groups]]></string>
     <string name="_bx_groups_menu_item_title_system_entries_top"><![CDATA[Top]]></string>
     <string name="_bx_groups_menu_item_title_entries_top"><![CDATA[Top]]></string>
     <string name="_bx_groups_menu_item_title_system_sm_privacy"><![CDATA[Privacy]]></string>
     <string name="_bx_groups_menu_item_title_sm_privacy"><![CDATA[Privacy]]></string>
 
-    <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
-    <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any Audience]]></string>
+    <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
+    <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -386,8 +386,8 @@
     <string name="_bx_groups_grid_action_title_subscribe_title"><![CDATA[Create a subscription with recurring billing]]></string>
     <string name="_bx_groups_grid_action_title_choose"><![CDATA[Choose]]></string>
     <string name="_bx_groups_grid_action_title_choose_title"><![CDATA[Switch to the level for free]]></string>
-    <string name="_bx_groups_popup_title_price_add"><![CDATA[Add Pricing Plan]]></string>
-    <string name="_bx_groups_popup_title_price_edit"><![CDATA[Edit Pricing Plan]]></string>
+    <string name="_bx_groups_popup_title_price_add"><![CDATA[Add pricing plan]]></string>
+    <string name="_bx_groups_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string>
 
     <string name="_bx_groups_chart_growth"><![CDATA[Groups: Growth]]></string>
     <string name="_bx_groups_chart_growth_speed"><![CDATA[Groups: Growth Speed]]></string>

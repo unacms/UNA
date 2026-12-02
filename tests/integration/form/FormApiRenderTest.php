@@ -100,6 +100,34 @@ class FormApiRenderTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('Form tokens are off, so forms write no keys.');
     }
 
+    public function testApiValueFieldsAreTranslated(): void
+    {
+        $_GET['api'] = 1;
+        $sKey = '_Submit';
+        $this->assertNotSame($sKey, _t($sKey), 'The language key exists.');
+
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => 'phpunit_form_api_value', 'name' => 'phpunit_form_api_value', 'method' => 'post', 'action' => ''],
+            'params' => ['db' => ['submit_name' => 'do_submit']],
+            'inputs' => [
+                'info' => ['type' => 'value', 'name' => 'info', 'caption' => 'Info', 'value' => $sKey],
+                'plain' => ['type' => 'value', 'name' => 'plain', 'caption' => 'Plain', 'value' => 'Plain text'],
+                'set' => ['type' => 'input_set', 'name' => 'set', 'caption' => 'Set',
+                    0 => ['type' => 'value', 'name' => 'set_info', 'value' => $sKey],
+                    1 => ['type' => 'text', 'name' => 'set_text', 'value' => $sKey],
+                ],
+                'do_submit' => ['type' => 'submit', 'name' => 'do_submit', 'value' => 'Submit'],
+            ],
+        ]);
+
+        $aInputs = $oForm->getCodeAPI()['inputs'];
+
+        $this->assertSame(_t($sKey), $aInputs['info']['value']);
+        $this->assertSame('Plain text', $aInputs['plain']['value'], 'Text that is not a key stays as it is.');
+        $this->assertSame(_t($sKey), $aInputs['set'][0]['value'], 'A value field inside a set of fields too.');
+        $this->assertSame($sKey, $aInputs['set'][1]['value'], 'Only value fields are translated.');
+    }
+
     public function testApiFormBuildsNoUploadersOrEditor(): void
     {
         $_GET['api'] = 1;

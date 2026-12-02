@@ -65,6 +65,13 @@ const getInputStyleProps = (style: any, multiline?: boolean) =>
         ? { style: [isIos && iosContinuousCurveStyle, isIos && !multiline && IOS_SINGLE_LINE_STYLE, style].filter(Boolean) }
         : {};
 
+/** The field's ring for its state (`theme.inputs.ring`); none while it is locked. */
+function fieldRing({ locked, invalid, focused }: { locked: boolean; invalid: boolean; focused: boolean }): string {
+    if (locked) return '';
+    if (invalid) return inputSettings.ring?.invalid ?? '';
+    return (focused ? inputSettings.ring?.focused : inputSettings.ring?.rest) ?? '';
+}
+
 export const Input = forwardRef<TextInputInstance, CustomInputProps>(
     ({ className, style, rounded = InputRounded.default, size = DEFAULT_SIZE, pickerTrigger, ...props }, ref) => {
         const labelInside = useContext(InputLabelInsideContext) && isLabelInsideSize(size);
@@ -72,8 +79,8 @@ export const Input = forwardRef<TextInputInstance, CustomInputProps>(
         const locked = !!props.readOnly || props.editable === false;
         const ariaInvalid = (props as { 'aria-invalid'?: boolean | 'true' | 'false' })['aria-invalid'];
         const invalid = ariaInvalid === true || ariaInvalid === 'true';
-        // No `:focus` on native: the focused border colour follows the field's own focus events. The
-        // border is always 1px (`base`), so only its colour changes and the text stays put.
+        // No `:focus` on native: the focused ring follows the field's own focus events. One ring per state
+        // (`theme.inputs.ring`), a box-shadow inside the field, so the text stays put.
         const [focused, setFocused] = useState(false);
         const { onFocus, onBlur } = props;
         return (
@@ -83,8 +90,7 @@ export const Input = forwardRef<TextInputInstance, CustomInputProps>(
                     inputSettings.size[size] ?? inputSettings.size.regular,
                     labelInside && inputSettings.adaptive_input_inside,
                     rounded === InputRounded.full && inputSettings.rounded.full,
-                    focused && !locked && inputSettings.focused,
-                    invalid && inputSettings.invalid,
+                    fieldRing({ locked: locked && !pickerTrigger, invalid, focused }),
                     locked && !pickerTrigger && inputSettings.locked,
                     className,
                 )}

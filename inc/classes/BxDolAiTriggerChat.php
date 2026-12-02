@@ -323,6 +323,8 @@ class BxDolAiTriggerChat extends BxDolAiTrigger
             if (!$oUserMessage)
                 throw new Exception('Empty chat message');
             $o = BxDolAi::getAgentInstance((int)$iAgentId, $aParams);
+            if ($o instanceof BxDolAiAgent)
+                $o->setChat(true);
             $o->setStreamAdapter(fn () => $oAdapter);
 
             foreach ($o->stream($oUserMessage) as $oEvent) {

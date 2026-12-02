@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class DarkFaviconTest extends BxDolIntegrationTestCase
 {
-    private const OPTIONS = ['sys_site_icon', 'sys_site_icon_svg', 'sys_site_icon_dark'];
+    private const OPTIONS = ['sys_site_icon', 'sys_site_icon_svg', 'sys_site_icon_dark', 'sys_site_icon_apple'];
 
     private array $_aPrior = [];
     private array $_aFileIds = [];
@@ -89,18 +89,19 @@ class DarkFaviconTest extends BxDolIntegrationTestCase
     }
 
     /**
-     * The apps (NEO) draw their browser tabs from the page's `icons`: Designer's uploads, '' for each one not uploaded.
+     * The apps (NEO) draw their browser tabs from the page's `icons`: Designer's uploads, '' for each one not uploaded,
+     * and their home screen icon for Apple devices from `apple`.
      */
     public function testPageApiCarriesTheUploads(): void
     {
-        $this->assertSame(['fav' => '', 'svg' => '', 'dark' => ''], BxDolPage::getObjectInstanceByURI('about')->getPageAPI()['icons']);
+        $this->assertSame(['fav' => '', 'svg' => '', 'dark' => '', 'apple' => ''], BxDolPage::getObjectInstanceByURI('about')->getPageAPI()['icons']);
 
         $iLight = $this->storeSvg('#111111');
         $iDark = $this->storeSvg('#eeeeee');
         setParam('sys_site_icon_svg', (string)$iLight);
         setParam('sys_site_icon_dark', (string)$iDark);
 
-        $this->assertSame(['fav' => '', 'svg' => $this->url($iLight), 'dark' => $this->url($iDark)], BxDolPage::getObjectInstanceByURI('about')->getPageAPI()['icons']);
+        $this->assertSame(['fav' => '', 'svg' => $this->url($iLight), 'dark' => $this->url($iDark), 'apple' => ''], BxDolPage::getObjectInstanceByURI('about')->getPageAPI()['icons']);
     }
 
     public function testUploadedLightWithoutDarkIsNotSwapped(): void

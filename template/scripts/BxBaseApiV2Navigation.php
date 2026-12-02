@@ -13,7 +13,7 @@
  * NEO's web sidebar is meant to. How a site owner edits it, menu by menu, is in docs/api-v2.md,
  * "Navigation: how the apps' sidebar is built and edited in Studio".
  *
- * The menu is Apps Sidebar (`sys_apps_sidebar`, Studio > Navigation > Apps Sidebar,
+ * The menu is Desktop sidebar (`sys_apps_sidebar`, Studio > Navigation > Desktop sidebar,
  * BxBaseMenuAppsSidebar), a menu of the apps' own: the site draws it nowhere and API v1 (NEO) is
  * not asked for it, so nothing here changes what they show. Each of its top-level items that is
  * active in the apps (`active_api`) and visible to the viewer is a group, in Studio's order:

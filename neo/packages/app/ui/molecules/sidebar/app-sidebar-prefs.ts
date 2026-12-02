@@ -4,6 +4,7 @@ import { appSetting } from 'app/lib/util';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMenuData } from 'app/context/menu-data';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
+import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y';
 import type { DrawerPref } from './app-sidebar.types';
 
 const THEMES = [
@@ -13,13 +14,15 @@ const THEMES = [
 ];
 
 /**
- * The drawer's Preferences: language, theme and sounds, the switchers the footer has on the web
+ * The drawer's Preferences: language, theme, sounds and the Accessibility settings (increase contrast, reduce motion), the switchers the footer has on the web
  * (components/nav/menu-footer.tsx), each shown under the same rule as there. The language switcher offers the
  * languages UNA's footer menu names in its `switch_language` item, which comes while the site has two or more.
  */
 export function useDrawerPrefs(): DrawerPref[] {
     const { t } = useTranslation();
     const { hydrated, lang, langCode, autoLangCode, setLang, themeName, setThemeName } = useLayoutSettings();
+    const contrast = useContrastChoice();
+    const motion = useMotionChoice();
     const { available: soundsAvailable, level, setLevel } = useSoundsLevel();
     const { menuData } = useMenuData(hydrated ? appSetting('menu_items', 'objects', 'footer') : null);
 
@@ -71,6 +74,32 @@ export function useDrawerPrefs(): DrawerPref[] {
                 if (next) setLevel(next.id);
             },
         });
+    }
+    if (hydrated) {
+        prefs.push(
+            {
+                key: 'contrast',
+                title: t('a11y_contrast'),
+                icon: contrast.item.icon,
+                value: contrast.item.id,
+                options: CONTRAST_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
+                onSelect: (id) => {
+                    const next = CONTRAST_ITEMS.find((option) => option.id === id);
+                    if (next) contrast.set(next.id);
+                },
+            },
+            {
+                key: 'motion',
+                title: t('a11y_motion'),
+                icon: motion.item.icon,
+                value: motion.item.id,
+                options: MOTION_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
+                onSelect: (id) => {
+                    const next = MOTION_ITEMS.find((option) => option.id === id);
+                    if (next) motion.set(next.id);
+                },
+            },
+        );
     }
     return prefs;
 }

@@ -119,6 +119,7 @@ export function MarkdownTextInput({
             : cn(
                 'flex-auto overflow-hidden',
                 inputSettings.base,
+                inputSettings.ring?.rest,
                 inputSettings.size.regular,
             )
 
