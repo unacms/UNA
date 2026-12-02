@@ -335,10 +335,15 @@ class BxDolMigrationsQuery extends BxDolDb
         self::_checkName($sIndex);
         if (!$aColumns)
             throw new InvalidArgumentException('An index needs columns');
-        foreach ($aColumns as $sColumn)
-            self::_checkName($sColumn);
+        // A column may carry a prefix length, as `Name(191)`.
+        $aParts = [];
+        foreach ($aColumns as $sColumn) {
+            if (!preg_match('/^([A-Za-z0-9_]+)(?:\((\d+)\))?$/', $sColumn, $aMatches))
+                throw new InvalidArgumentException("Bad index column: $sColumn");
+            $aParts[] = '`' . $aMatches[1] . '`' . (isset($aMatches[2]) ? '(' . (int)$aMatches[2] . ')' : '');
+        }
 
-        $this->runStatement("ALTER TABLE `$sTable` ADD " . $sType . "INDEX `$sIndex` (`" . implode('`, `', $aColumns) . '`)');
+        $this->runStatement("ALTER TABLE `$sTable` ADD " . $sType . "INDEX `$sIndex` (" . implode(', ', $aParts) . ')');
     }
 
     public function dropIndex(string $sTable, string $sIndex): void

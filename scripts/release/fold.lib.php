@@ -205,7 +205,7 @@ class Fold
         $q->execute([$sDb]);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r)
             $aResult[$r['TABLE_NAME']]['columns'][$r['COLUMN_NAME']] = $r;
-        $q = $this->_oPdo->prepare('SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS cols FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE');
+        $q = $this->_oPdo->prepare('SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS cols, GROUP_CONCAT(CONCAT(COLUMN_NAME, IF(SUB_PART IS NULL, \'\', CONCAT(\'(\', SUB_PART, \')\'))) ORDER BY SEQ_IN_INDEX) AS parts FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE');
         $q->execute([$sDb]);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r)
             $aResult[$r['TABLE_NAME']]['indexes'][$r['INDEX_NAME']] = $r;
@@ -478,12 +478,12 @@ class Fold
             $aResult['drop'][] = "BxDolMigrationsHelper::dropColumn('$sTable', '$c');";
         foreach ($aNew['indexes'] ?? [] as $i => $r) {
             $o = $aOld['indexes'][$i] ?? null;
-            if ($i === 'PRIMARY' || ($o !== null && $o['cols'] === $r['cols'] && $o['NON_UNIQUE'] === $r['NON_UNIQUE'] && $o['INDEX_TYPE'] === $r['INDEX_TYPE']))
+            if ($i === 'PRIMARY' || ($o !== null && $o['parts'] === $r['parts'] && $o['NON_UNIQUE'] === $r['NON_UNIQUE'] && $o['INDEX_TYPE'] === $r['INDEX_TYPE']))
                 continue;
             if ($o !== null)
                 $aResult['add'][] = "BxDolMigrationsHelper::dropIndex('$sTable', '$i');";
             $sType = $r['INDEX_TYPE'] === 'FULLTEXT' ? 'FULLTEXT' : (!$r['NON_UNIQUE'] ? 'UNIQUE' : '');
-            $aResult['add'][] = "BxDolMigrationsHelper::addIndex('$sTable', '$i', " . var_export(explode(',', $r['cols']), true) . ", '$sType');";
+            $aResult['add'][] = "BxDolMigrationsHelper::addIndex('$sTable', '$i', " . var_export(explode(',', $r['parts']), true) . ", '$sType');";
         }
         foreach (array_diff_key($aOld['indexes'] ?? [], $aNew['indexes'] ?? []) as $i => $r)
             if ($i !== 'PRIMARY')
@@ -518,8 +518,8 @@ class Fold
                 else if ($this->_isAutoIncrement($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_isAutoIncrement($r))
                     $aResult[] = "$t.$c: AUTO_INCREMENT " . ($this->_isAutoIncrement($r) ? 'missing' : 'not in a new site');
             foreach ($aNew['indexes'] ?? [] as $i => $r)
-                if (($this->_aSchema[$sDb][$t]['indexes'][$i]['cols'] ?? null) !== $r['cols'])
-                    $aResult[] = "$t index $i: " . ($this->_aSchema[$sDb][$t]['indexes'][$i]['cols'] ?? 'missing') . " instead of {$r['cols']}";
+                if (($this->_aSchema[$sDb][$t]['indexes'][$i]['parts'] ?? null) !== $r['parts'])
+                    $aResult[] = "$t index $i: " . ($this->_aSchema[$sDb][$t]['indexes'][$i]['parts'] ?? 'missing') . " instead of {$r['parts']}";
             $this->_oPdo->exec('USE `fold_new`');
             $aA = $this->_group('new', $t, $this->_rows($t));
             $this->_oPdo->exec("USE `$sDb`");

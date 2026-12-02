@@ -180,7 +180,7 @@ BxDolMigrationsHelper::moduleUpdated('timeline', '15.0.7', '15.0.8');
 
 - `addColumn($sTable, $sColumn, $sDefinition)` and `addIndex($sTable, $sIndex, $aColumns)` add the
   column or index only when it is missing and return whether they did. Names are letters, digits
-  and `_` only.
+  and `_` only. An index column may carry a prefix length, as `'name(191)'`.
 - `dropColumn($sTable, $sColumn)` drops the column only when it is there and returns whether it
   did.
 - `moduleUpdated($sModuleUri, $sFrom, $sTo)` sets `sys_modules`.`version` to `$sTo`, and only when
