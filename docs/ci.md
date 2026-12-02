@@ -16,6 +16,14 @@ The first job, **What changed**, reads the PR's diff and decides the rest. A job
 
 The `Database migrations` and `Desktop app` workflows have their own rules and are unchanged.
 
+### Database migrations
+
+`.github/workflows/migrations.yml` runs on every PR, and again when its description is edited:
+
+- **Install SQL changes have a migration**: a PR that changes install SQL or language files adds a migration, or its description says "No database migration." with the reason.
+- **Migration files are valid** (`php periodic/migration.php --check`, no database): names, Min-System-Version, `UNA-Migration-Scope` on every file after `BxDolMigrations::SCOPE_REQUIRED_AFTER` and its name matching it, no table changes in an `enable` or `app` file, valid XML, and the baseline rules: a baseline covers only earlier files of its folder that are gone, never another baseline, and never a file that a baseline of another release covers.
+- **Migrations already on master are not changed**: no edited file; a deleted one only when a baseline covers it.
+
 ## What runs on master
 
 Every push to master runs the whole PHPUnit suite, on PHP 8.3 and 8.5, whatever it changed. It then deploys to production only the half that changed: UNA to api.unacms.app when something outside `neo/` changed, the NEO web client when `neo/` or `scripts/railway/neo*` changed.

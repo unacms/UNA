@@ -1,0 +1,899 @@
+<?php
+/**
+ * Copyright (c) UNA, Inc - https://una.io
+ * MIT License - https://opensource.org/licenses/MIT
+ *
+ * What scripts/release/fold.php uses, apart so that tests can load it.
+ */
+
+defined('BX_DOL') or die('hack attempt');
+
+class Fold
+{
+    /** Tables whose rows have no unique key of their own, with the columns that name a row. */
+    public const KEYS = [
+        'sys_acl_actions' => ['Module', 'Name'],
+        // Only the id is unique: the seeds are told apart by what they are. A copy made in Studio keeps
+        // those and has duplicate = 1, so `duplicate` in the key leaves the site's copies alone.
+        'sys_agents_models' => ['type', 'model', 'duplicate'],
+        'sys_agents_vector_store' => ['type', 'title', 'duplicate'],
+        'sys_agents_tools' => ['type', 'title', 'duplicate'],
+        'sys_cron_jobs' => ['name'],
+        'sys_email_templates' => ['Name'],
+        'sys_injections' => ['name'],
+        'sys_menu_items' => ['set_name', 'module', 'name'],
+        // Not the id: modules pick a random one on every install.
+        'sys_menu_templates' => ['template', 'title'],
+        'sys_objects_rss' => ['object'],
+        // A block's content tells apart blocks of one page with the same title.
+        'sys_pages_blocks' => ['object', 'module', 'title_system', 'title', 'type', 'content'],
+        'sys_preloader' => ['module', 'type', 'content'],
+        'sys_rewrite_rules' => ['preg'],
+        'sys_std_pages_widgets' => ['page_id', 'widget_id'],
+        'sys_std_roles' => ['name'],
+        'sys_std_roles_actions' => ['name'],
+        'sys_std_widgets' => ['module', 'type', 'caption'],
+        'sys_acl_levels' => ['ID'],
+    ];
+
+    /** Columns that hold another row's auto-increment id: table.column => target table. */
+    public const REFS = [
+        'sys_options.category_id' => 'sys_options_categories',
+        'sys_options_categories.type_id' => 'sys_options_types',
+        'sys_acl_matrix.IDAction' => 'sys_acl_actions',
+        'sys_agents_agents.model_id' => 'sys_agents_models',
+        'sys_agents_agents.vector_store_id' => 'sys_agents_vector_store',
+        'sys_agents_vector_store.embedding_provider_id' => 'sys_agents_models',
+        'sys_menu_items.parent_id' => 'sys_menu_items',
+        'sys_objects_menu.template_id' => 'sys_menu_templates',
+        'sys_alerts.handler_id' => 'sys_alerts_handlers',
+        'sys_objects_page.layout_id' => 'sys_pages_layouts',
+        'sys_pages_layout_columns.layout_id' => 'sys_pages_layouts',
+        'sys_std_roles_actions2roles.role_id' => 'sys_std_roles',
+        'sys_std_roles_actions2roles.action_id' => 'sys_std_roles_actions',
+        'sys_std_pages_widgets.page_id' => 'sys_std_pages',
+        'sys_std_pages_widgets.widget_id' => 'sys_std_widgets',
+        'sys_std_widgets.page_id' => 'sys_std_pages',
+    ];
+
+    /** Columns that belong to the apps: a change to them goes to the app baseline. */
+    public const APP_COLUMNS = ['active_api', 'config_api'];
+
+    protected const SCOPES = ['install', 'enable', 'app'];
+
+    /**
+     * What the {markers} of addon.sql (the admin's name and password, the site's title, the time
+     * of the install) become in the scratch databases. They are different on every site, so a row
+     * that holds this is left out of the comparison, and no baseline carries it.
+     */
+    public const PLACEHOLDER = '__placeholder__';
+
+    /**
+     * Tables whose rows the install SQL writes but a baseline never carries: the installer and
+     * the updater own them, and their values (install times, versions) are of the run, not of
+     * the release. Their columns and indexes are still compared.
+     */
+    public const SKIPPED_ROWS = ['sys_modules'];
+
+    protected PDO $_oPdo;
+    protected array $_aOpt;
+    /** [old|new][label] => [table => [before rows, after rows]] */
+    protected array $_aEffects = [];
+    /** [old|new][label] => list of tables in the order the file first writes to them */
+    protected array $_aOrder = [];
+    /** [old|new][label] => folder of migrations, relative to the tree */
+    protected array $_aFolders = [];
+    /** [old|new][table] => schema */
+    protected array $_aSchema = [];
+    /** [old|new][table] => [id => natural key] */
+    protected array $_aIds = [];
+    /** [old|new][label] => statements that fold can't read, see unsupported() */
+    protected array $_aUnsupported = [];
+    /**
+     * Things fold can't decide or generate, each a message: the person who folds writes those
+     * changes by hand (or asks an AI to). fold.php refuses --write while there are any, unless
+     * told with --accept-warnings.
+     */
+    public array $aWarnings = [];
+    /** Notes that need no action: a statement that fails the same way in both releases changes nothing. */
+    public array $aNotes = [];
+    /** [old|new][message] => true: statements of the install SQL that failed */
+    protected array $_aErrors = [];
+
+    public function __construct(PDO $oPdo, array $aOpt)
+    {
+        $this->_oPdo = $oPdo;
+        $this->_aOpt = $aOpt;
+    }
+
+    // ---- loading ----
+
+    /** Statements of an install file, split the way BxDolDb::executeSQL() does. */
+    public static function statements(string $sPath): array
+    {
+        $aResult = [];
+        $sQuery = '';
+        $sDelimiter = ';';
+        foreach (file($sPath) as $sLine) {
+            $sStr = trim($sLine);
+            if ($sStr === '' || $sStr[0] === '#' || ($sStr[0] === '-' && ($sStr[1] ?? '') === '-'))
+                continue;
+            if (strpos($sStr, 'DELIMITER //') !== false || strpos($sStr, 'DELIMITER ;') !== false) {
+                $sDelimiter = trim(str_replace('DELIMITER', '', $sStr));
+                continue;
+            }
+            $sQuery .= $sStr;
+            if (substr($sStr, -strlen($sDelimiter)) !== $sDelimiter)
+                continue;
+            if ($sDelimiter !== ';')
+                $sQuery = str_replace($sDelimiter, '', $sQuery);
+            $aResult[] = trim($sQuery);
+            $sQuery = '';
+        }
+        return $aResult;
+    }
+
+    /** Whether any of the rows holds a value that came from a {marker} of addon.sql. */
+    public static function hasPlaceholder(array $aRows): bool
+    {
+        foreach ($aRows as $aRow)
+            foreach ($aRow as $v)
+                if (is_string($v) && strpos($v, self::PLACEHOLDER) !== false)
+                    return true;
+        return false;
+    }
+
+    /** Tables a statement writes to. */
+    public static function tables(string $sSql): array
+    {
+        preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM|CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|TRUNCATE(?:\s+TABLE)?)\s+`?(\w+)`?/i', $sSql, $m);
+        return array_values(array_unique($m[1]));
+    }
+
+    /** Tables whose rows a statement writes to (not their structure). */
+    public static function writes(string $sSql): array
+    {
+        // `ON DUPLICATE KEY UPDATE col` is not an UPDATE of a table.
+        preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|(?<!KEY\s)UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM)\s+`?(\w+)`?/i', $sSql, $m);
+        return array_values(array_unique($m[1]));
+    }
+
+    /**
+     * What a statement is when fold can't carry its effect to a baseline: a view, trigger,
+     * procedure, function or event, a renamed table, a prepared statement, or one that names no
+     * table fold knows (CREATE INDEX, GRANT and so on). Null for a statement it reads.
+     */
+    public static function unsupported(string $sSql): ?string
+    {
+        if (preg_match('/^\s*(?:CREATE|DROP|ALTER)\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?(?:ALGORITHM\s*=\s*\w+\s+)?(?:SQL\s+SECURITY\s+\w+\s+)?(VIEW|TRIGGER|PROCEDURE|FUNCTION|EVENT)\b/i', $sSql, $m))
+            return strtoupper($m[1]);
+        if (preg_match('/^\s*(RENAME\s+TABLE|DEALLOCATE\s+PREPARE|PREPARE|EXECUTE|CALL)\b/i', $sSql, $m))
+            return strtoupper(preg_replace('/\s+/', ' ', $m[1]));
+        if (!self::tables($sSql) && !preg_match('/^\s*(?:SET|USE|SELECT|DO|START|BEGIN|COMMIT|LOCK|UNLOCK)\b/i', $sSql))
+            return 'a statement of a kind it does not read';
+        return null;
+    }
+
+    /**
+     * Install files of a tree in the order a new site runs them: label => [path, folder, scope].
+     */
+    public static function files(string $sTree): array
+    {
+        $aResult = [];
+        // addon.sql is what the installer runs after system.sql, with the site's own values in {markers}.
+        foreach (['system.sql', 'addon.sql', 'sys-alerts-desc.sql'] as $s)
+            if (is_file("$sTree/install/sql/$s"))
+                $aResult["system/$s"] = ["$sTree/install/sql/$s", 'migrations', 'install'];
+        foreach (glob("$sTree/modules/system/install/sql/*.sql") as $s)
+            $aResult['system/' . basename($s)] = [$s, 'migrations', strpos(basename($s), 'enable-app') === 0 ? 'app' : 'install'];
+
+        $aModules = [];
+        foreach (glob("$sTree/modules/*/*/install/config.php") as $sConfig) {
+            $sText = (string)file_get_contents($sConfig);
+            if (!preg_match("/'name'\\s*=>\\s*'([^']+)'/", $sText, $m))
+                continue;
+            $aDeps = [];
+            if (preg_match("/'dependencies'\\s*=>\\s*(?:array\\(|\\[)([^)\\]]*)/", $sText, $d) && preg_match_all("/'([^']+)'/", $d[1], $x))
+                $aDeps = $x[1];
+            $aModules[$m[1]] = ['dir' => dirname($sConfig, 2), 'deps' => $aDeps];
+        }
+        ksort($aModules);
+        $aOrder = [];
+        $aSeen = [];
+        $fVisit = function (string $sName) use (&$fVisit, &$aOrder, &$aSeen, $aModules) {
+            if (isset($aSeen[$sName]) || !isset($aModules[$sName]))
+                return;
+            $aSeen[$sName] = true;
+            foreach ($aModules[$sName]['deps'] as $sDep)
+                $fVisit($sDep);
+            $aOrder[$sName] = true;
+        };
+        foreach (array_keys($aModules) as $sName)
+            $fVisit($sName);
+        foreach (array_keys($aOrder) as $sName) {
+            $sDir = $aModules[$sName]['dir'];
+            $sFolder = substr($sDir, strlen($sTree) + 1) . '/migrations';
+            foreach (['install' => 'install', 'enable' => 'enable', 'enable-app' => 'app'] as $sFile => $sScope)
+                if (is_file($sPath = "$sDir/install/sql/$sFile.sql"))
+                    $aResult["$sName/$sFile.sql"] = [$sPath, $sFolder, $sScope];
+        }
+        return $aResult;
+    }
+
+    protected function _rows(string $sTable): array
+    {
+        try {
+            return $this->_oPdo->query("SELECT * FROM `$sTable`")->fetchAll(PDO::FETCH_ASSOC);
+        }
+        catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    public function load(string $sSide, string $sTree): void
+    {
+        $sDb = "fold_$sSide";
+        $this->_oPdo->exec("DROP DATABASE IF EXISTS `$sDb`");
+        $this->_oPdo->exec("CREATE DATABASE `$sDb` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $this->_oPdo->exec("USE `$sDb`");
+        $this->_oPdo->exec("SET SESSION sql_mode = ''");
+
+        foreach (self::files($sTree) as $sLabel => [$sPath, $sFolder, $sScope]) {
+            $aStatements = self::statements($sPath);
+            if ($sLabel === 'system/addon.sql')
+                $aStatements = preg_replace('/\{[a-z_]+\}/', "'" . self::PLACEHOLDER . "'", $aStatements);
+            $aTables = [];
+            foreach ($aStatements as $s) {
+                if (self::unsupported($s) !== null) {
+                    $this->_aUnsupported[$sSide][$sLabel][] = $s;
+                    continue;
+                }
+                foreach (self::tables($s) as $t)
+                    $aTables[$t] = true;
+            }
+            $aBefore = [];
+            foreach (array_keys($aTables) as $t)
+                $aBefore[$t] = $this->_rows($t);
+            foreach ($aStatements as $s) {
+                try {
+                    $this->_oPdo->exec(str_replace('{db_name}', $sDb, $s));
+                }
+                catch (PDOException $e) {
+                    // Told apart in compare(): the same error in both releases changes nothing.
+                    $this->_aErrors[$sSide]["$sLabel: " . $e->getMessage()] = true;
+                }
+            }
+            foreach (array_keys($aTables) as $t)
+                $this->_aEffects[$sSide][$sLabel][$t] = [$aBefore[$t], $this->_rows($t)];
+            $this->_aOrder[$sSide][$sLabel] = array_keys($aTables);
+            $this->_aFolders[$sSide][$sLabel] = [$sFolder, $sScope];
+        }
+
+        $this->_aSchema[$sSide] = $this->_readSchema($sDb);
+    }
+
+    protected function _readSchema(string $sDb): array
+    {
+        $aResult = [];
+        $q = $this->_oPdo->prepare('SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION');
+        $q->execute([$sDb]);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r)
+            $aResult[$r['TABLE_NAME']]['columns'][$r['COLUMN_NAME']] = $r;
+        $q = $this->_oPdo->prepare('SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS cols, GROUP_CONCAT(CONCAT(COLUMN_NAME, IF(SUB_PART IS NULL, \'\', CONCAT(\'(\', SUB_PART, \')\'))) ORDER BY SEQ_IN_INDEX) AS parts FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE, INDEX_TYPE');
+        $q->execute([$sDb]);
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r)
+            $aResult[$r['TABLE_NAME']]['indexes'][$r['INDEX_NAME']] = $r;
+        foreach (array_keys($aResult) as $t) {
+            $aResult[$t]['create'] = preg_replace('/ AUTO_INCREMENT=\d+/', '', (string)$this->_oPdo->query("SHOW CREATE TABLE `$sDb`.`$t`")->fetchColumn(1));
+            $aResult[$t]['auto'] = '';
+            foreach ($aResult[$t]['columns'] as $c => $r)
+                if (strpos($r['EXTRA'], 'auto_increment') !== false)
+                    $aResult[$t]['auto'] = $c;
+        }
+        return $aResult;
+    }
+
+    // ---- keys and rows ----
+
+    /** Columns that name a row of a table, from the new release's schema. */
+    public function key(string $sTable): array
+    {
+        if (isset(self::KEYS[$sTable]))
+            return self::KEYS[$sTable];
+        $aSchema = $this->_aSchema['new'][$sTable] ?? $this->_aSchema['old'][$sTable] ?? null;
+        if ($aSchema === null)
+            return [];
+        $aUnique = [];
+        foreach ($aSchema['indexes'] ?? [] as $sName => $r)
+            if (!$r['NON_UNIQUE'] && $r['cols'] !== $aSchema['auto'])
+                $aUnique[$sName === 'PRIMARY' ? '' : $sName] = explode(',', $r['cols']);
+        ksort($aUnique);
+        return $aUnique ? reset($aUnique) : [];
+    }
+
+    /** id => natural key of the target table of a reference, in one database's final state. */
+    protected function _ids(string $sSide, string $sTable): array
+    {
+        if (isset($this->_aIds[$sSide][$sTable]))
+            return $this->_aIds[$sSide][$sTable];
+        $this->_oPdo->exec('USE `' . (in_array($sSide, ['old', 'new'], true) ? "fold_$sSide" : $sSide) . '`');
+        $sAuto = $this->_aSchema[$sSide][$sTable]['auto'] ?? 'id';
+        $aResult = [];
+        foreach ($this->_rows($sTable) as $r)
+            $aResult[$r[$sAuto]] = array_intersect_key($r, array_flip($this->key($sTable)));
+        return $this->_aIds[$sSide][$sTable] = $aResult;
+    }
+
+    /**
+     * A row as the new release's columns see it: no auto-increment id, a reference as the
+     * natural key of the row it points to, a column the old release lacks at the new default.
+     */
+    protected function _normal(string $sSide, string $sTable, array $aRow): array
+    {
+        $aSchema = $this->_aSchema['new'][$sTable] ?? $this->_aSchema[$sSide][$sTable];
+        $aResult = [];
+        foreach ($aSchema['columns'] as $c => $r) {
+            if ($c === $aSchema['auto'] && !in_array($c, $this->key($sTable), true))
+                continue;
+            $v = array_key_exists($c, $aRow) ? $aRow[$c] : self::defaultValue($r);
+            if (($sTarget = self::REFS["$sTable.$c"] ?? null) !== null && (int)$v !== 0) {
+                $aIds = $this->_ids($sSide, $sTarget);
+                if (isset($aIds[$v]))
+                    $v = ['ref' => $sTarget, 'key' => $aIds[$v]];
+                else
+                    // Ids differ from site to site, so a number nobody can look up is written as it is, and is likely wrong.
+                    $this->aWarnings["$sTable.$c = $v: no row of $sTarget has this id in the $sSide release, so the number goes into the SQL as it is, but ids differ between sites; point it at a row by its key, by hand"] = true;
+            }
+            $aResult[$c] = $v;
+        }
+        return $aResult;
+    }
+
+    /** A column's default as a value: information_schema quotes strings and writes NULL. */
+    public static function defaultValue(array $r): ?string
+    {
+        $s = $r['COLUMN_DEFAULT'];
+        if ($s === null || $s === 'NULL')
+            return null;
+        if (preg_match("/^'(.*)'$/s", $s, $m))
+            return str_replace("''", "'", $m[1]);
+        return $s;
+    }
+
+    protected function _group(string $sSide, string $sTable, array $aRows): array
+    {
+        $aKey = $this->key($sTable);
+        $aResult = [];
+        foreach ($aRows as $r) {
+            $n = $this->_normal($sSide, $sTable, $r);
+            $k = json_encode($aKey ? array_intersect_key($n, array_flip($aKey)) : $n);
+            $aResult[$k][] = $n;
+        }
+        return $aResult;
+    }
+
+    // ---- SQL ----
+
+    protected function _value($v): string
+    {
+        if ($v === null)
+            return 'NULL';
+        if (is_array($v)) {
+            $sAuto = $this->_aSchema['new'][$v['ref']]['auto'] ?? 'id';
+            // The first of the rows when a site has copied the one the key names.
+            return "(SELECT `$sAuto` FROM (SELECT `$sAuto` FROM `{$v['ref']}` WHERE " . $this->_where($v['key']) . " ORDER BY `$sAuto` LIMIT 1) AS `ref`)";
+        }
+        return $this->_oPdo->quote((string)$v);
+    }
+
+    protected function _where(array $aRow): string
+    {
+        $a = [];
+        foreach ($aRow as $c => $v)
+            $a[] = $v === null ? "`$c` IS NULL" : "`$c` = " . $this->_value($v);
+        return implode(' AND ', $a);
+    }
+
+    protected function _insert(string $sTable, array $aRow, array $aMatch): string
+    {
+        $aValues = array_map([$this, '_value'], $aRow);
+        return "INSERT INTO `$sTable` (`" . implode('`, `', array_keys($aRow)) . "`) SELECT " . implode(', ', $aValues)
+            . " FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `$sTable` WHERE " . $this->_where($aMatch) . ");";
+    }
+
+    protected function _delete(string $sTable, array $aMatch, bool $bOne = false): string
+    {
+        return "DELETE FROM `$sTable` WHERE " . $this->_where($aMatch) . ($bOne ? ' LIMIT 1' : '') . ';';
+    }
+
+    // ---- comparing ----
+
+    /**
+     * What one install file changes between the releases, as SQL: [scope => [statements]], with
+     * deletions apart so they run after the other rows.
+     */
+    public function rows(string $sLabel, string $sScope): array
+    {
+        $aResult = [];
+        $aTables = self::refOrder(array_values(array_unique(array_merge($this->_aOrder['new'][$sLabel] ?? [], $this->_aOrder['old'][$sLabel] ?? []))));
+        foreach ($aTables as $t) {
+            if (!isset($this->_aSchema['new'][$t]) || in_array($t, self::SKIPPED_ROWS, true))
+                continue; // gone in the new release: the table goes; or its rows are not carried
+            $aKey = $this->key($t);
+            [$aOldBefore, $aOldAfter] = $this->_aEffects['old'][$sLabel][$t] ?? [[], []];
+            [$aNewBefore, $aNewAfter] = $this->_aEffects['new'][$sLabel][$t] ?? [[], []];
+            if (!isset($this->_aSchema['old'][$t]))
+                $aOldBefore = $aOldAfter = [];
+            $aOB = $this->_group('old', $t, $aOldBefore);
+            $aOA = $this->_group('old', $t, $aOldAfter);
+            $aNB = $this->_group('new', $t, $aNewBefore);
+            $aNA = $this->_group('new', $t, $aNewAfter);
+
+            $aTouched = [];
+            foreach ([[$aOB, $aOA], [$aNB, $aNA]] as [$aB, $aA])
+                foreach (array_unique(array_merge(array_keys($aB), array_keys($aA))) as $k)
+                    if (($aB[$k] ?? null) != ($aA[$k] ?? null))
+                        $aTouched[$k] = true;
+
+            foreach (array_keys($aTouched) as $k) {
+                // A row the old release never had is there as the new release had it before this
+                // file: an earlier baseline added it.
+                $aOld = $aOA[$k] ?? $aNB[$k] ?? [];
+                $aNew = $aNA[$k] ?? [];
+                if ($aOld == $aNew || self::hasPlaceholder($aOld) || self::hasPlaceholder($aNew))
+                    continue;
+                if ($aKey && count($aOld) <= 1 && count($aNew) <= 1) {
+                    $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));
+                    if (!$aOld) {
+                        $aResult[$sScope]['rows'][] = $this->_insert($t, $aNew[0], $aMatch);
+                    }
+                    else if (!$aNew) {
+                        $aResult[$sScope]['delete'][] = $this->_delete($t, $aMatch);
+                    }
+                    else {
+                        foreach ($aNew[0] as $c => $v) {
+                            if ($v === $aOld[0][$c])
+                                continue;
+                            $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
+                            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
+                        }
+                    }
+                    continue;
+                }
+                if ($aKey) {
+                    // Several rows under one key: they go and come again, as the new release has them.
+                    $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));
+                    $aResult[$sScope]['rows'][] = $this->_delete($t, $aMatch);
+                    foreach ($aNew as $aRow)
+                        $aResult[$sScope]['rows'][] = "INSERT INTO `$t` (`" . implode('`, `', array_keys($aRow)) . '`) VALUES (' . implode(', ', array_map([$this, '_value'], $aRow)) . ');';
+                    continue;
+                }
+                // No key: whole rows go and come.
+                $aOldJson = array_map('json_encode', $aOld);
+                $aNewJson = array_map('json_encode', $aNew);
+                foreach (array_diff($aOldJson, $aNewJson) as $s)
+                    $aResult[$sScope]['delete'][] = $this->_delete($t, json_decode($s, true), true);
+                foreach (array_diff($aNewJson, $aOldJson) as $s) {
+                    $aRow = json_decode($s, true);
+                    $aResult[$sScope]['rows'][] = $this->_insert($t, $aRow, $aRow);
+                }
+            }
+        }
+        return $aResult;
+    }
+
+    /**
+     * Tables in the order their rows can be written: a table that another one refers to (REFS)
+     * first, so a new row is there before a row that points to it. Deletions run in reverse.
+     */
+    public static function refOrder(array $aTables): array
+    {
+        $aResult = [];
+        $fVisit = function (string $t, array $aPath) use (&$fVisit, &$aResult, $aTables) {
+            if (isset($aResult[$t]) || isset($aPath[$t]))
+                return;
+            $aPath[$t] = true;
+            foreach (self::REFS as $sColumn => $sTarget)
+                if (strpos($sColumn, "$t.") === 0 && $sTarget !== $t && in_array($sTarget, $aTables, true))
+                    $fVisit($sTarget, $aPath);
+            $aResult[$t] = true;
+        };
+        foreach ($aTables as $t)
+            $fVisit($t, []);
+        return array_keys($aResult);
+    }
+
+    protected function _isAutoIncrement(array $r): bool
+    {
+        return stripos($r['EXTRA'], 'auto_increment') !== false;
+    }
+
+    /** A column definition without AUTO_INCREMENT: see schema(). Character set and collation are left out, they differ between sites. */
+    protected function _columnDefinition(array $r): string
+    {
+        $s = $r['COLUMN_TYPE'] . ($r['IS_NULLABLE'] === 'YES' ? ' NULL' : ' NOT NULL');
+        if ($r['COLUMN_DEFAULT'] !== null && $r['COLUMN_DEFAULT'] !== 'NULL')
+            $s .= ' DEFAULT ' . (preg_match("/^'|^[0-9.-]+$|^current_timestamp/i", $r['COLUMN_DEFAULT']) ? $r['COLUMN_DEFAULT'] : $this->_oPdo->quote($r['COLUMN_DEFAULT']));
+        else if ($r['IS_NULLABLE'] === 'YES')
+            $s .= ' DEFAULT NULL';
+        if (($sExtra = trim(str_ireplace(['auto_increment', 'DEFAULT_GENERATED'], '', $r['EXTRA']))) !== '')
+            $s .= " $sExtra";
+        return $s;
+    }
+
+    /** [base type, arguments inside the parentheses, unsigned] of a COLUMN_TYPE. */
+    protected static function _parseType(string $sType): array
+    {
+        preg_match('/^\s*(\w+)\s*(?:\((.*)\))?(.*)$/s', $sType, $m);
+        return [strtolower($m[1] ?? ''), $m[2] ?? '', stripos($m[3] ?? '', 'unsigned') !== false];
+    }
+
+    /** Values of an ENUM or SET definition. */
+    protected static function _listValues(string $sArgs): array
+    {
+        preg_match_all("/'((?:[^']|'')*)'/", $sArgs, $m);
+        return array_map(function ($s) { return str_replace("''", "'", $s); }, $m[1]);
+    }
+
+    /**
+     * How a column definition got narrower, so that rows which fit the old one may not fit the
+     * new one: NULL to NOT NULL, a smaller integer, a shorter string, fewer decimal digits, a
+     * changed sign, ENUM or SET values removed or reordered, or another type altogether.
+     * Null when every old value still fits.
+     */
+    public static function narrowing(array $rOld, array $rNew): ?string
+    {
+        $aWhy = [];
+        if ($rOld['IS_NULLABLE'] === 'YES' && $rNew['IS_NULLABLE'] !== 'YES')
+            $aWhy[] = 'NULL to NOT NULL';
+        [$sOld, $sOldArgs, $bOldUnsigned] = self::_parseType($rOld['COLUMN_TYPE']);
+        [$sNew, $sNewArgs, $bNewUnsigned] = self::_parseType($rNew['COLUMN_TYPE']);
+
+        $aInts = ['tinyint' => 8, 'smallint' => 16, 'mediumint' => 24, 'int' => 32, 'integer' => 32, 'bigint' => 64];
+        $aFloats = ['float' => 1, 'double' => 2];
+        $aStrings = ['tinytext' => 255, 'text' => 65535, 'mediumtext' => 16777215, 'longtext' => 4294967295];
+        $aBlobs = ['tinyblob' => 255, 'blob' => 65535, 'mediumblob' => 16777215, 'longblob' => 4294967295];
+        $fCapacity = function (string $sBase, string $sArgs) use ($aStrings, $aBlobs): ?array {
+            if (in_array($sBase, ['char', 'varchar'], true))
+                return ['string', $sArgs === '' ? 1 : (int)$sArgs];
+            if (in_array($sBase, ['binary', 'varbinary'], true))
+                return ['binary', $sArgs === '' ? 1 : (int)$sArgs];
+            if (isset($aStrings[$sBase]))
+                return ['string', $aStrings[$sBase]];
+            if (isset($aBlobs[$sBase]))
+                return ['binary', $aBlobs[$sBase]];
+            return null;
+        };
+
+        if (isset($aInts[$sOld], $aInts[$sNew])) {
+            [$iOldMin, $iOldMax] = $bOldUnsigned ? [0, 2 ** $aInts[$sOld] - 1] : [-(2 ** ($aInts[$sOld] - 1)), 2 ** ($aInts[$sOld] - 1) - 1];
+            [$iNewMin, $iNewMax] = $bNewUnsigned ? [0, 2 ** $aInts[$sNew] - 1] : [-(2 ** ($aInts[$sNew] - 1)), 2 ** ($aInts[$sNew] - 1) - 1];
+            if ($iNewMin > $iOldMin || $iNewMax < $iOldMax)
+                $aWhy[] = "$sOld" . ($bOldUnsigned ? ' unsigned' : '') . " to $sNew" . ($bNewUnsigned ? ' unsigned' : '') . ': fewer numbers fit';
+        }
+        else if (isset($aFloats[$sOld], $aFloats[$sNew])) {
+            if ($aFloats[$sNew] < $aFloats[$sOld])
+                $aWhy[] = "$sOld to $sNew: less precision";
+        }
+        else if (in_array($sOld, ['decimal', 'numeric'], true) && in_array($sNew, ['decimal', 'numeric'], true)) {
+            [$iOldP, $iOldS] = array_map('intval', array_pad(explode(',', $sOldArgs), 2, 0));
+            [$iNewP, $iNewS] = array_map('intval', array_pad(explode(',', $sNewArgs), 2, 0));
+            if ($iNewS < $iOldS || $iNewP - $iNewS < $iOldP - $iOldS || (!$bOldUnsigned && $bNewUnsigned))
+                $aWhy[] = "decimal($sOldArgs) to decimal($sNewArgs): fewer digits or no negatives";
+        }
+        else if (in_array($sOld, ['enum', 'set'], true) && $sOld === $sNew) {
+            $aOldValues = self::_listValues($sOldArgs);
+            if (array_slice(self::_listValues($sNewArgs), 0, count($aOldValues)) !== $aOldValues)
+                $aWhy[] = "$sOld values are removed or reordered, and the stored values change their meaning";
+        }
+        else if (($aOldCap = $fCapacity($sOld, $sOldArgs)) !== null && ($aNewCap = $fCapacity($sNew, $sNewArgs)) !== null && $aOldCap[0] === $aNewCap[0]) {
+            if ($aNewCap[1] < $aOldCap[1])
+                $aWhy[] = $sOld . ($sOldArgs !== '' ? "($sOldArgs)" : '') . " to $sNew" . ($sNewArgs !== '' ? "($sNewArgs)" : '') . ': longer values get cut';
+        }
+        else if ($sOld !== $sNew) {
+            $aWhy[] = "type $sOld to $sNew: values are converted, and those that do not fit are lost or cut";
+        }
+        return $aWhy ? implode('; ', $aWhy) : null;
+    }
+
+    /**
+     * Schema changes of a table between the releases: [add => [php], drop => [php]].
+     */
+    public function schema(string $sTable): array
+    {
+        $aOld = $this->_aSchema['old'][$sTable] ?? null;
+        $aNew = $this->_aSchema['new'][$sTable] ?? null;
+        $aResult = ['add' => [], 'drop' => []];
+        if ($aNew === null) {
+            $aResult['drop'][] = "BxDolMigrationsHelper::sql('DROP TABLE IF EXISTS `$sTable`;');";
+            return $aResult;
+        }
+        if ($aOld === null) {
+            $aResult['add'][] = 'BxDolMigrationsHelper::sql(' . var_export(preg_replace('/^CREATE TABLE/', 'CREATE TABLE IF NOT EXISTS', $aNew['create']) . ';', true) . ');';
+            return $aResult;
+        }
+        $sPrev = '';
+        foreach ($aNew['columns'] as $c => $r) {
+            $sDef = $this->_columnDefinition($r);
+            $bAuto = $this->_isAutoIncrement($r);
+            $bOldAuto = isset($aOld['columns'][$c]) && $this->_isAutoIncrement($aOld['columns'][$c]);
+            if (($bAuto || $bOldAuto) && (!isset($aOld['columns'][$c]) || $bAuto !== $bOldAuto || $this->_columnDefinition($aOld['columns'][$c]) !== $sDef)) {
+                // AUTO_INCREMENT needs a key in the same statement, and the primary key is not
+                // migrated here: a script can't get this right, so a person (or an AI) writes it.
+                $this->aWarnings["$sTable.$c: an AUTO_INCREMENT column is " . (!isset($aOld['columns'][$c]) ? 'new' : 'changed') . '; no migration is generated, write it by hand (with its key). New definition: ' . $sDef . ($bAuto ? ' AUTO_INCREMENT' : '')] = true;
+            }
+            else if (!isset($aOld['columns'][$c]))
+                $aResult['add'][] = "BxDolMigrationsHelper::addColumn('$sTable', '$c', " . var_export($sDef . ($sPrev !== '' ? " AFTER `$sPrev`" : ' FIRST'), true) . ');';
+            else if ($this->_columnDefinition($aOld['columns'][$c]) !== $sDef) {
+                $aResult['add'][] = 'BxDolMigrationsHelper::sql(' . var_export("ALTER TABLE `$sTable` MODIFY `$c` $sDef;", true) . ');';
+                // The rows of an updated site are what MODIFY has to fit.
+                if (($sNarrow = self::narrowing($aOld['columns'][$c], $r)) !== null)
+                    $this->aWarnings["$sTable.$c: " . $this->_columnDefinition($aOld['columns'][$c]) . " -> $sDef narrows the column ($sNarrow); MODIFY fails or cuts the rows of an updated site, so check them and fix the data first, in a .php migration"] = true;
+            }
+            $sPrev = $c;
+        }
+        $aAdded = array_diff_key($aNew['columns'], $aOld['columns']);
+        foreach (array_diff_key($aOld['columns'], $aNew['columns']) as $c => $r) {
+            $aResult['drop'][] = "BxDolMigrationsHelper::dropColumn('$sTable', '$c');";
+            foreach ($aAdded as $n => $rn)
+                if ($rn['COLUMN_TYPE'] === $r['COLUMN_TYPE'])
+                    $this->aWarnings["$sTable: `$c` is dropped and `$n` is added with the same type ({$r['COLUMN_TYPE']}); if it is a rename, the migration loses the data, so write it by hand (ALTER TABLE ... CHANGE `$c` `$n` ...)"] = true;
+        }
+        // A primary key is not migrated by a script (it may be an AUTO_INCREMENT key, and the rows
+        // decide whether it can be rebuilt), so a change is reported instead of silently dropped.
+        $sOldPrimary = $aOld['indexes']['PRIMARY']['parts'] ?? null;
+        $sNewPrimary = $aNew['indexes']['PRIMARY']['parts'] ?? null;
+        if ($sOldPrimary !== $sNewPrimary)
+            $this->aWarnings["$sTable: unsupported change of the PRIMARY KEY (" . ($sOldPrimary === null ? 'none' : $sOldPrimary) . ' -> ' . ($sNewPrimary === null ? 'none' : $sNewPrimary) . '); no migration is generated, so write it by hand (ALTER TABLE ... DROP PRIMARY KEY, ADD PRIMARY KEY (...)) or ask an AI to, otherwise updated sites keep the old key'] = true;
+        foreach ($aNew['indexes'] ?? [] as $i => $r) {
+            $o = $aOld['indexes'][$i] ?? null;
+            if ($i === 'PRIMARY' || ($o !== null && $o['parts'] === $r['parts'] && $o['NON_UNIQUE'] === $r['NON_UNIQUE'] && $o['INDEX_TYPE'] === $r['INDEX_TYPE']))
+                continue;
+            if ($o !== null)
+                $aResult['add'][] = "BxDolMigrationsHelper::dropIndex('$sTable', '$i');";
+            $sType = $r['INDEX_TYPE'] === 'FULLTEXT' ? 'FULLTEXT' : (!$r['NON_UNIQUE'] ? 'UNIQUE' : '');
+            // A unique index over the columns of one that was unique already can't be broken by the rows.
+            if ($sType === 'UNIQUE' && !($o !== null && !$o['NON_UNIQUE'] && !array_diff(explode(',', $o['cols']), explode(',', $r['cols']))))
+                $this->aWarnings["$sTable index $i: UNIQUE ({$r['parts']}) is " . ($o === null ? 'new' : 'changed') . "; the rows of an updated site may hold duplicates, and the migration then fails on them, so remove those in a .php migration first"] = true;
+            $aResult['add'][] = "BxDolMigrationsHelper::addIndex('$sTable', '$i', " . var_export(explode(',', $r['parts']), true) . ", '$sType');";
+        }
+        foreach (array_diff_key($aOld['indexes'] ?? [], $aNew['indexes'] ?? []) as $i => $r)
+            if ($i !== 'PRIMARY')
+                $aResult['drop'][] = "BxDolMigrationsHelper::dropIndex('$sTable', '$i');";
+        return $aResult;
+    }
+
+    /** An index as one string: its columns (with prefix lengths), whether it is UNIQUE, and its type. */
+    public static function indexSignature(array $r): string
+    {
+        return $r['parts'] . ' ' . ($r['NON_UNIQUE'] ? 'non-unique' : 'UNIQUE') . ' ' . $r['INDEX_TYPE'];
+    }
+
+    /**
+     * How a database differs from fold_new (left by an earlier run), table by table and row by row.
+     *
+     * @return list<string>
+     */
+    public function diffFinal(string $sDb): array
+    {
+        $this->_aSchema['new'] = $this->_readSchema('fold_new');
+        $this->_aSchema[$sDb] = $this->_readSchema($sDb);
+        $aResult = [];
+        foreach ($this->_aSchema['new'] as $t => $aNew) {
+            // Not set up by install SQL: the ledger, strings and modules come from the installer,
+            // the alerts log from running UNA.
+            if (preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t))
+                continue;
+            if (!isset($this->_aSchema[$sDb][$t])) {
+                $aResult[] = "$t: missing";
+                continue;
+            }
+            foreach ($aNew['columns'] as $c => $r)
+                if (!isset($this->_aSchema[$sDb][$t]['columns'][$c]))
+                    $aResult[] = "$t.$c: missing";
+                else if ($this->_columnDefinition($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_columnDefinition($r))
+                    $aResult[] = "$t.$c: " . $this->_columnDefinition($this->_aSchema[$sDb][$t]['columns'][$c]) . ' instead of ' . $this->_columnDefinition($r);
+                else if ($this->_isAutoIncrement($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_isAutoIncrement($r))
+                    $aResult[] = "$t.$c: AUTO_INCREMENT " . ($this->_isAutoIncrement($r) ? 'missing' : 'not in a new site');
+            foreach (array_diff_key($this->_aSchema[$sDb][$t]['columns'], $aNew['columns']) as $c => $r)
+                $aResult[] = "$t.$c: not in a new site";
+            $aIndexes = $this->_aSchema[$sDb][$t]['indexes'] ?? [];
+            foreach ($aNew['indexes'] ?? [] as $i => $r)
+                if (!isset($aIndexes[$i]))
+                    $aResult[] = "$t index $i: missing";
+                else if (self::indexSignature($aIndexes[$i]) !== self::indexSignature($r))
+                    $aResult[] = "$t index $i: " . self::indexSignature($aIndexes[$i]) . ' instead of ' . self::indexSignature($r);
+            foreach (array_diff_key($aIndexes, $aNew['indexes'] ?? []) as $i => $r)
+                $aResult[] = "$t index $i: not in a new site";
+            $this->_oPdo->exec('USE `fold_new`');
+            $aA = $this->_group('new', $t, $this->_rows($t));
+            $this->_oPdo->exec("USE `$sDb`");
+            $aB = $this->_group($sDb, $t, $this->_rows($t));
+            foreach (array_unique(array_merge(array_keys($aA), array_keys($aB))) as $k)
+                if (($aA[$k] ?? null) != ($aB[$k] ?? null))
+                    $aResult[] = "$t $k: " . (isset($aB[$k]) ? json_encode($aB[$k], JSON_UNESCAPED_UNICODE) : 'missing') . ' instead of ' . (isset($aA[$k]) ? json_encode($aA[$k], JSON_UNESCAPED_UNICODE) : 'none');
+        }
+        foreach (array_diff_key($this->_aSchema[$sDb], $this->_aSchema['new']) as $t => $x)
+            if (!preg_match('/^(sys_migrations|test_)/', $t))
+                $aResult[] = "$t: not in a new site";
+        return $aResult;
+    }
+
+    /** An install statement that fails in one release only leaves the two releases different, and is a warning; one that fails in both is a note. */
+    protected function _checkErrors(): void
+    {
+        foreach (array_keys(($this->_aErrors['old'] ?? []) + ($this->_aErrors['new'] ?? [])) as $s) {
+            if (isset($this->_aErrors['old'][$s], $this->_aErrors['new'][$s]))
+                $this->aNotes[$s] = true;
+            else
+                $this->aWarnings[$s . ' (in the ' . (isset($this->_aErrors['new'][$s]) ? 'new' : 'old') . ' release only)'] = true;
+        }
+    }
+
+    /** A table that is gone while another one with the same columns is new: the fold drops one and creates the other. */
+    protected function _checkRenamedTables(): void
+    {
+        $aGone = array_diff_key($this->_aSchema['old'] ?? [], $this->_aSchema['new'] ?? []);
+        $aNew = array_diff_key($this->_aSchema['new'] ?? [], $this->_aSchema['old'] ?? []);
+        foreach ($aGone as $sOld => $aOld)
+            foreach ($aNew as $sNew => $a)
+                if (array_keys($aOld['columns']) === array_keys($a['columns']))
+                    $this->aWarnings["$sOld: the table is gone and $sNew has the same columns; if it is a rename, the migration drops the data, so write it by hand (RENAME TABLE `$sOld` TO `$sNew`)"] = true;
+    }
+
+    /** Statements fold can't read (see unsupported()) that one release has and the other does not. */
+    protected function _checkUnsupported(): void
+    {
+        $aLabels = array_unique(array_merge(array_keys($this->_aUnsupported['old'] ?? []), array_keys($this->_aUnsupported['new'] ?? [])));
+        foreach ($aLabels as $sLabel) {
+            $aOld = $this->_aUnsupported['old'][$sLabel] ?? [];
+            $aNew = $this->_aUnsupported['new'][$sLabel] ?? [];
+            foreach (array_merge(array_diff($aNew, $aOld), array_diff($aOld, $aNew)) as $s)
+                $this->aWarnings["$sLabel: " . self::unsupported($s) . ' is added, changed or removed, and fold does not generate that; write it by hand or ask an AI to: ' . mb_substr(preg_replace('/\s+/', ' ', $s), 0, 120)] = true;
+        }
+    }
+
+    /** Whether the install SQL of the new release puts rows into a table, so a baseline can carry changes of them. */
+    public function seeds(string $sTable): bool
+    {
+        foreach ($this->_aEffects['new'] ?? [] as $aTables)
+            if (!empty($aTables[$sTable][1]))
+                return true;
+        return false;
+    }
+
+    /**
+     * A new .sql migration is not carried to the baseline (the install SQL is expected to show
+     * its effect). Rows of a table the install SQL does not fill, a site's own data, are lost
+     * when the file is folded away: say so.
+     */
+    public function checkSqlMigration(string $sPath): void
+    {
+        foreach (BxDolMigrations::splitSql((string)file_get_contents($sPath)) as $s)
+            foreach (self::writes($s) as $t)
+                // Strings, modules and the ledger come from the installer, not from install SQL (see diffFinal()).
+                if (!preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t) && !$this->seeds($t))
+                    $this->aWarnings[basename($sPath) . ": it changes rows of $t, which the install SQL does not fill, so the baseline does not carry that and the fold deletes the file; carry it by hand, in a .php migration (those are carried)"] = true;
+    }
+
+    /**
+     * Everything the install SQL changes, by folder and scope:
+     * [folder][scope] => [schema_add => [], rows => [], delete => [], schema_drop => []]
+     */
+    public function compare(): array
+    {
+        $this->_checkErrors();
+        $this->_checkRenamedTables();
+        $this->_checkUnsupported();
+        $aResult = [];
+        $aSeen = [];
+        foreach (['new', 'old'] as $sSide) {
+            foreach ($this->_aOrder[$sSide] ?? [] as $sLabel => $aTables) {
+                [$sFolder, $sScope] = $this->_aFolders[$sSide][$sLabel];
+                foreach ($aTables as $t) {
+                    if (isset($aSeen[$t]))
+                        continue;
+                    $aSeen[$t] = true;
+                    $a = $this->schema($t);
+                    // Table changes are install, whichever file made the table.
+                    foreach (['add' => 'schema_add', 'drop' => 'schema_drop'] as $k => $sPart)
+                        foreach ($a[$k] as $s)
+                            $aResult[$sFolder]['install'][$sPart][] = $s;
+                }
+                if ($sSide === 'old' && isset($this->_aOrder['new'][$sLabel]))
+                    continue;
+                foreach ($this->rows($sLabel, $sScope) as $s => $aParts)
+                    foreach ($aParts as $sPart => $aStatements)
+                        foreach ($aStatements as $sStatement)
+                            $aResult[$sFolder][$s][$sPart][] = $sStatement;
+            }
+        }
+        return $aResult;
+    }
+}
+
+/**
+ * The strings the .xml migrations of a folder leave, by language and category, per item 19:
+ * in the order of the files, the last operation on a key wins; a key added and then deleted is
+ * only deleted, one deleted and added again only added. Deletions go to English.
+ *
+ * @param list<string> $aPaths .xml files in id order
+ * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, del: array}>
+ */
+function foldStrings(array $aPaths): array
+{
+    $aResult = [];
+    foreach ($aPaths as $sPath) {
+        $sXml = (string)file_get_contents($sPath);
+        $a = BxDolMigrations::readLanguageFile($sXml);
+        $oXml = simplexml_load_string($sXml);
+        $sGroup = $a['name'] . '|' . $a['category'];
+        $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'del' => []];
+        $g = &$aResult[$sGroup];
+        foreach ($a['del'] as $k) {
+            unset($g['add'][$k], $g['upd'][$k]);
+            $g['del'][$k] = true;
+        }
+        foreach ($a['add'] as $k => $v) {
+            unset($g['del'][$k], $g['upd'][$k]);
+            $g['add'][$k] = $v;
+        }
+        foreach ($a['upd'] as $k => $v) {
+            if (isset($g['add'][$k]))
+                $g['add'][$k] = $v;
+            else
+                $g['upd'][$k] = $v;
+        }
+        unset($g);
+    }
+
+    $aDel = [];
+    foreach ($aResult as $sGroup => $g) {
+        if ($g['name'] !== 'en' && $g['del']) {
+            $aDel += $g['del'];
+            $aResult[$sGroup]['del'] = [];
+        }
+    }
+    if ($aDel) {
+        $sEn = null;
+        foreach ($aResult as $sGroup => $g)
+            if ($g['name'] === 'en' && $sEn === null)
+                $sEn = $sGroup;
+        if ($sEn === null)
+            $aResult[$sEn = 'en|'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'del' => []];
+        $aResult[$sEn]['del'] += $aDel;
+    }
+    foreach ($aResult as $sGroup => $g)
+        if (!$g['add'] && !$g['upd'] && !$g['del'])
+            unset($aResult[$sGroup]);
+    ksort($aResult);
+    return $aResult;
+}
+
+function foldXml(array $g): string
+{
+    $fCdata = function (string $s): string {
+        return '<![CDATA[' . str_replace(']]>', ']]]]><![CDATA[>', $s) . ']]>';
+    };
+    $s = '<resources name="' . htmlspecialchars($g['name']) . '" flag="' . htmlspecialchars($g['flag']) . '" title="' . htmlspecialchars($g['title']) . '"'
+        . ($g['category'] !== '' ? ' category="' . htmlspecialchars($g['category']) . '"' : '') . ">\n";
+    foreach (array_keys($g['del']) as $k)
+        $s .= '    <string_del name="' . htmlspecialchars($k) . "\"></string_del>\n";
+    foreach ($g['add'] as $k => $v)
+        $s .= '    <string_add name="' . htmlspecialchars($k) . '">' . $fCdata($v) . "</string_add>\n";
+    foreach ($g['upd'] as $k => $v)
+        $s .= '    <string_upd name="' . htmlspecialchars($k) . '">' . $fCdata($v) . "</string_upd>\n";
+    return $s . "</resources>\n";
+}
+
+/** The code of a .php migration, to run inside a baseline. */
+function foldPhpCode(string $sPath): string
+{
+    $s = (string)file_get_contents($sPath);
+    $s = preg_replace('/^<\?php\s+defined\([^)]*\)\s+or\s+die\([^)]*\);\s*/', '', $s);
+    $s = preg_replace('/^\/\*.*?\*\/\s*/s', '', $s);
+    $s = preg_replace('/\?>\s*$/', '', $s);
+    $sId = pathinfo($sPath, PATHINFO_FILENAME);
+    $sBody = preg_replace('/^(?=.)/m', '    ', rtrim($s));
+    return "// $sId\n\$mixedResult = (static function () {\n$sBody\n})();\nif (is_callable(\$mixedResult))\n    \$mixedResult = \$mixedResult();\nif (\$mixedResult === false)\n    throw new RuntimeException('$sId returned false');\n";
+}
