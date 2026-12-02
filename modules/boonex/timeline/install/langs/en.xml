@@ -506,8 +506,8 @@
 
     <!-- EMAIL TEMPLATES -->
     <string name="_bx_timeline_et_txt_name_send"><![CDATA[Send to Friend.]]></string>
-    <string name="_bx_timeline_et_txt_subject_send"><![CDATA[It may be interesting for you.]]></string>
+    <string name="_bx_timeline_et_txt_subject_send"><![CDATA[A post you might like]]></string>
     <string name="_bx_timeline_et_txt_body_send"><![CDATA[
 <p>Hello.</p>
-<p>Take a look at <a href="{ViewLink}">this post</a>, it may be interesting for you.</p>]]></string>
+<p>Take a look at <a href="{ViewLink}">this post</a>, you might like it.</p>]]></string>
 </resources>

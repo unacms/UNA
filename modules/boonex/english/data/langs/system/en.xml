@@ -3554,7 +3554,7 @@
 	<string name="_sys_et_txt_subject_confirm_email_change"><![CDATA[Confirm your new email address]]></string>
 	<string name="_sys_et_txt_subject_system_reported"><![CDATA[New report notification]]></string>
 	<string name="_sys_et_txt_subject_confirmation"><![CDATA[Confirm your email address]]></string>
-        <string name="_sys_et_txt_subject_welcome"><![CDATA[You are welcome to {site_name}]]></string>
+        <string name="_sys_et_txt_subject_welcome"><![CDATA[Welcome to {site_name}]]></string>
 	<string name="_sys_et_txt_subject_delayed_module_uninstall"><![CDATA[Delayed {Module} module uninstall: {Result}]]></string>
 	<string name="_sys_et_txt_subject_email_change_requested"><![CDATA[Your email address is changing]]></string>
 	<string name="_sys_et_txt_subject_email_changed"><![CDATA[Your email address was changed]]></string>
@@ -5244,7 +5244,7 @@
     <string name="_sys_storage_err_wrong_ext"><![CDATA[wrong file extension]]></string>
     <string name="_sys_storage_files"><![CDATA[file(s)]]></string>
     <string name="_sys_storage_invalid_file"><![CDATA[file is invalid]]></string>
-    <string name="_sys_storage_restriction_ext_all_allowed"><![CDATA[Wow, files of all types are allowed!]]></string>
+    <string name="_sys_storage_restriction_ext_all_allowed"><![CDATA[Files of all types are allowed.]]></string>
     <string name="_sys_storage_restriction_ext_all_denied"><![CDATA[Sorry, adding all file types is currently restricted.]]></string>
     <string name="_sys_storage_restriction_ext_allowed"><![CDATA[Please upload only files of these types: {0}]]></string>
     <string name="_sys_storage_restriction_ext_denied"><![CDATA[You may upload any types of files except for {0}]]></string>
@@ -5418,7 +5418,7 @@
   <string name="_sys_txt_report_status_1"><![CDATA[In-process]]></string>
   <string name="_sys_txt_report_status_2"><![CDATA[Processed]]></string>
   <string name="_sys_txt_report_status_3"><![CDATA[Hided]]></string>
-	<string name="_sys_txt_reset_pasword_success"><![CDATA[Your password was reset. You are welcome to sign in to your account.]]></string>
+	<string name="_sys_txt_reset_pasword_success"><![CDATA[Your password was reset. You can sign in now.]]></string>
         <string name="_sys_txt_reset_pasword_error_invalid_key"><![CDATA[Reset password link was expired or already used. Please <a href="{0}">try again</a>.]]></string>
         <string name="_sys_txt_reset_pasword_error_not_found"><![CDATA[Account with specified email wasn't found. Please <a href="{0}">try again</a>.]]></string>
 	<string name="_sys_txt_reset_pasword_error_occured"><![CDATA[Error occurred, please <a href="{0}">try again</a>.]]></string>
@@ -5554,7 +5554,7 @@
 	<string name="_sys_option_labels"><![CDATA[Labels]]></string>
 	<string name="_sys_option_per_page_browse_showcase"><![CDATA[Number of items in showcase view]]></string>
 	<string name="_sys_option_per_page_browse_recommended"><![CDATA[Number of items in recommended view]]></string>
-	<string name="_sys_javascript_requred"><![CDATA[This site requires JavaScript! Please enable it in the browser!]]></string>
+	<string name="_sys_javascript_requred"><![CDATA[This site needs JavaScript. Please turn it on in your browser.]]></string>
 	<string name="_sys_wiki_system_title"><![CDATA[System WIKI]]></string>
 	<string name="_sys_wiki_error_page_exists"><![CDATA[Page with such name({0}) already exists]]></string>
 	<string name="_sys_wiki_error_no_rev"><![CDATA[There is no {0} revision exist for {1} language]]></string>

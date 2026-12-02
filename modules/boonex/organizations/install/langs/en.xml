@@ -264,8 +264,8 @@
     <string name="_bx_orgs_page_block_title_multicats"><![CDATA[Organizations Categories]]></string>
     <string name="_bx_orgs_page_block_title_active_profiles"><![CDATA[Active organizations]]></string>
     <string name="_bx_orgs_page_block_title_online_profiles"><![CDATA[Online organizations]]></string>
-    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Familiar Organizations]]></string>
-    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations You May Know]]></string>
+    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Organizations you may know]]></string>
+    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations you may know]]></string>
     <string name="_bx_orgs_page_block_title_categories"><![CDATA[Organization categories]]></string>
     <string name="_bx_orgs_page_block_title_invite_to_organization"><![CDATA[Invite members to the organization]]></string>
     <string name="_bx_orgs_page_block_title_search_form"><![CDATA[Search form]]></string>

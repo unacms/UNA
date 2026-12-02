@@ -119,7 +119,7 @@
     <string name="_bx_cnv_see_all"><![CDATA[See all conversations...]]></string>
     <string name="_bx_cnv_you_are_last_replier"><![CDATA[You are last replier]]></string>
 
-    <string name="_bx_cnv_draft_saving_error"><![CDATA[Draft saving error!]]></string>
+    <string name="_bx_cnv_draft_saving_error"><![CDATA[The draft could not be saved. Please try again.]]></string>
     <string name="_bx_cnv_draft_saved_success"><![CDATA[Draft saved.]]></string>
 
     <string name="_bx_cnv_txt_min_form_placeholder"><![CDATA[{0}, leave your message here.]]></string>
