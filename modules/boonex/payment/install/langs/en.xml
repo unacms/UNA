@@ -714,7 +714,7 @@
     <string name="_bx_payment_aina_hidden_dsc"><![CDATA[Recommended. The provider should be hidden in WEB because it can be used in mobile app only.]]></string>
     <string name="_bx_payment_aina_secret_cpt"><![CDATA[Shared secret]]></string>
     <string name="_bx_payment_aina_secret_dsc"><![CDATA[It's the app-specific unique code to receive receipts for auto-renewable subscriptions.]]></string>
-    <string name="_bx_payment_aina_notify_url_cpt"><![CDATA[URL for app Store server notifications]]></string>
+    <string name="_bx_payment_aina_notify_url_cpt"><![CDATA[URL for App Store server notifications]]></string>
     <string name="_bx_payment_aina_menu_item_title_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_payment_aina_msg_charged"><![CDATA[Payment was successfully processed.]]></string>
     <string name="_bx_payment_aina_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>

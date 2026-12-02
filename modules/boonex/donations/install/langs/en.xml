@@ -114,7 +114,7 @@
     <string name="_bx_donations_txt_amount_wo_title"><![CDATA[{0}]]></string>
     <string name="_bx_donations_txt_do_title"><![CDATA[Select an option below to donate]]></string>
     <string name="_bx_donations_txt_do_notes"><![CDATA[Some notes here]]></string>
-    <string name="_bx_donations_txt_do_single"><![CDATA[One-Time donations]]></string>
+    <string name="_bx_donations_txt_do_single"><![CDATA[One-time donations]]></string>
     <string name="_bx_donations_txt_do_recurring"><![CDATA[Recurring donations]]></string>
     <string name="_bx_donations_txt_cart_item_title"><![CDATA[Donation]]></string>
     <string name="_bx_donations_txt_cart_item_description"><![CDATA[Donation on {0}]]></string>

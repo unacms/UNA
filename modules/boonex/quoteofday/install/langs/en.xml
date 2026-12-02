@@ -25,9 +25,9 @@
 	<string name="_bx_quoteofday_form_entry_input_cancel"><![CDATA[Cancel]]></string>
 	<string name="_bx_quoteofday_form_entry_input_text_err"><![CDATA[Text field can't be empty]]></string>
 	
-	<string name="_bx_quoteofday_page_title_manage"><![CDATA[Quote of the day management]]></string>
-	<string name="_bx_quoteofday_page_block_title_manage"><![CDATA[Quote of the day management]]></string>
-	<string name="_bx_quoteofday_page_block_title"><![CDATA[Quote of the day]]></string>
+	<string name="_bx_quoteofday_page_title_manage"><![CDATA[Quote of the Day management]]></string>
+	<string name="_bx_quoteofday_page_block_title_manage"><![CDATA[Quote of the Day management]]></string>
+	<string name="_bx_quoteofday_page_block_title"><![CDATA[Quote of the Day]]></string>
 	
 	<string name="_bx_quoteofday_menu_item_title_system_admt_manage"><![CDATA[Quotes of the day]]></string>
 	<string name="_bx_quoteofday_adm_stg_cpt_type"><![CDATA[Quote of the Day]]></string>
