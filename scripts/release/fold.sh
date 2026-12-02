@@ -2,7 +2,7 @@
 # Folds the migrations of a release into baselines (migrations/README.md, "Folding"). Run it on master,
 # in its own pull request, before the release branch is cut.
 #
-#   scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4 [--date YYYYMMDD] [--write]
+#   scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4 [--date YYYYMMDD] [--write [--accept-warnings]]
 #
 #   1. takes the previous release's install SQL and migrations from its tag
 #   2. writes the baselines to tmp/fold/out (scripts/release/fold.php)
@@ -25,15 +25,17 @@ release=${1:-}; shift || true
 from=
 date=$(date +%Y%m%d)
 write=
+accept=
 while [ $# -gt 0 ]; do
     case $1 in
         --from) from=$2; shift 2 ;;
         --date) date=$2; shift 2 ;;
         --write) write=1; shift ;;
+        --accept-warnings) accept=--accept-warnings; shift ;;
         *) die "unknown option $1" ;;
     esac
 done
-[ -n "$release" ] && [ -n "$from" ] || die "usage: fold.sh <release> --from <previous release tag> [--date YYYYMMDD] [--write]"
+[ -n "$release" ] && [ -n "$from" ] || die "usage: fold.sh <release> --from <previous release tag> [--date YYYYMMDD] [--write [--accept-warnings]]"
 git rev-parse -q --verify "refs/tags/$from" > /dev/null || die "no tag $from"
 [ -z "$write" ] || [ -z "$(git status --porcelain -- migrations modules)" ] || die "migrations or modules have changes; commit them first"
 
@@ -55,7 +57,7 @@ done
 [ -z "$failed" ] || die "a baseline failed to run; nothing written"
 
 if [ -n "$write" ]; then
-    $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --write
+    $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --write $accept
     $php periodic/migration.php --check
     echo "Review the differences above (tmp/fold/check-*.txt), then commit migrations/ and modules/."
 else

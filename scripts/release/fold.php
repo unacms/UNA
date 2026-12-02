@@ -48,7 +48,7 @@ if (PHP_SAPI !== 'cli')
 
 // ---- main ----
 
-$aOpt = ['dsn' => 'mysql:host=mysql;charset=utf8mb4', 'user' => 'root', 'pass' => 'root', 'new' => '.', 'date' => date('Ymd'), 'write' => false, 'out' => '', 'check' => ''];
+$aOpt = ['dsn' => 'mysql:host=mysql;charset=utf8mb4', 'user' => 'root', 'pass' => 'root', 'new' => '.', 'date' => date('Ymd'), 'write' => false, 'out' => '', 'check' => '', 'accept-warnings' => false];
 if (($argv[1] ?? '') === '--copy') {
     // --copy <from> <to>: a scratch database copied, for the check to run baselines on.
     $oPdo = new PDO(getenv('FOLD_DSN') ?: $aOpt['dsn'], getenv('FOLD_USER') ?: $aOpt['user'], getenv('FOLD_PASS') ?: $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -69,6 +69,8 @@ foreach (['dsn' => 'FOLD_DSN', 'user' => 'FOLD_USER', 'pass' => 'FOLD_PASS'] as 
 for ($i = 1; $i < $argc; $i++) {
     if ($argv[$i] === '--write')
         $aOpt['write'] = true;
+    else if ($argv[$i] === '--accept-warnings')
+        $aOpt['accept-warnings'] = true;
     else if (preg_match('/^--(dsn|user|pass|old|new|release|from|date|out|check)$/', $argv[$i], $m))
         $aOpt[$m[1]] = $argv[++$i] ?? '';
     else
@@ -111,6 +113,8 @@ sort($aFolders);
 
 $iFiles = 0;
 $aWritten = [];
+$aPlan = [];
+$aDelete = [];
 foreach ($aFolders as $sFolder) {
     $aCovered = [];
     $aNewPhp = [];
@@ -126,6 +130,8 @@ foreach ($aFolders as $sFolder) {
             $aNewPhp[$aFile['kind'] !== '' ? $aFile['kind'] : ($sFolder === 'migrations' || preg_match(BxDolMigrations::TABLE_CHANGE_PATTERN, (string)file_get_contents($aFile['path'])) ? 'install' : 'enable')][] = $aFile['path'];
         else if ($aFile['type'] === 'xml')
             $aNewXml[] = $aFile['path'];
+        else if ($aFile['type'] === 'sql')
+            $oFold->checkSqlMigration($aFile['path']);
     }
     $aParts = $aSql[$sFolder] ?? [];
     if (!$aCovered && !$aParts)
@@ -177,21 +183,35 @@ foreach ($aFolders as $sFolder) {
 
     foreach ($aOut as $sName => $s) {
         $aWritten[] = "$sFolder/$sName";
-        if ($aOpt['write'])
-            file_put_contents("$sNew/$sFolder/$sName", $s);
-        else if ($aOpt['out'] !== '') {
-            @mkdir("{$aOpt['out']}/$sFolder", 0777, true);
-            file_put_contents("{$aOpt['out']}/$sFolder/$sName", $s);
-        }
-        else
-            echo "== $sFolder/$sName (" . strlen($s) . " bytes)\n";
+        $aPlan[] = [$sFolder, $sName, $s];
     }
-    if ($aOpt['write'])
-        foreach ($aCovered as $aFile)
-            unlink($aFile['path']);
+    foreach ($aCovered as $aFile)
+        $aDelete[] = $aFile['path'];
     $iFiles += count($aCovered);
 }
 
+// What fold can't decide or generate comes before anything is written: a covered migration is
+// deleted, so a change that no baseline carries would be gone with it.
+foreach (array_keys($oFold->aNotes) as $s)
+    fwrite(STDERR, "note: $s\n");
 foreach (array_keys($oFold->aWarnings) as $s)
     fwrite(STDERR, "warning: $s\n");
+if ($aOpt['write'] && $oFold->aWarnings && !$aOpt['accept-warnings']) {
+    fwrite(STDERR, count($oFold->aWarnings) . " warnings: nothing written. Write what they say by hand (or have an AI do it), then run again with --accept-warnings\n");
+    exit(1);
+}
+
+foreach ($aPlan as [$sFolder, $sName, $s]) {
+    if ($aOpt['write'])
+        file_put_contents("$sNew/$sFolder/$sName", $s);
+    else if ($aOpt['out'] !== '') {
+        @mkdir("{$aOpt['out']}/$sFolder", 0777, true);
+        file_put_contents("{$aOpt['out']}/$sFolder/$sName", $s);
+    }
+    else
+        echo "== $sFolder/$sName (" . strlen($s) . " bytes)\n";
+}
+if ($aOpt['write'])
+    foreach ($aDelete as $sPath)
+        unlink($sPath);
 fwrite(STDERR, count($aWritten) . " baselines covering $iFiles files" . ($aOpt['write'] ? ' written; the files they cover are deleted' : ' (nothing written; add --write)') . "\n");

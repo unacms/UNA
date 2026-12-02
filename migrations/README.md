@@ -339,6 +339,21 @@ For every folder it then writes (`scripts/release/fold.php`):
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
   in every language, so deletions go only in the English baseline.
 
+What a script can't decide or generate is a warning, printed before anything is written, and
+`--write` refuses to run while there are any (`fold.sh --write --accept-warnings` runs anyway,
+after the change was written by hand or by an AI in the migration; a covered file is deleted, so
+whatever no baseline carries is gone with it). The warnings are: a changed, added or removed
+primary key or `AUTO_INCREMENT` column; a view, trigger, procedure, function, event, `RENAME TABLE`
+or prepared statement in the install SQL, or any statement fold doesn't read, that differs
+between the releases; a new `.sql` migration that changes rows of a table the install SQL does
+not fill (those files are not carried, only `.php` ones are); a column that looks renamed (one
+dropped and one added with the same type) or a table (one gone and one new with the same
+columns), which would lose the data; a new `UNIQUE` index (duplicate rows fail it) or a
+`MODIFY` that narrows a column (`NULL` to `NOT NULL`, a smaller integer or a shorter string,
+fewer decimals, a changed sign, `ENUM` or `SET` values removed or reordered, another type); a
+column from `Fold::REFS` whose value is an id no row has; an install statement that fails in
+one release only (one that fails in both is a note).
+
 Every baseline of a folder covers every migration file in it, which `--write` deletes. Files the
 previous release already had changed nothing on its sites, so they are only covered. A
 baseline declares the previous release as its Min-System-Version, which the update pack can run

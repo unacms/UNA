@@ -66,7 +66,18 @@ class Fold
     protected array $_aSchema = [];
     /** [old|new][table] => [id => natural key] */
     protected array $_aIds = [];
+    /** [old|new][label] => statements that fold can't read, see unsupported() */
+    protected array $_aUnsupported = [];
+    /**
+     * Things fold can't decide or generate, each a message: the person who folds writes those
+     * changes by hand (or asks an AI to). fold.php refuses --write while there are any, unless
+     * told with --accept-warnings.
+     */
     public array $aWarnings = [];
+    /** Notes that need no action: a statement that fails the same way in both releases changes nothing. */
+    public array $aNotes = [];
+    /** [old|new][message] => true: statements of the install SQL that failed */
+    protected array $_aErrors = [];
 
     public function __construct(PDO $oPdo, array $aOpt)
     {
@@ -106,6 +117,30 @@ class Fold
     {
         preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM|CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|TRUNCATE(?:\s+TABLE)?)\s+`?(\w+)`?/i', $sSql, $m);
         return array_values(array_unique($m[1]));
+    }
+
+    /** Tables whose rows a statement writes to (not their structure). */
+    public static function writes(string $sSql): array
+    {
+        // `ON DUPLICATE KEY UPDATE col` is not an UPDATE of a table.
+        preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|(?<!KEY\s)UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM)\s+`?(\w+)`?/i', $sSql, $m);
+        return array_values(array_unique($m[1]));
+    }
+
+    /**
+     * What a statement is when fold can't carry its effect to a baseline: a view, trigger,
+     * procedure, function or event, a renamed table, a prepared statement, or one that names no
+     * table fold knows (CREATE INDEX, GRANT and so on). Null for a statement it reads.
+     */
+    public static function unsupported(string $sSql): ?string
+    {
+        if (preg_match('/^\s*(?:CREATE|DROP|ALTER)\s+(?:OR\s+REPLACE\s+)?(?:DEFINER\s*=\s*\S+\s+)?(?:ALGORITHM\s*=\s*\w+\s+)?(?:SQL\s+SECURITY\s+\w+\s+)?(VIEW|TRIGGER|PROCEDURE|FUNCTION|EVENT)\b/i', $sSql, $m))
+            return strtoupper($m[1]);
+        if (preg_match('/^\s*(RENAME\s+TABLE|DEALLOCATE\s+PREPARE|PREPARE|EXECUTE|CALL)\b/i', $sSql, $m))
+            return strtoupper(preg_replace('/\s+/', ' ', $m[1]));
+        if (!self::tables($sSql) && !preg_match('/^\s*(?:SET|USE|SELECT|DO|START|BEGIN|COMMIT|LOCK|UNLOCK)\b/i', $sSql))
+            return 'a statement of a kind it does not read';
+        return null;
     }
 
     /**
@@ -174,9 +209,14 @@ class Fold
         foreach (self::files($sTree) as $sLabel => [$sPath, $sFolder, $sScope]) {
             $aStatements = self::statements($sPath);
             $aTables = [];
-            foreach ($aStatements as $s)
+            foreach ($aStatements as $s) {
+                if (self::unsupported($s) !== null) {
+                    $this->_aUnsupported[$sSide][$sLabel][] = $s;
+                    continue;
+                }
                 foreach (self::tables($s) as $t)
                     $aTables[$t] = true;
+            }
             $aBefore = [];
             foreach (array_keys($aTables) as $t)
                 $aBefore[$t] = $this->_rows($t);
@@ -185,8 +225,8 @@ class Fold
                     $this->_oPdo->exec(str_replace('{db_name}', $sDb, $s));
                 }
                 catch (PDOException $e) {
-                    // The same error in both releases changes nothing; say it once.
-                    $this->aWarnings["$sLabel: " . $e->getMessage()] = true;
+                    // Told apart in compare(): the same error in both releases changes nothing.
+                    $this->_aErrors[$sSide]["$sLabel: " . $e->getMessage()] = true;
                 }
             }
             foreach (array_keys($aTables) as $t)
@@ -264,7 +304,11 @@ class Fold
             $v = array_key_exists($c, $aRow) ? $aRow[$c] : self::defaultValue($r);
             if (($sTarget = self::REFS["$sTable.$c"] ?? null) !== null && (int)$v !== 0) {
                 $aIds = $this->_ids($sSide, $sTarget);
-                $v = isset($aIds[$v]) ? ['ref' => $sTarget, 'key' => $aIds[$v]] : $v;
+                if (isset($aIds[$v]))
+                    $v = ['ref' => $sTarget, 'key' => $aIds[$v]];
+                else
+                    // Ids differ from site to site, so a number nobody can look up is written as it is, and is likely wrong.
+                    $this->aWarnings["$sTable.$c = $v: no row of $sTarget has this id in the $sSide release, so the number goes into the SQL as it is, but ids differ between sites; point it at a row by its key, by hand"] = true;
             }
             $aResult[$c] = $v;
         }
@@ -442,6 +486,81 @@ class Fold
         return $s;
     }
 
+    /** [base type, arguments inside the parentheses, unsigned] of a COLUMN_TYPE. */
+    protected static function _parseType(string $sType): array
+    {
+        preg_match('/^\s*(\w+)\s*(?:\((.*)\))?(.*)$/s', $sType, $m);
+        return [strtolower($m[1] ?? ''), $m[2] ?? '', stripos($m[3] ?? '', 'unsigned') !== false];
+    }
+
+    /** Values of an ENUM or SET definition. */
+    protected static function _listValues(string $sArgs): array
+    {
+        preg_match_all("/'((?:[^']|'')*)'/", $sArgs, $m);
+        return array_map(function ($s) { return str_replace("''", "'", $s); }, $m[1]);
+    }
+
+    /**
+     * How a column definition got narrower, so that rows which fit the old one may not fit the
+     * new one: NULL to NOT NULL, a smaller integer, a shorter string, fewer decimal digits, a
+     * changed sign, ENUM or SET values removed or reordered, or another type altogether.
+     * Null when every old value still fits.
+     */
+    public static function narrowing(array $rOld, array $rNew): ?string
+    {
+        $aWhy = [];
+        if ($rOld['IS_NULLABLE'] === 'YES' && $rNew['IS_NULLABLE'] !== 'YES')
+            $aWhy[] = 'NULL to NOT NULL';
+        [$sOld, $sOldArgs, $bOldUnsigned] = self::_parseType($rOld['COLUMN_TYPE']);
+        [$sNew, $sNewArgs, $bNewUnsigned] = self::_parseType($rNew['COLUMN_TYPE']);
+
+        $aInts = ['tinyint' => 8, 'smallint' => 16, 'mediumint' => 24, 'int' => 32, 'integer' => 32, 'bigint' => 64];
+        $aFloats = ['float' => 1, 'double' => 2];
+        $aStrings = ['tinytext' => 255, 'text' => 65535, 'mediumtext' => 16777215, 'longtext' => 4294967295];
+        $aBlobs = ['tinyblob' => 255, 'blob' => 65535, 'mediumblob' => 16777215, 'longblob' => 4294967295];
+        $fCapacity = function (string $sBase, string $sArgs) use ($aStrings, $aBlobs): ?array {
+            if (in_array($sBase, ['char', 'varchar'], true))
+                return ['string', $sArgs === '' ? 1 : (int)$sArgs];
+            if (in_array($sBase, ['binary', 'varbinary'], true))
+                return ['binary', $sArgs === '' ? 1 : (int)$sArgs];
+            if (isset($aStrings[$sBase]))
+                return ['string', $aStrings[$sBase]];
+            if (isset($aBlobs[$sBase]))
+                return ['binary', $aBlobs[$sBase]];
+            return null;
+        };
+
+        if (isset($aInts[$sOld], $aInts[$sNew])) {
+            [$iOldMin, $iOldMax] = $bOldUnsigned ? [0, 2 ** $aInts[$sOld] - 1] : [-(2 ** ($aInts[$sOld] - 1)), 2 ** ($aInts[$sOld] - 1) - 1];
+            [$iNewMin, $iNewMax] = $bNewUnsigned ? [0, 2 ** $aInts[$sNew] - 1] : [-(2 ** ($aInts[$sNew] - 1)), 2 ** ($aInts[$sNew] - 1) - 1];
+            if ($iNewMin > $iOldMin || $iNewMax < $iOldMax)
+                $aWhy[] = "$sOld" . ($bOldUnsigned ? ' unsigned' : '') . " to $sNew" . ($bNewUnsigned ? ' unsigned' : '') . ': fewer numbers fit';
+        }
+        else if (isset($aFloats[$sOld], $aFloats[$sNew])) {
+            if ($aFloats[$sNew] < $aFloats[$sOld])
+                $aWhy[] = "$sOld to $sNew: less precision";
+        }
+        else if (in_array($sOld, ['decimal', 'numeric'], true) && in_array($sNew, ['decimal', 'numeric'], true)) {
+            [$iOldP, $iOldS] = array_map('intval', array_pad(explode(',', $sOldArgs), 2, 0));
+            [$iNewP, $iNewS] = array_map('intval', array_pad(explode(',', $sNewArgs), 2, 0));
+            if ($iNewS < $iOldS || $iNewP - $iNewS < $iOldP - $iOldS || (!$bOldUnsigned && $bNewUnsigned))
+                $aWhy[] = "decimal($sOldArgs) to decimal($sNewArgs): fewer digits or no negatives";
+        }
+        else if (in_array($sOld, ['enum', 'set'], true) && $sOld === $sNew) {
+            $aOldValues = self::_listValues($sOldArgs);
+            if (array_slice(self::_listValues($sNewArgs), 0, count($aOldValues)) !== $aOldValues)
+                $aWhy[] = "$sOld values are removed or reordered, and the stored values change their meaning";
+        }
+        else if (($aOldCap = $fCapacity($sOld, $sOldArgs)) !== null && ($aNewCap = $fCapacity($sNew, $sNewArgs)) !== null && $aOldCap[0] === $aNewCap[0]) {
+            if ($aNewCap[1] < $aOldCap[1])
+                $aWhy[] = $sOld . ($sOldArgs !== '' ? "($sOldArgs)" : '') . " to $sNew" . ($sNewArgs !== '' ? "($sNewArgs)" : '') . ': longer values get cut';
+        }
+        else if ($sOld !== $sNew) {
+            $aWhy[] = "type $sOld to $sNew: values are converted, and those that do not fit are lost or cut";
+        }
+        return $aWhy ? implode('; ', $aWhy) : null;
+    }
+
     /**
      * Schema changes of a table between the releases: [add => [php], drop => [php]].
      */
@@ -470,12 +589,27 @@ class Fold
             }
             else if (!isset($aOld['columns'][$c]))
                 $aResult['add'][] = "BxDolMigrationsHelper::addColumn('$sTable', '$c', " . var_export($sDef . ($sPrev !== '' ? " AFTER `$sPrev`" : ' FIRST'), true) . ');';
-            else if ($this->_columnDefinition($aOld['columns'][$c]) !== $sDef)
+            else if ($this->_columnDefinition($aOld['columns'][$c]) !== $sDef) {
                 $aResult['add'][] = 'BxDolMigrationsHelper::sql(' . var_export("ALTER TABLE `$sTable` MODIFY `$c` $sDef;", true) . ');';
+                // The rows of an updated site are what MODIFY has to fit.
+                if (($sNarrow = self::narrowing($aOld['columns'][$c], $r)) !== null)
+                    $this->aWarnings["$sTable.$c: " . $this->_columnDefinition($aOld['columns'][$c]) . " -> $sDef narrows the column ($sNarrow); MODIFY fails or cuts the rows of an updated site, so check them and fix the data first, in a .php migration"] = true;
+            }
             $sPrev = $c;
         }
-        foreach (array_diff_key($aOld['columns'], $aNew['columns']) as $c => $r)
+        $aAdded = array_diff_key($aNew['columns'], $aOld['columns']);
+        foreach (array_diff_key($aOld['columns'], $aNew['columns']) as $c => $r) {
             $aResult['drop'][] = "BxDolMigrationsHelper::dropColumn('$sTable', '$c');";
+            foreach ($aAdded as $n => $rn)
+                if ($rn['COLUMN_TYPE'] === $r['COLUMN_TYPE'])
+                    $this->aWarnings["$sTable: `$c` is dropped and `$n` is added with the same type ({$r['COLUMN_TYPE']}); if it is a rename, the migration loses the data, so write it by hand (ALTER TABLE ... CHANGE `$c` `$n` ...)"] = true;
+        }
+        // A primary key is not migrated by a script (it may be an AUTO_INCREMENT key, and the rows
+        // decide whether it can be rebuilt), so a change is reported instead of silently dropped.
+        $sOldPrimary = $aOld['indexes']['PRIMARY']['parts'] ?? null;
+        $sNewPrimary = $aNew['indexes']['PRIMARY']['parts'] ?? null;
+        if ($sOldPrimary !== $sNewPrimary)
+            $this->aWarnings["$sTable: unsupported change of the PRIMARY KEY (" . ($sOldPrimary === null ? 'none' : $sOldPrimary) . ' -> ' . ($sNewPrimary === null ? 'none' : $sNewPrimary) . '); no migration is generated, so write it by hand (ALTER TABLE ... DROP PRIMARY KEY, ADD PRIMARY KEY (...)) or ask an AI to, otherwise updated sites keep the old key'] = true;
         foreach ($aNew['indexes'] ?? [] as $i => $r) {
             $o = $aOld['indexes'][$i] ?? null;
             if ($i === 'PRIMARY' || ($o !== null && $o['parts'] === $r['parts'] && $o['NON_UNIQUE'] === $r['NON_UNIQUE'] && $o['INDEX_TYPE'] === $r['INDEX_TYPE']))
@@ -483,6 +617,9 @@ class Fold
             if ($o !== null)
                 $aResult['add'][] = "BxDolMigrationsHelper::dropIndex('$sTable', '$i');";
             $sType = $r['INDEX_TYPE'] === 'FULLTEXT' ? 'FULLTEXT' : (!$r['NON_UNIQUE'] ? 'UNIQUE' : '');
+            // A unique index over the columns of one that was unique already can't be broken by the rows.
+            if ($sType === 'UNIQUE' && !($o !== null && !$o['NON_UNIQUE'] && !array_diff(explode(',', $o['cols']), explode(',', $r['cols']))))
+                $this->aWarnings["$sTable index $i: UNIQUE ({$r['parts']}) is " . ($o === null ? 'new' : 'changed') . "; the rows of an updated site may hold duplicates, and the migration then fails on them, so remove those in a .php migration first"] = true;
             $aResult['add'][] = "BxDolMigrationsHelper::addIndex('$sTable', '$i', " . var_export(explode(',', $r['parts']), true) . ", '$sType');";
         }
         foreach (array_diff_key($aOld['indexes'] ?? [], $aNew['indexes'] ?? []) as $i => $r)
@@ -534,12 +671,72 @@ class Fold
         return $aResult;
     }
 
+    /** An install statement that fails in one release only leaves the two releases different, and is a warning; one that fails in both is a note. */
+    protected function _checkErrors(): void
+    {
+        foreach (array_keys(($this->_aErrors['old'] ?? []) + ($this->_aErrors['new'] ?? [])) as $s) {
+            if (isset($this->_aErrors['old'][$s], $this->_aErrors['new'][$s]))
+                $this->aNotes[$s] = true;
+            else
+                $this->aWarnings[$s . ' (in the ' . (isset($this->_aErrors['new'][$s]) ? 'new' : 'old') . ' release only)'] = true;
+        }
+    }
+
+    /** A table that is gone while another one with the same columns is new: the fold drops one and creates the other. */
+    protected function _checkRenamedTables(): void
+    {
+        $aGone = array_diff_key($this->_aSchema['old'] ?? [], $this->_aSchema['new'] ?? []);
+        $aNew = array_diff_key($this->_aSchema['new'] ?? [], $this->_aSchema['old'] ?? []);
+        foreach ($aGone as $sOld => $aOld)
+            foreach ($aNew as $sNew => $a)
+                if (array_keys($aOld['columns']) === array_keys($a['columns']))
+                    $this->aWarnings["$sOld: the table is gone and $sNew has the same columns; if it is a rename, the migration drops the data, so write it by hand (RENAME TABLE `$sOld` TO `$sNew`)"] = true;
+    }
+
+    /** Statements fold can't read (see unsupported()) that one release has and the other does not. */
+    protected function _checkUnsupported(): void
+    {
+        $aLabels = array_unique(array_merge(array_keys($this->_aUnsupported['old'] ?? []), array_keys($this->_aUnsupported['new'] ?? [])));
+        foreach ($aLabels as $sLabel) {
+            $aOld = $this->_aUnsupported['old'][$sLabel] ?? [];
+            $aNew = $this->_aUnsupported['new'][$sLabel] ?? [];
+            foreach (array_merge(array_diff($aNew, $aOld), array_diff($aOld, $aNew)) as $s)
+                $this->aWarnings["$sLabel: " . self::unsupported($s) . ' is added, changed or removed, and fold does not generate that; write it by hand or ask an AI to: ' . mb_substr(preg_replace('/\s+/', ' ', $s), 0, 120)] = true;
+        }
+    }
+
+    /** Whether the install SQL of the new release puts rows into a table, so a baseline can carry changes of them. */
+    public function seeds(string $sTable): bool
+    {
+        foreach ($this->_aEffects['new'] ?? [] as $aTables)
+            if (!empty($aTables[$sTable][1]))
+                return true;
+        return false;
+    }
+
+    /**
+     * A new .sql migration is not carried to the baseline (the install SQL is expected to show
+     * its effect). Rows of a table the install SQL does not fill, a site's own data, are lost
+     * when the file is folded away: say so.
+     */
+    public function checkSqlMigration(string $sPath): void
+    {
+        foreach (BxDolMigrations::splitSql((string)file_get_contents($sPath)) as $s)
+            foreach (self::writes($s) as $t)
+                // Strings, modules and the ledger come from the installer, not from install SQL (see diffFinal()).
+                if (!preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t) && !$this->seeds($t))
+                    $this->aWarnings[basename($sPath) . ": it changes rows of $t, which the install SQL does not fill, so the baseline does not carry that and the fold deletes the file; carry it by hand, in a .php migration (those are carried)"] = true;
+    }
+
     /**
      * Everything the install SQL changes, by folder and scope:
      * [folder][scope] => [schema_add => [], rows => [], delete => [], schema_drop => []]
      */
     public function compare(): array
     {
+        $this->_checkErrors();
+        $this->_checkRenamedTables();
+        $this->_checkUnsupported();
         $aResult = [];
         $aSeen = [];
         foreach (['new', 'old'] as $sSide) {
