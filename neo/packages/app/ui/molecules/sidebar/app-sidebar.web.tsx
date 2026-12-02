@@ -376,9 +376,11 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
 }
 
 /** In the header, below the `xl` breakpoint: opens the sidebar as a drawer. Hidden wherever there is no sidebar. */
-export function AppSidebarOpenButton() {
+/** The web's sidebar is the Application layout's, at the start; `side` is the native menu's (app-sidebar.tsx). */
+export function AppSidebarOpenButton({ side = 'start' }: Readonly<{ side?: 'start' | 'end' }>) {
     const { t } = useTranslation();
     const open = useAppSidebarOpen();
+    if (side !== 'start') return null;
 
     return (
         <View className="neo-app-sidebar-open">

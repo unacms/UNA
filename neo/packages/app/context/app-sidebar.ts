@@ -47,3 +47,14 @@ export function hasAppDrawer(currentUser: unknown): boolean {
     const drawer = appSetting('native', 'drawer');
     return !!(currentUser ? drawer?.member : drawer?.guest);
 }
+
+/**
+ * Which side of the native header holds the Menu button, and the edge the drawer comes from: a member's at the start,
+ * before the page's title, as the hub of their own things; a guest's at the end, after Log In, where the mobile web
+ * keeps its menu.
+ */
+export type AppSidebarSide = 'start' | 'end';
+
+export function appSidebarSide(currentUser: unknown): AppSidebarSide {
+    return currentUser ? 'start' : 'end';
+}
