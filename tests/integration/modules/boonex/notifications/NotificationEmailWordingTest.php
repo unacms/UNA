@@ -74,6 +74,15 @@ class NotificationEmailWordingTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('your', $aFollower['content']);
     }
 
+    public function testCommentToEarlierCommentersNeverSaysYour(): void
+    {
+        // the 'comment' unit notifies the members who commented before; object_owner_id is the one notified
+        $aEmail = $this->email($this->event('comment', 'added', ['subentry_summary' => 'Me too.']), self::OWNER);
+
+        $this->assertStringContainsString('</b> commented on <b class="bx-ntfs-content-entry">Game jam kickoff</b>', $aEmail['content']);
+        $this->assertStringNotContainsString('your', $aEmail['content']);
+    }
+
     public function testReplyQuotesTheCommentAndShowsTheReply(): void
     {
         $aEvent = $this->event('bx_posts', 'replyPost', [

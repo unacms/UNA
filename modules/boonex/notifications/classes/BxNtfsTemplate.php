@@ -481,13 +481,18 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
                         'quote' => nl2br($sQuote)
                     ]
                 ],
+                // plain escaped text, cropped when the notification was saved; keep its line breaks
                 'bx_if:show_summary' => [
-                    'condition' => !empty($sSummary),
+                    'condition' => !empty($sSummary) && empty($sQuote),
                     'content' => [
-                        // plain escaped text, cropped when the notification was saved; keep its line breaks
-                        'summary' => nl2br($sSummary),
-                        // a reply follows the quoted comment closer than the notification
-                        'summary_margin' => !empty($sQuote) ? '12px' : '20px'
+                        'summary' => nl2br($sSummary)
+                    ]
+                ],
+                // a reply follows the quoted comment closer than the notification
+                'bx_if:show_summary_after_quote' => [
+                    'condition' => !empty($sSummary) && !empty($sQuote),
+                    'content' => [
+                        'summary' => nl2br($sSummary)
                     ]
                 ],
                 'button' => $sButton
@@ -563,9 +568,13 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         if(($sModule = $this->_oConfig->getContentModule($aEvent)) && bx_is_srv($sModule, 'act_as_profile') && bx_srv($sModule, 'act_as_profile'))
             $aMarkers['entry_sample'] = _t('_bx_ntfs_email_sample_profile');
 
+        /**
+         * "your" for the content's owner. A comment notification of the 'comment' unit goes to the
+         * members who commented on the content before: they don't own it, the module tells its owner.
+         */
         $sKey = '_bx_ntfs_email_' . $sKind;
-        if(!empty($aKind['own']))
-            $sKey .= (int)$aEvent['object_owner_id'] == (int)$iRecipient ? '_own' : '';
+        if(!empty($aKind['own']) && $aEvent['type'] != 'comment' && (int)$aEvent['object_owner_id'] == (int)$iRecipient)
+            $sKey .= '_own';
         // a mention whose content is gone or unknown doesn't say what it was in
         if($sKind == 'mention' && empty($aContent['subentry_sample']))
             $sKey .= '_bare';
