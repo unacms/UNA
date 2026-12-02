@@ -865,7 +865,9 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_validForm($oForm, ['value_h' => 'minutes', 'value_m' => 'minutes', 'value_date' => 'date', 'text' => 'text'], 'It was not logged');
 
         // as BxTasksTime::_report does once its form is valid
-        $iValue = $this->_oModule->_oConfig->timeA2I([intdiv($mMinutes, 60), $mMinutes % 60]);
+        $aTime = [intdiv($mMinutes, 60), $mMinutes % 60];
+        $iValue = $this->_oModule->_oConfig->timeA2I($aTime);
+        $fPoints = $this->_oModule->getPointsByTime($aTime, $iId, $iViewerId);
         if (!$oTime->isAllowedReport(true))
             throw BxDolApiV2Problem::forbidden(BxDolApiV2Map::text($oTime->msgErrAllowedReport()) ?: 'The viewer may not log time');
         $iTrackId = (int)$oForm->insert([
@@ -875,11 +877,12 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             'value' => $iValue,
             'value_original' => $iValue,
             'text' => bx_process_input($sText),
+            'points' => $fPoints,
             'date' => time(),
         ]);
         if (!$iTrackId || !$oTime->putReport($iId, $iViewerId, $iTrackId))
             throw BxDolApiV2Problem::validation([['field' => '(body)', 'code' => 'rejected', 'message' => 'The time was not logged']], 'It was not logged');
-        $this->_oModule->spendBudgetByContentId($iId, $iValue);
+        $this->_oModule->spendBudgetByContentId($iId, $iValue, $fPoints);
 
         return BxDolApiV2Response::created($this->_timeRecord($this->_oModule->_oDb->getTimeTrackById($iTrackId)), '/tasks/' . $iId . '/time');
     }

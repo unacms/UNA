@@ -733,6 +733,7 @@ class BxTasksDb extends BxBaseModTextDb
                         $sSelectClause .= ", SUM(IF(" . $sInPeriod . ", `ttt`.`value`, 0)) AS `" . $sName . "`";
                         $sSelectClause .= ", SUM(IF(" . $sInPeriod . ", " . $sBilled . ", 0)) AS `" . $sName . "_billed`";
                         $sSelectClause .= ", SUM(IF(" . $sInPeriod . " AND `ttt`.`by_timer` = 1, `ttt`.`value_original`, 0)) AS `" . $sName . "_timer`";
+                        $sSelectClause .= ", SUM(IF(" . $sInPeriod . ", `ttt`.`points`, 0)) AS `" . $sName . "_points`";
                     }
 
                     $sJoinClause = "INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `te` ON `ttt`.`object_id` = `te`.`" . $CNF['FIELD_ID'] . "`";
@@ -753,7 +754,7 @@ class BxTasksDb extends BxBaseModTextDb
                         'date_to' => $aParams['date_to']
                     ];
 
-                    $sSelectClause = '`ttt`.`object_id`, SUM(`ttt`.`value`) AS `value`';
+                    $sSelectClause = '`ttt`.`object_id`, SUM(`ttt`.`value`) AS `value`, SUM(`ttt`.`points`) AS `points`';
                     $sWhereClause = "AND `ttt`.`author_id` = :author_id AND `ttt`.`value_date` >= :date_from AND `ttt`.`value_date` < :date_to GROUP BY `ttt`.`object_id`";
                     $sOrderClause = "`value` DESC";
                     break;
@@ -1062,35 +1063,78 @@ class BxTasksDb extends BxBaseModTextDb
         return $aBudget && is_array($aBudget);
     }
 
-    public function insertBudget($iContextId, $iValueTotal = 0, $iValueSpent = 0)
+    public function insertBudget($iContextId, $iValueTotal = 0, $iValueSpent = 0, $iPointsTotal = 0, $iPointsSpent = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        return $this->query("INSERT INTO `" . $CNF['TABLE_BUDGET'] . "` (`context_id`, `value_total`, `value_spent`) VALUES (:context_id, :value_total, :value_spent) ON DUPLICATE KEY UPDATE `value_total`=`value_total`+:value_total, `value_spent`=`value_spent`+:value_spent", [
+        return $this->query("INSERT INTO `" . $CNF['TABLE_BUDGET'] . "` (`context_id`, `value_total`, `value_spent`, `points_total`, `points_spent`) VALUES (:context_id, :value_total, :value_spent, :points_total, :points_spent) ON DUPLICATE KEY UPDATE `value_total`=`value_total`+:value_total, `value_spent`=`value_spent`+:value_spent, `points_total`=`points_total`+:points_total, `points_spent`=`points_spent`+:points_spent", [
             'context_id' => $iContextId,
             'value_total' => $iValueTotal,
-            'value_spent' => $iValueSpent
+            'value_spent' => $iValueSpent,
+            'points_total' => $iPointsTotal,
+            'points_spent' => $iPointsSpent
         ]) !== false;
     }
 
-    public function updateBudgetTotal($iContextId, $iValue)
+    public function updateBudgetTotal($iContextId, $iValue, $fPoints = 0)
     {
-        return $this->updateBudgetValue('total', $iContextId, $iValue);
+        $bResult = $this->updateBudgetValue('value_total', $iContextId, $iValue);
+        if($fPoints)
+            $bResult = $bResult && $this->updateBudgetValue('points_total', $iContextId, $fPoints);
+
+        return $bResult;
     }
 
-    public function updateBudgetSpent($iContextId, $iValue)
+    public function updateBudgetSpent($iContextId, $iValue, $fPoints = 0)
     {
-        return $this->updateBudgetValue('spent', $iContextId, $iValue);
+        $bResult = $this->updateBudgetValue('value_spent', $iContextId, $iValue);
+        if($fPoints)
+            $bResult = $bResult && $this->updateBudgetValue('points_spent', $iContextId, $fPoints);
+
+        return $bResult;
     }
 
     public function updateBudgetValue($sField, $iContextId, $iValue)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        return $this->query("UPDATE `" . $CNF['TABLE_BUDGET'] . "` SET `value_" . $sField . "` = `value_" . $sField . "` + :value WHERE `context_id` = :context_id", [
+        return $this->query("UPDATE `" . $CNF['TABLE_BUDGET'] . "` SET `" . $sField . "` = `" . $sField . "` + :value WHERE `context_id` = :context_id", [
             'context_id' => $iContextId,
             'value' => $iValue,
         ]) !== false;
+    }
+
+    public function getUsageRates($aParams = [])
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aMethod = ['name' => 'getAll', 'params' => [0 => 'query']];
+        $sSelectClause = '`tur`.*';
+        $sJoinClause = $sWhereClause = $sOrderClause = '';
+
+        if(!empty($aParams))
+            switch($aParams['sample']) {
+                case 'context_profile_ids':
+                    $aMethod['name'] = 'getOne';
+                    $aMethod['params'][1] = [
+                        'context_id' => $aParams['context_id'],
+                        'profile_id' => $aParams['profile_id']
+                    ];
+
+                    $sSelectClause = "`tur`.`rate`";
+                    $sWhereClause = "AND `tur`.`context_id` = :context_id AND `tur`.`profile_id` = :profile_id";
+                    break;
+            }
+
+        if(!empty($sOrderClause))
+            $sOrderClause = "ORDER BY " . $sOrderClause;
+
+        $aMethod['params'][0] = "SELECT 
+                " . $sSelectClause . " 
+            FROM `" . $CNF['TABLE_USAGE_RATES'] . "` AS `tur` " . $sJoinClause . " 
+            WHERE 1 " . $sWhereClause . " " . $sOrderClause;
+
+        return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
     }
 
     /*

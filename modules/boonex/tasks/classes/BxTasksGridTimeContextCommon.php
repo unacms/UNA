@@ -32,14 +32,20 @@ class BxTasksGridTimeContextCommon extends BxTasksGridTimeContextAdministration
         $oForm = $this->_getFormObject($sAction);
         $oForm->initChecker();
         if($oForm->isSubmittedAndValid()) {
+            $sSystem = $oForm->getCleanValue('sys');
+            $iObjectId = $oForm->getCleanValue('object_id');
+            $aTime = [(int)$oForm->getCleanValue('value_h'), (int)$oForm->getCleanValue('value_m')];
+
             $iNow = time();
-            $iValue = $this->_oModule->_oConfig->timeA2I([(int)$oForm->getCleanValue('value_h'), (int)$oForm->getCleanValue('value_m')]);
+            $iValue = $this->_oModule->_oConfig->timeA2I($aTime);
+            $fPoints = $this->_oModule->getPointsByTime($aTime, $iObjectId, $this->_iLogged);
             $aValsToAdd = [
                 'author_id' => $this->_iLogged,
                 'author_nip' => bx_get_ip_hash(getVisitorIP()),
                 'value' => $iValue,
                 'value_original' => $iValue,
                 'value_date' => $oForm->getCleanValue('value_date') ?: $iNow,
+                'points' => $fPoints,
                 'date' => $iNow
             ];
 
@@ -47,12 +53,10 @@ class BxTasksGridTimeContextCommon extends BxTasksGridTimeContextAdministration
             if(!$iTrackId)
                 return $this->_getActionResult(['msg' => _t('_bx_tasks_txt_err_cannot_perform_action')]);
 
-            $sSystem = $oForm->getCleanValue('sys');
-            $iObjectId = $oForm->getCleanValue('object_id');
             if(($oTime = BxDolReport::getObjectInstance($sSystem, $iObjectId)) && $oTime->isEnabled())
                 $oTime->putReport($iObjectId, $this->_iLogged, $iTrackId);
 
-            $this->_oModule->spendBudgetByContentId($iObjectId, $iValue);
+            $this->_oModule->spendBudgetByContentId($iObjectId, $iValue, $fPoints);
 
             return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'blink' => $iTrackId]);    
         }
