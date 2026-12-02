@@ -231,4 +231,55 @@
     <string name="_bx_ntfs_grid_popup_title_ett_edit"><![CDATA[Edit email template]]></string>
     <string name="_bx_ntfs_grid_popup_title_ett_preview"><![CDATA[Preview email template]]></string>
     <string name="_bx_ntfs_queue"><![CDATA[Notifications]]></string>
+    <string name="_bx_ntfs_email_sample_profile"><![CDATA[profile]]></string>
+    <string name="_bx_ntfs_email_btn_reply"><![CDATA[Reply]]></string>
+    <string name="_bx_ntfs_email_btn_view_entry"><![CDATA[View {entry_sample}]]></string>
+    <string name="_bx_ntfs_email_btn_view_post"><![CDATA[View post]]></string>
+    <string name="_bx_ntfs_email_btn_see_request"><![CDATA[See request]]></string>
+    <string name="_bx_ntfs_email_btn_view_profile"><![CDATA[View profile]]></string>
+    <string name="_bx_ntfs_email_btn_review_request"><![CDATA[Review request]]></string>
+    <string name="_bx_ntfs_email_btn_see_invitation"><![CDATA[See invitation]]></string>
+    <string name="_bx_ntfs_email_btn_view_members"><![CDATA[View members]]></string>
+    <string name="_bx_ntfs_email_comment_own"><![CDATA[{author_name_wrapped} commented on your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_comment_own_subject"><![CDATA[{author_name} commented on “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_comment"><![CDATA[{author_name_wrapped} commented on <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_comment_subject"><![CDATA[{author_name} commented on “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_reply_own"><![CDATA[{author_name_wrapped} replied to your comment]]></string>
+    <string name="_bx_ntfs_email_reply_own_subject"><![CDATA[{author_name} replied to your comment]]></string>
+    <string name="_bx_ntfs_email_reply"><![CDATA[{author_name_wrapped} replied to a comment]]></string>
+    <string name="_bx_ntfs_email_reply_subject"><![CDATA[{author_name} replied to a comment]]></string>
+    <string name="_bx_ntfs_email_reaction_own"><![CDATA[{author_name_wrapped} reacted{reaction} to your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_reaction_own_subject"><![CDATA[{author_name} reacted to your {entry_sample}]]></string>
+    <string name="_bx_ntfs_email_reaction"><![CDATA[{author_name_wrapped} reacted{reaction} to <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_reaction_subject"><![CDATA[{author_name} reacted to “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_like_own"><![CDATA[{author_name_wrapped} liked your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_like_own_subject"><![CDATA[{author_name} liked your {entry_sample}]]></string>
+    <string name="_bx_ntfs_email_like"><![CDATA[{author_name_wrapped} liked <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_like_subject"><![CDATA[{author_name} liked “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_upvote_own"><![CDATA[{author_name_wrapped} upvoted your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_upvote_own_subject"><![CDATA[{author_name} upvoted your {entry_sample}]]></string>
+    <string name="_bx_ntfs_email_upvote"><![CDATA[{author_name_wrapped} upvoted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_upvote_subject"><![CDATA[{author_name} upvoted “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_downvote_own"><![CDATA[{author_name_wrapped} downvoted your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_downvote_own_subject"><![CDATA[{author_name} downvoted your {entry_sample}]]></string>
+    <string name="_bx_ntfs_email_downvote"><![CDATA[{author_name_wrapped} downvoted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_downvote_subject"><![CDATA[{author_name} downvoted “{entry_caption}”]]></string>
+    <string name="_bx_ntfs_email_post"><![CDATA[{author_name_wrapped} posted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_post_subject"><![CDATA[New {entry_sample} from {author_name}: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_post_untitled"><![CDATA[{author_name_wrapped} posted]]></string>
+    <string name="_bx_ntfs_email_post_untitled_subject"><![CDATA[New post from {author_name}]]></string>
+    <string name="_bx_ntfs_email_mention"><![CDATA[{author_name_wrapped} mentioned you in a {subentry_sample}]]></string>
+    <string name="_bx_ntfs_email_mention_subject"><![CDATA[{author_name} mentioned you]]></string>
+    <string name="_bx_ntfs_email_mention_bare"><![CDATA[{author_name_wrapped} mentioned you]]></string>
+    <string name="_bx_ntfs_email_mention_bare_subject"><![CDATA[{author_name} mentioned you]]></string>
+    <string name="_bx_ntfs_email_join_request"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> asked to join <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_join_request_subject"><![CDATA[{subentry_sample} asked to join {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_join_invitation"><![CDATA[You’re invited to join <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_join_invitation_subject"><![CDATA[You’re invited to join {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_fan_added"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> joined <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_email_fan_added_subject"><![CDATA[{subentry_sample} joined {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_reminder_1"><![CDATA[<b class="bx-ntfs-content-entry">{entry_caption}</b> starts in an hour]]></string>
+    <string name="_bx_ntfs_email_reminder_1_subject"><![CDATA[Starts in an hour: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_reminder_24"><![CDATA[<b class="bx-ntfs-content-entry">{entry_caption}</b> starts in 24 hours]]></string>
+    <string name="_bx_ntfs_email_reminder_24_subject"><![CDATA[Starts in 24 hours: {entry_caption}]]></string>
 </resources>
