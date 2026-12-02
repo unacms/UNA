@@ -22,6 +22,7 @@ import {
 } from 'app/ui/molecules/objects/helpers';
 import { useObjectState } from 'app/lib/object-state';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { playCue } from 'app/lib/sound';
 import Form from 'app/components/form';
 import { components } from 'app/components/registry';
 import Profile from 'app/ui/molecules/profile/profile';
@@ -137,6 +138,21 @@ function resolveActionPayload(response) {
     return data?.data ?? data;
 }
 
+/**
+ * Why a submit failed: UNA's message, '' when it sent none (a reply that isn't UNA's JSON,
+ * such as a PHP fatal), or null when the submit went through. A null response is a reply
+ * that came after the viewer changed, which is dropped.
+ */
+function getSubmitError(response) {
+    if (response === null) return null;
+    if (typeof response?.error === 'string') return response.error;
+
+    const data = response?.data;
+    if (data === undefined || data === null) return '';
+    if (Number(data.code)) return typeof data.message === 'string' ? data.message : '';
+    return null;
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -183,6 +199,7 @@ export default function ElementReports(props) {
     const [performedByVisible, setPerformedByVisible] = useState(false);
     const [performedBy, setPerformedBy] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
 
     const iconName = isTextMode
         ? ''
@@ -244,6 +261,7 @@ export default function ElementReports(props) {
     const closeReportForm = useCallback(() => {
         setReportFormVisible(false);
         setReportForm(null);
+        setSubmitError(null);
     }, []);
 
     const fetchReportForm = useCallback(async () => {
@@ -267,8 +285,15 @@ export default function ElementReports(props) {
         async (_formData, values) => {
             if (!system || !objectId || !reportForm || loading) return;
 
+            // The form stays open with what was entered when UNA refuses or fails.
+            const fail = (message) => {
+                setSubmitError(message || t('Something went wrong'));
+                playCue('error');
+            };
+
             try {
                 setLoading(true);
+                setSubmitError(null);
                 const submitParams = buildSubmitParams(
                     reportForm,
                     values,
@@ -276,6 +301,11 @@ export default function ElementReports(props) {
                     objectId
                 );
                 const response = await objectRequest(object_params, 'do', submitParams);
+                const error = getSubmitError(response);
+                if (error !== null) {
+                    fail(error);
+                    return;
+                }
                 applyActionResponse(resolveActionPayload(response));
 
                 if (values?.sys == 'bx_tasks_time') {
@@ -286,11 +316,14 @@ export default function ElementReports(props) {
                 }
 
                 closeReportForm();
+            } catch {
+                // The request never got an answer (offline, a timeout).
+                fail('');
             } finally {
                 setLoading(false);
             }
         },
-        [system, objectId, reportForm, loading, applyActionResponse, closeReportForm]
+        [system, objectId, reportForm, loading, applyActionResponse, closeReportForm, t]
     );
 
     const undoReport = useCallback(async () => {
@@ -330,11 +363,15 @@ export default function ElementReports(props) {
             onVisible={reportFormVisible}
             onClose={closeReportForm}
         >
-            <View className="p-4 sm:p-0">
+            <View className="p-4 sm:p-0 gap-y-3">
+                {submitError ? (
+                    <Text role="alert" className="text-sm text-destructive">
+                        {submitError}
+                    </Text>
+                ) : null}
                 <Form
                     key={reportForm.name}
                     {...reportForm}
-                    resetOnSubmit={true}
                     onFormSubmit={onReportFormSubmit}
                 />
             </View>

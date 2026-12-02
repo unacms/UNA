@@ -127,7 +127,9 @@ if ($aResult['problems']) {
 
 if ($aResult['applied'])
     migrationsLog(count($aResult['applied']) . ' applied');
-else if ($aResult['failed'] === '' && !$aResult['waiting'] && !$aResult['problems'])
+if ($aResult['skipped'])
+    migrationsLog(count($aResult['skipped']) . ' skipped (module disabled or sync_app off; its install SQL has them)');
+if (!$aResult['applied'] && !$aResult['skipped'] && $aResult['failed'] === '' && !$aResult['waiting'] && !$aResult['problems'])
     migrationsLog('nothing to apply');
 
 if ($aResult['waiting']) {
