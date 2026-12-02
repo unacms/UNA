@@ -101,11 +101,38 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         return BxDolTemplate::getPageWidth(BxDolTemplate::getInstance()->getPageType());
     }
 
+    /**
+     * The main menu of the header of the page being shown: Designer's for its layout and audience
+     * (BxDolTemplate::getHeaderMenu). '' when the header shows none.
+     * @return string a menu object, or ''
+     */
+    public function getHeaderMenu()
+    {
+        return BxDolTemplate::getHeaderMenu(BxDolTemplate::getInstance()->getPageType());
+    }
+
+    /**
+     * The menu small screens open from the header's menu button: the header's main menu, and Main menu where the header
+     * shows none, so a phone always has the site's navigation.
+     * @return string a menu object
+     */
+    public function getHeaderMenuCompact()
+    {
+        $sMenu = $this->getHeaderMenu();
+        return $sMenu !== '' ? $sMenu : BxDolTemplate::HEADER_MENU_DEFAULT;
+    }
+
     function TemplPageAddComponent($sKey)
     {
         $mixedResult = false; // if you have not such component, return false!
 
         switch($sKey) {
+            // The header's main menu, as Designer sets it for the page's layout and the viewer; nothing when it is None.
+            case 'sys_header_menu':
+                $sMenu = $this->getHeaderMenu();
+                $mixedResult = $sMenu !== '' ? $this->_oTemplate->getMenu($sMenu) : '';
+                break;
+
             // The header's content is as wide as the page's, or as the window.
             case 'sys_header_width':
                 $mixedResult = $this->getHeaderLayout()['width'] == 'full' ? '' : 'bx-def-page-width';
@@ -1617,7 +1644,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
             'results' => $oSearch->getResultsContainer(),
         ));
 
-        $sContent .= $this->_oTemplate->getMenu ('sys_site');
+        $sContent .= $this->_oTemplate->getMenu ($this->getHeaderMenuCompact());
         if(isLogged()) {
             $sContent .= $this->_oTemplate->getMenu ('sys_add_content');
             $sContent .= $this->_oTemplate->getMenu ('sys_account_popup');
