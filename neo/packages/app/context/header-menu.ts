@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import { appSetting } from 'app/lib/util';
-import { resolveHeaderMenu, type HeaderMenu } from 'app/lib/header-layout';
+import { persistedGetSync, persistedSet } from 'app/lib/util/storage';
+import { keptHeaderMenu, resolveHeaderMenu, type HeaderMenu, type KeptHeaderMenu } from 'app/lib/header-layout';
+import { MENU_VIEWER_GUEST } from 'app/lib/menu-remember';
 
 /**
  * The header's main menu for the page being shown, as UNA's Designer sets it (`header.menu` of the page JSON,
@@ -21,4 +23,24 @@ export function headerMenuObjects(): { site: string; visitor: string | null } {
 export function useHeaderMenu(): HeaderMenu {
     const provided = useContext(HeaderMenuContext);
     return provided ?? resolveHeaderMenu(undefined, headerMenuObjects());
+}
+
+// The choice the last page with one had, with its viewer (`menuViewerKey`): a page whose data has none yet keeps it.
+let lastHeaderMenu: KeptHeaderMenu | null = null;
+// A member's choice is also kept on the device, as their menu is (lib/menu-remember.ts): a member's header is drawn by
+// the client before the page's data arrives, and would show Main menu's kept tabs first where Designer chose another.
+const STORAGE_KEY = 'header-menu';
+
+/** The choice to fall back on while a page has no data: this viewer's last one, a member's also from an earlier visit. */
+export function previousHeaderMenu(viewer: string | null): string | null {
+    const last = keptHeaderMenu(lastHeaderMenu, viewer);
+    if (last !== null || !viewer || viewer === MENU_VIEWER_GUEST) return last;
+    return keptHeaderMenu(persistedGetSync(STORAGE_KEY), viewer);
+}
+
+/** Keeps the choice a page came with (`menu`: a menu, or '' for none) for this viewer. */
+export function keepHeaderMenu(viewer: string | null, menu: string): void {
+    if (!viewer || keptHeaderMenu(lastHeaderMenu, viewer) === menu) return;
+    lastHeaderMenu = { viewer, menu };
+    if (viewer !== MENU_VIEWER_GUEST) void persistedSet(STORAGE_KEY, lastHeaderMenu);
 }

@@ -67,6 +67,18 @@ export function resolveHeaderMenu(fromUna: unknown, menus: { site: string; visit
     return { navbar: choice === '' ? null : choice, compact: choice === '' ? menus.site : choice };
 }
 
+/** A viewer's header menu choice as kept between pages and, for a member, on the device: a menu, or '' for none. */
+export type KeptHeaderMenu = { viewer: string; menu: string };
+
+/**
+ * The choice kept for this viewer, or null: another viewer's is never used, so signing in or out does not paint the
+ * previous audience's menu while the next page loads.
+ */
+export function keptHeaderMenu(kept: unknown, viewer: string | null): string | null {
+    const k = kept && typeof kept === 'object' ? (kept as Partial<KeptHeaderMenu>) : null;
+    return viewer && k && k.viewer === viewer && typeof k.menu === 'string' ? k.menu : null;
+}
+
 /** The site footer's width: as wide as the page's content, its separator included, or as the window. */
 export type FooterWidth = 'page' | 'full';
 

@@ -28,7 +28,8 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { HeaderMenuContext, headerMenuObjects } from 'app/context/header-menu';
+import { HeaderMenuContext, headerMenuObjects, keepHeaderMenu, previousHeaderMenu } from 'app/context/header-menu';
+import { menuViewerKey } from 'app/lib/menu-remember';
 import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { isPageTitleOn } from 'app/lib/page-cover';
@@ -420,8 +421,6 @@ export function usePageHeaderBase(pageData) {
 
 // The header the last page with one had: a page whose data has none yet keeps it, so the header doesn't jump.
 let __lastHeaderLayout = null;
-// The header's main menu the last page had: a menu, or '' for none (lib/header-layout.ts resolveHeaderMenu).
-let __lastHeaderMenu = null;
 let __lastSiteLogo = null;
 
 export const PageHeaderBody = memo(({
@@ -454,13 +453,15 @@ export const PageHeaderBody = memo(({
     }, [pageData?.header, headerLayout.width, headerLayout.align]);
     // UNA's Designer also chooses the header's main menu per audience (Main menu, the visitors' Site menu or none); the tabs
     // and the header's menu button take it from here (context/header-menu.ts).
+    // A page whose data has none yet keeps this viewer's last choice (never another viewer's: signing in or out).
+    const menuViewer = menuViewerKey(currentUser);
     const headerMenu = useMemo(
-        () => resolveHeaderMenu(pageData?.header, headerMenuObjects(), __lastHeaderMenu),
-        [pageData?.header]
+        () => resolveHeaderMenu(pageData?.header, headerMenuObjects(), previousHeaderMenu(menuViewer)),
+        [pageData?.header, menuViewer]
     );
     useEffect(() => {
-        if (typeof pageData?.header?.menu === 'string') __lastHeaderMenu = headerMenu.navbar ?? '';
-    }, [pageData?.header, headerMenu.navbar]);
+        if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
+    }, [pageData?.header, headerMenu.navbar, menuViewer]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.
     const siteLogo = pageData?.logo || __lastSiteLogo;
     useEffect(() => {
