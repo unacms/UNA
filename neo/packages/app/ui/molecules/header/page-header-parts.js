@@ -28,7 +28,8 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { resolveHeaderLayout } from 'app/lib/header-layout';
+import { HeaderMenuContext, headerMenuObjects } from 'app/context/header-menu';
+import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { isPageTitleOn } from 'app/lib/page-cover';
 
@@ -419,6 +420,8 @@ export function usePageHeaderBase(pageData) {
 
 // The header the last page with one had: a page whose data has none yet keeps it, so the header doesn't jump.
 let __lastHeaderLayout = null;
+// The header's main menu the last page had: a menu, or '' for none (lib/header-layout.ts resolveHeaderMenu).
+let __lastHeaderMenu = null;
 let __lastSiteLogo = null;
 
 export const PageHeaderBody = memo(({
@@ -449,6 +452,15 @@ export const PageHeaderBody = memo(({
     useEffect(() => {
         if (pageData?.header) __lastHeaderLayout = { width: headerLayout.width, align: headerLayout.align };
     }, [pageData?.header, headerLayout.width, headerLayout.align]);
+    // UNA's Designer also chooses the header's main menu per audience (Main menu, the visitors' Site menu or none); the tabs
+    // and the header's menu button take it from here (context/header-menu.ts).
+    const headerMenu = useMemo(
+        () => resolveHeaderMenu(pageData?.header, headerMenuObjects(), __lastHeaderMenu),
+        [pageData?.header]
+    );
+    useEffect(() => {
+        if (typeof pageData?.header?.menu === 'string') __lastHeaderMenu = headerMenu.navbar ?? '';
+    }, [pageData?.header, headerMenu.navbar]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.
     const siteLogo = pageData?.logo || __lastSiteLogo;
     useEffect(() => {
@@ -629,7 +641,7 @@ export const PageHeaderBody = memo(({
     );
 
     return (
-        <>
+        <HeaderMenuContext.Provider value={headerMenu}>
             <Row className={' ' + contentClassName} onLayout={onMainHeaderLayout}>
                 {/* Web: the row is as wide as the page's content or the window (`layout.header.content_width`); the
                     header's background stays full width. From `lg` its sides share the room the main menu leaves
@@ -652,6 +664,6 @@ export const PageHeaderBody = memo(({
                     onLayout={onSubHeaderLayout}
                 />
             )}
-        </>
+        </HeaderMenuContext.Provider>
     );
 });

@@ -6,6 +6,7 @@ import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography';
 import { useCurrentUser } from 'app/context/user'
 import { useMenuData } from 'app/context/menu-data';
+import { useHeaderMenu } from 'app/context/header-menu';
 import { components } from 'app/components/registry';
 import type { MenuTopItemProps } from 'app/components/menu-items/topmenu';
 import { menuItemsByName, menuItemsByNameNew, appSetting, flattenMenuItemsForDropdown, mergeNavbarMoreWithLauncher, navbarItemsFromSiteMenu, navbarMoreItem, launcherItemsWithoutTabs } from 'app/lib/util'
@@ -30,6 +31,8 @@ export type MenuTopProps = {
     uri?: string | null;
     /** Where the tabs sit in the bar (UNA's Designer, lib/header-layout.ts). */
     align?: HeaderAlign;
+    /** UNA's menu the tabs come from; null draws none. Not passed: the page header's own (context/header-menu.ts). */
+    menu?: string | null;
 };
 
 // The bar's spacing (the Row's `gap-2`) and More's width (a 44px circle): the fit counts with them.
@@ -92,7 +95,7 @@ function startIndicatorSettle() {
  * the launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on. `isLoading`: the site menu has
  * not arrived and nothing is kept from an earlier visit, so the bar draws placeholders.
  */
-function useNavbarItems() {
+function useNavbarItems(menu: string | null) {
     const { currentUser } = useCurrentUser();
     // The launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on: the `menu_launcher`
     // setting if set, else UNA's launcher menu. Off by default, so More holds what UNA's site has there.
@@ -113,8 +116,9 @@ function useNavbarItems() {
     const useSiteMenu = !Array.isArray(staticNavbar) || !staticNavbar.length;
     // A member's menu is kept on the device (lib/menu-remember.ts): a page that loads again draws its tabs at once and
     // UNA's answer replaces them, so placeholders show only the first time.
+    // Which of UNA's menus: the header's main menu for this page and viewer (Designer: Main menu, Site menu or none).
     const { menuData: siteMenuData, isFetched: siteMenuFetched } = useMenuData(
-        useSiteMenu ? appSetting('menu_items', 'objects', 'site') : null,
+        useSiteMenu ? menu : null,
         { rememberFor: menuViewerKey(currentUser) }
     );
     // Optional upper limit on tabs after Home; 0 or unset: as many as fit, the rest go under More.
@@ -146,7 +150,7 @@ function useNavbarItems() {
         return merged;
     }, [currentUser, launcherItems, useSiteMenu, siteMenuData, staticNavbar, siteTabs]);
 
-    return { items, isLoading: useSiteMenu && !siteMenuData && !siteMenuFetched, siteTabs, persistent };
+    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, siteTabs, persistent };
 }
 
 /**
@@ -170,11 +174,13 @@ function MenuTopSkeleton({ className, maxWidth, count }: Readonly<{ className: s
 }
 
 /** The header's main menu, from `lg` (web). */
-export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTopProps>) {
+export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<MenuTopProps>) {
     const { t } = useTranslation()
     // Web: one hover highlight slides from tab to tab, as in the dropdown menus.
     const highlightRef = useMenuHighlight();
-    const { items: menu_navbar_items, isLoading, siteTabs, persistent } = useNavbarItems();
+    // `menu`: UNA's menu the tabs come from; null draws none. Not passed: the header's own (Main menu outside a page header).
+    const headerMenu = useHeaderMenu();
+    const { items: menu_navbar_items, isLoading, siteTabs, persistent } = useNavbarItems(menu === undefined ? headerMenu.navbar : menu);
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
     const handleContainerLayout = (layout: LayoutBox) => setContainerLayout((prev) => nextContainerLayout(prev, layout));

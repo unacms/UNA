@@ -45,6 +45,28 @@ export function resolveHeaderLayout(fromUna: unknown, override?: { width?: unkno
     };
 }
 
+/**
+ * The header's main menu: `navbar` is the menu the desktop header's tabs show (null: none), `compact` the one small
+ * screens open from the header's menu button, which is never none, so a phone always has the site's navigation.
+ */
+export type HeaderMenu = { navbar: string | null; compact: string };
+
+/**
+ * The header's main menu, as UNA's Designer sets it per audience (Designer > Settings > Page, header and footer > Menu)
+ * and sends it, resolved for the viewer, with each page (`header.menu` of the page JSON, `BxDolTemplate::getHeaderMenu`):
+ * Main menu, Site menu (a few links for visitors) or '' for none. Only the menus the app knows are taken
+ * (`menu_items.objects.site` and `.site_visitor`); a page whose data has none yet keeps the previous page's choice, and
+ * a UNA that sends none (an older one) has Main menu.
+ * @param previous the choice the previous page had: a menu, or '' for none
+ */
+export function resolveHeaderMenu(fromUna: unknown, menus: { site: string; visitor?: string | null }, previous?: string | null): HeaderMenu {
+    const una = fromUna && typeof fromUna === 'object' ? (fromUna as { menu?: unknown }) : {};
+    const known = (value: unknown): value is string =>
+        typeof value === 'string' && (value === '' || value === menus.site || (!!menus.visitor && value === menus.visitor));
+    const choice = [una.menu, previous].find(known) ?? menus.site;
+    return { navbar: choice === '' ? null : choice, compact: choice === '' ? menus.site : choice };
+}
+
 /** The site footer's width: as wide as the page's content, its separator included, or as the window. */
 export type FooterWidth = 'page' | 'full';
 

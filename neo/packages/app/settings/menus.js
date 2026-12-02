@@ -20,6 +20,8 @@ export const settingsMenus = {
             footer: 'sys_footer',
             // Navbar when `menu_navbar` is empty.
             site: 'sys_site',
+            // The visitors' header menu, where UNA's Designer chooses it (Designer > Settings > Page, header and footer > Menu).
+            site_visitor: 'sys_site_visitor',
             // Tab bar (web bottom bar, native tabs) when `menu_tabbar_*` are empty.
             tabbar: 'sys_tabbar',
             // UNA's member toolbar: guests' header tools (Search, Log In, Sign Up) show while it has them for the apps.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOOTER_WIDTH_DEFAULT, HEADER_LAYOUT_DEFAULT, resolveFooterWidth, resolveHeaderLayout, resolvePageLayout, resolvePageWidth } from './header-layout.ts';
+import { FOOTER_WIDTH_DEFAULT, HEADER_LAYOUT_DEFAULT, resolveFooterWidth, resolveHeaderLayout, resolveHeaderMenu, resolvePageLayout, resolvePageWidth } from './header-layout.ts';
 
 test('UNA decides when the app has no setting of its own', () => {
     assert.deepEqual(resolveHeaderLayout({ layout: 'standard', width: 'page', align: 'start' }, { width: null, align: null }), { width: 'page', align: 'start' });
@@ -67,4 +67,28 @@ test('unknown footer widths are skipped', () => {
     assert.equal(resolveFooterWidth({ width: 'wide' }, 'huge'), FOOTER_WIDTH_DEFAULT);
     assert.equal(resolveFooterWidth({ width: 1280 }, null, 'page'), 'page');
     assert.equal(resolveFooterWidth({ width: 'page' }, 'window'), 'page');
+});
+
+const MENUS = { site: 'sys_site', visitor: 'sys_site_visitor' };
+
+test("the header's menu is UNA's choice for the viewer", () => {
+    assert.deepEqual(resolveHeaderMenu({ menu: 'sys_site_visitor' }, MENUS), { navbar: 'sys_site_visitor', compact: 'sys_site_visitor' });
+    assert.deepEqual(resolveHeaderMenu({ menu: 'sys_site' }, MENUS), { navbar: 'sys_site', compact: 'sys_site' });
+});
+
+test('with no menu in the header, small screens keep Main menu', () => {
+    assert.deepEqual(resolveHeaderMenu({ menu: '' }, MENUS), { navbar: null, compact: 'sys_site' });
+});
+
+test('a UNA that sends no menu, or one the app does not know, has Main menu', () => {
+    assert.deepEqual(resolveHeaderMenu({ width: 'page', align: 'start' }, MENUS), { navbar: 'sys_site', compact: 'sys_site' });
+    assert.deepEqual(resolveHeaderMenu(undefined, MENUS), { navbar: 'sys_site', compact: 'sys_site' });
+    assert.deepEqual(resolveHeaderMenu({ menu: 'sys_footer' }, MENUS), { navbar: 'sys_site', compact: 'sys_site' });
+    assert.deepEqual(resolveHeaderMenu({ menu: 'sys_site_visitor' }, { site: 'sys_site', visitor: null }), { navbar: 'sys_site', compact: 'sys_site' });
+});
+
+test("a page without a header keeps the previous page's menu", () => {
+    assert.deepEqual(resolveHeaderMenu(undefined, MENUS, 'sys_site_visitor'), { navbar: 'sys_site_visitor', compact: 'sys_site_visitor' });
+    assert.deepEqual(resolveHeaderMenu(undefined, MENUS, ''), { navbar: null, compact: 'sys_site' });
+    assert.deepEqual(resolveHeaderMenu({ menu: 'sys_site' }, MENUS, 'sys_site_visitor'), { navbar: 'sys_site', compact: 'sys_site' });
 });

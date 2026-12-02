@@ -17,7 +17,7 @@ import { createSharedCache } from './shared-cache';
  */
 
 /** The menus a guest's first page asks for (see `settings/menus.js`). */
-const GUEST_MENU_KEYS = ['launcher', 'site', 'tabbar', 'toolbar', 'footer'];
+const GUEST_MENU_KEYS = ['launcher', 'site', 'site_visitor', 'tabbar', 'toolbar', 'footer'];
 /** The analytics client the web app reports as (`lib/analytics/client.web.ts`). */
 const TRACKER_PLATFORM = 'next-web';
 const DEFAULT_TTL_SECONDS = 60;

@@ -107,6 +107,18 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site_visitor li.bx-menu-item-more-auto', self::read('template/css/menu.css'));
     }
 
+    /** The apps draw the same menu: its name goes with each page, and NEO takes Main menu or Site menu, or none. */
+    public function testTheAppsGetTheMenuWithThePage(): void
+    {
+        $this->assertStringContainsString("'header' => BxDolTemplate::getHeaderLayout($" . "this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($" . "this->getType())],", self::read('template/scripts/BxBasePage.php'));
+
+        $sNeo = self::read('neo/packages/app/lib/header-layout.ts');
+        $this->assertStringContainsString('export function resolveHeaderMenu(', $sNeo);
+        $this->assertStringContainsString("site_visitor: 'sys_site_visitor',", self::read('neo/packages/app/settings/menus.js'));
+        // a guest's first page has Site menu from the server, as it has Main menu
+        $this->assertStringContainsString("'site_visitor'", self::read('neo/apps/next/lib/una-shared-data.ts'));
+    }
+
     public function testTheSitemapListsSiteMenusLinks(): void
     {
         $this->assertStringContainsString("'sys_site_visitor'", self::read('inc/classes/BxDolSitemap.php'));
