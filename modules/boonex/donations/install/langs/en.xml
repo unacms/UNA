@@ -46,15 +46,15 @@
     <string name="_bx_donations_page_title_sys_make"><![CDATA[Make Donation]]></string>
     <string name="_bx_donations_page_title_make"><![CDATA[Donations]]></string>
     <string name="_bx_donations_page_block_title_system_make"><![CDATA[Make Donation]]></string>
-    <string name="_bx_donations_page_block_title_make"><![CDATA[Make Donation]]></string>
+    <string name="_bx_donations_page_block_title_make"><![CDATA[Make donation]]></string>
     <string name="_bx_donations_page_title_sys_list"><![CDATA[My Donations]]></string>
     <string name="_bx_donations_page_title_list"><![CDATA[Donations]]></string>
     <string name="_bx_donations_page_block_title_system_list"><![CDATA[My Donations]]></string>
-    <string name="_bx_donations_page_block_title_list"><![CDATA[My Donations]]></string>
+    <string name="_bx_donations_page_block_title_list"><![CDATA[My donations]]></string>
     <string name="_bx_donations_page_title_sys_list_all"><![CDATA[All Donations]]></string>
     <string name="_bx_donations_page_title_list_all"><![CDATA[Donations]]></string>
     <string name="_bx_donations_page_block_title_system_list_all"><![CDATA[All Donations]]></string>
-    <string name="_bx_donations_page_block_title_list_all"><![CDATA[All Donations]]></string>
+    <string name="_bx_donations_page_block_title_list_all"><![CDATA[All donations]]></string>
 
     <!-- Menus -->
     <string name="_bx_donations_lmi_cpt_manage"><![CDATA[Manage]]></string>
@@ -66,9 +66,9 @@
     <string name="_bx_donations_menu_title_list_submenu"><![CDATA[List Submenu]]></string>
     <string name="_bx_donations_menu_set_title_list_submenu"><![CDATA[List Submenu]]></string>
     <string name="_bx_donations_menu_item_title_system_list_submenu_list_all"><![CDATA[All Donations]]></string>
-    <string name="_bx_donations_menu_item_title_list_submenu_list_all"><![CDATA[All Donations]]></string>
+    <string name="_bx_donations_menu_item_title_list_submenu_list_all"><![CDATA[All donations]]></string>
     <string name="_bx_donations_menu_item_title_system_list_submenu_list"><![CDATA[My Donations]]></string>
-    <string name="_bx_donations_menu_item_title_list_submenu_list"><![CDATA[My Donations]]></string>
+    <string name="_bx_donations_menu_item_title_list_submenu_list"><![CDATA[My donations]]></string>
 
     <!-- Grids -->
     <string name="_bx_donations_grid_column_active"><![CDATA[Active]]></string>
@@ -86,8 +86,8 @@
     <string name="_bx_donations_grid_action_edit"><![CDATA[Edit]]></string>
     <string name="_bx_donations_grid_action_delete"><![CDATA[Delete]]></string>
 
-    <string name="_bx_donations_popup_title_price_add"><![CDATA[Add Donation Plan]]></string>
-    <string name="_bx_donations_popup_title_price_edit"><![CDATA[Edit Donation Plan]]></string>
+    <string name="_bx_donations_popup_title_price_add"><![CDATA[Add donation plan]]></string>
+    <string name="_bx_donations_popup_title_price_edit"><![CDATA[Edit donation plan]]></string>
 
     <!-- Email Templates -->
     <string name="_bx_donations_et_txt_name_donated"><![CDATA[Donation was made.]]></string>
@@ -112,10 +112,10 @@
     <string name="_bx_donations_txt_amount_recurring"><![CDATA[{0} / {1}]]></string>
     <string name="_bx_donations_txt_amount_with_title"><![CDATA[{1} ({0})]]></string>
     <string name="_bx_donations_txt_amount_wo_title"><![CDATA[{0}]]></string>
-    <string name="_bx_donations_txt_do_title"><![CDATA[Select an Option Below to Donate]]></string>
+    <string name="_bx_donations_txt_do_title"><![CDATA[Select an option below to donate]]></string>
     <string name="_bx_donations_txt_do_notes"><![CDATA[Some notes here]]></string>
-    <string name="_bx_donations_txt_do_single"><![CDATA[One-Time Donations]]></string>
-    <string name="_bx_donations_txt_do_recurring"><![CDATA[Recurring Donations]]></string>
+    <string name="_bx_donations_txt_do_single"><![CDATA[One-time donations]]></string>
+    <string name="_bx_donations_txt_do_recurring"><![CDATA[Recurring donations]]></string>
     <string name="_bx_donations_txt_cart_item_title"><![CDATA[Donation]]></string>
     <string name="_bx_donations_txt_cart_item_description"><![CDATA[Donation on {0}]]></string>
     <string name="_bx_donations_txt_other_title"><![CDATA[Your own value]]></string>

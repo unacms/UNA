@@ -7,7 +7,7 @@
 	<string name="_bx_help_tours_page_items"><![CDATA[Help Items]]></string>
 
 	<string name="_bx_help_tours_cpt_tour_details"><![CDATA[Tour details]]></string>
-	<string name="_bx_help_tours_cpt_tour_item_details"><![CDATA[Help Item Details]]></string>
+	<string name="_bx_help_tours_cpt_tour_item_details"><![CDATA[Help item details]]></string>
 	<string name="_bx_help_tours_cpt_items_cnt"><![CDATA[{0} help items]]></string>
 
 	<string name="_bx_help_tours_grid_col_page"><![CDATA[Page]]></string>
@@ -15,7 +15,7 @@
 
 	<string name="_bx_help_tours_grid_col_name"><![CDATA[Help Item Name]]></string>
 	<string name="_bx_help_tours_grid_col_element"><![CDATA[Page block or selector]]></string>
-	<string name="_bx_help_tours_grid_col_title"><![CDATA[Help Title]]></string>
+	<string name="_bx_help_tours_grid_col_title"><![CDATA[Help title]]></string>
 
 	<string name="_bx_help_tours_grid_action_preview"><![CDATA[Preview Tour]]></string>
 	<string name="_bx_help_tours_grid_action_delete"><![CDATA[Delete Tour]]></string>
@@ -36,7 +36,7 @@
 	<string name="_bx_help_tours_form_field_name"><![CDATA[Name]]></string>
 	<string name="_bx_help_tours_form_field_name_info"><![CDATA[For showing in studio only]]></string>
 	<string name="_bx_help_tours_form_field_name_error"><![CDATA[The Name is required]]></string>
-	<string name="_bx_help_tours_form_field_title"><![CDATA[Help Box Title]]></string>
+	<string name="_bx_help_tours_form_field_title"><![CDATA[Help box title]]></string>
 	<string name="_bx_help_tours_form_field_text"><![CDATA[Help Box Text]]></string>
 	<string name="_bx_help_tours_form_field_text_error"><![CDATA[The Text is required]]></string>
 	<string name="_bx_help_tours_form_field_arrow"><![CDATA[Element's arrow position]]></string>

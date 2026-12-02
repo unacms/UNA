@@ -49,7 +49,7 @@
     <string name="_bx_credits_form_credit_input_sys_balance"><![CDATA[Balance]]></string>
     <string name="_bx_credits_form_credit_input_balance"><![CDATA[Balance]]></string>
     <string name="_bx_credits_form_credit_input_sys_cleared"><![CDATA[Cleared Balance]]></string>
-    <string name="_bx_credits_form_credit_input_cleared"><![CDATA[Cleared Balance]]></string>
+    <string name="_bx_credits_form_credit_input_cleared"><![CDATA[Cleared balance]]></string>
     <string name="_bx_credits_form_credit_input_cleared_inf"><![CDATA[Clearing period is {wdw_clearing} days before received credits can be withdrawn.]]></string>
     <string name="_bx_credits_form_credit_input_sys_rate"><![CDATA[Conversion rate]]></string>
     <string name="_bx_credits_form_credit_input_rate"><![CDATA[Conversion rate]]></string>
@@ -148,19 +148,19 @@
     <string name="_bx_credits_menu_title_manage_submenu"><![CDATA[Orders Submenu]]></string>
     <string name="_bx_credits_menu_set_title_manage_submenu"><![CDATA[Orders Submenu]]></string>
     <string name="_bx_credits_menu_item_title_system_orders_administration"><![CDATA[All Orders]]></string>
-    <string name="_bx_credits_menu_item_title_orders_administration"><![CDATA[All Orders]]></string>
+    <string name="_bx_credits_menu_item_title_orders_administration"><![CDATA[All orders]]></string>
     <string name="_bx_credits_menu_item_title_system_orders_common"><![CDATA[My Orders]]></string>
-    <string name="_bx_credits_menu_item_title_orders_common"><![CDATA[My Orders]]></string>
+    <string name="_bx_credits_menu_item_title_orders_common"><![CDATA[My orders]]></string>
     <string name="_bx_credits_menu_item_title_system_history_administration"><![CDATA[All History]]></string>
-    <string name="_bx_credits_menu_item_title_history_administration"><![CDATA[All History]]></string>
+    <string name="_bx_credits_menu_item_title_history_administration"><![CDATA[All history]]></string>
     <string name="_bx_credits_menu_item_title_system_history_common"><![CDATA[My History]]></string>
-    <string name="_bx_credits_menu_item_title_history_common"><![CDATA[My History]]></string>
+    <string name="_bx_credits_menu_item_title_history_common"><![CDATA[My history]]></string>
     <string name="_bx_credits_menu_item_title_system_withdrawals_administration"><![CDATA[All Withdrawals]]></string>
-    <string name="_bx_credits_menu_item_title_withdrawals_administration"><![CDATA[All Withdrawals]]></string>
+    <string name="_bx_credits_menu_item_title_withdrawals_administration"><![CDATA[All withdrawals]]></string>
     <string name="_bx_credits_menu_item_title_system_withdrawals_common"><![CDATA[My Withdrawals]]></string>
-    <string name="_bx_credits_menu_item_title_withdrawals_common"><![CDATA[My Withdrawals]]></string>
+    <string name="_bx_credits_menu_item_title_withdrawals_common"><![CDATA[My withdrawals]]></string>
     <string name="_bx_credits_menu_item_title_system_profiles_administration"><![CDATA[All Profiles]]></string>
-    <string name="_bx_credits_menu_item_title_profiles_administration"><![CDATA[All Profiles]]></string>
+    <string name="_bx_credits_menu_item_title_profiles_administration"><![CDATA[All profiles]]></string>
 
 
     <!-- Grids -->
@@ -172,8 +172,8 @@
     <string name="_bx_credits_grid_action_title_add"><![CDATA[Add]]></string>
     <string name="_bx_credits_grid_action_title_edit"><![CDATA[Edit]]></string>
     <string name="_bx_credits_grid_action_title_delete"><![CDATA[Delete]]></string>
-    <string name="_bx_credits_grid_popup_title_add_bundle"><![CDATA[Add Bundle]]></string>
-    <string name="_bx_credits_grid_popup_title_edit_bundle"><![CDATA[Edit '{0}' Bundle]]></string>
+    <string name="_bx_credits_grid_popup_title_add_bundle"><![CDATA[Add bundle]]></string>
+    <string name="_bx_credits_grid_popup_title_edit_bundle"><![CDATA[Edit '{0}' bundle]]></string>
 
     <string name="_bx_credits_grid_column_title_htr_pid"><![CDATA[Profile]]></string>
     <string name="_bx_credits_grid_column_title_htr_first_pid"><![CDATA[Profile 1]]></string>
@@ -219,7 +219,7 @@
     <string name="_bx_credits_grid_column_title_pfl_balance"><![CDATA[Balance]]></string>
     <string name="_bx_credits_grid_column_title_pfl_balance_cleared"><![CDATA[Cleared balance]]></string>
     <string name="_bx_credits_grid_action_title_pfl_edit"><![CDATA[Edit]]></string>
-    <string name="_bx_credits_grid_popup_title_pfl_edit"><![CDATA[Edit '{0}' Profile's Limitations]]></string>
+    <string name="_bx_credits_grid_popup_title_pfl_edit"><![CDATA[Edit '{0}' profile's limitations]]></string>
 
     <!-- Email templates -->
     <string name="_bx_credits_et_txt_name_granted"><![CDATA[Credits granted.]]></string>
@@ -280,7 +280,7 @@
     <!-- Other -->
     <string name="_bx_credits_txt_sample_single"><![CDATA[credit]]></string>
     <string name="_bx_credits_txt_sample_single_with_article"><![CDATA[a credit]]></string>
-    <string name="_bx_credits_txt_for_free"><![CDATA[for Free]]></string>
+    <string name="_bx_credits_txt_for_free"><![CDATA[for free]]></string>
     <string name="_bx_credits_txt_n_plus_m_for_free"><![CDATA[{0} (+{1} for free)]]></string>
     <string name="_bx_credits_txt_purchase"><![CDATA[Purchase]]></string>
     <string name="_bx_credits_txt_never"><![CDATA[never]]></string>

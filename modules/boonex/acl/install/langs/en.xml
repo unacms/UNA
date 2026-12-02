@@ -93,8 +93,8 @@
     <string name="_bx_acl_grid_action_choose"><![CDATA[Choose]]></string>
     <string name="_bx_acl_grid_action_choose_title"><![CDATA[Switch to the level for free]]></string>
 
-    <string name="_bx_acl_popup_title_price_add"><![CDATA[Add Pricing Plan]]></string>
-    <string name="_bx_acl_popup_title_price_edit"><![CDATA[Edit Pricing Plan]]></string>
+    <string name="_bx_acl_popup_title_price_add"><![CDATA[Add pricing plan]]></string>
+    <string name="_bx_acl_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string>
 
 
     <!-- Menus -->
@@ -131,7 +131,7 @@
     <string name="_bx_acl_txt_none"><![CDATA[none]]></string>
     <string name="_bx_acl_txt_free"><![CDATA[free]]></string>
     <string name="_bx_acl_txt_lifetime"><![CDATA[lifetime]]></string>
-    <string name="_bx_acl_txt_x_actions"><![CDATA['{0}' Membership Level Actions]]></string>
+    <string name="_bx_acl_txt_x_actions"><![CDATA['{0}' membership level actions]]></string>
     <string name="_bx_acl_txt_action_title"><![CDATA[Action]]></string>
     <string name="_bx_acl_txt_action_limit_count"><![CDATA[Limited in quantity]]></string>
     <string name="_bx_acl_txt_action_limit_time"><![CDATA[Limited in time]]></string>

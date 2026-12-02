@@ -2,7 +2,7 @@
 <resources name="en" flag="gb" title="English">
 	<string name="_bx_quoteofday"><![CDATA[Quote of the Day]]></string>
 	<string name="_bx_quoteofday_option_rss_url"><![CDATA[Url of external RSS feed]]></string>
-	<string name="_bx_quoteofday_lmi_cpt_quotes"><![CDATA[Quotes List]]></string>
+	<string name="_bx_quoteofday_lmi_cpt_quotes"><![CDATA[Quotes list]]></string>
 	<string name="_bx_quoteofday_source"><![CDATA[Source]]></string>
 	<string name="_bx_quoteofday_rss_max_items"><![CDATA[Maximum items from RSS]]></string>
 	<string name="_bx_quoteofday_source_internal"><![CDATA[Internal List]]></string>
@@ -14,8 +14,8 @@
 	<string name="_bx_quoteofday_grid_action_title_adm_add"><![CDATA[Add new]]></string>
 	<string name="_bx_quoteofday_grid_action_title_adm_edit"><![CDATA[Edit]]></string>
 	<string name="_bx_quoteofday_grid_action_title_adm_delete"><![CDATA[Delete]]></string>
-	<string name="_bx_quoteofday_grid_action_title_adm_publish"><![CDATA[Mark as Today Quote]]></string>
-	<string name="_bx_quoteofday_grid_action_title_adm_publish_text"><![CDATA[Item set as Today Quote]]></string>
+	<string name="_bx_quoteofday_grid_action_title_adm_publish"><![CDATA[Mark as today quote]]></string>
+	<string name="_bx_quoteofday_grid_action_title_adm_publish_text"><![CDATA[Item set as today quote]]></string>
 	
 	<string name="_bx_quoteofday_form_entry"><![CDATA[Quote of the Day]]></string>
 	<string name="_bx_quoteofday_form_entry_input_do_submit"><![CDATA[Save]]></string>

@@ -3105,12 +3105,12 @@
     <string name="_sys_agents_models_txt_name"><![CDATA[Name]]></string>
     <string name="_sys_agents_models_txt_title"><![CDATA[Title]]></string>
     <string name="_sys_agents_models_txt_type"><![CDATA[Type]]></string>
-    <string name="_sys_agents_models_txt_key"><![CDATA[API Key]]></string>
+    <string name="_sys_agents_models_txt_key"><![CDATA[API key]]></string>
     <string name="_sys_agents_models_txt_params"><![CDATA[Parameters]]></string>
     <string name="_sys_agents_models_txt_added"><![CDATA[Added]]></string>
     <string name="_sys_agents_models_txt_capabilities"><![CDATA[Capabilities]]></string>
     <string name="_sys_agents_models_txt_model"><![CDATA[Model]]></string>
-    <string name="_sys_agents_models_btn_add"><![CDATA[Add AI Provider]]></string>
+    <string name="_sys_agents_models_btn_add"><![CDATA[Add AI provider]]></string>
     <string name="_sys_agents_models_popup_edit"><![CDATA[Edit AI provider]]></string>
     <string name="_sys_agents_models_field_title"><![CDATA[Title]]></string>
     <string name="_sys_agents_models_field_title_info"><![CDATA[Display name for the AI provider.]]></string>
@@ -3598,7 +3598,7 @@
 	<string name="_sys_form_account_input_captcha_action_image"><![CDATA[image]]></string>
 	<string name="_sys_form_account_input_captcha_action_title_image"><![CDATA[Get an image CAPTCHA]]></string>
 	<string name="_sys_form_account_input_captcha_action_help"><![CDATA[help]]></string>
-	<string name="_sys_form_account_input_captcha_action_title_help"><![CDATA[Get Help]]></string>
+	<string name="_sys_form_account_input_captcha_action_title_help"><![CDATA[Get help]]></string>
 	<string name="_sys_form_account_input_delete_confirm"><![CDATA[I'm sure that I want to delete the account and data.]]></string>
         <string name="_sys_form_account_input_delete_confirm_wo_content"><![CDATA[I'm sure that I want to delete the account.]]></string>
 	<string name="_sys_form_account_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete account.]]></string>
@@ -3716,7 +3716,7 @@
         <string name="_sys_form_input_sys_controls"><![CDATA[Controls]]></string>
         <string name="_sys_form_input_sys_labels"><![CDATA[Labels]]></string>
         <string name="_sys_form_input_labels"><![CDATA[Labels]]></string>
-        <string name="_sys_form_input_labels_placeholder"><![CDATA[Add Label]]></string>
+        <string name="_sys_form_input_labels_placeholder"><![CDATA[Add label]]></string>
         <string name="_sys_form_input_password_show"><![CDATA[Show password]]></string>
         <string name="_sys_form_input_password_hide"><![CDATA[Hide password]]></string>
         <string name="_sys_form_input_privacy_label"><![CDATA[Who can see it: {0}]]></string>
@@ -3915,7 +3915,7 @@
 	<string name="_sys_form_wiki_input_caption_lang_err"><![CDATA[Please select value]]></string>
 	<string name="_sys_form_wiki_input_caption_content"><![CDATA[Content]]></string>
 	<string name="_sys_form_wiki_input_caption_content_info"><![CDATA[Markdown syntax and macros are supported.]]></string>
-	<string name="_sys_form_wiki_input_caption_content_main"><![CDATA[Main(original) Content]]></string>
+	<string name="_sys_form_wiki_input_caption_content_main"><![CDATA[Main(original) content]]></string>
 	<string name="_sys_form_wiki_input_caption_notes"><![CDATA[Notes]]></string>
 	<string name="_sys_form_wiki_input_caption_submit"><![CDATA[Submit]]></string>
 	<string name="_sys_form_wiki_input_caption_close"><![CDATA[Close]]></string>
@@ -4305,7 +4305,7 @@
     <string name="_sys_menu_item_title_sm_relations"><![CDATA[{0} relations]]></string>
     <string name="_sys_menu_item_title_sm_relations_one"><![CDATA[{0} relation]]></string>
     <string name="_sys_menu_item_title_sm_country"><![CDATA[Country]]></string>
-    <string name="_sys_menu_item_title_sm_country_city"><![CDATA[Country and City]]></string>
+    <string name="_sys_menu_item_title_sm_country_city"><![CDATA[Country and city]]></string>
     <string name="_sys_menu_item_title_sm_ignore"><![CDATA[Remove]]></string>
     <string name="_sys_menu_item_title_vm_membership"><![CDATA[Membership]]></string>
     <string name="_sys_menu_item_title_vm_badges"><![CDATA[Badges]]></string>
@@ -4680,11 +4680,11 @@
     <string name="_sys_page_block_title_account_settings_connectors"><![CDATA[Connectors]]></string>
     <string name="_sys_page_block_title_account_settings_email"><![CDATA[Email settings]]></string>
     <string name="_sys_page_block_title_account_settings_info"><![CDATA[Edit account]]></string>
-    <string name="_sys_page_block_title_account_settings_menu"><![CDATA[Account Settings]]></string>
+    <string name="_sys_page_block_title_account_settings_menu"><![CDATA[Account settings]]></string>
     <string name="_sys_page_block_title_account_settings_privacy"><![CDATA[Who can see and contact you]]></string>
     <string name="_sys_page_block_title_account_settings_pwd"><![CDATA[Change password]]></string>
     <string name="_sys_page_block_title_profile_settings_cfilter"><![CDATA[Content filter]]></string>
-    <string name="_sys_page_block_title_add_content"><![CDATA[Add Content]]></string>
+    <string name="_sys_page_block_title_add_content"><![CDATA[Add content]]></string>
     <string name="_sys_page_block_title_chart_growth"><![CDATA[Growth charts]]></string>
     <string name="_sys_page_block_title_chart_stats"><![CDATA[Content]]></string>
     <string name="_sys_page_block_title_cmts_administration"><![CDATA[Manage comments]]></string>
@@ -4700,7 +4700,7 @@
     <string name="_sys_page_block_title_author"><![CDATA[Author]]></string>
     <string name="_sys_page_block_title_sys_ai_agent"><![CDATA[AI Agent]]></string>
     <string name="_sys_page_block_title_sys_ai_agent_operator"><![CDATA[AI Agent Operator (for App only)]]></string>
-    <string name="_sys_page_block_title_ai_agent"><![CDATA[AI Agent]]></string>
+    <string name="_sys_page_block_title_ai_agent"><![CDATA[AI agent]]></string>
     <string name="_sys_page_block_title_ai_agent_operator"><![CDATA[Agent]]></string>
     <string name="_sys_page_block_title_con_friends"><![CDATA[Friends]]></string>
     <string name="_sys_page_block_title_con_friend_requests"><![CDATA[Friend requests]]></string>
@@ -4722,7 +4722,7 @@
     <string name="_sys_page_block_title_sys_create_post_public"><![CDATA[Create Post (Public)]]></string>
     <string name="_sys_page_block_title_create_post_public"><![CDATA[Add new...]]></string>
     <string name="_sys_page_block_title_dashboard"><![CDATA[Dashboard]]></string>
-    <string name="_sys_page_block_title_dash_stats"><![CDATA[Dashboard Stats (for App only)]]></string>
+    <string name="_sys_page_block_title_dash_stats"><![CDATA[Dashboard stats (for app only)]]></string>
     <string name="_sys_page_block_title_homepage_menu"><![CDATA[Content modules menu]]></string>
     <string name="_sys_page_block_title_homepage_splash"><![CDATA[Splash]]></string>
     <string name="_sys_page_block_title_forgot_password"><![CDATA[Forgot password]]></string>
@@ -4749,7 +4749,7 @@
     <string name="_sys_page_block_title_system_onboarding_operator"><![CDATA[Get started checklist for operators]]></string>
     <string name="_sys_page_block_title_system_profile_menu_apps"><![CDATA[Profile menu (apps)]]></string>
     <string name="_sys_page_block_title_system_search_window"><![CDATA[Search]]></string>
-    <string name="_sys_page_block_title_dashboard_admin"><![CDATA[Dashboard - Administration]]></string>
+    <string name="_sys_page_block_title_dashboard_admin"><![CDATA[Dashboard - administration]]></string>
     <string name="_sys_page_block_title_dashboard_reports"><![CDATA[Dashboard - reports]]></string>
     <string name="_sys_page_block_title_system_cmts_view"><![CDATA[View Comment]]></string>
     <string name="_sys_page_block_title_system_cmts_view_author"><![CDATA[Comment Author]]></string>
@@ -4907,7 +4907,7 @@
     <string name="_sys_page_title_account_settings_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_page_title_account_settings_pwd"><![CDATA[Change password]]></string>
     <string name="_sys_page_title_profile_settings_cfilter"><![CDATA[Content filter]]></string>
-    <string name="_sys_page_title_add_content"><![CDATA[Add Content]]></string>
+    <string name="_sys_page_title_add_content"><![CDATA[Add content]]></string>
     <string name="_sys_page_title_cmts_administration"><![CDATA[Manage comments]]></string>
     <string name="_sys_page_title_audit_administration"><![CDATA[Audit]]></string>
     <string name="_sys_page_title_confirm_email"><![CDATA[Email confirmation]]></string>
@@ -4915,7 +4915,7 @@
     <string name="_sys_page_title_create_account"><![CDATA[Sign up]]></string>
     <string name="_sys_page_title_dashboard"><![CDATA[Dashboard]]></string>
     <string name="_sys_page_title_forgot_password"><![CDATA[Forgot password]]></string>
-    <string name="_sys_page_title_forgot_password_reset"><![CDATA[Choose New Password]]></string>
+    <string name="_sys_page_title_forgot_password_reset"><![CDATA[Choose new password]]></string>
     <string name="_sys_page_title_home"><![CDATA[Welcome to {site_title}]]></string>
     <string name="_sys_page_title_logout"><![CDATA[Sign out]]></string>
     <string name="_sys_page_title_login"><![CDATA[Sign in]]></string>
@@ -5183,7 +5183,7 @@
     <string name="_sys_search_chip_starts_month"><![CDATA[Starting in the next 30 days]]></string>
     <string name="_sys_search_chip_starts_week"><![CDATA[Starting in the next 7 days]]></string>
     <string name="_sys_search_chip_title_only"><![CDATA[Title only]]></string>
-    <string name="_sys_search_main_title"><![CDATA[Search Home]]></string>
+    <string name="_sys_search_main_title"><![CDATA[Search home]]></string>
     <string name="_sys_select"><![CDATA[Select]]></string>
     <string name="_sys_send"><![CDATA[Send]]></string>
     <string name="_sys_search_placeholder"><![CDATA[Search...]]></string>
@@ -5299,7 +5299,7 @@
     <string name="_sys_txt_captcha_not_available"><![CDATA[CAPTCHA not available]]></string>
     <string name="_sys_txt_categories_button_caption_add"><![CDATA[Add]]></string>
     <string name="_sys_txt_categories_button_caption_addnew"><![CDATA[Create own category]]></string>
-    <string name="_sys_txt_change_image"><![CDATA[Change Picture]]></string>
+    <string name="_sys_txt_change_image"><![CDATA[Change picture]]></string>
     <string name="_sys_txt_cmt_loading"><![CDATA[Loading...]]></string>
     <string name="_sys_txt_confirm_email_already_confirmed"><![CDATA[Your email address is already confirmed.]]></string>
     <string name="_sys_txt_confirm_email_desc"><![CDATA[Please enter confirmation code which was sent to your email address, or just click confirmation link in the same email message.]]></string>
@@ -5322,7 +5322,7 @@
     <string name="_sys_txt_create_post_placeholder"><![CDATA[Write here, {0}...]]></string>
     <string name="_sys_txt_err_attach_links"><![CDATA[The maximum allowed number of attached links has been reached.]]></string>
 
-    <string name="_sys_txt_current_picture"><![CDATA[Current Picture]]></string>
+    <string name="_sys_txt_current_picture"><![CDATA[Current picture]]></string>
     <string name="_sys_txt_data_successfully_submitted"><![CDATA[Done]]></string>
     <string name="_sys_txt_delete"><![CDATA[Delete]]></string>
     <string name="_sys_txt_discard"><![CDATA[Discard]]></string>
@@ -5346,7 +5346,7 @@
     <string name="_sys_txt_error_entry_delete"><![CDATA[Entry delete failed]]></string>
     <string name="_sys_txt_error_entry_is_not_defined"><![CDATA[Requested resource doesn't exist]]></string>
     <string name="_sys_txt_error_entry_update"><![CDATA[Entry update failed]]></string>
-    <string name="_sys_txt_error_occured"><![CDATA[Error Occurred]]></string>
+    <string name="_sys_txt_error_occured"><![CDATA[Error occurred]]></string>
     <string name="_sys_txt_error_profile_is_not_defined"><![CDATA[Profile is not defined]]></string>
     <string name="_sys_txt_error_profile_update"><![CDATA[Profile update failed]]></string>
     <string name="_sys_txt_err_sound_not_transcoded_yet"><![CDATA[Sound file isn't transcoded yet]]></string>
@@ -5366,9 +5366,9 @@
 
     <string name="_sys_txt_form_entry_input_picture_copy"><![CDATA[Copy URL]]></string>
     <string name="_sys_txt_form_entry_input_picture_delete"><![CDATA[Delete]]></string>
-    <string name="_sys_txt_form_entry_input_picture_insert"><![CDATA[Insert to Post]]></string>
+    <string name="_sys_txt_form_entry_input_picture_insert"><![CDATA[Insert to post]]></string>
     <string name="_sys_txt_form_entry_input_picture_pic_url"><![CDATA[Attachment URL:]]></string>
-    <string name="_sys_txt_form_entry_input_picture_use_as_thumb"><![CDATA[Use as Thumbnail]]></string>
+    <string name="_sys_txt_form_entry_input_picture_use_as_thumb"><![CDATA[Use as thumbnail]]></string>
     <string name="_sys_txt_form_submission_error"><![CDATA[Incorrect info. Please check your inputs and try to submit again.]]></string>
     <string name="_sys_txt_form_submission_error_csrf_expired"><![CDATA[Token expired. Please try again.]]></string> 
 
@@ -5399,7 +5399,7 @@
     <string name="_sys_txt_login_invalid_role"><![CDATA[Access denied]]></string>
     <string name="_sys_txt_my_profiles"><![CDATA[Create a new profile]]></string>
     <string name="_sys_txt_switch_profiles"><![CDATA[Switch to]]></string>
-    <string name="_sys_txt_new_picture"><![CDATA[New Picture]]></string>
+    <string name="_sys_txt_new_picture"><![CDATA[New picture]]></string>
     <string name="_sys_txt_not_found"><![CDATA[Not found]]></string>
     <string name="_sys_txt_no_picture_uploaded"><![CDATA[No picture uploaded]]></string>
     <string name="_sys_txt_no_title"><![CDATA[No title]]></string>
@@ -5452,9 +5452,9 @@
         <string name="_sys_txt_share_popup_copy_to_clipboard_text"><![CDATA[Click for copy to the clipboard]]></string>
         <string name="_sys_txt_share_popup_embeded_code"><![CDATA[Embeded code]]></string>
         <string name="_sys_txt_sidebar_resize"><![CDATA[Resize the sidebar]]></string>
-        <string name="_sys_txt_sounds_level_full"><![CDATA[Sounds: Full]]></string>
-        <string name="_sys_txt_sounds_level_off"><![CDATA[Sounds: Off]]></string>
-        <string name="_sys_txt_sounds_level_quiet"><![CDATA[Sounds: Quiet]]></string>
+        <string name="_sys_txt_sounds_level_full"><![CDATA[Sounds: full]]></string>
+        <string name="_sys_txt_sounds_level_off"><![CDATA[Sounds: off]]></string>
+        <string name="_sys_txt_sounds_level_quiet"><![CDATA[Sounds: quiet]]></string>
     
         <string name="_sys_txt_search_sort_by"><![CDATA[Sort by]]></string>
         <string name="_sys_txt_search_sort_by_default"><![CDATA[Default]]></string>
@@ -5485,7 +5485,7 @@
     <string name="_sys_uploader_crop_rotate_left"><![CDATA[Rotate Left]]></string>
 	<string name="_sys_uploader_crop_rotate_right"><![CDATA[Rotate Right]]></string>
 	<string name="_sys_uploader_crop_submit_button"><![CDATA[Upload]]></string>
-    <string name="_sys_uploader_crop_title"><![CDATA[Crop Image]]></string>
+    <string name="_sys_uploader_crop_title"><![CDATA[Crop image]]></string>
     <string name="_sys_uploader_crop_err_upload"><![CDATA[Error Uploading.]]></string>
     <string name="_sys_uploader_crop_popup_title"><![CDATA[Crop picture]]></string>
     <string name="_sys_uploader_crop_remove_picture"><![CDATA[Remove]]></string>
@@ -5494,7 +5494,7 @@
 	<string name="_sys_uploader_html5_button_name"><![CDATA[Multiple Upload]]></string>
 	<string name="_sys_uploader_html5_drop_area"><![CDATA[Drag and Drop files here to upload]]></string>
 	<string name="_sys_uploader_html5_shoose_file"><![CDATA[Select a file]]></string>
-    <string name="_sys_uploader_html5_title"><![CDATA[Multiple Upload]]></string>
+    <string name="_sys_uploader_html5_title"><![CDATA[Multiple upload]]></string>
     <string name="_sys_uploader_html5_default_message"><![CDATA[Drop files here to upload or click here to select files]]></string>
     <string name="_sys_uploader_html5_file_is_too_big"><![CDATA[File is too big - {{filesize}} MB, max filesize is {{maxFilesize}} MB.]]></string>
     <string name="_sys_uploader_html5_number_of_files_exceeded"><![CDATA[You cannot upload any more files.]]></string>
@@ -5504,7 +5504,7 @@
 	<string name="_sys_uploader_simple_submit_button"><![CDATA[Upload]]></string>
 	<string name="_sys_uploader_record_video_button_name"><![CDATA[Record]]></string>
 	<string name="_sys_uploader_record_video_submit_button"><![CDATA[Upload]]></string>
-	<string name="_sys_uploader_record_video_title"><![CDATA[Record Video]]></string>
+	<string name="_sys_uploader_record_video_title"><![CDATA[Record video]]></string>
 	<string name="_sys_uploader_record_video_start_button"><![CDATA[Start Recording]]></string>
 	<string name="_sys_uploader_record_video_stop_button"><![CDATA[Stop Recording]]></string>
 	<string name="_sys_uploader_record_video_mb"><![CDATA[Mb]]></string>
@@ -5577,8 +5577,8 @@
 	<string name="_sys_wiki_no_missing_translations"><![CDATA[No missing translations for {0} language.]]></string>
 	<string name="_sys_wiki_all_translations_up_to_date"><![CDATA[All translations are up to date for {0} language.]]></string>
     <string name="_sys_wiki_title_title"><![CDATA[Page]]></string>
-    <string name="_sys_wiki_title_lang_missing"><![CDATA[Missing Lang]]></string>
-    <string name="_sys_wiki_title_lang_outated"><![CDATA[Outdated Lang]]></string>
+    <string name="_sys_wiki_title_lang_missing"><![CDATA[Missing lang]]></string>
+    <string name="_sys_wiki_title_lang_outated"><![CDATA[Outdated lang]]></string>
     <string name="_sys_wiki_title_author"><![CDATA[{0} author]]></string>
     <string name="_sys_wiki_title_content"><![CDATA[{0} content]]></string>
     <string name="_sys_wiki_title_time"><![CDATA[{0} updated]]></string>
