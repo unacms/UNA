@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Notifications: email digests, the member's email frequency and important notifications. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_ntfs_option_digest_frequency"><![CDATA[Default email frequency]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_frequency_inf"><![CDATA[For members who haven't chosen their own. Important notifications are always emailed at once.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window"><![CDATA[Wait before an "Instantly" email, minutes]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window_inf"><![CDATA[The first notification is emailed at once. The ones after it wait this long and come in one email.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour"><![CDATA[Daily email hour]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour_inf"><![CDATA[In the site's time zone. Default for members who haven't chosen their own.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen"><![CDATA[Don't email notifications that were seen on the site]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen_inf"><![CDATA[Default for members who haven't changed it. If nothing is left, no email is sent.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects"><![CDATA[Maximum items per email]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects_inf"><![CDATA[Posts, discussions, tasks and other content. The rest are counted under a link to all notifications.]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant"><![CDATA[Instantly]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant_inf"><![CDATA[The first one at once, the next ones together within {0} min]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly"><![CDATA[Hourly]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly_inf"><![CDATA[At most one email an hour]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily"><![CDATA[Daily]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily_inf"><![CDATA[One email a day]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never"><![CDATA[Never]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never_inf"><![CDATA[Only important notifications, such as join requests]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_frequency"><![CDATA[Email frequency]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_frequency_inf"><![CDATA[Notifications that come in between are sent in one email, grouped by post, discussion or task.]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_hour"><![CDATA[Send the daily email at]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_skip_seen"><![CDATA[Don't email what I've already seen on the site]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_submit"><![CDATA[Save]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_saved"><![CDATA[Saved]]></string_add>
+    <string_add name="_bx_ntfs_grid_column_title_important"><![CDATA[Important]]></string_add>
+    <string_add name="_bx_ntfs_digest_subject"><![CDATA[{0} new notifications on {1}]]></string_add>
+    <string_add name="_bx_ntfs_digest_title"><![CDATA[{0} new notifications]]></string_add>
+    <string_add name="_bx_ntfs_digest_text"><![CDATA[Here's what happened since the last email.]]></string_add>
+    <string_add name="_bx_ntfs_digest_more"><![CDATA[And {0} more]]></string_add>
+    <string_add name="_bx_ntfs_digest_btn_open"><![CDATA[Open]]></string_add>
+    <string_add name="_bx_ntfs_digest_btn_all"><![CDATA[View all notifications]]></string_add>
+    <string_add name="_bx_ntfs_digest_footer"><![CDATA[Change how often these emails come in your <a href="{0}">notification settings</a>.]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Comments: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_replies"><![CDATA[Replies: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Reactions: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_posts"><![CDATA[New posts: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Mentions: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[New friends: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[New followers: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_requests"><![CDATA[Requests: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Invitations: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[New members: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Reminders: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_other"><![CDATA[Other: {0}]]></string_add>
+</resources>

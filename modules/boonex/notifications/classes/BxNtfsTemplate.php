@@ -68,9 +68,26 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         if(method_exists($oGrid, 'setUserId'))
             $oGrid->setUserId($iUserId);
 
-        return !$this->_bIsApi ? $oGrid->getCode() : [
-            bx_api_get_block('notifications_settings', $oGrid->getCodeApi(true), ['ext' => ['request_url' => '/api.php?r=' . $this->_oConfig->getName() . '/enable_setting/&params[]=']])
-        ];
+        /**
+         * The member's own email frequency (email digests), for the member only, not for an admin's grid.
+         */
+        $bDigest = $sGrid == $CNF['OBJECT_GRID_SETTINGS_COMMON'] && $iUserId && $iUserId == bx_get_logged_profile_id();
+
+        if($this->_bIsApi) {
+            $aExt = ['request_url' => '/api.php?r=' . $this->_oConfig->getName() . '/enable_setting/&params[]='];
+            if($bDigest)
+                $aExt['digest'] = $this->getModule()->getDigestApi($iUserId);
+
+            return [
+                bx_api_get_block('notifications_settings', $oGrid->getCodeApi(true), ['ext' => $aExt])
+            ];
+        }
+
+        $sDigest = '';
+        if($bDigest && $sDeliveryType == BX_NTFS_DTYPE_EMAIL)
+            $sDigest = $this->getModule()->getDigestForm($iUserId);
+
+        return $sDigest . $oGrid->getCode();
     }
 
     public function getPosts($aParams)
@@ -861,6 +878,142 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             $aMarkers = array_merge($aMarkers, bx_replace_markers($aPreparsed, $aMarkers));
 
         return bx_replace_markers(_t($sLangKey), $aMarkers);
+    }
+
+    /**
+     * One email for several notifications (email digest): grouped by the content they are about, the newest first,
+     * each group with its counts, its newest notification and a link.
+     *
+     * @param $iRecipient profile id
+     * @param $aEvents events which getPost has prepared for the recipient (content_parsed is set)
+     * @param $aSettings the recipient's digest settings, @see BxNtfsConfig::getDigestSettings
+     * @return array the notification for BxNtfsModule::sendNotificationEmail
+     */
+    public function getNotificationEmailDigest($iRecipient, $aEvents, $aSettings = [])
+    {
+        $aGroups = [];
+        foreach($aEvents as $aEvent) {
+            $sKey = $this->_getDigestKey($aEvent);
+            if(!isset($aGroups[$sKey]))
+                $aGroups[$sKey] = ['events' => [], 'counts' => [], 'last' => 0];
+
+            $aGroups[$sKey]['events'][] = $aEvent;
+            $aGroups[$sKey]['last'] = max($aGroups[$sKey]['last'], (int)$aEvent['id']);
+
+            $sCount = $this->_getDigestCountKey($aEvent);
+            $aGroups[$sKey]['counts'][$sCount] = ($aGroups[$sKey]['counts'][$sCount] ?? 0) + 1;
+        }
+
+        uasort($aGroups, function($aA, $aB) {
+            return $aB['last'] <=> $aA['last'];
+        });
+
+        $iMax = $this->_oConfig->getDigestMaxObjects();
+        $aTmplVarsGroups = [];
+        foreach(array_slice($aGroups, 0, $iMax, true) as $aGroup) {
+            $aEventLast = end($aGroup['events']);
+
+            $aCounts = [];
+            foreach($aGroup['counts'] as $sCount => $iCount)
+                $aCounts[] = _t('_bx_ntfs_digest_cnt_' . $sCount, $iCount);
+
+            $aTmplVarsGroups[] = [
+                'title' => $this->_getDigestTitle($aEventLast),
+                'url' => bx_absolute_url($this->_getContentLink($aEventLast)),
+                'counts' => bx_process_output(implode(' · ', $aCounts)),
+                'last' => $this->_getDigestSentence($aEventLast),
+                'button' => _t('_bx_ntfs_digest_btn_open')
+            ];
+        }
+
+        $iMore = count($aGroups) - count($aTmplVarsGroups);
+        $iTotal = count($aEvents);
+
+        $sContent = $this->parseHtmlByName('et_digest.html', [
+            'title' => _t('_bx_ntfs_digest_title', $iTotal),
+            'text' => _t('_bx_ntfs_digest_text'),
+            'bx_repeat:groups' => $aTmplVarsGroups,
+            'bx_if:show_more' => [
+                'condition' => $iMore > 0,
+                'content' => [
+                    'more' => _t('_bx_ntfs_digest_more', $iMore)
+                ]
+            ],
+            'view_url' => $this->_oConfig->getViewUrl(),
+            'view_button' => _t('_bx_ntfs_digest_btn_all'),
+            'footer' => _t('_bx_ntfs_digest_footer', bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=notifications-settings&delivery=email')))
+        ]);
+
+        return [
+            'subject' => html_entity_decode(_t('_bx_ntfs_digest_subject', $iTotal, getParam('site_title')), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'content' => $sContent,
+            'settings' => []
+        ];
+    }
+
+    /**
+     * Notifications about the same content go together: a post and its comments, reactions and mentions.
+     */
+    protected function _getDigestKey(&$aEvent)
+    {
+        $sModule = $this->_oConfig->getContentModule($aEvent);
+        $mixedObjectId = $this->_oConfig->getContentObjectId($aEvent);
+        if($mixedObjectId === false)
+            $mixedObjectId = (int)$aEvent['object_id'];
+
+        return ($sModule ? $sModule : $aEvent['type']) . '_' . $mixedObjectId;
+    }
+
+    protected function _getDigestCountKey(&$aEvent)
+    {
+        switch($aEvent['action']) {
+            case 'commentPost':
+                return 'comments';
+            case 'replyPost':
+                return 'replies';
+            case 'doVote':
+            case 'doVoteUp':
+            case 'doVoteDown':
+                return 'reactions';
+        }
+
+        if($aEvent['type'] == 'meta_mention')
+            return 'mentions';
+        if($aEvent['type'] == 'comment' && $aEvent['action'] == 'added')
+            return 'comments';
+
+        $aKinds = [
+            'post' => 'posts',
+            'post_untitled' => 'posts',
+            'friend_request' => 'requests',
+            'friendship' => 'friends',
+            'follow' => 'followers',
+            'join_request' => 'requests',
+            'join_invitation' => 'invitations',
+            'fan_added' => 'members',
+            'reminder_1' => 'reminders',
+            'reminder_24' => 'reminders',
+        ];
+
+        $sKind = $this->_getEmailKind($aEvent);
+        return $sKind && isset($aKinds[$sKind]) ? $aKinds[$sKind] : 'other';
+    }
+
+    /**
+     * The content's title, else the notification's own words: escaped text, 80 characters at most.
+     */
+    protected function _getDigestTitle(&$aEvent)
+    {
+        $sTitle = trim(strip_tags($aEvent['content']['entry_caption'] ?? ''));
+        if($sTitle === '')
+            $sTitle = trim(strip_tags($this->_getDigestSentence($aEvent)));
+
+        return strmaxtextlen(html_entity_decode($sTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 80);
+    }
+
+    protected function _getDigestSentence(&$aEvent)
+    {
+        return is_array($aEvent['content_parsed']) && isset($aEvent['content_parsed']['email']) ? $aEvent['content_parsed']['email'] : $aEvent['content_parsed'];
     }
 
     protected function _getContentLink($aEvent, $bForApi = false)

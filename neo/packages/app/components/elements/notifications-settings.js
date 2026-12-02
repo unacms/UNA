@@ -7,6 +7,7 @@ import { NeoButton } from 'app/design/controls'
 import { firstLetterCap } from 'app/lib/util';
 import { useTranslation } from 'react-i18next';
 import { BlockWrapper } from 'app/components/block-wrapper'
+import NotificationsDigest from 'app/components/elements/notifications-digest'
 
 export default function (props, blockWrapperProps) {
     const [activeIndex, setActiveIndex] = useState(0);
@@ -52,6 +53,10 @@ export default function (props, blockWrapperProps) {
                 })
             }
         </Row>
+        {
+            // the member's email frequency, from a UNA with email digests
+            data[activeIndex].title === 'email' && props.digest ? <NotificationsDigest digest={props.digest} /> : null
+        }
         {
             data[activeIndex].items.map((item, index) => {
                 if (item.type == 'header') {

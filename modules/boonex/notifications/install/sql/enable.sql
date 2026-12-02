@@ -122,7 +122,12 @@ INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `info`, `t
 ('bx_notifications_owner_name_chars', '21', @iCategId, '_bx_ntfs_option_owner_name_chars', '', 'digit', '', '', '', '', 51),
 ('bx_notifications_content_chars', '32', @iCategId, '_bx_ntfs_option_content_chars', '', 'digit', '', '', '', '', 52),
 ('bx_notifications_email_subject_chars', '90', @iCategId, '_bx_ntfs_option_email_subject_chars', '', 'digit', '', '', '', '', 53),
-('bx_notifications_push_message_chars', '190', @iCategId, '_bx_ntfs_option_push_message_chars', '', 'digit', '', '', '', '', 54);
+('bx_notifications_push_message_chars', '190', @iCategId, '_bx_ntfs_option_push_message_chars', '', 'digit', '', '', '', '', 54),
+('bx_notifications_digest_frequency', 'hourly', @iCategId, '_bx_ntfs_option_digest_frequency', '_bx_ntfs_option_digest_frequency_inf', 'select', '', '', '', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:22:"get_digest_frequencies";}', 60),
+('bx_notifications_digest_window', '10', @iCategId, '_bx_ntfs_option_digest_window', '_bx_ntfs_option_digest_window_inf', 'digit', '', '', '', '', 61),
+('bx_notifications_digest_hour', '9', @iCategId, '_bx_ntfs_option_digest_hour', '_bx_ntfs_option_digest_hour_inf', 'select', '', '', '', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:16:"get_digest_hours";}', 62),
+('bx_notifications_digest_skip_seen', 'on', @iCategId, '_bx_ntfs_option_digest_skip_seen', '_bx_ntfs_option_digest_skip_seen_inf', 'checkbox', '', '', '', '', 63),
+('bx_notifications_digest_max_objects', '10', @iCategId, '_bx_ntfs_option_digest_max_objects', '_bx_ntfs_option_digest_max_objects_inf', 'digit', '', '', '', '', 64);
 
 
 -- PRIVACY 
@@ -180,8 +185,9 @@ INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `fie
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable`, `chars_limit`, `params`, `order`) VALUES
 ('bx_notifications_settings_administration', 'checkbox', '', '1%', 0, '', '', 1),
 ('bx_notifications_settings_administration', 'switcher', '_bx_ntfs_grid_column_title_active', '10%', 0, '', '', 2),
-('bx_notifications_settings_administration', 'title', '_bx_ntfs_grid_column_title_title', '79%', 1, '', '', 10),
+('bx_notifications_settings_administration', 'title', '_bx_ntfs_grid_column_title_title', '69%', 1, '', '', 10),
 ('bx_notifications_settings_administration', 'value', '_bx_ntfs_grid_column_title_value', '10%', 0, '', '', 20),
+('bx_notifications_settings_administration', 'important', '_bx_ntfs_grid_column_title_important', '10%', 0, '', '', 30),
 
 ('bx_notifications_settings_common', 'switcher', '', '10%', 0, '', '', 2),
 ('bx_notifications_settings_common', 'title', '_bx_ntfs_grid_column_title_title', '90%', 1, '', '', 10);

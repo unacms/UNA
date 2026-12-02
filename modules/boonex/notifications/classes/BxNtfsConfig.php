@@ -247,6 +247,110 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
         return $this->_bClickedIndicator;
     }
 
+    /**
+     * Email digests: how often a member gets notification emails.
+     */
+    public function getDigestFrequencies()
+    {
+        return [BX_NTFS_DIGEST_INSTANT, BX_NTFS_DIGEST_HOURLY, BX_NTFS_DIGEST_DAILY, BX_NTFS_DIGEST_NEVER];
+    }
+
+    /**
+     * The site's defaults, used for a member who hasn't chosen their own.
+     */
+    public function getDigestDefaults()
+    {
+        $sPrefix = $this->getPrefix('option');
+
+        $sFrequency = getParam($sPrefix . 'digest_frequency');
+        if(!in_array($sFrequency, $this->getDigestFrequencies()))
+            $sFrequency = BX_NTFS_DIGEST_HOURLY;
+
+        return [
+            'frequency' => $sFrequency,
+            'daily_hour' => max(0, min(23, (int)getParam($sPrefix . 'digest_hour'))),
+            'skip_seen' => getParam($sPrefix . 'digest_skip_seen') == 'on' ? 1 : 0,
+        ];
+    }
+
+    /**
+     * The member's settings with the site's defaults in place of the ones they haven't chosen.
+     * @param $aRow a row of bx_notifications_digest or an empty array
+     */
+    public function getDigestSettings($aRow)
+    {
+        $aDefaults = $this->getDigestDefaults();
+        if(empty($aRow) || !is_array($aRow))
+            return array_merge($aDefaults, ['last_sent' => 0]);
+
+        return [
+            'frequency' => in_array($aRow['frequency'], $this->getDigestFrequencies()) ? $aRow['frequency'] : $aDefaults['frequency'],
+            'daily_hour' => (int)$aRow['daily_hour'] >= 0 && (int)$aRow['daily_hour'] <= 23 ? (int)$aRow['daily_hour'] : $aDefaults['daily_hour'],
+            'skip_seen' => (int)$aRow['skip_seen'] >= 0 ? (int)$aRow['skip_seen'] : $aDefaults['skip_seen'],
+            'last_sent' => (int)$aRow['last_sent'],
+        ];
+    }
+
+    /**
+     * Minutes an "Instantly" email waits for the next notifications after one was sent.
+     */
+    public function getDigestWindow()
+    {
+        return max(0, (int)getParam($this->getPrefix('option') . 'digest_window'));
+    }
+
+    public function getDigestMaxObjects()
+    {
+        $iResult = (int)getParam($this->getPrefix('option') . 'digest_max_objects');
+        return $iResult > 0 ? $iResult : 10;
+    }
+
+    /**
+     * Groups of notification settings which are important by default: their emails are sent at once.
+     * A group name maps to the setting types it is important for, an empty array means every type.
+     */
+    public function getDigestImportantGroups()
+    {
+        return [
+            'action_required' => [],
+            'invite' => [],
+            'join' => [BX_NTFS_STYPE_PERSONAL],
+        ];
+    }
+
+    /**
+     * When a digest item is sent.
+     * Instantly and hourly: the first notification goes at once, the next ones wait until the window
+     * after the last email ends. Daily: at the member's hour, the next time it comes.
+     *
+     * @param $aSettings the member's settings, @see getDigestSettings
+     * @param $iNow the current time
+     * @return false when the member gets no emails, a time otherwise (never earlier than $iNow)
+     */
+    public function getDigestSendAt($aSettings, $iNow)
+    {
+        switch($aSettings['frequency']) {
+            case BX_NTFS_DIGEST_NEVER:
+                return false;
+
+            case BX_NTFS_DIGEST_DAILY:
+                $iHour = (int)$aSettings['daily_hour'];
+                $iSendAt = mktime($iHour, 0, 0, (int)date('n', $iNow), (int)date('j', $iNow), (int)date('Y', $iNow));
+                if($iSendAt <= $iNow)
+                    $iSendAt = mktime($iHour, 0, 0, (int)date('n', $iNow), (int)date('j', $iNow) + 1, (int)date('Y', $iNow));
+                return $iSendAt;
+
+            case BX_NTFS_DIGEST_HOURLY:
+                $iWindow = 3600;
+                break;
+
+            default:
+                $iWindow = 60 * $this->getDigestWindow();
+        }
+
+        return max($iNow, (int)$aSettings['last_sent'] + $iWindow);
+    }
+
     public function getProcessedEvent()
     {
         return (int)getParam($this->CNF['PARAM_PROCESSED_EVENT'], false);
