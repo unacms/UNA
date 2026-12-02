@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_groups_form_profile_input_picture"><![CDATA[Upload new group picture]]></string_upd>
+    <string_upd name="_bx_groups_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_groups_page_title_browse_featured"><![CDATA[Featured groups]]></string_upd>
+    <string_upd name="_bx_groups_page_title_browse_top"><![CDATA[Top groups]]></string_upd>
+    <string_upd name="_bx_groups_page_title_browse_recent"><![CDATA[New groups]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_joined_profiles"><![CDATA[Joined groups]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_categories"><![CDATA[Groups categories]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_featured_entries_view_showcase"><![CDATA[Featured groups]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended groups]]></string_upd>
+    <string_upd name="_bx_groups_page_block_title_recom_fans"><![CDATA[Group suggestions]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_delete_account"><![CDATA[Delete account]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_become_fan"><![CDATA[Join group]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_become_fan_sent"><![CDATA[Join group (requested)]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_become_fan_confirm"><![CDATA[Accept request]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_leave_group"><![CDATA[Leave group]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_leave_group_cancel_request"><![CDATA[Cancel request]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_leave_group_reject_request"><![CDATA[Reject request]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_manage_my"><![CDATA[My groups]]></string_upd>
+    <string_upd name="_bx_groups_menu_item_title_manage_all"><![CDATA[All groups]]></string_upd>
+    <string_upd name="_bx_groups_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_groups_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_groups_popup_title_price_add"><![CDATA[Add pricing plan]]></string_upd>
+    <string_upd name="_bx_groups_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string_upd>
+</resources>

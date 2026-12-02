@@ -55,7 +55,7 @@
     <string name="_bx_events_form_profile_input_sys_hashtag"><![CDATA[Main hashtag]]></string>
     <string name="_bx_events_form_profile_input_hashtag"><![CDATA[Main hashtag]]></string>
     <string name="_bx_events_form_profile_input_sys_picture"><![CDATA[Event Picture]]></string>
-    <string name="_bx_events_form_profile_input_picture"><![CDATA[Upload New Event Picture]]></string>
+    <string name="_bx_events_form_profile_input_picture"><![CDATA[Upload new event picture]]></string>
     <string name="_bx_events_form_profile_input_picture_err"><![CDATA[Event picture is mandatory.]]></string>
     <string name="_bx_events_form_profile_input_sys_cover"><![CDATA[Cover Picture]]></string>
     <string name="_bx_events_form_profile_input_cover"><![CDATA[Upload new cover picture]]></string>
@@ -197,7 +197,7 @@
     <string name="_bx_events_page_title_sys_edit_profile"><![CDATA[Edit event]]></string>
     <string name="_bx_events_page_title_edit_profile"><![CDATA[Edit event]]></string>
     <string name="_bx_events_page_title_sys_edit_profile_cover"><![CDATA[Edit Event Cover]]></string>
-    <string name="_bx_events_page_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_events_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_events_page_title_sys_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_title_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -212,11 +212,11 @@
     <string name="_bx_events_page_title_browse"><![CDATA[Events]]></string>
     <string name="_bx_events_page_title_browse_by_author"><![CDATA[Events of {display_name}]]></string>
     <string name="_bx_events_page_title_browse_by_context"><![CDATA[Events in {display_name}]]></string>
-    <string name="_bx_events_page_title_browse_featured"><![CDATA[Featured Events]]></string>
-    <string name="_bx_events_page_title_browse_top"><![CDATA[Top Events]]></string>
-    <string name="_bx_events_page_title_browse_upcoming"><![CDATA[Upcoming Events]]></string>
-    <string name="_bx_events_page_title_browse_past"><![CDATA[Past Events]]></string>
-    <string name="_bx_events_page_title_browse_recent"><![CDATA[New Events]]></string>
+    <string name="_bx_events_page_title_browse_featured"><![CDATA[Featured events]]></string>
+    <string name="_bx_events_page_title_browse_top"><![CDATA[Top events]]></string>
+    <string name="_bx_events_page_title_browse_upcoming"><![CDATA[Upcoming events]]></string>
+    <string name="_bx_events_page_title_browse_past"><![CDATA[Past events]]></string>
+    <string name="_bx_events_page_title_browse_recent"><![CDATA[New events]]></string>
     <string name="_bx_events_page_title_browse_connections"><![CDATA[{0} connections]]></string>
     <string name="_bx_events_page_title_browse_connections_mutual"><![CDATA[{0} and {1} mutual connections]]></string>
     <string name="_bx_events_page_title_sys_profile_friends"><![CDATA[Friends]]></string>
@@ -257,7 +257,7 @@
     <string name="_bx_events_page_block_title_sys_entries_in_context"><![CDATA[Events in context]]></string>
     <string name="_bx_events_page_block_title_calendar_in_context"><![CDATA[Events Calendar in <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_events_page_block_title_sys_calendar_in_context"><![CDATA[Events Calendar]]></string>
-    <string name="_bx_events_page_block_title_calendar_for_context"><![CDATA[Events Calendar]]></string>
+    <string name="_bx_events_page_block_title_calendar_for_context"><![CDATA[Events calendar]]></string>
     <string name="_bx_events_page_block_title_browse_for_context"><![CDATA[Events in this community]]></string>
     <string name="_bx_events_page_block_title_sys_favorites_entries"><![CDATA[Favorite List]]></string>
     <string name="_bx_events_page_block_title_favorites_entries"><![CDATA[{title} list]]></string>
@@ -275,7 +275,7 @@
     <string name="_bx_events_page_block_title_followed_entries"><![CDATA[Following]]></string>
     <string name="_bx_events_page_block_title_create_profile"><![CDATA[Create event]]></string>
     <string name="_bx_events_page_block_title_edit_profile"><![CDATA[Edit event]]></string>
-    <string name="_bx_events_page_block_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_events_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_events_page_block_title_edit_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_block_title_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_page_block_title_join_profile"><![CDATA[Join event]]></string>
@@ -308,11 +308,11 @@
     <string name="_bx_events_page_block_title_system_manage_administration"><![CDATA[Manage All Events]]></string>
     <string name="_bx_events_page_block_title_manage"><![CDATA[Manage events]]></string>
     <string name="_bx_events_page_block_title_top_profiles"><![CDATA[Top events]]></string>
-    <string name="_bx_events_page_block_title_joined_profiles"><![CDATA[Joined Events]]></string>
+    <string name="_bx_events_page_block_title_joined_profiles"><![CDATA[Joined events]]></string>
     <string name="_bx_events_page_block_title_followed_profiles"><![CDATA[Events I follow]]></string>
     <string name="_bx_events_page_block_title_upcoming_profiles"><![CDATA[Upcoming events]]></string>
     <string name="_bx_events_page_block_title_past_profiles"><![CDATA[Past events]]></string>
-    <string name="_bx_events_page_block_title_entry_all_actions"><![CDATA[All Actions]]></string>
+    <string name="_bx_events_page_block_title_entry_all_actions"><![CDATA[All actions]]></string>
     <string name="_bx_events_page_block_title_entry_social_sharing"><![CDATA[Share]]></string>
     <string name="_bx_events_page_block_title_categories"><![CDATA[Event categories]]></string>
     <string name="_bx_events_page_block_title_calendar"><![CDATA[Events calendar]]></string>
@@ -327,9 +327,9 @@
     <string name="_bx_events_page_block_title_search_form_cmts"><![CDATA[Comments Search Form]]></string>
     <string name="_bx_events_page_block_title_search_results_cmts"><![CDATA[Comments Search Results]]></string>
     <string name="_bx_events_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Featured Events (Showcase View)]]></string>
-    <string name="_bx_events_page_block_title_featured_entries_view_showcase"><![CDATA[Featured Events]]></string>
+    <string name="_bx_events_page_block_title_featured_entries_view_showcase"><![CDATA[Featured events]]></string>
     <string name="_bx_events_page_block_title_sys_recommended_entries_view_showcase"><![CDATA[Recommended Events (Showcase View)]]></string>
-    <string name="_bx_events_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended Events]]></string>
+    <string name="_bx_events_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended events]]></string>
     <string name="_bx_events_page_block_title_sys_cover_block"><![CDATA[Cover]]></string>
     <string name="_bx_events_page_block_title_cover_block"><![CDATA[Cover]]></string>
     
@@ -352,11 +352,11 @@
     <string name="_bx_events_menu_item_title_system_delete"><![CDATA[Delete]]></string>
     <string name="_bx_events_menu_item_title_delete"><![CDATA[Delete]]></string>
     <string name="_bx_events_menu_item_title_system_delete_with_content"><![CDATA[Delete With Content]]></string>
-    <string name="_bx_events_menu_item_title_delete_with_content"><![CDATA[Delete With Content]]></string>
+    <string name="_bx_events_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string>
     <string name="_bx_events_menu_item_title_system_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_events_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_events_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_events_menu_item_title_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_events_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_events_menu_item_title_system_edit_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_menu_item_title_edit_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_menu_item_title_system_edit_sessions"><![CDATA[Sessions]]></string>
@@ -368,7 +368,7 @@
     <string name="_bx_events_menu_item_title_system_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_menu_item_title_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>
-    <string name="_bx_events_menu_item_title_delete_account"><![CDATA[Delete Account]]></string>
+    <string name="_bx_events_menu_item_title_delete_account"><![CDATA[Delete account]]></string>
     <string name="_bx_events_menu_item_title_system_profile_type"><![CDATA[Event]]></string>
     <string name="_bx_events_menu_item_title_profile_type"><![CDATA[Event]]></string>
     <string name="_bx_events_menu_item_title_system_create_profile"><![CDATA[Event]]></string>
@@ -451,8 +451,8 @@
     <string name="_bx_events_menu_item_title_entries_home"><![CDATA[Events]]></string>
     <string name="_bx_events_menu_item_title_system_admt_groups"><![CDATA[Events]]></string>
     <string name="_bx_events_menu_item_title_admt_groups"><![CDATA[Events]]></string>
-    <string name="_bx_events_menu_item_title_manage_my"><![CDATA[My Events]]></string>
-    <string name="_bx_events_menu_item_title_manage_all"><![CDATA[All Events]]></string>
+    <string name="_bx_events_menu_item_title_manage_my"><![CDATA[My events]]></string>
+    <string name="_bx_events_menu_item_title_manage_all"><![CDATA[All events]]></string>
     <string name="_bx_events_menu_item_title_system_entries_top"><![CDATA[Top]]></string>
     <string name="_bx_events_menu_item_title_entries_top"><![CDATA[Top]]></string>
     <string name="_bx_events_menu_item_title_system_entries_upcoming"><![CDATA[Upcoming]]></string>
@@ -470,8 +470,8 @@
     <string name="_bx_events_menu_item_title_sm_date_end"><![CDATA[Date end]]></string>
     <string name="_bx_events_menu_item_title_ical_export"><![CDATA[Sync to calendar]]></string>
 
-    <string name="_bx_events_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
-    <string name="_bx_events_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any Audience]]></string>
+    <string name="_bx_events_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
+    <string name="_bx_events_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -493,8 +493,8 @@
     <string name="_bx_events_grid_action_title_qn_add"><![CDATA[Add]]></string>
     <string name="_bx_events_grid_action_title_qn_edit"><![CDATA[Edit]]></string>
     <string name="_bx_events_grid_action_title_qn_delete"><![CDATA[Delete]]></string>
-    <string name="_bx_events_popup_title_qn_add"><![CDATA[Add Question]]></string>
-    <string name="_bx_events_popup_title_qn_edit"><![CDATA[Edit Question]]></string>
+    <string name="_bx_events_popup_title_qn_add"><![CDATA[Add question]]></string>
+    <string name="_bx_events_popup_title_qn_edit"><![CDATA[Edit question]]></string>
     <string name="_bx_events_popup_title_questionnaire"><![CDATA[Questionnaire]]></string>
 
     <string name="_bx_events_grid_column_title_sn_title"><![CDATA[Title]]></string>
@@ -504,8 +504,8 @@
     <string name="_bx_events_grid_action_title_sn_add"><![CDATA[Add]]></string>
     <string name="_bx_events_grid_action_title_sn_edit"><![CDATA[Edit]]></string>
     <string name="_bx_events_grid_action_title_sn_delete"><![CDATA[Delete]]></string>
-    <string name="_bx_events_popup_title_sn_add"><![CDATA[Add Session]]></string>
-    <string name="_bx_events_popup_title_sn_edit"><![CDATA[Edit Session]]></string>
+    <string name="_bx_events_popup_title_sn_add"><![CDATA[Add session]]></string>
+    <string name="_bx_events_popup_title_sn_edit"><![CDATA[Edit session]]></string>
 
     <string name="_bx_events_grid_column_title_name"><![CDATA[Name]]></string>
     <string name="_bx_events_grid_column_title_caption"><![CDATA[Caption]]></string>
@@ -522,8 +522,8 @@
     <string name="_bx_events_grid_action_title_subscribe_title"><![CDATA[Create a subscription with recurring billing]]></string>
     <string name="_bx_events_grid_action_title_choose"><![CDATA[Choose]]></string>
     <string name="_bx_events_grid_action_title_choose_title"><![CDATA[Switch to the level for free]]></string>
-    <string name="_bx_events_popup_title_price_add"><![CDATA[Add Pricing Plan]]></string>
-    <string name="_bx_events_popup_title_price_edit"><![CDATA[Edit Pricing Plan]]></string>
+    <string name="_bx_events_popup_title_price_add"><![CDATA[Add pricing plan]]></string>
+    <string name="_bx_events_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string>
 
     <string name="_bx_events_chart_growth"><![CDATA[Events: Growth]]></string>
     <string name="_bx_events_chart_growth_speed"><![CDATA[Events: Growth Speed]]></string>

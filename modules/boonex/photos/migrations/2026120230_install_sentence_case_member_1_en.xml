@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_photos_form_entry_input_picture_use_as_thumb"><![CDATA[Cover image]]></string_upd>
+    <string_upd name="_bx_photos_page_title_browse_featured"><![CDATA[Featured photos]]></string_upd>
+    <string_upd name="_bx_photos_page_title_browse_recent"><![CDATA[Latest photos]]></string_upd>
+    <string_upd name="_bx_photos_page_title_browse_popular"><![CDATA[Popular photos]]></string_upd>
+    <string_upd name="_bx_photos_page_title_browse_top"><![CDATA[Top photos]]></string_upd>
+    <string_upd name="_bx_photos_page_title_browse_updated"><![CDATA[Updated photos]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_featured_entries_view_extended"><![CDATA[Featured photos (extended view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_featured_entries_view_full"><![CDATA[Featured photos (full view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_recent_entries_view_extended"><![CDATA[Latest photos (extended view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_recent_entries_view_full"><![CDATA[Latest photos (full view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_popular_entries_view_extended"><![CDATA[Popular photos (extended view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_popular_entries_view_full"><![CDATA[Popular photos (full view)]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_my_entries"><![CDATA[{display_name} photos]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_recent_entries_view_showcase"><![CDATA[Latest photos]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_popular_entries_view_showcase"><![CDATA[Popular photos]]></string_upd>
+    <string_upd name="_bx_photos_page_block_title_featured_entries_view_showcase"><![CDATA[Featured photos]]></string_upd>
+    <string_upd name="_bx_photos_menu_item_title_manage_my"><![CDATA[My photos]]></string_upd>
+    <string_upd name="_bx_photos_menu_item_title_manage_all"><![CDATA[All photos]]></string_upd>
+    <string_upd name="_bx_photos_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_photos_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+</resources>

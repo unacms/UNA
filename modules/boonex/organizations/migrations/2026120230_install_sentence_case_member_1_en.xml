@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_orgs_form_profile_input_badge_link_custom"><![CDATA[Badge custom link]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_alphabetical"><![CDATA[Organizations alphabetical index]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_featured"><![CDATA[Featured organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_active"><![CDATA[Active organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_online"><![CDATA[Online organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_recent"><![CDATA[New organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_familiar"><![CDATA[Organizations you may know]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_browse_by_acl"><![CDATA[{0} organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_profile_private"><![CDATA[Private profile]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_choose_type"><![CDATA[Choose profile type]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_profile_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_multicats"><![CDATA[Organizations categories]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_featured_entries_view_showcase"><![CDATA[Featured organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended organizations]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_active_entries_view_showcase"><![CDATA[Active organizations]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_become_fan"><![CDATA[Join organization]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_become_fan_sent"><![CDATA[Join organization (requested)]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_become_fan_confirm"><![CDATA[Accept request]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_leave_organization"><![CDATA[Leave organization]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_leave_organization_cancel_request"><![CDATA[Cancel request]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_leave_organization_reject_request"><![CDATA[Reject request]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_manage_my"><![CDATA[My organizations]]></string_upd>
+    <string_upd name="_bx_orgs_menu_item_title_manage_all"><![CDATA[All organizations]]></string_upd>
+    <string_upd name="_bx_orgs_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_orgs_popup_title_price_add"><![CDATA[Add pricing plan]]></string_upd>
+    <string_upd name="_bx_orgs_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string_upd>
+</resources>

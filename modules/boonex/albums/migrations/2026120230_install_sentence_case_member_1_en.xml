@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_albums_page_title_browse_by_author"><![CDATA[{display_name}'s albums]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_featured"><![CDATA[Featured albums]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_featured_media"><![CDATA[Featured media]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_recent"><![CDATA[Latest albums]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_popular"><![CDATA[Popular albums]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_popular_media"><![CDATA[Popular images]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_top"><![CDATA[Top albums]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_top_media"><![CDATA[Top images]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_recent_media"><![CDATA[Recent images]]></string_upd>
+    <string_upd name="_bx_albums_page_title_browse_updated"><![CDATA[Updated albums]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_recent_entries"><![CDATA[Latest albums]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_recent_media"><![CDATA[Recent images]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_my_entries"><![CDATA[{display_name} albums]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_recent_media_view_showcase"><![CDATA[Recent images]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_popular_media_view_showcase"><![CDATA[Top images]]></string_upd>
+    <string_upd name="_bx_albums_page_block_title_featured_media_view_showcase"><![CDATA[Featured images]]></string_upd>
+    <string_upd name="_bx_albums_menu_item_title_manage_my"><![CDATA[My albums]]></string_upd>
+    <string_upd name="_bx_albums_menu_item_title_manage_all"><![CDATA[All albums]]></string_upd>
+    <string_upd name="_bx_albums_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_albums_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_albums_txt_media_title_empty"><![CDATA[No caption]]></string_upd>
+</resources>

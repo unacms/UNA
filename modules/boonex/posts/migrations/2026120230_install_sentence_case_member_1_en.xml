@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_posts_form_poll_input_answers_add"><![CDATA[Add more]]></string_upd>
+    <string_upd name="_bx_posts_page_title_browse_featured"><![CDATA[Featured posts]]></string_upd>
+    <string_upd name="_bx_posts_page_title_browse_recent"><![CDATA[Latest posts]]></string_upd>
+    <string_upd name="_bx_posts_page_title_browse_popular"><![CDATA[Popular posts]]></string_upd>
+    <string_upd name="_bx_posts_page_title_browse_top"><![CDATA[Top posts]]></string_upd>
+    <string_upd name="_bx_posts_page_title_browse_updated"><![CDATA[Updated posts]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_recent_entries"><![CDATA[Latest posts (gallery view)]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_recent_entries_view_full"><![CDATA[Latest posts (full view)]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_popular_entries_view_extended"><![CDATA[Popular posts (extended view)]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_popular_entries_view_full"><![CDATA[Popular posts (full view)]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_multicats"><![CDATA[Posts categories]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_my_entries"><![CDATA[{display_name} posts]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_recent_entries_view_showcase"><![CDATA[Latest posts]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_popular_entries_view_showcase"><![CDATA[Popular posts]]></string_upd>
+    <string_upd name="_bx_posts_page_block_title_featured_entries_view_showcase"><![CDATA[Featured posts]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_cpa_photo_simple"><![CDATA[Add photo]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_cpa_video_simple"><![CDATA[Add video]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_cpa_sound_simple"><![CDATA[Add sound]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_cpa_file_simple"><![CDATA[Add file]]></string_upd>
+    <string_upd name="_bx_posts_form_post_input_link_alt"><![CDATA[Add link]]></string_upd>
+    <string_upd name="_bx_posts_form_attach_link"><![CDATA[Attach link]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_manage_my"><![CDATA[My posts]]></string_upd>
+    <string_upd name="_bx_posts_menu_item_title_manage_all"><![CDATA[All posts]]></string_upd>
+    <string_upd name="_bx_posts_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_posts_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_posts_txt_all_categories"><![CDATA[All categories]]></string_upd>
+</resources>

@@ -79,7 +79,7 @@
     <string name="_bx_posts_form_poll_input_sys_answers"><![CDATA[Answers]]></string>
     <string name="_bx_posts_form_poll_input_answers"><![CDATA[Answers]]></string>
     <string name="_bx_posts_form_poll_input_answers_err"><![CDATA[Poll should have at least 2 non-empty answers.]]></string>
-    <string name="_bx_posts_form_poll_input_answers_add"><![CDATA[Add More]]></string>
+    <string name="_bx_posts_form_poll_input_answers_add"><![CDATA[Add more]]></string>
     <string name="_bx_posts_form_poll_input_sys_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_posts_form_poll_input_do_submit"><![CDATA[Add]]></string>
     <string name="_bx_posts_form_poll_input_do_cancel"><![CDATA[Close]]></string>
@@ -115,17 +115,17 @@
     <string name="_bx_posts_page_title_search_results"><![CDATA[Posts matching "{0}"]]></string>
     <string name="_bx_posts_page_title_browse_by_author"><![CDATA[Posts of {display_name}]]></string>
     <string name="_bx_posts_page_title_browse_by_context"><![CDATA[Posts in {display_name}]]></string>
-    <string name="_bx_posts_page_title_browse_featured"><![CDATA[Featured Posts]]></string>
-    <string name="_bx_posts_page_title_browse_recent"><![CDATA[Latest Posts]]></string>
-    <string name="_bx_posts_page_title_browse_popular"><![CDATA[Popular Posts]]></string>
-    <string name="_bx_posts_page_title_browse_top"><![CDATA[Top Posts]]></string>
-    <string name="_bx_posts_page_title_browse_updated"><![CDATA[Updated Posts]]></string>
+    <string name="_bx_posts_page_title_browse_featured"><![CDATA[Featured posts]]></string>
+    <string name="_bx_posts_page_title_browse_recent"><![CDATA[Latest posts]]></string>
+    <string name="_bx_posts_page_title_browse_popular"><![CDATA[Popular posts]]></string>
+    <string name="_bx_posts_page_title_browse_top"><![CDATA[Top posts]]></string>
+    <string name="_bx_posts_page_title_browse_updated"><![CDATA[Updated posts]]></string>
     <string name="_bx_posts_page_title_sys_home"><![CDATA[Posts home]]></string>
     <string name="_bx_posts_page_title_home"><![CDATA[Posts]]></string>
     <string name="_bx_posts_page_block_title_featured_entries_view_extended"><![CDATA[Featured posts]]></string>
-    <string name="_bx_posts_page_block_title_recent_entries"><![CDATA[Latest Posts (Gallery View)]]></string>
+    <string name="_bx_posts_page_block_title_recent_entries"><![CDATA[Latest posts (gallery view)]]></string>
     <string name="_bx_posts_page_block_title_recent_entries_view_extended"><![CDATA[Latest posts]]></string>
-    <string name="_bx_posts_page_block_title_recent_entries_view_full"><![CDATA[Latest Posts (Full View)]]></string>
+    <string name="_bx_posts_page_block_title_recent_entries_view_full"><![CDATA[Latest posts (full view)]]></string>
     <string name="_bx_posts_page_block_title_entry_social_sharing"><![CDATA[Share]]></string>
     <string name="_bx_posts_page_block_title_entry_author"><![CDATA[Author]]></string>
     <string name="_bx_posts_page_block_title_entry_breadcrumb"><![CDATA[Breadcrumb]]></string>
@@ -152,8 +152,8 @@
     <string name="_bx_posts_page_block_title_search_form_cmts"><![CDATA[Comments Search Form]]></string>
     <string name="_bx_posts_page_block_title_search_results_cmts"><![CDATA[Comments Search Results]]></string>
     <string name="_bx_posts_page_block_title_popular_entries"><![CDATA[Popular posts]]></string>
-    <string name="_bx_posts_page_block_title_popular_entries_view_extended"><![CDATA[Popular Posts (Extended View)]]></string>
-    <string name="_bx_posts_page_block_title_popular_entries_view_full"><![CDATA[Popular Posts (Full View)]]></string>
+    <string name="_bx_posts_page_block_title_popular_entries_view_extended"><![CDATA[Popular posts (extended view)]]></string>
+    <string name="_bx_posts_page_block_title_popular_entries_view_full"><![CDATA[Popular posts (full view)]]></string>
     <string name="_bx_posts_page_block_title_top_entries"><![CDATA[Top posts]]></string>
     <string name="_bx_posts_page_block_title_updated_entries"><![CDATA[Updated posts]]></string>
     <string name="_bx_posts_page_block_title_sys_favorites_entries"><![CDATA[Favorite List]]></string>
@@ -185,27 +185,27 @@
     <string name="_bx_posts_page_block_title_popular_keywords"><![CDATA[Popular hashtags]]></string>
     <string name="_bx_posts_page_block_title_cats"><![CDATA[Post categories]]></string>
     <string name="_bx_posts_page_block_title_sys_multicats"><![CDATA[Posts Categories(Multi)]]></string>
-    <string name="_bx_posts_page_block_title_multicats"><![CDATA[Posts Categories]]></string>
+    <string name="_bx_posts_page_block_title_multicats"><![CDATA[Posts categories]]></string>
     <string name="_bx_posts_page_block_title_entry_info"><![CDATA[Info]]></string>
     <string name="_bx_posts_page_block_title_sys_my_entries"><![CDATA[User Posts]]></string>
-    <string name="_bx_posts_page_block_title_my_entries"><![CDATA[{display_name} Posts]]></string>
+    <string name="_bx_posts_page_block_title_my_entries"><![CDATA[{display_name} posts]]></string>
     <string name="_bx_posts_page_block_title_sys_recent_entries_view_showcase"><![CDATA[Latest Posts (Showcase View)]]></string>
-    <string name="_bx_posts_page_block_title_recent_entries_view_showcase"><![CDATA[Latest Posts]]></string>
+    <string name="_bx_posts_page_block_title_recent_entries_view_showcase"><![CDATA[Latest posts]]></string>
     <string name="_bx_posts_page_block_title_sys_popular_entries_view_showcase"><![CDATA[Popular Posts (Showcase View)]]></string>
-    <string name="_bx_posts_page_block_title_popular_entries_view_showcase"><![CDATA[Popular Posts]]></string>
+    <string name="_bx_posts_page_block_title_popular_entries_view_showcase"><![CDATA[Popular posts]]></string>
     <string name="_bx_posts_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Featured Posts (Showcase View)]]></string>
-    <string name="_bx_posts_page_block_title_featured_entries_view_showcase"><![CDATA[Featured Posts]]></string>
+    <string name="_bx_posts_page_block_title_featured_entries_view_showcase"><![CDATA[Featured posts]]></string>
     <string name="_bx_posts_page_block_title_sys_entry_context"><![CDATA[Posted in]]></string>
     <string name="_bx_posts_page_block_title_entry_context"><![CDATA[Posted in]]></string>
 
     <string name="_bx_posts_menu_title_entry_attachments"><![CDATA[Form Attachments]]></string>
     <string name="_bx_posts_menu_set_title_entry_attachments"><![CDATA[Form Attachments]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_photo_simple"><![CDATA[Add Photo (simple)]]></string>
-    <string name="_bx_posts_menu_item_title_cpa_photo_simple"><![CDATA[Add Photo]]></string>
+    <string name="_bx_posts_menu_item_title_cpa_photo_simple"><![CDATA[Add photo]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_photo_html5"><![CDATA[Add Photo (html5)]]></string>
     <string name="_bx_posts_menu_item_title_cpa_photo_html5"><![CDATA[Add photos]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_video_simple"><![CDATA[Add Video (simple)]]></string>
-    <string name="_bx_posts_menu_item_title_cpa_video_simple"><![CDATA[Add Video]]></string>
+    <string name="_bx_posts_menu_item_title_cpa_video_simple"><![CDATA[Add video]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_video_record_video"><![CDATA[Record video]]></string>
     <string name="_bx_posts_menu_item_title_cpa_video_record_video"><![CDATA[Record video]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_video_html5"><![CDATA[Add Video (html5)]]></string>
@@ -213,11 +213,11 @@
     <string name="_bx_posts_menu_item_title_system_cpa_file_simple"><![CDATA[Add File (simple)]]></string>
 
     <string name="_bx_posts_menu_item_title_system_cpa_sound_simple"><![CDATA[Add Sound (simple)]]></string>
-    <string name="_bx_posts_menu_item_title_cpa_sound_simple"><![CDATA[Add Sound]]></string>
+    <string name="_bx_posts_menu_item_title_cpa_sound_simple"><![CDATA[Add sound]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_sound_html5"><![CDATA[Add Sound (html5)]]></string>
     <string name="_bx_posts_menu_item_title_cpa_sound_html5"><![CDATA[Add sound]]></string>
   
-    <string name="_bx_posts_menu_item_title_cpa_file_simple"><![CDATA[Add File]]></string>
+    <string name="_bx_posts_menu_item_title_cpa_file_simple"><![CDATA[Add file]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_file_html5"><![CDATA[Add File (html5)]]></string>
     <string name="_bx_posts_menu_item_title_cpa_file_html5"><![CDATA[Add files]]></string>
     <string name="_bx_posts_menu_item_title_system_cpa_poll"><![CDATA[Add poll]]></string>
@@ -227,8 +227,8 @@
     <string name="_bx_posts_menu_item_title_add_link"><![CDATA[Add link]]></string>
     <string name="_bx_posts_form_post_input_link_err_delete"><![CDATA[The link could not be removed. Please try again.]]></string>
     <string name="_bx_posts_form_post_input_sys_link"><![CDATA[Link]]></string>
-    <string name="_bx_posts_form_post_input_link_alt"><![CDATA[Add Link]]></string>
-    <string name="_bx_posts_form_attach_link"><![CDATA[Attach Link]]></string>
+    <string name="_bx_posts_form_post_input_link_alt"><![CDATA[Add link]]></string>
+    <string name="_bx_posts_form_attach_link"><![CDATA[Attach link]]></string>
     <string name="_bx_posts_form_attach_link_display_add"><![CDATA[Attach Link]]></string>
     <string name="_bx_posts_form_attach_link_input_sys_content_id"><![CDATA[Content Id]]></string>
     <string name="_bx_posts_form_attach_link_input_sys_url"><![CDATA[Add Link]]></string>
@@ -282,11 +282,11 @@
     <string name="_bx_posts_menu_item_title_manage_account"><![CDATA[Manage account]]></string>
     <string name="_bx_posts_menu_item_title_system_admt_posts"><![CDATA[Posts]]></string>
     <string name="_bx_posts_menu_item_title_admt_posts"><![CDATA[Posts]]></string>
-    <string name="_bx_posts_menu_item_title_manage_my"><![CDATA[My Posts]]></string>
-    <string name="_bx_posts_menu_item_title_manage_all"><![CDATA[All Posts]]></string>
+    <string name="_bx_posts_menu_item_title_manage_my"><![CDATA[My posts]]></string>
+    <string name="_bx_posts_menu_item_title_manage_all"><![CDATA[All posts]]></string>
 
-    <string name="_bx_posts_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
-    <string name="_bx_posts_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any Audience]]></string>
+    <string name="_bx_posts_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
+    <string name="_bx_posts_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_posts_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_posts_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
     <string name="_bx_posts_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -345,7 +345,7 @@
     <string name="_bx_posts_cat_Womens_Fashion"><![CDATA[Women's Fashion]]></string>
 
     <string name="_bx_posts_txt_all_entries_in"><![CDATA[<a href="{0}">All Posts in {1} ({2})</a>]]></string>
-    <string name="_bx_posts_txt_all_categories"><![CDATA[All Categories]]></string>
+    <string name="_bx_posts_txt_all_categories"><![CDATA[All categories]]></string>
     <string name="_bx_posts_txt_all_entries_by"><![CDATA[{0} posts]]></string>
     <string name="_bx_posts_txt_empty_title"><![CDATA[No posts yet]]></string>
     <string name="_bx_posts_txt_sample_single"><![CDATA[post]]></string>

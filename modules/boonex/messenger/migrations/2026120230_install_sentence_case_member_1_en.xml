@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_messenger_page_title_home"><![CDATA[My messages]]></string_upd>
+    <string_upd name="_bx_messenger_emoji_text_title"><![CDATA[Choose emoji]]></string_upd>
+    <string_upd name="_bx_messenger_push_vc_bx_organizations_message_title"><![CDATA[Video meeting]]></string_upd>
+    <string_upd name="_bx_messenger_push_vc_bx_persons_message_title"><![CDATA[Personal video call]]></string_upd>
+    <string_upd name="_bx_messenger_groups_create_form_title"><![CDATA[Create group]]></string_upd>
+    <string_upd name="_bx_messenger_groups_edit_form_title"><![CDATA[Edit group]]></string_upd>
+    <string_upd name="_bx_messenger_profile_title_snippet_meta"><![CDATA[Snippet meta info]]></string_upd>
+    <string_upd name="_bx_messenger_set_title_profile_snippet_meta"><![CDATA[Snippet profile meta for contacts block]]></string_upd>
+</resources>

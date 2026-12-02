@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_events_form_profile_input_picture"><![CDATA[Upload new event picture]]></string_upd>
+    <string_upd name="_bx_events_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_events_page_title_browse_featured"><![CDATA[Featured events]]></string_upd>
+    <string_upd name="_bx_events_page_title_browse_top"><![CDATA[Top events]]></string_upd>
+    <string_upd name="_bx_events_page_title_browse_upcoming"><![CDATA[Upcoming events]]></string_upd>
+    <string_upd name="_bx_events_page_title_browse_past"><![CDATA[Past events]]></string_upd>
+    <string_upd name="_bx_events_page_title_browse_recent"><![CDATA[New events]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_calendar_for_context"><![CDATA[Events calendar]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_joined_profiles"><![CDATA[Joined events]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_featured_entries_view_showcase"><![CDATA[Featured events]]></string_upd>
+    <string_upd name="_bx_events_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended events]]></string_upd>
+    <string_upd name="_bx_events_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+    <string_upd name="_bx_events_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string_upd>
+    <string_upd name="_bx_events_menu_item_title_delete_account"><![CDATA[Delete account]]></string_upd>
+    <string_upd name="_bx_events_menu_item_title_manage_my"><![CDATA[My events]]></string_upd>
+    <string_upd name="_bx_events_menu_item_title_manage_all"><![CDATA[All events]]></string_upd>
+    <string_upd name="_bx_events_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_events_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+    <string_upd name="_bx_events_popup_title_qn_add"><![CDATA[Add question]]></string_upd>
+    <string_upd name="_bx_events_popup_title_qn_edit"><![CDATA[Edit question]]></string_upd>
+    <string_upd name="_bx_events_popup_title_sn_add"><![CDATA[Add session]]></string_upd>
+    <string_upd name="_bx_events_popup_title_sn_edit"><![CDATA[Edit session]]></string_upd>
+    <string_upd name="_bx_events_popup_title_price_add"><![CDATA[Add pricing plan]]></string_upd>
+    <string_upd name="_bx_events_popup_title_price_edit"><![CDATA[Edit pricing plan]]></string_upd>
+</resources>

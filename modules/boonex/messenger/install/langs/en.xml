@@ -9,7 +9,7 @@
 	<string name="_bx_messenger_txt_msg_no_results"><![CDATA[Empty]]></string>
 	<string name="_bx_messenger_menu_item_title_messenger"><![CDATA[Messenger]]></string>	
 	<string name="_bx_messenger_page_title_sys_home"><![CDATA[Messenger Page]]></string>
-	<string name="_bx_messenger_page_title_home"><![CDATA[My Messages]]></string>	
+	<string name="_bx_messenger_page_title_home"><![CDATA[My messages]]></string>	
 	<string name="_bx_messenger_page_title_sys_main"><![CDATA[Messenger]]></string>
 	<string name="_bx_messenger_page_title_main"><![CDATA[Messenger]]></string>	
 	<string name="_bx_messenger_page_inbox_block_title"><![CDATA[Chats]]></string>	
@@ -162,7 +162,7 @@
 	<string name="_bx_messenger_upload_cancelled"><![CDATA[Upload cancelled]]></string>
 	<string name="_bx_messenger_uploading_remove_button"><![CDATA[Remove]]></string>
 	<string name="_bx_messenger_wait_for_uploading"><![CDATA[Please wait until all files are uploaded.]]></string>
-	<string name="_bx_messenger_emoji_text_title"><![CDATA[Choose Emoji]]></string>
+	<string name="_bx_messenger_emoji_text_title"><![CDATA[Choose emoji]]></string>
 	<string name="_bx_messenger_emoji_text_reaction"><![CDATA[Choose Reaction]]></string>
 	<string name="_bx_messenger_emoji_search"><![CDATA[Search]]></string>
 	<string name="_bx_messenger_emoji_clear"><![CDATA[Clear]]></string>
@@ -230,9 +230,9 @@
 	<string name="_bx_messenger_menu_video_conference_action_title"><![CDATA[Video chat]]></string>
 	<string name="_bx_messenger_acl_action_video_conference"><![CDATA[Create personal video chat]]></string>
 	<string name="_bx_messenger_profile_not_found"><![CDATA[Profile not found.]]></string>
-	<string name="_bx_messenger_push_vc_bx_organizations_message_title"><![CDATA[Video Meeting]]></string>
+	<string name="_bx_messenger_push_vc_bx_organizations_message_title"><![CDATA[Video meeting]]></string>
 	<string name="_bx_messenger_public_vc_bx_organizations_message"><![CDATA[{0} meeting has been started]]></string>
-	<string name="_bx_messenger_push_vc_bx_persons_message_title"><![CDATA[Personal Video call]]></string>
+	<string name="_bx_messenger_push_vc_bx_persons_message_title"><![CDATA[Personal video call]]></string>
 	<string name="_bx_messenger_public_vc_bx_persons_message"><![CDATA[Video call from {0}]]></string>
 	<string name="_bx_messenger_use_mentions"><![CDATA[Enable mentions in messages]]></string>
 	<string name="_bx_messenger_loading"><![CDATA[loading...]]></string>
@@ -296,8 +296,8 @@
 	<string name="_bx_messenger_groups_desc_info"><![CDATA[Describe the group, it helps users to find appropriate chat]]></string>
 	<string name="_bx_messenger_groups_privacy"><![CDATA[Privacy]]></string>
 	<string name="_bx_messenger_groups_privacy_info"><![CDATA[Allow to view group only for selected privacy]]></string>
-	<string name="_bx_messenger_groups_create_form_title"><![CDATA[Create Group]]></string>
-	<string name="_bx_messenger_groups_edit_form_title"><![CDATA[Edit Group]]></string>
+	<string name="_bx_messenger_groups_create_form_title"><![CDATA[Create group]]></string>
+	<string name="_bx_messenger_groups_edit_form_title"><![CDATA[Edit group]]></string>
 	<string name="_bx_messenger_form_entry_input_allow_view_groups_to"><![CDATA[Allow view groups to]]></string>
 	<string name="_bx_messenger_nothing_has_been_saved"><![CDATA[Nothing was saved.]]></string>
 	<string name="_bx_messenger_threads_title"><![CDATA[Threads]]></string>
@@ -385,8 +385,8 @@
 	<string name="_bx_messenger_neo_app_form_input_caption_parent_id"><![CDATA[Parent ID]]></string>
 	<string name="_bx_messenger_neo_app_form_input_caption_message_id"><![CDATA[Message ID]]></string>
 	<string name="_bx_messenger_page_block_contacts_title"><![CDATA[Contacts]]></string>
-	<string name="_bx_messenger_profile_title_snippet_meta"><![CDATA[Snippet Meta Info]]></string>
-	<string name="_bx_messenger_set_title_profile_snippet_meta"><![CDATA[Snippet Profile Meta for Contacts block]]></string>
+	<string name="_bx_messenger_profile_title_snippet_meta"><![CDATA[Snippet meta info]]></string>
+	<string name="_bx_messenger_set_title_profile_snippet_meta"><![CDATA[Snippet profile meta for contacts block]]></string>
 	<string name="_bx_messenger_item_title_sm_message"><![CDATA[Message]]></string>
 	<string name="_bx_messenger_broadcast_fields"><![CDATA[Broadcast filter fields]]></string>
 	<string name="_bx_messenger_broadcast_field_membership"><![CDATA[Membership level]]></string>

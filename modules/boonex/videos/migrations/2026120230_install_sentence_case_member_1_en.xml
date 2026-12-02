@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_videos_form_entry_input_picture_use_as_thumb"><![CDATA[Poster image]]></string_upd>
+    <string_upd name="_bx_videos_form_entry_input_picture_use_as_poster"><![CDATA[Poster image]]></string_upd>
+    <string_upd name="_bx_videos_page_title_browse_featured"><![CDATA[Featured videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_browse_recent"><![CDATA[Latest videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_browse_popular"><![CDATA[Popular videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_browse_top"><![CDATA[Top videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_browse_updated"><![CDATA[Updated videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_featured_entries"><![CDATA[Featured videos (gallery view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_featured_entries_view_full"><![CDATA[Featured videos (full view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_recent_entries"><![CDATA[Latest videos (gallery view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_recent_entries_view_full"><![CDATA[Latest videos (full view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_popular_entries_view_extended"><![CDATA[Popular videos (extended view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_popular_entries_view_full"><![CDATA[Popular videos (full view)]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_favorites_entries_social_sharing"><![CDATA[Favorites list social actions]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_multicats"><![CDATA[Videos categories]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_my_entries"><![CDATA[{display_name} videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_recent_entries_view_showcase"><![CDATA[Latest videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_popular_entries_view_showcase"><![CDATA[Popular videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_featured_entries_view_showcase"><![CDATA[Featured videos]]></string_upd>
+    <string_upd name="_bx_videos_menu_item_title_manage_my"><![CDATA[My videos]]></string_upd>
+    <string_upd name="_bx_videos_menu_item_title_manage_all"><![CDATA[All videos]]></string_upd>
+    <string_upd name="_bx_videos_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+    <string_upd name="_bx_videos_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string_upd>
+</resources>

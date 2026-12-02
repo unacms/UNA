@@ -47,7 +47,7 @@
     <string name="_bx_persons_form_profile_input_sys_fullname"><![CDATA[Name]]></string>
     <string name="_bx_persons_form_profile_input_fullname"><![CDATA[Name]]></string>
     <string name="_bx_persons_form_profile_input_sys_last_name"><![CDATA[Last Name]]></string>
-    <string name="_bx_persons_form_profile_input_last_name"><![CDATA[Last Name]]></string>
+    <string name="_bx_persons_form_profile_input_last_name"><![CDATA[Last name]]></string>
     <string name="_bx_persons_form_profile_input_fullname_err"><![CDATA[Name is required and cannot start with @.]]></string>
     <string name="_bx_persons_form_profile_input_sys_desc"><![CDATA[Description]]></string>
     <string name="_bx_persons_form_profile_input_desc"><![CDATA[Description]]></string>
@@ -61,7 +61,7 @@
     <string name="_bx_persons_form_profile_input_sys_badge"><![CDATA[Badge Image]]></string>
     <string name="_bx_persons_form_profile_input_badge"><![CDATA[Upload new badge image]]></string>
     <string name="_bx_persons_form_profile_input_sys_badge_link_custom"><![CDATA[Badge Custom Link]]></string>
-    <string name="_bx_persons_form_profile_input_badge_link_custom"><![CDATA[Badge Custom Link]]></string>
+    <string name="_bx_persons_form_profile_input_badge_link_custom"><![CDATA[Badge custom link]]></string>
     <string name="_bx_persons_form_profile_input_badge_link_custom_placeholder"><![CDATA[or enter your own here]]></string>
     <string name="_bx_persons_form_profile_input_sys_badge_link_select"><![CDATA[Badge Link Select]]></string>
     <string name="_bx_persons_form_profile_input_badge_link_select"><![CDATA[Badge link]]></string>
@@ -112,7 +112,7 @@
     <string name="_bx_persons_page_title_sys_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_page_title_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_page_title_sys_edit_profile_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_persons_page_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_persons_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_persons_page_title_sys_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_persons_page_title_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_persons_page_title_sys_delete_profile"><![CDATA[Delete profile]]></string>
@@ -121,15 +121,15 @@
     <string name="_bx_persons_page_title_sys_view_profile_closed"><![CDATA[View profile with limited visibility]]></string>
     <string name="_bx_persons_page_title_view_profile"><![CDATA[{display_name}]]></string>
     <string name="_bx_persons_page_title_browse"><![CDATA[People]]></string>
-    <string name="_bx_persons_page_title_browse_featured"><![CDATA[Featured People]]></string>
-    <string name="_bx_persons_page_title_browse_active"><![CDATA[Active People]]></string>
-    <string name="_bx_persons_page_title_browse_online"><![CDATA[Online People]]></string>
-    <string name="_bx_persons_page_title_browse_recent"><![CDATA[New People]]></string>
+    <string name="_bx_persons_page_title_browse_featured"><![CDATA[Featured people]]></string>
+    <string name="_bx_persons_page_title_browse_active"><![CDATA[Active people]]></string>
+    <string name="_bx_persons_page_title_browse_online"><![CDATA[Online people]]></string>
+    <string name="_bx_persons_page_title_browse_recent"><![CDATA[New people]]></string>
     <string name="_bx_persons_page_title_browse_connections"><![CDATA[{0} connections]]></string>
     <string name="_bx_persons_page_title_browse_connections_mutual"><![CDATA[{0} and {1} mutual connections]]></string>
-    <string name="_bx_persons_page_title_browse_familiar"><![CDATA[People You May Know]]></string>
+    <string name="_bx_persons_page_title_browse_familiar"><![CDATA[People you may know]]></string>
     <string name="_bx_persons_page_title_browse_favorites"><![CDATA[{0} favorites]]></string>
-    <string name="_bx_persons_page_title_browse_by_acl"><![CDATA[{0} People]]></string>
+    <string name="_bx_persons_page_title_browse_by_acl"><![CDATA[{0} people]]></string>
     <string name="_bx_persons_page_title_browse_by_cmts"><![CDATA[People's Comments]]></string>
     <string name="_bx_persons_page_title_sys_profile_favorites"><![CDATA[Favorite people]]></string>
     <string name="_bx_persons_page_title_profile_favorites"><![CDATA[Favorite people]]></string>
@@ -158,13 +158,13 @@
     <string name="_bx_persons_page_title_entries_search"><![CDATA[Search]]></string>
 
     <string name="_bx_persons_page_block_title_profile_private"><![CDATA[Private profile]]></string>
-    <string name="_bx_persons_page_block_title_choose_type"><![CDATA[Choose Profile Type]]></string>
+    <string name="_bx_persons_page_block_title_choose_type"><![CDATA[Choose profile type]]></string>
     <string name="_bx_persons_page_block_title_create_profile"><![CDATA[Create a profile - person]]></string>
     <string name="_bx_persons_page_block_title_edit_profile"><![CDATA[Edit profile]]></string>
-    <string name="_bx_persons_page_block_title_edit_profile_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_persons_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_persons_page_block_title_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_persons_page_block_title_delete_profile"><![CDATA[Delete profile]]></string>
-    <string name="_bx_persons_page_block_title_profile_all_actions"><![CDATA[All Actions]]></string>
+    <string name="_bx_persons_page_block_title_profile_all_actions"><![CDATA[All actions]]></string>
     <string name="_bx_persons_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_persons_page_block_title_profile_info"><![CDATA[Info]]></string>
     <string name="_bx_persons_page_block_title_system_profile_info"><![CDATA[Info]]></string>
@@ -208,11 +208,11 @@
     <string name="_bx_persons_page_block_title_search_form_cmts"><![CDATA[Comments Search Form]]></string>
     <string name="_bx_persons_page_block_title_search_results_cmts"><![CDATA[Comments Search Results]]></string>
     <string name="_bx_persons_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Featured People (Showcase View)]]></string>
-    <string name="_bx_persons_page_block_title_featured_entries_view_showcase"><![CDATA[Featured People]]></string>
+    <string name="_bx_persons_page_block_title_featured_entries_view_showcase"><![CDATA[Featured people]]></string>
     <string name="_bx_persons_page_block_title_sys_recommended_entries_view_showcase"><![CDATA[Recommended People (Showcase View)]]></string>
-    <string name="_bx_persons_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended People]]></string>
+    <string name="_bx_persons_page_block_title_recommended_entries_view_showcase"><![CDATA[Recommended people]]></string>
     <string name="_bx_persons_page_block_title_sys_active_entries_view_showcase"><![CDATA[Active People (Showcase View)]]></string>
-    <string name="_bx_persons_page_block_title_active_entries_view_showcase"><![CDATA[Active People]]></string>
+    <string name="_bx_persons_page_block_title_active_entries_view_showcase"><![CDATA[Active people]]></string>
     <string name="_bx_persons_page_block_title_sys_cover_block"><![CDATA[Cover]]></string>
     <string name="_bx_persons_page_block_title_cover_block"><![CDATA[Cover]]></string>
 
@@ -237,7 +237,7 @@
     <string name="_bx_persons_menu_item_title_system_manage_cf"><![CDATA[Manage audience]]></string>
     <string name="_bx_persons_menu_item_title_manage_cf"><![CDATA[Manage audience]]></string>
     <string name="_bx_persons_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_persons_menu_item_title_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_persons_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_persons_menu_item_title_system_edit_profile"><![CDATA[Edit person]]></string>
     <string name="_bx_persons_menu_item_title_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_menu_item_title_system_edit_badge"><![CDATA[Edit badge]]></string>
@@ -316,14 +316,14 @@
     <string name="_bx_persons_menu_item_title_entries_home"><![CDATA[People]]></string>
 	<string name="_bx_persons_menu_item_title_system_admt_persons"><![CDATA[Profiles]]></string>
 	<string name="_bx_persons_menu_item_title_admt_persons"><![CDATA[Profiles]]></string>
-	<string name="_bx_persons_menu_item_title_manage_my"><![CDATA[My Profiles]]></string>
-	<string name="_bx_persons_menu_item_title_manage_all"><![CDATA[All Profiles]]></string>   
+	<string name="_bx_persons_menu_item_title_manage_my"><![CDATA[My profiles]]></string>
+	<string name="_bx_persons_menu_item_title_manage_all"><![CDATA[All profiles]]></string>   
 	<string name="_bx_persons_menu_item_title_system_entries_active"><![CDATA[Active]]></string>
 	<string name="_bx_persons_menu_item_title_entries_active"><![CDATA[Active]]></string>
 	<string name="_bx_persons_menu_item_title_system_entries_online"><![CDATA[Online]]></string>
 	<string name="_bx_persons_menu_item_title_entries_online"><![CDATA[Online]]></string>
 
-    <string name="_bx_persons_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
+    <string name="_bx_persons_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
     <string name="_bx_persons_grid_filter_item_title_adm_select_one_filter2"><![CDATA[All]]></string>
     <string name="_bx_persons_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_persons_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
