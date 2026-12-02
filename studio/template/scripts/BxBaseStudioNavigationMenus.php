@@ -146,8 +146,9 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
                 continue;
 
             BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aMenu['title']);
-            if(!empty($aMenu['info']))
+            if(!empty($aMenu['info'])) {
                 BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aMenu['info']);
+            }
 
             $this->onMenuChanged($aMenu['object']);            
 
@@ -250,12 +251,13 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
         )) . (isset($aValue[1]) ? $aValue[1] : '');
 
         // What the menu is for and where it shows, under its name.
-        if(!empty($aRow['info']))
+        if(!empty($aRow['info'])) {
             $mixedValue = $this->_oTemplate->parseHtmlByName('nav_menu_title.html', array(
                 'title' => $mixedValue,
                 'info' => bx_process_output(_t($aRow['info'])),
                 'info_attr' => bx_html_attribute(_t($aRow['info']))
             ));
+        }
 
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
