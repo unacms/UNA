@@ -79,6 +79,16 @@ class FoldTest extends TestCase
             Fold::refOrder(['sys_objects_menu', 'sys_menu_templates']));
     }
 
+    /** diffFinal() compares indexes by this: the same columns with another uniqueness or type are another index. */
+    public function testIndexSignatureTellsUniquenessAndTypeApart(): void
+    {
+        $r = ['parts' => 'title(32),id', 'cols' => 'title,id', 'NON_UNIQUE' => '1', 'INDEX_TYPE' => 'BTREE'];
+        $this->assertSame('title(32),id non-unique BTREE', Fold::indexSignature($r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['NON_UNIQUE' => '0'] + $r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['INDEX_TYPE' => 'FULLTEXT'] + $r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['parts' => 'title,id'] + $r));
+    }
+
     public function testDefaultValue(): void
     {
         $this->assertNull(Fold::defaultValue(['COLUMN_DEFAULT' => 'NULL']));

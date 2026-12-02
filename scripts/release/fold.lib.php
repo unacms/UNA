@@ -662,6 +662,12 @@ class Fold
         return $aResult;
     }
 
+    /** An index as one string: its columns (with prefix lengths), whether it is UNIQUE, and its type. */
+    public static function indexSignature(array $r): string
+    {
+        return $r['parts'] . ' ' . ($r['NON_UNIQUE'] ? 'non-unique' : 'UNIQUE') . ' ' . $r['INDEX_TYPE'];
+    }
+
     /**
      * How a database differs from fold_new (left by an earlier run), table by table and row by row.
      *
@@ -688,9 +694,16 @@ class Fold
                     $aResult[] = "$t.$c: " . $this->_columnDefinition($this->_aSchema[$sDb][$t]['columns'][$c]) . ' instead of ' . $this->_columnDefinition($r);
                 else if ($this->_isAutoIncrement($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_isAutoIncrement($r))
                     $aResult[] = "$t.$c: AUTO_INCREMENT " . ($this->_isAutoIncrement($r) ? 'missing' : 'not in a new site');
+            foreach (array_diff_key($this->_aSchema[$sDb][$t]['columns'], $aNew['columns']) as $c => $r)
+                $aResult[] = "$t.$c: not in a new site";
+            $aIndexes = $this->_aSchema[$sDb][$t]['indexes'] ?? [];
             foreach ($aNew['indexes'] ?? [] as $i => $r)
-                if (($this->_aSchema[$sDb][$t]['indexes'][$i]['parts'] ?? null) !== $r['parts'])
-                    $aResult[] = "$t index $i: " . ($this->_aSchema[$sDb][$t]['indexes'][$i]['parts'] ?? 'missing') . " instead of {$r['parts']}";
+                if (!isset($aIndexes[$i]))
+                    $aResult[] = "$t index $i: missing";
+                else if (self::indexSignature($aIndexes[$i]) !== self::indexSignature($r))
+                    $aResult[] = "$t index $i: " . self::indexSignature($aIndexes[$i]) . ' instead of ' . self::indexSignature($r);
+            foreach (array_diff_key($aIndexes, $aNew['indexes'] ?? []) as $i => $r)
+                $aResult[] = "$t index $i: not in a new site";
             $this->_oPdo->exec('USE `fold_new`');
             $aA = $this->_group('new', $t, $this->_rows($t));
             $this->_oPdo->exec("USE `$sDb`");
