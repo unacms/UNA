@@ -18,7 +18,8 @@ class Fold
         'sys_email_templates' => ['Name'],
         'sys_injections' => ['name'],
         'sys_menu_items' => ['set_name', 'module', 'name'],
-        'sys_menu_templates' => ['id'],
+        // Not the id: modules pick a random one on every install.
+        'sys_menu_templates' => ['template', 'title'],
         'sys_objects_rss' => ['object'],
         // A block's content tells apart blocks of one page with the same title.
         'sys_pages_blocks' => ['object', 'module', 'title_system', 'title', 'type', 'content'],
@@ -37,6 +38,7 @@ class Fold
         'sys_options_categories.type_id' => 'sys_options_types',
         'sys_acl_matrix.IDAction' => 'sys_acl_actions',
         'sys_menu_items.parent_id' => 'sys_menu_items',
+        'sys_objects_menu.template_id' => 'sys_menu_templates',
         'sys_alerts.handler_id' => 'sys_alerts_handlers',
         'sys_objects_page.layout_id' => 'sys_pages_layouts',
         'sys_pages_layout_columns.layout_id' => 'sys_pages_layouts',
