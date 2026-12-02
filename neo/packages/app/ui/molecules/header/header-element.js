@@ -118,7 +118,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
             case "account":
                 return SLOT.shown
             case "menu_navigation":
-                // Native: the drawer has the menu's place (Log In, Sign Up and the links), opened from the header's start.
+                // Native: the drawer has the menu's place (Log In, Sign Up and the links), opened from the header's Menu button.
                 return shownIf(isWeb || !hasAppDrawer(currentUser))
             default:
                 return SLOT.hidden

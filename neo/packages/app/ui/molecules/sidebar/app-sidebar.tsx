@@ -8,7 +8,7 @@ import { appSetting, decodeTextNode, hasLiquidGlass, isExternalUrl, isIos, isNat
 import { appStatic } from 'app/lib/app-static';
 import { useCurrentUser } from 'app/context/user';
 import { useMenuData } from 'app/context/menu-data';
-import { hasAppDrawer, useAppSidebarOpen, setAppSidebarOpen, useAppSidebarUrl } from 'app/context/app-sidebar';
+import { appSidebarSide, hasAppDrawer, useAppSidebarOpen, setAppSidebarOpen, useAppSidebarUrl } from 'app/context/app-sidebar';
 import { useRouter, getWindowSafeAreaInsets } from 'app/lib/hooks/router';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
 import { getSelectedTabKey } from 'app/lib/navigation/tab-path';
@@ -23,7 +23,7 @@ import AppSidebarList from './app-sidebar-list';
 import AppSidebarSheet from './app-sidebar-sheet';
 import { comparable, panelSections } from './app-sidebar-entries';
 import { useDrawerPrefs } from './app-sidebar-prefs';
-import type { AppSidebarProps } from './app-sidebar.types';
+import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 
 /**
  * The native apps' menu: what is the viewer's own, apart from the pages the tab bar leads to. It opens from the Menu
@@ -273,6 +273,7 @@ export function AppSidebarShell({ children, style }: Readonly<{ children: ReactN
             width={Math.min(WIDTH_MAX, width - PAGE_EDGE)}
             onClose={closeSidebar}
             closeLabel={t('Close')}
+            edge={appSidebarSide(currentUser)}
             renderSidebar={() => <DrawerContent />}
             overlay={presentation === 'sheet' && (warm || open) ? <SheetMenu open={open} /> : null}
             style={style}
@@ -282,11 +283,11 @@ export function AppSidebarShell({ children, style }: Readonly<{ children: ReactN
     );
 }
 
-/** In the header: opens the menu. Nothing where the viewer has none. */
-export function AppSidebarOpenButton() {
+/** In the header: opens the menu. Nothing where the viewer has none, or where it belongs on the header's other side. */
+export function AppSidebarOpenButton({ side = 'start' }: Readonly<AppSidebarOpenButtonProps>) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
-    if (!hasAppDrawer(currentUser)) return null;
+    if (!hasAppDrawer(currentUser) || appSidebarSide(currentUser) !== side) return null;
 
     return (
         <NeoButton
