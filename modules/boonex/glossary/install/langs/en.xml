@@ -5,7 +5,7 @@
     <string name="_bx_glossary_cmts"><![CDATA[Glossary's Comments]]></string>
     <string name="_bx_glossary_reactions"><![CDATA[Glossary's Reactions]]></string>
 
-    <string name="_bx_glossary_option_enable_auto_approve"><![CDATA[Auto approve a term after creation]]></string>
+    <string name="_bx_glossary_option_enable_auto_approve"><![CDATA[Approve new terms automatically]]></string>
     <string name="_bx_glossary_option_summary_chars"><![CDATA[Number of characters in auto-cropped term summary]]></string>
     <string name="_bx_glossary_option_plain_summary_chars"><![CDATA[Number of characters in plain term description when term hasn't thumb]]></string>
     <string name="_bx_glossary_option_per_page_browse"><![CDATA[Number of items per page]]></string>

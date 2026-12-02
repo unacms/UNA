@@ -3,7 +3,7 @@
     <string name="_bx_spaces"><![CDATA[Spaces]]></string>
     <string name="_bx_spaces_cmts"><![CDATA[Spaces' Comments]]></string>
 
-    <string name="_bx_spaces_option_enable_auto_approve"><![CDATA[Auto approve a space after creation]]></string>
+    <string name="_bx_spaces_option_enable_auto_approve"><![CDATA[Approve new spaces automatically]]></string>
     <string name="_bx_spaces_option_enable_multilevel_hierarchy"><![CDATA[Allow multilevel hierarchy (experimental)]]></string>
     <string name="_bx_spaces_option_auto_activation_for_categories"><![CDATA[Auto activation for custom categories]]></string>
     <string name="_bx_spaces_option_use_cover_as_thumb"><![CDATA[Use cover image only]]></string>

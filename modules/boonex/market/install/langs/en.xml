@@ -5,9 +5,9 @@
     <string name="_bx_market_cmts"><![CDATA[Marketplace reviews]]></string>
     <string name="_bx_market_reactions"><![CDATA[Marketplace reactions]]></string>
 
-    <string name="_bx_market_option_enable_auto_approve"><![CDATA[Auto approve a product after creation]]></string>
-    <string name="_bx_market_option_enable_no_payments"><![CDATA[Allow to work without payments]]></string>
-    <string name="_bx_market_option_enable_recurring"><![CDATA[Allow to sell subscriptions]]></string>
+    <string name="_bx_market_option_enable_auto_approve"><![CDATA[Approve new products automatically]]></string>
+    <string name="_bx_market_option_enable_no_payments"><![CDATA[Work without payments]]></string>
+    <string name="_bx_market_option_enable_recurring"><![CDATA[Allow selling subscriptions]]></string>
     <string name="_bx_market_option_recurring_reserve"><![CDATA[Reserve (in days) to accept and process recurring payment notification]]></string>
     <string name="_bx_market_option_summary_chars"><![CDATA[Number of characters in auto-cropped product summary]]></string>
     <string name="_bx_market_option_plain_summary_chars"><![CDATA[Number of characters in plain product description when product hasn't thumb]]></string>

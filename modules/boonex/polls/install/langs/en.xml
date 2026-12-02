@@ -5,7 +5,7 @@
         <string name="_bx_polls_cmts"><![CDATA[Polls' Comments]]></string>
         <string name="_bx_polls_reactions"><![CDATA[Polls' Reactions]]></string>
 
-        <string name="_bx_polls_option_enable_auto_approve"><![CDATA[Auto approve a poll after creation]]></string>
+        <string name="_bx_polls_option_enable_auto_approve"><![CDATA[Approve new polls automatically]]></string>
         <string name="_bx_polls_option_title_chars"><![CDATA[Number of characters in auto-cropped poll title]]></string>
         <string name="_bx_polls_option_per_page_browse"><![CDATA[Number of items per page]]></string>
         <string name="_bx_polls_option_rss_num"><![CDATA[Number of items in RSS feed]]></string>
