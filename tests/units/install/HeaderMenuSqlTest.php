@@ -58,11 +58,16 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testTheHeadersDrawTheChosenMenu(): void
     {
-        foreach (['template/_page_toolbar.html', 'modules/boonex/artificer/template/header.html', 'modules/boonex/lucid/data/template/system/_sub_header.html', 'modules/boonex/decorous/data/template/system/_sub_header.html'] as $sPath) {
+        foreach (['template/_page_toolbar.html', 'modules/boonex/artificer/template/header.html'] as $sPath) {
             $s = self::read($sPath);
             $this->assertStringContainsString('__sys_header_menu__', $s, $sPath);
             $this->assertStringNotContainsString('<bx_menu:sys_site />', $s, $sPath);
         }
+
+        // Lucid and Decorous have a header, a menu class and a small-screen menu of their own, all for Main menu: they keep it,
+        // as a whole, until they have Site menu's variants too
+        foreach (['modules/boonex/lucid/data/template/system/_sub_header.html', 'modules/boonex/decorous/data/template/system/_sub_header.html'] as $sPath)
+            $this->assertStringContainsString('<bx_menu:sys_site />', self::read($sPath), $sPath);
 
         // the small screens' menu follows it, with Main menu where the header shows none
         $this->assertStringContainsString("getMenu ($" . "this->getHeaderMenuCompact())", self::read('template/scripts/BxBaseFunctions.php'));
