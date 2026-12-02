@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_media_uploader_title"><![CDATA[Media manager]]></string_upd>
+    <string_upd name="_bx_media_uploader_popup_title"><![CDATA[Media manager]]></string_upd>
+    <string_upd name="_bx_media_uploader_filepond_labelIdle"><![CDATA[Drag & drop your files or browse]]></string_upd>
+</resources>

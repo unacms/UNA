@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_contact_form_contact_input_name"><![CDATA[Your name]]></string_upd>
+    <string_upd name="_bx_contact_form_contact_input_captcha"><![CDATA[Security image]]></string_upd>
+    <string_upd name="_bx_contact_page_title_contact"><![CDATA[Contact us]]></string_upd>
+    <string_upd name="_bx_contact_page_block_title_form"><![CDATA[Contact us]]></string_upd>
+</resources>

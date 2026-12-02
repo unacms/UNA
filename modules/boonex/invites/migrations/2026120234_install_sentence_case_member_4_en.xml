@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_invites_form_request_input_name"><![CDATA[Your name]]></string_upd>
+    <string_upd name="_bx_invites_page_title_request"><![CDATA[Request invitation]]></string_upd>
+    <string_upd name="_bx_invites_page_block_title_request_form"><![CDATA[Request invitation]]></string_upd>
+    <string_upd name="_bx_invites_page_title_requests"><![CDATA[Manage requests]]></string_upd>
+    <string_upd name="_bx_invites_page_block_title_requests"><![CDATA[Manage requests]]></string_upd>
+    <string_upd name="_bx_invites_page_title_invites"><![CDATA[Manage invites]]></string_upd>
+    <string_upd name="_bx_invites_page_block_title_invites"><![CDATA[Manage invites]]></string_upd>
+    <string_upd name="_bx_invites_page_block_title_accept_by_code"><![CDATA[Accept invitation]]></string_upd>
+    <string_upd name="_bx_invites_txt_code_popup_title"><![CDATA[Invitation code]]></string_upd>
+    <string_upd name="_bx_invites_txt_link_popup_title"><![CDATA[Invitation link]]></string_upd>
+    <string_upd name="_bx_invites_btn_invite_code"><![CDATA[Invite by code]]></string_upd>
+    <string_upd name="_bx_invites_btn_invite_email"><![CDATA[Invite by email]]></string_upd>
+    <string_upd name="_bx_invites_btn_invite_link"><![CDATA[Get invitation link]]></string_upd>
+    <string_upd name="_bx_invites_btn_request"><![CDATA[Request invitation]]></string_upd>
+</resources>

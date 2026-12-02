@@ -26,7 +26,7 @@
     <string name="_bx_feedback_form_question_input_sys_answers"><![CDATA[Answers]]></string>
     <string name="_bx_feedback_form_question_input_answers"><![CDATA[Answers]]></string>
     <string name="_bx_feedback_form_question_input_answers_err"><![CDATA[Question should have at least 2 non-empty answers.]]></string>
-    <string name="_bx_feedback_form_question_input_answers_add"><![CDATA[Add More]]></string>
+    <string name="_bx_feedback_form_question_input_answers_add"><![CDATA[Add more]]></string>
     <string name="_bx_feedback_form_question_input_answers_imp"><![CDATA[Mark as important]]></string>
     <string name="_bx_feedback_form_question_input_sys_lifetime"><![CDATA[Lifetime]]></string>
     <string name="_bx_feedback_form_question_input_lifetime"><![CDATA[Lifetime]]></string>

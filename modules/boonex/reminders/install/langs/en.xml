@@ -18,9 +18,9 @@
     <string name="_bx_reminders_type_title_anniversary"><![CDATA[Anniversaries]]></string>
     <string name="_bx_reminders_type_text_anniversary"><![CDATA[<b>{profile_name}</b> celebrates <b>{title}</b> on <b>{date}</b>. Don't forget to congratulate on the anniversary.]]></string>
 
-    <string name="_bx_reminders_type_title_new_year"><![CDATA[New Year]]></string>
+    <string name="_bx_reminders_type_title_new_year"><![CDATA[New year]]></string>
     <string name="_bx_reminders_type_text_new_year"><![CDATA[What do you want to do differently this year?]]></string>
-    <string name="_bx_reminders_type_title_valentine_day"><![CDATA[Valentine's Day]]></string>
+    <string name="_bx_reminders_type_title_valentine_day"><![CDATA[Valentine's day]]></string>
     <string name="_bx_reminders_type_text_valentine_day"><![CDATA[When was the first time you fell in love?]]></string>
     <string name="_bx_reminders_type_title_easter"><![CDATA[Easter]]></string>
     <string name="_bx_reminders_type_text_easter"><![CDATA[What role has Jesus played in your life?]]></string>

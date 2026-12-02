@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Sentence case in titles, menu items, buttons and form captions that members see (una-vocabulary skill). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_payment_page_title_carts"><![CDATA[Shopping cart]]></string_upd>
+    <string_upd name="_bx_payment_page_title_cart"><![CDATA[Shopping cart]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_carts"><![CDATA[Shopping cart]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_cart"><![CDATA[{0}'s shopping cart]]></string_upd>
+    <string_upd name="_bx_payment_page_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_page_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_page_title_sbs_history"><![CDATA[My payments]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_sbs_history"><![CDATA[My payments]]></string_upd>
+    <string_upd name="_bx_payment_page_title_history"><![CDATA[Shopping history]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_history"><![CDATA[Shopping history]]></string_upd>
+    <string_upd name="_bx_payment_page_title_details"><![CDATA[Payments details]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_details"><![CDATA[Payments details]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_orders_processed"><![CDATA[Processed orders]]></string_upd>
+    <string_upd name="_bx_payment_page_block_title_orders_pending"><![CDATA[Pending orders]]></string_upd>
+    <string_upd name="_bx_payment_page_title_response"><![CDATA[Payment response]]></string_upd>
+    <string_upd name="_bx_payment_page_title_error"><![CDATA[Payment error]]></string_upd>
+    <string_upd name="_bx_payment_page_title_checkout_offline"><![CDATA[Offline checkout]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_cart_history"><![CDATA[Payment history]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_sbs_history"><![CDATA[My payments]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_sbs_request_cancelation"><![CDATA[Request cancellation]]></string_upd>
+    <string_upd name="_bx_payment_menu_item_title_sbs_cancel"><![CDATA[Cancel subscription]]></string_upd>
+    <string_upd name="_bx_payment_grid_column_title_pdrs_for_single"><![CDATA[One time]]></string_upd>
+    <string_upd name="_bx_payment_grid_column_title_pdrs_single_seller"><![CDATA[Single seller]]></string_upd>
+    <string_upd name="_bx_payment_grid_column_title_pdrs_time_tracker"><![CDATA[Time tracker]]></string_upd>
+    <string_upd name="_bx_payment_grid_column_title_sbs_date_next"><![CDATA[Next payment]]></string_upd>
+    <string_upd name="_bx_payment_grid_action_title_ods_add"><![CDATA[Manual order]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_subscription_get_details"><![CDATA[Subscription details]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_subscription_change_details"><![CDATA[Change subscription details]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_subscription_get_billing"><![CDATA[Billing information]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_subscription_change_billing"><![CDATA[Change billing information]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_pending_view"><![CDATA[Pending order]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_pending_process"><![CDATA[Process pending order]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_processed_view"><![CDATA[Processed order]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_ods_order_processed_add"><![CDATA[Manual order]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_crd_providers_select"><![CDATA[Select payment method]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_cms_add"><![CDATA[Add monthly commission]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_cms_edit"><![CDATA[Edit monthly commission]]></string_upd>
+    <string_upd name="_bx_payment_popup_title_inv_edit"><![CDATA[Edit invoice]]></string_upd>
+    <string_upd name="_bx_payment_form_commissions_input_acl_id"><![CDATA[Membership level]]></string_upd>
+    <string_upd name="_bx_payment_txt_add_to_cart"><![CDATA[Add to cart]]></string_upd>
+    <string_upd name="_bx_payment_txt_price_sold"><![CDATA[Sold price]]></string_upd>
+    <string_upd name="_bx_payment_txt_all_authors"><![CDATA[All authors]]></string_upd>
+    <string_upd name="_bx_payment_txt_all_clients"><![CDATA[All clients]]></string_upd>
+    <string_upd name="_bx_payment_txt_all_modules"><![CDATA[All modules]]></string_upd>
+    <string_upd name="_bx_payment_txt_all_items"><![CDATA[All items]]></string_upd>
+    <string_upd name="_bx_payment_cbee_live_api_key_cpt"><![CDATA[API key (live)]]></string_upd>
+    <string_upd name="_bx_payment_cbee_test_api_key_cpt"><![CDATA[API key (test)]]></string_upd>
+    <string_upd name="_bx_payment_cbee_cancellation_email_cpt"><![CDATA[Cancellation email]]></string_upd>
+    <string_upd name="_bx_payment_cbee_expiration_email_cpt"><![CDATA[Expiration email]]></string_upd>
+    <string_upd name="_bx_payment_cbee_menu_item_title_manager"><![CDATA[Self-serve portal]]></string_upd>
+    <string_upd name="_bx_payment_strp_live_pub_key_cpt"><![CDATA[Public key (live)]]></string_upd>
+    <string_upd name="_bx_payment_strp_live_sec_key_cpt"><![CDATA[Secret key (live)]]></string_upd>
+    <string_upd name="_bx_payment_strp_test_pub_key_cpt"><![CDATA[Public key (test)]]></string_upd>
+    <string_upd name="_bx_payment_strp_test_sec_key_cpt"><![CDATA[Secret key (test)]]></string_upd>
+    <string_upd name="_bx_payment_strp_cancellation_email_cpt"><![CDATA[Cancellation email]]></string_upd>
+    <string_upd name="_bx_payment_strp_expiration_email_cpt"><![CDATA[Expiration email]]></string_upd>
+    <string_upd name="_bx_payment_strp_menu_item_title_details_change"><![CDATA[Change details]]></string_upd>
+    <string_upd name="_bx_payment_strp_menu_item_title_billing"><![CDATA[Billing info]]></string_upd>
+    <string_upd name="_bx_payment_strp_menu_item_title_billing_change"><![CDATA[Change billing info]]></string_upd>
+    <string_upd name="_bx_payment_form_strp_card_input_card_number"><![CDATA[Card number]]></string_upd>
+    <string_upd name="_bx_payment_form_strp_card_input_card_expire"><![CDATA[Expiry date]]></string_upd>
+    <string_upd name="_bx_payment_aina_secret_cpt"><![CDATA[Shared secret]]></string_upd>
+    <string_upd name="_bx_payment_aina_notify_url_cpt"><![CDATA[URL for app Store server notifications]]></string_upd>
+</resources>
