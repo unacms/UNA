@@ -226,4 +226,55 @@
     <string name="_bx_ntfs_grid_popup_title_ett_add"><![CDATA[Добавить шаблон электронного письма]]></string>
     <string name="_bx_ntfs_grid_popup_title_ett_edit"><![CDATA[Редактировать шаблон электронного письма]]></string>
     <string name="_bx_ntfs_grid_popup_title_ett_preview"><![CDATA[Предпросмотр шаблона электронного письма]]></string>
+    <string name="_bx_ntfs_email_sample_profile"><![CDATA[профиль]]></string>
+    <string name="_bx_ntfs_email_btn_reply"><![CDATA[Ответить]]></string>
+    <string name="_bx_ntfs_email_btn_view_entry"><![CDATA[Открыть]]></string>
+    <string name="_bx_ntfs_email_btn_view_post"><![CDATA[Открыть запись]]></string>
+    <string name="_bx_ntfs_email_btn_see_request"><![CDATA[Посмотреть запрос]]></string>
+    <string name="_bx_ntfs_email_btn_view_profile"><![CDATA[Открыть профиль]]></string>
+    <string name="_bx_ntfs_email_btn_review_request"><![CDATA[Рассмотреть запрос]]></string>
+    <string name="_bx_ntfs_email_btn_see_invitation"><![CDATA[Посмотреть приглашение]]></string>
+    <string name="_bx_ntfs_email_btn_view_members"><![CDATA[Посмотреть участников]]></string>
+    <string name="_bx_ntfs_email_comment_own"><![CDATA[{author_name_wrapped} прокомментировал(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_comment_own_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_comment"><![CDATA[{author_name_wrapped} прокомментировал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_comment_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_reply_own"><![CDATA[{author_name_wrapped} ответил(а) на ваш комментарий]]></string>
+    <string name="_bx_ntfs_email_reply_own_subject"><![CDATA[{author_name} ответил(а) на ваш комментарий]]></string>
+    <string name="_bx_ntfs_email_reply"><![CDATA[{author_name_wrapped} ответил(а) на комментарий]]></string>
+    <string name="_bx_ntfs_email_reply_subject"><![CDATA[{author_name} ответил(а) на комментарий]]></string>
+    <string name="_bx_ntfs_email_reaction_own"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_reaction_own_subject"><![CDATA[{author_name} отреагировал(а) на ваш материал]]></string>
+    <string name="_bx_ntfs_email_reaction"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_reaction_subject"><![CDATA[{author_name} отреагировал(а) на «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_like_own"><![CDATA[{author_name_wrapped} оценил(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_like_own_subject"><![CDATA[{author_name} оценил(а) ваш материал]]></string>
+    <string name="_bx_ntfs_email_like"><![CDATA[{author_name_wrapped} оценил(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_like_subject"><![CDATA[{author_name} оценил(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_upvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) за ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_upvote_own_subject"><![CDATA[{author_name} проголосовал(а) за ваш материал]]></string>
+    <string name="_bx_ntfs_email_upvote"><![CDATA[{author_name_wrapped} проголосовал(а) за «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_upvote_subject"><![CDATA[{author_name} проголосовал(а) за «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_downvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) против вашего материала «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_downvote_own_subject"><![CDATA[{author_name} проголосовал(а) против вашего материала]]></string>
+    <string name="_bx_ntfs_email_downvote"><![CDATA[{author_name_wrapped} проголосовал(а) против «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_downvote_subject"><![CDATA[{author_name} проголосовал(а) против «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_post"><![CDATA[{author_name_wrapped} опубликовал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_post_subject"><![CDATA[Новая публикация от {author_name}: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_post_untitled"><![CDATA[{author_name_wrapped} опубликовал(а) запись]]></string>
+    <string name="_bx_ntfs_email_post_untitled_subject"><![CDATA[Новая запись от {author_name}]]></string>
+    <string name="_bx_ntfs_email_mention"><![CDATA[{author_name_wrapped} упомянул(а) вас: {subentry_sample}]]></string>
+    <string name="_bx_ntfs_email_mention_subject"><![CDATA[{author_name} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_mention_bare"><![CDATA[{author_name_wrapped} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_mention_bare_subject"><![CDATA[{author_name} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_join_request"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> хочет вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_join_request_subject"><![CDATA[{subentry_sample} хочет вступить в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_join_invitation"><![CDATA[Вас приглашают вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_join_invitation_subject"><![CDATA[Вас приглашают вступить в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_fan_added"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> вступил(а) в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_fan_added_subject"><![CDATA[{subentry_sample} вступил(а) в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_reminder_1"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через час]]></string>
+    <string name="_bx_ntfs_email_reminder_1_subject"><![CDATA[Через час: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_reminder_24"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через 24 часа]]></string>
+    <string name="_bx_ntfs_email_reminder_24_subject"><![CDATA[Через 24 часа: {entry_caption}]]></string>
 </resources>

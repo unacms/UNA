@@ -113,7 +113,7 @@ class BxBaseServiceMetatags extends BxDol
         if(!$oProfile)
             return [];
 
-        $sEntrySample = $sEntryCaption = '';
+        $sEntrySample = $sEntryCaption = $sEntryText = '';
         $sEntryUrl = $sEntryUrlApi = '';
         if (($sModule = $aEvent['content']['module'] ?? false) && ($iContentId = $aEvent['content']['content_id'] ?? false)) {
             if ($sModule == 'sys_cmts') {
@@ -122,6 +122,7 @@ class BxBaseServiceMetatags extends BxDol
                 if ($oCmts && $aCmt) {
                     $sEntrySample = '_cmt_txt_sample_comment_single';
                     $sEntryCaption = $oCmts->getViewSnippet($aCmt);
+                    $sEntryText = $oCmts->serviceGetText($aCmt['cmt_id']);
 
                     $sEntryUrl = $oCmts->getItemUrl($aCmt['cmt_id'], '{bx_url_root}');
                     $sEntryUrlApi = $oCmts->getItemUrlApi($aCmt['cmt_id'], '{bx_url_root}');
@@ -133,6 +134,9 @@ class BxBaseServiceMetatags extends BxDol
 
                 if (bx_is_srv($sModule, 'get_title'))
                     $sEntryCaption = bx_srv($sModule, 'get_title', [$iContentId]);
+
+                if (bx_is_srv($sModule, 'get_text'))
+                    $sEntryText = bx_srv($sModule, 'get_text', [$iContentId]);
 
                 if (bx_is_srv($sModule, 'get_link') && ($sLink = bx_srv($sModule, 'get_link', [$iContentId])))
                     $sEntryUrl = str_replace(BX_DOL_URL_ROOT, '{bx_url_root}', $sLink);
@@ -149,6 +153,8 @@ class BxBaseServiceMetatags extends BxDol
             'entry_caption' => $oProfile->getDisplayName(),
             'subentry_sample' => $sEntrySample,
             'subentry_caption' => $sEntryCaption,
+            // the email shows the text the member was mentioned in
+            'subentry_summary' => is_string($sEntryText) ? $sEntryText : '',
             'entry_author' => $iProfile,
             'lang_key' => '_sys_metatags_mention_added',
         ];

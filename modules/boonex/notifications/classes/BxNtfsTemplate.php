@@ -431,13 +431,34 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             $sBody = bx_replace_markers($aEtemplate['body'], $aEtParams);
         }
         else {
+            $sSubject = $sContent;
+            $sQuote = '';
+
+            /**
+             * The email's own wording for the kind of notification: who did what to whose content,
+             * a subject and a button of its own, the recipient's content as a quote.
+             */
+            $sButton = '';
+            if(($aWording = $this->_getEmailWording($iRecipient, $aEvent)) !== false) {
+                if($aWording['content'] !== '') {
+                    $sContent = $aWording['content'];
+                    $sSubject = $aWording['subject'];
+                }
+
+                $sButton = $aWording['button'];
+                $sQuote = $aWording['quote'];
+                $sSummary = $aWording['summary'];
+            }
+
             /**
              * The button's label: a module can name its action in the email settings
-             * of the notification content (Messenger: Reply), else View.
+             * of the notification content (Messenger: Reply), else the kind's, else View.
              */
-            $sButton = !empty($aContent['settings']['email']['button']) ? $aContent['settings']['email']['button'] : _t('_View');
+            if(!empty($aContent['settings']['email']['button']))
+                $sButton = $aContent['settings']['email']['button'];
+            if(!$sButton)
+                $sButton = _t('_View');
 
-            $sSubject = $sContent;
             $sBody = $this->parseHtmlByName('et_new_event.html', [
                 'bx_if:show_icon_image' => [
                     'condition' => !$sIconLetter,
@@ -454,11 +475,19 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
                 'content_url' => $sContentUrl,
                 'content' => $sContent,
                 'date' => $sDate,
+                'bx_if:show_quote' => [
+                    'condition' => !empty($sQuote),
+                    'content' => [
+                        'quote' => nl2br($sQuote)
+                    ]
+                ],
                 'bx_if:show_summary' => [
                     'condition' => !empty($sSummary),
                     'content' => [
                         // plain escaped text, cropped when the notification was saved; keep its line breaks
-                        'summary' => nl2br($sSummary)
+                        'summary' => nl2br($sSummary),
+                        // a reply follows the quoted comment closer than the notification
+                        'summary_margin' => !empty($sQuote) ? '12px' : '20px'
                     ]
                 ],
                 'button' => $sButton
@@ -467,14 +496,157 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
 
         if(($iEmailSubjectMaxLen = $this->_oConfig->getEmailSubjectMaxLen()) !== 0)
             $sSubject = strmaxtextlen($sSubject, $iEmailSubjectMaxLen);
-        else 
+        else
             $sSubject = trim(strip_tags($sSubject));
+
+        // a subject is plain text: a title with "&" or quotes shows them, not their entities
+        $sSubject = html_entity_decode($sSubject, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return [
             'subject' => $sSubject,
             'content' => $sBody,
             'settings' => !empty($aContent['settings']['email']) ? $aContent['settings']['email'] : []
         ];
+    }
+
+    /**
+     * The email's wording for a kind of notification, or false to keep the notification's own.
+     * - content: the sentence, which says "your" when the recipient owns the content, or '' to keep the notification's;
+     * - subject: plain text;
+     * - button: the label, '' for View;
+     * - quote: the recipient's content (the comment replied to, the post reacted to), shown muted;
+     * - summary: the new text (the comment, the reply, the post).
+     * A module that gives its own email sentence (lang_key with an 'email' key) keeps it, and so does
+     * a notification grouped with others: its sentence names them all.
+     */
+    protected function _getEmailWording($iRecipient, &$aEvent)
+    {
+        $aContent = &$aEvent['content'];
+        if(is_array($aContent['lang_key'] ?? ''))
+            return false;
+
+        if(($sGroupedByMac = $aEvent['grouped_by_mac'] ?? false) && strpos($sGroupedByMac, ',') !== false)
+            return false;
+
+        $sKind = $this->_getEmailKind($aEvent);
+        if(!$sKind)
+            return false;
+
+        $aKinds = [
+            'comment' => ['own' => true, 'button' => '_bx_ntfs_email_btn_reply', 'summary' => 'subentry_summary'],
+            'reply' => ['own' => true, 'button' => '_bx_ntfs_email_btn_reply', 'quote' => 'entry_summary', 'summary' => 'subentry_summary'],
+            'reaction' => ['own' => true, 'button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+            'like' => ['own' => true, 'button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+            'upvote' => ['own' => true, 'button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+            'downvote' => ['own' => true, 'button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+            'post' => ['button' => '_bx_ntfs_email_btn_view_entry', 'summary' => 'entry_summary'],
+            'post_untitled' => ['button' => '_bx_ntfs_email_btn_view_post', 'summary' => 'entry_summary'],
+            'mention' => ['button' => '_bx_ntfs_email_btn_reply', 'summary' => 'subentry_summary'],
+            'friend_request' => ['sentence' => false, 'button' => '_bx_ntfs_email_btn_see_request'],
+            'friendship' => ['sentence' => false, 'button' => '_bx_ntfs_email_btn_view_profile'],
+            'follow' => ['sentence' => false, 'button' => '_bx_ntfs_email_btn_view_profile'],
+            'join_request' => ['button' => '_bx_ntfs_email_btn_review_request'],
+            'join_invitation' => ['button' => '_bx_ntfs_email_btn_see_invitation'],
+            'fan_added' => ['button' => '_bx_ntfs_email_btn_view_members'],
+            'reminder_1' => ['button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+            'reminder_24' => ['button' => '_bx_ntfs_email_btn_view_entry', 'quote' => 'entry_summary'],
+        ];
+        $aKind = $aKinds[$sKind];
+
+        $aMarkers = [
+            'author_name' => $aContent['author_name'] ?? '',
+            // the reaction's emoji, after a space, or nothing
+            'reaction' => !empty($aContent['subentry_emoji']) ? ' ' . $aContent['subentry_emoji'] : '',
+        ];
+
+        // the content of a profile module is a profile: "your profile", not "your person"
+        if(($sModule = $this->_oConfig->getContentModule($aEvent)) && bx_is_srv($sModule, 'act_as_profile') && bx_srv($sModule, 'act_as_profile'))
+            $aMarkers['entry_sample'] = _t('_bx_ntfs_email_sample_profile');
+
+        $sKey = '_bx_ntfs_email_' . $sKind;
+        if(!empty($aKind['own']))
+            $sKey .= (int)$aEvent['object_owner_id'] == (int)$iRecipient ? '_own' : '';
+        // a mention whose content is gone or unknown doesn't say what it was in
+        if($sKind == 'mention' && empty($aContent['subentry_sample']))
+            $sKey .= '_bare';
+
+        $bSentence = !isset($aKind['sentence']) || $aKind['sentence'];
+
+        return [
+            'content' => $bSentence ? $this->_parseContentLangKey($sKey, $aEvent, $aMarkers) : '',
+            'subject' => $bSentence ? $this->_parseContentLangKey($sKey . '_subject', $aEvent, $aMarkers) : '',
+            'button' => !empty($aKind['button']) ? bx_replace_markers(_t($aKind['button']), array_merge($aContent, $aMarkers)) : '',
+            'quote' => !empty($aKind['quote']) ? ($aContent[$aKind['quote']] ?? '') : '',
+            'summary' => !empty($aKind['summary']) ? ($aContent[$aKind['summary']] ?? '') : '',
+        ];
+    }
+
+    /**
+     * The kind of a notification for its email, by the alert it came from, or '' for none.
+     * A module's own sentence (a non-empty lang_key) keeps the content kinds away:
+     * they are for the notifications in the default words ("added a comment to post").
+     */
+    protected function _getEmailKind(&$aEvent)
+    {
+        $sType = $aEvent['type'];
+        $bDefault = empty($aEvent['content']['lang_key']);
+
+        switch($aEvent['action']) {
+            case 'commentPost':
+                return $bDefault ? 'comment' : '';
+
+            case 'replyPost':
+                return $bDefault ? 'reply' : '';
+
+            case 'doVoteUp':
+                return $bDefault ? 'upvote' : '';
+
+            case 'doVoteDown':
+                return $bDefault ? 'downvote' : '';
+
+            case 'doVote':
+                if(!$bDefault)
+                    return '';
+
+                if(substr($sType, -strlen('_reactions')) == '_reactions')
+                    return 'reaction';
+
+                // likes, not stars or poll answers: the vote object is named after the alert unit
+                return BxDolVote::getObjectInstance($sType, 0, false) instanceof BxDolVoteLikes ? 'like' : '';
+
+            case 'post_common':
+                return $sType == 'bx_timeline' && $bDefault ? 'post_untitled' : '';
+
+            case 'added':
+                if($sType == 'comment')
+                    return $bDefault ? 'comment' : '';
+                if($sType == 'meta_mention')
+                    return 'mention';
+                // content modules use the default words; a profile module has its own ("joined")
+                return $bDefault ? 'post' : '';
+
+            case 'connection_added':
+                if($sType == 'sys_profiles_subscriptions')
+                    return 'follow';
+                if($sType == 'sys_profiles_friends')
+                    return (int)($aEvent['content']['request'] ?? 0) == 1 ? 'friend_request' : 'friendship';
+                return '';
+
+            case 'join_request':
+                return 'join_request';
+
+            case 'join_invitation_notif':
+                return 'join_invitation';
+
+            case 'fan_added':
+                return 'fan_added';
+
+            case 'reminder':
+                $iHours = (int)($aEvent['content']['reminder'] ?? 0);
+                return in_array($iHours, [1, 24]) ? 'reminder_' . $iHours : '';
+        }
+
+        return '';
     }
 
     public function getNotificationPush($iRecipient, &$aEvent)
@@ -662,11 +834,13 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
     	return $sKey;
     }
 
-    protected function _parseContentLangKey($sLangKey, &$aEvent)
+    protected function _parseContentLangKey($sLangKey, &$aEvent, $aMarkersExtra = [])
     {
         $aMarkers = array_diff_key($aEvent['content'], array_flip([
             'lang_key', 'settings'
         ]));
+        if($aMarkersExtra)
+            $aMarkers = array_merge($aMarkers, $aMarkersExtra);
 
         $aPreparsed = [];
         if(($sK = 'author_name_wrapped') && !isset($aMarkers[$sK]))
