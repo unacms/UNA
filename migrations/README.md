@@ -26,6 +26,10 @@ not which migrations run: a run takes every migration in the site's files, on an
 - `beta` and `stable`: the files come with update packs, which run the migrations they bring
   and then set the new version.
 
+A new site starts on `dev` when it is installed from the repository, on `beta` from an alpha,
+beta or RC package, and on `stable` from a stable one (`scripts/release/release.sh` sets it in
+the package). An updated site keeps the channel its admin chose.
+
 `php periodic/migration.php --channel=dev` sets the channel.
 
 ## Folders

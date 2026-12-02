@@ -11,7 +11,8 @@
 #       that never had one; --no-pack-for leaves a module out of that.
 #
 #       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
-#       with a suffix (-RC5, -B1), stable otherwise.
+#       with a suffix (-RC5, -B1, -A1), stable otherwise. Master installs on dev. A site keeps the channel its
+#       admin chose: only new installs start on these.
 #
 #   scripts/release/release.sh promote 15.0.0 --from 15.0.0-RC5 [--branch v.15]
 #       makes a tested beta the stable release, with no other code change: creates the branch (v.<major> by
@@ -25,7 +26,8 @@
 #       builds UNA-Patch-v.<from>-to-v.<version>.zip from HEAD, next to the package that prepare built.
 #
 #   scripts/release/release.sh back-to-dev <commit before the release commit>
-#       module versions back to .DEV, as one commit. Run it on a branch made after the release is tagged.
+#       module versions back to .DEV and the package's update channel back to dev, as one commit. Run it on a
+#       branch made after the release is tagged.
 #
 # The previous release's zip is taken from packages/release/UNA-v.<from>.zip, or downloaded from the
 # GitHub release <from> when it is not there.
@@ -209,8 +211,9 @@ back-to-dev)
     need_clean_branch
     [ -n "${1:-}" ] || die "give the commit before the release commit, where modules without packs take their version from"
     python3 $here/packs.py versions --mode dev --orig-ref "$1" --write
-    git add -A modules
-    git commit -q -m "Modules: back to DEV"
+    set_channel dev
+    git add -A modules install/sql/system.sql
+    git commit -q -m "Modules and the update channel back to DEV"
     ;;
 
 *)
