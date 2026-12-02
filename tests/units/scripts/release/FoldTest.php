@@ -234,6 +234,29 @@ class FoldTest extends TestCase
         $this->assertSame(['b.sql: gone (in the old release only)', 'c.sql: new (in the new release only)'], array_keys($o->aWarnings));
     }
 
+    public function testAddonSqlRunsAfterSystemSqlLikeInTheInstaller(): void
+    {
+        $sTree = "$this->_sDir/tree";
+        mkdir("$sTree/install/sql", 0777, true);
+        foreach (['sys-alerts-desc.sql', 'addon.sql', 'system.sql'] as $s)
+            file_put_contents("$sTree/install/sql/$s", '');
+        $a = Fold::files($sTree);
+        $this->assertSame(['system/system.sql', 'system/addon.sql', 'system/sys-alerts-desc.sql'], array_keys($a));
+        $this->assertSame(["$sTree/install/sql/addon.sql", 'migrations', 'install'], $a['system/addon.sql']);
+        array_map('unlink', glob("$sTree/install/sql/*"));
+        rmdir("$sTree/install/sql");
+        rmdir("$sTree/install");
+        rmdir($sTree);
+    }
+
+    public function testRowsWithASitesOwnValueAreLeftOut(): void
+    {
+        $this->assertTrue(Fold::hasPlaceholder([['name' => 'x', 'email' => Fold::PLACEHOLDER]]));
+        $this->assertTrue(Fold::hasPlaceholder([['a' => 1], ['b' => 'x' . Fold::PLACEHOLDER]]));
+        $this->assertFalse(Fold::hasPlaceholder([['name' => 'x', 'ref' => ['ref' => 't', 'key' => ['n' => 'y']], 'n' => null]]));
+        $this->assertFalse(Fold::hasPlaceholder([]));
+    }
+
     public function testWritesIgnoreOnDuplicateKeyUpdate(): void
     {
         $this->assertSame(['a'], Fold::writes('INSERT INTO `a` (`x`) VALUES (1) ON DUPLICATE KEY UPDATE `x` = 2'));

@@ -54,6 +54,13 @@ class Fold
 
     protected const SCOPES = ['install', 'enable', 'app'];
 
+    /**
+     * What the {markers} of addon.sql (the admin's name and password, the site's title, the time
+     * of the install) become in the scratch databases. They are different on every site, so a row
+     * that holds this is left out of the comparison, and no baseline carries it.
+     */
+    public const PLACEHOLDER = '__placeholder__';
+
     protected PDO $_oPdo;
     protected array $_aOpt;
     /** [old|new][label] => [table => [before rows, after rows]] */
@@ -112,6 +119,16 @@ class Fold
         return $aResult;
     }
 
+    /** Whether any of the rows holds a value that came from a {marker} of addon.sql. */
+    public static function hasPlaceholder(array $aRows): bool
+    {
+        foreach ($aRows as $aRow)
+            foreach ($aRow as $v)
+                if (is_string($v) && strpos($v, self::PLACEHOLDER) !== false)
+                    return true;
+        return false;
+    }
+
     /** Tables a statement writes to. */
     public static function tables(string $sSql): array
     {
@@ -149,7 +166,8 @@ class Fold
     public static function files(string $sTree): array
     {
         $aResult = [];
-        foreach (['system.sql', 'sys-alerts-desc.sql'] as $s)
+        // addon.sql is what the installer runs after system.sql, with the site's own values in {markers}.
+        foreach (['system.sql', 'addon.sql', 'sys-alerts-desc.sql'] as $s)
             if (is_file("$sTree/install/sql/$s"))
                 $aResult["system/$s"] = ["$sTree/install/sql/$s", 'migrations', 'install'];
         foreach (glob("$sTree/modules/system/install/sql/*.sql") as $s)
@@ -208,6 +226,8 @@ class Fold
 
         foreach (self::files($sTree) as $sLabel => [$sPath, $sFolder, $sScope]) {
             $aStatements = self::statements($sPath);
+            if ($sLabel === 'system/addon.sql')
+                $aStatements = preg_replace('/\{[a-z_]+\}/', "'" . self::PLACEHOLDER . "'", $aStatements);
             $aTables = [];
             foreach ($aStatements as $s) {
                 if (self::unsupported($s) !== null) {
@@ -405,7 +425,7 @@ class Fold
                 // file: an earlier baseline added it.
                 $aOld = $aOA[$k] ?? $aNB[$k] ?? [];
                 $aNew = $aNA[$k] ?? [];
-                if ($aOld == $aNew)
+                if ($aOld == $aNew || self::hasPlaceholder($aOld) || self::hasPlaceholder($aNew))
                     continue;
                 if ($aKey && count($aOld) <= 1 && count($aNew) <= 1) {
                     $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));

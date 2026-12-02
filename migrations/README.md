@@ -328,7 +328,7 @@ For every folder it then writes (`scripts/release/fold.php`):
   `INSERT ... WHERE NOT EXISTS` on the row's key, `UPDATE ... WHERE` the column still has the
   old value (so a site's own value stays), `DELETE` by key. Rows whose key several rows share
   are deleted and inserted again. A reference to another row's id is written as that row's key
-  (`Fold::REFS`). `install.sql` and the system's files give the install baseline, `enable.sql`
+  (`Fold::REFS`). `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
   the enable one, `enable-app.sql` and every `active_api` or `config_api` change the app one,
   and table changes always go to the install one;
 - the code of the folder's `.php` migrations added since the previous release, in the baseline
