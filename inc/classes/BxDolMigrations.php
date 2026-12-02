@@ -944,13 +944,7 @@ class BxDolMigrations
     {
         $fVersion = $fVersion ?? Closure::fromCallable([$this, '_getFilesVersion']);
 
-        // Folders with a migration that has not run; the common folder is the system's.
-        $aDone = $this->getRecorded();
-        $aUnfinished = [];
-        foreach ($this->listMigrations() as $aMigration)
-            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
-                $aUnfinished[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
-
+        $aUnfinished = $this->_getUnfinishedModules();
         $aResult = [];
         foreach ($this->_oQuery->getInstalledModules() as $aModule) {
             if (isset($aUnfinished[$aModule['name']]))
@@ -967,6 +961,22 @@ class BxDolMigrations
         }
         if ($aResult)
             ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
+
+        return $aResult;
+    }
+
+    /**
+     * Modules whose folder has a migration that has not run; the common folder is the system's.
+     *
+     * @return array<string, true> by module name
+     */
+    protected function _getUnfinishedModules(): array
+    {
+        $aDone = $this->getRecorded();
+        $aResult = [];
+        foreach ($this->listMigrations() as $aMigration)
+            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
+                $aResult[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
 
         return $aResult;
     }
