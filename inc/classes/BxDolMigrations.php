@@ -377,8 +377,9 @@ class BxDolMigrations
                 $aResult['problems'][] = $aProblem['message'];
             if (!$aResult['problems'])
                 $this->_runMigrations($aMigrations, $aResult);
-            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '')
+            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '') {
                 $aResult['versions'] = $this->_syncVersions($fVersion);
+            }
             if (!$this->isRefreshPending())
                 return;
 
@@ -423,8 +424,9 @@ class BxDolMigrations
             if (isset($aDone[$aMigration['module']][$aMigration['id']]))
                 continue;
             $sDecision = $this->_hold($aMigration, $sVersion, $aHeld);
-            if ($sDecision === self::DECISION_HOLD)
+            if ($sDecision === self::DECISION_HOLD) {
                 continue;
+            }
             if ($sDecision === self::DECISION_WAIT) {
                 $aResult['waiting'][] = $aMigration['label'] . ': ' . $this->_waitReason($aMigration, $sVersion);
                 continue;
@@ -964,22 +966,26 @@ class BxDolMigrations
     protected function _hold(array $aMigration, string $sVersion, array &$aHeld): string
     {
         $sModule = $aMigration['module'];
-        if (isset($aHeld[$sModule]))
+        if (isset($aHeld[$sModule])) {
             return $aHeld[$sModule];
+        }
 
         $sDecision = $this->_decide($aMigration);
-        if ($sDecision === '' && version_compare($sVersion, $aMigration['min_version'], '<'))
+        if ($sDecision === '' && version_compare($sVersion, $aMigration['min_version'], '<')) {
             $sDecision = self::DECISION_WAIT;
-        if ($sDecision === self::DECISION_HOLD || $sDecision === self::DECISION_WAIT)
+        }
+        if ($sDecision === self::DECISION_HOLD || $sDecision === self::DECISION_WAIT) {
             $aHeld[$sModule] = $sDecision;
+        }
 
         return $sDecision;
     }
 
     protected function _waitReason(array $aMigration, string $sVersion): string
     {
-        if (!version_compare($sVersion, $aMigration['min_version'], '<'))
+        if (!version_compare($sVersion, $aMigration['min_version'], '<')) {
             return 'an earlier migration of its folder waits';
+        }
 
         $sHas = $sVersion !== '' ? $sVersion : 'no version';
         return "needs UNA {$aMigration['min_version']} or later; this site has $sHas";
@@ -997,20 +1003,25 @@ class BxDolMigrations
         $aUnfinished = $this->_getUnfinishedModules();
         $aResult = [];
         foreach ($this->_oQuery->getInstalledModules() as $aModule) {
-            if (isset($aUnfinished[$aModule['name']]))
+            if (isset($aUnfinished[$aModule['name']])) {
                 continue;
+            }
             $sVersion = $fVersion($aModule);
-            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
+            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version']) {
                 continue;
+            }
             // Pages, menus and Studio read versions through caches, which the run's refresh
             // clears. Flagged before the write, so a sync stopped after it still gets one.
-            if (!$aResult)
+            if (!$aResult) {
                 $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
-            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
+            }
+            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion)) {
                 $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
+            }
         }
-        if ($aResult)
+        if ($aResult) {
             ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
+        }
 
         return $aResult;
     }
@@ -1024,9 +1035,11 @@ class BxDolMigrations
     {
         $aDone = $this->getRecorded();
         $aResult = [];
-        foreach ($this->listMigrations() as $aMigration)
-            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
+        foreach ($this->listMigrations() as $aMigration) {
+            if (!isset($aDone[$aMigration['module']][$aMigration['id']])) {
                 $aResult[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
+            }
+        }
 
         return $aResult;
     }
@@ -1037,8 +1050,9 @@ class BxDolMigrations
      */
     protected function _getFilesVersion(array $aModule): ?string
     {
-        if ($aModule['name'] === 'system')
+        if ($aModule['name'] === 'system') {
             return defined('BX_DOL_VERSION') ? BX_DOL_VERSION : null;
+        }
 
         $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
         return isset($aConfig['version']) && is_string($aConfig['version']) ? $aConfig['version'] : null;
