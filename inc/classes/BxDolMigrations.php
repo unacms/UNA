@@ -575,26 +575,48 @@ class BxDolMigrations
             $aResult[$aFile['id']] = $aFile;
         }
 
+        self::_checkCovers($aResult);
+
+        return $aResult;
+    }
+
+    /**
+     * The rules for what the baselines of a folder cover (see the class docblock).
+     *
+     * @param array<string, array> $aFiles readFile() fields by id
+     * @throws UnexpectedValueException naming the baseline
+     */
+    protected static function _checkCovers(array $aFiles): void
+    {
         // Baselines of one release may share what they cover (an old file without a scope may
         // have changed install, enable and app SQL); baselines of different releases may not.
         $aCoveredBy = [];
-        foreach ($aResult as $aFile) {
-            $sRelease = self::baselineRelease($aFile['id']);
+        foreach ($aFiles as $aFile) {
             foreach ($aFile['covers'] as $sCovered) {
-                if (strcmp($sCovered, $aFile['id']) >= 0)
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, which is not earlier than the baseline");
-                if (isset($aResult[$sCovered]))
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, which is still in the folder; a fold deletes what it covers");
-                if (self::baselineRelease($sCovered) !== '')
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, a baseline; baselines stay for good");
-                $sOther = $aCoveredBy[$sCovered] ?? null;
-                if ($sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease))
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, which $sOther covers too");
+                if (($sError = self::_coverError($aFile, $sCovered, $aFiles, $aCoveredBy[$sCovered] ?? null)) !== '')
+                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, $sError");
                 $aCoveredBy[$sCovered] = $aFile['id'];
             }
         }
+    }
 
-        return $aResult;
+    /**
+     * What is wrong with a baseline covering $sCovered, or ''.
+     *
+     * @param string|null $sOther the baseline that covers it already
+     */
+    protected static function _coverError(array $aFile, string $sCovered, array $aFiles, ?string $sOther): string
+    {
+        if (strcmp($sCovered, $aFile['id']) >= 0)
+            return 'which is not earlier than the baseline';
+        if (isset($aFiles[$sCovered]))
+            return 'which is still in the folder; a fold deletes what it covers';
+        if (self::baselineRelease($sCovered) !== '')
+            return 'a baseline; baselines stay for good';
+        $sRelease = self::baselineRelease($aFile['id']);
+        if ($sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease))
+            return "which $sOther covers too";
+        return '';
     }
 
     /**
