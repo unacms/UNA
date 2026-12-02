@@ -272,12 +272,13 @@ class BxDolMigrations
                 $sVersion = $fVersion($aModule);
                 if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
                     continue;
+                // Pages, menus and Studio read versions through caches, which the run's refresh
+                // clears. Flagged before the write, so a sync stopped after it still gets one.
+                if (!$aResult)
+                    $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
                 if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
                     $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
             }
-            // Pages, menus and Studio read versions through caches, which the next run's refresh clears.
-            if ($aResult)
-                $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
         });
         if ($aResult)
             ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));

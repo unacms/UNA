@@ -691,10 +691,12 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
 
         $aResult = (new BxDolMigrations(new BxDolMigrationsQuery($this->_ledger('ledger_first_' . $sSuffix)), $aSources, null, $sVersion, 'dev'))->run($fRefresh);
         $this->assertSame('', $aResult['failed'], $aResult['failed'] . ': ' . $aResult['error']);
+        $this->assertSame([], $aResult['waiting'], 'migrations that need a newer UNA than this database has');
 
         $aBefore = $this->_checksums();
         $aResult = (new BxDolMigrations(new BxDolMigrationsQuery($this->_ledger('ledger_second_' . $sSuffix)), $aSources, null, $sVersion, 'dev'))->run($fRefresh);
         $this->assertSame('', $aResult['failed'], 'second run: ' . $aResult['failed'] . ': ' . $aResult['error']);
+        $this->assertSame([], $aResult['waiting'], 'second run: migrations that need a newer UNA than this database has');
 
         $aAfter = $this->_checksums();
         $aChanged = array_keys(array_diff_assoc($aAfter, $aBefore) + array_diff_key($aBefore, $aAfter));
