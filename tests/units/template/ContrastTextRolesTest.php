@@ -28,8 +28,10 @@ class ContrastTextRolesTest extends BxDolTestCase
     public function testUnaRoleVariablesDefaultToTheScales(): void
     {
         $sConfig = self::read('tailwind.config.js');
+        $sFull = self::read('tailwind.config.full.js');
         foreach (["textColor: { gray: roleScale('text-gray', GRAY_STEPS), blue: roleScale('text-blue', BLUE_STEPS) }", "placeholderColor: { gray: roleScale('placeholder-gray', GRAY_STEPS) }", "borderColor: { gray: roleScale('border-gray', GRAY_STEPS) }", "divideColor: { gray: roleScale('border-gray', GRAY_STEPS) }", "ringColor: { blue: roleScale('ring-blue', BLUE_STEPS) }"] as $sLine)
-            $this->assertStringContainsString($sLine, $sConfig);
+            foreach (['tailwind.config.js' => $sConfig, 'tailwind.config.full.js' => $sFull] as $sFile => $s)
+                $this->assertStringContainsString($sLine, $s, $sFile . ' (tailwind.max.css is built from the full one).');
 
         // The config's grays, as "r g b": the variables' defaults must be the same, or the standard look changes.
         $this->assertSame(11, preg_match_all("/\n\s+(\d+): '#([0-9a-f]{6})',/", substr($sConfig, strpos($sConfig, 'gray: {', strpos($sConfig, 'colors: {'))), $aMatches, PREG_SET_ORDER));
@@ -107,5 +109,7 @@ class ContrastTextRolesTest extends BxDolTestCase
             $this->assertStringContainsString("['--color-$sToken-more', '--$sToken'", $sNative);
         }
         $this->assertStringContainsString('<NativeContrastScope>', self::read('neo/apps/expo/app/(tabs)/_layout.js'));
+        $this->assertStringContainsString('return <ScopedVariables variables={variables}>{children}</ScopedVariables>;', $sNative, 'One element whatever the setting: no remount of the app.');
+        $this->assertStringNotContainsString('return <>{children}</>', $sNative);
     }
 }

@@ -55,24 +55,25 @@ const MORE_TOKENS: ReadonlyArray<readonly [string, ...string[]]> = [
     ['--color-border-more', '--border'],
 ];
 const MORE_SOURCES = MORE_TOKENS.map(([source]) => source);
+const NO_VARIABLES: Record<string, string> = {};
 
 /** `#rrggbb` as the palette's "r g b" (the form the semantic tokens hold); '' when it isn't one. */
 export function hexToTriplet(color: unknown): string {
     const m = typeof color === 'string' ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})(?:[0-9a-f]{2})?$/i.exec(color.trim()) : null;
-    return m ? `${parseInt(m[1]!, 16)} ${parseInt(m[2]!, 16)} ${parseInt(m[3]!, 16)}` : '';
+    return m ? `${Number.parseInt(m[1]!, 16)} ${Number.parseInt(m[2]!, 16)} ${Number.parseInt(m[3]!, 16)}` : '';
 }
 
 /**
  * Increase contrast on native: inside it the text, accent and edge tokens take their `-more` values for the current
  * theme (palette-schemes.css), as global.css swaps them on web. A scope, not Uniwind.updateCSSVariables: turned off,
- * it is gone and every token is the theme's own again (a fork's included). Wraps the tabs (apps/expo/app/(tabs)/_layout.js).
+ * it holds no variables and every token is the theme's own again (a fork's included). Wraps the tabs (apps/expo/app/(tabs)/_layout.js).
  */
-export function NativeContrastScope({ children }: { children: ReactNode }) {
+export function NativeContrastScope({ children }: Readonly<{ children: ReactNode }>) {
     const more = useMoreContrast();
     const values = useCSSVariable(MORE_SOURCES);
     const key = values.join('|');
     const variables = useMemo(() => {
-        if (!more) return null;
+        if (!more) return NO_VARIABLES;
         const result: Record<string, string> = {};
         MORE_TOKENS.forEach(([, ...targets], i) => {
             const triplet = hexToTriplet(values[i]);
@@ -81,6 +82,7 @@ export function NativeContrastScope({ children }: { children: ReactNode }) {
         return result;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [more, key]);
-    if (!variables) return <>{children}</>;
+    // Always the same element, only its variables change: swapping it for a fragment would remount the app below it
+    // (open forms, the tabs' history) whenever the setting or the system's changes.
     return <ScopedVariables variables={variables}>{children}</ScopedVariables>;
 }
