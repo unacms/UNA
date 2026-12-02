@@ -120,6 +120,7 @@ class BxDolMigrationsTest extends BxDolTestCase
             'enable renames a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nRENAME TABLE `a` TO `b`;", 'an enable migration changes no tables'],
             'app adds an index in php, spaced' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper ::\n    addIndex('t', 'i', ['c']);", 'changes no tables'],
             'enable adds a column in php' => ['2026120200_enable_first.php', self::PHP_HEAD . "// $sScope: enable\nreturn BxDolMigrationsHelper::addColumn('t', 'c', 'int');", 'changes no tables'],
+            'app drops an index in php' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper::dropIndex('t', 'i');", 'changes no tables'],
         ];
     }
 

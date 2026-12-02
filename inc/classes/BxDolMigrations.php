@@ -115,7 +115,7 @@ class BxDolMigrations
     /** Its Min-System-Version is above the site's version: it and its folder's later files wait. */
     protected const DECISION_WAIT = 'wait';
     /** Table changes belong in install SQL, so an enable or app migration has none. */
-    public const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
+    public const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex|dropIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
     /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */
