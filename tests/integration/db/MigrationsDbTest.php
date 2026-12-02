@@ -522,6 +522,80 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('never ran 2026110100_one, 2026110200_two', $aResult['error']);
     }
 
+    /**
+     * The baselines of one release run together, common first, wherever their covered files were;
+     * a later release's baseline covers only its own migrations, and an .xml baseline works like
+     * the others.
+     */
+    public function testReleaseBaselinesChain(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $sKey = $this->_key('baseline');
+        $fRefresh = function () { return ''; };
+        $sInstall = $this->_scoped('install');
+        $fCovers = function (string $sIds): string {
+            return '-- ' . BxDolMigrations::META_COVERS . ": $sIds\n";
+        };
+
+        // Before the fold: the module's file is older than the common one.
+        $this->_write('2026110100_mod.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('mod');", 'module');
+        $this->_write('2026110200_common.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('common');");
+        $this->_write('2026110300_strings_en.xml', self::XML_HEAD . "<resources name=\"en\" flag=\"gb\" title=\"English\"><string_add name=\"$sKey\"><![CDATA[Old]]></string_add></resources>", 'module');
+        $oRan = $this->_migrations($aLog, '99.0.0', 'ledger_ran');
+        $this->assertSame('', $oRan->run($fRefresh)['failed']);
+
+        // The RC5 fold.
+        foreach (['module/2026110100_mod.sql', 'common/2026110200_common.sql', 'module/2026110300_strings_en.xml'] as $sFile)
+            unlink($this->_sDir . "/$sFile");
+        $this->_write('2026120300_install_baseline_15_0_0_rc5.sql', $sInstall . $fCovers('2026110200_common') . "INSERT INTO `$sData` VALUES ('common rc5');");
+        $this->_write('2026120300_install_baseline_15_0_0_rc5.sql', $sInstall . $fCovers('2026110100_mod 2026110300_strings_en') . "INSERT INTO `$sData` SELECT 'mod rc5' FROM `$sData` WHERE `v` = 'common rc5';", 'module');
+        $this->_write('2026120301_install_baseline_15_0_0_rc5_en.xml', self::XML_HEAD . "<!-- UNA-Migration-Scope: install -->\n<!-- " . BxDolMigrations::META_COVERS . ": 2026110300_strings_en -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"><string_add name=\"$sKey\"><![CDATA[Folded]]></string_add></resources>", 'module');
+
+        $aResult = $oRan->run($fRefresh);
+        $this->assertSame([], $aResult['applied'], 'a database that ran everything records the baselines');
+        $this->assertSame(['common: 2026120300_install_baseline_15_0_0_rc5.sql', 'bx_test: 2026120300_install_baseline_15_0_0_rc5.sql', 'bx_test: 2026120301_install_baseline_15_0_0_rc5_en.xml'], $aResult['baseline']);
+
+        $oNew = $this->_migrations($aLog, '99.0.0', 'ledger_new');
+        $aResult = $oNew->run($fRefresh);
+        $this->assertSame('', $aResult['failed'], $aResult['error']);
+        $this->assertSame(['common: 2026120300_install_baseline_15_0_0_rc5.sql', 'bx_test: 2026120300_install_baseline_15_0_0_rc5.sql', 'bx_test: 2026120301_install_baseline_15_0_0_rc5_en.xml'], $aResult['applied'], 'common first, although the module covers an older file');
+        $this->assertArrayHasKey('mod rc5', $this->_rows($sData));
+        $this->assertSame('Folded', $this->_strings($sKey)['en']);
+
+        // A later file, then the RC6 fold: RC5 baselines stay, RC6 covers only the new file.
+        $this->_write('2026121000_install_late.sql', $sInstall . "INSERT INTO `$sData` VALUES ('late');");
+        $this->assertSame(['common: 2026121000_install_late.sql'], $oRan->run($fRefresh)['applied']);
+        unlink($this->_sDir . '/common/2026121000_install_late.sql');
+        $this->_write('2026121500_install_baseline_15_0_0_rc6.sql', $sInstall . $fCovers('2026121000_install_late') . "INSERT INTO `$sData` VALUES ('late rc6');");
+
+        $this->assertSame(['common: 2026121500_install_baseline_15_0_0_rc6.sql'], $oRan->run($fRefresh)['baseline']);
+        $aResult = $oNew->run($fRefresh);
+        $this->assertSame(['common: 2026121500_install_baseline_15_0_0_rc6.sql'], $aResult['applied'], 'only the RC6 baseline runs on a database with the RC5 ones');
+        $this->assertArrayHasKey('late rc6', $this->_rows($sData));
+    }
+
+    public static function providerBadCovers(): array
+    {
+        $sInstall = "-- UNA-Migration-Min-System-Version: 15.0.0\n-- UNA-Migration-Scope: install\n";
+        return [
+            'covers a file still there' => [['2026110100_one.sql' => "-- UNA-Migration-Min-System-Version: 15.0.0\nSELECT 1;", '2026120300_install_baseline_15_0_0_rc5.sql' => $sInstall . "-- UNA-Migration-Baseline-Covers: 2026110100_one\nSELECT 1;"], 'still in the folder'],
+            'covers a baseline' => [['2026120900_install_baseline_15_0_0_rc6.sql' => $sInstall . "-- UNA-Migration-Baseline-Covers: 2026120300_install_baseline_15_0_0_rc5\nSELECT 1;"], 'baselines stay for good'],
+            'two releases cover one file' => [['2026120300_install_baseline_15_0_0_rc5.sql' => $sInstall . "-- UNA-Migration-Baseline-Covers: 2026110100_one\nSELECT 1;", '2026120900_install_baseline_15_0_0_rc6.sql' => $sInstall . "-- UNA-Migration-Baseline-Covers: 2026110100_one\nSELECT 1;"], 'covers too'],
+        ];
+    }
+
+    #[DataProvider('providerBadCovers')]
+    public function testBadCoversFailTheCheck(array $aFiles, string $sError): void
+    {
+        foreach ($aFiles as $sName => $sContent)
+            $this->_write($sName, $sContent);
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage($sError);
+        BxDolMigrations::readFolder($this->_sDir . '/common');
+    }
+
     public function testChangedFileStopsUntilAccepted(): void
     {
         $sData = $this->_table('data');

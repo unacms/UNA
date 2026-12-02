@@ -97,7 +97,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'bad version' => ['2026110100_first.sql', "-- $sVersion: latest\nSELECT 1;", 'not a version'],
             'sql not utf-8' => ['2026110100_first.sql', self::SQL_META . "UPDATE `t` SET `s` = 'Gr\xfc\xdfe';", 'not valid UTF-8'],
             'php without guard' => ['2026110100_first.php', "<?php\n// $sVersion: 15.0.0\nreturn 1;", "defined('BX_DOL')"],
-            'xml baseline' => ['2026110100_first.xml', self::XML_HEAD . "<!-- $sCovers: 2026100100_old -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'a baseline is'],
             'covers a file name' => ['2026110100_first.sql', self::SQL_META . "-- $sCovers: 2026100100_old.sql\nSELECT 1;", 'not a migration id'],
             'covers nothing' => ['2026110100_first.sql', self::SQL_META . "-- $sCovers:\nSELECT 1;", 'lists no migrations'],
             'xml syntax' => ['2026110100_first.xml', self::XML_HEAD . '<resources name="en" flag="gb" title="English"><string_add name="_a">x</string_upd></resources>', 'not valid XML'],
