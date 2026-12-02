@@ -7,7 +7,7 @@ import AuthX from 'app/ui/atoms/auth/AuthX'
 import AuthPasskey from 'app/ui/atoms/auth/AuthPasskey'
 import AuthSAML from 'app/ui/atoms/auth/AuthSAML'
 import { appSetting } from 'app/lib/util'
-import { useGoogleClientIds, googleClientIdForPlatform } from 'app/context/site-auths'
+import { useGoogleClientIds, googleClientIdForPlatform, useRedirectAuths } from 'app/context/site-auths'
 import Link from 'app/ui/atoms/link'
 import { NeoButtonLink } from 'app/design/controls'
 import { Text } from 'app/design/typography'
@@ -15,15 +15,19 @@ import { useTranslation } from 'react-i18next'
 
 // expo-auth-session is its own chunk: only pages with this panel load it.
 const AuthGoogle = dynamic(() => import('app/ui/atoms/auth/google'), { loading: DynamicFallback })
+const AuthRedirect = dynamic(() => import('app/ui/atoms/auth/redirect'), { loading: DynamicFallback })
 
 /**
  * Other sign-in methods are offered: Google where UNA's Google Connect app is on for this platform (the app's own
- * `auth.google` with an older UNA, see `useGoogleClientIds`), and the methods the app turns on itself.
+ * `auth.google` with an older UNA, see `useGoogleClientIds`), UNA's connect apps that sign in on its pages
+ * (`useRedirectAuths`), and the methods the app turns on itself.
  */
 export function useAltAuth() {
     const google = googleClientIdForPlatform(useGoogleClientIds())
+    const redirects = useRedirectAuths()
     return !!(
         google ||
+        redirects.length > 0 ||
         appSetting('auth', 'github') ||
         appSetting('auth', 'linkedin') ||
         appSetting('auth', 'x') ||
@@ -42,6 +46,7 @@ export default function AuthPanel({
     const { t } = useTranslation()
     const googleIds = useGoogleClientIds()
     const hasGoogle = !!googleClientIdForPlatform(googleIds)
+    const redirectAuths = useRedirectAuths()
     const altAuth = useAltAuth()
     return (
         <View className="w-full gap-6">
@@ -123,6 +128,7 @@ export default function AuthPanel({
                     accessibilityLabel={t('auth_alt_methods_a11y')}
                 >
                     {hasGoogle ? <AuthGoogle clientIds={googleIds} /> : null}
+                    {redirectAuths.map((auth) => <AuthRedirect key={auth.name} auth={auth} />)}
                     {appSetting('auth', 'github') ? <AuthGitHub /> : null}
                     {appSetting('auth', 'linkedin') ? <AuthLinkedIn /> : null}
                     {appSetting('auth', 'x') ? <AuthX /> : null}

@@ -99,6 +99,8 @@
     "splash_page_login2": "Noch kein Konto?",
     "splash_page_login3": "ODER",
     "google_auth_portless_hint": "Google-Anmeldung funktioniert nicht auf .localhost-URLs. Öffne http://localhost:3000 (yarn web2) oder https://neo.so.",
+    "auth_handoff_failed": "Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.",
+    "auth_handoff_completing": "Anmeldung läuft…",
     "splash_page_rp": "Passwort vergessen?",
     "create_account_page_caption": "Konto erstellen",
     "create_account_page_caption2": "Willkommen! Fülle das Formular aus, um loszulegen.",

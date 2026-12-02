@@ -647,6 +647,55 @@ class BxBaseServiceLogin extends BxDol
      * @page service Service Calls
      * @section bx_system_general System Services
      * @subsection bx_system_general-login Login
+     * @subsubsection bx_system_general-auth_code_exchange auth_code_exchange
+     *
+     * @code bx_srv('system', 'auth_code_exchange', [['code' => '...', 'verifier' => '...', 'return' => 'neo://app/auth/complete']], 'TemplServiceLogin'); @endcode
+     *
+     * Signs an app in with the one-time code a connect app's sign-in on the site sent to the app's return
+     * address (BxDolAuthHandoff). The app proves the code is its own with the PKCE verifier of the challenge
+     * it started with. POST only, so the code stays out of URLs and logs; a code works once.
+     *
+     * @param $mParams array or JSON string: `code`, `verifier`, `return` (the return address the sign-in
+     *        started with) and `remember` (keep the session, when the site offers "Remember me")
+     * @return array API blocks: a redirect to the home page when signed in, a message otherwise
+     *
+     * @see BxBaseServiceLogin::serviceAuthCodeExchange
+     */
+    /**
+     * @ref bx_system_general-auth_code_exchange "auth_code_exchange"
+     */
+    public function serviceAuthCodeExchange ($mParams = [])
+    {
+        if (is_string($mParams)) {
+            $mParams = bx_api_get_browse_params($mParams);
+        }
+
+        $aError = [bx_api_get_msg(_t('_sys_txt_auth_handoff_invalid'))];
+        if (!is_array($mParams) || 'POST' !== ($_SERVER['REQUEST_METHOD'] ?? '')) {
+            return $aError;
+        }
+
+        $iAccountId = BxDolAuthHandoff::exchange($mParams['code'] ?? '', $mParams['verifier'] ?? '', $mParams['return'] ?? '');
+        if (!$iAccountId) {
+            return $aError;
+        }
+
+        $sError = bx_check_login_allowed($iAccountId);
+        if ($sError) {
+            return [bx_api_get_msg($sError)];
+        }
+
+        if (!bx_login($iAccountId, bx_is_remember_me() && !empty($mParams['remember']))) {
+            return $aError;
+        }
+
+        return [bx_api_get_block('redirect', ['uri' => '/'])];
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_general System Services
+     * @subsection bx_system_general-login Login
      * @subsubsection bx_system_general-touch_session touch_session
      *
      * @code bx_srv('system', 'touch_session', [], 'TemplServiceLogin'); @endcode

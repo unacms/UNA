@@ -99,6 +99,8 @@
     "splash_page_login2": "Нет аккаунта?",
     "splash_page_login3": "ИЛИ",
     "google_auth_portless_hint": "Вход через Google не работает на .localhost. Откройте http://localhost:3000 (yarn web2) или https://neo.so.",
+    "auth_handoff_failed": "Вход не завершён. Попробуйте ещё раз.",
+    "auth_handoff_completing": "Выполняется вход…",
     "splash_page_rp": "Забыли пароль?",
     "create_account_page_caption": "Создать аккаунт",
     "create_account_page_caption2": "Добро пожаловать! Заполните форму, чтобы начать.",

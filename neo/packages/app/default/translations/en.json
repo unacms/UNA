@@ -106,6 +106,8 @@
     "splash_page_login2": "Don't have an account?",
     "splash_page_login3": "OR",
     "google_auth_portless_hint": "Google Sign-In does not work on .localhost URLs. Open http://localhost:3000 (yarn web2) or https://neo.so to test Google login.",
+    "auth_handoff_failed": "Sign-in did not finish. Please try again.",
+    "auth_handoff_completing": "Signing in…",
     "splash_page_rp": "Forgot password?",
     "create_account_page_caption": "Sign up",
     "create_account_page_caption2": "Welcome! Fill in the form to get started.",
