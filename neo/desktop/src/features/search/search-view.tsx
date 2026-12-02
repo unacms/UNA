@@ -7,7 +7,9 @@
  * site's best matches (up to 50); posts are a feed, newest first, that loads page by page, and
  * discussions the module's keyword search, newest first (one page of 50). On a site with the
  * Posts module the feed's tab is Feed and the module's is Posts, as on a profile. The tabs that
- * don't fit the pane are in a More menu (SegmentedTabs `fit`).
+ * don't fit the pane are in a More menu (SegmentedTabs `fit`). Every tab's count comes from one
+ * search of the site (search-counts.ts); a tab asks its own search, with its rows, once it is
+ * shown, and then counts what that found.
  */
 import { useQuery } from '@tanstack/react-query';
 import { createContext, type FormEvent, type KeyboardEvent, useContext, useEffect, useMemo, useState } from 'react';
@@ -37,6 +39,7 @@ import { DiscussionRow } from '../discussions/discussion-list';
 import { type Discussion, useHasDiscussions } from '../discussions/discussions';
 import { useSiteHasTag } from '../../lib/site-modules';
 import { isModuleTab, moduleCount, moduleFoundText, ModuleResults, moduleTabName, useModuleSearches } from './module-results';
+import { type TabCount, useSearchCounts } from './search-counts';
 import { feedKey } from '../feed/cache';
 
 type Profile = Schema<'Profile'>;
@@ -199,7 +202,7 @@ export function SearchView() {
     const people = useQuery({
         queryKey: searchKey('people', q),
         queryFn: async () => unwrap(await api.GET('/search/profiles', { params: { query: { q, limit: PEOPLE_LIMIT } } })),
-        enabled: !!q,
+        enabled: !!q && tab === 'people',
         staleTime: 30_000,
     });
     const groups = useQuery({
@@ -214,7 +217,7 @@ export function SearchView() {
                 throw e;
             }
         },
-        enabled: !!q,
+        enabled: !!q && tab === 'groups',
         staleTime: 30_000,
     });
     const noGroups = groups.data === null;
@@ -223,7 +226,7 @@ export function SearchView() {
     const spaces = useQuery({
         queryKey: searchKey('spaces', q),
         queryFn: async (): Promise<Profile[]> => unwrap(await api.GET('/search/spaces', { params: { query: { q, limit: PEOPLE_LIMIT } } })),
-        enabled: !!q && hasSpaces,
+        enabled: !!q && hasSpaces && tab === 'spaces',
         staleTime: 30_000,
     });
     // events only where GET /api/v2 lists the module
@@ -231,7 +234,7 @@ export function SearchView() {
     const events = useQuery({
         queryKey: searchKey('events', q),
         queryFn: async (): Promise<Event[]> => unwrap(await api.GET('/search/events', { params: { query: { q, limit: PEOPLE_LIMIT } } })),
-        enabled: !!q && hasEvents,
+        enabled: !!q && hasEvents && tab === 'events',
         staleTime: 30_000,
     });
     const discussions = useQuery({
@@ -246,7 +249,7 @@ export function SearchView() {
                 throw e;
             }
         },
-        enabled: !!q,
+        enabled: !!q && tab === 'discussions',
         staleTime: 30_000,
     });
     // a site without Discussions has no such tab (the sidebar has no row for it either)
@@ -276,7 +279,8 @@ export function SearchView() {
     );
     const posts = useFeed(source);
 
-    const counts: Record<SearchTab, { count: number | undefined; more: boolean }> = {
+    // what each tab's own search found, once it was asked
+    const counts: Record<SearchTab, TabCount> = {
         people: { count: people.data?.length, more: false },
         posts: { count: posts.query.isSuccess ? posts.items.length : undefined, more: !!posts.query.hasNextPage },
         groups: { count: noGroups ? 0 : groups.data?.length, more: false },
@@ -305,7 +309,15 @@ export function SearchView() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [q, tab, phase]);
 
-    const labels = Object.fromEntries(SEARCH_TABS.map((kind) => [kind, tabLabel(kind, q ? counts[kind].count : undefined, counts[kind].more, kind === 'posts' ? feedName : undefined)])) as Record<SearchTab, string>;
+    // a tab's label: what its own search found, else what the site's search counted for it
+    const siteCounts = useSearchCounts(q);
+    const labelCount = (kind: SearchTab): TabCount => (counts[kind].count === undefined ? (siteCounts[kind] ?? counts[kind]) : counts[kind]);
+    const labels = Object.fromEntries(
+        SEARCH_TABS.map((kind) => {
+            const shownCount = labelCount(kind);
+            return [kind, tabLabel(kind, q ? shownCount.count : undefined, shownCount.more, kind === 'posts' ? feedName : undefined)];
+        }),
+    ) as Record<SearchTab, string>;
     const selected = route.detail?.kind === 'post' ? route.detail.id : null;
     const openProfile = route.detail?.kind === 'profile' ? route.detail.id : null;
     const openContext = route.detail?.kind === 'group' || route.detail?.kind === 'space' ? route.detail.id : null;
