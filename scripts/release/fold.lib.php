@@ -424,6 +424,12 @@ class Fold
         return array_keys($aResult);
     }
 
+    protected function _isAutoIncrement(array $r): bool
+    {
+        return stripos($r['EXTRA'], 'auto_increment') !== false;
+    }
+
+    /** A column definition without AUTO_INCREMENT: see schema(). Character set and collation are left out, they differ between sites. */
     protected function _columnDefinition(array $r): string
     {
         $s = $r['COLUMN_TYPE'] . ($r['IS_NULLABLE'] === 'YES' ? ' NULL' : ' NOT NULL');
@@ -455,7 +461,14 @@ class Fold
         $sPrev = '';
         foreach ($aNew['columns'] as $c => $r) {
             $sDef = $this->_columnDefinition($r);
-            if (!isset($aOld['columns'][$c]))
+            $bAuto = $this->_isAutoIncrement($r);
+            $bOldAuto = isset($aOld['columns'][$c]) && $this->_isAutoIncrement($aOld['columns'][$c]);
+            if (($bAuto || $bOldAuto) && (!isset($aOld['columns'][$c]) || $bAuto !== $bOldAuto || $this->_columnDefinition($aOld['columns'][$c]) !== $sDef)) {
+                // AUTO_INCREMENT needs a key in the same statement, and the primary key is not
+                // migrated here: a script can't get this right, so a person (or an AI) writes it.
+                $this->aWarnings["$sTable.$c: an AUTO_INCREMENT column is " . (!isset($aOld['columns'][$c]) ? 'new' : 'changed') . '; no migration is generated, write it by hand (with its key). New definition: ' . $sDef . ($bAuto ? ' AUTO_INCREMENT' : '')] = true;
+            }
+            else if (!isset($aOld['columns'][$c]))
                 $aResult['add'][] = "BxDolMigrationsHelper::addColumn('$sTable', '$c', " . var_export($sDef . ($sPrev !== '' ? " AFTER `$sPrev`" : ' FIRST'), true) . ');';
             else if ($this->_columnDefinition($aOld['columns'][$c]) !== $sDef)
                 $aResult['add'][] = 'BxDolMigrationsHelper::sql(' . var_export("ALTER TABLE `$sTable` MODIFY `$c` $sDef;", true) . ');';
@@ -502,6 +515,8 @@ class Fold
                     $aResult[] = "$t.$c: missing";
                 else if ($this->_columnDefinition($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_columnDefinition($r))
                     $aResult[] = "$t.$c: " . $this->_columnDefinition($this->_aSchema[$sDb][$t]['columns'][$c]) . ' instead of ' . $this->_columnDefinition($r);
+                else if ($this->_isAutoIncrement($this->_aSchema[$sDb][$t]['columns'][$c]) !== $this->_isAutoIncrement($r))
+                    $aResult[] = "$t.$c: AUTO_INCREMENT " . ($this->_isAutoIncrement($r) ? 'missing' : 'not in a new site');
             foreach ($aNew['indexes'] ?? [] as $i => $r)
                 if (($this->_aSchema[$sDb][$t]['indexes'][$i]['cols'] ?? null) !== $r['cols'])
                     $aResult[] = "$t index $i: " . ($this->_aSchema[$sDb][$t]['indexes'][$i]['cols'] ?? 'missing') . " instead of {$r['cols']}";
