@@ -61,6 +61,13 @@ class Fold
      */
     public const PLACEHOLDER = '__placeholder__';
 
+    /**
+     * Tables whose rows the install SQL writes but a baseline never carries: the installer and
+     * the updater own them, and their values (install times, versions) are of the run, not of
+     * the release. Their columns and indexes are still compared.
+     */
+    public const SKIPPED_ROWS = ['sys_modules'];
+
     protected PDO $_oPdo;
     protected array $_aOpt;
     /** [old|new][label] => [table => [before rows, after rows]] */
@@ -402,8 +409,8 @@ class Fold
         $aResult = [];
         $aTables = self::refOrder(array_values(array_unique(array_merge($this->_aOrder['new'][$sLabel] ?? [], $this->_aOrder['old'][$sLabel] ?? []))));
         foreach ($aTables as $t) {
-            if (!isset($this->_aSchema['new'][$t]))
-                continue; // gone in the new release: the table goes
+            if (!isset($this->_aSchema['new'][$t]) || in_array($t, self::SKIPPED_ROWS, true))
+                continue; // gone in the new release: the table goes; or its rows are not carried
             $aKey = $this->key($t);
             [$aOldBefore, $aOldAfter] = $this->_aEffects['old'][$sLabel][$t] ?? [[], []];
             [$aNewBefore, $aNewAfter] = $this->_aEffects['new'][$sLabel][$t] ?? [[], []];
