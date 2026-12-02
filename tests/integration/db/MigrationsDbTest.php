@@ -154,21 +154,45 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertSame([], $oMigrations->getRecorded());
     }
 
-    public function testNewerSystemVersionStops(): void
+    /**
+     * A migration that needs a newer UNA waits, with the later files of its folder, which may
+     * depend on it; other folders go on, and the next run with the version picks them up.
+     */
+    public function testNewerSystemVersionWaits(): void
     {
         $sData = $this->_table('data');
         $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
         $this->_write('2026110100_now.sql', "-- UNA-Migration-Min-System-Version: 15.0.0-RC3\nINSERT INTO `$sData` VALUES ('now');");
         $this->_write('2026110200_later.sql', "-- UNA-Migration-Min-System-Version: 15.0.0\nINSERT INTO `$sData` VALUES ('later');");
-        $this->_write('2026110300_after.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('after');");
+        $this->_write('2026110300_after.sql', "-- UNA-Migration-Min-System-Version: 15.0.0-RC3\nINSERT INTO `$sData` VALUES ('after');");
+        $this->_write('2026120300_app_skip.sql', $this->_scoped('app') . "INSERT INTO `$sData` VALUES ('skip');");
+        $this->_write('2026110400_module.sql', "-- UNA-Migration-Min-System-Version: 15.0.0-RC3\nINSERT INTO `$sData` VALUES ('module');", 'module');
+        $aSources = [$this->_source('common') + ['sync_app' => false], $this->_source('module')];
 
-        $aResult = $this->_migrations($aLog, '15.0.0-RC3')->run(function () { return ''; });
+        $oMigrations = $this->_migrations($aLog, '15.0.0-RC3', 'ledger', 'stable', $aSources);
+        $aResult = $oMigrations->run(function () { return ''; });
 
-        $this->assertSame(['common: 2026110100_now.sql'], $aResult['applied']);
-        $this->assertSame('common: 2026110200_later.sql', $aResult['failed']);
-        $this->assertSame('needs UNA 15.0.0 or later; this site has 15.0.0-RC3', $aResult['error']);
-        $this->assertSame(['now' => ''], $this->_rows($sData));
-        $this->assertSame($aResult['error'], $this->_migrations($aLog, '15.0.0-RC3')->getFailures()['']['2026110200_later']['error']);
+        $this->assertSame(['common: 2026110100_now.sql', 'bx_test: 2026110400_module.sql'], $aResult['applied'], 'another folder is not held back');
+        $this->assertSame(['common: 2026110200_later.sql', 'common: 2026110300_after.sql', 'common: 2026120300_app_skip.sql'], $aResult['waiting'], 'later files of the folder wait, a skipped one too');
+        $this->assertSame([], $aResult['skipped']);
+        $this->assertSame('', $aResult['failed']);
+        $this->assertSame(['module' => '', 'now' => ''], $this->_rows($sData));
+        $this->assertSame([], $oMigrations->getFailures());
+        $this->assertContains('common: 2026110200_later.sql waits: needs UNA 15.0.0 or later; this site has 15.0.0-RC3', $aLog);
+
+        $aStatus = $oMigrations->status();
+        $this->assertSame([], $aStatus['pending']);
+        $this->assertSame([
+            'common: 2026110200_later.sql: needs UNA 15.0.0 or later; this site has 15.0.0-RC3',
+            'common: 2026110300_after.sql: an earlier migration of its folder waits',
+            'common: 2026120300_app_skip.sql: needs UNA 15.0.0 or later; this site has 15.0.0-RC3',
+        ], $aStatus['waiting']);
+
+        $aResult = $this->_migrations($aLog, '15.0.0', 'ledger', 'stable', $aSources)->run(function () { return ''; });
+        $this->assertSame(['common: 2026110200_later.sql', 'common: 2026110300_after.sql'], $aResult['applied']);
+        $this->assertSame(['common: 2026120300_app_skip.sql'], $aResult['skipped']);
+        $this->assertSame([], $aResult['waiting']);
+        $this->assertSame(['after' => '', 'later' => '', 'module' => '', 'now' => ''], $this->_rows($sData));
     }
 
     public function testModulesRunAfterTheirDependencies(): void
@@ -201,31 +225,50 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertArrayHasKey('2026110100_test', $oMigrations->getFailures()['bx_test']);
     }
 
-    public function testOnlyDevChannelRuns(): void
+    /**
+     * The channel only decides which files a site gets: every migration in them runs on any channel.
+     */
+    public function testEveryChannelRuns(): void
     {
         $sData = $this->_table('data');
         $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
-        $this->_write('2026110100_one.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('one');");
-        $this->_write('2026110200_two.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('two');", 'module');
 
-        foreach (['stable', 'beta'] as $sChannel) {
-            $aCalls = 0;
+        foreach (BxDolMigrations::CHANNELS as $i => $sChannel) {
+            $this->_write("202611010{$i}_$sChannel.sql", self::SQL_META . "INSERT INTO `$sData` VALUES ('$sChannel');", 'module');
             $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', $sChannel);
-            $aResult = $oMigrations->run(function () use (&$aCalls) { $aCalls++; return ''; });
+            $aResult = $oMigrations->run(function () { return ''; });
 
-            $this->assertSame([], $aResult['applied'], $sChannel);
-            $this->assertSame(['common: 2026110100_one.sql', 'bx_test: 2026110200_two.sql'], $aResult['waiting'], $sChannel);
-            $this->assertSame('', $aResult['failed'], $sChannel);
-            $this->assertSame(0, $aCalls, "$sChannel: nothing ran, nothing to rebuild");
-            $this->assertSame([], $oMigrations->getRecorded(), $sChannel);
-            $this->assertSame([], $this->_rows($sData), $sChannel);
+            $this->assertSame(["bx_test: 202611010{$i}_$sChannel.sql"], $aResult['applied'], $sChannel);
+            $this->assertSame([], $aResult['waiting'], $sChannel);
             $this->assertSame($sChannel, $oMigrations->status()['channel']);
-            $this->assertSame(['common: 2026110100_one.sql', 'bx_test: 2026110200_two.sql'], $oMigrations->status()['pending']);
         }
+        $this->assertSame(['beta' => '', 'dev' => '', 'stable' => ''], $this->_rows($sData));
+    }
 
-        $aResult = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev')->run(function () { return ''; });
-        $this->assertSame(['common: 2026110100_one.sql', 'bx_test: 2026110200_two.sql'], $aResult['applied']);
-        $this->assertSame([], $aResult['waiting']);
+    /**
+     * On a site that follows the repository, each installed module gets the version of its
+     * files; a module whose files say nothing, or say what it has, is left alone.
+     */
+    public function testSyncVersionsSetsTheFilesVersion(): void
+    {
+        $sName = 'bx_test_sync_' . $this->_sSuffix;
+        $this->_oPdo->exec("INSERT INTO `sys_modules` (`type`, `name`, `title`, `vendor`, `version`, `path`, `uri`, `class_prefix`, `db_prefix`, `lang_category`, `dependencies`, `date`, `enabled`) VALUES ('module', '$sName', 'Sync fixture', 'UNA INC', '15.0.1', 'boonex/$sName/', '$sName', 'BxTestSync', '{$sName}_', 'Sync fixture', '', 0, 1)");
+        try {
+            $aVersions = [$sName => '15.0.2.DEV'];
+            $fVersion = function (array $aModule) use (&$aVersions): ?string {
+                return $aVersions[$aModule['name']] ?? null;
+            };
+            $oMigrations = $this->_migrations($aLog);
+
+            $this->assertSame(["$sName: 15.0.1 -> 15.0.2.DEV"], $oMigrations->syncVersions($fVersion));
+            $this->assertSame('15.0.2.DEV', $this->_oPdo->query("SELECT `version` FROM `sys_modules` WHERE `name` = '$sName'")->fetchColumn());
+            $this->assertTrue($oMigrations->isRefreshPending(), 'caches that hold versions are rebuilt by the run');
+
+            $this->assertSame([], $oMigrations->syncVersions($fVersion), 'nothing to change');
+        }
+        finally {
+            $this->_oPdo->exec("DELETE FROM `sys_modules` WHERE `name` = '$sName'");
+        }
     }
 
     public static function providerModuleStates(): array
