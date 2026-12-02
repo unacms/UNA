@@ -941,25 +941,24 @@ svg .inner{
     animation: counter-clockwise 2s infinite linear;
     
 }
-/* The loading spinner stands still for people who asked for less motion; it is still a visible indicator. Reduce
-   motion off here (data-motion="full") turns it again although the system asks for less, on (reduce) stops it. */
+/* The loading spinner stands still (paused) for people who asked for less motion; it is still a visible indicator.
+   Reduce motion off here (data-motion="full") turns it again although the system asks for less, on (reduce) stops it. */
 @media (prefers-reduced-motion: reduce) {
     svg .outer,
     svg .inner {
-        -webkit-animation: none;
-        animation: none;
+        -webkit-animation-play-state: paused;
+        animation-play-state: paused;
     }
-    html[data-motion="full"] svg .outer {
-        animation: clockwise 5s infinite linear;
-    }
+    html[data-motion="full"] svg .outer,
     html[data-motion="full"] svg .inner {
-        animation: counter-clockwise 2s infinite linear;
+        -webkit-animation-play-state: running;
+        animation-play-state: running;
     }
 }
 html[data-motion="reduce"] svg .outer,
 html[data-motion="reduce"] svg .inner {
-    -webkit-animation: none;
-    animation: none;
+    -webkit-animation-play-state: paused;
+    animation-play-state: paused;
 }
 svg .colored .inner .p1 {
 	fill:#2AB191;
