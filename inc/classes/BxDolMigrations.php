@@ -607,16 +607,14 @@ class BxDolMigrations
      */
     protected static function _coverError(array $aFile, string $sCovered, array $aFiles, ?string $sOther): string
     {
-        if (strcmp($sCovered, $aFile['id']) >= 0)
-            return 'which is not earlier than the baseline';
-        if (isset($aFiles[$sCovered]))
-            return 'which is still in the folder; a fold deletes what it covers';
-        if (self::baselineRelease($sCovered) !== '')
-            return 'a baseline; baselines stay for good';
         $sRelease = self::baselineRelease($aFile['id']);
-        if ($sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease))
-            return "which $sOther covers too";
-        return '';
+        $aRules = [
+            'which is not earlier than the baseline' => strcmp($sCovered, $aFile['id']) >= 0,
+            'which is still in the folder; a fold deletes what it covers' => isset($aFiles[$sCovered]),
+            'a baseline; baselines stay for good' => self::baselineRelease($sCovered) !== '',
+            "which $sOther covers too" => $sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease),
+        ];
+        return (string)array_search(true, $aRules, true);
     }
 
     /**
