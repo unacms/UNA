@@ -37,7 +37,8 @@ class BxBaseMenuSite extends BxTemplMenu
             $sStyle = '';
         }
 
-        return '<div id="bx-sliding-menu-' . $this->_sObject . '" class="' . $sClass . ' bx-def-z-index-nav bx-def-border-bottom" style="' . $sStyle . '"><div class="bx-sliding-menu-main-cnt">' . parent::getCode() . '</div></div>';
+        // Site menu takes Main menu's place, so it has its id: the menu button, the styles and templates' scripts find it by that.
+        return '<div id="bx-sliding-menu-' . ($this->_sObject == 'sys_site_visitor' ? 'sys_site' : $this->_sObject) . '" class="' . $sClass . ' bx-def-z-index-nav bx-def-border-bottom" style="' . $sStyle . '"><div class="bx-sliding-menu-main-cnt">' . parent::getCode() . '</div></div>';
     }
     
     protected function _getMenuItem ($a)

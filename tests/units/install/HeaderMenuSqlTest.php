@@ -58,7 +58,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testTheHeadersDrawTheChosenMenu(): void
     {
-        foreach (['template/_page_toolbar.html', 'modules/boonex/artificer/template/header.html'] as $sPath) {
+        foreach (['template/_page_toolbar.html', 'modules/boonex/artificer/template/header.html', 'modules/boonex/lucid/data/template/system/_sub_header.html', 'modules/boonex/decorous/data/template/system/_sub_header.html'] as $sPath) {
             $s = self::read($sPath);
             $this->assertStringContainsString('__sys_header_menu__', $s, $sPath);
             $this->assertStringNotContainsString('<bx_menu:sys_site />', $s, $sPath);
@@ -90,6 +90,16 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString('UNA-Migration-Scope: app', self::read('migrations/2026120261_app_header_menu.sql'));
         $this->assertStringContainsString('UNA-Migration-Scope: enable', self::read('modules/boonex/artificer/migrations/2026120260_enable_compact_site_menu.sql'));
+    }
+
+    /** The menu button, the styles and templates' scripts find the header's menu by Main menu's id, whichever menu it is. */
+    public function testSiteMenuHasMainMenusId(): void
+    {
+        foreach (['template/scripts/BxBaseMenuSite.php', 'modules/boonex/artificer/data/template/system/scripts/BxTemplMenuSite.php'] as $sPath)
+            $this->assertStringContainsString("($" . "this->_sObject == 'sys_site_visitor' ? 'sys_site' : $" . "this->_sObject)", self::read($sPath), $sPath);
+
+        $this->assertStringContainsString("bx_menu_slide_inline(\\'#bx-sliding-menu-sys_site\\', this, \\'site\\');", self::read('install/sql/system.sql'));
+        $this->assertStringContainsString('#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site_visitor li.bx-menu-item-more-auto', self::read('template/css/menu.css'));
     }
 
     public function testTheSitemapListsSiteMenusLinks(): void

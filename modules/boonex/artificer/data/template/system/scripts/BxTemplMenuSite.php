@@ -71,7 +71,8 @@ class BxTemplMenuSite extends BxTemplMenuMoreAuto
 
         $this->_oModule->_oTemplate->addJs(array('menu_site.js'));
         return $this->_oModule->_oTemplate->parseHtmlByName($sTemplate, array(
-            'id' => 'bx-sliding-menu-' . $this->_sObject,
+            // Site menu takes Main menu's place, so it has its id
+            'id' => 'bx-sliding-menu-' . ($this->_sObject == 'sys_site_visitor' ? 'sys_site' : $this->_sObject),
             'class' => $sClass . ' ' . str_replace('_', '-', $this->_sObject),
             'style' => $sStyle,
             'content' => parent::getCode()
