@@ -10,6 +10,17 @@
 #       --first-packs also makes a first update pack (X to X.Y.Z+1, the whole module) for every changed module
 #       that never had one; --no-pack-for leaves a module out of that.
 #
+#       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
+#       with a suffix (-RC5, -B1), stable otherwise.
+#
+#   scripts/release/release.sh promote 15.0.0 --from 15.0.0-RC5 [--branch v.15]
+#       makes a tested beta the stable release, with no other code change: creates the branch (v.<major> by
+#       default) from the tag <from>, sets BX_DOL_VERSION, the package's update channel to stable and the
+#       migration that sets the system version, commits, builds the package and the system update pack
+#       (<from> to <version>: the version, the changed install files and that migration). Modules keep their
+#       versions, so there are no module packs. Then check, package, tag and publish as after prepare; the
+#       stable record on the update server is made there, by hand.
+#
 #   scripts/release/release.sh package 15.0.0-RC5 --from 15.0.0-RC4
 #       builds UNA-Patch-v.<from>-to-v.<version>.zip from HEAD, next to the package that prepare built.
 #
@@ -40,9 +51,11 @@ parse() {
     from=
     date=$(date +%Y%m%d)
     first=()
+    branch=
     while [ $# -gt 0 ]; do
         case $1 in
             --from) from=$2; shift 2 ;;
+            --branch) branch=$2; shift 2 ;;
             --date) date=$2; shift 2 ;;
             --first-packs) first+=(--first-packs); shift ;;
             --no-pack-for) first+=(--exclude "$2"); shift 2 ;;
@@ -63,34 +76,29 @@ previous_tree() {
     echo "$out/tree-$from/$(ls "$out/tree-$from" | head -n 1)"
 }
 
-case $cmd in
-prepare)
-    parse "$@"
-    need_clean_branch
+# The update channel a new site starts on.
+set_channel() {
+    perl -pi -e "s/('sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', ')[a-z]*'/\${1}$1'/" install/sql/system.sql
+    grep -q "'sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', '$1'" install/sql/system.sql \
+        || die "sys_upgrade_channel was not found in install/sql/system.sql"
+}
 
-    current=$(sed -n "s/^define('BX_DOL_VERSION', '\([^']*\)').*/\1/p" inc/version.inc.php)
-    [ -n "$current" ] || die "BX_DOL_VERSION was not found in inc/version.inc.php"
-    if [ "$current" = "$version" ]; then
-        echo "== The version is $version already: continuing with the package and the system update pack"
-    else
-        perl -pi -e "s/(define\('BX_DOL_VERSION', ')[^']*'/\${1}$version'/" inc/version.inc.php
-        perl -pi -e "s/(define \('BX_DOL_VER', ')[^']*'/\${1}$version'/" install/index.php
-        grep -q "'BX_DOL_VERSION', '$version'" inc/version.inc.php || die "inc/version.inc.php was not changed"
-        grep -q "'BX_DOL_VER', '$version'" install/index.php || die "install/index.php was not changed"
+set_version() {
+    perl -pi -e "s/(define\('BX_DOL_VERSION', ')[^']*'/\${1}$version'/" inc/version.inc.php
+    perl -pi -e "s/(define \('BX_DOL_VER', ')[^']*'/\${1}$version'/" install/index.php
+    grep -q "'BX_DOL_VERSION', '$version'" inc/version.inc.php || die "inc/version.inc.php was not changed"
+    grep -q "'BX_DOL_VER', '$version'" install/index.php || die "install/index.php was not changed"
+}
 
-        mkdir -p "$out"
-        echo "== Module update packs"
-        python3 $here/packs.py modules --since "$from" --to-ref HEAD --system-version "$version" \
-            --date "$date" --min-system-version "$from" ${first[@]+"${first[@]}"} | tee "$out/modules.txt"
-        echo "== Module versions"
-        python3 $here/packs.py versions --mode release --write | tail -n 1
+current_version() {
+    local v
+    v=$(sed -n "s/^define('BX_DOL_VERSION', '\([^']*\)').*/\1/p" inc/version.inc.php)
+    [ -n "$v" ] || die "BX_DOL_VERSION was not found in inc/version.inc.php"
+    echo "$v"
+}
 
-        python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
-
-        git add -A inc/version.inc.php install/index.php modules migrations
-        git commit -q -m "Release $version: version, module versions, module update packs"
-    fi
-
+# The package from HEAD, and the system update pack from the previous release's zip to it, committed.
+package_and_system_pack() {
     echo "== Package"
     $here/build.sh HEAD "UNA-v.$version" "$out"
     rm -rf "$out/tree-$version" && mkdir -p "$out/tree-$version"
@@ -103,11 +111,72 @@ prepare)
     python3 $here/packs.py built --new-tree "$out/tree-$version/UNA-v.$version" --system-version "$version"
     git add -A upgrade/files modules
     git commit -q -m "Release $version: system update pack, build outputs in module packs"
+}
+
+case $cmd in
+prepare)
+    parse "$@"
+    need_clean_branch
+
+    current=$(current_version)
+    if [ "$current" = "$version" ]; then
+        echo "== The version is $version already: continuing with the package and the system update pack"
+    else
+        set_version
+        case $version in *-*) set_channel beta ;; *) set_channel stable ;; esac
+
+        mkdir -p "$out"
+        echo "== Module update packs"
+        python3 $here/packs.py modules --since "$from" --to-ref HEAD --system-version "$version" \
+            --date "$date" --min-system-version "$from" ${first[@]+"${first[@]}"} | tee "$out/modules.txt"
+        echo "== Module versions"
+        python3 $here/packs.py versions --mode release --write | tail -n 1
+
+        python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
+
+        git add -A inc/version.inc.php install/index.php install/sql/system.sql modules migrations
+        git commit -q -m "Release $version: version, module versions, module update packs"
+    fi
+
+    package_and_system_pack
 
     echo
     echo "Packs carry no SQL: they run the migrations they bring. Next:"
     echo "  - check the release: scripts/release/check/ (fresh site, upgraded site, comparison)"
     echo "  - then: $here/release.sh package $version --from $from"
+    ;;
+
+promote)
+    parse "$@"
+    case $version in *-*) die "$version has a suffix: promote makes a stable release, for example 15.0.0" ;; esac
+    branch=${branch:-v.${version%%.*}}
+    [ -z "$(git status --porcelain)" ] || die "the working tree has changes; commit or remove them first"
+    if [ "$(git rev-parse --abbrev-ref HEAD)" != "$branch" ]; then
+        git rev-parse -q --verify "refs/heads/$branch" > /dev/null && die "branch $branch exists: switch to it to continue there"
+        git switch -q -c "$branch" "refs/tags/$from"
+        echo "== Branch $branch from $from"
+    fi
+
+    if [ "$(current_version)" = "$version" ]; then
+        echo "== The version is $version already: continuing with the package and the system update pack"
+    else
+        # Only the version and the channel change: the code is the one that was tested as $from.
+        git diff --quiet "refs/tags/$from" HEAD -- . ':!upgrade' ':!modules/*/*/updates' ':!scripts' \
+            || die "$branch differs from $from (code, or an earlier promote to another version); promote makes the tested code stable without changes"
+        set_version
+        set_channel stable
+        python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
+        git add -A inc/version.inc.php install/index.php install/sql/system.sql migrations
+        git commit -q -m "Release $version: $from as stable"
+    fi
+
+    package_and_system_pack
+
+    echo
+    echo "Next:"
+    echo "  - check the release: scripts/release/check/ (fresh site, a $from site upgraded)"
+    echo "  - then: $here/release.sh package $version --from $from"
+    echo "  - tag $version on $branch, publish the GitHub release, and add the stable record on the update server"
     ;;
 
 package)
@@ -145,7 +214,7 @@ back-to-dev)
     ;;
 
 *)
-    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
