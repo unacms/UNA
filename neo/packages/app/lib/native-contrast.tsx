@@ -53,6 +53,7 @@ const MORE_TOKENS: ReadonlyArray<readonly [string, ...string[]]> = [
     ['--color-primary-pressed-more', '--primary-pressed'],
     ['--color-ring-more', '--ring'],
     ['--color-border-more', '--border'],
+    ['--color-control-edge-more', '--control-edge'],
 ];
 const MORE_SOURCES = MORE_TOKENS.map(([source]) => source);
 const NO_VARIABLES: Record<string, string> = {};

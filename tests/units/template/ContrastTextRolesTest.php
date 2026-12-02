@@ -14,7 +14,7 @@ class ContrastTextRolesTest extends BxDolTestCase
 {
     private const GRAY = [50 => '250 250 252', 100 => '244 244 245', 200 => '228 228 231', 300 => '212 212 216', 400 => '161 161 170', 500 => '113 113 122', 600 => '82 82 91', 700 => '63 63 70', 800 => '39 39 42', 900 => '24 24 27', 950 => '10 10 12'];
 
-    private const NEO_TOKENS = ['foreground', 'card-foreground', 'popover-foreground', 'secondary-foreground', 'muted-foreground', 'button-foreground', 'button-foreground-hover', 'segment-foreground', 'accent-foreground', 'primary', 'primary-hover', 'primary-pressed', 'ring', 'border'];
+    private const NEO_TOKENS = ['foreground', 'card-foreground', 'popover-foreground', 'secondary-foreground', 'muted-foreground', 'button-foreground', 'button-foreground-hover', 'segment-foreground', 'accent-foreground', 'primary', 'primary-hover', 'primary-pressed', 'ring', 'border', 'control-edge'];
 
     private static function read(string $sPath): string
     {
@@ -71,6 +71,20 @@ class ContrastTextRolesTest extends BxDolTestCase
 
         foreach (['html[data-contrast="more"] .bx-btn.bx-btn-primary {', 'html:not([data-contrast="less"]) .bx-btn.bx-btn-primary {'] as $sSelector)
             $this->assertStringContainsString($sSelector, $s);
+    }
+
+    public function testControlEdgesKeepThreeToOneOnMutedFills(): void
+    {
+        // An unchecked checkbox or radio is 3:1 or more against cards, the page and muted fills: neutral-500 in light,
+        // 400 in dark (500 is 2.2:1 on a dark muted fill). The field ring keeps control-border (neutral-500).
+        $s = self::read('neo/packages/app/design/styles/palette-schemes.css');
+        $this->assertStringContainsString("    --control-edge: var(--neutral-500);\n", $s);
+        $this->assertStringContainsString("    --control-edge: var(--neutral-400);\n", $s);
+        $sInputs = self::read('neo/packages/app/settings/theme/inputs.js');
+        $this->assertStringContainsString("'border border-control-edge'", $sInputs);
+        $this->assertStringContainsString('border-2 border-control-edge bg-transparent', $sInputs);
+        $this->assertStringContainsString('border-2 border-control-edge bg-transparent', self::read('neo/packages/app/ui/atoms/radiobutton.tsx'));
+        $this->assertStringContainsString('@apply border-2 border-gray-500 dark:border-gray-400 focus:border-blue-600', self::read('template/css/tailwind.css'));
     }
 
     public function testFieldsKeepTheirPlaceholderRole(): void

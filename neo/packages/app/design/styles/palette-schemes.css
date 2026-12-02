@@ -31,6 +31,9 @@
     --input: var(--white);
     /* Outline that identifies a form control (an unchecked checkbox or radio): 3:1 against inputs, cards and the page. */
     --control-border: var(--neutral-500);
+    /* The edge of an unchecked checkbox or radio: 3:1 against cards, the page and muted fills. control-border's step in
+       light; a step lighter in dark, where neutral-500 is 2.2:1 on a muted fill. The field ring keeps control-border. */
+    --control-edge: var(--neutral-500);
     /*
      * The ink of the neutral fills (`bg-bubble`, `bg-button`, `bg-button-hover`
      * in theme.css): this colour at an alpha, so fills stack instead of
@@ -79,7 +82,7 @@
     /*
      * Increase contrast (the Accessibility setting, else the OS's prefers-contrast): these take the place of the tokens
      * above (scheme-contrast-more below; native through lib/native-contrast.tsx). Text reaches 7:1 or more on cards,
-     * the page and muted fills. control-border stays: the field ring and the checkboxes keep their own steps.
+     * the page and muted fills. control-border stays: the field ring keeps its own steps.
      */
     --foreground-more: var(--neutral-950);
     --card-foreground-more: var(--neutral-950);
@@ -95,6 +98,7 @@
     --primary-pressed-more: var(--accent-900);
     --ring-more: var(--accent-700);
     --border-more: var(--neutral-400);
+    --control-edge-more: var(--neutral-600);
 }
 
 /* Semantic — dark overrides */
@@ -123,6 +127,7 @@
     --border: var(--neutral-700);
     --input: var(--neutral-900);
     --control-border: var(--neutral-500);
+    --control-edge: var(--neutral-400);
     /* Near-white ink in dark mode (see the light scheme). */
     --ink: var(--neutral-50);
     /* The same alphas as light (see the light scheme). */
@@ -171,6 +176,7 @@
     --primary-pressed-more: var(--accent-900);
     --ring-more: var(--accent-400);
     --border-more: var(--neutral-600);
+    --control-edge-more: var(--neutral-300);
 }
 
 /* Increase contrast: the tokens take their `-more` values. global.css applies it on <html> and in colour-scheme scopes
@@ -190,4 +196,5 @@
     --primary-pressed: var(--primary-pressed-more);
     --ring: var(--ring-more);
     --border: var(--border-more);
+    --control-edge: var(--control-edge-more);
 }

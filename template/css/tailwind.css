@@ -125,6 +125,7 @@
         --bx-border-gray-200: 161 161 170;
         --bx-border-gray-300: 161 161 170;
         --bx-border-gray-400: 113 113 122;
+        --bx-border-gray-500: 82 82 91;
         --bx-text-blue-500: var(--bx-accent-700);
         --bx-text-blue-600: var(--bx-accent-700);
         --bx-text-blue-700: var(--bx-accent-800);
@@ -142,6 +143,7 @@
         --bx-placeholder-gray-400: 212 212 216;
         --bx-placeholder-gray-500: 212 212 216;
         --bx-border-gray-600: 113 113 122;
+        --bx-border-gray-400: 212 212 216;
         --bx-border-gray-700: 82 82 91;
         --bx-border-gray-800: 82 82 91;
         --bx-text-blue-300: var(--bx-accent-200);
@@ -177,6 +179,7 @@
             --bx-border-gray-200: 161 161 170;
             --bx-border-gray-300: 161 161 170;
             --bx-border-gray-400: 113 113 122;
+            --bx-border-gray-500: 82 82 91;
             --bx-text-blue-500: var(--bx-accent-700);
             --bx-text-blue-600: var(--bx-accent-700);
             --bx-text-blue-700: var(--bx-accent-800);
@@ -194,6 +197,7 @@
             --bx-placeholder-gray-400: 212 212 216;
             --bx-placeholder-gray-500: 212 212 216;
             --bx-border-gray-600: 113 113 122;
+            --bx-border-gray-400: 212 212 216;
             --bx-border-gray-700: 82 82 91;
             --bx-border-gray-800: 82 82 91;
             --bx-text-blue-300: var(--bx-accent-200);
@@ -545,7 +549,7 @@
     }
 
     .bx-artificer .col-gray {
-        @apply text-gray-500;
+        @apply text-gray-600;
     }
     .bx-artificer .bg-col-gray {
         @apply bg-gray-400;
@@ -1385,14 +1389,14 @@
     }
     .bx-search-window-items .bx-def-ui-type,
     .bx-search-window-items .bx-def-font-meta {
-        @apply truncate text-xs text-gray-500 dark:text-gray-400;
+        @apply truncate text-xs text-gray-600 dark:text-gray-400;
     }
     .bx-search-window-items > .bx-search-window-item-active > a {
         @apply bg-gray-200/50 dark:bg-gray-700/50;
     }
     .bx-search-window-items > .bx-search-window-item-active > a::after {
         content: attr(data-open) " \21B5";
-        @apply ms-auto shrink-0 ps-3 text-xs font-medium text-gray-500 dark:text-gray-400;
+        @apply ms-auto shrink-0 ps-3 text-xs font-medium text-gray-600 dark:text-gray-400;
     }
 
     /* Help tour (Shepherd): the vendored plugins_public/shepherd/css/shepherd.css paints the primary button #3288e6 with 75% white text (#cce1f9, 2.71:1) and is
@@ -1913,7 +1917,7 @@
     .bx-form-input-radio {
         @apply block w-4 h-4;
         @apply bg-gray-50 dark:bg-gray-900/50 bg-origin-border;
-        @apply border-2 border-gray-500 focus:border-blue-600 dark:focus:border-blue-400;
+        @apply border-2 border-gray-500 dark:border-gray-400 focus:border-blue-600 dark:focus:border-blue-400;
         @apply placeholder-gray-600 dark:placeholder-gray-400;
         @apply scale-150 rounded;
         @apply appearance-none select-none;
@@ -3856,7 +3860,7 @@
         @apply my-1 border-t border-black/10 dark:border-white/10;
     }
     .bx-std .bx-std-cm-label {
-        @apply px-2.5 pt-2 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400;
+        @apply px-2.5 pt-2 pb-1 text-xs font-medium text-gray-600 dark:text-gray-400;
     }
     .bx-std [data-bx-context-menu] {
         -webkit-touch-callout: none; /* a long press opens the menu, not the browser's link sheet */

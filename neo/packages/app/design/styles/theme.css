@@ -20,6 +20,7 @@
     --container-list-xl: 80rem;
     --color-border: rgb(var(--border));
     --color-control-border: rgb(var(--control-border));
+    --color-control-edge: rgb(var(--control-edge));
     /* A text field's edge (shadow-input-outline): control-border at 20% by default (about 1.3:1 on the field, a faint
        edge: a field is known by its place, label and fill), and at 80% in light and in full in dark (3.3:1 and 3.1:1, WCAG 1.4.11) when the viewer asks
        for more contrast (the OS or the app's Accessibility setting). Colours of the theme map, so native resolves the
@@ -86,6 +87,7 @@
     --color-primary-pressed-more: rgb(var(--primary-pressed-more));
     --color-ring-more: rgb(var(--ring-more));
     --color-border-more: rgb(var(--border-more));
+    --color-control-edge-more: rgb(var(--control-edge-more));
     --color-accent: rgb(var(--accent));
     --color-accent-foreground: rgb(var(--accent-foreground));
     --color-accent-50: rgb(var(--accent-50));
