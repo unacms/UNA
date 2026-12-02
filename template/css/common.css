@@ -941,12 +941,19 @@ svg .inner{
     animation: counter-clockwise 2s infinite linear;
     
 }
-/* The loading spinner stands still for people who asked for less motion; it is still a visible indicator. */
+/* The loading spinner stands still for people who asked for less motion; it is still a visible indicator. Reduce
+   motion off here (data-motion="full") turns it again although the system asks for less, on (reduce) stops it. */
 @media (prefers-reduced-motion: reduce) {
-    html:not([data-motion="full"]) svg .outer,
-    html:not([data-motion="full"]) svg .inner {
+    svg .outer,
+    svg .inner {
         -webkit-animation: none;
         animation: none;
+    }
+    html[data-motion="full"] svg .outer {
+        animation: clockwise 5s infinite linear;
+    }
+    html[data-motion="full"] svg .inner {
+        animation: counter-clockwise 2s infinite linear;
     }
 }
 html[data-motion="reduce"] svg .outer,
