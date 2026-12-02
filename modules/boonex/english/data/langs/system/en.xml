@@ -965,6 +965,10 @@
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Full width]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[Page width]]></string>
 	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Main menu]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[None]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Site menu]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_main"><![CDATA[Main menu]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu"><![CDATA[Menu]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_center"><![CDATA[Center]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_end"><![CDATA[End]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_start"><![CDATA[Start]]></string>
@@ -2150,6 +2154,8 @@
     <string name="_adm_stg_cpt_option_sys_ftp_login"><![CDATA[FTP server login]]></string>
     <string name="_adm_stg_cpt_option_sys_ftp_password"><![CDATA[FTP server password]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_member"><![CDATA[Main menu alignment on Application pages for members]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Header menu on Standard pages for members]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Header menu on Standard pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_visitor"><![CDATA[Main menu alignment on Application pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_member"><![CDATA[Main menu alignment on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_visitor"><![CDATA[Main menu alignment on Standard pages for visitors]]></string>
@@ -4383,6 +4389,7 @@
     <string name="_sys_menu_item_title_system_profile"><![CDATA[Profile]]></string>
     <string name="_sys_menu_item_title_system_switch_profile"><![CDATA[Switch profile]]></string>
     <string name="_sys_menu_item_title_system_public_menu"><![CDATA[Main menu]]></string>
+    <string name="_sys_menu_item_title_system_site_menu"><![CDATA[Site menu]]></string>
     <string name="_sys_menu_item_title_system_search"><![CDATA[Search]]></string>
     <string name="_sys_menu_item_title_system_set_acl_level"><![CDATA[Set membership]]></string>
     <string name="_sys_menu_item_title_system_set_badges"><![CDATA[Set badges]]></string>
@@ -4476,6 +4483,7 @@
     <string name="_sys_menu_set_title_dashboard_account"><![CDATA[Your account]]></string>
     <string name="_sys_menu_set_title_account_preferences"><![CDATA[Preferences]]></string>
     <string name="_sys_menu_set_title_site"><![CDATA[Main menu]]></string>
+    <string name="_sys_menu_set_title_site_visitor"><![CDATA[Site menu]]></string>
     <string name="_sys_menu_set_title_application"><![CDATA[Application]]></string>
     <string name="_sys_menu_set_title_apps_menu"><![CDATA[Desktop menu]]></string>
     <string name="_sys_menu_set_title_apps_sidebar"><![CDATA[Desktop sidebar]]></string>
@@ -4541,6 +4549,8 @@
     <string name="_sys_menu_title_main"><![CDATA[Main menu]]></string>
     <string name="_sys_menu_info_main"><![CDATA[The site's sections, shown as tabs in the header. Modules add their section here.]]></string>
     <string name="_sys_menu_info_main_in_panel"><![CDATA[The main menu's items as a vertical list, for the sidebar.]]></string>
+    <string name="_sys_menu_info_site_visitor_in_panel"><![CDATA[The site menu's items as a vertical list, for a visitor's sidebar.]]></string>
+    <string name="_sys_menu_info_site_visitor"><![CDATA[A few links for visitors in the header: landing pages, pricing, about. Shown where Designer has Site menu as the header menu.]]></string>
     <string name="_sys_menu_info_application"><![CDATA[A header menu for the Application layout. The default template does not show it.]]></string>
     <string name="_sys_menu_info_homepage"><![CDATA[A grid of all sections, opened from the header or the sidebar.]]></string>
     <string name="_sys_menu_info_submenu"><![CDATA[The tabs under a page's cover, taken from the section the page belongs to.]]></string>
@@ -4561,6 +4571,8 @@
     <string name="_sys_menu_info_apps_sidebar"><![CDATA[The sidebar of the desktop app. The site does not show it.]]></string>
     <string name="_sys_menu_info_apps_menu"><![CDATA[The desktop app's main links: home, explore, messages, notifications.]]></string>
     <string name="_sys_menu_title_main_in_panel"><![CDATA[Main menu list]]></string>
+    <string name="_sys_menu_title_site_visitor_in_panel"><![CDATA[Site menu list]]></string>
+    <string name="_sys_menu_title_site_visitor"><![CDATA[Site menu]]></string>
     <string name="_sys_menu_title_application"><![CDATA[Application Navigation]]></string>
     <string name="_sys_menu_title_apps_menu"><![CDATA[Desktop menu]]></string>
     <string name="_sys_menu_title_apps_sidebar"><![CDATA[Desktop sidebar]]></string>

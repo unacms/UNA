@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Header menu per audience: the Site menu, the options and the Designer control. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_menu_title_site_visitor"><![CDATA[Site menu]]></string_add>
+    <string_add name="_sys_menu_title_site_visitor_in_panel"><![CDATA[Site menu list]]></string_add>
+    <string_add name="_sys_menu_set_title_site_visitor"><![CDATA[Site menu]]></string_add>
+    <string_add name="_sys_menu_info_site_visitor"><![CDATA[A few links for visitors in the header: landing pages, pricing, about. Shown where Designer has Site menu as the header menu.]]></string_add>
+    <string_add name="_sys_menu_info_site_visitor_in_panel"><![CDATA[The site menu's items as a vertical list, for a visitor's sidebar.]]></string_add>
+    <string_add name="_sys_menu_item_title_system_site_menu"><![CDATA[Site menu]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Header menu on Standard pages for visitors]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Header menu on Standard pages for members]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_menu"><![CDATA[Menu]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_menu_main"><![CDATA[Main menu]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Site menu]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[None]]></string_add>
+</resources>

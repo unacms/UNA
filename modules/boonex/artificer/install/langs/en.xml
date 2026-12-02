@@ -40,6 +40,8 @@
 
     <string name="_bx_artificer_menu_template_title_sidebar_site"><![CDATA[Compact menu]]></string>
     <string name="_bx_artificer_menu_title_sidebar_site"><![CDATA[Compact menu]]></string>
+    <string name="_bx_artificer_menu_info_sidebar_site_visitor"><![CDATA[The site menu on small screens, opened by the menu button.]]></string>
+    <string name="_bx_artificer_menu_title_sidebar_site_visitor"><![CDATA[Compact site menu]]></string>
     <string name="_bx_artificer_menu_info_sidebar_site"><![CDATA[The header menu on small screens, opened by the menu button.]]></string>
 
     <!-- Other -->

@@ -160,6 +160,13 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     public const HEADER_LAYOUTS = ['standard', 'application'];
     /** Who the header is for: visitors (guests) and members (signed in). */
     public const HEADER_AUDIENCES = ['visitor', 'member'];
+    /**
+     * The menus the Standard header can show as its main menu, by Designer's choice: Main menu (the site's sections),
+     * Site menu (a few links for visitors) or none.
+     */
+    public const HEADER_MENUS = ['main' => 'sys_site', 'site' => 'sys_site_visitor', 'none' => ''];
+    /** The header's main menu when Designer has no choice, or the chosen one is not there. */
+    public const HEADER_MENU_DEFAULT = 'sys_site';
     /** The page width when Designer has none, and the narrowest and widest it takes, in pixels. */
     public const PAGE_WIDTH_DEFAULT = 1280;
     public const PAGE_WIDTH_MIN = 480;
@@ -1012,6 +1019,33 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             $sAlign = $sLayout == 'application' ? 'start' : 'center';
 
         return ['layout' => $sLayout, 'width' => $sWidth, 'align' => $sAlign];
+    }
+
+    /**
+     * The main menu of the header of a page of this type, as Designer sets it per audience (Designer > Settings > Page,
+     * header and footer > Menu): a menu object, or '' when the header shows none. Only the Standard header has the choice;
+     * the Application layout's navigation is its sidebar. A site without the setting, or without the chosen menu (one that
+     * didn't run the migration, or deleted or switched the menu off), gets Main menu, as before the setting.
+     * @param int $iType page type, Default is resolved for the current viewer
+     * @param bool|null $bMember whose header: a member's or a visitor's; null is the current viewer's
+     * @return string a menu object, or ''
+     */
+    public static function getHeaderMenu($iType, $bMember = null)
+    {
+        [$sLayout, $sSuffix] = self::_getLayoutAudience($iType, $bMember);
+        if($sLayout != 'standard')
+            return self::HEADER_MENU_DEFAULT;
+
+        $sChoice = (string)getParam('sys_header_menu_' . $sSuffix);
+        if(!isset(self::HEADER_MENUS[$sChoice]))
+            return self::HEADER_MENU_DEFAULT;
+
+        $sObject = self::HEADER_MENUS[$sChoice];
+        if($sObject === '' || $sObject === self::HEADER_MENU_DEFAULT)
+            return $sObject;
+
+        $aObject = BxDolMenuQuery::getMenuObject($sObject);
+        return !empty($aObject) && !empty($aObject['active']) ? $sObject : self::HEADER_MENU_DEFAULT;
     }
 
     /**

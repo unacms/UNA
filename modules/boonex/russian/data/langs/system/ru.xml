@@ -960,6 +960,10 @@
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Во всю ширину]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[По ширине страницы]]></string>
 	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Главное меню]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[Нет]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Меню сайта]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu_main"><![CDATA[Главное меню]]></string>
+	<string name="_adm_dsg_txt_settings_header_menu"><![CDATA[Меню]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_center"><![CDATA[По центру]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_end"><![CDATA[В конце]]></string>
 	<string name="_adm_dsg_txt_settings_header_align_start"><![CDATA[В начале]]></string>
@@ -2122,6 +2126,8 @@
     <string name="_adm_stg_cpt_option_sys_ftp_login"><![CDATA[FTP-сервер - Логин]]></string>
     <string name="_adm_stg_cpt_option_sys_ftp_password"><![CDATA[FTP-сервер - Пароль]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_member"><![CDATA[Положение главного меню на страницах-приложениях для участников]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Меню шапки на стандартных страницах для участников]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Меню шапки на стандартных страницах для посетителей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_visitor"><![CDATA[Положение главного меню на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_member"><![CDATA[Положение главного меню на обычных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_visitor"><![CDATA[Положение главного меню на обычных страницах для гостей]]></string>
@@ -4342,6 +4348,7 @@
     <string name="_sys_menu_item_title_system_profile"><![CDATA[Профиль]]></string>
     <string name="_sys_menu_item_title_system_switch_profile"><![CDATA[Переключение профиля]]></string>
     <string name="_sys_menu_item_title_system_public_menu"><![CDATA[Главное меню]]></string>
+    <string name="_sys_menu_item_title_system_site_menu"><![CDATA[Меню сайта]]></string>
     <string name="_sys_menu_item_title_system_search"><![CDATA[Поиск]]></string>
     <string name="_sys_menu_item_title_system_set_acl_level"><![CDATA[Назначить членство]]></string>
     <string name="_sys_menu_item_title_system_set_badges"><![CDATA[Назначить бейджи]]></string>
@@ -4433,6 +4440,7 @@
     <string name="_sys_menu_set_title_dashboard_account"><![CDATA[Ваш аккаунт]]></string>
     <string name="_sys_menu_set_title_account_preferences"><![CDATA[Предпочтения]]></string>
     <string name="_sys_menu_set_title_site"><![CDATA[Главное меню]]></string>
+    <string name="_sys_menu_set_title_site_visitor"><![CDATA[Меню сайта]]></string>
     <string name="_sys_menu_set_title_application"><![CDATA[Приложение]]></string>
     <string name="_sys_menu_set_title_apps_menu"><![CDATA[Меню приложения]]></string>
     <string name="_sys_menu_set_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string>
@@ -4498,6 +4506,8 @@
     <string name="_sys_menu_title_main"><![CDATA[Главное меню]]></string>
     <string name="_sys_menu_info_main"><![CDATA[Разделы сайта, вкладками в шапке. Модули добавляют сюда свой раздел.]]></string>
     <string name="_sys_menu_info_main_in_panel"><![CDATA[Пункты главного меню вертикальным списком, для боковой панели.]]></string>
+    <string name="_sys_menu_info_site_visitor_in_panel"><![CDATA[Пункты меню сайта вертикальным списком, для боковой панели посетителя.]]></string>
+    <string name="_sys_menu_info_site_visitor"><![CDATA[Несколько ссылок для посетителей в шапке: посадочные страницы, цены, о сайте. Показывается там, где в Дизайнере меню шапки - «Меню сайта».]]></string>
     <string name="_sys_menu_info_application"><![CDATA[Меню шапки для раскладки «Приложение». Стандартный шаблон его не показывает.]]></string>
     <string name="_sys_menu_info_homepage"><![CDATA[Сетка всех разделов, открывается из шапки или боковой панели.]]></string>
     <string name="_sys_menu_info_submenu"><![CDATA[Вкладки под обложкой страницы, из раздела, к которому она относится.]]></string>
@@ -4518,6 +4528,8 @@
     <string name="_sys_menu_info_apps_sidebar"><![CDATA[Боковая панель настольного приложения. Сайт её не показывает.]]></string>
     <string name="_sys_menu_info_apps_menu"><![CDATA[Основные ссылки настольного приложения: главная, обзор, сообщения, уведомления.]]></string>
     <string name="_sys_menu_title_main_in_panel"><![CDATA[Главное меню списком]]></string>
+    <string name="_sys_menu_title_site_visitor_in_panel"><![CDATA[Меню сайта списком]]></string>
+    <string name="_sys_menu_title_site_visitor"><![CDATA[Меню сайта]]></string>
     <string name="_sys_menu_title_application"><![CDATA[Навигация в режиме 'Приложение']]></string>
     <string name="_sys_menu_title_apps_menu"><![CDATA[Меню приложения]]></string>
     <string name="_sys_menu_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string>

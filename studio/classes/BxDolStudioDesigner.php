@@ -617,6 +617,14 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
                         $aValues[$sName] = $sValue;
                 }
 
+        // The Standard header's main menu per audience: only the menus there are.
+        foreach(BxDolTemplate::HEADER_AUDIENCES as $sWho) {
+            $sName = 'sys_header_menu_standard_' . $sWho;
+            $sValue = bx_process_input(bx_get($sName));
+            if(isset(BxDolTemplate::HEADER_MENUS[$sValue]))
+                $aValues[$sName] = $sValue;
+        }
+
         // The footer per layout and audience: only the widths there are.
         foreach(BxDolTemplate::HEADER_LAYOUTS as $sLayout)
             foreach(BxDolTemplate::HEADER_AUDIENCES as $sWho) {

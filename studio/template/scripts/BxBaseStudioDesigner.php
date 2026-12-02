@@ -1843,6 +1843,17 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
                     'title' => bx_html_attribute(_t('_adm_dsg_txt_settings_page_width_px')),
                 ]));
 
+                // The Standard header's main menu: Main menu (the site's sections), Site menu (a few links for visitors) or none.
+                // The Application layout's navigation is its sidebar, so it has no choice here.
+                if($sLayout == 'standard') {
+                    $sMenu = (string)getParam('sys_header_menu_' . $sSuffix);
+                    $aChoices = [];
+                    foreach(array_keys(BxDolTemplate::HEADER_MENUS) as $sValue)
+                        $aChoices[$sValue] = _t('_adm_dsg_txt_settings_header_menu_' . $sValue);
+
+                    $sControls .= $this->getSettingsHeaderControl('sys_header_menu_' . $sSuffix, 'menu', _t('_adm_dsg_txt_settings_header_menu'), $aChoices, isset($aChoices[$sMenu]) ? $sMenu : 'main');
+                }
+
                 foreach(['width' => BxDolTemplate::HEADER_WIDTHS, 'align' => BxDolTemplate::HEADER_ALIGNS] as $sKind => $aValues) {
                     $aChoices = [];
                     foreach($aValues as $sValue)

@@ -21,7 +21,8 @@ class BxBaseMenuSite extends BxTemplMenu
     {
         parent::__construct ($aObject, $oTemplate);
 
-        $this->_bSiteMenuInPanel = $this->_sObject == 'sys_site_in_panel';
+        // Main menu's list and Site menu's (the visitors' menu): the same drawing
+        $this->_bSiteMenuInPanel = in_array($this->_sObject, ['sys_site_in_panel', 'sys_site_visitor_in_panel']);
         $this->_bApplicationMenu = $this->_sObject == 'sys_application';
 
         $this->_aHideFromSiteMenuInPanel = ['more-auto'];
