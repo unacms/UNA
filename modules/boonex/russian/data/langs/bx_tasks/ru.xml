@@ -645,8 +645,8 @@
     <string name="_bx_tasks_txt_timer_clear"><![CDATA[Очистить]]></string>
     <string name="_bx_tasks_txt_timer_log"><![CDATA[Внести]]></string>
 
-    <string name="_bx_tasks_txt_budget_in_hours"><![CDATA[In hours]]></string>
-    <string name="_bx_tasks_txt_budget_in_points"><![CDATA[In points]]></string>
+    <string name="_bx_tasks_txt_budget_in_hours"><![CDATA[В часах]]></string>
+    <string name="_bx_tasks_txt_budget_in_points"><![CDATA[В баллах]]></string>
     <string name="_bx_tasks_txt_budget_total"><![CDATA[Бюджет:]]></string>
     <string name="_bx_tasks_txt_budget_spent"><![CDATA[Использовано:]]></string>
     <string name="_bx_tasks_txt_budget_remains"><![CDATA[Осталось:]]></string>

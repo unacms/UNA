@@ -448,7 +448,7 @@ class BxTasksConfig extends BxBaseModTextConfig
         return ($i < 0 ? '-' : '') . sprintf("%02d", $iH) . ':' . sprintf("%02d", $iM);
     }
 
-    public function time2points($a, $iRate = 1)
+    public function time2points($a, $fRate = 1.0)
     {
         if(!$a || !is_array($a) || count($a) != 2)
             return 0;
@@ -465,7 +465,7 @@ class BxTasksConfig extends BxBaseModTextConfig
 
         $fTime = $iH + (100 * $iM / 60) / 100;
 
-        return round($fTime * $iRate, 2);
+        return round($fTime * $fRate, 2);
     }
 
 }

@@ -2367,15 +2367,15 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         if(!$iProfileId)
             $iProfileId = bx_get_logged_profile_id();
 
-        $iRate = 1;
+        $fRate = 1.0;
         if($iProfileId && $iContentId && ($iContextId = $this->_oDb->getContextId((int)$iContentId)))
-            $iRate = (int)$this->_oDb->getUsageRates([
+            $fRate = (float)$this->_oDb->getUsageRates([
                 'sample' => 'context_profile_ids', 
                 'context_id' => $iContextId, 
                 'profile_id' => $iProfileId
             ]) ?: 1;
 
-        return $this->_oConfig->time2points($aTime, $iRate);
+        return $this->_oConfig->time2points($aTime, $fRate);
     }
 
     /**

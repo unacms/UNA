@@ -1121,6 +1121,7 @@ class BxTasksDb extends BxBaseModTextDb
                         'profile_id' => $aParams['profile_id']
                     ];
 
+                    $sSelectClause = "`tur`.`rate`";
                     $sWhereClause = "AND `tur`.`context_id` = :context_id AND `tur`.`profile_id` = :profile_id";
                     break;
             }
