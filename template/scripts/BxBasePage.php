@@ -916,12 +916,15 @@ class BxBasePage extends BxDolPage
             'footer' => BxDolTemplate::getFooterLayout($this->getType()),
             // How wide the page's content is for this viewer, as Designer sets it: pixels, or 'full'.
             'page_width' => BxDolTemplate::getPageWidth($this->getType()),
-            // The favicons uploaded in Designer (fav, svg, dark: '' for each one not uploaded), for the apps' browser tabs.
-            'icons' => BxTemplFunctions::getUploadedFaviconUrls(),
+            // The favicons uploaded in Designer (fav, svg, dark: '' for each one not uploaded), for the apps' browser tabs,
+            // and its home screen icon for Apple devices (apple).
+            'icons' => array_merge(BxTemplFunctions::getUploadedFaviconUrls(), ['apple' => BxTemplFunctions::getUploadedAppleIconUrl()]),
             // The site's own mark and logo, light and dark (null for each the site has none of: the apps draw UNA's).
             'logo' => BxBaseApiV2System::logos(),
             // The accent Designer picked (step => "r g b", NEO's --accent-*), or null for the default blue.
             'accent' => BxDolDesigns::getAccentScale() ?: null,
+            // The other sign-in methods turned on in Studio, for the apps' sign-in buttons (empty for a member).
+            'auths' => BxDolService::call('system', 'get_auths_api', [], 'TemplServiceLogin'),
             'layout' => $bSplash ? 'splash' : str_replace('.html', '', $this->_aObject['template']),
             'layout_parsed' => !is_numeric(trim(current(array_keys($aElements)), 'cell_')),
             'cover_block' => '',

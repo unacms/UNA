@@ -1,7 +1,7 @@
 import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Link from 'app/ui/atoms/link'
-import AuthPanelJs, { hasAltAuth } from 'app/ui/molecules/auth/auth'
+import AuthPanelJs, { useAltAuth } from 'app/ui/molecules/auth/auth'
 import { appSetting } from 'app/lib/util'
 import type { ComponentType } from 'react'
 
@@ -24,9 +24,10 @@ export type AuthBlockData = {
  * other sign-in methods after an "or", then the link to the other form.
  */
 export default function AuthBlockPart({ auth }: Readonly<{ auth?: AuthBlockData | null }>) {
+    const altAuth = useAltAuth()
     if (!auth) return null
 
-    const showMethods = !!auth.methods && hasAltAuth()
+    const showMethods = !!auth.methods && altAuth
     const link = auth.switch?.url ? auth.switch : null
     // The Password field draws the link itself (forms.sys_login.forgot_password_link); a fork that
     // empties the setting gets the centred link here instead.

@@ -157,6 +157,7 @@ export const Input = forwardRef<any, CustomInputProps>(
         const Component = multiline ? 'textarea' : 'input';
         const labelInside = useContext(InputLabelInsideContext) && isLabelInsideSize(size);
         const invalid = props['aria-invalid'] === true || props['aria-invalid'] === 'true';
+        const locked = !pickerTrigger && (props.readOnly || props.editable === false);
         return (
             <Component
                 ref={ref}
@@ -165,8 +166,9 @@ export const Input = forwardRef<any, CustomInputProps>(
                     inputSettings.size[size] ?? inputSettings.size.regular,
                     labelInside && inputSettings.adaptive_input_inside,
                     rounded === InputRounded.full && inputSettings.rounded.full,
-                    invalid && inputSettings.invalid,
-                    !pickerTrigger && (props.readOnly || props.editable === false) && inputSettings.locked,
+                    // One ring per state (`theme.inputs.ring`; focus is `:focus-within` in `rest`), none while locked.
+                    !locked && (invalid ? inputSettings.ring?.invalid : inputSettings.ring?.rest),
+                    locked && inputSettings.locked,
                     className,
                 )}
                 style={style}

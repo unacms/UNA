@@ -55,6 +55,7 @@
     "expo-auth-session": "~58.0.16",
     "expo-blur": "~58.0.5",
     "expo-constants": "~58.0.14",
+    "expo-crypto": "~58.0.7",
     "expo-document-picker": "~58.0.4",
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.7",

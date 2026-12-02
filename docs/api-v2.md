@@ -1197,7 +1197,7 @@ what the site is and how to sign in.
   and an event's Participants show on every screen, and Featured Posts and Featured Discussions
   are off in the apps (the apps list the latest entries).
 - Navigation: `GET /navigation?platform=` (`getNavigation`, v2 only: `Navigation{menu, platform,
-  groups: NavigationGroup[], footer: NavigationItem[]}`) is the apps' sidebar and footer links, built from the site's Apps Sidebar menu
+  groups: NavigationGroup[], footer: NavigationItem[]}`) is the apps' sidebar and footer links, built from the site's Desktop sidebar menu
   (`sys_apps_sidebar`, a menu of the apps' own: `BxBaseApiV2Navigation`). Guests get the groups guests may see. Each group is a top-level
   item of that menu (`kind` `items`, `profile` or `followings`); each `NavigationItem` has a
   stable `id` (`<set>:<module>:<name>`), `title`, a Lucide `icon`, the site `link`, `counter`,
@@ -1304,13 +1304,13 @@ draws it in `neo/desktop/src/shell/sidebar-navigation.tsx` (its README says how,
 ### The apps' sidebar has menus of its own
 
 The sidebar is not built from the menus the site and API v1 use. The site menu (`sys_site`), the
-member menu (`sys_profile_stats`) and the Site Panel (`sys_site_panel`) are what the site draws
+member menu (`sys_profile_stats`) and the Sidebar menu (`sys_site_panel`) are what the site draws
 and what NEO reads through API v1 (`system/get_menu`, the profile menu block); API v2 adds no
 item to them and changes none, so a site with API v2 on shows there what it shows with it off.
 What the sidebar needs beyond them is in three menus that nothing else reads:
 
-- **Apps Sidebar** (`sys_apps_sidebar`, `BxTemplMenuAppsSidebar`): the sidebar's groups.
-- **Apps Menu** (`sys_apps_menu`, `BxTemplMenuAppsMenu`): its first group, one's main places.
+- **Desktop sidebar** (`sys_apps_sidebar`, `BxTemplMenuAppsSidebar`): the sidebar's groups.
+- **Desktop menu** (`sys_apps_menu`, `BxTemplMenuAppsMenu`): its first group, one's main places.
 - **Profile Memberships** (`sys_profile_memberships`, `BxTemplMenuProfileMemberships`): the
   contexts one belongs to.
 
@@ -1319,22 +1319,22 @@ there is what NEO shows, and the desktop app shows the same.
 
 ### Where to edit it
 
-Studio > Navigation (`studio/builder_menu.php`), menu **Apps Sidebar** (`sys_apps_sidebar`, set
+Studio > Navigation (`studio/builder_menu.php`), menu **Desktop sidebar** (`sys_apps_sidebar`, set
 `sys_apps_sidebar`). Each of its top-level items is a group of the apps' sidebar, in its order:
 
 | Sidebar item | Group `kind` | Its items come from | Edit them in Studio > Navigation |
 | --- | --- | --- | --- |
 | Member Avatar (`member-avatar`) | `profile` | the viewer | (no items) |
-| Apps Menu (`apps-menu`) | `items` (no heading) | menu `sys_apps_menu` | Apps Menu: Home, Explore, Profile, Messages (Conversations' item, or Messenger's while Messenger is enabled), Notifications, Connections, with their counters. Home and Explore are for guests too |
-| Public Menu (`public-menu`) | `items` (headed Browse) | menu `sys_site_in_panel`, which reads set `sys_site` (the site menu) | Site Menu, as the site and NEO have it: Home, each module's home (People, Posts, Groups, Discussions, Events, Photos, Videos, Spaces, Tasks ...), About; Log in and Sign up for guests |
-| Member Menu (`member-menu`) | `items` | menu `sys_profile_stats` | Profile Stats, the site's member menu, as the site and NEO have it. Off in the apps as installed |
-| Member Memberships (`member-memberships`) | `followings` | menu `sys_profile_memberships` (`BxTemplMenuProfileMemberships`) | Profile Memberships: an item per context module, titled for the apps' sidebar (Your friends, Your organizations, Your groups, Your events, Your spaces, Your courses); its contexts are those the viewer belongs to: the module's confirmed members (its `OBJECT_CONNECTIONS`, `bx_groups_fans` ...), or friends (`sys_profiles_friends`) for a module without one; one's own groups are among them, as their author is their first member; the newest first, at most 10 a module, `more_contexts` when there are more, `all_target` where all of them open (All your groups: the module's section at `joined`; All your friends: People at `friends`, the section of Persons' tag `persons`; Connections at `friends` on a site whose Persons has no API) |
-| Member Following (`member-followings`) | `followings` (headed Following) | menu `sys_profile_followings` (`BxTemplMenuProfileFollowings`) | Profile Following: the same, with the contexts the viewer follows (`sys_profiles_subscriptions`). Off in the apps as installed |
+| Desktop menu (`apps-menu`) | `items` (no heading) | menu `sys_apps_menu` | Desktop menu: Home, Explore, Profile, Messages (Conversations' item, or Messenger's while Messenger is enabled), Notifications, Connections, with their counters. Home and Explore are for guests too |
+| Main menu (`public-menu`) | `items` (headed Browse) | menu `sys_site_in_panel`, which reads set `sys_site` (the site menu) | Main menu, as the site and NEO have it: Home, each module's home (People, Posts, Groups, Discussions, Events, Photos, Videos, Spaces, Tasks ...), About; Log in and Sign up for guests |
+| Shortcuts (`member-menu`) | `items` | menu `sys_profile_stats` | Shortcuts, the site's member menu, as the site and NEO have it. Off in the apps as installed |
+| Memberships (`member-memberships`) | `followings` | menu `sys_profile_memberships` (`BxTemplMenuProfileMemberships`) | Memberships: an item per context module, titled for the apps' sidebar (Your friends, Your organizations, Your groups, Your events, Your spaces, Your courses); its contexts are those the viewer belongs to: the module's confirmed members (its `OBJECT_CONNECTIONS`, `bx_groups_fans` ...), or friends (`sys_profiles_friends`) for a module without one; one's own groups are among them, as their author is their first member; the newest first, at most 10 a module, `more_contexts` when there are more, `all_target` where all of them open (All your groups: the module's section at `joined`; All your friends: People at `friends`, the section of Persons' tag `persons`; Connections at `friends` on a site whose Persons has no API) |
+| Following (`member-followings`) | `followings` (headed Following) | menu `sys_profile_followings` (`BxTemplMenuProfileFollowings`) | Following: the same, with the contexts the viewer follows (`sys_profiles_subscriptions`). Off in the apps as installed |
 
-As installed the order is Member Avatar, Apps Menu, Public Menu, Member Menu, Member Following,
-Member Memberships. An owner turns a group on or off with the item's "Active in apps", reorders
-the groups, or adds an item with another menu as its submenu. An edit to Apps Sidebar or Apps Menu changes the apps'
-sidebar only. An edit to the site menu or to Profile Stats changes the site and NEO as well.
+As installed the order is Member Avatar, Desktop menu, Main menu, Shortcuts, Following,
+Memberships. An owner turns a group on or off with the item's "Active in apps", reorders
+the groups, or adds an item with another menu as its submenu. An edit to Desktop sidebar or Desktop menu changes the apps'
+sidebar only. An edit to the site menu or to Shortcuts changes the site and NEO as well.
 
 A top-level item of another submenu is a group of that menu's items; one without a submenu but
 with a link is a group of that one item.
@@ -1349,20 +1349,20 @@ words as `title` and neither. The footer's tools (`BxBaseMenuFooter::TOOLS`: lan
 template, colour scheme, sounds, Powered by) are the site's and left out; the apps have their
 own. It is kept as the sidebar's menus are (per membership level).
 
-A group's heading is the sidebar item's Title (Studio > Navigation > Apps Sidebar, the item's
-Title; an empty Title draws no heading). As installed the first section is the Apps Menu, one's
+A group's heading is the sidebar item's Title (Studio > Navigation > Desktop sidebar, the item's
+Title; an empty Title draws no heading). As installed the first section is the Desktop menu, one's
 main places, with no heading: Home, Explore, Profile, Messages, Notifications and Connections;
 the site menu follows as the discovery section, headed Browse (an app shows a place once, so the
-site menu's own Home is not repeated). Member Memberships has none: each of its modules is a
+site menu's own Home is not repeated). Memberships has none: each of its modules is a
 section of its own, under its item's title (Your friends, Your groups ...), edited in Studio >
 Navigation > Profile Memberships, where a module's item is turned off for the apps with "Active
 in apps".
 
-The site's member menu (Member Menu, Profile Stats) is off in the apps' sidebar as installed:
+The site's member menu (Shortcuts) is off in the apps' sidebar as installed:
 most of its items open what the Browse group already opens (one's own posts, albums, groups ...
 are each section's Mine or Joined view; Following and Followers are Connections' tabs). An owner
-who wants it in the apps turns the Apps Sidebar's Member Menu item on; which of its items show
-is then Profile Stats' own "Active in apps", the same switch NEO follows.
+who wants it in the apps turns the Desktop sidebar's Shortcuts item on; which of its items show
+is then Shortcuts' own "Active in apps", the same switch NEO follows.
 
 ### What decides an item
 
@@ -1370,7 +1370,7 @@ The menu classes decide, as for the site's own menus (`getMenuItemsForApps()` is
 API mode, so a class's own `_isVisible()` and `_getMenuItem()` apply):
 
 - **Active in apps** (`active_api`): off leaves the item, or a whole group, out. "Active"
-  (`active`) is the site's only; the site draws neither Apps Sidebar nor Apps Menu, so there it
+  (`active`) is the site's only; the site draws neither Desktop sidebar nor Desktop menu, so there it
   does nothing.
 - **Visible for** (`visible_for_levels`): the viewer's membership level; guests are level 1.
 - **Custom visibility** (`visibility_custom`): the item's service call (Friend requests only
@@ -1385,7 +1385,7 @@ API mode, so a class's own `_isVisible()` and `_getMenuItem()` apply):
   site's Lucide set draws (`BxBaseIconsetLucide::getLucideName`), null for an image or HTML.
 - **Link** and markers: `{member_id}`, `{member_url}` and the menu's other markers are
   replaced, and `link` is absolute; a script (`javascript:`) has none.
-- **Addon**: the counter, where the menu shows counters (the Apps Menu, the Member Menu):
+- **Addon**: the counter, where the menu shows counters (the Desktop menu, Shortcuts):
   `counter` is read for the viewer (kept 60 seconds for a menu kept per profile). The site menu
   shows none. The apps' live unread counts come from GET /sync.
 - **Submenu**: an item's submenu (a module's Latest, Popular ...) is its `tabs`, one level.
@@ -1414,8 +1414,8 @@ API mode, so a class's own `_isVisible()` and `_getMenuItem()` apply):
    view the page is by the module's config: `URL_HOME` (none), `URL_POPULAR` (`popular`),
    `URL_NEW` (`new`), `URI_AUTHOR_ENTRIES` (`mine`), `URI_JOINED_ENTRIES` (`joined`),
    `URI_FOLLOWED_ENTRIES` (`followed`), `URI_FAVORITES_LIST` (`favorites`), the last four only
-   with the viewer's own `profile_id`. An item of such a module with no link (Member
-   Following's) is its section.
+   with the viewer's own `profile_id`. An item of such a module with no link
+   (Following's) is its section.
 4. Any other page of the site: `page`.
 
 Each target then gets `path` when its page resolves for the viewer (GET /layout/resolve finds it,
@@ -1430,7 +1430,7 @@ Menu (set `sys_apps_menu`) in its `install/sql/enable.sql` and turns it on for t
 `install/sql/enable-app.sql` (`active_api` 1), with a migration for sites that have the module
 (`migrations/README.md`); Conversations, Messenger and Notifications do. An item it has in the
 site menu for the site and NEO (its home) shows in the Browse group with no more work. It does
-not add an item to the site menu or to Profile Stats for the apps' sidebar only: those are the
+not add an item to the site menu or to Shortcuts for the apps' sidebar only: those are the
 site's and API v1's. Where it opens: nothing to do when its link is the module's home,
 popular, new, own or joined page and the module has an ApiV2 class with `apiV2ModuleInfo()`;
 otherwise its ApiV2 class implements `apiV2NavigationTarget()` for its own items (checking
@@ -1448,7 +1448,7 @@ GET /navigation (404).
 
 Each submenu's items (without counters) are kept in the content cache per the menu's own cache
 mode, as its HTML is on the site (Studio > Navigation > Menus: `per_acl` for the site menu, per
-membership level and administrator or not; `per_user` for the Apps Menu and the Member Menu, per
+membership level and administrator or not; `per_user` for the Desktop menu and Shortcuts, per
 profile; `off`: read each time), per language and platform. The key starts with `menu_<object>`, so Studio's
 clearing of a menu's caches clears it, and has a digest of `sys_menu_items`, `sys_objects_menu`,
 `sys_objects_page`, the apps' `sys_pages_blocks` and `sys_revision` (one query), so any change,
@@ -1840,7 +1840,7 @@ within an hour or when the cache is cleared.
   Agents, the model and their chats are deleted after.
 - `tests/integration/api/ApiV2NavigationTest.php`: GET /navigation for a guest, a member and an
   administrator ("Visible for"), items off in the apps, "Hidden on" per platform, Studio's order
-  and a change to it, the Apps Menu's items and where they open, one's groups in Member
+  and a change to it, the Desktop menu's items and where they open, one's groups in
   Memberships, the footer (About as its page, the copyright as text, a link elsewhere, the tools
   left out, "Active in apps" and "Hidden on"), the ETag, the queries of an answer, the helpers'
   rules, and that the site's own menus (`sys_site`, `sys_profile_stats`, `sys_site_panel`) have

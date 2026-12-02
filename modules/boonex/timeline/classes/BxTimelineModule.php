@@ -2823,6 +2823,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             'entry_summary' => $sEntrySummary,
             'subentry_sample' => $CNF['T']['txt_sample_reaction_single'],
             'subentry_sample_params' => $aSubentrySampleParams,
+            // the email shows the reaction as its emoji
+            'subentry_emoji' => $aReaction['emoji'] ?? '',
             'lang_key' => '', //may be empty or not specified. In this case the default one from Notification module will be used.
         ];
     }

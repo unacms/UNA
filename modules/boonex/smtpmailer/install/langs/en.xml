@@ -6,7 +6,7 @@
 	<string name="_bx_smtp_subject"><![CDATA[Subject]]></string>
 	<string name="_bx_smtp_body"><![CDATA[Body]]></string>
 	<string name="_bx_smtp_is_html"><![CDATA[Is HTML?]]></string>
-	<string name="_bx_smtp_send_ok"><![CDATA[Mail has been successfully sent]]></string>
+	<string name="_bx_smtp_send_ok"><![CDATA[The email was sent.]]></string>
 	<string name="_bx_smtp_send_fail"><![CDATA[Mail send failed]]></string>
 	<string name="_bx_smtp_help"><![CDATA[Help]]></string>
 	<string name="_bx_smtp_help_text"><![CDATA[

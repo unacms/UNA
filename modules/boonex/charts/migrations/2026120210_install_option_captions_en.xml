@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Option captions in the una-vocabulary style: verb + noun, "(0 = no limit)", "Maximum", units after a comma. -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_charts_adm_stg_cpt_chart_top_contents_by_likes_interval_day"><![CDATA[Interval, days (0 = all time)]]></string_upd>
+    <string_upd name="_bx_charts_adm_stg_cpt_chart_most_active_profiles_interval_day"><![CDATA[Interval, days (0 = all time)]]></string_upd>
+    <string_upd name="_bx_charts_adm_stg_cpt_chart_most_followed_profiles_interval_day"><![CDATA[Interval, days (0 = all time)]]></string_upd>
+    <string_upd name="_bx_charts_adm_stg_cpt_chart_growth_interval_day"><![CDATA[Interval, days (0 = all time)]]></string_upd>
+</resources>

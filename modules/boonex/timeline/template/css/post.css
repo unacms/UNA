@@ -45,9 +45,12 @@ div.bx-tl-post-cnt {
     box-shadow: inset 0 0 0 1px rgb(var(--bx-accent-500, 59 130 246)), 0 0 0 3px rgb(var(--bx-accent-500, 59 130 246) / 0.22);
 }
 @media (prefers-reduced-motion: reduce) {
-    #bx_timeline_post .bx-form-section-content {
+    html:not([data-motion="full"]) #bx_timeline_post .bx-form-section-content {
         transition: none;
     }
+}
+html[data-motion="reduce"] #bx_timeline_post .bx-form-section-content {
+    transition: none;
 }
 
 /* Any unknown or Studio-enabled extra field spans full width cleanly */
