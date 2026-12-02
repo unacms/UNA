@@ -114,16 +114,16 @@
     <string name="_bx_timeline_form_post_input_date_published"><![CDATA[Publishing time]]></string>
     <string name="_bx_timeline_form_post_input_date_published_info"><![CDATA[Leave empty to publish immediately.]]></string>
     <string name="_bx_timeline_form_post_input_sys_link"><![CDATA[Link]]></string>
-    <string name="_bx_timeline_form_post_input_link_alt"><![CDATA[Add Link]]></string>
+    <string name="_bx_timeline_form_post_input_link_alt"><![CDATA[Add link]]></string>
     <string name="_bx_timeline_form_post_input_link_err_delete"><![CDATA[The link could not be removed. Please try again.]]></string>
     <string name="_bx_timeline_form_post_input_sys_photo"><![CDATA[Photo]]></string>
     <string name="_bx_timeline_form_post_input_photo"><![CDATA[]]></string>
-    <string name="_bx_timeline_form_post_input_photo_alt"><![CDATA[Add Photo]]></string>
+    <string name="_bx_timeline_form_post_input_photo_alt"><![CDATA[Add photo]]></string>
     <string name="_bx_timeline_form_post_input_sys_files"><![CDATA[File]]></string>
     <string name="_bx_timeline_form_post_input_files"><![CDATA[]]></string>
     <string name="_bx_timeline_form_post_input_sys_video"><![CDATA[Video]]></string>
     <string name="_bx_timeline_form_post_input_video"><![CDATA[]]></string>
-    <string name="_bx_timeline_form_post_input_video_alt"><![CDATA[Add Video]]></string>
+    <string name="_bx_timeline_form_post_input_video_alt"><![CDATA[Add video]]></string>
     <string name="_bx_timeline_form_post_input_sys_polls"><![CDATA[Polls]]></string>
     <string name="_bx_timeline_form_post_input_sys_attachments"><![CDATA[Attachments]]></string>
     <string name="_bx_timeline_form_post_input_sys_do_submit"><![CDATA[Post]]></string>
@@ -131,7 +131,7 @@
     <string name="_bx_timeline_form_post_input_sys_do_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_timeline_form_post_input_do_cancel"><![CDATA[Cancel]]></string>
 
-    <string name="_bx_timeline_form_attach_link"><![CDATA[Attach Link]]></string>
+    <string name="_bx_timeline_form_attach_link"><![CDATA[Attach link]]></string>
     <string name="_bx_timeline_form_attach_link_display_add"><![CDATA[Attach Link]]></string>
     <string name="_bx_timeline_form_attach_link_input_sys_event_id"><![CDATA[Event ID]]></string>
     <string name="_bx_timeline_form_attach_link_input_sys_url"><![CDATA[Url]]></string>
@@ -149,7 +149,7 @@
     <string name="_bx_timeline_form_poll_input_sys_answers"><![CDATA[Answers]]></string>
     <string name="_bx_timeline_form_poll_input_answers"><![CDATA[Answers]]></string>
     <string name="_bx_timeline_form_poll_input_answers_err"><![CDATA[Poll should have at least 2 non-empty answers.]]></string>
-    <string name="_bx_timeline_form_poll_input_answers_add"><![CDATA[Add More]]></string>
+    <string name="_bx_timeline_form_poll_input_answers_add"><![CDATA[Add more]]></string>
     <string name="_bx_timeline_form_poll_input_sys_do_submit"><![CDATA[Create]]></string>
     <string name="_bx_timeline_form_poll_input_do_submit"><![CDATA[Create poll]]></string>
     <string name="_bx_timeline_form_poll_input_do_cancel"><![CDATA[Close]]></string>
@@ -190,8 +190,8 @@
     <string name="_bx_timeline_form_filters_input_by_media_files"><![CDATA[files]]></string>
     <string name="_bx_timeline_form_filters_input_by_media_polls"><![CDATA[polls]]></string>
     <string name="_bx_timeline_form_filters_input_do_apply"><![CDATA[Apply]]></string>
-    <string name="_bx_timeline_form_filters_input_modules_timeline_common_post"><![CDATA[Timeline Update]]></string>
-    <string name="_bx_timeline_form_filters_input_modules_timeline_common_repost"><![CDATA[Timeline Repost]]></string>
+    <string name="_bx_timeline_form_filters_input_modules_timeline_common_post"><![CDATA[Timeline update]]></string>
+    <string name="_bx_timeline_form_filters_input_modules_timeline_common_repost"><![CDATA[Timeline repost]]></string>
 
     <string name="_bx_timeline_privacy_view"><![CDATA[View event]]></string>
 
@@ -227,7 +227,7 @@
     <string name="_bx_timeline_page_block_title_system_view_profile"><![CDATA[Profile Feed (Timeline)]]></string>
     <string name="_bx_timeline_page_block_title_view_profile"><![CDATA[Profile feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_profile_outline"><![CDATA[Profile Feed (Outline)]]></string>
-    <string name="_bx_timeline_page_block_title_view_profile_outline"><![CDATA[Profile Feed]]></string>
+    <string name="_bx_timeline_page_block_title_view_profile_outline"><![CDATA[Profile feed]]></string>
     <string name="_bx_timeline_page_block_title_item"><![CDATA[Item]]></string>
     <string name="_bx_timeline_page_block_title_item_content"><![CDATA[Content]]></string>
     <string name="_bx_timeline_page_block_title_item_info"><![CDATA[Info]]></string>
@@ -235,7 +235,7 @@
     <string name="_bx_timeline_page_block_title_entry_reports"><![CDATA[Reports]]></string>
     <string name="_bx_timeline_page_block_title_item_comments"><![CDATA[Comments]]></string>
     <string name="_bx_timeline_page_block_title_system_post_account"><![CDATA[Post to Feed]]></string>
-    <string name="_bx_timeline_page_block_title_post_account"><![CDATA[Post to Feed]]></string>
+    <string name="_bx_timeline_page_block_title_post_account"><![CDATA[Post to feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_account"><![CDATA[Feed (Timeline)]]></string>
     <string name="_bx_timeline_page_block_title_view_account"><![CDATA[Feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_account_outline"><![CDATA[Feed (Outline)]]></string>
@@ -247,11 +247,11 @@
     <string name="_bx_timeline_page_block_title_system_post_home"><![CDATA[Post to Public Feed]]></string>
     <string name="_bx_timeline_page_block_title_post_home"><![CDATA[Post to feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_home"><![CDATA[Public Feed (Timeline)]]></string>
-    <string name="_bx_timeline_page_block_title_view_home"><![CDATA[Public Feed]]></string>
+    <string name="_bx_timeline_page_block_title_view_home"><![CDATA[Public feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_home_outline"><![CDATA[Public Feed (Outline)]]></string>
     <string name="_bx_timeline_page_block_title_view_home_outline"><![CDATA[Public feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_hot"><![CDATA[Hot Feed (Timeline)]]></string>
-    <string name="_bx_timeline_page_block_title_view_hot"><![CDATA[Hot Feed]]></string>
+    <string name="_bx_timeline_page_block_title_view_hot"><![CDATA[Hot feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_hot_outline"><![CDATA[Hot Feed (Outline)]]></string>
     <string name="_bx_timeline_page_block_title_view_hot_outline"><![CDATA[Hot feed]]></string>
     <string name="_bx_timeline_page_block_title_system_menu_db"><![CDATA[Dynamic Browsing: Menu]]></string>
@@ -262,7 +262,7 @@
     <string name="_bx_timeline_page_block_title_system_view_channels"><![CDATA[Channels (Timeline)]]></string>
     <string name="_bx_timeline_page_block_title_view_channels"><![CDATA[Channels]]></string>
     <string name="_bx_timeline_page_block_title_system_view_feed_and_hot"><![CDATA['For You' Feed (Timeline)]]></string>
-    <string name="_bx_timeline_page_block_title_view_feed_and_hot"><![CDATA[For You]]></string>
+    <string name="_bx_timeline_page_block_title_view_feed_and_hot"><![CDATA[For you]]></string>
     <string name="_bx_timeline_page_block_title_system_view_contexts_groups"><![CDATA[Followed groups (Timeline)]]></string>
     <string name="_bx_timeline_page_block_title_view_contexts_groups"><![CDATA[Followed groups]]></string>
     <string name="_bx_timeline_page_block_title_system_view_media_files"><![CDATA[Files Feed (Timeline)]]></string>
@@ -294,7 +294,7 @@
     <string name="_bx_timeline_menu_item_title_system_feed"><![CDATA[Feed]]></string>
     <string name="_bx_timeline_menu_item_title_feed"><![CDATA[Feed]]></string>
     <string name="_bx_timeline_menu_item_title_system_feed_and_hot"><![CDATA[Feed and Hot]]></string>
-    <string name="_bx_timeline_menu_item_title_feed_and_hot"><![CDATA[For You]]></string>
+    <string name="_bx_timeline_menu_item_title_feed_and_hot"><![CDATA[For you]]></string>
     <string name="_bx_timeline_menu_item_title_system_public"><![CDATA[Public]]></string>
     <string name="_bx_timeline_menu_item_title_public"><![CDATA[Public]]></string>
     <string name="_bx_timeline_menu_item_title_system_hot"><![CDATA[Hot]]></string>
@@ -396,7 +396,7 @@
     <string name="_bx_timeline_menu_item_title_onboarding_post"><![CDATA[Write the first post]]></string>
 
     <!-- Grids -->
-    <string name="_bx_timeline_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All Statuses]]></string>
+    <string name="_bx_timeline_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
     <string name="_bx_timeline_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
     <string name="_bx_timeline_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
     <string name="_bx_timeline_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
@@ -435,7 +435,7 @@
     <string name="_bx_timeline_txt_file_alt_title_n"><![CDATA[{0}, file {1} of {2}]]></string>
 
     <string name="_bx_timeline_txt_to"><![CDATA[to]]></string>
-    <string name="_bx_timeline_txt_load_more"><![CDATA[Load More]]></string>
+    <string name="_bx_timeline_txt_load_more"><![CDATA[Load more]]></string>
     <string name="_bx_timeline_txt_loading"><![CDATA[Loading...]]></string>
     <string name="_bx_timeline_txt_loading_complete"><![CDATA[Loading complete]]></string>
     <string name="_bx_timeline_txt_or_jump_to"><![CDATA[... or jump to:]]></string>
@@ -484,7 +484,7 @@
     <string name="_bx_timeline_txt_description"><![CDATA[Description]]></string>
 
     <string name="_bx_timeline_txt_do_repost"><![CDATA[Repost]]></string>
-    <string name="_bx_timeline_txt_do_repost_with"><![CDATA[Repost with Text]]></string>
+    <string name="_bx_timeline_txt_do_repost_with"><![CDATA[Repost with text]]></string>
     <string name="_bx_timeline_txt_do_repost_to"><![CDATA[Repost to a community]]></string>
     <string name="_bx_timeline_txt_empty_feed_create"><![CDATA[Create new…]]></string>
     <string name="_bx_timeline_txt_empty_feed_text"><![CDATA[Write a new post or follow someone to get started.]]></string>

@@ -54,10 +54,10 @@
     <string name="_bx_ntfs_menu_item_title_system_more"><![CDATA[See all notifications]]></string>
     <string name="_bx_ntfs_menu_item_title_activity"><![CDATA[Activity]]></string>
     <string name="_bx_ntfs_menu_item_title_more"><![CDATA[See all notifications]]></string>
-    <string name="_bx_ntfs_lmi_cpt_site"><![CDATA[On Site]]></string>
+    <string name="_bx_ntfs_lmi_cpt_site"><![CDATA[On site]]></string>
     <string name="_bx_ntfs_lmi_cpt_email"><![CDATA[Email]]></string>
     <string name="_bx_ntfs_lmi_cpt_push"><![CDATA[Push]]></string>
-    <string name="_bx_ntfs_lmi_cpt_etemplates_text"><![CDATA[Email Texts]]></string>
+    <string name="_bx_ntfs_lmi_cpt_etemplates_text"><![CDATA[Email texts]]></string>
 
     <string name="_bx_ntfs_options_category_system"><![CDATA[System]]></string>
     <string name="_bx_ntfs_option_events_per_page"><![CDATA[Notifications per page]]></string>
@@ -227,8 +227,8 @@
     <string name="_bx_ntfs_grid_action_title_ett_preview"><![CDATA[Preview]]></string>
     <string name="_bx_ntfs_grid_action_title_ett_edit"><![CDATA[Edit]]></string>
     <string name="_bx_ntfs_grid_action_title_ett_delete"><![CDATA[Delete]]></string>
-    <string name="_bx_ntfs_grid_popup_title_ett_add"><![CDATA[Add Email Template]]></string>
-    <string name="_bx_ntfs_grid_popup_title_ett_edit"><![CDATA[Edit Email Template]]></string>
-    <string name="_bx_ntfs_grid_popup_title_ett_preview"><![CDATA[Preview Email Template]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_add"><![CDATA[Add email template]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_edit"><![CDATA[Edit email template]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_preview"><![CDATA[Preview email template]]></string>
     <string name="_bx_ntfs_queue"><![CDATA[Notifications]]></string>
 </resources>
