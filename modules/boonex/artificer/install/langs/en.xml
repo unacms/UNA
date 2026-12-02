@@ -38,8 +38,9 @@
     <!-- Menus -->
     <string name="_bx_artificer_lmi_cpt_styles"><![CDATA[Styles]]></string>
 
-    <string name="_bx_artificer_menu_template_title_sidebar_site"><![CDATA[Site Sidebar Navigation]]></string>
-    <string name="_bx_artificer_menu_title_sidebar_site"><![CDATA[Site Sidebar Navigation]]></string>
+    <string name="_bx_artificer_menu_template_title_sidebar_site"><![CDATA[Compact menu]]></string>
+    <string name="_bx_artificer_menu_title_sidebar_site"><![CDATA[Compact menu]]></string>
+    <string name="_bx_artificer_menu_info_sidebar_site"><![CDATA[The header menu on small screens, opened by the menu button.]]></string>
 
     <!-- Other -->
     <string name="_bx_artificer_txt_close_sidebar"><![CDATA[Close sidebar]]></string>

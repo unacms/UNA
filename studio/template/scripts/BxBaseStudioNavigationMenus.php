@@ -146,6 +146,8 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
                 continue;
 
             BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aMenu['title']);
+            if(!empty($aMenu['info']))
+                BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aMenu['info']);
 
             $this->onMenuChanged($aMenu['object']);            
 
@@ -246,6 +248,14 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
         $mixedValue = $this->_oTemplate->parseLink($sLink, $aValue[0], array(
             'title' => _t('_adm_nav_txt_manage_items')
         )) . (isset($aValue[1]) ? $aValue[1] : '');
+
+        // What the menu is for and where it shows, under its name.
+        if(!empty($aRow['info']))
+            $mixedValue = $this->_oTemplate->parseHtmlByName('nav_menu_title.html', array(
+                'title' => $mixedValue,
+                'info' => bx_process_output(_t($aRow['info'])),
+                'info_attr' => bx_html_attribute(_t($aRow['info']))
+            ));
 
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
@@ -356,6 +366,17 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
                     'caption' => _t('_adm_nav_txt_menus_title_public'),
                     'info' => '',
                     'value' => $aMenu['title_public'] ?? '',
+                    'required' => '0',
+                    'db' => array (
+                        'pass' => 'Xss',
+                    )
+                ),
+                'info' => array(
+                    'type' => 'textarea_translatable',
+                    'name' => 'info',
+                    'caption' => _t('_adm_nav_txt_menus_info'),
+                    'info' => _t('_adm_nav_dsc_menus_info'),
+                    'value' => $aMenu['info'] ?? '',
                     'required' => '0',
                     'db' => array (
                         'pass' => 'Xss',

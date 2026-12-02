@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Menus: names by their place on the page, and their descriptions. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_menu_title_main"><![CDATA[Главное меню]]></string_upd>
+    <string_upd name="_sys_menu_title_main_in_panel"><![CDATA[Главное меню списком]]></string_upd>
+    <string_upd name="_sys_menu_title_homepage"><![CDATA[Разделы]]></string_upd>
+    <string_upd name="_sys_menu_title_submenu"><![CDATA[Вкладки страницы]]></string_upd>
+    <string_upd name="_sys_menu_title_manage"><![CDATA[Действия страницы]]></string_upd>
+    <string_upd name="_sys_menu_title_panel"><![CDATA[Боковая панель]]></string_upd>
+    <string_upd name="_sys_menu_title_footer"><![CDATA[Подвал]]></string_upd>
+    <string_upd name="_sys_menu_title_toolbar_site"><![CDATA[Кнопка меню]]></string_upd>
+    <string_upd name="_sys_menu_title_toolbar_member"><![CDATA[Панель инструментов]]></string_upd>
+    <string_upd name="_sys_menu_title_toolbar_application"><![CDATA[Инструменты боковой панели]]></string_upd>
+    <string_upd name="_sys_menu_title_add_content"><![CDATA[Меню добавления]]></string_upd>
+    <string_upd name="_sys_menu_title_account_popup"><![CDATA[Окно аккаунта]]></string_upd>
+    <string_upd name="_sys_menu_title_account_notifications"><![CDATA[Меню аккаунта]]></string_upd>
+    <string_upd name="_sys_menu_title_profile_stats"><![CDATA[Ярлыки]]></string_upd>
+    <string_upd name="_sys_menu_title_profile_stats_tiles"><![CDATA[Ярлыки плитками]]></string_upd>
+    <string_upd name="_sys_menu_title_profile_followings"><![CDATA[Подписки]]></string_upd>
+    <string_upd name="_sys_menu_title_profile_memberships"><![CDATA[Сообщества]]></string_upd>
+    <string_upd name="_sys_menu_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string_upd>
+    <string_upd name="_sys_menu_title_apps_menu"><![CDATA[Меню приложения]]></string_upd>
+    <string_upd name="_sys_menu_set_title_site"><![CDATA[Главное меню]]></string_upd>
+    <string_upd name="_sys_menu_set_title_homepage"><![CDATA[Разделы]]></string_upd>
+    <string_upd name="_sys_menu_set_title_panel"><![CDATA[Боковая панель]]></string_upd>
+    <string_upd name="_sys_menu_set_title_toolbar_site"><![CDATA[Кнопка меню]]></string_upd>
+    <string_upd name="_sys_menu_set_title_toolbar_member"><![CDATA[Панель инструментов]]></string_upd>
+    <string_upd name="_sys_menu_set_title_toolbar_application"><![CDATA[Инструменты боковой панели]]></string_upd>
+    <string_upd name="_sys_menu_set_title_account_popup"><![CDATA[Окно аккаунта]]></string_upd>
+    <string_upd name="_sys_menu_set_title_account_notifications"><![CDATA[Меню аккаунта]]></string_upd>
+    <string_upd name="_sys_menu_set_title_add_content"><![CDATA[Меню добавления]]></string_upd>
+    <string_upd name="_sys_menu_set_title_profile_stats"><![CDATA[Ярлыки]]></string_upd>
+    <string_upd name="_sys_menu_set_title_profile_followings"><![CDATA[Подписки]]></string_upd>
+    <string_upd name="_sys_menu_set_title_profile_memberships"><![CDATA[Сообщества]]></string_upd>
+    <string_upd name="_sys_menu_set_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string_upd>
+    <string_upd name="_sys_menu_set_title_apps_menu"><![CDATA[Меню приложения]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_public_menu"><![CDATA[Главное меню]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_member_menu"><![CDATA[Ярлыки]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_member_followings"><![CDATA[Подписки]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_member_memberships"><![CDATA[Сообщества]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_apps_menu"><![CDATA[Меню приложения]]></string_upd>
+    <string_add name="_sys_menu_info_main"><![CDATA[Разделы сайта, вкладками в шапке. Модули добавляют сюда свой раздел.]]></string_add>
+    <string_add name="_sys_menu_info_main_in_panel"><![CDATA[Пункты главного меню вертикальным списком, для боковой панели.]]></string_add>
+    <string_add name="_sys_menu_info_application"><![CDATA[Меню шапки для раскладки «Приложение». Стандартный шаблон его не показывает.]]></string_add>
+    <string_add name="_sys_menu_info_homepage"><![CDATA[Сетка всех разделов, открывается из шапки или боковой панели.]]></string_add>
+    <string_add name="_sys_menu_info_submenu"><![CDATA[Вкладки под обложкой страницы, из раздела, к которому она относится.]]></string_add>
+    <string_add name="_sys_menu_info_manage"><![CDATA[Действия в конце строки вкладок страницы.]]></string_add>
+    <string_add name="_sys_menu_info_panel"><![CDATA[Группы боковой панели раскладки «Приложение» и бокового меню мобильных приложений. Каждый пункт - это меню.]]></string_add>
+    <string_add name="_sys_menu_info_footer"><![CDATA[Ссылки внизу каждой страницы.]]></string_add>
+    <string_add name="_sys_menu_info_tabbar"><![CDATA[Основная навигация мобильных приложений.]]></string_add>
+    <string_add name="_sys_menu_info_toolbar_site"><![CDATA[Кнопка в шапке, открывающая компактное меню.]]></string_add>
+    <string_add name="_sys_menu_info_toolbar_member"><![CDATA[Инструменты шапки: поиск, добавление, уведомления, аккаунт; вход и регистрация для посетителей.]]></string_add>
+    <string_add name="_sys_menu_info_toolbar_application"><![CDATA[Поиск и добавление, вверху боковой панели.]]></string_add>
+    <string_add name="_sys_menu_info_add_content"><![CDATA[Что участник может создать; открывается кнопкой добавления.]]></string_add>
+    <string_add name="_sys_menu_info_account_popup"><![CDATA[Окно, которое открывается с картинки участника, вокруг меню аккаунта.]]></string_add>
+    <string_add name="_sys_menu_info_account_notifications"><![CDATA[Ссылки аккаунта участника: панель управления, настройки, Студия, выход.]]></string_add>
+    <string_add name="_sys_menu_info_profile_stats"><![CDATA[Свой профиль участника, его содержимое и связи.]]></string_add>
+    <string_add name="_sys_menu_info_profile_stats_tiles"><![CDATA[Ярлыки плитками, для блока страницы.]]></string_add>
+    <string_add name="_sys_menu_info_profile_followings"><![CDATA[Профили и сообщества, на которые подписан участник.]]></string_add>
+    <string_add name="_sys_menu_info_profile_memberships"><![CDATA[Сообщества, в которых состоит участник, по типам.]]></string_add>
+    <string_add name="_sys_menu_info_apps_sidebar"><![CDATA[Боковая панель настольного приложения. Сайт её не показывает.]]></string_add>
+    <string_add name="_sys_menu_info_apps_menu"><![CDATA[Основные ссылки настольного приложения: главная, обзор, сообщения, уведомления.]]></string_add>
+    <string_add name="_adm_nav_txt_menus_info"><![CDATA[Описание]]></string_add>
+    <string_add name="_adm_nav_dsc_menus_info"><![CDATA[Для чего меню и где оно показывается. Отображается только в Студии.]]></string_add>
+</resources>
