@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Option captions in the una-vocabulary style: verb + noun, "(0 = no limit)", "Maximum", units after a comma. -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_market_option_enable_auto_approve"><![CDATA[Approve new products automatically]]></string_upd>
+    <string_upd name="_bx_market_option_enable_no_payments"><![CDATA[Work without payments]]></string_upd>
+    <string_upd name="_bx_market_option_enable_recurring"><![CDATA[Allow selling subscriptions]]></string_upd>
+</resources>

@@ -5,7 +5,7 @@
     <string name="_bx_forum_cmts"><![CDATA[Discussions's Comments]]></string>
     <string name="_bx_forum_reactions"><![CDATA[Discussions's Reactions]]></string>
 
-    <string name="_bx_forum_option_enable_auto_approve"><![CDATA[Auto approve a discussion after creation]]></string>
+    <string name="_bx_forum_option_enable_auto_approve"><![CDATA[Approve new discussions automatically]]></string>
     <string name="_bx_forum_option_summary_chars"><![CDATA[Number of characters in auto-cropped discussion summary]]></string>
     <string name="_bx_forum_option_plain_summary_chars"><![CDATA[Number of characters in plain discussion description when discussion hasn't thumb]]></string>
     <string name="_bx_forum_option_per_page_browse"><![CDATA[Number of items per page]]></string>
@@ -137,7 +137,7 @@
     <string name="_bx_forum_page_title_browse_top"><![CDATA[Top Discussions]]></string>
     <string name="_bx_forum_page_title_browse_popular"><![CDATA[Popular Discussions]]></string>
     <string name="_bx_forum_page_title_browse_updated"><![CDATA[Updated Discussions]]></string>
-    <string name="_bx_forum_page_title_browse_partaken"><![CDATA[Partaken Discussions]]></string>
+    <string name="_bx_forum_page_title_browse_partaken"><![CDATA[Discussions you take part in]]></string>
     <string name="_bx_forum_page_title_sys_home"><![CDATA[Discussions home]]></string>
     <string name="_bx_forum_page_title_home"><![CDATA[Discussions]]></string>
     <string name="_bx_forum_page_block_title_featured_entries"><![CDATA[Featured Discussions]]></string>
@@ -226,9 +226,9 @@
     <string name="_bx_forum_page_block_title_search_results"><![CDATA[Search Results]]></string>
     <string name="_bx_forum_page_block_title_search_form_cmts"><![CDATA[Comments Search Form]]></string>
     <string name="_bx_forum_page_block_title_search_results_cmts"><![CDATA[Comments Search Results]]></string>
-    <string name="_bx_forum_page_title_sys_entries_partaken"><![CDATA[Partaken]]></string>
-    <string name="_bx_forum_page_title_entries_partaken"><![CDATA[Partaken]]></string>
-    <string name="_bx_forum_page_block_title_partaken_entries"><![CDATA[Partaken]]></string>
+    <string name="_bx_forum_page_title_sys_entries_partaken"><![CDATA[Participating]]></string>
+    <string name="_bx_forum_page_title_entries_partaken"><![CDATA[Participating]]></string>
+    <string name="_bx_forum_page_block_title_partaken_entries"><![CDATA[Participating]]></string>
 
     <string name="_bx_forum_menu_title_entry_attachments"><![CDATA[Form Attachments]]></string>
     <string name="_bx_forum_menu_set_title_entry_attachments"><![CDATA[Form Attachments]]></string>
@@ -298,8 +298,8 @@
     <string name="_bx_forum_menu_item_title_more"><![CDATA[]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_home"><![CDATA[Discussions]]></string>
     <string name="_bx_forum_menu_item_title_entries_home"><![CDATA[Discussions]]></string>
-    <string name="_bx_forum_menu_item_title_system_entries_partaken"><![CDATA[Partaken]]></string>
-    <string name="_bx_forum_menu_item_title_entries_partaken"><![CDATA[Partaken]]></string>
+    <string name="_bx_forum_menu_item_title_system_entries_partaken"><![CDATA[Participating]]></string>
+    <string name="_bx_forum_menu_item_title_entries_partaken"><![CDATA[Participating]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_public"><![CDATA[Home]]></string>
     <string name="_bx_forum_menu_item_title_entries_public"><![CDATA[Home]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_manage"><![CDATA[Manage]]></string>
@@ -408,7 +408,7 @@
     <string name="_bx_forum_grid_filter_order_popular"><![CDATA[Popular]]></string>
     <string name="_bx_forum_grid_filter_order_featured"><![CDATA[Featured]]></string>
     <string name="_bx_forum_grid_filter_order_favorite"><![CDATA[Favorite]]></string>
-    <string name="_bx_forum_grid_filter_order_partaken"><![CDATA[Partaken]]></string>
+    <string name="_bx_forum_grid_filter_order_partaken"><![CDATA[Participating]]></string>
     
     <string name="_bx_forum_grid_btn_save"><![CDATA[Save]]></string>
     <string name="_bx_forum_grid_btn_cancel"><![CDATA[Cancel]]></string>

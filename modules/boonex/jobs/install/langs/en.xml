@@ -3,7 +3,7 @@
     <string name="_bx_jobs"><![CDATA[Jobs]]></string>
     <string name="_bx_jobs_cmts"><![CDATA[Jobs' Comments]]></string>
 
-    <string name="_bx_jobs_option_enable_auto_approve"><![CDATA[Auto approve a job after creation]]></string>
+    <string name="_bx_jobs_option_enable_auto_approve"><![CDATA[Approve new jobs automatically]]></string>
     <string name="_bx_jobs_option_use_cover_as_thumb"><![CDATA[Use cover image only]]></string>
     <string name="_bx_jobs_option_use_cover_as_thumb_inf"><![CDATA[After disabling don't forget to activate 'Upload Picture' field in Create/Edit job forms.]]></string>
     <string name="_bx_jobs_option_num_connections_quick"><![CDATA[Number of items in friends block]]></string>
@@ -13,7 +13,7 @@
     <string name="_bx_jobs_option_members_mode"><![CDATA[Special mode for job assignees]]></string>
     <string name="_bx_jobs_option_members_mode_multi_roles"><![CDATA[Multi Roles]]></string>
     <string name="_bx_jobs_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
-    <string name="_bx_jobs_option_enable_subscribe_wo_join"><![CDATA[Allow to follow without join]]></string>
+    <string name="_bx_jobs_option_enable_subscribe_wo_join"><![CDATA[Allow following without joining]]></string>
     <string name="_bx_jobs_option_internal_notifications"><![CDATA[Use internal notifications]]></string>
 
     <string name="_bx_jobs_form_profile"><![CDATA[Jobs]]></string>
@@ -473,7 +473,7 @@
     <string name="_bx_jobs_txt_cart_item_title"><![CDATA[{0}: {1} ({2} {3})]]></string>
     <string name="_bx_jobs_txt_cart_item_title_lifetime"><![CDATA[{0}: {1} (lifetime)]]></string>    
 
-    <string name="_bx_jobs_msg_performed"><![CDATA[The action was successfully performed.]]></string>
+    <string name="_bx_jobs_msg_performed"><![CDATA[Done.]]></string>
     <string name="_bx_jobs_err_price_duplicate"><![CDATA[Similar pricing plan is already exists.]]></string>
     <string name="_bx_jobs_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>
 

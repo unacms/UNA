@@ -1358,9 +1358,9 @@ croppie@^2.6.5:
   integrity sha512-IlChnVUGG5T3w2gRZIaQgBtlvyuYnlUWs2YZIXXR3H9KrlO1PtBT3j+ykxvy9eZIWhk+V5SpBmhCQz5UXKrEKQ==
 
 cross-spawn@^6.0.5:
-  version "6.0.6"
-  resolved "https://registry.yarnpkg.com/cross-spawn/-/cross-spawn-6.0.6.tgz#30d0efa0712ddb7eb5a76e1e8721bffafa6b5d57"
-  integrity sha512-VqCUuhcd1iB+dsv8gxPttb5iZh/D0iubSP21g36KXdEuf6I5JiioesUVjpCdHV9MZRUfVFlvwtIUyPfxo5trtw==
+  version "6.0.10"
+  resolved "https://registry.yarnpkg.com/cross-spawn/-/cross-spawn-6.0.10.tgz#6e6b54f1a344b0f098b853cd61341266f935b5ec"
+  integrity sha512-mnRI2snHxN8nPvnqtsrVOngbIkcUnyary9aVcA7+tlvMDPRMo0Uo5zqrQl6AvuIdzlbiXGyOTvQ+meGTYaTi4A==
   dependencies:
     nice-try "^1.0.4"
     path-key "^2.0.1"
@@ -2616,10 +2616,10 @@ jiti@^1.21.7:
   resolved "https://registry.yarnpkg.com/jiti/-/jiti-1.21.7.tgz#9dd81043424a3d28458b193d965f0d18a2300ba9"
   integrity sha512-/imKNG4EbWNrVjoNC/1H5/9GFy+tqjGBHCaSsN+P2RnPqjsLmv6UD3Ej+Kj8nBWaRAwyk7kK5ZUc+OEatnTR3A==
 
-jquery-form@^4.6.0:
-  version "4.6.0"
-  resolved "https://registry.yarnpkg.com/jquery-form/-/jquery-form-4.6.0.tgz#689d9cd5b0b9a3a0740e7ec808edeacc10cfb895"
-  integrity sha512-7PDvzMrUAid1RwF5C6vWoSaqaKAVglbta2KeHgmPImlmjw0PQZQMTyDAbnW5BJVcLnHiqRSHhRng13ClaetezQ==
+jquery-form@^4.6.1:
+  version "4.6.1"
+  resolved "https://registry.yarnpkg.com/jquery-form/-/jquery-form-4.6.1.tgz#bc9ec3cacf2807fbe448b23e49d78a5c4d3512c6"
+  integrity sha512-PZm46bG4EuGF1LsXG/MOsFggISI+zww2oELr3ZsiY8CHFgJ+Fe8l+Uwe+mLXufDETltUaRtFpQPtopDvGFRAbA==
   dependencies:
     jquery ">=1.7.2"
 
@@ -2884,10 +2884,10 @@ lru-cache@^11.0.0, lru-cache@^11.1.0, lru-cache@^11.2.1:
   resolved "https://registry.yarnpkg.com/lru-cache/-/lru-cache-11.5.3.tgz#a7767b4034e35269562d2b9da2b185b5df70c421"
   integrity sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==
 
-lucide-static@^1.82.0:
-  version "1.82.0"
-  resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.82.0.tgz#faed25d9d4b98191ffae60293bf66a7206f5b10c"
-  integrity sha512-Xzzpfkx06hHXjXoLWOk1RWg52OhfaRcIOIK72hCbRty8Jq29WQUV4J4Z9GvjAKDoPxGf7tlcqBbJX4qrr1U8+w==
+lucide-static@^1.83.0:
+  version "1.83.0"
+  resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.83.0.tgz#ea7e50ac47582f178b347e546037d5fa221eb6f7"
+  integrity sha512-GOJktV2eBckh8MAHAOajiW+DErsADmQrGHNoyT57Un6F/Xrq2MP3IwIhgIUHaekyCtKNawJjSCXMI5ND3yRxbQ==
 
 lucide@^1.82.0:
   version "1.82.0"

@@ -3,7 +3,7 @@
     <string name="_bx_spaces"><![CDATA[Spaces]]></string>
     <string name="_bx_spaces_cmts"><![CDATA[Spaces' Comments]]></string>
 
-    <string name="_bx_spaces_option_enable_auto_approve"><![CDATA[Auto approve a space after creation]]></string>
+    <string name="_bx_spaces_option_enable_auto_approve"><![CDATA[Approve new spaces automatically]]></string>
     <string name="_bx_spaces_option_enable_multilevel_hierarchy"><![CDATA[Allow multilevel hierarchy (experimental)]]></string>
     <string name="_bx_spaces_option_auto_activation_for_categories"><![CDATA[Auto activation for custom categories]]></string>
     <string name="_bx_spaces_option_use_cover_as_thumb"><![CDATA[Use cover image only]]></string>
@@ -417,7 +417,7 @@
     <string name="_bx_spaces_txt_vote_starts_counter"><![CDATA[{0} ratings]]></string>
     <string name="_bx_spaces_txt_vote_starts_counter_one"><![CDATA[{0} rating]]></string>
 
-    <string name="_bx_spaces_msg_performed"><![CDATA[The action was successfully performed.]]></string>
+    <string name="_bx_spaces_msg_performed"><![CDATA[Done.]]></string>
     <string name="_bx_spaces_err_price_duplicate"><![CDATA[Similar pricing plan is already exists.]]></string>
     <string name="_bx_spaces_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>
 	
