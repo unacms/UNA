@@ -39,7 +39,7 @@ git rev-parse -q --verify "refs/tags/$from" > /dev/null || die "no tag $from"
 
 old=tmp/fold/old-$from
 rm -rf "$old" tmp/fold/out && mkdir -p "$old"
-git archive "refs/tags/$from" install/sql migrations ':(glob)modules/*/*/install/**' ':(glob)modules/*/*/migrations/**' | tar -x -C "$old"
+git archive "refs/tags/$from" install/sql migrations modules/system/install/sql ':(glob)modules/*/*/install/**' ':(glob)modules/*/*/migrations/**' | tar -x -C "$old"
 
 echo "== Baselines (tmp/fold/out)"
 $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --out tmp/fold/out
