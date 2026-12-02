@@ -72,11 +72,11 @@
 class BxDolMigrations
 {
     /**
-     * A release baseline, written by `fold`: `YYYYMMDDNN_<scope>_baseline_<release>[_<language>]`,
+     * A release baseline, written by `fold`: `YYYYMMDDNN_<scope>_baseline_<release>[_<category>]_<language>`,
      * the release as in 15_0_0_rc5. Its release groups the baselines of all folders (see
      * listMigrations()).
      */
-    public const BASELINE_PATTERN = '/^\d{10}_[a-z]+_baseline_(\d+_\d+_\d+(?:_[a-z]+\d*)?)(?:_[a-z]{2,3})?$/';
+    public const BASELINE_PATTERN = '/^\d{10}_[a-z]+_baseline_(\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?)(?:_[a-z0-9_]+)?$/';
 
     public const ID_PATTERN = '/^(\d{4})(\d{2})(\d{2})\d{2}_[a-z0-9]+(?:_[a-z0-9]+)*$/';
     public const TYPES = ['sql', 'php', 'xml'];
@@ -115,7 +115,7 @@ class BxDolMigrations
     /** Its Min-System-Version is above the site's version: it and its folder's later files wait. */
     protected const DECISION_WAIT = 'wait';
     /** Table changes belong in install SQL, so an enable or app migration has none. */
-    protected const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
+    public const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
     /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */

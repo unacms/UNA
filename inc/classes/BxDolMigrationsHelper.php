@@ -57,18 +57,58 @@ class BxDolMigrationsHelper
 
     /**
      * @param string|list<string> $mixedColumns
+     * @param string $sType '', 'UNIQUE' or 'FULLTEXT'
      * @return bool whether the index was added
      */
-    public static function addIndex(string $sTable, string $sIndex, $mixedColumns): bool
+    public static function addIndex(string $sTable, string $sIndex, $mixedColumns, string $sType = ''): bool
     {
         $oQuery = self::_getQuery();
         $aColumns = (array)$mixedColumns;
-        return $oQuery->withExceptions(function () use ($oQuery, $sTable, $sIndex, $aColumns) {
+        return $oQuery->withExceptions(function () use ($oQuery, $sTable, $sIndex, $aColumns, $sType) {
             if ($oQuery->isIndex($sTable, $sIndex))
                 return false;
 
-            $oQuery->addIndex($sTable, $sIndex, $aColumns);
+            $oQuery->addIndex($sTable, $sIndex, $aColumns, $sType);
             return true;
+        });
+    }
+
+    /**
+     * @return bool whether the index was dropped
+     */
+    public static function dropIndex(string $sTable, string $sIndex): bool
+    {
+        $oQuery = self::_getQuery();
+        return $oQuery->withExceptions(function () use ($oQuery, $sTable, $sIndex) {
+            if (!$oQuery->isIndex($sTable, $sIndex))
+                return false;
+
+            $oQuery->dropIndex($sTable, $sIndex);
+            return true;
+        });
+    }
+
+    /**
+     * Run SQL statements, as in a .sql migration (split the same way, with an empty sql_mode), for a
+     * .php migration that also needs the other helpers, such as a release baseline.
+     *
+     * @return int how many statements ran
+     */
+    public static function sql(string $sSql): int
+    {
+        $oQuery = self::_getQuery();
+        return $oQuery->withExceptions(function () use ($oQuery, $sSql) {
+            $aStatements = BxDolMigrations::splitSql($sSql);
+            $oQuery->runStatement("SET SESSION sql_mode = ''");
+            foreach ($aStatements as $iIndex => $sStatement) {
+                try {
+                    $oQuery->runStatement($sStatement);
+                }
+                catch (PDOException $e) {
+                    throw new RuntimeException('statement ' . ($iIndex + 1) . ': ' . $e->getMessage(), 0, $e);
+                }
+            }
+            return count($aStatements);
         });
     }
 

@@ -323,8 +323,14 @@ class BxDolMigrationsQuery extends BxDolDb
     /**
      * @param list<string> $aColumns
      */
-    public function addIndex(string $sTable, string $sIndex, array $aColumns): void
+    /**
+     * @param string $sType '', 'UNIQUE' or 'FULLTEXT'
+     */
+    public function addIndex(string $sTable, string $sIndex, array $aColumns, string $sType = ''): void
     {
+        if (!in_array($sType, ['', 'UNIQUE', 'FULLTEXT'], true))
+            throw new InvalidArgumentException("Bad index type: $sType");
+        $sType = $sType !== '' ? "$sType " : '';
         self::_checkName($sTable);
         self::_checkName($sIndex);
         if (!$aColumns)
@@ -332,7 +338,15 @@ class BxDolMigrationsQuery extends BxDolDb
         foreach ($aColumns as $sColumn)
             self::_checkName($sColumn);
 
-        $this->runStatement("ALTER TABLE `$sTable` ADD INDEX `$sIndex` (`" . implode('`, `', $aColumns) . '`)');
+        $this->runStatement("ALTER TABLE `$sTable` ADD " . $sType . "INDEX `$sIndex` (`" . implode('`, `', $aColumns) . '`)');
+    }
+
+    public function dropIndex(string $sTable, string $sIndex): void
+    {
+        self::_checkName($sTable);
+        self::_checkName($sIndex);
+
+        $this->runStatement("ALTER TABLE `$sTable` DROP INDEX `$sIndex`");
     }
 
     public function getSystemVersion(): string
