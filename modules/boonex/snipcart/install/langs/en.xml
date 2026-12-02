@@ -5,7 +5,7 @@
 	<string name="_bx_snipcart_cmts"><![CDATA[Snipcart's Reviews]]></string>
         <string name="_bx_snipcart_reactions"><![CDATA[Snipcart's Reactions]]></string>
 
-        <string name="_bx_snipcart_option_enable_auto_approve"><![CDATA[Auto approve a shop item after creation]]></string>
+        <string name="_bx_snipcart_option_enable_auto_approve"><![CDATA[Approve new shop items automatically]]></string>
 	<string name="_bx_snipcart_option_summary_chars"><![CDATA[Number of characters in auto-cropped item summary]]></string>
 	<string name="_bx_snipcart_option_plain_summary_chars"><![CDATA[Number of characters in plain item description when item hasn't thumb]]></string>
 	<string name="_bx_snipcart_option_per_page_browse"><![CDATA[Number of items per page]]></string>

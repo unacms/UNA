@@ -2077,7 +2077,7 @@
     <string name="_adm_stg_cpt_option_sys_account_reset_password_key_lifetime"><![CDATA[Reset password key lifetime (in seconds)]]></string>
     <string name="_adm_stg_cpt_option_sys_account_reset_password_redirect"><![CDATA[Redirect after reset password to]]></string>
     <string name="_adm_stg_cpt_option_sys_account_disable_login_form"><![CDATA[Disable sign-in form]]></string>
-    <string name="_adm_stg_cpt_option_sys_allow_plus_in_email"><![CDATA[Allow to use plus sign ("+") in email address]]></string>
+    <string name="_adm_stg_cpt_option_sys_allow_plus_in_email"><![CDATA[Allow a plus sign ("+") in email addresses]]></string>
     <string name="_adm_stg_cpt_option_sys_accounts_pruning"><![CDATA[Accounts pruning]]></string>
     <string name="_adm_stg_cpt_option_sys_accounts_pruning_interval"><![CDATA[Accounts pruning period (in days)]]></string>
     <string name="_adm_stg_cpt_option_sys_accounts_password_log_count"><![CDATA[Number of stored old passwords (0 = do not store)]]></string>
@@ -2244,7 +2244,7 @@
     <string name="_adm_stg_cpt_option_sys_storage_s3_amz_iam_role"><![CDATA[Authenticate using Amazon IAM Role (S3v4alt storage only)]]></string>
     <string name="_adm_stg_cpt_option_sys_storage_s3_acl_enable"><![CDATA[Enable ACLs (S3v4alt storage only)]]></string>
     <string name="_adm_stg_cpt_option_sys_storage_s3_force_auth_urls"><![CDATA[Force authenticated URLs for specific storages]]></string>
-    <string name="_adm_stg_cpt_option_sys_storage_ghost_lifetime"><![CDATA[Lifetime for unused ghosts, which they will be automatically deleted after (in minutes, use 0 to disable).]]></string>
+    <string name="_adm_stg_cpt_option_sys_storage_ghost_lifetime"><![CDATA[Delete unused uploads after, minutes (0 = never)]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_image_enable"><![CDATA[Enable cache for images]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_image_max_size"><![CDATA[Cached image max size (in Kb)]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_image_max_size_err"><![CDATA[Use non-empty value less or equal to 10kb. Big values make no sense.]]></string>
@@ -2253,8 +2253,8 @@
     <string name="_adm_stg_cpt_option_sys_template_cache_enable"><![CDATA[Enable cache for HTML files]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_engine"><![CDATA[Template cache engine (other than FileHtml option may require custom server setup)]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_js_enable"><![CDATA[Enable cache for JS files]]></string>
-    <string name="_adm_stg_cpt_option_sys_template_cache_minify_css_enable"><![CDATA[Enable lessening for CSS files (cache should be enabled)]]></string>
-    <string name="_adm_stg_cpt_option_sys_template_cache_minify_js_enable"><![CDATA[Enable lessening for JS files (cache should be enabled)]]></string>
+    <string name="_adm_stg_cpt_option_sys_template_cache_minify_css_enable"><![CDATA[Minify CSS files (needs the template cache)]]></string>
+    <string name="_adm_stg_cpt_option_sys_template_cache_minify_js_enable"><![CDATA[Minify JS files (needs the template cache)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_queue_storage"><![CDATA[Remote video transcoding (requires special setup)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Editor files uploaded before this time open by links without a signature]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Live search results]]></string>
@@ -2322,9 +2322,9 @@
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Maximum hashtags per post]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Maximum mentions per post]]></string>
     <string name="_adm_stg_cpt_option_sys_attach_links_max"><![CDATA[Maximum attached links per post (0 = no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Allow to post to context using Privacy field]]></string>
+    <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Allow posting to a context from the privacy field]]></string>
     <string name="_adm_stg_cpt_option_sys_hide_post_to_context_for_privacy"><![CDATA[Hide post to context for modules in Privacy field]]></string>
-    <string name="_adm_stg_cpt_option_sys_treat_cxt_in_cxt_as_cnt"><![CDATA[Treat context posted in context as content]]></string>
+    <string name="_adm_stg_cpt_option_sys_treat_cxt_in_cxt_as_cnt"><![CDATA[Treat a context created inside another context as content: no one can post in it]]></string>
     <string name="_adm_stg_cpt_option_sys_trusted_proxies"><![CDATA[Trusted proxies]]></string>
     <string name="_adm_stg_cpt_option_sys_check_fan_in_parent_context"><![CDATA[Only parent group(space, event, etc) members can join]]></string>
     <string name="_adm_stg_cpt_option_sys_search_keyword_min_len"><![CDATA[Keyword min length in site search]]></string>
@@ -2340,7 +2340,7 @@
     <string name="_adm_stg_cpt_option_sys_vote_reactions_per_user"><![CDATA[Reactions per person]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_quick_mode"><![CDATA[Enable 'Quick Reactions' mode - vote with default reaction when clicked]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_split_counters"><![CDATA[Split counters]]></string>
-    <string name="_adm_stg_cpt_option_sys_cmts_enable_auto_approve"><![CDATA[Auto approve a comment after creation]]></string>
+    <string name="_adm_stg_cpt_option_sys_cmts_enable_auto_approve"><![CDATA[Approve new comments automatically]]></string>
     <string name="_adm_stg_cpt_option_sys_create_post_form_preloading_list"><![CDATA[Asynchronous forms preload in "Create Post" block]]></string>
     <string name="_adm_stg_inf_option_sys_create_post_form_preloading_list"><![CDATA[]]></string>
     <string name="_adm_stg_cpt_option_sys_a2a_enable"><![CDATA[Use Add2Any code instead of default sharing menu]]></string>
@@ -2373,12 +2373,12 @@
     <string name="_adm_stg_cpt_option_sys_api_url_root_push"><![CDATA[Site main URL in push notifications]]></string>
     <string name="_adm_stg_cpt_option_sys_api_v2_enable"><![CDATA[API v2 (preview, not for production): turn on /api/v2, which the desktop app uses]]></string>
     <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit"><![CDATA[API v2: limit the number of requests]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_agent"><![CDATA[API v2: messages to AI agents a minute (0 for no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_general"><![CDATA[API v2: requests a minute from one member or one guest address (0 for no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_preview"><![CDATA[API v2: link previews a minute (0 for no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_search"><![CDATA[API v2: searches a minute (0 for no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_upload"><![CDATA[API v2: file uploads a minute (0 for no limit)]]></string>
-    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_write"><![CDATA[API v2: changes a minute, such as posts, edits, deletions and reactions (0 for no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_agent"><![CDATA[API v2: messages to AI agents a minute (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_general"><![CDATA[API v2: requests a minute from one member or one guest address (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_preview"><![CDATA[API v2: link previews a minute (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_search"><![CDATA[API v2: searches a minute (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_upload"><![CDATA[API v2: file uploads a minute (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_api_v2_rate_limit_write"><![CDATA[API v2: changes a minute, such as posts, edits, deletions and reactions (0 = no limit)]]></string>
     <string name="_adm_stg_cpt_option_sys_agents_inspector_key"><![CDATA[Inspector key]]></string>
     <string name="_adm_stg_cpt_option_sys_agents_inspector_key_info"><![CDATA[Get key at https://app.inspector.dev/]]></string>
     <string name="_adm_stg_cpt_option_sys_agents_operator_agent"><![CDATA[Operator agent]]></string>
@@ -2907,7 +2907,7 @@
 	<string name="_sys_acl_action_set_acl_level"><![CDATA[Set membership level]]></string>
 	<string name="_sys_acl_action_set_acl_level_desc"><![CDATA[Set membership level for profiles]]></string>
         <string name="_sys_acl_action_show_membership_levels_in_privacy_groups"><![CDATA[Use membership level(s) in privacy fields]]></string>
-        <string name="_sys_acl_action_show_membership_levels_in_privacy_groups_desc"><![CDATA[Allow to limit access by membership level(s) in privacy fields]]></string>
+        <string name="_sys_acl_action_show_membership_levels_in_privacy_groups_desc"><![CDATA[Limit access by membership level in privacy fields]]></string>
         <string name="_sys_acl_action_show_membership_private_info"><![CDATA[Show membership private info]]></string>
         <string name="_sys_acl_action_show_membership_private_info_desc"><![CDATA[Show membership private info]]></string>
         <string name="_sys_acl_action_set_badge"><![CDATA[Set badge]]></string>
@@ -2917,7 +2917,7 @@
         <string name="_sys_acl_action_set_acl_as_privacy"><![CDATA[Choose membership level as privacy]]></string>
 	<string name="_sys_acl_action_set_acl_as_privacy_desc"><![CDATA[Choose membership level as privacy in add content forms]]></string>
         <string name="_sys_acl_action_set_form_fields_privacy"><![CDATA[Set form fields privacy]]></string>
-	<string name="_sys_acl_action_set_form_fields_privacy_desc"><![CDATA[Allow to set privacy for form fields]]></string>
+	<string name="_sys_acl_action_set_form_fields_privacy_desc"><![CDATA[Set privacy for form fields]]></string>
 	<string name="_sys_acl_action_suspended"><![CDATA[You cannot {1} because your profile is suspended. If you don't know why, <a href="mailto:{7}">email us</a>.]]></string>
 	<string name="_sys_acl_action_unauthenticated"><![CDATA[Sign in or sign up to use “{1}”.]]></string>
 	<string name="_sys_acl_action_unconfirmed"><![CDATA[You didn't confirm your profile. Please check your email with profile activation link. Unconfirmed members can't <b>{1}</b>.]]></string>

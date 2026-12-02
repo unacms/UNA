@@ -5,7 +5,7 @@
     <string name="_bx_stories_reactions"><![CDATA[Stories' Reactions]]></string>
     <string name="_bx_stories_media"><![CDATA[Media]]></string>
 
-    <string name="_bx_stories_option_enable_auto_approve"><![CDATA[Auto approve an story after creation]]></string>
+    <string name="_bx_stories_option_enable_auto_approve"><![CDATA[Approve new stories automatically]]></string>
     <string name="_bx_stories_option_summary_chars"><![CDATA[Number of characters in auto-cropped story summary]]></string>
     <string name="_bx_stories_option_plain_summary_chars"><![CDATA[Number of characters in plain story description when story hasn't thumb]]></string>
     <string name="_bx_stories_option_card_media_num"><![CDATA[Number of media items in story card]]></string>

@@ -4,7 +4,7 @@
     <string name="_bx_ads_cmts"><![CDATA[Ads' Comments]]></string>
     <string name="_bx_ads_reactions"><![CDATA[Ads' Reactions]]></string>
 
-    <string name="_bx_ads_option_enable_auto_approve"><![CDATA[Auto approve an ad after creation]]></string>
+    <string name="_bx_ads_option_enable_auto_approve"><![CDATA[Approve new ads automatically]]></string>
     <string name="_bx_ads_option_summary_chars"><![CDATA[Number of characters in auto-cropped ad summary]]></string>
     <string name="_bx_ads_option_plain_summary_chars"><![CDATA[Number of characters in plain ad description when ad hasn't thumb]]></string>
     <string name="_bx_ads_option_per_page_browse"><![CDATA[Number of items per page]]></string>
