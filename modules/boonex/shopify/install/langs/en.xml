@@ -5,7 +5,7 @@
     <string name="_bx_shopify_cmts"><![CDATA[Shopify's Reviews]]></string>
     <string name="_bx_shopify_reactions"><![CDATA[Shopify's Reactions]]></string>
 
-    <string name="_bx_shopify_option_enable_auto_approve"><![CDATA[Auto approve a shop item after creation]]></string>
+    <string name="_bx_shopify_option_enable_auto_approve"><![CDATA[Approve new shop items automatically]]></string>
     <string name="_bx_shopify_option_per_page_browse"><![CDATA[Number of items per page]]></string>
     <string name="_bx_shopify_option_per_page_profile"><![CDATA[Number of items on profile page]]></string>
     <string name="_bx_shopify_option_rss_num"><![CDATA[Number of items in RSS feed]]></string>
@@ -234,7 +234,7 @@
     <string name="_bx_shopify_cat_sports_and_outdoors"><![CDATA[Sports & Outdoors]]></string>
     <string name="_bx_shopify_cat_toys_kids_baby"><![CDATA[Toys, Kids & Baby]]></string>
 
-    <string name="_bx_shopify_msg_save_settings"><![CDATA[Settings were successfully saved.]]></string>
+    <string name="_bx_shopify_msg_save_settings"><![CDATA[Settings saved.]]></string>
     <string name="_bx_shopify_err_save_settings"><![CDATA[Cannot save settings.]]></string>
     <string name="_bx_shopify_err_not_configured"><![CDATA[You need to configure shop settings first. <a href="{0}">Click here</a>.]]></string>
     <string name="_bx_shopify_err_load_product"><![CDATA[Cannot load product. Please check your shop settings and product handle.]]></string>

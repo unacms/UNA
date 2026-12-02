@@ -5,7 +5,7 @@
 	<string name="_bx_snipcart_cmts"><![CDATA[Snipcart's Reviews]]></string>
         <string name="_bx_snipcart_reactions"><![CDATA[Snipcart's Reactions]]></string>
 
-        <string name="_bx_snipcart_option_enable_auto_approve"><![CDATA[Auto approve a shop item after creation]]></string>
+        <string name="_bx_snipcart_option_enable_auto_approve"><![CDATA[Approve new shop items automatically]]></string>
 	<string name="_bx_snipcart_option_summary_chars"><![CDATA[Number of characters in auto-cropped item summary]]></string>
 	<string name="_bx_snipcart_option_plain_summary_chars"><![CDATA[Number of characters in plain item description when item hasn't thumb]]></string>
 	<string name="_bx_snipcart_option_per_page_browse"><![CDATA[Number of items per page]]></string>
@@ -258,7 +258,7 @@
 
     <string name="_bx_snipcart_txt_msg_status_hidden"><![CDATA[This shop item was hidden.]]></string>
     <string name="_bx_snipcart_txt_msg_status_pending"><![CDATA[This shop item is pending approval.]]></string>
-    <string name="_bx_snipcart_msg_save_settings"><![CDATA[Settings were successfully saved.]]></string>
+    <string name="_bx_snipcart_msg_save_settings"><![CDATA[Settings saved.]]></string>
     <string name="_bx_snipcart_err_save_settings"><![CDATA[Cannot save settings.]]></string>
     <string name="_bx_snipcart_err_not_configured"><![CDATA[You need to configure shop settings first. <a href="{0}">Click here</a>.]]></string>
 

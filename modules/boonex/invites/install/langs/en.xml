@@ -183,7 +183,7 @@
     <string name="_bx_invites_btn_copy"><![CDATA[Copy]]></string>
     <string name="_bx_invites_btn_copy_as_link"><![CDATA[Copy as link]]></string>
     <string name="_bx_invites_btn_request"><![CDATA[Request invitation]]></string>
-    <string name="_bx_invites_msg_invitation"><![CDATA[Hello! This site might be interesting for you.]]></string>
+    <string name="_bx_invites_msg_invitation"><![CDATA[Hello! You might like this site.]]></string>
     <string name="_bx_invites_msg_invitation_sent"><![CDATA[Invitation message was queued to send to {0} email addresses from the list.]]></string>
     <string name="_bx_invites_msg_request_sent"><![CDATA[Invitation request received. We'll send an invite when it's your turn.]]></string>
     <string name="_bx_invites_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>

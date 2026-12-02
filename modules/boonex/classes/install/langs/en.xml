@@ -5,7 +5,7 @@
     <string name="_bx_classes_cmts"><![CDATA[Classes' Comments]]></string>
     <string name="_bx_classes_reactions"><![CDATA[Classes' Reactions]]></string>
 
-    <string name="_bx_classes_option_enable_auto_approve"><![CDATA[Auto approve a class after creation]]></string>
+    <string name="_bx_classes_option_enable_auto_approve"><![CDATA[Approve new classes automatically]]></string>
     <string name="_bx_classes_option_summary_chars"><![CDATA[Number of characters in auto-cropped class summary]]></string>
     <string name="_bx_classes_option_plain_summary_chars"><![CDATA[Number of characters in plain class description when class hasn't thumb]]></string>
     <string name="_bx_classes_option_per_page_browse"><![CDATA[Number of items per page]]></string>
