@@ -259,12 +259,7 @@ class BxDolMigrations
      */
     public function syncVersions(?callable $fVersion = null): array
     {
-        $fVersion = $fVersion ?? function (array $aModule): ?string {
-            if ($aModule['name'] === 'system')
-                return defined('BX_DOL_VERSION') ? BX_DOL_VERSION : null;
-            $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
-            return isset($aConfig['version']) && is_string($aConfig['version']) ? $aConfig['version'] : null;
-        };
+        $fVersion = $fVersion ?? Closure::fromCallable([$this, '_getFilesVersion']);
 
         $aResult = [];
         $this->_withLock(function () use ($fVersion, &$aResult) {
@@ -859,6 +854,9 @@ class BxDolMigrations
                     $aResult['skipped'][] = $sLabel;
                     ($this->_fLog)("$sLabel skipped: " . ($aMigration['enabled'] ?? true ? 'sync_app is off' : 'the module is disabled'));
                     continue 2;
+                default:
+                    // Runs: the checks below.
+                    break;
             }
 
             if (($aMigration['dependency_error'] ?? '') !== '') {
@@ -934,9 +932,24 @@ class BxDolMigrations
 
     protected function _waitReason(array $aMigration, string $sVersion): string
     {
-        return version_compare($sVersion, $aMigration['min_version'], '<')
-            ? "needs UNA {$aMigration['min_version']} or later; this site has " . ($sVersion !== '' ? $sVersion : 'no version')
-            : 'an earlier migration of its folder waits';
+        if (!version_compare($sVersion, $aMigration['min_version'], '<'))
+            return 'an earlier migration of its folder waits';
+
+        $sHas = $sVersion !== '' ? $sVersion : 'no version';
+        return "needs UNA {$aMigration['min_version']} or later; this site has $sHas";
+    }
+
+    /**
+     * The version of a module's files, for syncVersions(): BX_DOL_VERSION for the system, its
+     * install/config.php for a module; null when there is none.
+     */
+    protected function _getFilesVersion(array $aModule): ?string
+    {
+        if ($aModule['name'] === 'system')
+            return defined('BX_DOL_VERSION') ? BX_DOL_VERSION : null;
+
+        $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
+        return isset($aConfig['version']) && is_string($aConfig['version']) ? $aConfig['version'] : null;
     }
 
     protected function _getSystemVersion(): string
