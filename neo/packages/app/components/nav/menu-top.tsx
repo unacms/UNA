@@ -95,7 +95,10 @@ function startIndicatorSettle() {
  * the launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on. `isLoading`: the site menu has
  * not arrived and nothing is kept from an earlier visit, so the bar draws placeholders.
  */
-function useNavbarItems(menu: string | null) {
+function useNavbarItems(ownMenu: string | null | undefined) {
+    // UNA's menu the tabs come from; null draws none. Not passed: the page header's own (Main menu outside a page header).
+    const headerMenu = useHeaderMenu();
+    const menu = ownMenu === undefined ? headerMenu.navbar : ownMenu;
     const { currentUser } = useCurrentUser();
     // The launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on: the `menu_launcher`
     // setting if set, else UNA's launcher menu. Off by default, so More holds what UNA's site has there.
@@ -126,6 +129,8 @@ function useNavbarItems(menu: string | null) {
     // The menu's "Persistent items" (Studio > Navigation > Site menu): the first this many never go under More, as on the site.
     const persistent = useSiteMenu ? Number(siteMenuData?.persistent) || 0 : 0;
     const items = useMemo(() => {
+        // Designer chose no menu for this header: no tabs, and no More for the launcher's apps either.
+        if (useSiteMenu && !menu) return [];
         const own = menuItemsByName(
             'main_menu',
             useSiteMenu
@@ -148,7 +153,7 @@ function useNavbarItems(menu: string | null) {
             merged.push(navbarMoreItem(mergeNavbarMoreWithLauncher([], moreLauncherItems)));
         }
         return merged;
-    }, [currentUser, launcherItems, useSiteMenu, siteMenuData, staticNavbar, siteTabs]);
+    }, [currentUser, launcherItems, useSiteMenu, menu, siteMenuData, staticNavbar, siteTabs]);
 
     return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, siteTabs, persistent };
 }
@@ -178,9 +183,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
     const { t } = useTranslation()
     // Web: one hover highlight slides from tab to tab, as in the dropdown menus.
     const highlightRef = useMenuHighlight();
-    // `menu`: UNA's menu the tabs come from; null draws none. Not passed: the header's own (Main menu outside a page header).
-    const headerMenu = useHeaderMenu();
-    const { items: menu_navbar_items, isLoading, siteTabs, persistent } = useNavbarItems(menu === undefined ? headerMenu.navbar : menu);
+    const { items: menu_navbar_items, isLoading, siteTabs, persistent } = useNavbarItems(menu);
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
     const handleContainerLayout = (layout: LayoutBox) => setContainerLayout((prev) => nextContainerLayout(prev, layout));

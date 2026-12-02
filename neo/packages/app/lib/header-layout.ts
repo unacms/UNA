@@ -76,7 +76,7 @@ export type KeptHeaderMenu = { viewer: string; menu: string };
  */
 export function keptHeaderMenu(kept: unknown, viewer: string | null): string | null {
     const k = kept && typeof kept === 'object' ? (kept as Partial<KeptHeaderMenu>) : null;
-    return viewer && k && k.viewer === viewer && typeof k.menu === 'string' ? k.menu : null;
+    return viewer && k?.viewer === viewer && typeof k?.menu === 'string' ? k.menu : null;
 }
 
 /** The site footer's width: as wide as the page's content, its separator included, or as the window. */
