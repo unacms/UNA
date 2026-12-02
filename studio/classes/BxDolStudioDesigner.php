@@ -621,8 +621,9 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
         foreach(BxDolTemplate::HEADER_AUDIENCES as $sWho) {
             $sName = 'sys_header_menu_standard_' . $sWho;
             $sValue = bx_process_input(bx_get($sName));
-            if(isset(BxDolTemplate::HEADER_MENUS[$sValue]))
+            if(isset(BxDolTemplate::HEADER_MENUS[$sValue])) {
                 $aValues[$sName] = $sValue;
+            }
         }
 
         // The footer per layout and audience: only the widths there are.

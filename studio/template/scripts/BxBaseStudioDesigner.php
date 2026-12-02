@@ -1848,8 +1848,9 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
                 if($sLayout == 'standard') {
                     $sMenu = (string)getParam('sys_header_menu_' . $sSuffix);
                     $aChoices = [];
-                    foreach(array_keys(BxDolTemplate::HEADER_MENUS) as $sValue)
+                    foreach(array_keys(BxDolTemplate::HEADER_MENUS) as $sValue) {
                         $aChoices[$sValue] = _t('_adm_dsg_txt_settings_header_menu_' . $sValue);
+                    }
 
                     $sControls .= $this->getSettingsHeaderControl('sys_header_menu_' . $sSuffix, 'menu', _t('_adm_dsg_txt_settings_header_menu'), $aChoices, isset($aChoices[$sMenu]) ? $sMenu : 'main');
                 }

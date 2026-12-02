@@ -37,8 +37,9 @@ class BxTemplMenuSite extends BxTemplMenuMoreAuto
         $this->_bSiteMenuInPanel = in_array($this->_sObject, ['sys_site_in_panel', 'sys_site_visitor_in_panel']);
 
         // The Application layout's header toolbar already has Sign in and Sign up for a visitor.
-        if($this->_sObject == 'sys_site_visitor_in_panel')
+        if($this->_sObject == 'sys_site_visitor_in_panel') {
             $this->_aHideFromSiteMenuInPanel = array_merge($this->_aHideFromSiteMenuInPanel, ['login', 'create-account']);
+        }
         $this->_bApplicationMenu = $this->_sObject == 'sys_application';
 
         if($this->_bSiteMenu) {

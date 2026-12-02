@@ -1033,16 +1033,12 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     public static function getHeaderMenu($iType, $bMember = null)
     {
         [$sLayout, $sSuffix] = self::_getLayoutAudience($iType, $bMember);
-        if($sLayout != 'standard')
-            return self::HEADER_MENU_DEFAULT;
 
-        $sChoice = (string)getParam('sys_header_menu_' . $sSuffix);
-        if(!isset(self::HEADER_MENUS[$sChoice]))
-            return self::HEADER_MENU_DEFAULT;
-
-        $sObject = self::HEADER_MENUS[$sChoice];
-        if($sObject === '' || $sObject === self::HEADER_MENU_DEFAULT)
+        $sChoice = $sLayout == 'standard' ? (string)getParam('sys_header_menu_' . $sSuffix) : '';
+        $sObject = self::HEADER_MENUS[$sChoice] ?? self::HEADER_MENU_DEFAULT;
+        if($sObject === '' || $sObject === self::HEADER_MENU_DEFAULT) {
             return $sObject;
+        }
 
         $aObject = BxDolMenuQuery::getMenuObject($sObject);
         return !empty($aObject) && !empty($aObject['active']) ? $sObject : self::HEADER_MENU_DEFAULT;
