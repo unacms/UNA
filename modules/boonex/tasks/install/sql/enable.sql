@@ -574,11 +574,12 @@ INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `fie
 
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable`, `chars_limit`, `params`, `order`) VALUES
 ('bx_tasks_budget_context_administration', 'checkbox', '_sys_select', '2%', 0, 0, '', 1),
-('bx_tasks_budget_context_administration', 'profile_id', '_bx_tasks_grid_column_title_bdt_profile_id', '30%', 0, 0, '', 2),
+('bx_tasks_budget_context_administration', 'profile_id', '_bx_tasks_grid_column_title_bdt_profile_id', '25%', 0, 0, '', 2),
 ('bx_tasks_budget_context_administration', 'text', '_bx_tasks_grid_column_title_bdt_text', '25%', 0, 32, '', 3),
 ('bx_tasks_budget_context_administration', 'value', '_bx_tasks_grid_column_title_bdt_value', '10%', 0, 0, '', 4),
-('bx_tasks_budget_context_administration', 'date', '_bx_tasks_grid_column_title_bdt_date', '15%', 0, 0, '', 5),
-('bx_tasks_budget_context_administration', 'actions', '', '18%', 0, '', '', 6);
+('bx_tasks_budget_context_administration', 'points', '_bx_tasks_grid_column_title_bdt_points', '10%', 0, 0, '', 5),
+('bx_tasks_budget_context_administration', 'date', '_bx_tasks_grid_column_title_bdt_date', '10%', 0, 0, '', 6),
+('bx_tasks_budget_context_administration', 'actions', '', '18%', 0, '', '', 7);
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon_only`, `confirm`, `order`) VALUES
 ('bx_tasks_budget_context_administration', 'independent', 'add', '_bx_tasks_grid_action_title_bdt_add', '', 0, 0, 1),

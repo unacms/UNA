@@ -216,9 +216,12 @@ class BxTasksTime extends BxTemplReport
         if(!$this->isAllowedReport(true))
             return ['code' => 2, 'message' => $this->msgErrAllowedReport()];
 
-        $iVh = ($sKey = 'value_h') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
-        $iVm = ($sKey = 'value_m') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
-        $iValue = $this->_oModule->_oConfig->timeA2I([$iVh, $iVm]);
+        $aTime = [
+            ($sKey = 'value_h') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey)),
+            ($sKey = 'value_m') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey))
+        ];
+        $iValue = $this->_oModule->_oConfig->timeA2I($aTime);
+        $fPoints = $this->_oModule->getPointsByTime($aTime, $iObjectId, $iAuthorId);
 
         $sText = ($sKey = 'text') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
         $sText = bx_process_input($sText);
@@ -238,7 +241,7 @@ class BxTasksTime extends BxTemplReport
             }
         }
 
-        $iId = (int)$oForm->insert(['object_id' => $iObjectId, 'author_id' => $iAuthorId, 'author_nip' => $iAuthorNip, 'value' => $iValue, 'value_original' => $iOriginal, 'by_timer' => $iByTimer, 'text' => $sText,  'date' => time()]);
+        $iId = (int)$oForm->insert(['object_id' => $iObjectId, 'author_id' => $iAuthorId, 'author_nip' => $iAuthorNip, 'value' => $iValue, 'value_original' => $iOriginal, 'by_timer' => $iByTimer, 'text' => $sText, 'points' => $fPoints, 'date' => time()]);
         if($iId != 0 && $this->putReport($iObjectId, $iAuthorId, $iId)) {
             $aReport = $this->_getReport($iObjectId, true);
             $aResult = $this->_returnReportData($iObjectId, $iAuthorId, $iId, $aReport, !$bPerformed);
@@ -266,7 +269,7 @@ class BxTasksTime extends BxTemplReport
                 }
             }
 
-            $this->_oModule->spendBudgetByContentId($iObjectId, $iValue);
+            $this->_oModule->spendBudgetByContentId($iObjectId, $iValue, $fPoints);
 
             return $aResult;
         }

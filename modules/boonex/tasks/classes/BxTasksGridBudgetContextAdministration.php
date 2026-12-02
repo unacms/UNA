@@ -79,7 +79,7 @@ class BxTasksGridBudgetContextAdministration extends BxBaseModGeneralGrid
             if(!$iTrackId)
                 return $this->_getActionResult(['msg' => _t('_bx_tasks_txt_err_cannot_perform_action')]);
 
-            $this->_oModule->_oDb->insertBudget($this->_iContextPid, 60 * $oForm->getCleanValue('value'));
+            $this->_oModule->_oDb->insertBudget($this->_iContextPid, 60 * $oForm->getCleanValue('value'), 0, $oForm->getCleanValue('points'));
 
             return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'blink' => $iTrackId]);    
         }
