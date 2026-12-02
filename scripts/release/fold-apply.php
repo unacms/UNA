@@ -50,8 +50,10 @@ foreach ([1, 2] as $iRun) {
     }, '99.0.0', 'dev');
     $aResult = $oMigrations->run(function () { return ''; });
     echo "run $iRun: " . count($aResult['applied']) . " applied\n";
-    if ($aResult['failed'] !== '' || $aResult['problems'])
-        exit("fold-apply.php: {$aResult['failed']} failed: {$aResult['error']}" . implode("\n", $aResult['problems']) . "\n");
+    if ($aResult['failed'] !== '' || $aResult['problems']) {
+        fwrite(STDERR, "fold-apply.php: {$aResult['failed']} failed: {$aResult['error']}" . implode("\n", $aResult['problems']) . "\n");
+        exit(1);
+    }
     $oDb->query('TRUNCATE `fold_ledger`');
 }
 $oDb->query('DROP TABLE `fold_ledger`');
