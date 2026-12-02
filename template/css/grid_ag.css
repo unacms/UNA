@@ -75,7 +75,7 @@
 
 .bx-grid-ag-wrap .bx-grid-header-controls-counter {
     flex-grow: 0;
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
     font-size: 0.8125rem;
 }
 
@@ -138,7 +138,7 @@
 .bx-grid-ag.ag-theme-quartz .ag-header-cell-text {
     font-size: 13px;
     font-weight: 600;
-    color: #3f3f46;
+    color: rgb(var(--bx-text-gray-700));
 }
 
 .bx-grid-ag.ag-theme-quartz .ag-header-cell,
@@ -164,7 +164,7 @@
     min-width: 0;
     overflow: hidden;
     gap: 0.35rem;
-    color: #18181b;
+    color: rgb(var(--bx-text-gray-900));
 }
 
 .bx-grid-ag .bx-grid-ag-cell a:not(.bx-btn) {
@@ -208,14 +208,14 @@
     border: 0;
     border-radius: var(--bx-radius-lg);
     background: transparent;
-    color: #71717a; /* gray-500: 4.8:1 on the card, a control needs 3:1 */
+    color: rgb(var(--bx-text-gray-500)); /* gray-500: 4.8:1 on the card, a control needs 3:1 */
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .bx-grid-ag-chevron:hover,
 .bx-grid-ag-chevron.is-open {
-    color: #3f3f46;
+    color: rgb(var(--bx-text-gray-700));
 }
 
 /* Keyboard focus on the grid's own buttons: the site's ring, in the accent. */
@@ -272,14 +272,14 @@ html.dark .bx-grid-ag .ag-drag-handle,
 .dark .bx-grid-ag-chevron,
 .dark .bx-grid-ag .bx-grid-drag-handle,
 .dark .bx-grid-ag .ag-drag-handle {
-    color: #a1a1aa; /* gray-400: 5.8:1 on the dark card */
+    color: rgb(var(--bx-text-gray-400)); /* gray-400: 5.8:1 on the dark card */
 }
 
 html.dark .bx-grid-ag-chevron:hover,
 html.dark .bx-grid-ag-chevron.is-open,
 .dark .bx-grid-ag-chevron:hover,
 .dark .bx-grid-ag-chevron.is-open {
-    color: #e4e4e7;
+    color: rgb(var(--bx-text-gray-200));
 }
 
 html.dark .bx-grid-ag-chevron:hover,
@@ -382,7 +382,7 @@ html.dark .bx-grid-ag-chevron:hover,
     height: 36px !important;
     font-size: 13px;
     font-weight: 500;
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
 }
 
 .bx-grid-ag-items-head .bx-grid-ag-item-cell {
@@ -391,7 +391,7 @@ html.dark .bx-grid-ag-chevron:hover,
 }
 
 .bx-grid-ag-item-empty {
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
 }
 
 .bx-grid-ag-item-title {
@@ -415,12 +415,12 @@ html.dark .bx-grid-ag-chevron:hover,
     justify-content: center;
     flex: 0 0 auto;
     width: 1.5rem;
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
     cursor: move;
 }
 
 .bx-grid-ag .ag-drag-handle {
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
     cursor: move;
 }
 
@@ -442,7 +442,7 @@ html.dark .bx-grid-ag-chevron:hover,
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    color: #18181b;
+    color: rgb(var(--bx-text-gray-900));
 }
 
 .bx-grid-ag .bx-grid-ag-profile img {
@@ -471,7 +471,7 @@ html.dark .bx-grid-ag-wrap,
 
 html.dark .bx-grid-ag-wrap .bx-grid-header-controls-counter,
 .dark .bx-grid-ag-wrap .bx-grid-header-controls-counter {
-    color: #a1a1aa; /* gray-400: 5.8:1 on the dark card (gray-500 is 3.1:1) */
+    color: rgb(var(--bx-text-gray-400)); /* gray-400: 5.8:1 on the dark card (gray-500 is 3.1:1) */
 }
 
 html.dark .bx-grid-ag-wrap .bx-grid-header,
@@ -503,12 +503,12 @@ html.dark .bx-grid-ag.ag-theme-quartz .ag-header,
 
 html.dark .bx-grid-ag.ag-theme-quartz .ag-header-cell-text,
 .dark .bx-grid-ag.ag-theme-quartz .ag-header-cell-text {
-    color: #d4d4d8;
+    color: rgb(var(--bx-text-gray-300));
 }
 
 html.dark .bx-grid-ag .bx-grid-ag-cell,
 .dark .bx-grid-ag .bx-grid-ag-cell {
-    color: #e4e4e7;
+    color: rgb(var(--bx-text-gray-200));
 }
 
 html.dark .bx-grid-ag .bx-grid-ag-cell a:not(.bx-btn),
@@ -826,7 +826,7 @@ html.dark .bx-grid-ag .bx-grid-ag-items2,
     align-items: center;
     gap: 8px;
     min-width: 0;
-    color: #71717a;
+    color: rgb(var(--bx-text-gray-500));
     font-size: 13px;
     white-space: nowrap;
 }
@@ -853,7 +853,7 @@ html.dark .bx-grid-ag .bx-grid-ag-items2,
 
 html.dark .bx-grid-ag-card-caption,
 .dark .bx-grid-ag-card-caption {
-    color: #a1a1aa;
+    color: rgb(var(--bx-text-gray-400));
 }
 
 @media (max-width: 767px) {

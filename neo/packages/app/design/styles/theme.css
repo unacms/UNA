@@ -71,6 +71,21 @@
     --color-secondary-foreground: rgb(var(--secondary-foreground));
     --color-muted: rgb(var(--muted));
     --color-muted-foreground: rgb(var(--muted-foreground));
+    /* Increase contrast values of the tokens (palette-schemes.css): native reads them (lib/native-contrast.tsx). */
+    --color-foreground-more: rgb(var(--foreground-more));
+    --color-card-foreground-more: rgb(var(--card-foreground-more));
+    --color-popover-foreground-more: rgb(var(--popover-foreground-more));
+    --color-secondary-foreground-more: rgb(var(--secondary-foreground-more));
+    --color-muted-foreground-more: rgb(var(--muted-foreground-more));
+    --color-button-foreground-more: rgb(var(--button-foreground-more));
+    --color-button-foreground-hover-more: rgb(var(--button-foreground-hover-more));
+    --color-segment-foreground-more: rgb(var(--segment-foreground-more));
+    --color-accent-foreground-more: rgb(var(--accent-foreground-more));
+    --color-primary-more: rgb(var(--primary-more));
+    --color-primary-hover-more: rgb(var(--primary-hover-more));
+    --color-primary-pressed-more: rgb(var(--primary-pressed-more));
+    --color-ring-more: rgb(var(--ring-more));
+    --color-border-more: rgb(var(--border-more));
     --color-accent: rgb(var(--accent));
     --color-accent-foreground: rgb(var(--accent-foreground));
     --color-accent-50: rgb(var(--accent-50));
