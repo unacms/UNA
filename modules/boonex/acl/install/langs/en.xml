@@ -114,7 +114,7 @@
 
     <!-- Common Texts -->
     <string name="_bx_acl_msg_empty_owner"><![CDATA['Main seller' is empty. You need to mark some profile as 'Main seller' in Settings of currently active Payment app.]]></string>
-    <string name="_bx_acl_msg_performed"><![CDATA[The action was successfully performed.]]></string>
+    <string name="_bx_acl_msg_performed"><![CDATA[Done.]]></string>
     <string name="_bx_acl_err_price_duplicate"><![CDATA[Note! Similar pricing plan is already exists.]]></string>
     <string name="_bx_acl_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>
 

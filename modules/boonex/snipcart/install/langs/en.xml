@@ -258,7 +258,7 @@
 
     <string name="_bx_snipcart_txt_msg_status_hidden"><![CDATA[This shop item was hidden.]]></string>
     <string name="_bx_snipcart_txt_msg_status_pending"><![CDATA[This shop item is pending approval.]]></string>
-    <string name="_bx_snipcart_msg_save_settings"><![CDATA[Settings were successfully saved.]]></string>
+    <string name="_bx_snipcart_msg_save_settings"><![CDATA[Settings saved.]]></string>
     <string name="_bx_snipcart_err_save_settings"><![CDATA[Cannot save settings.]]></string>
     <string name="_bx_snipcart_err_not_configured"><![CDATA[You need to configure shop settings first. <a href="{0}">Click here</a>.]]></string>
 
