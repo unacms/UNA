@@ -31,6 +31,14 @@ class BxCidaasConModule extends BxBaseModConnectModule
         return (bool)($this->_oConfig->sBaseUrl && $this->_oConfig->sClientID && ($this->_oConfig->bPkce || $this->_oConfig->sSecret));
     }
 
+    /**
+     * The sign-in ends in setLogged or _createProfile, so the apps can use it (BxDolAuthHandoff).
+     */
+    protected function isAppHandoffSupported()
+    {
+        return true;
+    }
+
 	public function actionLogout()
 	{
 		if (!isLogged())

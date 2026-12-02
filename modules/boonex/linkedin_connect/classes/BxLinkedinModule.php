@@ -23,6 +23,14 @@ class BxLinkedinModule extends BxBaseModConnectModule
     {
         return (bool)($this->_oConfig->sApiID && $this->_oConfig->sApiSecret);
     }
+
+    /**
+     * The sign-in ends in setLogged or _createProfile, so the apps can use it (BxDolAuthHandoff).
+     */
+    protected function isAppHandoffSupported()
+    {
+        return true;
+    }
     
     /**
      * Redirect to remote site login form

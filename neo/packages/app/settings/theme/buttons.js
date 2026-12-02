@@ -131,7 +131,7 @@ export const settingsButtons = {
 
             },
             text:{
-                base:'font-semibold',
+                base:'font-medium',
                 default:'text-card-foreground',
                 hovered:'text-foreground',
                 focused:'text-foreground',
@@ -509,7 +509,7 @@ export const settingsButtons = {
                     disabled: 'opacity-50',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-card-foreground',
                     hovered: 'text-card-foreground',
                     focused: 'text-card-foreground',
@@ -540,7 +540,7 @@ export const settingsButtons = {
                     disabled: 'bg-button/50 ',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-button-foreground',
                     // The label and icon darken on hover (lighten in dark), as UNA's buttons do.
                     hovered: 'text-button-foreground-hover',
@@ -554,20 +554,20 @@ export const settingsButtons = {
             },
 
             // SwiftUI .borderedProminent — primary action, flat fill.
-            // No shadow — the only signal is the primary background colour
-            // and the press background swap.
+            // No shadow — the only signal is the primary background colour:
+            // a step darker on hover, another on press, as UNA's primary button.
             borderedProminent: {
                 container: {
                     default: 'bg-primary',
                     hovered: 'bg-primary-hover',
                     focused: 'bg-primary',
-                    pressed: 'bg-primary',
+                    pressed: 'bg-primary-pressed',
                     active: 'bg-primary-hover',
                     pressedToggle: 'bg-primary-hover',
                     disabled: 'bg-primary opacity-50',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-primary-foreground',
                     hovered: 'text-primary-foreground',
                     focused: 'text-primary-foreground',
@@ -592,7 +592,7 @@ export const settingsButtons = {
                     disabled: 'opacity-50',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-card-foreground',
                     hovered: 'text-foreground',
                     focused: 'text-foreground',
@@ -619,7 +619,7 @@ export const settingsButtons = {
                     disabled: 'opacity-50',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-card-foreground',
                     hovered: 'text-foreground',
                     focused: 'text-foreground',
@@ -701,7 +701,7 @@ export const settingsButtons = {
                     disabled: 'bg-muted/50',
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     // Native glass draws its label black / white: the foreground, not card text.
                     default: 'text-foreground',
                     hovered: 'text-foreground',
@@ -756,7 +756,7 @@ export const settingsButtons = {
                     disabled: { default: 'bg-primary opacity-50', web: 'glass-prominent opacity-50' },
                 },
                 text: {
-                    base: 'font-semibold',
+                    base: 'font-medium',
                     default: 'text-primary-foreground',
                     hovered: 'text-primary-foreground',
                     focused: 'text-primary-foreground',

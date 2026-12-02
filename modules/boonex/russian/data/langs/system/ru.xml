@@ -4164,6 +4164,7 @@
     <string name="_sys_menu_item_info_onboarding_logo"><![CDATA[Он виден в шапке сайта, в письмах и в приложениях.]]></string>
     <string name="_sys_menu_item_info_onboarding_profile"><![CDATA[От имени этого профиля вы публикуете и отвечаете на сайте.]]></string>
     <string name="_sys_menu_item_title_about"><![CDATA[О нас]]></string>
+    <string name="_sys_menu_item_title_accessibility"><![CDATA[Специальные возможности]]></string>
     <string name="_sys_menu_item_title_copyright"><![CDATA[Копирайт]]></string>
     <string name="_sys_menu_item_title_privacy"><![CDATA[Конфиденциальность]]></string>
     <string name="_sys_menu_item_title_search"><![CDATA[Поиск]]></string>
@@ -4271,6 +4272,7 @@
     <string name="_sys_menu_item_title_vm_membership"><![CDATA[Членство]]></string>
     <string name="_sys_menu_item_title_vm_badges"><![CDATA[Значки]]></string>
     <string name="_sys_menu_item_title_system_about"><![CDATA[Об...]]></string>
+    <string name="_sys_menu_item_title_system_accessibility"><![CDATA[Специальные возможности]]></string>
     <string name="_sys_menu_item_title_system_copyright"><![CDATA[Копирайт]]></string>
     <string name="_sys_menu_item_title_system_privacy"><![CDATA[Конфиденциальность]]></string>
     <string name="_sys_menu_item_title_system_switch_language"><![CDATA[Язык]]></string>
@@ -5220,11 +5222,16 @@
     <string name="_sys_tour_close"><![CDATA[Закрыть тур]]></string>
 
     <string name="_sys_txt_api_key"><![CDATA[Ключ API]]></string>
+    <string name="_sys_txt_auth_handoff_invalid"><![CDATA[Время входа истекло, или он уже был использован. Попробуйте ещё раз.]]></string>
+    <string name="_sys_txt_auth_handoff_return"><![CDATA[Это приложение не может войти здесь: его адреса нет в Студии > API > Источники.]]></string>
+    <string name="_sys_txt_auth_handoff_unavailable"><![CDATA[Этот способ входа недоступен в приложении.]]></string>
     <string name="_sys_txt_auth_or"><![CDATA[или]]></string>
     <string name="_sys_txt_access_denied"><![CDATA[Доступ запрещён]]></string>
     <string name="_sys_txt_access_denied_guest_page"><![CDATA[Войдите или зарегистрируйтесь, чтобы открыть эту страницу.]]></string>
     <string name="_sys_txt_access_denied_text"><![CDATA[У вас нет доступа к этому.]]></string>
     <string name="_sys_txt_access_denied_title"><![CDATA[Нет доступа]]></string>
+    <string name="_sys_txt_accessibility_contrast"><![CDATA[Увеличение контраста]]></string>
+    <string name="_sys_txt_accessibility_motion"><![CDATA[Уменьшение движения]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Ваш аккаунт ожидает одобрения, пожалуйста, дождитесь его активации.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[Это Ваш профиль, Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>

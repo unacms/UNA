@@ -13,16 +13,17 @@
 class BxBaseMenuFooter extends BxTemplMenu
 {
     /**
-     * Ids of the menus the footer's Theme and Sounds items open.
+     * Ids of the menus the footer's Theme, Sounds and Accessibility items open.
      */
     public const POPUP_COLOR_SCHEME = 'bx-menu-footer-color-scheme';
     public const POPUP_SOUNDS = 'bx-menu-footer-sounds';
+    public const POPUP_ACCESSIBILITY = 'bx-menu-footer-accessibility';
 
     /**
      * The footer's tools. From desktop width they sit on the right, links and text on the left, as in the apps'
      * footer; on smaller screens everything is centred and wraps.
      */
-    public const TOOLS = ['switch_language', 'switch_template', 'color_scheme', 'sounds', 'powered_by'];
+    public const TOOLS = ['switch_language', 'switch_template', 'color_scheme', 'sounds', 'accessibility', 'powered_by'];
 
     public function __construct ($aObject, $oTemplate)
     {
@@ -35,8 +36,9 @@ class BxBaseMenuFooter extends BxTemplMenu
     }
 
     /**
-     * The menus of the Theme and Sounds items, for the items the footer shows. They are outside the menu's cache,
-     * and the visitor's own choice is marked by script: bx_sound_mark_switches and the template's colour scheme code.
+     * The menus of the Theme, Sounds and Accessibility items, for the items the footer shows. They are outside the
+     * menu's cache, and the visitor's own choice is marked by script: bx_sound_mark_switches, bx_a11y_mark_switches
+     * and the template's colour scheme code.
      */
     public function getSwitcherPopups()
     {
@@ -47,6 +49,10 @@ class BxBaseMenuFooter extends BxTemplMenu
 
         if($this->_isItemShown('sounds'))
             $sResult .= $this->getSoundsMenu();
+
+        if($this->_isItemShown('accessibility')) {
+            $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
+        }
 
         return $sResult;
     }
@@ -153,6 +159,10 @@ class BxBaseMenuFooter extends BxTemplMenu
 
                 case 'sounds':
                     $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
+                    break;
+
+                case 'accessibility':
+                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
                     break;
 
             }

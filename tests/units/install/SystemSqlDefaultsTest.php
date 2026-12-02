@@ -92,8 +92,9 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testFooterHasThemeAndSoundsSwitchers(): void
     {
         // Icon-only items (no title) that open their menus above them: BxBaseMenuFooter renders the menus and shows
-        // the Theme item only where the template has a colour scheme, the Sounds item where sounds play on the site.
-        foreach (['color_scheme' => 'eclipse', 'sounds' => 'volume-2'] as $sName => $sIcon) {
+        // the Theme item only where the template has a colour scheme, the Sounds item where sounds play on the site,
+        // and the Accessibility item (Increase contrast, Reduce motion) everywhere.
+        foreach (['color_scheme' => 'eclipse', 'sounds' => 'volume-2', 'accessibility' => 'circle-person-arms-spread'] as $sName => $sIcon) {
             $bFound = preg_match("/\\('sys_footer', 'system', '" . $sName . "', '_sys_menu_item_title_system_" . $sName . "', '', 'javascript:void\\(0\\);', '([^']|'')*', '', '([a-z0-9-]+)',/", self::systemSql(), $aMatch);
 
             $this->assertSame(1, $bFound, "system.sql adds the footer's " . $sName . ' item.');
@@ -108,7 +109,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         // About, Terms and Privacy and before the tools. The apps get it too, as a text item.
         $sSql = self::systemSql();
         $aOrder = [];
-        foreach (['copyright', 'switch_language', 'switch_template', 'color_scheme', 'sounds'] as $sName) {
+        foreach (['copyright', 'switch_language', 'switch_template', 'color_scheme', 'sounds', 'accessibility'] as $sName) {
             $this->assertSame(1, preg_match("/\\('sys_footer', 'system', '" . $sName . "', '[^']*', '[^']*', '((?:[^']|'')*)', '((?:[^']|'')*)', [^\\n]*, (\\d+)\\),?\\r?\\n/", $sSql, $aMatch), 'system.sql adds the footer\'s ' . $sName . ' item.');
             $aOrder[$sName] = (int)$aMatch[3];
 

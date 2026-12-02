@@ -117,6 +117,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             'LoginFormOnly' => 'BxBaseServiceLogin',
             'Logout' => 'BxBaseServiceLogin',
             'TouchSession' => 'BxBaseServiceLogin',
+            'AuthCodeExchange' => 'BxBaseServiceLogin',
 
             'KeywordsCloud' => 'BxBaseServiceMetatags',
 

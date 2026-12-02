@@ -1595,6 +1595,12 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
             list(, $aPageParams) = bx_get_base_url($this->aPage[$sKu]);
             $sUri = $aPageParams['i'] ?? '';
+
+            // The home page is the site root, for members and for the guests' splash alike, as the apps link it.
+            if($sUri === 'home') {
+                $sUrl = BX_DOL_URL_ROOT;
+                $sUri = '';
+            }
         }
             
         
