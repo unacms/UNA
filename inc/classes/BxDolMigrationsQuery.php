@@ -130,7 +130,7 @@ class BxDolMigrationsQuery extends BxDolDb
     public function getInstalledModules(): array
     {
         $sSync = $this->isColumn('sys_modules', 'sync_app') ? '`sync_app`' : '1';
-        $oStatement = $this->_pdo()->query("SELECT `name`, `uri`, `path`, `lang_category`, `dependencies`, `enabled`, $sSync AS `sync_app` FROM `sys_modules` ORDER BY `name`", PDO::FETCH_ASSOC);
+        $oStatement = $this->_pdo()->query("SELECT `name`, `uri`, `path`, `version`, `lang_category`, `dependencies`, `enabled`, $sSync AS `sync_app` FROM `sys_modules` ORDER BY `name`", PDO::FETCH_ASSOC);
         $aResult = $oStatement->fetchAll();
         $oStatement->closeCursor();
         foreach ($aResult as &$aRow) {
@@ -192,6 +192,18 @@ class BxDolMigrationsQuery extends BxDolDb
         $sMarks = implode(', ', array_fill(0, count($aFrom), '?'));
         $oStatement = $this->_pdo()->prepare("UPDATE `sys_modules` SET `version` = ?, `updated` = ? WHERE `uri` = ? AND LOWER(`version`) IN ($sMarks)");
         $oStatement->execute(array_merge([$sTo, time(), $sUri], $aFrom));
+        return $oStatement->rowCount() > 0;
+    }
+
+    /**
+     * Set a module's version, whatever it has now.
+     *
+     * @return bool whether it changed
+     */
+    public function setModuleVersionByName(string $sName, string $sVersion): bool
+    {
+        $oStatement = $this->_pdo()->prepare("UPDATE `sys_modules` SET `version` = ?, `updated` = ? WHERE `name` = ? AND `version` <> ?");
+        $oStatement->execute([$sVersion, time(), $sName, $sVersion]);
         return $oStatement->rowCount() > 0;
     }
 

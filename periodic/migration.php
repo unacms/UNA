@@ -17,8 +17,11 @@
  *   php periodic/migration.php --baseline     record them all as done without running them
  *   php periodic/migration.php --check        check the migration files only; no database needed
  *
- * Migrations run only on the dev channel for now: beta and stable will run what a signed release
- * manifest lists, and reading manifests is not built yet.
+ * Migrations run on any update channel. A migration that needs a newer UNA waits, with the later
+ * files of its folder, and the next run picks it up. On the dev channel, where no update pack
+ * sets versions, a migration waits only for a newer UNA than BX_DOL_VERSION, and a run with no
+ * failure then gives each installed module whose migrations all ran the version of its files
+ * (install/config.php, BX_DOL_VERSION for the system).
  *
  * After any migration ran: recompile languages, clear UNA's caches and bump sys_revision, so
  * pages, menus, options and CSS/JS bundles are built again from the changed rows. Until that
@@ -72,8 +75,10 @@ function migrationsList(string $sTitle, array $aItems): void
 }
 
 BxDolDb::getInstance();
-$oMigrations = new BxDolMigrations(new BxDolMigrationsQuery(), null, 'migrationsLog');
-$sChannelHint = 'beta and stable will run only what a signed release manifest lists, which is not built yet; on a site that follows the code repository, set the dev channel: php periodic/migration.php --channel=dev';
+// A site on the dev channel runs the code it has, so a migration waits only for a newer UNA
+// than its files; the database version follows once the run finished (run(..., true)).
+$bDev = getParam(BxDolMigrations::CHANNEL_OPTION) === BxDolMigrations::CHANNEL_DEV;
+$oMigrations = new BxDolMigrations(new BxDolMigrationsQuery(), null, 'migrationsLog', $bDev ? BX_DOL_VERSION : null);
 
 try {
     foreach ($aArgs as $sArg) {
@@ -93,9 +98,10 @@ try {
         $aStatus = $oMigrations->status();
         migrationsLog("update channel: {$aStatus['channel']}, system version: {$aStatus['version']}, {$aStatus['recorded']} migration(s) recorded");
         migrationsList('pending:', $aStatus['pending']);
+        migrationsList('waiting for a newer UNA:', $aStatus['waiting']);
         migrationsList('failed:', $aStatus['failures']);
         migrationsList('files of migrations that ran, changed or gone:', $aStatus['problems']);
-        if (!$aStatus['pending'] && !$aStatus['failures'] && !$aStatus['problems'])
+        if (!$aStatus['pending'] && !$aStatus['waiting'] && !$aStatus['failures'] && !$aStatus['problems'])
             migrationsLog('nothing pending');
         exit(0);
     }
@@ -113,7 +119,7 @@ try {
         exit(0);
     }
 
-    $aResult = $oMigrations->run();
+    $aResult = $oMigrations->run(null, $bDev);
 }
 catch (Throwable $e) {
     migrationsLog('FAILED: ' . $e->getMessage());
@@ -132,11 +138,8 @@ if ($aResult['skipped'])
 if (!$aResult['applied'] && !$aResult['skipped'] && $aResult['failed'] === '' && !$aResult['waiting'] && !$aResult['problems'])
     migrationsLog('nothing to apply');
 
-if ($aResult['waiting']) {
-    migrationsList(count($aResult['waiting']) . ' migration(s) wait for the ' . $oMigrations->getChannel() . ' channel to allow them:', $aResult['waiting']);
-    if ($oMigrations->getChannel() !== BxDolMigrations::CHANNEL_DEV)
-        migrationsLog($sChannelHint);
-}
+if ($aResult['waiting'])
+    migrationsList(count($aResult['waiting']) . ' migration(s) wait for a newer UNA; the next run picks them up:', $aResult['waiting']);
 
 if ($aResult['failed'] !== '') {
     migrationsLog('FAILED ' . $aResult['failed'] . ': ' . $aResult['error']);

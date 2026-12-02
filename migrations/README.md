@@ -12,18 +12,21 @@ packs.
 
 ## Update channels
 
-The site's update channel, the `sys_upgrade_channel` option, decides which migrations may run.
-It is one setting for the whole site, system and modules alike.
+The site's update channel, the `sys_upgrade_channel` option, decides which files a site gets,
+not which migrations run: a run takes every migration in the site's files, on any channel.
 
-- `dev`: every migration in the site's files may run. For sites that follow the code
-  repository, such as api.unacms.app.
-- `beta` and `stable`: only the migrations that a signed release manifest of that channel lists
-  will run, with checksums checked against the manifest. Reading manifests is not built yet, so
-  on these channels no migration runs: `periodic/migration.php` lists them as waiting.
+- `dev`: the files come from the code repository, as on api.unacms.app. No update pack runs
+  there: cron skips them, and an update started from Studio or `scripts/manage.php` is refused
+  with that reason. So after a run with no failure, `periodic/migration.php` sets each installed
+  module's `sys_modules`.`version` to the version of its files (`install/config.php`, and
+  `BX_DOL_VERSION` for the system, whose folder is `migrations/`). A module whose folder still
+  has a migration that has not run (failed, waiting or held) keeps its old version, so the
+  version shows that its update finished; a failed run changes no version. Since the files are
+  the code that runs, a migration on `dev` waits only for a newer UNA than `BX_DOL_VERSION`.
+- `beta` and `stable`: the files come with update packs, which run the migrations they bring
+  and then set the new version.
 
-`php periodic/migration.php --channel=dev` sets the channel. On `dev` the update packs of
-`BxDolUpgrader` do not run, since the files come from the repository: cron skips them, and an
-update started from Studio or `scripts/manage.php` is refused with that reason.
+`php periodic/migration.php --channel=dev` sets the channel.
 
 ## Folders
 
@@ -121,10 +124,12 @@ Every file declares the oldest UNA version it runs on, in a comment, before anyt
 UNA-Migration-Min-System-Version: 15.0.0
 ```
 
-While the installed system is older (`sys_modules` version of `system`; 15.0.0-RC3 is older
-than 15.0.0), the run stops at that migration with an error. So declare the version the
-migration's code needs: for a change that sites on the current master need now, that is the
-version in `inc/version.inc.php`.
+While the installed system is older (`sys_modules` version of `system`, or `BX_DOL_VERSION` on
+the `dev` channel; 15.0.0-RC3 is older than 15.0.0), the migration waits, and so do the later files of its folder, which may depend
+on it; other folders go on. `periodic/migration.php` lists what waits, and the next run picks
+it up once the version is there. An update pack stops instead, before it sets the new version,
+so it can be run again. So declare the version the migration's code needs: for a change that
+sites on the current master need now, that is the version in `inc/version.inc.php`.
 
 ### SQL
 
@@ -239,8 +244,9 @@ run starts again from that migration, so fix it by editing that same file; once 
 row says `applied`. When rebuilding languages or caches fails after migrations ran, the ledger
 keeps a `~refresh-pending` row and every run tries the rebuild again.
 
-`php periodic/migration.php --status` shows the channel, the pending migrations, the last error
-of each failed one and the problems below, without running anything.
+`php periodic/migration.php --status` shows the channel, the pending migrations, those that wait
+for a newer UNA, the last error of each failed one and the problems below, without running
+anything.
 
 ## Changed or removed files
 
@@ -307,7 +313,7 @@ Check the files, as CI does (no database needed):
 docker compose exec -w /opt/una php php periodic/migration.php --check
 ```
 
-Run it against your local site, which needs the dev channel:
+Run it against your local site, on the dev channel so module versions follow your files:
 
 ```bash
 docker compose exec -w /opt/una php php periodic/migration.php --channel=dev
