@@ -338,7 +338,7 @@ class BxDolMigrationsQuery extends BxDolDb
         // A column may carry a prefix length, as `Name(191)`.
         $aParts = [];
         foreach ($aColumns as $sColumn) {
-            if (!preg_match('/^([A-Za-z0-9_]+)(?:\((\d+)\))?$/', $sColumn, $aMatches))
+            if (!preg_match('/^(\w+)(?:\((\d+)\))?$/', $sColumn, $aMatches))
                 throw new InvalidArgumentException("Bad index column: $sColumn");
             $aParts[] = '`' . $aMatches[1] . '`' . (isset($aMatches[2]) ? '(' . (int)$aMatches[2] . ')' : '');
         }
