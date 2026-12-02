@@ -1460,7 +1460,7 @@
         @apply rounded-xl border-0 p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;
+        @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
         @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
         @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
@@ -1480,8 +1480,10 @@
     }
 
     /* Site inputs as NEO's Input (packages/app/settings/theme/inputs.js): a single-line field is 52px, a large button's height, with 16px sides,
-       16px regular text, 12px corners, the card's fill and, instead of a border, a 1px inset ring in the control border colour, gray-500, at 80% (in full in dark):
-       NEO's control-border ring, 3.3:1 on a white field and 3.1:1 on the dark one, the least that keeps 3:1 (WCAG 1.4.11). Focus is NEO's input
+       16px regular text, 12px corners, the card's fill and, instead of a border, a 1px inset ring in the control border colour, gray-500, at 20%
+       (about 1.3:1): a faint edge, as the field is known by its place, label and fill. With more contrast (Increase contrast in the Accessibility
+       menu, or the system's setting while it isn't Off there) the ring is at 80% (in full in dark), 3.3:1 on a white field and 3.1:1 on the dark
+       one, the least that keeps 3:1 (WCAG 1.4.11); see the rules after the editor's. Focus is NEO's input
        focus: the 1px edge turns the full accent (blue-600, blue-500 in dark, 3:1 and more on the field, the page and a card) with a soft
        3px accent halo at 25% outside it, a box-shadow like the edge, so nothing moves. Textareas
        and lists keep their height. */
@@ -1501,7 +1503,7 @@
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
         @apply placeholder:text-gray-600 dark:placeholder:text-gray-400;
-        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;
+        @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-slider:focus-visible,
@@ -1532,7 +1534,7 @@
     .bx-artificer .bx-form-input-html-editor,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) {
         @apply rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;
+        @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-html-editor {
@@ -1549,6 +1551,47 @@
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill):focus-within {
         @apply outline-none ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
         @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+    }
+    /* More contrast for the fields' edge: Increase contrast is On in the Accessibility menu (html[data-contrast="more"], functions.js), or the
+       system asks for more contrast and it isn't Off there (data-contrast="less"). The ring is gray-500 at 80%, in full in dark (3:1 and more).
+       A focused field keeps its accent edge: the focus rules above name the same states. */
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+            .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
+            .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
+            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        @apply ring-gray-500/80;
+    }
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+            .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
+            .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
+            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        @apply ring-gray-500;
+    }
+    @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+                .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
+                .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
+                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+            @apply ring-gray-500/80;
+        }
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+                .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
+                .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
+                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+            @apply ring-gray-500;
+        }
     }
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) .ql-toolbar.ql-snow {
         @apply border-0 border-b border-solid border-black/10 dark:border-white/5 bg-transparent px-3 py-2;
@@ -2102,9 +2145,12 @@
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+        html:not([data-motion="full"]) body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
             transition: none;
         }
+    }
+    html[data-motion="reduce"] body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+        transition: none;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) > li {
         @apply relative m-0 p-0 border-0;
@@ -2197,9 +2243,12 @@
         transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        .bx-popup .bx-menu-highlight-list::before {
+        html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
             transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
         }
+    }
+    html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
     .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):hover,
     .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active) a:hover {
@@ -3116,9 +3165,12 @@
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
+        html:not([data-motion="full"]) .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
             transition: none;
         }
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
+        transition: none;
     }
     .bx-std .bx-std-segmented[data-bx-seg] .bx-std-segment[aria-selected="true"] {
         background-color: transparent; /* the track's sliding plate stands in for it */
@@ -3545,14 +3597,22 @@
     }
     /* Reduced motion: tiles neither grow nor animate (the edit-mode wobble is off in launcher.css, popups only fade in common.css). */
     @media (prefers-reduced-motion: reduce) {
-        .bx-std .bx-std-widget-icon {
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon {
             @apply transition-none;
         }
-        .bx-std .bx-std-widget-icon:hover,
-        .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
-        .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon:hover,
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
             @apply scale-100;
         }
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon {
+        @apply transition-none;
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon:hover,
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
+        @apply scale-100;
     }
 
     /* Builder-based pages (Dashboard): 12px gutters and gaps everywhere, matching the header's 12px margins and the sidebar pages. */

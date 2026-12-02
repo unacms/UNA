@@ -119,10 +119,16 @@ body.bx-tour-on .shepherd-modal-overlay-container.shepherd-modal-is-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bx-tour-overlay {
+    html:not([data-motion="full"]) .bx-tour-overlay {
         animation: none;
     }
-    .shepherd-element.bx-tour {
+    html:not([data-motion="full"]) .shepherd-element.bx-tour {
         transition: none;
     }
+}
+html[data-motion="reduce"] .bx-tour-overlay {
+    animation: none;
+}
+html[data-motion="reduce"] .shepherd-element.bx-tour {
+    transition: none;
 }

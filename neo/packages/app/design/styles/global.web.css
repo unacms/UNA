@@ -1,3 +1,31 @@
+/* More contrast (the viewer's Accessibility setting, `data-contrast` on <html>, else the OS's prefers-contrast): text
+ * fields take the ring that keeps 3:1 (WCAG 1.4.11), theme.css `--neo-shadow-input-outline-contrast`. `less` is the
+ * setting turned off, which wins over the OS. Native swaps the same tokens (lib/a11y-prefs). */
+:root[data-contrast='more'] {
+    --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
+    --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+}
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='less']) {
+        --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
+        --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
+    }
+}
+
+/* Reduce motion (the viewer's Accessibility setting, `data-motion` on <html>): what the system's prefers-reduced-motion
+ * does, for every animation and transition, as UNA's site does (template/css/common.css). Loading spinners keep turning.
+ * Each rule below for prefers-reduced-motion is gated on the setting too: `:where(:root:not([data-motion='full']))`
+ * inside the media query, and the same rule again under `:where(:root[data-motion='reduce'])` (`no-preference` the other
+ * way round); `:where` keeps their specificity. */
+:root[data-motion='reduce'] *:not(.animate-spin, .neo-spinner, [role='progressbar']),
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
 /* The page's colour scheme for the browser's own parts (scrollbars, autofill, date pickers), as UNA's site sets it:
  * the system's, unless the theme is picked (the same switches as the `dark` variant in global.css). */
 :root {
@@ -837,10 +865,14 @@ html[theme="dark"]:root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .u-flush-nav[data-nav="pending"]::before {
+    :where(:root:not([data-motion='full'])) .u-flush-nav[data-nav="pending"]::before {
         animation: none;
         opacity: 0.65;
     }
+}
+:where(:root[data-motion='reduce']) .u-flush-nav[data-nav="pending"]::before {
+    animation: none;
+    opacity: 0.65;
 }
 
 /* Allow scroll events to pass through WebView/iframe to parent ScrollView */
@@ -932,10 +964,14 @@ webview {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .neo-menu-highlight::before,
-    .neo-menu-highlight-bar::before {
+    :where(:root:not([data-motion='full'])) .neo-menu-highlight::before,
+    :where(:root:not([data-motion='full'])) .neo-menu-highlight-bar::before {
         transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
+}
+:where(:root[data-motion='reduce']) .neo-menu-highlight::before,
+:where(:root[data-motion='reduce']) .neo-menu-highlight-bar::before {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 /* The header's tabs: the highlight has the corners of their rows (`rounded-xl`, 12px, menu-items/topmenu.tsx), and a tab's
@@ -1056,8 +1092,20 @@ webview {
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .group:hover .nai,
-    .nai:hover {
+    :where(:root:not([data-motion='reduce'])) .group:hover .nai,
+    :where(:root:not([data-motion='reduce'])) .nai:hover {
+        --nai-on: 1;
+        --nai-swing: nai-swing;
+        --nai-wiggle: nai-wiggle;
+        --nai-lift: nai-lift;
+        --nai-pulse: nai-pulse;
+        --nai-appear: nai-appear;
+        --nai-draw: nai-draw;
+    }
+}
+@media (hover: hover) {
+    :where(:root[data-motion='full']) .group:hover .nai,
+    :where(:root[data-motion='full']) .nai:hover {
         --nai-on: 1;
         --nai-swing: nai-swing;
         --nai-wiggle: nai-wiggle;
@@ -1068,7 +1116,7 @@ webview {
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    :is(a, button, [role="button"], [role="menuitem"], [role="tab"], .group):focus-visible .nai {
+    :where(:root:not([data-motion='reduce'])) :is(a, button, [role="button"], [role="menuitem"], [role="tab"], .group):focus-visible .nai {
         --nai-on: 1;
         --nai-swing: nai-swing;
         --nai-wiggle: nai-wiggle;
@@ -1077,9 +1125,21 @@ webview {
         --nai-appear: nai-appear;
         --nai-draw: nai-draw;
     }
-    .group:active .nai {
+    :where(:root:not([data-motion='reduce'])) .group:active .nai {
         scale: 0.96;
     }
+}
+:where(:root[data-motion='full']) :is(a, button, [role="button"], [role="menuitem"], [role="tab"], .group):focus-visible .nai {
+    --nai-on: 1;
+    --nai-swing: nai-swing;
+    --nai-wiggle: nai-wiggle;
+    --nai-lift: nai-lift;
+    --nai-pulse: nai-pulse;
+    --nai-appear: nai-appear;
+    --nai-draw: nai-draw;
+}
+:where(:root[data-motion='full']) .group:active .nai {
+    scale: 0.96;
 }
 /* The Menu X holds still while open (these selectors outrank the motion rules above). */
 .nai[data-still][data-active] .nai-m,
@@ -1089,13 +1149,20 @@ webview {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .nai,
-    .nai-m {
+    :where(:root:not([data-motion='full'])) .nai,
+    :where(:root:not([data-motion='full'])) .nai-m {
         transition: none;
     }
-    .nai-x {
+    :where(:root:not([data-motion='full'])) .nai-x {
         transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
     }
+}
+:where(:root[data-motion='reduce']) .nai,
+:where(:root[data-motion='reduce']) .nai-m {
+    transition: none;
+}
+:where(:root[data-motion='reduce']) .nai-x {
+    transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @keyframes nai-swing {
@@ -1189,14 +1256,22 @@ webview {
     to { transform: translateY(100%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .neo-count-in-up,
-    .neo-count-in-down {
+    :where(:root:not([data-motion='full'])) .neo-count-in-up,
+    :where(:root:not([data-motion='full'])) .neo-count-in-down {
         animation: none;
     }
-    .neo-count-out-up,
-    .neo-count-out-down {
+    :where(:root:not([data-motion='full'])) .neo-count-out-up,
+    :where(:root:not([data-motion='full'])) .neo-count-out-down {
         display: none;
     }
+}
+:where(:root[data-motion='reduce']) .neo-count-in-up,
+:where(:root[data-motion='reduce']) .neo-count-in-down {
+    animation: none;
+}
+:where(:root[data-motion='reduce']) .neo-count-out-up,
+:where(:root[data-motion='reduce']) .neo-count-out-down {
+    display: none;
 }
 
 /* Application sidebar (ui/molecules/sidebar/app-sidebar.web.tsx): UNA's Application layout, as Artificer's
@@ -1421,7 +1496,10 @@ webview {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .neo-app-sidebar {
+    :where(:root:not([data-motion='full'])) .neo-app-sidebar {
         transition: none;
     }
+}
+:where(:root[data-motion='reduce']) .neo-app-sidebar {
+    transition: none;
 }

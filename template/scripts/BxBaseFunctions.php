@@ -1466,6 +1466,46 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * The Accessibility menu, hidden until a trigger opens it with bx_menu_popup_inline('#' + $sId, ...): Increase
+     * contrast and Reduce motion, each a switch. A switch starts at what the browser (the system) asks for; turning it
+     * keeps the visitor's choice in this browser, like the theme and the sounds level. functions.js sets the switches
+     * (bx_a11y_mark_switches) and applies a choice at once (bx_a11y_toggle), so the menu is the same for everyone and
+     * stays outside the menus' cache.
+     */
+    public function getAccessibilityMenu($sId)
+    {
+        // Each setting is a switch that shows what applies now: the visitor's choice, else the browser's (the system's)
+        // setting. Turning it saves the choice (functions.js, bx_a11y_toggle). The switch is the forms' (form_field_switcher.html).
+        $aSettings = [
+            'contrast' => 'contrast',
+            'motion' => 'circle-speed-lines',
+        ];
+
+        $aRows = [];
+        foreach($aSettings as $sSetting => $sIcon) {
+            $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
+            $aRows[] = [
+                'icon' => $this->getIconAsHtml($sIcon),
+                'title' => $sTitle,
+                'switcher' => $this->_oTemplate->parseHtmlByName('form_field_switcher.html', [
+                    'class' => 'bx-a11y-switch off',
+                    'checked' => 'false',
+                    'bx_if:show_label' => [
+                        'condition' => true,
+                        'content' => ['label' => bx_html_attribute($sTitle)],
+                    ],
+                    'checkbox' => '',
+                ]),
+                'name' => $sSetting,
+            ];
+        }
+
+        return $this->transBox($sId, $this->_oTemplate->parseHtmlByName('menu_accessibility.html', [
+            'bx_repeat:rows' => $aRows,
+        ]), true);
+    }
+
+    /**
      * Whether pages get the sounds setup while sounds are off here, to preview them (Studio's Settings > Sounds).
      */
     protected function isSoundsPreview()

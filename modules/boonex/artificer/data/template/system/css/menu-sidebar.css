@@ -60,10 +60,14 @@
     transform: scale(1);
 }
 @media (prefers-reduced-motion: reduce) {
-    .bx-sidebar.bx-sidebar-site .bx-sidebar-cnt {
+    html:not([data-motion="full"]) .bx-sidebar.bx-sidebar-site .bx-sidebar-cnt {
         transform: none;
         transition: none;
     }
+}
+html[data-motion="reduce"] .bx-sidebar.bx-sidebar-site .bx-sidebar-cnt {
+    transform: none;
+    transition: none;
 }
 .bx-sidebar-site-logo a:hover {
     text-decoration: none;

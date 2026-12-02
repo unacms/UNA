@@ -4192,6 +4192,7 @@
     <string name="_sys_menu_item_info_onboarding_logo"><![CDATA[It shows in the site header, in emails and in the apps.]]></string>
     <string name="_sys_menu_item_info_onboarding_profile"><![CDATA[You post and reply on the site as this profile.]]></string>
     <string name="_sys_menu_item_title_about"><![CDATA[About]]></string>
+    <string name="_sys_menu_item_title_accessibility"><![CDATA[Accessibility]]></string>
     <string name="_sys_menu_item_title_copyright"><![CDATA[Copyright]]></string>
     <string name="_sys_menu_item_title_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_menu_item_title_search"><![CDATA[Search]]></string>
@@ -4310,6 +4311,7 @@
     <string name="_sys_menu_item_title_vm_membership"><![CDATA[Membership]]></string>
     <string name="_sys_menu_item_title_vm_badges"><![CDATA[Badges]]></string>
     <string name="_sys_menu_item_title_system_about"><![CDATA[About]]></string>
+    <string name="_sys_menu_item_title_system_accessibility"><![CDATA[Accessibility]]></string>
     <string name="_sys_menu_item_title_system_copyright"><![CDATA[Copyright]]></string>
     <string name="_sys_menu_item_title_system_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_menu_item_title_system_switch_language"><![CDATA[Language]]></string>
@@ -5277,6 +5279,8 @@
     <string name="_sys_txt_access_denied_guest_page"><![CDATA[Sign in or sign up to see this page.]]></string>
     <string name="_sys_txt_access_denied_text"><![CDATA[You don't have access to this.]]></string>
     <string name="_sys_txt_access_denied_title"><![CDATA[No access]]></string>
+    <string name="_sys_txt_accessibility_contrast"><![CDATA[Increase contrast]]></string>
+    <string name="_sys_txt_accessibility_motion"><![CDATA[Reduce motion]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Your account is pending approval, please wait until it is activated.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[This is your profile, you can <a href="{0}">change your current profile</a> to this profile]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[You can <a href="{0}">change your current profile</a> to this profile]]></string>
