@@ -2145,9 +2145,12 @@
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+        html:not([data-motion="full"]) body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
             transition: none;
         }
+    }
+    html[data-motion="reduce"] body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
+        transition: none;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) > li {
         @apply relative m-0 p-0 border-0;
@@ -2240,9 +2243,12 @@
         transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        .bx-popup .bx-menu-highlight-list::before {
+        html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
             transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
         }
+    }
+    html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
     }
     .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):hover,
     .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active) a:hover {
@@ -3159,9 +3165,12 @@
         transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     @media (prefers-reduced-motion: reduce) {
-        .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
+        html:not([data-motion="full"]) .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
             transition: none;
         }
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-segmented[data-bx-seg="on"]::after {
+        transition: none;
     }
     .bx-std .bx-std-segmented[data-bx-seg] .bx-std-segment[aria-selected="true"] {
         background-color: transparent; /* the track's sliding plate stands in for it */
@@ -3588,14 +3597,22 @@
     }
     /* Reduced motion: tiles neither grow nor animate (the edit-mode wobble is off in launcher.css, popups only fade in common.css). */
     @media (prefers-reduced-motion: reduce) {
-        .bx-std .bx-std-widget-icon {
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon {
             @apply transition-none;
         }
-        .bx-std .bx-std-widget-icon:hover,
-        .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
-        .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon:hover,
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
+        html:not([data-motion="full"]) .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
             @apply scale-100;
         }
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon {
+        @apply transition-none;
+    }
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon:hover,
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon:has(> .bx-std-widget-link:focus-visible),
+    html[data-motion="reduce"] .bx-std .bx-std-widget-icon.bx-std-widget-icon-pick {
+        @apply scale-100;
     }
 
     /* Builder-based pages (Dashboard): 12px gutters and gaps everywhere, matching the header's 12px margins and the sidebar pages. */

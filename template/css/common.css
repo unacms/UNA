@@ -445,10 +445,14 @@ body > .bx-popup-wrapper {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bx-popup-inactive,
-    .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
+    html:not([data-motion="full"]) .bx-popup-inactive,
+    html:not([data-motion="full"]) .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
         transform: none;
     }
+}
+html[data-motion="reduce"] .bx-popup-inactive,
+html[data-motion="reduce"] .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
+    transform: none;
 }
 
 .bx-popup-active {
@@ -505,9 +509,12 @@ svg.bx-scrollbar .bx-scrollbar-thumb {
     stroke: rgba(255, 255, 255, 0.25);
 }
 @media (prefers-reduced-motion: reduce) {
-    svg.bx-scrollbar {
+    html:not([data-motion="full"]) svg.bx-scrollbar {
         transition: none;
     }
+}
+html[data-motion="reduce"] svg.bx-scrollbar {
+    transition: none;
 }
 
 .bx-popup-width {
@@ -936,11 +943,16 @@ svg .inner{
 }
 /* The loading spinner stands still for people who asked for less motion; it is still a visible indicator. */
 @media (prefers-reduced-motion: reduce) {
-    svg .outer,
-    svg .inner {
+    html:not([data-motion="full"]) svg .outer,
+    html:not([data-motion="full"]) svg .inner {
         -webkit-animation: none;
         animation: none;
     }
+}
+html[data-motion="reduce"] svg .outer,
+html[data-motion="reduce"] svg .inner {
+    -webkit-animation: none;
+    animation: none;
 }
 svg .colored .inner .p1 {
 	fill:#2AB191;
@@ -1146,7 +1158,9 @@ svg .gray .outer .p2 {
    off there, data-motion="full"):
    transitions and animations end at once on the whole page, so a new control needs no rule of its own. Only !important reaches every control's own rule. The loading
    indicators are left out: they say that something is going on (the orb is still in this case,
-   bx_loading_orb_still). jQuery's own animations follow in functions.js (bx_reduced_motion_sync). */
+   bx_loading_orb_still). jQuery's own animations follow in functions.js (bx_reduced_motion_sync). Every narrower rule
+   for prefers-reduced-motion follows the setting the same way: html:not([data-motion="full"]) inside the media
+   query, and the rule again under html[data-motion="reduce"] (no-preference the other way round). */
 @media (prefers-reduced-motion: reduce) {
     html:not([data-motion="full"]) *:not(.bx-loading-ajax):not(.bx-loading-ajax *):not(.bx-loading-ajax-btn):not(.bx-loading-ajax-btn *),
     html:not([data-motion="full"]) *:not(.bx-loading-ajax):not(.bx-loading-ajax *):not(.bx-loading-ajax-btn):not(.bx-loading-ajax-btn *)::before,

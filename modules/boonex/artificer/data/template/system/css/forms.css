@@ -534,9 +534,12 @@ html.dark .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-
     padding-bottom: 0.25rem;
 }
 @media (prefers-reduced-motion: reduce) {
-    .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {
+    html:not([data-motion="full"]) .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {
         transition: none;
     }
+}
+html[data-motion="reduce"] .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {
+    transition: none;
 }
 
 /* The mark after a label (BxBaseFormView::genRequiredMark): an asterisk clear of the label's last letter, or a quiet "(optional)". */

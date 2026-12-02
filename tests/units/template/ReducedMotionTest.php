@@ -54,6 +54,31 @@ class ReducedMotionTest extends BxDolTestCase
         $this->assertStringContainsString('*:not(.bx-loading-ajax):not(.bx-loading-ajax *):not(.bx-loading-ajax-btn):not(.bx-loading-ajax-btn *),', $s);
     }
 
+    public function testEveryReducedMotionRuleFollowsTheSetting(): void
+    {
+        // Reduce motion off (data-motion="full") wins over the system's setting, and on (reduce) does what it does, in every
+        // stylesheet: a rule for prefers-reduced-motion names data-motion too.
+        $sRoot = __DIR__ . '/../../../';
+        $aFiles = array_merge(glob($sRoot . 'template/css/*.css'), glob($sRoot . 'modules/*/*/template/css/*.css'), glob($sRoot . 'modules/*/*/data/template/*/css/*.css'));
+        $iChecked = 0;
+        foreach ($aFiles as $sFile) {
+            if (preg_match('/\\.min\\.css$|tailwind\\.max\\.css$/', $sFile))
+                continue;
+            $s = str_replace("\r\n", "\n", (string)file_get_contents($sFile));
+            if (!preg_match_all('/@media[^{]*\\(prefers-reduced-motion: (?:reduce|no-preference)\\)[^{]*\\{/', $s, $aMatches, PREG_OFFSET_CAPTURE))
+                continue;
+            foreach ($aMatches[0] as [$sHead, $iPos]) {
+                $iDepth = 1;
+                $i = $iPos + strlen($sHead);
+                for (; $iDepth > 0 && $i < strlen($s); $i++)
+                    $iDepth += ($s[$i] === '{') - ($s[$i] === '}');
+                $this->assertStringContainsString('data-motion', substr($s, $iPos, $i - $iPos), substr($sFile, strlen($sRoot)) . ': a rule for prefers-reduced-motion ignores the Reduce motion setting.');
+                $iChecked++;
+            }
+        }
+        $this->assertGreaterThan(15, $iChecked);
+    }
+
     public function testJqueryAnimationsFollowTheSetting(): void
     {
         $s = self::read('inc/js/functions.js');

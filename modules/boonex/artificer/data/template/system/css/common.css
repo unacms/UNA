@@ -506,9 +506,12 @@ html {
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .bx-main.bx-pt-application .bx-app-sidebar {
+    html:not([data-motion="full"]) .bx-main.bx-pt-application .bx-app-sidebar {
         transition: none;
     }
+}
+html[data-motion="reduce"] .bx-main.bx-pt-application .bx-app-sidebar {
+    transition: none;
 }
 
 /*--- Design Boxes ---*/
@@ -725,10 +728,14 @@ body.bx-popup-lock {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bx-popup-inactive,
-    .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
+    html:not([data-motion="full"]) .bx-popup-inactive,
+    html:not([data-motion="full"]) .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
         transform: none;
     }
+}
+html[data-motion="reduce"] .bx-popup-inactive,
+html[data-motion="reduce"] .bx-popup-transitions.bx-popup-inactive:not(.bx-popup-active) {
+    transform: none;
 }
 
 .bx-popup-active {
@@ -803,9 +810,12 @@ svg.bx-scrollbar .bx-scrollbar-thumb {
     stroke: rgba(255, 255, 255, 0.25);
 }
 @media (prefers-reduced-motion: reduce) {
-    svg.bx-scrollbar {
+    html:not([data-motion="full"]) svg.bx-scrollbar {
         transition: none;
     }
+}
+html[data-motion="reduce"] svg.bx-scrollbar {
+    transition: none;
 }
 
 .bx-popup-fog {
