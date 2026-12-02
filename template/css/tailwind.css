@@ -1168,7 +1168,13 @@
         @apply relative z-10;
     }
     .bx-search-window-dropdown {
-        @apply absolute start-4 top-full z-20 mt-1 w-72 max-w-[calc(100%-2rem)] max-h-80 overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-gray-800 p-2 smooth-shadow-popover;
+        @apply absolute start-4 top-full z-20 mt-1 w-72 max-w-[calc(100%-2rem)] max-h-[min(20rem,calc(100dvh-13rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-gray-800 p-2 smooth-shadow-popover;
+    }
+    /* The window scrolls its own results within its own height (.bx-search-window-popup), so the popup's content doesn't clip: a dropdown
+       taller than the window (only the hint showing) reaches past its bottom edge instead of being cut off by the shared popup scroller
+       (.bx-popup-box > .bx-popup-content, overflow-y: auto), which this outranks. */
+    .bx-artificer .bx-popup-box-wrapper.bx-search-window-wrapper:not(.bx-popup-full-screen) > .bx-popup-gap > .bx-popup-box.bx-search-window-box > .bx-popup-content {
+        @apply overflow-visible;
     }
     .bx-search-window-dropdown-sep {
         @apply my-1 border-t border-gray-200 dark:border-gray-700;

@@ -3,6 +3,7 @@ import { View, Pressable } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import Html from 'app/ui/atoms/html';
 import { truncateHTML } from 'app/lib/util';
+import { withSeeMore } from 'app/lib/see-more';
 import { useSessionPref, setSessionPref } from 'app/context/prefs'
 import { Platform } from 'react-native'
 
@@ -71,20 +72,11 @@ export function ContentMore({
 
     let displayContent = showFull ? content : shortHtml;
 
-    // Inline "See more" only while collapsed. Collapse is a separate control.
+    // Inline "See more" only while collapsed, at the end of the cut text.
+    // Collapse is a separate control.
     if (showButton && !showFull) {
         const seeMore = ` <span class="${TOGGLE_CLASS}">See more</span>`;
-        const lastIndex = displayContent.lastIndexOf('</p>');
-        if (lastIndex !== -1) {
-            displayContent =
-                displayContent.slice(0, lastIndex) +
-                '... ' +
-                seeMore +
-                '</p>' +
-                displayContent.slice(lastIndex + 4);
-        } else {
-            displayContent += '... ' + seeMore;
-        }
+        displayContent = withSeeMore(displayContent, '... ' + seeMore);
     }
 
     displayContent += linkContent;

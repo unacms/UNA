@@ -1,5 +1,6 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -225,6 +226,88 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $aResult = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev')->run(function () { return ''; });
         $this->assertSame(['common: 2026110100_one.sql', 'bx_test: 2026110200_two.sql'], $aResult['applied']);
         $this->assertSame([], $aResult['waiting']);
+    }
+
+    public static function providerModuleStates(): array
+    {
+        // [enabled, sync_app, what each scope does]
+        return [
+            'enabled, sync_app on' => [true, true, ['install' => 'applied', 'enable' => 'applied', 'app' => 'applied']],
+            'enabled, sync_app off' => [true, false, ['install' => 'applied', 'enable' => 'applied', 'app' => 'skipped']],
+            'disabled' => [false, true, ['install' => 'applied', 'enable' => 'skipped', 'app' => 'skipped']],
+            'disabled, sync_app off' => [false, false, ['install' => 'applied', 'enable' => 'skipped', 'app' => 'skipped']],
+        ];
+    }
+
+    /**
+     * The scope of a migration and its module's state decide whether it runs or is recorded as
+     * skipped; nothing waits, and nothing skipped runs later when the state changes (enabling the
+     * module or turning sync_app on runs the install SQL that has the change).
+     */
+    #[DataProvider('providerModuleStates')]
+    public function testScopeByModuleState(bool $bEnabled, bool $bSync, array $aExpected): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        foreach (['install' => '00', 'enable' => '01', 'app' => '02'] as $sKind => $sSerial)
+            $this->_write("20261202{$sSerial}_{$sKind}_row.sql", $this->_scoped($sKind) . "INSERT INTO `$sData` VALUES ('$sKind');", 'module');
+        $sKey = $this->_key('scoped');
+        $this->_write('2026120203_install_strings_en.xml', self::XML_HEAD . "<!-- UNA-Migration-Scope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"><string_add name=\"$sKey\"><![CDATA[Scoped]]></string_add></resources>", 'module');
+
+        $aSources = [$this->_source('common'), $this->_source('module') + ['enabled' => $bEnabled, 'sync_app' => $bSync]];
+        $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev', $aSources);
+        $aResult = $oMigrations->run(function () { return ''; });
+
+        $aStatus = [];
+        foreach ($oMigrations->getRecorded()['bx_test'] as $sId => $aRow)
+            $aStatus[explode('_', $sId)[1]] = $aRow['status'];
+        $this->assertSame($aExpected, array_intersect_key($aStatus, $aExpected));
+        $this->assertSame('applied', $oMigrations->getRecorded()['bx_test']['2026120203_install_strings_en']['status'], 'strings are install');
+        $this->assertSame(['en' => 'Scoped'], $this->_strings($sKey));
+        $aApplied = array_keys(array_filter($aExpected, function ($s) { return $s === 'applied'; }));
+        sort($aApplied);
+        $this->assertSame($aApplied, array_keys($this->_rows($sData)));
+        $this->assertSame([], $aResult['waiting']);
+        $this->assertSame('', $aResult['failed']);
+        $this->assertCount(count(array_filter($aExpected, function ($s) { return $s === 'skipped'; })), $aResult['skipped']);
+        $this->assertSame([], $oMigrations->status()['pending']);
+
+        // Enabled with sync_app on now: what was skipped stays skipped.
+        $aSources[1] = $this->_source('module') + ['enabled' => true, 'sync_app' => true];
+        $aResult = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev', $aSources)->run(function () { return ''; });
+        $this->assertSame([], $aResult['applied']);
+
+        // A skipped file never ran, so changing it is no problem.
+        if ($aExpected['app'] === 'skipped') {
+            $this->_write('2026120202_app_row.sql', $this->_scoped('app') . "INSERT INTO `$sData` VALUES ('app2');", 'module');
+            $this->assertSame([], $this->_migrations($aLog, '99.0.0', 'ledger', 'dev', $aSources)->status()['problems']);
+        }
+    }
+
+    /**
+     * Files without a scope, from before scopes, keep the old rule: a disabled module's files
+     * wait until it is enabled, and so do its later files, which may depend on them.
+     */
+    public function testFileWithoutScopeWaitsWhileDisabled(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $this->_write('2026110100_old.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('old');", 'module');
+        $this->_write('2026120200_install_new.sql', $this->_scoped('install') . "INSERT INTO `$sData` VALUES ('new');", 'module');
+        $this->_write('2026120201_install_other.sql', $this->_scoped('install') . "INSERT INTO `$sData` VALUES ('other');", 'module2');
+
+        $aSources = [$this->_source('common'), $this->_source('module') + ['enabled' => false], $this->_source('module2') + ['enabled' => false]];
+        $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev', $aSources);
+        $aResult = $oMigrations->run(function () { return ''; });
+
+        $this->assertSame(['bx_other: 2026120201_install_other.sql'], $aResult['applied'], 'another folder is not held back');
+        $this->assertSame([], $aResult['waiting']);
+        $this->assertSame([], $oMigrations->status()['pending']);
+
+        $aSources[1] = $this->_source('module') + ['enabled' => true];
+        $aResult = $this->_migrations($aLog, '99.0.0', 'ledger', 'dev', $aSources)->run(function () { return ''; });
+        $this->assertSame(['bx_test: 2026110100_old.sql', 'bx_test: 2026120200_install_new.sql'], $aResult['applied']);
+        $this->assertSame(['new' => '', 'old' => '', 'other' => ''], $this->_rows($sData));
     }
 
     public function testLanguageStrings(): void
@@ -621,6 +704,11 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
                 return ['scope' => 'module', 'module' => 'bx_other', 'dir' => $this->_sDir . '/module2', 'lang_category' => ''];
         }
         return ['scope' => 'module', 'module' => 'bx_test', 'dir' => $this->_sDir . '/module', 'lang_category' => 'System'];
+    }
+
+    private function _scoped(string $sKind): string
+    {
+        return self::SQL_META . "-- UNA-Migration-Scope: $sKind\n";
     }
 
     private function _table(string $sName): string

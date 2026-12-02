@@ -1832,6 +1832,14 @@ class ApiV2Test extends ApiV2TestCase
             return (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_storage_tokens` WHERE `id` = :id AND `object` = :o", ['id' => $iFileId, 'o' => $sStorage]);
         };
 
+        // the link is reused within a period of half the token's life, aligned to the clock
+        // (BxDolStorageLocal::_sharedTokenPeriod): start the owner's GETs well inside one period,
+        // or a second GET past its edge gets the next period's token
+        $iHalf = max(1, (int)floor((int)$oDb->getOne("SELECT `token_life` FROM `sys_objects_storage` WHERE `object` = :o", ['o' => $sStorage]) / 2));
+        $iLeft = $iHalf - time() % $iHalf;
+        if ($iHalf > 30 && $iLeft < 15)
+            sleep($iLeft);
+
         // the owner: the original, with a token, the same one again
         $a = $this->http('GET', 'activities/' . $iId, $aAuth);
         $this->assertSame(200, $a['status'], $a['body']);

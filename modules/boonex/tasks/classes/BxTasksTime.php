@@ -216,11 +216,12 @@ class BxTasksTime extends BxTemplReport
         if(!$this->isAllowedReport(true))
             return ['code' => 2, 'message' => $this->msgErrAllowedReport()];
 
-        $iVh = ($sKey = 'value_h') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
-        $iVm = ($sKey = 'value_m') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
+        //--- The apps leave out the fields that are empty.
+        $iVh = ($sKey = 'value_h') && $this->_bIsApi ? ($aParams[$sKey] ?? 0) : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
+        $iVm = ($sKey = 'value_m') && $this->_bIsApi ? ($aParams[$sKey] ?? 0) : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
         $iValue = $this->_oModule->_oConfig->timeA2I([$iVh, $iVm]);
 
-        $sText = ($sKey = 'text') && $this->_bIsApi ? $aParams[$sKey] : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
+        $sText = ($sKey = 'text') && $this->_bIsApi ? ($aParams[$sKey] ?? '') : ($aParams[$sKey] ?? $oForm->getCleanValue($sKey));
         $sText = bx_process_input($sText);
 
         //--- Logged from a timer (Log, Edit and log) or entered by hand. The original time is what the timer measured
