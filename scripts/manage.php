@@ -227,13 +227,17 @@ class BxDolManageCmd
         $aEnv = getenv();
         $aEnv['UNA_SKIP_REDIRECT'] = '1';
         if (!empty($this->_aSiteConfig['db_name'])) {
+            // The whole connection of the --db_* params, empty values too, so that the script connects
+            // where this one did. A header that does not read UNA_DB_* keeps its own database: the
+            // script then stops before it changes anything (UNA_MIGRATE_DB_NAME).
             foreach (array('db_host' => 'UNA_DB_HOST', 'db_port' => 'UNA_DB_PORT', 'db_sock' => 'UNA_DB_SOCK', 'db_name' => 'UNA_DB_NAME', 'db_user' => 'UNA_DB_USER', 'db_password' => 'UNA_DB_PWD') as $sKey => $sEnv)
-                if (isset($this->_aSiteConfig[$sKey]) && $this->_aSiteConfig[$sKey] !== '')
-                    $aEnv[$sEnv] = $this->_aSiteConfig[$sKey];
+                $aEnv[$sEnv] = isset($this->_aSiteConfig[$sKey]) && $this->_aSiteConfig[$sKey] !== false ? (string)$this->_aSiteConfig[$sKey] : '';
+            $aEnv['UNA_MIGRATE_DB_NAME'] = $aEnv['UNA_DB_NAME'];
         }
 
         $aCommand = array_merge(array(PHP_BINARY, $this->_sPathToUna . '/periodic/migration.php'), $aFlags[$sOption]);
-        $rProcess = proc_open($aCommand, array(0 => STDIN, 1 => STDOUT, 2 => STDERR), $aPipes, $this->_sPathToUna, $aEnv);
+        $aOutput = $this->_isQuiet ? array(1 => array('file', '/dev/null', 'w'), 2 => array('file', '/dev/null', 'w')) : array(1 => STDOUT, 2 => STDERR);
+        $rProcess = proc_open($aCommand, array(0 => STDIN) + $aOutput, $aPipes, $this->_sPathToUna, $aEnv);
         if (!is_resource($rProcess))
             $this->finish($this->_aReturnCodes['migration failed']['code'], $this->_aReturnCodes['migration failed']['msg'] . 'periodic/migration.php did not start');
 

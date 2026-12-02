@@ -75,6 +75,11 @@ function migrationsList(string $sTitle, array $aItems): void
 }
 
 BxDolDb::getInstance();
+// scripts/manage.php -c migrate with --db_* params: the header must have taken that database.
+if (($sExpected = getenv('UNA_MIGRATE_DB_NAME')) !== false && $sExpected !== '' && (!is_string(BX_DATABASE_NAME) || BX_DATABASE_NAME !== $sExpected)) {
+    migrationsLog("FAILED: the database is not $sExpected, which was asked for: inc/header.inc.php does not read UNA_DB_*; nothing ran");
+    exit(1);
+}
 // A site on the dev channel runs the code it has, so a migration waits only for a newer UNA
 // than its files; the database version follows once the run finished (run(..., true)).
 $bDev = getParam(BxDolMigrations::CHANNEL_OPTION) === BxDolMigrations::CHANNEL_DEV;
