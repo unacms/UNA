@@ -313,6 +313,9 @@ Check the files, as CI does (no database needed):
 docker compose exec -w /opt/una php php periodic/migration.php --check
 ```
 
+`php scripts/manage.php -u <path to UNA> -c migrate` runs the same script, with `-o status`,
+`check`, `accept` or `baseline` for its options and `--db_*` for another database.
+
 Run it against your local site, on the dev channel so module versions follow your files:
 
 ```bash

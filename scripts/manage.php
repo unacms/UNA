@@ -30,6 +30,7 @@ class BxDolManageCmd
         'db connect failed' => array ('code' => 3, 'msg' => 'Database connection failed: '),
         'system update failed' => array ('code' => 4, 'msg' => 'System update failed: '),
         'module operation failed' => array ('code' => 5, 'msg' => 'Module operation failed: '),
+        'migration failed' => array ('code' => 6, 'msg' => 'Database migrations failed: '),
         'error' => array ('code' => 9, 'msg' => 'Error occured.'),
     );
 
@@ -125,6 +126,8 @@ class BxDolManageCmd
         $s .= str_pad("\t", 43) . "comma separated list of modules paths (ex: 'boonex/ads,boonex/wiki')\n";
         $s .= str_pad("\t", 39) . "- enable_modules - options:\n";
         $s .= str_pad("\t", 43) . "comma separated list of modules paths (ex: 'boonex/ads,boonex/wiki')\n";
+        $s .= str_pad("\t", 39) . "- migrate - runs periodic/migration.php (database migrations), options:\n";
+        $s .= str_pad("\t", 43) . "none to run them, or one of 'status', 'check', 'accept', 'baseline' (see migrations/README.md)\n";
         $s .= str_pad("\t -o", 35) . "Command options\n";
 
         foreach ($this->_aSiteConfig as $sKey => $sVal)
@@ -146,6 +149,9 @@ class BxDolManageCmd
         $s .= "\tphp ./manage.php -u ../../unafolder --db_name=unadb --db_user=root --db_host=mysql --db_password=root -c update_modules -i -o bx_nexus,bx_albums\n\n";
         $s .= "\tInstall Ads and Albums modules:\n";
         $s .= "\tphp ./manage.php -u ../../unafolder --db_name=unadb --db_user=root --db_host=mysql --db_password=root -c install_modules -o boonex/ads,boonex/albums\n\n";
+
+        $s .= "\tRun the database migrations that this site has not run yet:\n";
+        $s .= "\tphp ./manage.php -u ../../unafolder -c migrate\n\n";
 
         $s .= "Return codes:\n";
         foreach ($this->_aReturnCodes as $r) {
@@ -205,6 +211,34 @@ class BxDolManageCmd
                 $this->finish($this->_aReturnCodes['db connect failed']['code'], $this->_aReturnCodes['db connect failed']['msg'] . $e->getMessage());
             }
         }
+    }
+
+    /**
+     * The same as periodic/migration.php, which it runs, with the database of the -u site or of
+     * the --db_* params.
+     */
+    function cmdMigrate()
+    {
+        $aFlags = array('' => array(), 'status' => array('--status'), 'check' => array('--check'), 'accept' => array('--accept'), 'baseline' => array('--baseline'));
+        $sOption = trim((string)$this->_sCmdOptions);
+        if (!isset($aFlags[$sOption]))
+            $this->finish($this->_aReturnCodes['migration failed']['code'], $this->_aReturnCodes['migration failed']['msg'] . "unknown option '$sOption'; use " . implode(', ', array_filter(array_keys($aFlags))));
+
+        $aEnv = getenv();
+        $aEnv['UNA_SKIP_REDIRECT'] = '1';
+        if (!empty($this->_aSiteConfig['db_name'])) {
+            foreach (array('db_host' => 'UNA_DB_HOST', 'db_port' => 'UNA_DB_PORT', 'db_sock' => 'UNA_DB_SOCK', 'db_name' => 'UNA_DB_NAME', 'db_user' => 'UNA_DB_USER', 'db_password' => 'UNA_DB_PWD') as $sKey => $sEnv)
+                if (isset($this->_aSiteConfig[$sKey]) && $this->_aSiteConfig[$sKey] !== '')
+                    $aEnv[$sEnv] = $this->_aSiteConfig[$sKey];
+        }
+
+        $aCommand = array_merge(array(PHP_BINARY, $this->_sPathToUna . '/periodic/migration.php'), $aFlags[$sOption]);
+        $rProcess = proc_open($aCommand, array(0 => STDIN, 1 => STDOUT, 2 => STDERR), $aPipes, $this->_sPathToUna, $aEnv);
+        if (!is_resource($rProcess))
+            $this->finish($this->_aReturnCodes['migration failed']['code'], $this->_aReturnCodes['migration failed']['msg'] . 'periodic/migration.php did not start');
+
+        if (($iCode = proc_close($rProcess)) !== 0)
+            $this->finish($this->_aReturnCodes['migration failed']['code'], $this->_aReturnCodes['migration failed']['msg'] . "periodic/migration.php exited with $iCode");
     }
 
     function cmdCheckUpdate()
