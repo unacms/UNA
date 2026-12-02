@@ -324,7 +324,7 @@ export function SearchView() {
     const openDiscussion = route.detail?.kind === 'discussion' ? route.detail.id : null;
 
     return (
-        <Pane pane="list" title={t('Search')} subtitle={q ? t('for “{{words}}”', { words: q }) : undefined} ready={!q || tab !== 'posts' || !posts.query.isLoading} busy={!!q && (people.isLoading || (tab === 'posts' && posts.query.isLoading) || (isModuleTab(tab) && modules[tab].available === true && modules[tab].query.isLoading))}>
+        <Pane pane="list" title={t('Search')} subtitle={q ? t('for “{{words}}”', { words: q }) : undefined} ready={!q || tab !== 'posts' || !posts.query.isLoading} busy={!!q && ((tab === 'people' && people.isLoading) || (tab === 'posts' && posts.query.isLoading) || (isModuleTab(tab) && modules[tab].available === true && modules[tab].query.isLoading))}>
             <div className="column">
                 <p className="sr-only" role="status" aria-live="polite">
                     {announcement.text ? <span key={announcement.seq}>{announcement.text}</span> : null}

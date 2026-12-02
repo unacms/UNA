@@ -224,7 +224,7 @@ function fakeApi(calls: string[], { modules = ALL, off = [], broken = [], gaps =
                 for (const m of modules) if (found[`/search/${m.tag}`]) counts[m.module] = found[`/search/${m.tag}`]!.length;
                 const groups = nothing ? [] : Object.entries(counts).filter(([name]) => asked.includes(name) && (name === 'bx_persons' || modules.some((m) => m.module === name)));
                 return json(200, {
-                    query: { keyword: url.searchParams.get('q') },
+                    query: { keyword: url.searchParams.get('q'), section: asked.filter((name) => name === 'bx_persons' || modules.some((m) => m.module === name)).join(',') },
                     scope: 'global',
                     context: null,
                     chips: [],
@@ -332,7 +332,7 @@ describe('Search’s module tabs', () => {
     it('has a tab for each module the site lists, counted by one search, and asks none of them until its tab is shown', async () => {
         const { calls } = renderSearch({ list: searchRoute('lily'), detail: null });
         // the feed's tab is Feed next to the Posts module's Posts
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Polls 1', 'Tasks 1']));
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Polls 1', 'Tasks 1']));
         expect(moduleCalls(calls)).toEqual([]);
         // one search of the site for every count, the tabs' modules without their comments
         expect(calls.filter((c) => c.startsWith('GET /search?'))).toEqual([
@@ -344,7 +344,7 @@ describe('Search’s module tabs', () => {
 
     it('has none on a site that lists none of them', async () => {
         const { calls } = renderSearch({ list: searchRoute('lily'), detail: null }, { modules: [] });
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Posts 0', 'Groups 0']));
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Posts 0', 'Groups']));
         expect(moduleCalls(calls)).toEqual([]);
     });
 
@@ -415,7 +415,7 @@ describe('Search’s module tabs', () => {
         const { client } = renderSearch({ list: searchRoute('lily', 'polls'), detail: null }, { off: ['/search/polls'] });
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
-        expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Tasks 1']);
+        expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups', 'Posts 1', 'Photos 2', 'Albums 1', 'Videos 2', 'Files 1', 'Tasks 1']);
         // Refresh asks every list again and fails on none
         await expect(client.refetchQueries({ queryKey: ['polls'] }, { throwOnError: true })).resolves.toBeUndefined();
     });
@@ -521,7 +521,7 @@ describe('Search’s module tabs', () => {
         const { history } = renderSearch({ list: searchRoute('lily', 'polls'), detail: null }, { off: ['/search/polls'] });
         expect(await screen.findByText('This network has no polls.')).toBeTruthy();
         // no tab is the shown one: three and More fit, and Tab stops on the first
-        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups 0']));
+        await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Groups']));
         expect(screen.getByRole('button', { name: /^More Results: Posts 1, Photos 2, Albums 1, Videos 2, Files 1, Tasks 1$/ })).toBeTruthy();
         const row = tabs().getAllByRole('tab');
         expect(row.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
@@ -537,7 +537,7 @@ describe('Search’s module tabs', () => {
         const { history } = renderSearch({ list: searchRoute('lily', 'tasks'), detail: null });
         await screen.findByRole('list', { name: 'Tasks matching “lily”' });
         await waitFor(() => expect(tabNames()).toEqual(['People 1', 'Feed 0', 'Tasks 1']));
-        const more = screen.getByRole('button', { name: /^More Results: Groups 0, Posts 1, Photos 2, Albums 1, Videos 2, Files 1, Polls 1$/ });
+        const more = screen.getByRole('button', { name: /^More Results: Groups, Posts 1, Photos 2, Albums 1, Videos 2, Files 1, Polls 1$/ });
         expect(more.getAttribute('aria-haspopup')).toBe('menu');
         // the arrows still go through every tab, shown or not
         fireEvent.keyDown(screen.getByRole('tab', { name: 'Tasks 1' }), { key: 'ArrowLeft' });

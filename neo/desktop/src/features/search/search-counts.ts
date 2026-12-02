@@ -38,15 +38,21 @@ const SECTION = Object.values(TAB_MODULES).flat().join(',');
 
 export const searchCountsKey = (q: string) => ['search', 'counts', q] as const;
 
+/** What the site answered: the modules it searched (its query's `section`) and what it found in them. */
+export type SiteSearch = { searched: readonly string[]; groups: readonly SearchGroup[] };
+
 /**
- * Each tab's count in the site's answer (null: none came, every count is unknown). A module with
- * no hits is not in the answer: its tab found nothing.
+ * Each tab's count in the site's answer (null: none came, every count is unknown). A module the
+ * site searched with no hits is not in its groups: its tab found nothing. A tab none of whose
+ * modules the site searched (one Studio leaves out of its search, which the tab's own search
+ * still finds in) has no count until its own search answers.
  */
-export function tabCounts(groups: readonly SearchGroup[] | null | undefined): Partial<Record<SearchTab, TabCount>> {
-    if (!groups) return {};
-    const byName = new Map(groups.map((g) => [g.name, g]));
+export function tabCounts(answer: SiteSearch | null | undefined): Partial<Record<SearchTab, TabCount>> {
+    if (!answer) return {};
+    const byName = new Map(answer.groups.map((g) => [g.name, g]));
     const out: Partial<Record<SearchTab, TabCount>> = {};
     for (const [tab, modules] of Object.entries(TAB_MODULES) as [Exclude<SearchTab, 'posts'>, readonly string[]][]) {
+        if (!modules.some((name) => answer.searched.includes(name))) continue;
         let count = 0;
         let more = false;
         for (const name of modules) {
@@ -60,6 +66,11 @@ export function tabCounts(groups: readonly SearchGroup[] | null | undefined): Pa
     return out;
 }
 
+/** The modules a search's answer says it searched: its query's `section`, comma separated. */
+export function searchedModules(query: Record<string, unknown>): string[] {
+    return typeof query.section === 'string' ? query.section.split(',').filter(Boolean) : [];
+}
+
 /** The tabs' counts for the words, from the site's search. */
 export function useSearchCounts(q: string): Partial<Record<SearchTab, TabCount>> {
     const { api } = useApp();
@@ -67,9 +78,10 @@ export function useSearchCounts(q: string): Partial<Record<SearchTab, TabCount>>
         queryKey: searchCountsKey(q),
         // the counts are the tabs' labels only: a site that can't answer (an older one, an error)
         // leaves them unknown until a tab's own list is in, and Refresh does not fail on them
-        queryFn: async (): Promise<SearchGroup[] | null> => {
+        queryFn: async (): Promise<SiteSearch | null> => {
             try {
-                return unwrap(await api.GET('/search', { params: { query: { q, section: SECTION, comments: false } } })).groups;
+                const answer = unwrap(await api.GET('/search', { params: { query: { q, section: SECTION, comments: false } } }));
+                return { searched: searchedModules(answer.query), groups: answer.groups };
             } catch {
                 return null;
             }
