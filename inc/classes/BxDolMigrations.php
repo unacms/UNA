@@ -250,8 +250,11 @@ class BxDolMigrations
     /**
      * Set each installed module's version to the version of its files, on a site that follows
      * the code repository (the dev channel), where no update pack sets it: a module's
-     * install/config.php, and BX_DOL_VERSION for the system. Run it before run(), so migrations
-     * that need the version the files have run in the same pass.
+     * install/config.php, and BX_DOL_VERSION for the system (whose folder is the common one).
+     *
+     * A version says that the module's update finished, so a module keeps its old one while
+     * its folder has a migration that has not run: failed, waiting or held. Call it after
+     * run(), as run(..., true) does; a later run sets the rest once their migrations ran.
      *
      * @param callable|null $fVersion function (array $aModule): ?string, the version of a module's
      * files (null leaves the module as it is); null reads the files
@@ -259,24 +262,10 @@ class BxDolMigrations
      */
     public function syncVersions(?callable $fVersion = null): array
     {
-        $fVersion = $fVersion ?? Closure::fromCallable([$this, '_getFilesVersion']);
-
         $aResult = [];
         $this->_withLock(function () use ($fVersion, &$aResult) {
-            foreach ($this->_oQuery->getInstalledModules() as $aModule) {
-                $sVersion = $fVersion($aModule);
-                if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
-                    continue;
-                // Pages, menus and Studio read versions through caches, which the run's refresh
-                // clears. Flagged before the write, so a sync stopped after it still gets one.
-                if (!$aResult)
-                    $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
-                if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
-                    $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
-            }
+            $aResult = $this->_syncVersions($fVersion);
         });
-        if ($aResult)
-            ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
 
         return $aResult;
     }
@@ -320,19 +309,26 @@ class BxDolMigrations
      * migrations before it did run), and under the same lock as the migrations, so one run
      * cannot clear the flag that another run set after its own migrations.
      *
-     * @return array{applied: list<string>, baseline: list<string>, skipped: list<string>, waiting: list<string>, failed: string, error: string, problems: list<string>, refreshed: bool, refresh_error: string}
+     * With $bSyncVersions (the dev channel), a run that had no failure and no problem then sets
+     * module versions from the files (see syncVersions()), before that refresh. A run that
+     * failed leaves every version as it was, so the version still shows what did not finish.
+     *
+     * @param callable|null $fVersion for syncVersions(); null reads the files
+     * @return array{applied: list<string>, baseline: list<string>, skipped: list<string>, waiting: list<string>, failed: string, error: string, problems: list<string>, versions: list<string>, refreshed: bool, refresh_error: string}
      */
-    public function run(?callable $fRefresh = null): array
+    public function run(?callable $fRefresh = null, bool $bSyncVersions = false, ?callable $fVersion = null): array
     {
-        $aResult = ['applied' => [], 'baseline' => [], 'skipped' => [], 'waiting' => [], 'failed' => '', 'error' => '', 'problems' => [], 'refreshed' => false, 'refresh_error' => ''];
+        $aResult = ['applied' => [], 'baseline' => [], 'skipped' => [], 'waiting' => [], 'failed' => '', 'error' => '', 'problems' => [], 'versions' => [], 'refreshed' => false, 'refresh_error' => ''];
         $fRefresh = $fRefresh ?? [$this, 'refresh'];
 
-        $this->_withLock(function () use ($fRefresh, &$aResult) {
+        $this->_withLock(function () use ($fRefresh, $bSyncVersions, $fVersion, &$aResult) {
             $aMigrations = $this->listMigrations();
             foreach ($this->_checkFiles($aMigrations) as $aProblem)
                 $aResult['problems'][] = $aProblem['message'];
             if (!$aResult['problems'])
                 $this->_runMigrations($aMigrations, $aResult);
+            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '')
+                $aResult['versions'] = $this->_syncVersions($fVersion);
             if (!$this->isRefreshPending())
                 return;
 
@@ -937,6 +933,42 @@ class BxDolMigrations
 
         $sHas = $sVersion !== '' ? $sVersion : 'no version';
         return "needs UNA {$aMigration['min_version']} or later; this site has $sHas";
+    }
+
+    /**
+     * syncVersions() without the lock.
+     *
+     * @return list<string> what changed
+     */
+    protected function _syncVersions(?callable $fVersion): array
+    {
+        $fVersion = $fVersion ?? Closure::fromCallable([$this, '_getFilesVersion']);
+
+        // Folders with a migration that has not run; the common folder is the system's.
+        $aDone = $this->getRecorded();
+        $aUnfinished = [];
+        foreach ($this->listMigrations() as $aMigration)
+            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
+                $aUnfinished[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
+
+        $aResult = [];
+        foreach ($this->_oQuery->getInstalledModules() as $aModule) {
+            if (isset($aUnfinished[$aModule['name']]))
+                continue;
+            $sVersion = $fVersion($aModule);
+            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
+                continue;
+            // Pages, menus and Studio read versions through caches, which the run's refresh
+            // clears. Flagged before the write, so a sync stopped after it still gets one.
+            if (!$aResult)
+                $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
+            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
+                $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
+        }
+        if ($aResult)
+            ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
+
+        return $aResult;
     }
 
     /**

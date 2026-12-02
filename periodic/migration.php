@@ -19,8 +19,9 @@
  *
  * Migrations run on any update channel. A migration that needs a newer UNA waits, with the later
  * files of its folder, and the next run picks it up. On the dev channel, where no update pack
- * sets versions, each installed module first gets the version of its files (install/config.php,
- * BX_DOL_VERSION for the system).
+ * sets versions, a migration waits only for a newer UNA than BX_DOL_VERSION, and a run with no
+ * failure then gives each installed module whose migrations all ran the version of its files
+ * (install/config.php, BX_DOL_VERSION for the system).
  *
  * After any migration ran: recompile languages, clear UNA's caches and bump sys_revision, so
  * pages, menus, options and CSS/JS bundles are built again from the changed rows. Until that
@@ -74,7 +75,10 @@ function migrationsList(string $sTitle, array $aItems): void
 }
 
 BxDolDb::getInstance();
-$oMigrations = new BxDolMigrations(new BxDolMigrationsQuery(), null, 'migrationsLog');
+// A site on the dev channel runs the code it has, so a migration waits only for a newer UNA
+// than its files; the database version follows once the run finished (run(..., true)).
+$bDev = getParam(BxDolMigrations::CHANNEL_OPTION) === BxDolMigrations::CHANNEL_DEV;
+$oMigrations = new BxDolMigrations(new BxDolMigrationsQuery(), null, 'migrationsLog', $bDev ? BX_DOL_VERSION : null);
 
 try {
     foreach ($aArgs as $sArg) {
@@ -115,10 +119,7 @@ try {
         exit(0);
     }
 
-    if ($oMigrations->getChannel() === BxDolMigrations::CHANNEL_DEV)
-        $oMigrations->syncVersions();
-
-    $aResult = $oMigrations->run();
+    $aResult = $oMigrations->run(null, $bDev);
 }
 catch (Throwable $e) {
     migrationsLog('FAILED: ' . $e->getMessage());

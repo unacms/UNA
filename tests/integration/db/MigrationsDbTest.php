@@ -262,9 +262,64 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
 
             $this->assertSame(["$sName: 15.0.1 -> 15.0.2.DEV"], $oMigrations->syncVersions($fVersion));
             $this->assertSame('15.0.2.DEV', $this->_oPdo->query("SELECT `version` FROM `sys_modules` WHERE `name` = '$sName'")->fetchColumn());
-            $this->assertTrue($oMigrations->isRefreshPending(), 'caches that hold versions are rebuilt by the run');
+            $this->assertTrue($oMigrations->isRefreshPending(), 'caches that hold versions are rebuilt by the next refresh');
 
             $this->assertSame([], $oMigrations->syncVersions($fVersion), 'nothing to change');
+        }
+        finally {
+            $this->_oPdo->exec("DELETE FROM `sys_modules` WHERE `name` = '$sName'");
+        }
+    }
+
+    /**
+     * A run on the dev channel sets a module's version only once every migration of its folder
+     * ran: a failed run changes no version, and a folder with a waiting migration keeps its own.
+     */
+    public function testRunSetsVersionsAfterItsMigrations(): void
+    {
+        $sName = 'bx_test_sync_' . $this->_sSuffix;
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $this->_oPdo->exec("INSERT INTO `sys_modules` (`type`, `name`, `title`, `vendor`, `version`, `path`, `uri`, `class_prefix`, `db_prefix`, `lang_category`, `dependencies`, `date`, `enabled`) VALUES ('module', '$sName', 'Sync fixture', 'UNA INC', '15.0.1', 'boonex/$sName/', '$sName', 'BxTestSync', '{$sName}_', 'Sync fixture', '', 0, 1)");
+        try {
+            $aVersions = [$sName => '15.0.2.DEV'];
+            $fVersion = function (array $aModule) use (&$aVersions): ?string {
+                return $aVersions[$aModule['name']] ?? null;
+            };
+            $aRefreshed = [];
+            $fRefresh = function () use (&$aRefreshed) {
+                $aRefreshed[] = true;
+                return '';
+            };
+            $aSource = ['scope' => 'module', 'module' => $sName, 'dir' => $this->_sDir . '/module', 'lang_category' => ''];
+            $oMigrations = $this->_migrations($aLog, '15.0.0', 'ledger', 'dev', [$aSource]);
+            $fModuleVersion = function () use ($sName) {
+                return $this->_oPdo->query("SELECT `version` FROM `sys_modules` WHERE `name` = '$sName'")->fetchColumn();
+            };
+
+            $this->_write('2026110100_fails.sql', self::SQL_META . "INSERT INTO `$sData` (`missing`) VALUES ('x');", 'module');
+            $aResult = $oMigrations->run($fRefresh, true, $fVersion);
+            $this->assertNotSame('', $aResult['failed']);
+            $this->assertSame([], $aResult['versions'], 'a failed run sets no version');
+            $this->assertSame('15.0.1', $fModuleVersion());
+
+            $this->_write('2026110100_fails.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('fixed');", 'module');
+            $aRefreshed = [];
+            $aResult = $oMigrations->run($fRefresh, true, $fVersion);
+            $this->assertSame('', $aResult['failed']);
+            $this->assertSame(["$sName: 15.0.1 -> 15.0.2.DEV"], $aResult['versions']);
+            $this->assertSame('15.0.2.DEV', $fModuleVersion());
+            $this->assertTrue($aResult['refreshed'], 'caches that hold versions are rebuilt in the same run');
+            $this->assertFalse($oMigrations->isRefreshPending());
+
+            $aVersions[$sName] = '15.0.3.DEV';
+            $this->_write('2026110200_later.sql', str_replace('15.0.0', '99.0.0', self::SQL_META) . "INSERT INTO `$sData` VALUES ('later');", 'module');
+            $aResult = $oMigrations->run($fRefresh, true, $fVersion);
+            $this->assertCount(1, $aResult['waiting']);
+            $this->assertSame([], $aResult['versions'], 'a folder with a waiting migration keeps its version');
+            $this->assertSame('15.0.2.DEV', $fModuleVersion());
+
+            $this->assertSame([], $oMigrations->run($fRefresh, false, $fVersion)['versions'], 'only when asked');
         }
         finally {
             $this->_oPdo->exec("DELETE FROM `sys_modules` WHERE `name` = '$sName'");

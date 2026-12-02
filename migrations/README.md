@@ -17,9 +17,12 @@ not which migrations run: a run takes every migration in the site's files, on an
 
 - `dev`: the files come from the code repository, as on api.unacms.app. No update pack runs
   there: cron skips them, and an update started from Studio or `scripts/manage.php` is refused
-  with that reason. So before running migrations, `periodic/migration.php` sets each installed
+  with that reason. So after a run with no failure, `periodic/migration.php` sets each installed
   module's `sys_modules`.`version` to the version of its files (`install/config.php`, and
-  `BX_DOL_VERSION` for the system).
+  `BX_DOL_VERSION` for the system, whose folder is `migrations/`). A module whose folder still
+  has a migration that has not run (failed, waiting or held) keeps its old version, so the
+  version shows that its update finished; a failed run changes no version. Since the files are
+  the code that runs, a migration on `dev` waits only for a newer UNA than `BX_DOL_VERSION`.
 - `beta` and `stable`: the files come with update packs, which run the migrations they bring
   and then set the new version.
 
@@ -121,8 +124,8 @@ Every file declares the oldest UNA version it runs on, in a comment, before anyt
 UNA-Migration-Min-System-Version: 15.0.0
 ```
 
-While the installed system is older (`sys_modules` version of `system`; 15.0.0-RC3 is older
-than 15.0.0), the migration waits, and so do the later files of its folder, which may depend
+While the installed system is older (`sys_modules` version of `system`, or `BX_DOL_VERSION` on
+the `dev` channel; 15.0.0-RC3 is older than 15.0.0), the migration waits, and so do the later files of its folder, which may depend
 on it; other folders go on. `periodic/migration.php` lists what waits, and the next run picks
 it up once the version is there. An update pack stops instead, before it sets the new version,
 so it can be run again. So declare the version the migration's code needs: for a change that
