@@ -1,5 +1,5 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type DragEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Icon, type IconName } from '../../components/icon';
 import { useApp } from '../../lib/context';
@@ -145,7 +145,10 @@ export function PhotoDropZone({ uploads, pickId, describedBy, label = t('Choose 
 
     const stageRef = useRef(stage);
     const heldRef = useRef(held);
-    useEffect(() => {
+    // in the commit that draws the change, before any event can come: with a passive effect a
+    // drop right after the form stopped being sent (drawn as not busy) still read it as held, and
+    // its files were let go
+    useLayoutEffect(() => {
         stageRef.current = stage;
         heldRef.current = held;
     });

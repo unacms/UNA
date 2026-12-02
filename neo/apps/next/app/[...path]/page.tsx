@@ -11,7 +11,7 @@ import { resolveLangCode } from '../../lib/resolve-lang'
 import { cachedUnaPageJson, unaPageCacheKey } from '../../lib/una-page-cache'
 import { resolveRequestTenant } from '../../lib/request-tenant'
 import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
-import { faviconLinks, type UnaPageIcons } from '../../lib/favicon-links';
+import { faviconLinks, httpUrl, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -229,9 +229,10 @@ export const viewport: Viewport = {
     initialScale: 1,
     //maximumScale: 1, // Prevent iOS auto-zoom on input focus
     viewportFit: 'cover',
+    // The page's background (--background: neutral-100, neutral-950 in dark), as UNA's theme-color (Artificer).
     themeColor: [
-        { media: '(prefers-color-scheme: light)', color: 'rgb(244,244,245)' },
-        { media: '(prefers-color-scheme: dark)', color: 'rgb(9,9,11)' },
+        { media: '(prefers-color-scheme: light)', color: '#f4f4f5' },
+        { media: '(prefers-color-scheme: dark)', color: '#0a0a0c' },
     ],
 }
 
@@ -285,7 +286,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         icons: {
             // Designer's favicons (light and dark) when UNA has them, else the build's (lib/favicon-links.ts).
             icon: faviconLinks(page.icons, isClientProject ? '/static/' : '/', iconPng),
-            apple: iconPng,
+            // Designer's home screen icon when UNA has one, else the build's (UNA's mark, 180px).
+            apple: httpUrl(page.icons?.apple) || (isClientProject ? '/static/apple-touch-icon.png' : '/apple-touch-icon.png'),
         },
         other,
         openGraph: {

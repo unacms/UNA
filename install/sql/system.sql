@@ -565,6 +565,8 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_header_align_application_visitor', '_adm_stg_cpt_option_sys_header_align_application_visitor', 'start', 'select', 'start,center,end', '', '', 17),
 (@iCategoryId, 'sys_header_width_application_member', '_adm_stg_cpt_option_sys_header_width_application_member', 'full', 'select', 'page,full', '', '', 18),
 (@iCategoryId, 'sys_header_align_application_member', '_adm_stg_cpt_option_sys_header_align_application_member', 'start', 'select', 'start,center,end', '', '', 19),
+(@iCategoryId, 'sys_header_menu_standard_visitor', '_adm_stg_cpt_option_sys_header_menu_standard_visitor', 'main', 'select', 'main,site,none', '', '', 19),
+(@iCategoryId, 'sys_header_menu_standard_member', '_adm_stg_cpt_option_sys_header_menu_standard_member', 'main', 'select', 'main,site,none', '', '', 19),
 
 (@iCategoryId, 'sys_form_label_style', '_adm_stg_cpt_option_sys_form_label_style', 'regular', 'select', 'regular,adaptive', '', '', 20),
 -- Corners (Studio > Designer > Settings): the size of every regular corner radius of the site and Studio (large is the
@@ -5239,6 +5241,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `object` varchar(64) NOT NULL,
   `title` varchar(255) NOT NULL,
   `title_public` varchar(255) NOT NULL,
+  `info` varchar(255) NOT NULL DEFAULT '',
   `set_name` varchar(64) NOT NULL,
   `module` varchar(32) NOT NULL,
   `template_id` int(11) NOT NULL,
@@ -5261,6 +5264,8 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
 INSERT INTO `sys_objects_menu` (`object`, `title`, `title_public`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
 ('sys_site', '_sys_menu_title_main', '', 'sys_site', 'system', 28, 0, 1, 'BxTemplMenuSite', ''),
 ('sys_site_in_panel', '_sys_menu_title_main_in_panel', '', 'sys_site', 'system', 31, 0, 1, 'BxTemplMenuSite', ''),
+('sys_site_visitor', '_sys_menu_title_site_visitor', '', 'sys_site_visitor', 'system', 28, 0, 1, 'BxTemplMenuSite', ''),
+('sys_site_visitor_in_panel', '_sys_menu_title_site_visitor_in_panel', '', 'sys_site_visitor', 'system', 31, 0, 1, 'BxTemplMenuSite', ''),
 ('sys_application', '_sys_menu_title_application', '', 'sys_application', 'system', 28, 0, 1, 'BxTemplMenuSite', ''),
 ('sys_homepage', '_sys_menu_title_homepage', '', 'sys_homepage', 'system', 7, 0, 1, 'BxTemplMenuHomepage', ''),
 ('sys_homepage_submenu', '_sys_menu_title_homepage_submenu', '_sys_menu_title_public_homepage_submenu', 'sys_homepage_submenu', 'system', 8, 0, 1, '', ''),
@@ -5331,8 +5336,34 @@ CREATE TABLE IF NOT EXISTS `sys_menu_sets` (
   PRIMARY KEY (`set_name`)
 );
 
+-- What each menu is for and where it shows (Studio > Navigation).
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main' WHERE `object` = 'sys_site';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main_in_panel' WHERE `object` = 'sys_site_in_panel';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor', `cache` = 'per_acl' WHERE `object` = 'sys_site_visitor';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor_in_panel' WHERE `object` = 'sys_site_visitor_in_panel';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_application' WHERE `object` = 'sys_application';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_homepage' WHERE `object` = 'sys_homepage';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_submenu' WHERE `object` = 'sys_site_submenu';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_manage' WHERE `object` = 'sys_site_manage';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_panel' WHERE `object` = 'sys_site_panel';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_footer' WHERE `object` = 'sys_footer';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_tabbar' WHERE `object` = 'sys_tabbar';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_site' WHERE `object` = 'sys_toolbar_site';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_member' WHERE `object` = 'sys_toolbar_member';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_application' WHERE `object` = 'sys_toolbar_application';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_add_content' WHERE `object` = 'sys_add_content';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_account_popup' WHERE `object` = 'sys_account_popup';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_account_notifications' WHERE `object` = 'sys_account_notifications';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_stats' WHERE `object` = 'sys_profile_stats';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_stats_tiles' WHERE `object` = 'sys_profile_stats_tiles';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_followings' WHERE `object` = 'sys_profile_followings';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_memberships' WHERE `object` = 'sys_profile_memberships';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_apps_sidebar' WHERE `object` = 'sys_apps_sidebar';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_apps_menu' WHERE `object` = 'sys_apps_menu';
+
 INSERT INTO `sys_menu_sets` (`set_name`, `module`, `title`, `deletable`) VALUES
 ('sys_site', 'system', '_sys_menu_set_title_site', 0),
+('sys_site_visitor', 'system', '_sys_menu_set_title_site_visitor', 0),
 ('sys_application', 'system', '_sys_menu_set_title_application', 0),
 ('sys_homepage', 'system', '_sys_menu_set_title_homepage', 0),
 ('sys_homepage_submenu', 'system', '_sys_menu_set_title_homepage_submenu', 0),
@@ -5433,6 +5464,17 @@ UPDATE `sys_menu_items` SET `hidden_on` = '1' WHERE `set_name` = 'sys_site' AND 
 UPDATE `sys_menu_items` SET `order` = 10010 WHERE `set_name` = 'sys_site' AND `name` = 'more-auto';
 UPDATE `sys_menu_items` SET `order` = 9999 WHERE `set_name` = 'sys_site' AND `name` = 'about';
 
+-- Site menu: the header's menu for visitors where Designer chooses it (Designer > Settings > Page, header and footer > Menu).
+-- A few text links, without icons; Sign in and Sign up as in Main menu, for the small screens' menu.
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
+('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 1, 1, 1),
+('sys_site_visitor', 'system', 'about', '_sys_menu_item_title_system_about', '_sys_menu_item_title_about', 'page.php?i=about', '', '', '', '', 2147483647, 1, 1, 2),
+('sys_site_visitor', 'system', 'more-auto', '_sys_menu_item_title_system_more_auto', '_sys_menu_item_title_more_auto', 'javascript:void(0)', '', '', 'ellipsis-vertical', '', 2147483647, 1, 0, 10010);
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `hidden_on`, `copyable`, `primary`, `order`) VALUES
+('sys_site_visitor', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', 'log-in', '', 1, '6', 0, 0, 1),
+('sys_site_visitor', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', 'user-round-plus', '', 1, '6', 0, 1, 2);
+UPDATE `sys_menu_items` SET `hidden_on` = '1' WHERE `set_name` = 'sys_site_visitor' AND `name` = 'home';
+
 -- panel menu. An item's title heads its menu in the apps (the site draws the menus without one). The last three items
 -- are for the apps' drawer (enable-app-menus.sql turns them on there): the modules, the account's own menu and the
 -- footer's links. They are off on the site, whose header and footer have them.
@@ -5444,6 +5486,10 @@ INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `tit
 ('sys_site_panel', 'system', 'homepage-menu', '_sys_menu_title_homepage', '_apps', '', '', '', '', 'sys_homepage', 2147483647, 0, 0, 5),
 ('sys_site_panel', 'system', 'account-menu', '_sys_menu_title_account_notifications', '_sys_menu_item_title_account_settings_section_account', '', '', '', '', 'sys_account_notifications', 2147483646, 0, 0, 6),
 ('sys_site_panel', 'system', 'footer-menu', '_sys_menu_title_footer', '_sys_menu_item_title_about', '', '', '', '', 'sys_footer', 2147483647, 0, 0, 7);
+
+-- The sidebar of the Application layout for a visitor: Site menu as a list.
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
+('sys_site_panel', 'system', 'site-menu', '_sys_menu_item_title_system_site_menu', '', '', '', '', '', 'sys_site_visitor_in_panel', 1, 1, 0, 2);
 
 -- the apps' sidebar (API v2 GET /navigation, BxBaseApiV2Navigation): menus of its own, which the site does not draw and
 -- API v1 is not asked for. Each item of Apps Sidebar is a group: its submenu's items for the apps, under its title when
@@ -5494,6 +5540,7 @@ INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `tit
 ('sys_footer', 'system', 'switch_template', '_sys_menu_item_title_system_switch_template', '_sys_menu_item_title_switch_template', 'javascript:void(0);', 'bx_menu_popup(''sys_switch_template'', window);', '', '', '', 2147483647, 1, 1, 6),
 ('sys_footer', 'system', 'color_scheme', '_sys_menu_item_title_system_color_scheme', '', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-footer-color-scheme'', this, {pointer: {flip: true}});', '', 'eclipse', '', 2147483647, 1, 1, 7),
 ('sys_footer', 'system', 'sounds', '_sys_menu_item_title_system_sounds', '', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-footer-sounds'', this, {pointer: {flip: true}});', '', 'volume-2', '', 2147483647, 1, 1, 8),
+('sys_footer', 'system', 'accessibility', '_sys_menu_item_title_system_accessibility', '', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-footer-accessibility'', this, {pointer: {flip: true}});', '', 'circle-person-arms-spread', '', 2147483647, 1, 1, 9),
 ('sys_footer', 'system', 'powered_by', '_sys_menu_item_title_system_powered_by', '', 'https://unacms.com', '', '_blank', '<svg width="67" height="28" viewBox="91 0 67 28" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="matrix(0.0552 0 0 0.0552 86.8564 -0.1436)" fill="currentColor"><path d="M322.4 324.2c1.4-1.3 3.8-.1 3.5 1.7-1 6-2 12-3.1 18-4.3 24.7-8.7 50-9.5 81.1-.1 1.6-1.1 3.1-2.6 3.5-17.3 5.5-35.7 8.5-54.7 8.5-22.1 0-43.2-4-62.8-11.3-2.5-.9-2.4-4.4-.1-5.5 24.6-11.8 42-37.5 43.7-66.2.1-2.4 2.3-4.2 4.7-3.9 4.7.8 9.6 1.1 14.5 1.1 25.8 0 49.3-10.3 66.4-27zM420.2 193.1c1.1-2.3 4.6-2.4 5.5.1 7.3 19.6 11.3 40.7 11.3 62.8 0 70.4-40.2 131.4-98.9 161.3-2.5 1.3-5.5-.7-5.3-3.5 1.4-24.4 5-45.3 8.8-66.6 4.7-27.3 9.6-55.3 9.6-91.2 0-4.9-.3-9.8-1.1-14.5-.3-2.4 1.5-4.6 3.9-4.7 28.7-1.7 54.4-19.1 66.2-43.7zM173.9 94.7c2.5-1.3 5.5.7 5.3 3.5-1.4 24.4-5 45.3-8.8 66.6-4.7 27.3-9.6 55.3-9.6 91.2 0 4.9.3 9.8 1.1 14.5.3 2.4-1.5 4.6-3.9 4.7-28.7 1.7-54.4 19.1-66.2 43.7-1.1 2.3-4.6 2.4-5.5-.1-7.3-19.6-11.3-40.7-11.3-62.8 0-70.4 40.2-131.4 98.9-161.3zM256 75c22.1 0 43.2 4 62.8 11.3 2.5.9 2.4 4.4.1 5.5-24.6 11.8-42 37.5-43.7 66.2-.1 2.4-2.3 4.2-4.7 3.9-4.7-.8-9.6-1.1-14.5-1.1-25.8 0-49.3 10.3-66.4 27-1.4 1.3-3.8.1-3.5-1.7 1-6 2-12 3.1-18 4.3-24.7 8.7-50 9.5-81.1.1-1.6 1.1-3.1 2.6-3.5 17.3-5.5 35.7-8.5 54.7-8.5z" fill-opacity=".4"/><circle cx="351.2" cy="160.8" r="57.1"/><circle cx="160.8" cy="351.2" r="57.1"/></g><path d="M128.5 14C128.5 16.4853 126.485 18.5 124 18.5C121.515 18.5 119.5 16.4853 119.5 14V8.75C119.5 8.33579 119.164 8 118.75 8C118.336 8 118 8.33579 118 8.75V14C118 17.3137 120.686 20 124 20C127.314 20 130 17.3137 130 14V8.75C130 8.33579 129.664 8 129.25 8C128.836 8 128.5 8.33579 128.5 8.75V14ZM142.5 14V19.25C142.5 19.6642 142.836 20 143.25 20C143.664 20 144 19.6642 144 19.25V14C144 10.6863 141.314 8 138 8C134.686 8 132 10.6863 132 14V19.25C132 19.6642 132.336 20 132.75 20C133.164 20 133.5 19.6642 133.5 19.25V14C133.5 11.5147 135.515 9.5 138 9.5C140.485 9.5 142.5 11.5147 142.5 14Z" fill="currentColor"/><path d="M156.5 17.9687V19.25C156.5 19.6642 156.836 20 157.25 20V20C157.664 20 158 19.6642 158 19.25V14C158 10.6863 155.314 8 152 8C148.686 8 146 10.6863 146 14C146 17.3137 148.686 20 152 20C153.792 20 155.401 19.2144 156.5 17.9687ZM156.5 14C156.5 16.4853 154.485 18.5 152 18.5C149.515 18.5 147.5 16.4853 147.5 14C147.5 11.5147 149.515 9.5 152 9.5C154.485 9.5 156.5 11.5147 156.5 14Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/></svg>', '', 2147483647, 1, 1, 9999);
 
 -- app tab bar menu (NEO bottom bar and native tabs; guests see level 1 items, members the rest)
@@ -5532,11 +5579,12 @@ INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `tit
 ('sys_dashboard_account', 'system', 'preferences', '_sys_menu_item_title_system_da_preferences', '', '', '', '', '', '', 'sys_account_preferences', 2147483646, 1, 0, 3),
 ('sys_dashboard_account', 'system', 'logout', '_sys_menu_item_title_system_logout', '_sys_menu_item_title_logout', 'page.php?i=logout', '', '', 'log-out', '', '', 2147483646, 1, 1, 4);
 
--- the member's preferences in "Your account": Settings, language and theme
+-- the member's preferences in "Your account": Settings, language, theme and accessibility
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `addon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
 ('sys_account_preferences', 'system', 'settings', '_sys_menu_item_title_system_account_settings', '_sys_menu_item_title_account_settings', 'page.php?i=settings', '', '', 'settings', '', '', 2147483646, 1, 1, 1),
 ('sys_account_preferences', 'system', 'switch-language', '_sys_menu_item_title_system_switch_language', '_sys_menu_item_title_switch_language', 'javascript:void(0);', 'bx_menu_popup(''sys_switch_language_popup'', this, {pointer: {flip: true}});', '', 'languages', '', '', 2147483646, 1, 0, 2),
-('sys_account_preferences', 'system', 'color-scheme', '_sys_menu_item_title_system_color_scheme', '_sys_menu_item_title_color_scheme', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-account-preferences-color-scheme'', this, {pointer: {flip: true}});', '', 'eclipse', '', '', 2147483646, 1, 0, 3);
+('sys_account_preferences', 'system', 'color-scheme', '_sys_menu_item_title_system_color_scheme', '_sys_menu_item_title_color_scheme', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-account-preferences-color-scheme'', this, {pointer: {flip: true}});', '', 'eclipse', '', '', 2147483646, 1, 0, 3),
+('sys_account_preferences', 'system', 'accessibility', '_sys_menu_item_title_system_accessibility', '_sys_menu_item_title_accessibility', 'javascript:void(0);', 'bx_menu_popup_inline(''#bx-menu-account-preferences-accessibility'', this, {pointer: {flip: true}});', '', 'circle-person-arms-spread', '', '', 2147483646, 1, 0, 4);
 
 -- account popup menu; its own profile list (profile-switcher) is off on the site: the account menu's switch-profile item shows it
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `addon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
@@ -5824,13 +5872,13 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable
 ('sys_studio_acl_actions', 'Desc', '_adm_prm_txt_description', '25%', 0, '25', '', 4),
 ('sys_studio_acl_actions', 'actions', '', '20%', 0, '', '', 5),
 
-('sys_studio_nav_menus', 'switcher', '', '10%', 0, '', '', 1),
-('sys_studio_nav_menus', 'title', '_adm_nav_txt_menus_gl_title', '17%', 0, '15', '', 2),
-('sys_studio_nav_menus', 'set_title', '_adm_nav_txt_menus_gl_set_title', '17%', 1, '15', '', 3),
-('sys_studio_nav_menus', 'items', '_adm_nav_txt_menus_gl_items', '10%', 0, '8', 'a:1:{s:4:"kind";s:5:"count";}', 4),
-('sys_studio_nav_menus', 'template_title', '_adm_nav_txt_menus_gl_template_title', '17%', 1, '15', '', 5),
-('sys_studio_nav_menus', 'module', '_adm_nav_txt_menus_gl_module', '12%', 0, '10', '', 6),
-('sys_studio_nav_menus', 'actions', '', '17%', 0, '', '', 7),
+('sys_studio_nav_menus', 'switcher', '', '8%', 0, '', '', 1),
+('sys_studio_nav_menus', 'title', '_adm_nav_txt_menus_gl_title', '34%', 0, '15', '', 2),
+('sys_studio_nav_menus', 'set_title', '_adm_nav_txt_menus_gl_set_title', '13%', 1, '15', '', 3),
+('sys_studio_nav_menus', 'items', '_adm_nav_txt_menus_gl_items', '7%', 0, '8', 'a:1:{s:4:"kind";s:5:"count";}', 4),
+('sys_studio_nav_menus', 'template_title', '_adm_nav_txt_menus_gl_template_title', '13%', 1, '15', '', 5),
+('sys_studio_nav_menus', 'module', '_adm_nav_txt_menus_gl_module', '10%', 0, '10', '', 6),
+('sys_studio_nav_menus', 'actions', '', '15%', 0, '', '', 7),
 
 ('sys_studio_nav_sets', 'title', '_adm_nav_txt_sets_gl_title', '50%', 1, '48', '', 1),
 ('sys_studio_nav_sets', 'module', '_adm_nav_txt_sets_gl_module', '15%', 0, '13', '', 2),

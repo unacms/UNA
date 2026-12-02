@@ -10,6 +10,7 @@
 define('BX_KEY_SCOPE_GENERAL', 0); ///< The key has general/broad access and is not tied to a specific area of ​​application.
 define('BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM', 1); 
 define('BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET', 2); 
+// 3: one-time codes an app exchanges for a session, BxDolAuthHandoff::KEY_SCOPE (written by that class only)
 
 /**
  * Key objects - automatically generate hashed keys.

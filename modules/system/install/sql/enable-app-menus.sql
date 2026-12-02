@@ -19,6 +19,8 @@ UPDATE `sys_menu_items` SET `config_api`='{"danger":true}' WHERE `set_name`='sys
 UPDATE `sys_menu_items` SET `config_api`='{"badge":"friends"}' WHERE `set_name`='sys_tabbar' AND `module`='system' AND `name`='friends';
 -- Site menu: Log in and Sign up show as buttons above the other items, in the apps and in UNA's phone sidebar (`primary` picks the prominent one)
 UPDATE `sys_menu_items` SET `config_api`='{"button":true}' WHERE `set_name`='sys_site' AND `module`='system' AND `name` IN ('login', 'create-account');
+-- Site menu (the visitors' header menu): the same
+UPDATE `sys_menu_items` SET `config_api`='{"button":true}' WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name` IN ('login', 'create-account');
 
 --
 -- 'active_api' switch
@@ -27,6 +29,10 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `modu
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='system' AND `name`='about';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='system' AND `name`='login';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='system' AND `name`='create-account';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='home';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='about';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='login';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='create-account';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_panel' AND `module`='system' AND `name`='member-avatar';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_panel' AND `module`='system' AND `name`='member-menu';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site_panel' AND `module`='system' AND `name`='member-followings';

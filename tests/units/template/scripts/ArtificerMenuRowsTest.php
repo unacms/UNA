@@ -167,7 +167,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $sMotion = self::read('modules/boonex/artificer/data/template/system/css/menu-sidebar.css');
 
         //--- The same dialog and menu object, as a dropdown: no logo, no close button, no dimmed page.
-        $this->assertStringContainsString('<bx_menu:bx_artificer_sidebar_site />', $sHtml);
+        $this->assertStringContainsString('__menu__', $sHtml);
         $this->assertStringContainsString('role="dialog"', $sHtml);
         $this->assertStringContainsString('bx-focus-trap', $sHtml);
         $this->assertStringNotContainsString('__main_logo__', $sHtml);

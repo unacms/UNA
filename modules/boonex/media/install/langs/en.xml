@@ -3,7 +3,7 @@
 	<string name="_bx_media"><![CDATA[Media Manager]]></string>
 	<string name="_bx_media_adm_stg_cpt_type"><![CDATA[Media Manager]]></string>
 	<string name="_bx_media_adm_stg_cpt_category_general"><![CDATA[Media Manager]]></string>
-	<string name="_bx_media_uploader_title"><![CDATA[Media Manager]]></string>
+	<string name="_bx_media_uploader_title"><![CDATA[Media manager]]></string>
 	<string name="_bx_media_adm_stg_cpt_profile_cover_enabled"><![CDATA[Enable edit for profile's covers]]></string>
 	<string name="_bx_media_adm_stg_cpt_profile_picture_enabled"><![CDATA[Enable edit for profile's pictures]]></string>
 	<string name="_bx_media_adm_stg_cpt_header_image_enabled"><![CDATA[Enable edit for header's images]]></string>
@@ -43,10 +43,10 @@
 	<string name="_bx_media_editor_undo"><![CDATA[Undo]]></string>
 	<string name="_bx_media_editor_warmth"><![CDATA[Warmth]]></string>
 	<string name="_bx_media_editor_width"><![CDATA[Width]]></string>
-	<string name="_bx_media_uploader_popup_title"><![CDATA[Media Manager]]></string>
+	<string name="_bx_media_uploader_popup_title"><![CDATA[Media manager]]></string>
 	<string name="_bx_media_uploader_button_title"><![CDATA[Browse...]]></string>
 	<string name="_bx_media_uploader_button_done_title"><![CDATA[Done]]></string>
-	<string name="_bx_media_uploader_filepond_labelIdle"><![CDATA[Drag & Drop your files or Browse]]></string>
+	<string name="_bx_media_uploader_filepond_labelIdle"><![CDATA[Drag & drop your files or browse]]></string>
 	<string name="_bx_media_uploader_filepond_labelInvalidField"><![CDATA[Field contains invalid files]]></string>
 	<string name="_bx_media_uploader_filepond_labelFileWaitingForSize"><![CDATA[Waiting for size]]></string>
 	<string name="_bx_media_uploader_filepond_labelFileSizeNotAvailable"><![CDATA[Size not available]]></string>

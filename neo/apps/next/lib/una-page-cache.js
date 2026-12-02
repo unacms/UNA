@@ -107,9 +107,10 @@ export function clearUnaPageCache() {
     inflight.clear();
 }
 
-/** Whether an API request signs the viewer in (or out): the page cache is reset for it. */
+/** Whether an API request signs the viewer in (or out): the page cache is reset for it. `auth_code_exchange`
+ * is the sign-in with a connect app's code (app/lib/auth-handoff). */
 export function isUnaAuthRequest(method, apiRoute) {
-    return method !== 'GET' && method !== 'HEAD' && /login|logout/i.test(String(apiRoute || ''));
+    return method !== 'GET' && method !== 'HEAD' && /login|logout|auth_code_exchange/i.test(String(apiRoute || ''));
 }
 
 export async function cachedUnaPageJson({ path, key, load }) {

@@ -156,8 +156,8 @@ class HeaderLayoutTest extends BxDolIntegrationTestCase
         $this->assertMatchesRegularExpression('/name="sys_page_width_kind_standard_member" value="full" data-kind="page" checked="checked"/', $sTable);
         $this->assertMatchesRegularExpression('/name="sys_page_width_kind_standard_visitor" value="limited" data-kind="page" checked="checked"/', $sTable);
         $this->assertStringContainsString('name="sys_page_width_standard_visitor" value="1100"', $sTable, 'the pixels beside Limited');
-        $this->assertSame(36, substr_count($sTable, 'type="radio"'), 'four cells, each with two page widths, two header widths, three places and two footer widths');
-        $this->assertSame(16, substr_count($sTable, 'checked="checked"'), 'one choice per control');
+        $this->assertSame(42, substr_count($sTable, 'type="radio"'), 'four cells, each with two page widths, two header widths, three places and two footer widths; the Standard cells also with three menus');
+        $this->assertSame(18, substr_count($sTable, 'checked="checked"'), 'one choice per control');
         $this->assertStringContainsString('aria-labelledby="adm-dsg-ht-application adm-dsg-ht-member"', $sTable, 'each cell is named by its row and column');
     }
 

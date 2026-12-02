@@ -495,31 +495,197 @@ function bx_loading_orb_add(oCanvas, oModule)
 }
 
 /*
- * Less motion on request (the system's "reduce motion" setting): jQuery's animations (fadeIn, slideDown, animate)
+ * The visitor's accessibility preferences in this browser (the Accessibility menu in the footer and in "Your account"),
+ * kept like the theme and the sounds level. Each is an on/off switch that starts at the system's setting
+ * (prefers-contrast, prefers-reduced-motion); turning it saves the choice: localStorage 'bx-contrast' is 'more'
+ * (Increase contrast on) or 'less' (off), 'bx-motion' is 'reduce' (Reduce motion on) or 'full' (off). <html> carries them as data-contrast and data-motion, set here in <head> before the page
+ * is drawn, and the styles follow the attributes as they follow the system's settings (tailwind.css, common.css).
+ */
+var BX_A11Y_PREFS = {
+    contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},
+    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}
+};
+
+/**
+ * The visitor's choice for a preference ('contrast' or 'motion'): one of its values, or 'system'.
+ */
+function bx_a11y_pref(sName)
+{
+    var oPref = BX_A11Y_PREFS[sName];
+    // A choice made on this page, kept also where the browser can't store it.
+    if(oPref.chosen !== undefined)
+        return oPref.chosen;
+
+    var sValue = null;
+    try {
+        sValue = localStorage.getItem(oPref.key);
+    }
+    catch(e) {
+        // no storage: the system's settings
+    }
+
+    return oPref.values.includes(sValue) ? sValue : 'system';
+}
+
+function bx_a11y_set_html()
+{
+    var oHtml = document.documentElement;
+    for(var sName in BX_A11Y_PREFS) {
+        var sValue = bx_a11y_pref(sName);
+        if(sValue != 'system')
+            oHtml.setAttribute(BX_A11Y_PREFS[sName].attr, sValue);
+        else
+            oHtml.removeAttribute(BX_A11Y_PREFS[sName].attr);
+    }
+}
+
+bx_a11y_set_html();
+
+/**
+ * Sets a preference ('system' forgets the choice) and applies it at once, without a reload.
+ */
+function bx_a11y_set(sName, sValue)
+{
+    var oPref = BX_A11Y_PREFS[sName];
+    if(!oPref)
+        return;
+
+    oPref.chosen = oPref.values.includes(sValue) ? sValue : 'system';
+    try {
+        if(oPref.chosen != 'system')
+            localStorage.setItem(oPref.key, oPref.chosen);
+        else
+            localStorage.removeItem(oPref.key);
+    }
+    catch(e) {
+        // no storage: the choice holds on this page only
+    }
+
+    bx_a11y_changed();
+}
+
+function bx_a11y_changed()
+{
+    bx_a11y_set_html();
+    bx_reduced_motion_sync();
+    bx_a11y_mark_switches();
+}
+
+/**
+ * Sets the switches in every Accessibility menu (BxBaseFunctions::getAccessibilityMenu) to what applies now.
+ */
+function bx_a11y_mark_switches()
+{
+    if(typeof jQuery === 'undefined')
+        return;
+
+    $('[data-bx-a11y-switch]').each(function() {
+        var bOn = bx_a11y_effective($(this).attr('data-bx-a11y-switch'));
+        $(this).attr('data-bx-a11y-marked', '1').find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+            .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false');
+    });
+}
+
+/*
+ * A switch is turned in the capture phase, before the forms' own switcher handler (jquery.webForms.js), which would
+ * flip it back: it shows what applies, not a form value. A menu that came after the page loaded (a block loaded
+ * later) is set before its popup opens.
+ */
+document.addEventListener('click', function(oEvent) {
+    var oSwitch = oEvent.target.closest?.('[data-bx-a11y-switch] [role="switch"]');
+    if(oSwitch) {
+        oEvent.stopPropagation();
+        oEvent.preventDefault();
+        bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').dataset.bxA11ySwitch);
+        return;
+    }
+
+    if(document.querySelector('[data-bx-a11y-switch]:not([data-bx-a11y-marked])'))
+        bx_a11y_mark_switches();
+}, true);
+
+/**
+ * Whether a setting is on now: the visitor's choice, else what the browser (the system) asks for.
+ */
+function bx_a11y_effective(sName)
+{
+    var sPref = bx_a11y_pref(sName);
+    if(sName == 'contrast')
+        return sPref == 'system' ? !!window.matchMedia?.('(prefers-contrast: more)').matches : sPref == 'more';
+
+    return bx_prefers_reduced_motion();
+}
+
+/**
+ * Turns a setting's switch: the opposite of what applies now becomes the visitor's choice (Off over the system's
+ * setting too).
+ */
+function bx_a11y_toggle(sName)
+{
+    var bOn = !bx_a11y_effective(sName);
+    if(sName == 'contrast')
+        bx_a11y_set(sName, bOn ? 'more' : 'less');
+    else
+        bx_a11y_set(sName, bOn ? 'reduce' : 'full');
+}
+
+// The switches follow the system's settings while there is no choice here.
+['(prefers-contrast: more)', '(prefers-reduced-motion: reduce)'].forEach(function(sQuery) {
+    window.matchMedia?.(sQuery).addEventListener?.('change', function() {
+        bx_a11y_mark_switches();
+    });
+});
+
+if(typeof jQuery !== 'undefined')
+    $(document).ready(bx_a11y_mark_switches);
+
+// A choice made in another tab applies here too.
+window.addEventListener('storage', function(oEvent) {
+    for(var sName in BX_A11Y_PREFS)
+        if(oEvent.key === null || oEvent.key == BX_A11Y_PREFS[sName].key) {
+            // the other tab's choice wins over one made here
+            for(var sPref in BX_A11Y_PREFS)
+                delete BX_A11Y_PREFS[sPref].chosen;
+            return bx_a11y_changed();
+        }
+});
+
+/**
+ * Less motion: Reduce motion is on here (data-motion="reduce"), or the system asks for it and it isn't off here
+ * (data-motion="full").
+ */
+function bx_prefers_reduced_motion()
+{
+    var sMotion = document.documentElement.dataset.motion;
+    if(sMotion == 'reduce' || sMotion == 'full')
+        return sMotion == 'reduce';
+
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/*
+ * Less motion on request (Reduce motion, or the system's setting): jQuery's animations (fadeIn, slideDown, animate)
  * jump to their end and still call their callbacks. The styles do the same for CSS transitions and animations
  * (common.css). It follows the setting when it changes.
  */
 function bx_reduced_motion_sync()
 {
-    var oQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    if(!oQuery || typeof jQuery === 'undefined')
+    if(typeof jQuery === 'undefined')
         return;
 
-    jQuery.fx.off = oQuery.matches;
-    return oQuery;
+    jQuery.fx.off = bx_prefers_reduced_motion();
 }
 
 (function () {
-    var oQuery = bx_reduced_motion_sync();
-    if(!oQuery)
-        return;
+    bx_reduced_motion_sync();
 
-    oQuery.addEventListener('change', bx_reduced_motion_sync);
+    if(window.matchMedia)
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', bx_reduced_motion_sync);
 })();
 
 function bx_loading_orb_still()
 {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return bx_prefers_reduced_motion();
 }
 
 /**
@@ -2055,7 +2221,7 @@ function bx_chart_series_colors(iCount, fAlpha)
  */
 function bx_onboarding_post(bStay)
 {
-    var bReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bReduce = bx_prefers_reduced_motion();
     var fOpen = function(oForm) {
         oForm.scrollIntoView({block: 'center', behavior: bReduce ? 'auto' : 'smooth'});
         oForm.click();
@@ -2135,7 +2301,7 @@ $(document).ready(function() {
 function bx_tour(oOptions)
 {
     var oLabels = oOptions.labels || {};
-    var bStill = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bStill = bx_prefers_reduced_motion();
 
     var oTour = new Shepherd.Tour({
         useModalOverlay: true,
@@ -2326,7 +2492,7 @@ function bx_tour_spotlight_tick(fNow)
         oTo = {x: oBox.left - iPad, y: oBox.top - iPad, w: oBox.width + 2 * iPad, h: oBox.height + 2 * iPad};
     }
 
-    var bStill = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var bStill = bx_prefers_reduced_motion();
     var f = o.from && !bStill ? Math.min(1, (fNow - o.start) / 260) : 1;
     f = 1 - Math.pow(1 - f, 3);
 

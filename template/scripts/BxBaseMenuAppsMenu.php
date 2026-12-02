@@ -8,7 +8,7 @@
  */
 
 /**
- * Apps Menu (`sys_apps_menu`, Studio > Navigation > Apps Menu): the first section of the apps'
+ * Desktop menu (`sys_apps_menu`, Studio > Navigation > Desktop menu): the first section of the apps'
  * sidebar (API v2 GET /navigation, the Apps Sidebar's item Apps Menu): one's main places, Home,
  * Explore, Profile, Messages, Notifications and Connections, with their counters. The site draws
  * this menu nowhere and API v1 is not asked for it; a module adds its item in its enable.sql.

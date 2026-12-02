@@ -543,9 +543,9 @@
     <string name="_bx_dev_pgt_msg_keys_added"><![CDATA[{0} keys were added]]></string>
 
     <!-- Hash -->
-    <string name="_bx_dev_hash_msg_reset_hash_system"><![CDATA[System hash was successfully reset.]]></string>
+    <string name="_bx_dev_hash_msg_reset_hash_system"><![CDATA[System hash reset.]]></string>
     <string name="_bx_dev_hash_err_reset_hash_system"><![CDATA[Cannot reset system hash.]]></string>
-    <string name="_bx_dev_hash_msg_reset_hash_modules"><![CDATA[Hash was successfully reset for the following modules:]]></string>
+    <string name="_bx_dev_hash_msg_reset_hash_modules"><![CDATA[Hash reset for these modules:]]></string>
     <string name="_bx_dev_hash_txt_reset_hash_module"><![CDATA[Module]]></string>
     <string name="_bx_dev_hash_txt_reset_hash_files"><![CDATA[Files Hashed]]></string>
 

@@ -20,6 +20,13 @@
     --container-list-xl: 80rem;
     --color-border: rgb(var(--border));
     --color-control-border: rgb(var(--control-border));
+    --color-control-edge: rgb(var(--control-edge));
+    /* A text field's edge (shadow-input-outline): control-border at 20% by default (about 1.3:1 on the field, a faint
+       edge: a field is known by its place, label and fill), and at 80% in light and in full in dark (3.3:1 and 3.1:1, WCAG 1.4.11) when the viewer asks
+       for more contrast (the OS or the app's Accessibility setting). Colours of the theme map, so native resolves the
+       mix; native drops a box-shadow that holds color-mix() itself. */
+    --color-control-border-20: color-mix(in srgb, rgb(var(--control-border)) 20%, transparent);
+    --color-control-border-80: color-mix(in srgb, rgb(var(--control-border)) 80%, transparent);
     --color-input: rgb(var(--input));
     /*
      * Neutral fills: the scheme's ink (palette-schemes.css) at an alpha, so they
@@ -58,11 +65,29 @@
     --color-popover-foreground: rgb(var(--popover-foreground));
     --color-primary: rgb(var(--primary));
     --color-primary-hover: rgb(var(--primary-hover));
+    /* A pressed primary button, as UNA's (.bx-btn-primary:active, blue-800). */
+    --color-primary-pressed: rgb(var(--primary-pressed));
     --color-primary-foreground: rgb(var(--primary-foreground));
     --color-secondary: rgb(var(--secondary));
     --color-secondary-foreground: rgb(var(--secondary-foreground));
     --color-muted: rgb(var(--muted));
     --color-muted-foreground: rgb(var(--muted-foreground));
+    /* Increase contrast values of the tokens (palette-schemes.css): native reads them (lib/native-contrast.tsx). */
+    --color-foreground-more: rgb(var(--foreground-more));
+    --color-card-foreground-more: rgb(var(--card-foreground-more));
+    --color-popover-foreground-more: rgb(var(--popover-foreground-more));
+    --color-secondary-foreground-more: rgb(var(--secondary-foreground-more));
+    --color-muted-foreground-more: rgb(var(--muted-foreground-more));
+    --color-button-foreground-more: rgb(var(--button-foreground-more));
+    --color-button-foreground-hover-more: rgb(var(--button-foreground-hover-more));
+    --color-segment-foreground-more: rgb(var(--segment-foreground-more));
+    --color-accent-foreground-more: rgb(var(--accent-foreground-more));
+    --color-primary-more: rgb(var(--primary-more));
+    --color-primary-hover-more: rgb(var(--primary-hover-more));
+    --color-primary-pressed-more: rgb(var(--primary-pressed-more));
+    --color-ring-more: rgb(var(--ring-more));
+    --color-border-more: rgb(var(--border-more));
+    --color-control-edge-more: rgb(var(--control-edge-more));
     --color-accent: rgb(var(--accent));
     --color-accent-foreground: rgb(var(--accent-foreground));
     --color-accent-50: rgb(var(--accent-50));
@@ -172,6 +197,9 @@
     --shadow-block-outline-deep: var(--neo-shadow-block-outline-deep);
     --shadow-input-outline: var(--neo-shadow-input-outline);
     --shadow-input-outline-deep: var(--neo-shadow-input-outline-deep);
+    --shadow-input-focus: var(--neo-shadow-input-focus);
+    --shadow-input-focus-deep: var(--neo-shadow-input-focus-deep);
+    --shadow-input-invalid: var(--neo-shadow-input-invalid);
     --shadow-btn-outline: var(--neo-shadow-btn-outline);
     --shadow-btn-outline-deep: var(--neo-shadow-btn-outline-deep);
     --shadow-btn-ring: var(--neo-shadow-btn-ring);
@@ -245,8 +273,20 @@
         --neo-shadow-block-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
 
 
-        --neo-shadow-input-outline:      inset 0 0 0 1px rgb(0 0 0 / 0.1);
-        --neo-shadow-input-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+        /* Inputs, wells and boxes that take input: a 1px ring inside them in the checkboxes' and radios' edge colour,
+           control-border (neutral-500): at 20% by default, and with more contrast (the OS's
+           prefers-contrast or the app's Accessibility setting, `-contrast`) at 80% in light and in full in dark, the least
+           that keeps 3:1 (WCAG 1.4.11) in each. A theme that changes `--control-border` changes them too. A box-shadow,
+           not a border, so iOS keeps the continuous corners. Focus and invalid fields (theme.inputs.ring) take the same
+           ring in the accent (accent-600, accent-500 in dark) or the destructive colour, as literal colours. UNA's fields
+           use the same values. */
+        --neo-shadow-input-outline:               inset 0 0 0 1px var(--color-control-border-20);
+        --neo-shadow-input-outline-deep:          inset 0 0 0 1px var(--color-control-border-20);
+        --neo-shadow-input-outline-contrast:      inset 0 0 0 1px var(--color-control-border-80);
+        --neo-shadow-input-outline-contrast-deep: inset 0 0 0 1px var(--color-control-border);
+        --neo-shadow-input-focus:        inset 0 0 0 1px rgb(37 99 235);
+        --neo-shadow-input-focus-deep:   inset 0 0 0 1px rgb(59 130 246);
+        --neo-shadow-input-invalid:      inset 0 0 0 1px rgb(225 29 72);
        
         --neo-shadow-btn-outline:        inset 0 0 0 1px rgb(0 0 0 / 0.04), inset 0 0 0 2px rgb(255 255 255 / 0.5), 0 1px 3px -1px rgb(0 0 0 / 0.05);
         --neo-shadow-btn-outline-deep:   inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 4px 12px -4px rgb(0 0 0 / 0.5);

@@ -406,6 +406,8 @@ class BxTemplFunctions extends BxBaseFunctions
                 )
             ),
             'search_form' => $sSearch,
+            // The menu as small screens have it: the header's main menu (Designer), Main menu where the header shows none.
+            'menu' => $this->_oTemplate->getMenu($this->getHeaderMenuCompact() == 'sys_site_visitor' ? 'bx_artificer_sidebar_site_visitor' : 'bx_artificer_sidebar_site'),
         ));
     }
 }

@@ -66,6 +66,7 @@ import { changeTask } from './task-actions';
 import { useTaskContexts } from './task-contexts';
 import { AddTask } from './task-list';
 import { type ListRights, type TaskListActions, useTaskListActions } from './task-list-actions';
+import { TaskNumber } from './task-number';
 import { assigneesText, dueText, fetchTaskLists, isOverdue, type Task, type TaskList, taskKey, taskListsKey, titleProblem, TITLE_MAX, TASKS_KEY, TASK_FACETS_KEY } from './tasks';
 import { taskMembersKey } from './board';
 
@@ -129,6 +130,8 @@ export function taskLineText(task: Task, where: boolean): string {
         task.due_at ? t('due {{when}}', { when: dueText(task) }) : null,
         where && task.context ? (task.list_title ? t('in {{place}}, {{list}}', { place: task.context.display_name, list: task.list_title }) : t('in {{place}}', { place: task.context.display_name })) : null,
         task.assignees.length ? t('assigned to {{names}}', { names: assigneesText(task) }) : null,
+        // its number (UNA-12) last: drawn before the title, but the title is what one listens for
+        task.identifier,
     ];
     return `, ${parts.filter(Boolean).join(', ')}`;
 }
@@ -240,6 +243,7 @@ export function TaskLine({ task, selected, where, choices, announce }: { task: T
                     openInWindow(detail);
                 }}
             >
+                <TaskNumber task={task} />
                 <bdi>{task.title}</bdi>
                 <span className="sr-only">{taskLineText(task, where)}</span>
             </button>

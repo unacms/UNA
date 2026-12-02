@@ -286,6 +286,7 @@ export function MarkdownTextInput({
             : cn(
                 'min-w-0 w-full overflow-hidden',
                 inputSettings.base,
+                inputSettings.ring?.rest,
                 inputSettings.rounded.default,
             )
 
