@@ -13,7 +13,7 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
     private const MENUS = [
         'sys_site' => ['_sys_menu_info_main', '_sys_menu_title_main', 'Main menu'],
         'sys_site_in_panel' => ['_sys_menu_info_main_in_panel', '_sys_menu_title_main_in_panel', 'Main menu list'],
-        'sys_homepage' => ['_sys_menu_info_homepage', '_sys_menu_title_homepage', 'Sections'],
+        'sys_homepage' => ['_sys_menu_info_homepage', '_sys_menu_title_homepage', 'Launcher'],
         'sys_site_submenu' => ['_sys_menu_info_submenu', '_sys_menu_title_submenu', 'Page tabs'],
         'sys_site_manage' => ['_sys_menu_info_manage', '_sys_menu_title_manage', 'Page actions'],
         'sys_site_panel' => ['_sys_menu_info_panel', '_sys_menu_title_panel', 'Sidebar'],
@@ -28,7 +28,7 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
         'sys_profile_stats' => ['_sys_menu_info_profile_stats', '_sys_menu_title_profile_stats', 'Shortcuts'],
         'sys_profile_stats_tiles' => ['_sys_menu_info_profile_stats_tiles', '_sys_menu_title_profile_stats_tiles', 'Shortcut tiles'],
         'sys_profile_followings' => ['_sys_menu_info_profile_followings', '_sys_menu_title_profile_followings', 'Following'],
-        'sys_profile_memberships' => ['_sys_menu_info_profile_memberships', '_sys_menu_title_profile_memberships', 'Communities'],
+        'sys_profile_memberships' => ['_sys_menu_info_profile_memberships', '_sys_menu_title_profile_memberships', 'Memberships'],
         'sys_apps_sidebar' => ['_sys_menu_info_apps_sidebar', '_sys_menu_title_apps_sidebar', 'Desktop sidebar'],
         'sys_apps_menu' => ['_sys_menu_info_apps_menu', '_sys_menu_title_apps_menu', 'Desktop menu'],
     ];

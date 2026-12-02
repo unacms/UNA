@@ -4374,7 +4374,7 @@
     <string name="_sys_menu_item_title_system_main_menu"><![CDATA[Main menu]]></string>
     <string name="_sys_menu_item_title_system_member_avatar"><![CDATA[Member avatar]]></string>
     <string name="_sys_menu_item_title_system_member_followings"><![CDATA[Following]]></string>
-    <string name="_sys_menu_item_title_system_member_memberships"><![CDATA[Communities]]></string>
+    <string name="_sys_menu_item_title_system_member_memberships"><![CDATA[Memberships]]></string>
     <string name="_sys_menu_item_title_system_member_menu"><![CDATA[Shortcuts]]></string>
     <string name="_sys_menu_item_title_system_more"><![CDATA[More]]></string>
     <string name="_sys_menu_item_title_system_more_auto"><![CDATA[More]]></string>
@@ -4471,7 +4471,7 @@
     <string name="_sys_menu_set_title_footer"><![CDATA[Footer]]></string>
     <string name="_sys_menu_set_title_profile_create_links"><![CDATA[Create Profile Links]]></string>
     <string name="_sys_menu_set_title_profile_followings"><![CDATA[Following]]></string>
-    <string name="_sys_menu_set_title_profile_memberships"><![CDATA[Communities]]></string>
+    <string name="_sys_menu_set_title_profile_memberships"><![CDATA[Memberships]]></string>
     <string name="_sys_menu_set_title_profile_stats"><![CDATA[Shortcuts]]></string>
     <string name="_sys_menu_set_title_dashboard_account"><![CDATA[Your account]]></string>
     <string name="_sys_menu_set_title_account_preferences"><![CDATA[Preferences]]></string>
@@ -4480,7 +4480,7 @@
     <string name="_sys_menu_set_title_apps_menu"><![CDATA[Desktop menu]]></string>
     <string name="_sys_menu_set_title_apps_sidebar"><![CDATA[Desktop sidebar]]></string>
     <string name="_sys_menu_set_title_panel"><![CDATA[Sidebar]]></string>
-    <string name="_sys_menu_set_title_homepage"><![CDATA[Sections]]></string>
+    <string name="_sys_menu_set_title_homepage"><![CDATA[Launcher]]></string>
     <string name="_sys_menu_set_title_toolbar_application"><![CDATA[Sidebar toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_member"><![CDATA[Toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_site"><![CDATA[Menu button]]></string>
@@ -4564,7 +4564,7 @@
     <string name="_sys_menu_title_application"><![CDATA[Application Navigation]]></string>
     <string name="_sys_menu_title_apps_menu"><![CDATA[Desktop menu]]></string>
     <string name="_sys_menu_title_apps_sidebar"><![CDATA[Desktop sidebar]]></string>
-    <string name="_sys_menu_title_homepage"><![CDATA[Sections]]></string>
+    <string name="_sys_menu_title_homepage"><![CDATA[Launcher]]></string>
     <string name="_sys_menu_title_homepage_submenu"><![CDATA[Homepage Submenu]]></string>
     <string name="_sys_menu_title_public_homepage_submenu"><![CDATA[Explore]]></string>
     <string name="_sys_menu_set_title_homepage_submenu"><![CDATA[Homepage Submenu]]></string>
@@ -4576,7 +4576,7 @@
     <string name="_sys_menu_item_title_trends"><![CDATA[Trends]]></string>
     <string name="_sys_menu_title_profiles_create"><![CDATA[Create Profiles]]></string>
     <string name="_sys_menu_title_profile_followings"><![CDATA[Following]]></string>
-    <string name="_sys_menu_title_profile_memberships"><![CDATA[Communities]]></string>
+    <string name="_sys_menu_title_profile_memberships"><![CDATA[Memberships]]></string>
     <string name="_sys_menu_title_profile_stats"><![CDATA[Shortcuts]]></string>
     <string name="_sys_menu_title_profile_stats_tiles"><![CDATA[Shortcut tiles]]></string>
     <string name="_sys_menu_title_dashboard_account"><![CDATA[Your account]]></string>

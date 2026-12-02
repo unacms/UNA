@@ -4333,7 +4333,7 @@
     <string name="_sys_menu_item_title_system_main_menu"><![CDATA[Главное меню]]></string>
     <string name="_sys_menu_item_title_system_member_avatar"><![CDATA[Аватар пользователя]]></string>
     <string name="_sys_menu_item_title_system_member_followings"><![CDATA[Подписки]]></string>
-    <string name="_sys_menu_item_title_system_member_memberships"><![CDATA[Сообщества]]></string>
+    <string name="_sys_menu_item_title_system_member_memberships"><![CDATA[Членства]]></string>
     <string name="_sys_menu_item_title_system_member_menu"><![CDATA[Ярлыки]]></string>
     <string name="_sys_menu_item_title_system_more"><![CDATA[Ещё]]></string>
     <string name="_sys_menu_item_title_system_more_auto"><![CDATA[Ещё]]></string>
@@ -4428,7 +4428,7 @@
     <string name="_sys_menu_set_title_footer"><![CDATA[Основание]]></string>
     <string name="_sys_menu_set_title_profile_create_links"><![CDATA[Профиль - Создание]]></string>
     <string name="_sys_menu_set_title_profile_followings"><![CDATA[Подписки]]></string>
-    <string name="_sys_menu_set_title_profile_memberships"><![CDATA[Сообщества]]></string>
+    <string name="_sys_menu_set_title_profile_memberships"><![CDATA[Членства]]></string>
     <string name="_sys_menu_set_title_profile_stats"><![CDATA[Ярлыки]]></string>
     <string name="_sys_menu_set_title_dashboard_account"><![CDATA[Ваш аккаунт]]></string>
     <string name="_sys_menu_set_title_account_preferences"><![CDATA[Предпочтения]]></string>
@@ -4437,7 +4437,7 @@
     <string name="_sys_menu_set_title_apps_menu"><![CDATA[Меню приложения]]></string>
     <string name="_sys_menu_set_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string>
     <string name="_sys_menu_set_title_panel"><![CDATA[Боковая панель]]></string>
-    <string name="_sys_menu_set_title_homepage"><![CDATA[Разделы]]></string>
+    <string name="_sys_menu_set_title_homepage"><![CDATA[Загрузчик]]></string>
     <string name="_sys_menu_set_title_toolbar_application"><![CDATA[Инструменты боковой панели]]></string>
     <string name="_sys_menu_set_title_toolbar_member"><![CDATA[Панель инструментов]]></string>
     <string name="_sys_menu_set_title_toolbar_site"><![CDATA[Кнопка меню]]></string>
@@ -4521,7 +4521,7 @@
     <string name="_sys_menu_title_application"><![CDATA[Навигация в режиме 'Приложение']]></string>
     <string name="_sys_menu_title_apps_menu"><![CDATA[Меню приложения]]></string>
     <string name="_sys_menu_title_apps_sidebar"><![CDATA[Боковая панель приложения]]></string>
-    <string name="_sys_menu_title_homepage"><![CDATA[Разделы]]></string>
+    <string name="_sys_menu_title_homepage"><![CDATA[Загрузчик]]></string>
     <string name="_sys_menu_title_homepage_submenu"><![CDATA[Подменю на главной странице]]></string>
     <string name="_sys_menu_title_public_homepage_submenu"><![CDATA[Исследовать]]></string>
     <string name="_sys_menu_set_title_homepage_submenu"><![CDATA[Подменю на главной странице]]></string>
@@ -4533,7 +4533,7 @@
     <string name="_sys_menu_item_title_trends"><![CDATA[Тренды]]></string>
     <string name="_sys_menu_title_profiles_create"><![CDATA[Профиль - Создание]]></string>
     <string name="_sys_menu_title_profile_followings"><![CDATA[Подписки]]></string>
-    <string name="_sys_menu_title_profile_memberships"><![CDATA[Сообщества]]></string>
+    <string name="_sys_menu_title_profile_memberships"><![CDATA[Членства]]></string>
     <string name="_sys_menu_title_profile_stats"><![CDATA[Ярлыки]]></string>
     <string name="_sys_menu_title_profile_stats_tiles"><![CDATA[Ярлыки плитками]]></string>
     <string name="_sys_menu_title_dashboard_account"><![CDATA[Ваш аккаунт]]></string>

@@ -1328,11 +1328,11 @@ Studio > Navigation (`studio/builder_menu.php`), menu **Desktop sidebar** (`sys_
 | Desktop menu (`apps-menu`) | `items` (no heading) | menu `sys_apps_menu` | Desktop menu: Home, Explore, Profile, Messages (Conversations' item, or Messenger's while Messenger is enabled), Notifications, Connections, with their counters. Home and Explore are for guests too |
 | Main menu (`public-menu`) | `items` (headed Browse) | menu `sys_site_in_panel`, which reads set `sys_site` (the site menu) | Main menu, as the site and NEO have it: Home, each module's home (People, Posts, Groups, Discussions, Events, Photos, Videos, Spaces, Tasks ...), About; Log in and Sign up for guests |
 | Shortcuts (`member-menu`) | `items` | menu `sys_profile_stats` | Shortcuts, the site's member menu, as the site and NEO have it. Off in the apps as installed |
-| Communities (`member-memberships`) | `followings` | menu `sys_profile_memberships` (`BxTemplMenuProfileMemberships`) | Communities: an item per context module, titled for the apps' sidebar (Your friends, Your organizations, Your groups, Your events, Your spaces, Your courses); its contexts are those the viewer belongs to: the module's confirmed members (its `OBJECT_CONNECTIONS`, `bx_groups_fans` ...), or friends (`sys_profiles_friends`) for a module without one; one's own groups are among them, as their author is their first member; the newest first, at most 10 a module, `more_contexts` when there are more, `all_target` where all of them open (All your groups: the module's section at `joined`; All your friends: People at `friends`, the section of Persons' tag `persons`; Connections at `friends` on a site whose Persons has no API) |
+| Memberships (`member-memberships`) | `followings` | menu `sys_profile_memberships` (`BxTemplMenuProfileMemberships`) | Memberships: an item per context module, titled for the apps' sidebar (Your friends, Your organizations, Your groups, Your events, Your spaces, Your courses); its contexts are those the viewer belongs to: the module's confirmed members (its `OBJECT_CONNECTIONS`, `bx_groups_fans` ...), or friends (`sys_profiles_friends`) for a module without one; one's own groups are among them, as their author is their first member; the newest first, at most 10 a module, `more_contexts` when there are more, `all_target` where all of them open (All your groups: the module's section at `joined`; All your friends: People at `friends`, the section of Persons' tag `persons`; Connections at `friends` on a site whose Persons has no API) |
 | Following (`member-followings`) | `followings` (headed Following) | menu `sys_profile_followings` (`BxTemplMenuProfileFollowings`) | Following: the same, with the contexts the viewer follows (`sys_profiles_subscriptions`). Off in the apps as installed |
 
 As installed the order is Member Avatar, Desktop menu, Main menu, Shortcuts, Following,
-Communities. An owner turns a group on or off with the item's "Active in apps", reorders
+Memberships. An owner turns a group on or off with the item's "Active in apps", reorders
 the groups, or adds an item with another menu as its submenu. An edit to Desktop sidebar or Desktop menu changes the apps'
 sidebar only. An edit to the site menu or to Shortcuts changes the site and NEO as well.
 
@@ -1353,7 +1353,7 @@ A group's heading is the sidebar item's Title (Studio > Navigation > Desktop sid
 Title; an empty Title draws no heading). As installed the first section is the Desktop menu, one's
 main places, with no heading: Home, Explore, Profile, Messages, Notifications and Connections;
 the site menu follows as the discovery section, headed Browse (an app shows a place once, so the
-site menu's own Home is not repeated). Communities has none: each of its modules is a
+site menu's own Home is not repeated). Memberships has none: each of its modules is a
 section of its own, under its item's title (Your friends, Your groups ...), edited in Studio >
 Navigation > Profile Memberships, where a module's item is turned off for the apps with "Active
 in apps".
@@ -1841,7 +1841,7 @@ within an hour or when the cache is cleared.
 - `tests/integration/api/ApiV2NavigationTest.php`: GET /navigation for a guest, a member and an
   administrator ("Visible for"), items off in the apps, "Hidden on" per platform, Studio's order
   and a change to it, the Desktop menu's items and where they open, one's groups in
-  Communities, the footer (About as its page, the copyright as text, a link elsewhere, the tools
+  Memberships, the footer (About as its page, the copyright as text, a link elsewhere, the tools
   left out, "Active in apps" and "Hidden on"), the ETag, the queries of an answer, the helpers'
   rules, and that the site's own menus (`sys_site`, `sys_profile_stats`, `sys_site_panel`) have
   none of the apps' items. `tests/units/install/AppsSidebarSqlTest.php` checks the same in the

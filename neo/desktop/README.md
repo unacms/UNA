@@ -249,7 +249,7 @@ in Studio"; the server's side is `template/scripts/BxBaseApiV2Navigation.php`.
   developer console, and so is one that goes where a row above it goes. `currentRow` picks the
   row the content pane shows (the most specific one; a group's or someone's page only its own).
 - `src/shell/sidebar-navigation.tsx` draws it: each group of the site's under its heading (its
-  Studio title: none for the Desktop menu, Browse for the site menu), Communities (and
+  Studio title: none for the Desktop menu, Browse for the site menu), Memberships (and
   Following, where the owner turns it on) as a folding heading per module with one's
   contexts (their pictures; Cmd+click or Cmd+Enter opens one in a new tab,
   Cmd+Option+click or a double-click in a window of its own) and Browse. Icons are Studio's (Lucide names; `components/site-icon.tsx`
