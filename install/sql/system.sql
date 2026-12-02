@@ -5239,6 +5239,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `object` varchar(64) NOT NULL,
   `title` varchar(255) NOT NULL,
   `title_public` varchar(255) NOT NULL,
+  `info` varchar(255) NOT NULL DEFAULT '',
   `set_name` varchar(64) NOT NULL,
   `module` varchar(32) NOT NULL,
   `template_id` int(11) NOT NULL,
@@ -5330,6 +5331,29 @@ CREATE TABLE IF NOT EXISTS `sys_menu_sets` (
   `deletable` tinyint(4) NOT NULL DEFAULT '1',
   PRIMARY KEY (`set_name`)
 );
+
+-- What each menu is for and where it shows (Studio > Navigation).
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main' WHERE `object` = 'sys_site';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main_in_panel' WHERE `object` = 'sys_site_in_panel';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_application' WHERE `object` = 'sys_application';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_homepage' WHERE `object` = 'sys_homepage';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_submenu' WHERE `object` = 'sys_site_submenu';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_manage' WHERE `object` = 'sys_site_manage';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_panel' WHERE `object` = 'sys_site_panel';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_footer' WHERE `object` = 'sys_footer';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_tabbar' WHERE `object` = 'sys_tabbar';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_site' WHERE `object` = 'sys_toolbar_site';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_member' WHERE `object` = 'sys_toolbar_member';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_toolbar_application' WHERE `object` = 'sys_toolbar_application';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_add_content' WHERE `object` = 'sys_add_content';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_account_popup' WHERE `object` = 'sys_account_popup';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_account_notifications' WHERE `object` = 'sys_account_notifications';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_stats' WHERE `object` = 'sys_profile_stats';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_stats_tiles' WHERE `object` = 'sys_profile_stats_tiles';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_followings' WHERE `object` = 'sys_profile_followings';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_profile_memberships' WHERE `object` = 'sys_profile_memberships';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_apps_sidebar' WHERE `object` = 'sys_apps_sidebar';
+UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_apps_menu' WHERE `object` = 'sys_apps_menu';
 
 INSERT INTO `sys_menu_sets` (`set_name`, `module`, `title`, `deletable`) VALUES
 ('sys_site', 'system', '_sys_menu_set_title_site', 0),
@@ -5824,13 +5848,13 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable
 ('sys_studio_acl_actions', 'Desc', '_adm_prm_txt_description', '25%', 0, '25', '', 4),
 ('sys_studio_acl_actions', 'actions', '', '20%', 0, '', '', 5),
 
-('sys_studio_nav_menus', 'switcher', '', '10%', 0, '', '', 1),
-('sys_studio_nav_menus', 'title', '_adm_nav_txt_menus_gl_title', '17%', 0, '15', '', 2),
-('sys_studio_nav_menus', 'set_title', '_adm_nav_txt_menus_gl_set_title', '17%', 1, '15', '', 3),
-('sys_studio_nav_menus', 'items', '_adm_nav_txt_menus_gl_items', '10%', 0, '8', 'a:1:{s:4:"kind";s:5:"count";}', 4),
-('sys_studio_nav_menus', 'template_title', '_adm_nav_txt_menus_gl_template_title', '17%', 1, '15', '', 5),
-('sys_studio_nav_menus', 'module', '_adm_nav_txt_menus_gl_module', '12%', 0, '10', '', 6),
-('sys_studio_nav_menus', 'actions', '', '17%', 0, '', '', 7),
+('sys_studio_nav_menus', 'switcher', '', '8%', 0, '', '', 1),
+('sys_studio_nav_menus', 'title', '_adm_nav_txt_menus_gl_title', '34%', 0, '15', '', 2),
+('sys_studio_nav_menus', 'set_title', '_adm_nav_txt_menus_gl_set_title', '13%', 1, '15', '', 3),
+('sys_studio_nav_menus', 'items', '_adm_nav_txt_menus_gl_items', '7%', 0, '8', 'a:1:{s:4:"kind";s:5:"count";}', 4),
+('sys_studio_nav_menus', 'template_title', '_adm_nav_txt_menus_gl_template_title', '13%', 1, '15', '', 5),
+('sys_studio_nav_menus', 'module', '_adm_nav_txt_menus_gl_module', '10%', 0, '10', '', 6),
+('sys_studio_nav_menus', 'actions', '', '15%', 0, '', '', 7),
 
 ('sys_studio_nav_sets', 'title', '_adm_nav_txt_sets_gl_title', '50%', 1, '48', '', 1),
 ('sys_studio_nav_sets', 'module', '_adm_nav_txt_sets_gl_module', '15%', 0, '13', '', 2),

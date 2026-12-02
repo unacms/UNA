@@ -37,8 +37,9 @@
     <!-- Menus -->
     <string name="_bx_artificer_lmi_cpt_styles"><![CDATA[Стили]]></string>
 
-    <string name="_bx_artificer_menu_template_title_sidebar_site"><![CDATA[Навигация по боковой панели сайта]]></string>
-    <string name="_bx_artificer_menu_title_sidebar_site"><![CDATA[Навигация по боковой панели сайта]]></string>
+    <string name="_bx_artificer_menu_template_title_sidebar_site"><![CDATA[Компактное меню]]></string>
+    <string name="_bx_artificer_menu_title_sidebar_site"><![CDATA[Компактное меню]]></string>
+    <string name="_bx_artificer_menu_info_sidebar_site"><![CDATA[Меню шапки на небольших экранах, открывается кнопкой меню.]]></string>
 
     <!-- Other -->
     <string name="_bx_artificer_txt_close_sidebar"><![CDATA[Закрыть боковую панель]]></string>
