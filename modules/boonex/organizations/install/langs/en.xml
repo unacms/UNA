@@ -26,7 +26,7 @@
     <string name="_bx_orgs_option_friends"><![CDATA[Friendship]]></string>
     <string name="_bx_orgs_option_public_subscriptions"><![CDATA[Public following list]]></string>
     <string name="_bx_orgs_option_public_subscribed_me"><![CDATA[Public followers list]]></string>
-    <string name="_bx_orgs_option_enable_subscribe_wo_join"><![CDATA[Allow to follow without join]]></string>
+    <string name="_bx_orgs_option_enable_subscribe_wo_join"><![CDATA[Allow following without joining]]></string>
     <string name="_bx_orgs_option_auto_activation_for_categories"><![CDATA[Auto activation for categories]]></string>
     <string name="_bx_orgs_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
     <string name="_bx_orgs_option_internal_notifications"><![CDATA[Use internal notifications]]></string>
@@ -264,8 +264,8 @@
     <string name="_bx_orgs_page_block_title_multicats"><![CDATA[Organizations categories]]></string>
     <string name="_bx_orgs_page_block_title_active_profiles"><![CDATA[Active organizations]]></string>
     <string name="_bx_orgs_page_block_title_online_profiles"><![CDATA[Online organizations]]></string>
-    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Familiar Organizations]]></string>
-    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations You May Know]]></string>
+    <string name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Organizations you may know]]></string>
+    <string name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations you may know]]></string>
     <string name="_bx_orgs_page_block_title_categories"><![CDATA[Organization categories]]></string>
     <string name="_bx_orgs_page_block_title_invite_to_organization"><![CDATA[Invite members to the organization]]></string>
     <string name="_bx_orgs_page_block_title_search_form"><![CDATA[Search form]]></string>

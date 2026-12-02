@@ -370,7 +370,10 @@ describe('Search’s module tabs', () => {
         const list = await screen.findByRole('list', { name: label });
         expect(calls).toContain(call);
         expect(moduleCalls(calls)).toHaveLength(1);
-        fireEvent.click(within(list).getByRole('button', { name: title }));
+        const row = within(list).getByRole('button', { name: title });
+        // a task's row has its number before its title
+        if (tab === 'tasks') expect(row.querySelector('.task-number')?.textContent).toBe('MG-7');
+        fireEvent.click(row);
         expect(routeToPath(history.current)).toBe(path);
     });
 

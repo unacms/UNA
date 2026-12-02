@@ -5,7 +5,7 @@
     <string name="_bx_videos_cmts"><![CDATA[Videos' Comments]]></string>
     <string name="_bx_videos_reactions"><![CDATA[Videos' Reactions]]></string>
 
-    <string name="_bx_videos_option_enable_auto_approve"><![CDATA[Auto approve a video after creation]]></string>
+    <string name="_bx_videos_option_enable_auto_approve"><![CDATA[Approve new videos automatically]]></string>
     <string name="_bx_videos_option_summary_chars"><![CDATA[Number of characters in auto-cropped video summary]]></string>
     <string name="_bx_videos_option_plain_summary_chars"><![CDATA[Number of characters in plain video description when video hasn't thumb]]></string>
     <string name="_bx_videos_option_per_page_browse"><![CDATA[Number of items per page]]></string>

@@ -7,7 +7,7 @@
     <string name="_bx_albums_media"><![CDATA[Images]]></string>
     <string name="_bx_albums_media_cmts"><![CDATA[Images' Comments]]></string>
 
-    <string name="_bx_albums_option_enable_auto_approve"><![CDATA[Auto approve an album after creation]]></string>
+    <string name="_bx_albums_option_enable_auto_approve"><![CDATA[Approve new albums automatically]]></string>
     <string name="_bx_albums_option_summary_chars"><![CDATA[Number of characters in auto-cropped album summary]]></string>
     <string name="_bx_albums_option_plain_summary_chars"><![CDATA[Number of characters in plain album description when album hasn't thumb]]></string>
     <string name="_bx_albums_option_per_page_browse"><![CDATA[Number of items per page]]></string>

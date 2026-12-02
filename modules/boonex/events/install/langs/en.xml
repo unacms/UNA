@@ -3,7 +3,7 @@
     <string name="_bx_events"><![CDATA[Events]]></string>
     <string name="_bx_events_cmts"><![CDATA[Events' Comments]]></string>
 
-    <string name="_bx_events_option_enable_auto_approve"><![CDATA[Auto approve an event after creation]]></string>
+    <string name="_bx_events_option_enable_auto_approve"><![CDATA[Approve new events automatically]]></string>
     <string name="_bx_events_option_use_cover_as_thumb"><![CDATA[Use cover image only]]></string>
     <string name="_bx_events_option_use_cover_as_thumb_inf"><![CDATA[After disabling don't forget to activate 'Upload Picture' field in Create/Edit event forms.]]></string>
     <string name="_bx_events_option_num_connections_quick"><![CDATA[Number of items in friends block]]></string>
@@ -19,7 +19,7 @@
     <string name="_bx_events_option_reminder_interval"><![CDATA[Reminder interval]]></string>
     <string name="_bx_events_option_public_subscribed_me"><![CDATA[Public list of interested members]]></string>
     <string name="_bx_events_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
-    <string name="_bx_events_option_enable_subscribe_wo_join"><![CDATA[Allow to mark as Interested without joining (marking as Going)]]></string>
+    <string name="_bx_events_option_enable_subscribe_wo_join"><![CDATA[Allow marking an event as Interested without joining]]></string>
     <string name="_bx_events_option_internal_notifications"><![CDATA[Use internal notifications]]></string>
     <string name="_bx_events_option_enable_subscribe_for_past_events"><![CDATA[Enable join for past events]]></string>
     <string name="_bx_events_option_rm_from_timeline_after"><![CDATA[Remove past events from Timeline after this many hours (0 = never)]]></string>

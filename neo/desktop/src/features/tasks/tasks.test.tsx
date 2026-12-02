@@ -7,6 +7,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { createUnaApi, type Schema, type UnaApi } from 'una-api';
 
+const native = vi.hoisted(() => ({ copy: vi.fn(async (_text: string) => undefined) }));
+vi.mock('../../lib/native', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../lib/native')>()), copyText: native.copy }));
+
 import { ASIDE_DEFAULT, setAsideWidth } from '../../lib/aside-width';
 import { AppContext, type AppContextValue } from '../../lib/context';
 import { RouterProvider } from '../../lib/navigation';
@@ -106,9 +109,11 @@ describe('what tasks say of when they are due', () => {
         const rows = withDueHeadings([task('1', 'A', { due_at: '2026-11-05T09:00:00Z' }), task('2', 'B', { due_at: '2026-11-06T09:00:00Z' }), task('3', 'C', { due_at: '2026-11-07T15:00:00Z' }), task('4', 'D')], now, zone);
         expect(rows.map((r) => (r.kind === 'heading' ? `${r.label} ${r.count}` : r.task.title))).toEqual(['Overdue 2', 'A', 'B', 'Today 1', 'C', 'No due date 1', 'D']);
         const t = task('5', 'Print the posters', { due_at: '2026-11-06T17:00:00Z', assignees: [lily, eric], list_title: 'Open Day' });
-        expect(taskRowText(t, { now, zone })).toBe(`, overdue, due ${dueText(t, now, zone)}, in Makers Guild, Open Day, assigned to Lily Carter and Eric Novak`);
+        expect(taskRowText(t, { now, zone })).toBe(`, overdue, due ${dueText(t, now, zone)}, in Makers Guild, Open Day, assigned to Lily Carter and Eric Novak, MG-5`);
         expect(dueText(t, now, zone)).toMatch(/^Yesterday, /);
-        expect(taskRowText({ ...t, completed: true, due_at: null, assignees: [] }, { where: false, now, zone })).toBe(', completed');
+        expect(taskRowText({ ...t, completed: true, due_at: null, assignees: [] }, { where: false, now, zone })).toBe(', completed, MG-5');
+        // a task without a number says nothing for it
+        expect(taskRowText({ ...t, identifier: null, completed: true, due_at: null, assignees: [] }, { where: false, now, zone })).toBe(', completed');
         expect([completedText(t, true), completedText(t, false)]).toEqual(['Completed: Print the posters', 'Reopened: Print the posters']);
         expect([openCountText({ task_count: 0, open_count: 0 }), openCountText({ task_count: 3, open_count: 0 }), openCountText({ task_count: 3, open_count: 2 })]).toEqual(['No tasks', 'All done', '2 open']);
     });
@@ -496,6 +501,28 @@ describe('My tasks', () => {
         expect(screen.queryByRole('button', { name: /^Book the coffee cart,/ })).toBeNull();
         // the choice is kept on this computer
         expect(JSON.parse(localStorage.getItem('tasks-display') ?? '{}')).toMatchObject({ groupBy: 'priority' });
+    });
+
+    it('shows a task’s number before its title, says it last to screen readers, and copies it from More', async () => {
+        setSiteModules(MODULES);
+        const { api } = site();
+        renderApp({ list: { section: 'tasks' }, detail: null }, api);
+        const row = await screen.findByRole('button', { name: /^Print the posters,.*, MG-1$/ });
+        // drawn before the title, apart from it (a title written right to left keeps its direction)
+        const number = row.querySelector<HTMLElement>('.task-number')!;
+        expect(number.textContent).toBe('MG-1');
+        // the number left to right inside a wrapper that keeps the line's direction (the gap on the title's side)
+        expect(number.querySelector('bdi')?.getAttribute('dir')).toBe('ltr');
+        expect(number.hasAttribute('dir')).toBe(false);
+        expect(number.nextElementSibling?.textContent).toBe('Print the posters');
+
+        fireEvent.click(row);
+        const detail = document.querySelector<HTMLElement>('[data-pane="detail"]')!;
+        await waitFor(() => expect(detail.querySelector('.task-heading .task-number')?.textContent).toBe('MG-1'));
+        fireEvent.click(within(detail).getByRole('button', { name: 'More for the task' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Copy Number' }));
+        await waitFor(() => expect(native.copy).toHaveBeenCalledWith('MG-1'));
+        expect(await within(detail).findByText('Copied MG-1')).toBeTruthy();
     });
 
     it('opens a task with its properties: keys open their menus, J goes to the next task, and its timer starts', async () => {

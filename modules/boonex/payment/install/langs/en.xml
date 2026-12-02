@@ -29,7 +29,7 @@
     <string name="_bx_payment_page_block_title_carts"><![CDATA[Shopping Cart]]></string>
     <string name="_bx_payment_page_block_title_cart"><![CDATA[{0}'s Shopping Cart]]></string>
     <string name="_bx_payment_page_block_title_cart_thank_you"><![CDATA[Thank you!]]></string>
-    <string name="_bx_payment_page_block_content_cart_thank_you"><![CDATA[Thank you! Payment was successfully performed. The data will be processed shortly. Please wait.]]></string>
+    <string name="_bx_payment_page_block_content_cart_thank_you"><![CDATA[Thank you! Your payment went through and will be processed shortly.]]></string>
 
     <string name="_bx_payment_page_title_sys_sbs_list_my"><![CDATA[My Subscriptions]]></string>
     <string name="_bx_payment_page_title_sbs_list_my"><![CDATA[My Subscriptions]]></string>
@@ -374,10 +374,10 @@
     <!-- MESSAGES, WARNINGS and ERRORS -->
     <string name="_bx_payment_msg_no_results"><![CDATA[Empty]]></string>
     <string name="_bx_payment_msg_redirecting"><![CDATA[Redirecting... Please wait.]]></string>
-    <string name="_bx_payment_msg_item_added"><![CDATA[The item was successfully added to your shopping cart.]]></string>
-    <string name="_bx_payment_msg_item_deleted"><![CDATA[The item was successfully deleted from your shopping cart.]]></string>
-    <string name="_bx_payment_msg_successfully_performed"><![CDATA[The action was successfully performed.]]></string>
-    <string name="_bx_payment_msg_successfully_processed_free"><![CDATA[Free item was successfully processed]]></string>
+    <string name="_bx_payment_msg_item_added"><![CDATA[Added to your cart.]]></string>
+    <string name="_bx_payment_msg_item_deleted"><![CDATA[Removed from your cart.]]></string>
+    <string name="_bx_payment_msg_successfully_performed"><![CDATA[Done.]]></string>
+    <string name="_bx_payment_msg_successfully_processed_free"><![CDATA[Free item processed.]]></string>
     <string name="_bx_payment_msg_cancelation_request_sent"><![CDATA[Cancellation request was sent. Please wait.]]></string>
     <string name="_bx_payment_msg_confirm_cancelation"><![CDATA[Are you sure you want to cancel your subscription?]]></string>
     <string name="_bx_payment_msg_single_seller"><![CDATA[Single seller mode is enabled. <a href="{0}">Got to</a> single shopping cart.]]></string>
@@ -482,7 +482,7 @@
     <string name="_bx_payment_cdt_dsc"><![CDATA[Credits payment provider]]></string>
     <string name="_bx_payment_cdt_active_cpt"><![CDATA[Active]]></string>
     <string name="_bx_payment_cdt_active_dsc"><![CDATA[Activate(Deactivate) provider]]></string>
-    <string name="_bx_payment_cdt_msg_charged"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_cdt_msg_charged"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_cdt_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>
     <string name="_bx_payment_cdt_err_not_available"><![CDATA[Checkout with Credits isn't available now.]]></string>
     <string name="_bx_payment_cdt_err_wrong_balance"><![CDATA[Insufficient funds to write off.]]></string>
@@ -519,7 +519,7 @@
     <string name="_bx_payment_pp_err_wrong_verification_status"><![CDATA[No verification status received.]]></string>
     <string name="_bx_payment_pp_err_wrong_amount"><![CDATA[Wrong amount.]]></string>
     <string name="_bx_payment_pp_err_wrong_custom_data"><![CDATA[Incorrect custom data.]]></string>
-    <string name="_bx_payment_pp_msg_verified"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_pp_msg_verified"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_txt_name_paypal"><![CDATA[PayPal]]></string>
     <string name="_bx_payment_txt_cart_paypal"><![CDATA[PayPal]]></string>
 
@@ -554,8 +554,8 @@
     <string name="_bx_payment_pp_api_err_wrong_item"><![CDATA[PayPal has wrong details for this product, so you cannot subscribe to it yet. Please contact us.]]></string>
     <string name="_bx_payment_pp_api_err_no_subscription"><![CDATA[The subscription data isn't available or incorrect.]]></string>
     <string name="_bx_payment_pp_api_err_subscription_not_confirmed"><![CDATA[Subscription wasn't confirmed.]]></string>
-    <string name="_bx_payment_pp_api_msg_authorized"><![CDATA[The order was successfully authorized.]]></string>
-    <string name="_bx_payment_pp_api_msg_captured"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_pp_api_msg_authorized"><![CDATA[Order authorized.]]></string>
+    <string name="_bx_payment_pp_api_msg_captured"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_pp_api_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>
     <string name="_bx_payment_txt_name_paypal_api"><![CDATA[PayPal]]></string>
     <string name="_bx_payment_txt_cart_paypal_api"><![CDATA[PayPal]]></string>
@@ -590,7 +590,7 @@
     <string name="_bx_payment_cbee_expiration_email_cpt"><![CDATA[Expiration Email]]></string>
     <string name="_bx_payment_cbee_return_data_url_cpt"><![CDATA[Data return URL]]></string>
     <string name="_bx_payment_cbee_notify_url_cpt"><![CDATA[Webhooks URL]]></string>
-    <string name="_bx_payment_cbee_msg_charged"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_cbee_msg_charged"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_cbee_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>
     <string name="_bx_payment_cbee_txt_checkout_with_single"><![CDATA[Checkout with {0}]]></string>
     <string name="_bx_payment_cbee_txt_checkout_with_recurring"><![CDATA[Checkout with {0}]]></string>
@@ -628,8 +628,8 @@
     <string name="_bx_payment_strp_notify_url_cpt"><![CDATA[Webhooks URL]]></string>
     <string name="_bx_payment_strp_cancellation_email_cpt"><![CDATA[Cancellation Email]]></string>
     <string name="_bx_payment_strp_expiration_email_cpt"><![CDATA[Expiration Email]]></string>
-    <string name="_bx_payment_strp_msg_authorized"><![CDATA[The order was successfully authorized.]]></string>
-    <string name="_bx_payment_strp_msg_charged"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_strp_msg_authorized"><![CDATA[Order authorized.]]></string>
+    <string name="_bx_payment_strp_msg_charged"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_strp_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>
     <string name="_bx_payment_strp_msg_details_changed"><![CDATA[Subscription details were changed.]]></string>
     <string name="_bx_payment_strp_err_details_changed"><![CDATA[Cannot change subscription details. Recheck provided data and try again.]]></string>
@@ -716,7 +716,7 @@
     <string name="_bx_payment_aina_secret_dsc"><![CDATA[It's the app-specific unique code to receive receipts for auto-renewable subscriptions.]]></string>
     <string name="_bx_payment_aina_notify_url_cpt"><![CDATA[URL for App Store Server Notifications]]></string>
     <string name="_bx_payment_aina_menu_item_title_cancel"><![CDATA[Cancel]]></string>
-    <string name="_bx_payment_aina_msg_charged"><![CDATA[Payment was successfully processed.]]></string>
+    <string name="_bx_payment_aina_msg_charged"><![CDATA[Payment received.]]></string>
     <string name="_bx_payment_aina_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string>
     <string name="_bx_payment_txt_name_apple_in_app"><![CDATA[Apple In-App]]></string>
     <string name="_bx_payment_txt_cart_apple_in_app"><![CDATA[Apple In-App]]></string>
