@@ -11,5 +11,5 @@
     <string_upd name="_bx_messenger_max_drop_down_select"><![CDATA[Maximum members in search suggestions]]></string_upd>
     <string_upd name="_bx_messenger_max_max_lots_number"><![CDATA[Chats shown in the chat list by default]]></string_upd>
     <string_upd name="_bx_messenger_lot_options_title"><![CDATA[Allow these actions in the chat:]]></string_upd>
-    <string_upd name="_bx_messenger_connect_friends_only"><![CDATA[Allow chats with friends only]]></string_upd>
+    <string_upd name="_bx_messenger_connect_friends_only"><![CDATA[Allow starting chats with friends only]]></string_upd>
 </resources>
