@@ -99,7 +99,7 @@ class BxDolMigrationsHelper
         $oQuery = self::_getQuery();
         return $oQuery->withExceptions(function () use ($oQuery, $sSql) {
             $aStatements = BxDolMigrations::splitSql($sSql);
-            $oQuery->runStatement("SET SESSION sql_mode = ''");
+            $oQuery->useEmptySqlMode();
             foreach ($aStatements as $iIndex => $sStatement) {
                 try {
                     $oQuery->runStatement($sStatement);

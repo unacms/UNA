@@ -387,6 +387,14 @@ class BxDolMigrationsQuery extends BxDolDb
      * `SELECT @v := ...`, a CALL), and the connection then refuses the next statement, so every
      * result is read and the cursor closed.
      */
+    /**
+     * An empty sql_mode for this connection, as install SQL runs with: it relies on column defaults.
+     */
+    public function useEmptySqlMode(): void
+    {
+        $this->runStatement("SET SESSION sql_mode = ''");
+    }
+
     public function runStatement(string $sStatement): void
     {
         $oStatement = $this->_pdo()->query($sStatement);

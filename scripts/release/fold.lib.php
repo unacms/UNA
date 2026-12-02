@@ -13,10 +13,11 @@ class Fold
     /** Tables whose rows have no unique key of their own, with the columns that name a row. */
     public const KEYS = [
         'sys_acl_actions' => ['Module', 'Name'],
-        // Only the id is unique: the seeds are told apart by what they are, and a site's copy of one (duplicate = 1) is not looked up.
-        'sys_agents_models' => ['type', 'model'],
-        'sys_agents_vector_store' => ['type', 'title'],
-        'sys_agents_tools' => ['type', 'title'],
+        // Only the id is unique: the seeds are told apart by what they are. A copy made in Studio keeps
+        // those and has duplicate = 1, so `duplicate` in the key leaves the site's copies alone.
+        'sys_agents_models' => ['type', 'model', 'duplicate'],
+        'sys_agents_vector_store' => ['type', 'title', 'duplicate'],
+        'sys_agents_tools' => ['type', 'title', 'duplicate'],
         'sys_cron_jobs' => ['name'],
         'sys_email_templates' => ['Name'],
         'sys_injections' => ['name'],

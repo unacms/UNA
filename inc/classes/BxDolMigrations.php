@@ -1181,7 +1181,7 @@ class BxDolMigrations
             throw new RuntimeException('the baseline has no statements to bring it to that state');
 
         // Install SQL relies on column defaults; a strict server would refuse its INSERTs.
-        $this->_oQuery->runStatement("SET SESSION sql_mode = ''");
+        $this->_oQuery->useEmptySqlMode();
         foreach ($aStatements as $iIndex => $sStatement) {
             try {
                 $this->_oQuery->runStatement($sStatement);
