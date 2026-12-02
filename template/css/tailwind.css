@@ -108,7 +108,7 @@
     /* Increase contrast: for the Accessibility setting (html[data-contrast="more"]) and for the system's prefers-contrast
        unless the setting is off (data-contrast="less"), text moves a step or two towards black on a light page and towards
        white on a dark one, so it keeps 7:1 or more; placeholders, dividers, accent text, focus rings and the primary button
-       follow. Steps on the scheme's other side (light text on a dark chip in light mode, and the reverse) are left alone.
+       follow (the primary button in light only: in dark its fill stays, as NEO's). Steps on the scheme's other side (light text on a dark chip in light mode, and the reverse) are left alone.
        NEO's tokens move the same way (neo/packages/app/design/styles/palette-schemes.css, the -more tokens). Field rings
        and checkboxes keep their own rules (the field ring rules above, control-border). */
     html[data-contrast="more"]:not(.dark) {
@@ -152,15 +152,15 @@
         --bx-ring-blue-400: var(--bx-accent-300);
         --bx-ring-blue-500: var(--bx-accent-400);
     }
-    html[data-contrast="more"] .bx-btn.bx-btn-primary {
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary {
         background-color: rgb(var(--bx-accent-700));
         border-color: rgb(var(--bx-accent-700));
     }
-    html[data-contrast="more"] .bx-btn.bx-btn-primary:hover {
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary:hover {
         background-color: rgb(var(--bx-accent-800));
         border-color: rgb(var(--bx-accent-800));
     }
-    html[data-contrast="more"] .bx-btn.bx-btn-primary:active {
+    html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary:active {
         background-color: rgb(var(--bx-accent-900));
         border-color: rgb(var(--bx-accent-900));
     }
@@ -206,15 +206,15 @@
             --bx-ring-blue-400: var(--bx-accent-300);
             --bx-ring-blue-500: var(--bx-accent-400);
         }
-        html:not([data-contrast="less"]) .bx-btn.bx-btn-primary {
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary {
             background-color: rgb(var(--bx-accent-700));
             border-color: rgb(var(--bx-accent-700));
         }
-        html:not([data-contrast="less"]) .bx-btn.bx-btn-primary:hover {
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary:hover {
             background-color: rgb(var(--bx-accent-800));
             border-color: rgb(var(--bx-accent-800));
         }
-        html:not([data-contrast="less"]) .bx-btn.bx-btn-primary:active {
+        html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary:active {
             background-color: rgb(var(--bx-accent-900));
             border-color: rgb(var(--bx-accent-900));
         }

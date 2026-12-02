@@ -69,7 +69,8 @@ class ContrastTextRolesTest extends BxDolTestCase
             }
         }
 
-        foreach (['html[data-contrast="more"] .bx-btn.bx-btn-primary {', 'html:not([data-contrast="less"]) .bx-btn.bx-btn-primary {'] as $sSelector)
+        // Light only: in dark a darker fill would take checked marks under 3:1 on the page (NEO's --primary-more is the same).
+        foreach (['html[data-contrast="more"]:not(.dark) .bx-btn.bx-btn-primary {', 'html:not([data-contrast="less"]):not(.dark) .bx-btn.bx-btn-primary {'] as $sSelector)
             $this->assertStringContainsString($sSelector, $s);
     }
 

@@ -171,9 +171,11 @@
     --button-foreground-hover-more: var(--neutral-50);
     --segment-foreground-more: var(--neutral-50);
     --accent-foreground-more: var(--accent-200);
-    --primary-more: var(--accent-700);
-    --primary-hover-more: var(--accent-800);
-    --primary-pressed-more: var(--accent-900);
+    /* The primary fill stays: a darker one would take checked marks (bg-primary) under 3:1 on the dark page, and the
+       button's label is already 5.2:1 on it. */
+    --primary-more: var(--accent-600);
+    --primary-hover-more: var(--accent-700);
+    --primary-pressed-more: var(--accent-800);
     --ring-more: var(--accent-400);
     --border-more: var(--neutral-600);
     --control-edge-more: var(--neutral-300);
