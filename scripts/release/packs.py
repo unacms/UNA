@@ -734,10 +734,16 @@ def unfolded(root='.'):
         return {}
     last = match.group(1)
 
+    # As BxDolMigrations::validateTree(): migrations/, modules/<module>/migrations/ (the system's) and
+    # modules/<vendor>/<module>/migrations/.
     folders = ['migrations']
     for vendor in sorted(os.listdir(os.path.join(root, 'modules'))):
-        if os.path.isdir(os.path.join(root, 'modules', vendor)):
-            for module in sorted(os.listdir(os.path.join(root, 'modules', vendor))):
+        if not os.path.isdir(os.path.join(root, 'modules', vendor)):
+            continue
+        if os.path.isdir(os.path.join(root, 'modules', vendor, 'migrations')):
+            folders.append('modules/%s/migrations' % vendor)
+        for module in sorted(os.listdir(os.path.join(root, 'modules', vendor))):
+            if module != 'migrations':
                 folders.append('modules/%s/%s/migrations' % (vendor, module))
 
     found = {}
