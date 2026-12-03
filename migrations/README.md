@@ -268,7 +268,7 @@ the database by hand, then accept the files as they are now:
 php periodic/migration.php --accept
 ```
 
-A module that is disabled is not checked until it is enabled again.
+A disabled module is checked like any other, since its `install` migrations ran. A `skipped` one is not: it never ran, so a change to its file changes nothing in the database.
 
 ## Update packs
 
