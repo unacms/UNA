@@ -494,6 +494,17 @@ html[data-motion="full"] .bx-navigation-enter {
     transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
     transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0, 0, 0.2, 1);
 }
+/* The header's tabs with smaller corners or as capsules (their menu's Button size and shape, tailwind.css): the highlight has
+   theirs. */
+#bx-toolbar .bx-menu-main.bx-menu-highlight-list:has(> .bx-menu-btn-size-mini)::before {
+    border-radius: var(--bx-radius-md);
+}
+#bx-toolbar .bx-menu-main.bx-menu-highlight-list:has(> .bx-menu-btn-size-small)::before {
+    border-radius: calc(10px * var(--bx-radius-scale));
+}
+#bx-toolbar .bx-menu-main.bx-menu-highlight-list:has(> .bx-menu-btn-shape-capsule)::before {
+    border-radius: 9999px;
+}
 html.dark #bx-toolbar .bx-menu-main.bx-menu-highlight-list::before,
 html.dark .bx-menu-object-sys_homepage.bx-menu-highlight-list::before,
 html.dark .bx-menu-object-sys_profile_stats.bx-menu-highlight-list::before {

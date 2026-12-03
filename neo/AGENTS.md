@@ -250,7 +250,9 @@ Every menu's labels are the same in NEO and UNA: 14px on a 20px line, medium (50
 
 ### Menu button style and size
 
-UNA says per menu how its buttons look and how big they are: Studio > Navigation > a menu > "Button style" (Automatic, Regular, Glass, Plain) and "Button size" (Automatic, Mini, Small, Regular, Large). The menu's API carries them as `button_style` and `button_size` (empty for Automatic).
+UNA says per menu how its buttons look, how big they are and what shape they have: Studio > Navigation > a menu > "Button style" (Automatic, Regular, Glass, Plain), "Button size" (Automatic, Mini, Small, Regular, Large) and "Button shape" (Automatic, Rounded, Capsule). The menu's API carries them as `button_style`, `button_size` and `button_shape` (empty for Automatic).
+
+- The header's tabs (`MenuTop`, `components/menu-items/topmenu.tsx`) take the size and shape of the UNA menu they come from (`lib/navbar-size.ts`, with tests): height, padding, icon, label, corners, More's width, the room kept before the fit, the current tab's fill and the hover highlight's corners. Automatic is the regular 44 px tabs with 12 px corners. UNA's site draws the same (`#bx-toolbar .bx-menu-main` in tailwind.css). The visitors' Site menu ships as small capsules.
 
 - `components/menu.js` fills them into the menu's `params` with `withMenuButtonParams` (`lib/util/menu.ts`): `regular` is NeoButton `bordered`, `glass` is `glass`, `plain` is `plain`; the sizes are NeoButton's control sizes of the same names.
 - They are the default, not an override: a call site that passes `button_style`, the legacy `button_variant` or `button_size` keeps its own. To let UNA decide for a menu, leave those out at the call site.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Menus: the Button shape setting. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_nav_dsc_menus_button_shape"><![CDATA[Углы всех кнопок этого меню на сайте и в приложениях. «Автоматически» оставляет углы, которые даёт размер кнопки; «Капсула» делает концы полностью круглыми.]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape"><![CDATA[Форма кнопок]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape_rounded"><![CDATA[Скруглённые]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape_capsule"><![CDATA[Капсула]]></string_add>
+</resources>

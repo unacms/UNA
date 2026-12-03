@@ -16,7 +16,7 @@
         :where(html) *::after {
             corner-shape: inherit;
         }
-        :where(html) :is([class*="rounded-full"], [type="radio"], .bx-stl-mii, .bx-cover-wrapper .bx-btn, .adm-dsg-choice-badge, .bx-dbd-chart-mark, .bx-dbd-htools-dot, .bx-dbd-users-online-dot, .bx-analytics-online-dot) {
+        :where(html) :is([class*="rounded-full"], [type="radio"], .bx-stl-mii, .bx-cover-wrapper .bx-btn, .bx-menu-btn-shape-capsule, .bx-menu-btn-shape-capsule :is(.bx-btn, .bx-stl-mil), .bx-menu-highlight-list:has(> .bx-menu-btn-shape-capsule), .adm-dsg-choice-badge, .bx-dbd-chart-mark, .bx-dbd-htools-dot, .bx-dbd-users-online-dot, .bx-analytics-online-dot) {
             corner-shape: round;
         }
     }
