@@ -140,11 +140,11 @@ export const settingsLayout = {
             container_scrolled: ' shadow-none ',
             // The card surface (bg-card/60) like blocks; the blur only once the page scrolls under it.
             // Each side keeps its own edge inset (content_left ps-4, content_right pe-4); the gap spaces the sides from each
-            // other, so no two paddings stack between them. From `lg`, with the site menu between them, the sections are 8px
-            // apart (gap-2), as the tabs and the toolbar's buttons, and the logo's side keeps 16px more (lg:pe-4), as UNA's
-            // header (_page_toolbar.html): a menu at the end stands 8px from the actions, one at the start 24px from the logo's side,
+            // other, so no two paddings stack between them. From `lg`, with the site menu between them, the sections stay 16px
+            // apart (gap-4), twice the tabs' and the toolbar buttons' 8px, and the logo's side keeps 16px more (lg:pe-4), as UNA's
+            // header (_page_toolbar.html): a menu at the end stands 16px from the actions, one at the start 32px from the logo's side,
             // which holds the logo with the page title or a context switcher (their own gap-3 is not changed).
-            content: ' items-center justify-between gap-4 lg:gap-2 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
+            content: ' items-center justify-between gap-4 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
             /** Optional. When set (non-blank), applied to header content only while scrollY > 0. If unset, legacy `content_pinned_fixed` behavior is unchanged. */
             content_scrolled: ' lg:backdrop-blur-lg ',
             content_pinned_fixed: '  ',
