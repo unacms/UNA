@@ -328,26 +328,27 @@
 
     /* Rich text reads the same on the site and in NEO (.u-vanilla-html in
        neo/packages/app/design/styles/utilities.css): NEO's zinc text colours,
-       blue links, 1.5 line height, 16px between paragraphs, lists indented 1.5rem. */
+       blue links, 1.5 line height, 16px between paragraphs, lists indented 1.5rem. Its colours are the role
+       variables, so Increase contrast moves them as it moves the rest of the text. */
     .bx-def-vanilla-html {
         @apply prose prose-zinc dark:prose-invert leading-normal;
         @apply prose-a:text-blue-700 dark:prose-a:text-blue-300 prose-a:font-normal;
-        --tw-prose-body: theme('colors.zinc.600');
-        --tw-prose-headings: theme('colors.zinc.900');
-        --tw-prose-bold: theme('colors.zinc.900');
-        --tw-prose-counters: theme('colors.zinc.600');
-        --tw-prose-bullets: theme('colors.zinc.600');
-        --tw-prose-hr: theme('colors.zinc.300');
-        --tw-prose-quotes: theme('colors.zinc.600');
-        --tw-prose-quote-borders: theme('colors.zinc.300');
-        --tw-prose-invert-body: theme('colors.zinc.400');
-        --tw-prose-invert-headings: theme('colors.zinc.100');
-        --tw-prose-invert-bold: theme('colors.zinc.100');
-        --tw-prose-invert-counters: theme('colors.zinc.400');
-        --tw-prose-invert-bullets: theme('colors.zinc.400');
-        --tw-prose-invert-hr: theme('colors.zinc.700');
-        --tw-prose-invert-quotes: theme('colors.zinc.400');
-        --tw-prose-invert-quote-borders: theme('colors.zinc.700');
+        --tw-prose-body: rgb(var(--bx-text-gray-600));
+        --tw-prose-headings: rgb(var(--bx-text-gray-900));
+        --tw-prose-bold: rgb(var(--bx-text-gray-900));
+        --tw-prose-counters: rgb(var(--bx-text-gray-600));
+        --tw-prose-bullets: rgb(var(--bx-text-gray-600));
+        --tw-prose-hr: rgb(var(--bx-border-gray-300));
+        --tw-prose-quotes: rgb(var(--bx-text-gray-600));
+        --tw-prose-quote-borders: rgb(var(--bx-border-gray-300));
+        --tw-prose-invert-body: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-headings: rgb(var(--bx-text-gray-100));
+        --tw-prose-invert-bold: rgb(var(--bx-text-gray-100));
+        --tw-prose-invert-counters: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-bullets: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-hr: rgb(var(--bx-border-gray-700));
+        --tw-prose-invert-quotes: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-quote-borders: rgb(var(--bx-border-gray-700));
     }
 
     /* Links are underlined: their blue is as light as the body text, so colour alone
@@ -1079,6 +1080,46 @@
     .bx-std .bx-def-box,
     .bx-popup-border {
         @apply ring-1 ring-gray-300/50 dark:ring-gray-600/50;
+    }
+    /* Increase contrast gives blocks, boxes and popups a visible 1px edge (gray-300, gray-700 in dark), a step lighter
+       than dividers so a page doesn't turn into frames: NEO's --surface-edge-more (palette-schemes.css, global.web.css). */
+    html[data-contrast="more"]:not(.dark) .bx-def-border-block {
+        box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    }
+    html.dark[data-contrast="more"] .bx-def-border-block {
+        box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    }
+    html[data-contrast="more"]:not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
+        --tw-shadow-color: rgb(212 212 216);
+    }
+    html.dark[data-contrast="more"] :is(.bx-def-color-bg-box, .bx-def-box) {
+        --tw-shadow-color: rgb(63 63 70);
+    }
+    html[data-contrast="more"]:not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
+        --tw-ring-color: rgb(212 212 216);
+    }
+    html.dark[data-contrast="more"] :is(.bx-std .bx-def-box, .bx-popup-border) {
+        --tw-ring-color: rgb(63 63 70);
+    }
+    @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]):not(.dark) .bx-def-border-block {
+            box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        }
+        html.dark:not([data-contrast="less"]) .bx-def-border-block {
+            box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        }
+        html:not([data-contrast="less"]):not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
+            --tw-shadow-color: rgb(212 212 216);
+        }
+        html.dark:not([data-contrast="less"]) :is(.bx-def-color-bg-box, .bx-def-box) {
+            --tw-shadow-color: rgb(63 63 70);
+        }
+        html:not([data-contrast="less"]):not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
+            --tw-ring-color: rgb(212 212 216);
+        }
+        html.dark:not([data-contrast="less"]) :is(.bx-std .bx-def-box, .bx-popup-border) {
+            --tw-ring-color: rgb(63 63 70);
+        }
     }
     /* Blocks have Studio's 22px corners (--bx-radius-3xl, NEO's rounded-block); cards keep the menu popups' 20px: a row or tile with
        12px corners 8px inside them runs parallel. */

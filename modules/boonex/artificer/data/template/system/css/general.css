@@ -789,7 +789,7 @@ html.dark .bx-artificer ul.bx-menu-object-sys_profile_stats > li:hover .bx-stl-m
     padding: 1rem var(--bx-db-padding, 1rem) 0;
     border-top: 1px solid rgba(10, 10, 12, 0.08);
 
-    color: #52525b;
+    color: rgb(var(--bx-text-gray-600));
     font-size: 0.75rem;
     line-height: 1.125rem;
     text-align: center;
@@ -802,7 +802,7 @@ html.dark .bx-artificer ul.bx-menu-object-sys_profile_stats > li:hover .bx-stl-m
 }
 html.dark .bx-artificer .bx-db-footer {
     border-top-color: rgba(250, 250, 252, 0.08);
-    color: #a1a1aa;
+    color: rgb(var(--bx-text-gray-400));
 }
 
 /* A block's header, as in NEO (theme.blocks): a row of the header icon, the title over the description, the actions.
