@@ -493,7 +493,8 @@ export const PageHeaderBody = memo(({
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
     // builds (facebook/react-native#52349).
     const { width: windowWidth } = useWindowDimensions();
-    const logoSize = isWeb ? null : (screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact');
+    let logoSize = null;
+    if (!isWeb) logoSize = screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
     const ContextSelector = components['molecule']['context_selector'];
     const HeaderElement = components['molecule']['header_element'];
     const pathname = usePathname();
