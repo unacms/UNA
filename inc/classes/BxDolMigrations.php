@@ -123,6 +123,9 @@ class BxDolMigrations
     /** @var callable */
     protected $_fLog;
     protected ?string $_sSystemVersion;
+    /** An update pack's instance (forUpdate()). */
+    protected bool $_bUpdatePack = false;
+    protected static bool $_bRunningUpdatePack = false;
     protected ?string $_sChannel;
 
     /**
@@ -276,7 +279,18 @@ class BxDolMigrations
             }
         }
 
-        return new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, self::CHANNEL_DEV);
+        $oResult = new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, self::CHANNEL_DEV);
+        $oResult->_bUpdatePack = true;
+        return $oResult;
+    }
+
+    /**
+     * Whether the migrations running now are an update pack's (forUpdate()). A migration that
+     * sets a version leaves it to the pack, which sets it once all of the pack went through.
+     */
+    public static function isUpdatePack(): bool
+    {
+        return self::$_bRunningUpdatePack;
     }
 
     /**
@@ -392,30 +406,44 @@ class BxDolMigrations
         $fRefresh = $fRefresh ?? [$this, 'refresh'];
 
         $this->_withLock(function () use ($fRefresh, $bSyncVersions, $fVersion, &$aResult) {
-            $aMigrations = $this->listMigrations();
-            foreach ($this->_checkFiles($aMigrations) as $aProblem)
-                $aResult['problems'][] = $aProblem['message'];
-            if (!$aResult['problems'])
-                $this->_runMigrations($aMigrations, $aResult);
-            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '') {
-                $aResult['versions'] = $this->_syncVersions($fVersion);
-            }
-            if (!$this->isRefreshPending())
-                return;
-
+            self::$_bRunningUpdatePack = $this->_bUpdatePack;
             try {
-                $aResult['refresh_error'] = (string)$fRefresh();
+                $this->_runLocked($fRefresh, $bSyncVersions, $fVersion, $aResult);
             }
-            catch (Throwable $e) {
-                $aResult['refresh_error'] = $e->getMessage();
-            }
-            if ($aResult['refresh_error'] === '') {
-                $this->_oQuery->forget('', self::REFRESH_PENDING);
-                $aResult['refreshed'] = true;
+            finally {
+                self::$_bRunningUpdatePack = false;
             }
         });
 
         return $aResult;
+    }
+
+    /**
+     * run() under its lock.
+     */
+    protected function _runLocked(callable $fRefresh, bool $bSyncVersions, ?callable $fVersion, array &$aResult): void
+    {
+        $aMigrations = $this->listMigrations();
+        foreach ($this->_checkFiles($aMigrations) as $aProblem)
+            $aResult['problems'][] = $aProblem['message'];
+        if (!$aResult['problems'])
+            $this->_runMigrations($aMigrations, $aResult);
+        if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '') {
+            $aResult['versions'] = $this->_syncVersions($fVersion);
+        }
+        if (!$this->isRefreshPending())
+            return;
+
+        try {
+            $aResult['refresh_error'] = (string)$fRefresh();
+        }
+        catch (Throwable $e) {
+            $aResult['refresh_error'] = $e->getMessage();
+        }
+        if ($aResult['refresh_error'] === '') {
+            $this->_oQuery->forget('', self::REFRESH_PENDING);
+            $aResult['refreshed'] = true;
+        }
     }
 
     /**
