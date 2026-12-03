@@ -337,5 +337,17 @@ class FoldTest extends TestCase
         $this->assertSame(["UPDATE `sys_modules` SET `title` = 'Posts' WHERE `title` = 'Blog'"], BxDolMigrations::splitSql($sCarried));
 
         $this->assertSame('15_0_0_rc5', BxDolMigrations::baselineRelease('2026120305_install_baseline_15_0_0_rc5_strings'), 'one release with the other baselines');
+
+        // A file without its last semicolon, and one with a routine written with DELIMITER: every
+        // statement stays apart.
+        $sNoEnd = "$this->_sDir/2026120231_install_no_end.sql";
+        file_put_contents($sNoEnd, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nUPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'");
+        $sRoutine = "$this->_sDir/2026120232_install_routine.sql";
+        file_put_contents($sRoutine, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nDELIMITER //\nCREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END //\nDELIMITER ;\nUPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D';\n");
+        $this->assertSame([
+            "UPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'",
+            'CREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END',
+            "UPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D'",
+        ], BxDolMigrations::splitSql(foldCarriedSql([$sNoEnd, $sRoutine])));
     }
 }

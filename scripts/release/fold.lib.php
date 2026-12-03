@@ -916,10 +916,17 @@ function foldCarriedSql(array $aPaths): string
 {
     $sResult = '';
     foreach ($aPaths as $sPath) {
-        $aLines = array_filter(explode("\n", (string)file_get_contents($sPath)), function ($s) {
-            return !preg_match('/^\s*--\s*UNA-Migration-/', $s);
-        });
-        $sResult .= '-- ' . pathinfo($sPath, PATHINFO_FILENAME) . "\n" . trim(implode("\n", $aLines)) . "\n\n";
+        // Split file by file, as the runner does, and end every statement: a file may leave out
+        // its last semicolon, which would otherwise run it into the next file's first statement.
+        $sResult .= '-- ' . pathinfo($sPath, PATHINFO_FILENAME) . "\n";
+        foreach (BxDolMigrations::splitSql((string)file_get_contents($sPath)) as $sStatement) {
+            // A statement with ; in it (a routine's body, written with DELIMITER) keeps its own delimiter.
+            if (strpos($sStatement, ';') !== false)
+                $sResult .= "DELIMITER //\n$sStatement\n//\nDELIMITER ;\n";
+            else
+                $sResult .= "$sStatement;\n";
+        }
+        $sResult .= "\n";
     }
     return $sResult;
 }
