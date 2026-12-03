@@ -25,7 +25,7 @@ class BxDolInstallSiteConfig
         'persons', 'orgs',
         'timeline', 'posts', 'photos', 'videos', 'albums',
         'forum', 'groups', 'events',
-        'notifications', 'messenger',
+        'notifications', 'messenger', 'contact',
         'antispam', 'editor', 'analytics', 'accounts',
     );
 

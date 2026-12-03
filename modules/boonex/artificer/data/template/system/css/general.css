@@ -554,6 +554,60 @@ html[data-motion="reduce"] .bx-menu-object-sys_profile_stats.bx-menu-highlight-l
 html.dark #bx-toolbar .bx-menu-main.bx-menu-highlight-list.bx-menu-highlight-on:has(> li > .bx-stl-mil:active)::before {
     background-color: rgb(63, 63, 70); /* gray-700 */
 }
+/* The header's current tab: its fill is one pill under the tabs, the list's ::after (bx_menu_current_pill in functions.js),
+   that slides to the next current tab when it changes without a page load, as NEO's tabs (MenuTop's indicator): the same
+   accent colours as the tab's own fill (tailwind.css), the tabs' corners, NEO's timing. The tab draws no fill of its own
+   while the pill shows; without the script it keeps it. The list isolates, so the pill is under the tabs and over the header. */
+#bx-toolbar .bx-menu-main.bx-menu-current-pill {
+    isolation: isolate;
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill::after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: var(--bx-menu-current-w, 0);
+    height: var(--bx-menu-current-h, 0);
+
+    border-radius: var(--bx-radius-xl);
+    background-color: rgb(var(--bx-accent-200, 191 219 254) / 0.6); /* accent-200 at 60% (Designer's accent), the current tab's fill */
+    opacity: 0;
+    pointer-events: none;
+
+    transform: translate(var(--bx-menu-current-x, 0), var(--bx-menu-current-y, 0));
+    transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1), width 300ms cubic-bezier(0.4, 0, 0.2, 1), height 200ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+html.dark #bx-toolbar .bx-menu-main.bx-menu-current-pill::after {
+    background-color: rgb(var(--bx-accent-900, 30 58 138) / 0.6); /* accent-900 at 60% */
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill:has(> .bx-menu-btn-size-mini)::after {
+    border-radius: var(--bx-radius-md);
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill:has(> .bx-menu-btn-size-small)::after {
+    border-radius: calc(10px * var(--bx-radius-scale));
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill:has(> .bx-menu-btn-shape-capsule)::after {
+    border-radius: 9999px;
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill.bx-menu-current-on::after {
+    opacity: 1;
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill.bx-menu-current-jump::after {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) #bx-toolbar .bx-menu-main.bx-menu-current-pill::after {
+        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+    }
+}
+html[data-motion="reduce"] #bx-toolbar .bx-menu-main.bx-menu-current-pill::after {
+    transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+#bx-toolbar .bx-menu-main.bx-menu-current-pill.bx-menu-current-on > .bx-menu-item.bx-menu-tab-active > .bx-stl-mil {
+    background-color: transparent;
+}
 /* The More list's rows press the same way (tailwind.css draws them as the tabs). */
 #bx-toolbar .bx-menu-submenu-more-auto.bx-menu-highlight-list > li {
     transition: scale 100ms cubic-bezier(0.4, 0, 0.2, 1);
