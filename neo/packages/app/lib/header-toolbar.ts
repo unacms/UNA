@@ -29,7 +29,7 @@ export type ToolbarMenu = {
     button_shape?: unknown;
 };
 
-type ToolbarMenuItem = { name?: unknown; title?: unknown; link?: unknown; icon?: unknown; primary?: unknown };
+type ToolbarMenuItem = { name?: unknown; title?: unknown; link?: unknown; icon?: unknown; image?: unknown; primary?: unknown };
 
 /**
  * The toolbar a visitor's header shows: the one UNA sends for the page (`header.toolbar`) when the app knows it, else the
@@ -110,10 +110,12 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
 
         const title = typeof raw.title === 'string' ? raw.title : '';
         const icon = typeof raw.icon === 'string' ? raw.icon : '';
+        // An icon uploaded in Studio comes as its picture's URL (`image`), with no icon name: an icon all the same, as the site draws it.
+        const imageSrc = typeof raw.image === 'string' && /^(https?:|data:)/i.test(raw.image) ? raw.image : '';
         const memberButton = visitorToolbar ? undefined : MEMBER_TOOLBAR_BUTTONS[name];
-        const labelled = visitorToolbar ? !icon : !!memberButton;
+        const labelled = visitorToolbar ? !icon && !imageSrc : !!memberButton;
         const primary = visitorToolbar ? Number(raw.primary) === 1 : !!memberButton?.primary;
-        const { title: _title, image: _image, primary: _primary, ...baseProps } = base?.props ?? {};
+        const { title: _title, image: _image, imageSrc: _imageSrc, primary: _primary, ...baseProps } = base?.props ?? {};
         const shape = labelled ? look.labelled : look.icon;
         fromMenu.push({
             ...base,
@@ -125,7 +127,7 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
             props: {
                 ...baseProps,
                 neoButton: true,
-                ...(labelled ? { title } : { image: icon, accessibilityLabel: title || name }),
+                ...(labelled ? { title } : { ...(imageSrc ? { imageSrc } : { image: icon }), accessibilityLabel: title || name }),
                 ...(primary ? { primary: true } : null),
                 ...(look.controlSize ? { controlSize: look.controlSize } : null),
                 ...(shape ? { borderShape: shape } : null),

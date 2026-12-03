@@ -100,3 +100,11 @@ test('a configured item keeps its own settings (web, native, target)', () => {
     assert.equal(login?.target, '_blank');
     assert.equal(login?.href, '/login');
 });
+
+test('an icon uploaded in Studio (a picture, no icon name) is an icon button with its picture', () => {
+    const [login] = composeVisitorToolbar(CONFIG, { items: [{ name: 'login', title: 'Sign in', link: 'login', icon: '', image: 'https://example.com/i.svg' }] });
+    assert.equal(login?.props?.imageSrc, 'https://example.com/i.svg');
+    assert.equal(login?.props?.image, undefined);
+    assert.equal(login?.props?.title, undefined);
+    assert.equal(login?.props?.accessibilityLabel, 'Sign in');
+});
