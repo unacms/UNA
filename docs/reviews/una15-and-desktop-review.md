@@ -379,9 +379,11 @@ owner names. Lane A, in order:
    query cache but keeps the network's drafts and open tabs. When the site refuses the session,
    the app saves the cache to disk and keeps it. One routine should remove a network's cache,
    drafts and tabs on sign-out and on a refused session.
-3. **Messages that survive a lost connection.** `conversation.tsx` sends a message with no
-   `Idempotency-Key`, so a send that fails offline is lost and a retried one can arrive twice.
-   Send with a key, and keep unsent messages on disk (an outbox) to retry when the site answers.
+3. **Messages that go out when the connection comes back.** `conversation.tsx` sends a message
+   with no `Idempotency-Key`, so a send retried after a lost answer can arrive twice. A failed
+   send keeps its draft (the composer clears it only after the send succeeds), but nothing
+   sends it again: the person has to. Send with a key, and turn unsent drafts into an outbox
+   that is sent when the site answers.
 4. **Opening offline without dead ends.** Restored tabs can point at items the saved cache does
    not hold, and they open as errors. Show "Not saved for offline" instead, and let a person
    keep chosen items for offline use.
