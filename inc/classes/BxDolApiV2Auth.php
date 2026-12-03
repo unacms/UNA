@@ -15,6 +15,7 @@
  *   only: no session is started and the session cookie is ignored.
  * - `Authorization: Bearer una_pat_...`: a personal access token the account made for itself
  *   (BxDolApiTokens), with the same reach as an OAuth token: it acts as the account's current profile.
+ *   Either kind can be pinned to one profile of the account (isProfilePinned()), and then acts as that one.
  * - No Bearer token: the site's own session cookie, for pages of the site itself. A request
  *   that changes something must then come from the site's origin (same scheme, host and port)
  *   or an allowed one (sys_api_origins), so another site can't post a form with the visitor's
@@ -85,6 +86,16 @@ class BxDolApiV2Auth
     }
 
     /**
+     * Whether the token is pinned to one profile: a personal access token made for one profile, or an OAuth
+     * grant given with "Act only as this profile". It then acts as that profile whatever the account's current one
+     * is, and can't switch profiles (setActiveProfile).
+     */
+    public function isProfilePinned()
+    {
+        return $this->_sMode === self::MODE_TOKEN && !empty($this->_aToken['pinned']);
+    }
+
+    /**
      * After the account switched profiles within this request.
      */
     public function setProfile($oProfile)
@@ -116,7 +127,15 @@ class BxDolApiV2Auth
             // a membership level without Connectors (Studio > Memberships) doesn't use its tokens either
             if ($iProfileId && !BxDolApiTokens::isAllowed($iProfileId))
                 throw new BxDolApiV2Problem(403, 'access_denied', 'The membership level of this account does not use access tokens');
-            $aToken = ['profile_id' => $iProfileId, 'scopes' => [self::SCOPE], 'client_id' => null, 'personal_id' => (int)$aPersonal['id']];
+            // a token pinned to one profile acts as it, while it is still a profile of the account
+            $bPinned = (int)($aPersonal['profile_id'] ?? 0) > 0;
+            if ($bPinned) {
+                $oPinned = BxDolProfile::getInstance((int)$aPersonal['profile_id']);
+                if (!$oPinned || (int)$oPinned->getAccountId() !== (int)$aPersonal['account_id'])
+                    throw new BxDolApiV2Problem(401, 'invalid_token', 'The profile of this token is not available', [], $aUnauthorized);
+                $iProfileId = (int)$oPinned->id();
+            }
+            $aToken = ['profile_id' => $iProfileId, 'scopes' => [self::SCOPE], 'client_id' => null, 'personal_id' => (int)$aPersonal['id'], 'pinned' => $bPinned];
         }
         elseif (BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth'))
             $aToken = bx_srv('bx_oauth', 'get_access_token_data', [$m[1]]);
@@ -138,10 +157,13 @@ class BxDolApiV2Auth
         // The token belongs to the account; like a site session it acts as the account's current
         // profile, so switching profiles (PUT /me/active-profile) works the same as on the site.
         // A profile of another account (admins can switch to any) is never taken from there.
-        $iCurrentId = (int)BxDolProfileQuery::getInstance()->getCurrentProfileByAccount($oAccount->id());
-        $oCurrent = $iCurrentId ? BxDolProfile::getInstance($iCurrentId) : false;
-        if ($oCurrent && (int)$oCurrent->getAccountId() === (int)$oAccount->id())
-            $oProfile = $oCurrent;
+        // A token pinned to one profile keeps acting as it (isProfilePinned()).
+        if (empty($aToken['pinned'])) {
+            $iCurrentId = (int)BxDolProfileQuery::getInstance()->getCurrentProfileByAccount($oAccount->id());
+            $oCurrent = $iCurrentId ? BxDolProfile::getInstance($iCurrentId) : false;
+            if ($oCurrent && (int)$oCurrent->getAccountId() === (int)$oAccount->id())
+                $oProfile = $oCurrent;
+        }
 
         if ($oProfile->getStatus() != BX_PROFILE_STATUS_ACTIVE)
             throw new BxDolApiV2Problem(401, 'invalid_token', 'The profile of this token is not active', [], $aUnauthorized);

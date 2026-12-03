@@ -277,7 +277,8 @@ class BxOAuthModule extends BxDolModule
      * An access token that hasn't expired, for resource servers such as API v2.
      * No origin check and no output: the caller decides how to answer.
      * @param string $sToken bearer token
-     * @return array|false ['profile_id' => int, 'client_id' => string, 'scopes' => [string], 'expires' => int]
+     * @return array|false ['profile_id' => int, 'client_id' => string, 'scopes' => [string], 'expires' => int,
+     *         'pinned' => bool: the grant acts only as its profile ("Act only as this profile" on the consent page)]
      */
     public function serviceGetAccessTokenData($sToken)
     {
@@ -293,6 +294,7 @@ class BxOAuthModule extends BxDolModule
             'client_id' => (string)$aToken['client_id'],
             'scopes' => preg_split('/[\s,]+/', trim((string)$aToken['scope']), -1, PREG_SPLIT_NO_EMPTY),
             'expires' => (int)$aToken['expires'],
+            'pinned' => $this->_oDb->isProfilePinned((string)$aToken['client_id'], (int)$aToken['user_id']),
         );
     }
 
@@ -543,6 +545,10 @@ class BxOAuthModule extends BxDolModule
 
             if ($this->isConsentTokenValid($oRequest->request('csrf_token'))) {
                 $this->_oServer->handleAuthorizeRequest($oRequest, $oResponse, true, $iProfileId);
+                // "Act only as this profile": kept for the client and the profile, so the refreshed tokens keep it;
+                // a consent without it lets them follow the account's current profile again
+                if ($this->_isProfilePinOffered())
+                    $this->_oDb->setProfilePinned($sClientId, $iProfileId, (bool)$oRequest->request('pin_profile'));
                 return 'response';
             }
 
@@ -635,6 +641,14 @@ class BxOAuthModule extends BxDolModule
             'bx_if:profiles' => array(
                 'condition' => !empty($aProfileRows),
                 'content' => array('bx_repeat:profiles' => $aProfileRows),
+            ),
+            // an app that acts through API v2 (an MCP client, the desktop app) can be kept to the profile chosen:
+            // checked for an AI assistant, which should keep the identity it was given
+            'bx_if:pin' => array(
+                'condition' => !empty($aProfileRows) && $this->_isProfilePinOffered(),
+                'content' => array(
+                    'pin_checked' => $bMcpClient ? 'checked="checked"' : '',
+                ),
             ),
             // an account with no profile yet can't connect: what to do, and a way back here once it's done
             'bx_if:no_profiles' => array(
@@ -759,6 +773,19 @@ class BxOAuthModule extends BxDolModule
         }
 
         return $aRows;
+    }
+
+    /**
+     * Whether the consent form offers "Act only as this profile": to a native app or an MCP client asking for the
+     * `api` scope, whose tokens act through API v2 (BxDolApiV2Auth). Call it only after validateAuthorizeRequest.
+     */
+    protected function _isProfilePinOffered()
+    {
+        if (!$this->_isNativeAppRequest() && !$this->_isMcpClientRequest())
+            return false;
+
+        $sScope = (string)$this->_oServer->getAuthorizeController()->getScope();
+        return in_array(BxDolApiV2Auth::SCOPE, preg_split('/[\s,]+/', $sScope, -1, PREG_SPLIT_NO_EMPTY), true);
     }
 
     /**

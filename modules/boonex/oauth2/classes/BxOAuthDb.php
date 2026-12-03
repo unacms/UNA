@@ -141,8 +141,28 @@ class BxOAuthDb extends BxDolModuleDb
         $sIn = $this->implode_escape(array_map('intval', $aProfileIds));
         foreach (array('bx_oauth_access_tokens', 'bx_oauth_refresh_tokens', 'bx_oauth_authorization_codes') as $sTable)
             $this->query("DELETE FROM `" . $sTable . "` WHERE `client_id` = :client AND `user_id` IN (" . $sIn . ")", array('client' => $sClientId));
+        $this->query("DELETE FROM `bx_oauth_profile_pins` WHERE `client_id` = :client AND `profile_id` IN (" . $sIn . ")", array('client' => $sClientId));
 
         return true;
+    }
+
+    /**
+     * Whether the client's tokens of the profile act only as it ("Act only as this profile" on the consent page).
+     */
+    public function isProfilePinned($sClientId, $iProfileId)
+    {
+        return (bool)$this->getOne("SELECT 1 FROM `bx_oauth_profile_pins` WHERE `client_id` = :client AND `profile_id` = :profile", array('client' => (string)$sClientId, 'profile' => (int)$iProfileId));
+    }
+
+    /**
+     * Pin the client's tokens of the profile to it, or let them follow the account's current profile again.
+     */
+    public function setProfilePinned($sClientId, $iProfileId, $bPinned)
+    {
+        if ($bPinned)
+            return $this->query("INSERT IGNORE INTO `bx_oauth_profile_pins` (`client_id`, `profile_id`, `added`) VALUES (:client, :profile, :added)", array('client' => (string)$sClientId, 'profile' => (int)$iProfileId, 'added' => time()));
+
+        return $this->query("DELETE FROM `bx_oauth_profile_pins` WHERE `client_id` = :client AND `profile_id` = :profile", array('client' => (string)$sClientId, 'profile' => (int)$iProfileId));
     }
 
     function getClientByAllowedOriginUrl($sUrl)

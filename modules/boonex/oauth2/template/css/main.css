@@ -120,6 +120,20 @@ html.dark .bx-auth-scope-icon {
     margin: 1rem 0 0;
 }
 
+/* "Act only as this profile": a checkbox over the profiles, which applies to the one chosen. */
+.bx-auth-pin {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    cursor: pointer;
+}
+
+.bx-auth-pin input {
+    margin-top: 0.25rem;
+    flex: none;
+}
+
 .bx-auth-buttons {
     margin-top: 1rem;
 }

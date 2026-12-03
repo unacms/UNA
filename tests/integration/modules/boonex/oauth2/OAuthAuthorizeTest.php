@@ -57,7 +57,7 @@ class OAuthAuthorizeTest extends BxDolIntegrationTestCase
         foreach ($this->_aRefreshTokens as $sToken)
             $oDb->query("DELETE FROM `bx_oauth_refresh_tokens` WHERE `refresh_token` = :t", ['t' => $sToken]);
         foreach ($this->_aClients as $sClientId)
-            foreach (['bx_oauth_authorization_codes', 'bx_oauth_access_tokens', 'bx_oauth_refresh_tokens', 'bx_oauth_clients'] as $sTable)
+            foreach (['bx_oauth_authorization_codes', 'bx_oauth_access_tokens', 'bx_oauth_refresh_tokens', 'bx_oauth_profile_pins', 'bx_oauth_clients'] as $sTable)
                 $oDb->query("DELETE FROM `" . $sTable . "` WHERE `client_id` = :c", ['c' => $sClientId]);
 
         foreach ($this->_aClientRows as $sClientId)
@@ -544,6 +544,52 @@ class OAuthAuthorizeTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxDolModule::getInstance('bx_oauth')->serviceGetAccessTokenData($a['json']['access_token']));
         foreach (['bx_oauth_access_tokens', 'bx_oauth_refresh_tokens'] as $sTable)
             $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `client_id` = :c", ['c' => $sClientId]), $sTable);
+    }
+
+    public function testMcpClientCanBeKeptToTheProfileChosen(): void
+    {
+        $this->mcpOn(true);
+        list($oAccount, $sCookie) = $this->signedInUser();
+        $iProfile = (int)$oAccount->getProfilesIds()[0];
+        BxDolModule::getInstance('bx_oauth');
+
+        $sRedirect = 'https://assistant.example/api/mcp/auth_callback';
+        $a = $this->register(['redirect_uris' => [$sRedirect], 'client_name' => 'Pinned assistant', 'token_endpoint_auth_method' => 'none']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $sClientId = (string)$a['json']['client_id'];
+
+        $fnSignIn = function (array $aExtra) use ($sClientId, $sRedirect, $sCookie, $iProfile) {
+            $sVerifier = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
+            $sChallenge = rtrim(strtr(base64_encode(hash('sha256', $sVerifier, true)), '+/', '-_'), '=');
+            $a = $this->auth('GET', ['client_id' => $sClientId, 'response_type' => 'code', 'redirect_uri' => $sRedirect, 'state' => 'p1', 'code_challenge' => $sChallenge, 'code_challenge_method' => 'S256'], $sCookie);
+            $this->assertSame(200, $a['status'], $a['body']);
+            // an AI assistant is offered to keep to the profile, checked
+            $this->assertMatchesRegularExpression('#<input type="checkbox" name="pin_profile" value="1" checked="checked" />#', $a['body']);
+
+            $a = $this->auth('POST', array_merge($this->consentForm($a['body']), ['profile_id' => (string)$iProfile], $aExtra), $sCookie);
+            $this->assertSame(302, $a['status'], $a['body']);
+            $a = $this->token(['grant_type' => 'authorization_code', 'code' => $this->codeFrom($a, $sRedirect), 'redirect_uri' => $sRedirect, 'client_id' => $sClientId, 'code_verifier' => $sVerifier]);
+            $this->assertSame(200, $a['status'], $a['body']);
+            return $a['json'];
+        };
+        $oModule = BxDolModule::getInstance('bx_oauth');
+
+        // kept to the profile: the access token and the one a refresh gives
+        $aTokens = $fnSignIn(['pin_profile' => '1']);
+        $this->assertTrue($oModule->serviceGetAccessTokenData($aTokens['access_token'])['pinned']);
+        $a = $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $aTokens['refresh_token'], 'client_id' => $sClientId]);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertTrue($oModule->serviceGetAccessTokenData($a['json']['access_token'])['pinned']);
+
+        // connected again without it: the tokens follow the account's current profile again
+        $aTokens = $fnSignIn([]);
+        $this->assertFalse($oModule->serviceGetAccessTokenData($aTokens['access_token'])['pinned']);
+
+        // disconnecting forgets it
+        $fnSignIn(['pin_profile' => '1']);
+        $this->assertTrue($oModule->_oDb->isProfilePinned($sClientId, $iProfile));
+        $oModule->_oDb->disconnectApp($sClientId, [$iProfile]);
+        $this->assertFalse($oModule->_oDb->isProfilePinned($sClientId, $iProfile));
     }
 
     public function testMcpRegistrationIsOffWithTheMcpServer(): void
