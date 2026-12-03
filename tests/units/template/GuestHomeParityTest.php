@@ -38,8 +38,21 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertStringContainsString('var fMax = Number.parseFloat(oStyleMenu.maxWidth);', $sJs, 'The fit counts with the row\'s max-width.');
         $this->assertStringContainsString("this._oMenu.toggleClass('bx-mma-more', sLayout.includes('0'));", $sJs);
 
-        // 16px from the logo and from the toolbar, as NEO's header gap (gap-4).
-        $this->assertStringContainsString('bx-ti-menu flex-2 hidden lg:block w-64 min-w-0 ms-4 me-2', self::read('template/_page_toolbar.html'));
+        // The header's sections 8px apart, the logo 8px more: 16px from the logo, 8px from the toolbar, as NEO's header (lg:gap-2, lg:pe-2).
+        $sHeader = self::read('template/_page_toolbar.html');
+        $this->assertStringContainsString('bx-ti-menu flex-2 hidden lg:block w-64 min-w-0">', $sHeader);
+        $this->assertStringContainsString('class="bx-toolbar-content relative flex items-center justify-start gap-2 h-16"', $sHeader);
+        $this->assertStringContainsString('class="bx-toolbar-items-group relative flex flex-1 items-center justify-start gap-2 h-16"', $sHeader);
+        $this->assertStringContainsString('bx-ti-logo flex-none items-center me-2 ', $sHeader);
+        $this->assertStringNotContainsString('ltr:ml-2', self::read('template/menu_toolbar_right.html'), 'The row\'s gap spaces the toolbar.');
+        // Artificer's own header (the splash) spaces its sections the same way: its menu button has no margin of its own either.
+        $sSplash = self::read('modules/boonex/artificer/template/header.html');
+        $this->assertStringContainsString('class="bx-toolbar-content relative flex items-center justify-start gap-2 h-16"', $sSplash);
+        $this->assertStringContainsString('bx-ti-logo flex-none items-center me-2"', $sSplash);
+        $this->assertStringContainsString('class="relative flex-1 lg:flex-none lg:-ms-2 h-16"', $sSplash);
+        $sLayout = self::read('neo/packages/app/settings/layout.js');
+        $this->assertStringContainsString("content: ' items-center justify-between gap-4 lg:gap-2 h-16", $sLayout);
+        $this->assertStringContainsString("content_left: 'min-w-0 shrink ps-4 lg:pe-2 gap-3',", $sLayout);
 
         $this->assertMatchesRegularExpression('/\bmenu_max_width: 768,/', self::read('neo/packages/app/settings/layout.js'), 'NEO: 48rem.');
     }
@@ -80,7 +93,7 @@ class GuestHomeParityTest extends BxDolTestCase
         // The site: 20rem sides inside the header's px-4, only with the menu in the middle (Designer).
         $sToolbar = self::read('template/_page_toolbar.html');
         $this->assertStringContainsString('mx-auto px-4 box-border @container/header">', $sToolbar, 'The header\'s content is the container: a narrow page-width header keeps flexible sides.');
-        $this->assertStringContainsString('bx-ti-logo flex-none items-center 2xl:@5xl/header:[.bx-header-menu-center_&]:min-w-80', $sToolbar);
+        $this->assertStringContainsString('bx-ti-logo flex-none items-center me-2 2xl:@5xl/header:[.bx-header-menu-center_&]:min-w-80 2xl:@5xl/header:[.bx-header-menu-center_&]:me-0', $sToolbar, 'No extra 8px after the logo while the sides are equal.');
         $this->assertStringContainsString('2xl:@5xl/header:[.bx-header-menu-center_&]:flex 2xl:@5xl/header:[.bx-header-menu-center_&]:justify-end 2xl:@5xl/header:[.bx-header-menu-center_&]:min-w-80', self::read('template/menu_toolbar_right.html'));
 
         // NEO: its sides carry their own 16px padding, so 21rem.

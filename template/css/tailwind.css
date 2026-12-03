@@ -1435,7 +1435,7 @@
     }
 
     /* The site's buttons take NeoButton's label and size scale (neo/packages/app/settings/theme/buttons.js, `controlSizes` and
-       `borderShapes`): a semibold label at the default spacing, and per size
+       `borderShapes`): a medium label at the default spacing, and per size
            height / side padding / label / icon / corner
            mini    28 / 10 / 12 / 16 /  6
            small   36 / 12 / 14 / 20 / 10
@@ -2156,7 +2156,7 @@
         @apply border border-gray-300 dark:border-gray-700;
     }
     /* On the site a bordered menu item (.bx-stl-mib: the actions beside a profile's name) is a regular button, as .bx-btn and NeoButton
-       `bordered`: the flat translucent fill instead of the outline, and a semibold label. Not the items the menu moves into its "more"
+       `bordered`: the flat translucent fill instead of the outline, and a medium label. Not the items the menu moves into its "more"
        popup, which are rows there.
        It follows the menu's Button style and size (Studio > Navigation > a menu), which the menu puts on the item itself
        (.bx-menu-btn-style-* / .bx-menu-btn-size-*): Regular or automatic is the fill, Plain has none, Glass is in Artificer's general.css
@@ -2164,7 +2164,7 @@
        is on the icon there: the "more" item is itself such an item and holds the popup), height and side padding with the links'
        paddings in Artificer's mod_profile/css/main.css. */
     body:not(.bx-std) .bx-stl-mib:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *) {
-        @apply border-0 rounded-[calc(10px_*_var(--bx-radius-scale))] font-semibold;
+        @apply border-0 rounded-[calc(10px_*_var(--bx-radius-scale))] font-medium;
         @apply text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100;
     }
     body:not(.bx-std) .bx-stl-mib:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *, .bx-menu-btn-style-glass, .bx-menu-btn-style-plain) {
@@ -2462,14 +2462,14 @@
         @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
         @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
     }
-    /* A guest's Log in and Sign up (BxTemplMenuToolbar): labelled capsule buttons, as NEO's header (a 16px semibold label 16px from each
+    /* A guest's Log in and Sign up (BxTemplMenuToolbar): labelled capsule buttons, as NEO's header (a 16px medium label 16px from each
        side of the 44px button, no icon). Log in is the regular toolbar button above; Sign up is the primary one (blue-600, blue-700
        hovered and pressed, a gray-50 label: NEO's primary-foreground). Below `sm` the main menu's sidebar has them at its top, as NEO's menu below `sm`. */
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-toolbar-item-button {
         @apply hidden sm:inline-flex;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a {
-        @apply flex items-center h-11 px-4 text-base leading-6 font-semibold;
+        @apply flex items-center h-11 px-4 text-base leading-6 font-medium;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a > span:not(.bx-menu-toolbar-item-title) {
         @apply hidden;
