@@ -45,6 +45,11 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertStringContainsString('class="bx-toolbar-items-group relative flex flex-1 items-center justify-start gap-2 h-16"', $sHeader);
         $this->assertStringContainsString('bx-ti-logo flex-none items-center me-2 ', $sHeader);
         $this->assertStringNotContainsString('ltr:ml-2', self::read('template/menu_toolbar_right.html'), 'The row\'s gap spaces the toolbar.');
+        // Artificer's own header (the splash) spaces its sections the same way: its menu button has no margin of its own either.
+        $sSplash = self::read('modules/boonex/artificer/template/header.html');
+        $this->assertStringContainsString('class="bx-toolbar-content relative flex items-center justify-start gap-2 h-16"', $sSplash);
+        $this->assertStringContainsString('bx-ti-logo flex-none items-center me-2"', $sSplash);
+        $this->assertStringContainsString('class="relative flex-1 lg:flex-none lg:-ms-2 h-16"', $sSplash);
         $sLayout = self::read('neo/packages/app/settings/layout.js');
         $this->assertStringContainsString("content: ' items-center justify-between gap-4 lg:gap-2 h-16", $sLayout);
         $this->assertStringContainsString("content_left: 'min-w-0 shrink ps-4 lg:pe-2 gap-3',", $sLayout);
