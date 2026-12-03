@@ -96,29 +96,70 @@ class BxTasksTemplate extends BxBaseModTextTemplate
     {
         $iTotal = (int)$aBudget['value_total'];
         $iSpent = (int)$aBudget['value_spent'];
+        $fTotalPoints = (float)$aBudget['points_total'];
+        $fSpentPoints = (float)$aBudget['points_spent'];
 
         $iRemains = $iRemainsPercent = 0;
-        if($iTotal) {
-            $iRemains = $iTotal - $iSpent;
+        $iRemains = $iTotal - $iSpent;
+        if($iTotal)
             $iRemainsPercent = round(100 * $iRemains / $iTotal, 2);
-        }
+
+        $fRemainsPoints = $fRemainsPointsPercent = 0;
+        $fRemainsPoints = $fTotalPoints - $fSpentPoints;
+        if($fTotalPoints)
+            $fRemainsPointsPercent = round(100 * $fRemainsPoints / $fTotalPoints, 2);
 
         if($this->_bIsApi)
             return [
                 'total' => $iTotal,
+                'total_points' => $fTotalPoints,
                 'spent' => $iSpent,
+                'spent_points' => $fSpentPoints,
                 'remains' => $iRemains,
-                'remains_percent' => $iRemainsPercent
+                'remains_points' => $fRemainsPoints,
+                'remains_percent' => $iRemainsPercent,
+                'remains_points_percent' => $fRemainsPointsPercent
             ];
 
+        $aTmplVarsInHours = [];
+        if($iTotal || $iSpent || $iRemains)
+            $aTmplVarsInHours = [
+                'bx_if:show_title_hours' => [
+                    'condition' => false, 
+                    'content' => []
+                ],
+                'total_hours' => $this->_oConfig->timeI2S($iTotal),
+                'spent_hours' => $this->_oConfig->timeI2S($iSpent),
+                'remains_hours' => _t('_bx_tasks_txt_budget_remains_value' . ($iRemainsPercent ? '_percent' : ''), $this->_oConfig->timeI2S($iRemains), $iRemainsPercent)
+            ];
+        $bTmplVarsInHours = !empty($aTmplVarsInHours);
+
+        $aTmplVarsInPoints = [];
+        if($fTotalPoints || $fSpentPoints || $fRemainsPoints)
+            $aTmplVarsInPoints = [
+                'bx_if:show_title_points' => [
+                    'condition' => false, 
+                    'content' => []
+                ],
+                'total_points' => $fTotalPoints,
+                'spent_points' => $fSpentPoints,
+                'remains_points' => _t('_bx_tasks_txt_budget_remains_value' . ($fRemainsPointsPercent ? '_percent' : ''), $fRemainsPoints, $fRemainsPointsPercent)
+            ];
+        $bTmplVarsInPoints = !empty($aTmplVarsInPoints);
+
+        if($bTmplVarsInHours && $bTmplVarsInPoints) {
+            $aTmplVarsInHours['bx_if:show_title_hours']['condition'] = true;
+            $aTmplVarsInPoints['bx_if:show_title_points']['condition'] = true;
+        }
+
         return $this->parseHtmlByName('block_budget.html', [
-            'total' => $this->_oConfig->timeI2S($iTotal),
-            'spent' => $this->_oConfig->timeI2S($iSpent),
-            'bx_if:show_remains' => [
-                'condition' => $iRemains > 0,
-                'content' => [
-                    'remains' => _t('_bx_tasks_txt_budget_remains_value', $this->_oConfig->timeI2S($iRemains), $iRemainsPercent)
-                ]
+            'bx_if:show_in_hours' => [
+                'condition' => $bTmplVarsInHours,
+                'content' => $aTmplVarsInHours
+            ],
+            'bx_if:show_in_points' => [
+                'condition' => $bTmplVarsInPoints,
+                'content' => $aTmplVarsInPoints
             ]
         ]);
     }
@@ -333,7 +374,12 @@ class BxTasksTemplate extends BxBaseModTextTemplate
             if(!isset($aPeople[$iAuthorId]))
                 $aPeople[$iAuthorId] = array_merge($this->_getTimeSummaryTotals(), ['profile' => BxDolProfile::getData($iAuthorId), 'logs' => []]);
 
-            $aSummaryTrack = ['value' => (int)$aTrack['value'], 'billed' => $oModule->getTrackBilled($aTrack), 'timer' => !empty($aTrack['by_timer']) ? (int)$aTrack['value_original'] : 0];
+            $aSummaryTrack = [
+                'value' => (int)$aTrack['value'], 
+                'billed' => $oModule->getTrackBilled($aTrack), 
+                'timer' => !empty($aTrack['by_timer']) ? (int)$aTrack['value_original'] : 0,
+                'points' => (float)$aTrack['points'],
+            ];
             $this->_addTimeSummaryTrack($aPeople[$iAuthorId], $aSummaryTrack);
 
             $iOriginal = (int)($aTrack['value_original'] ?? $aTrack['value']);
@@ -343,6 +389,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
                 'original' => $iOriginal != $aSummaryTrack['value'] ? $iOriginal : null,
                 'by_timer' => !empty($aTrack['by_timer']),
                 'billed' => $aSummaryTrack['billed'],
+                'points' => $aSummaryTrack['points'],
                 'date' => (int)$aTrack['value_date'] ?: (int)$aTrack['date'],
                 'text' => $aTrack['text'],
             ];
@@ -407,7 +454,14 @@ class BxTasksTemplate extends BxBaseModTextTemplate
                 if(empty($aSum[$sName]) && empty($aSum[$sName . '_billed']))
                     continue;
 
-                $aTrack = ['value' => (int)$aSum[$sName], 'billed' => (int)$aSum[$sName . '_billed'], 'timer' => (int)$aSum[$sName . '_timer'], 'object_title' => $aSum['object_title']];
+                $aTrack = [
+                    'value' => (int)$aSum[$sName], 
+                    'billed' => (int)$aSum[$sName . '_billed'], 
+                    'timer' => (int)$aSum[$sName . '_timer'], 
+                    'points' => (float)$aSum[$sName . '_points'], 
+                    'object_title' => $aSum['object_title']
+                ];
+
                 $iAuthorId = (int)$aSum['author_id'];
                 $iObjectId = (int)$aSum['object_id'];
 
@@ -464,7 +518,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
     protected function _getTimeSummaryTotals ()
     {
         //--- `timer` is the time timers logged (as first logged); the Logged time (`minutes`) less it is what was entered or changed by hand, + or -.
-        return ['minutes' => 0, 'timer' => 0, 'billed' => 0];
+        return ['minutes' => 0, 'timer' => 0, 'billed' => 0, 'points' => 0];
     }
 
     protected function _addTimeSummaryTrack (&$aSummary, $aTrack)
@@ -472,6 +526,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
         $aSummary['minutes'] += (int)$aTrack['value'];
         $aSummary['timer'] += (int)($aTrack['timer'] ?? 0);
         $aSummary['billed'] += (int)$aTrack['billed'];
+        $aSummary['points'] += (float)($aTrack['points'] ?? 0);
     }
 
     protected function _sortTimeSummary ($aItems, $bLogged = true)
@@ -489,7 +544,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
      */
     protected function _filterTimeSummary ($aData, $bLogged, $bBilled)
     {
-        $aRemove = array_merge($bLogged ? [] : ['minutes', 'original', 'timer', 'by_timer'], $bBilled ? [] : ['billed']);
+        $aRemove = array_merge($bLogged ? [] : ['minutes', 'original', 'timer', 'by_timer'], $bBilled ? [] : ['billed', 'points']);
         if(!$aRemove)
             return $aData;
 
@@ -528,15 +583,21 @@ class BxTasksTemplate extends BxBaseModTextTemplate
         if($bLogged)
             foreach(['logged', 'by_timer', 'by_hand'] as $sKey)
                 $aHead[] = ['ts_h_value' => bx_process_output($aLabels[$sKey])];
-        if($bBilled)
+        if($bBilled) {
             $aHead[] = ['ts_h_value' => bx_process_output($aLabels['billed'])];
+            $aHead[] = ['ts_h_value' => bx_process_output($aLabels['points'])];
+        }
 
         $fTime = function($iMinutes, $bSign = false) {
             return ($iMinutes < 0 ? '-' : ($bSign && $iMinutes > 0 ? '+' : '')) . $this->_oConfig->timeI2S(abs($iMinutes));
         };
 
+        $fFloat = function($fValue, $iDecimal = 2) {
+            return number_format($fValue, $iDecimal, '.', '');
+        };
+
         //--- $aName: the first cell, a link (url, title), a text (text) or an entry (date, note).
-        $fRow = function($aName, $aItem, $sClass) use ($bLogged, $bBilled, $fTime) {
+        $fRow = function($aName, $aItem, $sClass) use ($bLogged, $bBilled, $fTime, $fFloat) {
             $aCells = [];
             if($bLogged) {
                 $iMinutes = (int)($aItem['minutes'] ?? 0);
@@ -544,8 +605,10 @@ class BxTasksTemplate extends BxBaseModTextTemplate
                 foreach([$fTime($iMinutes), $fTime($iTimer), $fTime($iMinutes - $iTimer, true)] as $sValue)
                     $aCells[] = ['ts_c_value' => $sValue];
             }
-            if($bBilled)
+            if($bBilled) {
                 $aCells[] = ['ts_c_value' => $fTime((int)($aItem['billed'] ?? 0))];
+                $aCells[] = ['ts_c_value' => $fFloat((float)($aItem['points'] ?? 0))];
+            }
 
             $bLink = !empty($aName['url']);
             $bLog = isset($aName['date']);
@@ -598,7 +661,8 @@ class BxTasksTemplate extends BxBaseModTextTemplate
                     $aRows[] = $fRow(['date' => (int)$aLog['date'], 'text' => (string)($aLog['text'] ?? '')], [
                         'minutes' => $iMinutes,
                         'timer' => !empty($aLog['by_timer']) ? (int)($aLog['original'] ?? $iMinutes) : 0,
-                        'billed' => (int)($aLog['billed'] ?? 0)
+                        'billed' => (int)($aLog['billed'] ?? 0),
+                        'points' => (float)($aLog['points'] ?? 0)
                     ], 'bx-tasks-ts-task');
                 }
             }
@@ -634,6 +698,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
             'total' => _t('_bx_tasks_txt_timers_stats_total'),
             'logged' => _t('_bx_tasks_txt_time_logged'),
             'billed' => _t('_bx_tasks_txt_time_billed'),
+            'points' => _t('_bx_tasks_txt_time_points'),
             'original' => _t('_bx_tasks_txt_time_original'),
             'by_timer' => _t('_bx_tasks_txt_time_by_timer'),
             'by_hand' => _t('_bx_tasks_txt_time_by_hand'),

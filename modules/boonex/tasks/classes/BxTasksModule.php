@@ -766,7 +766,10 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     break;
 
                 list($iH, $iM) = $this->_oConfig->timeI2A($aTimer['duration'], true);
-                $iSpent = $this->_oConfig->timeA2I([(int)$iH, (int)$iM + 1]);
+
+                $aTime = [(int)$iH, (int)$iM + 1];
+                $iSpent = $this->_oConfig->timeA2I($aTime);
+                $fPoints = $this->getPointsByTime($aTime, $iContentId, $iProfileId);
 
                 $iNow = time();
                 $iTrackId = $this->_oDb->insertTimeTrack([
@@ -777,6 +780,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     'value_original' => $iSpent,
                     'by_timer' => 1,
                     'value_date' => $iNow,
+                    'points' => $fPoints,
                     'date' => $iNow
                 ]);
                 if(!$iTrackId)
@@ -794,7 +798,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     'profile_id' => $iProfileId
                 ]);
 
-                $this->spendBudgetByContentId($iContentId, $iSpent);
+                $this->spendBudgetByContentId($iContentId, $iSpent, $fPoints);
 
                 $aResult = $this->_bIsApi ? $this->_oTemplate->getTimer($iContentId, $iProfileId) : ['code' => 0];
                 break;
@@ -1993,7 +1997,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         return $this->_oDb->updateTimer($aSet, ['id' => (int)$iId]) !== false;
     }
 
-    public function spendBudgetByContentId($iContentId, $iValue)
+    public function spendBudgetByContentId($iContentId, $iValue, $fPoints = 0)
     {
         $bResult = false;
 
@@ -2002,9 +2006,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             return $bResult;
 
         if(!$this->_oDb->isBudgetByContext($iContextId))
-            $bResult = $this->_oDb->insertBudget($iContextId, 0, $iValue);
+            $bResult = $this->_oDb->insertBudget($iContextId, 0, $iValue, 0, $fPoints);
         else
-            $bResult = $this->_oDb->updateBudgetSpent($iContextId, $iValue);
+            $bResult = $this->_oDb->updateBudgetSpent($iContextId, $iValue, $fPoints);
 
         return $bResult;
     }
@@ -2356,6 +2360,22 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     public function getTimeRightsByContentId($iContentId, $iProfileId = 0)
     {
         return $this->getTimeRights($this->_oDb->getContextId((int)$iContentId), $iProfileId);
+    }
+
+    public function getPointsByTime($aTime, $iContentId, $iProfileId = 0)
+    {
+        if(!$iProfileId)
+            $iProfileId = bx_get_logged_profile_id();
+
+        $fRate = 1.0;
+        if($iProfileId && $iContentId && ($iContextId = $this->_oDb->getContextId((int)$iContentId)))
+            $fRate = (float)$this->_oDb->getUsageRates([
+                'sample' => 'context_profile_ids', 
+                'context_id' => $iContextId, 
+                'profile_id' => $iProfileId
+            ]) ?: 1;
+
+        return $this->_oConfig->time2points($aTime, $fRate);
     }
 
     /**

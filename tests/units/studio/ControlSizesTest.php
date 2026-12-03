@@ -142,7 +142,10 @@ class ControlSizesTest extends BxDolTestCase
 
         $this->assertStringContainsString('@apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;', $s);
         $this->assertStringContainsString('@apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
-        $this->assertStringContainsString('@apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
+        // A field with a transparent border draws its halo as an outline, so the border shows a 1px gap (InputRingParityTest).
+        $this->assertStringContainsString('@apply focus:outline focus:outline-[3px] focus:outline-offset-0 focus:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus:outline-[color:rgb(var(--bx-accent-500)/0.25)];', $s);
+        // The password wrapper's ring follows its input, not Show password, which has its own (UI SDK's input group).
+        $this->assertStringContainsString(".bx-std .bx-form-input-wrapper-password:has(input:focus-visible) {\n        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;\n        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];", $s);
         $this->assertStringContainsString(".bx-std .select2-container--open .select2-selection--single {\n    @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;\n    @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];", $s);
     }
 

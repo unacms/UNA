@@ -3569,7 +3569,83 @@ $(document).ready(function() {
     $('#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats').not('.bx-std *, .bx-popup *, .bx-menu-highlight-list').each(function(iIndex, eList) {
         bx_menu_highlight_list(eList);
     });
+
+    // The header's main menu: the current tab's pill slides to the next current tab (styled in Artificer's general.css).
+    $('#bx-toolbar ul.bx-menu-main').not('.bx-std *, .bx-popup *, .bx-menu-current-pill').each(function(iIndex, eList) {
+        bx_menu_current_pill(eList);
+    });
 });
+
+/**
+ * The header's main menu: the current tab's fill is one pill, the list's ::after, that slides to the new current tab when
+ * it changes without a page load (HTMX navigation: BxArtificerUtils::mmenuClickAl moves bx-menu-tab-active), as NEO's
+ * tabs do. It is placed through CSS variables, as the hover highlight (bx_menu_highlight_list). A page load, a new
+ * width or the More fit put it in place at once; only a change of the current tab slides it.
+ * @param eList - the menu's ul
+ */
+function bx_menu_current_pill(eList)
+{
+    var oList = $(eList).addClass('bx-menu-current-pill');
+    var iFrame = 0, eCurrent = null, bResized = false;
+
+    var fPlace = function() {
+        iFrame = 0;
+
+        var oItem = oList.children('li.bx-menu-tab-active').filter(':visible').first();
+        if(!oItem.length) {
+            oList.removeClass('bx-menu-current-on');
+            eCurrent = null;
+            return;
+        }
+
+        var oListBox = eList.getBoundingClientRect(), oBox = oItem.get(0).getBoundingClientRect();
+        if(!oBox.width || !oBox.height)
+            return;
+
+        // a slide to another tab while the pill shows; a page load or a new width put it in place at once. Another call for
+        // the same tab (a class or size change during the slide) leaves the slide as it is.
+        var bJump = !oList.hasClass('bx-menu-current-on') || bResized;
+        if(bJump || eCurrent !== oItem.get(0))
+            oList.toggleClass('bx-menu-current-jump', bJump);
+        eCurrent = oItem.get(0);
+        bResized = false;
+
+        // the list may be scaled or moved (the header's centring transform): back to its own pixels, as the hover highlight
+        var fScale = eList.offsetWidth && Math.abs(oListBox.width - eList.offsetWidth) >= 1 ? oListBox.width / eList.offsetWidth : 1;
+        eList.style.setProperty('--bx-menu-current-x', ((oBox.left - oListBox.left) / fScale - eList.clientLeft) + 'px');
+        eList.style.setProperty('--bx-menu-current-y', ((oBox.top - oListBox.top) / fScale - eList.clientTop) + 'px');
+        eList.style.setProperty('--bx-menu-current-w', (oBox.width / fScale) + 'px');
+        eList.style.setProperty('--bx-menu-current-h', (oBox.height / fScale) + 'px');
+
+        if(bJump) {
+            // laid out in place before it shows, so the next change slides from here
+            eList.getBoundingClientRect();
+            oList.addClass('bx-menu-current-on');
+        }
+    };
+
+    var fSchedule = function() {
+        if(!iFrame)
+            iFrame = window.requestAnimationFrame(fPlace);
+    };
+
+    // the tabs' classes (the current one, the More fit) and the list's (the fit done); not the list's style, where the
+    // pill's place is written
+    if('MutationObserver' in window)
+        new MutationObserver(fSchedule).observe(eList, {attributes: true, attributeFilter: ['class'], subtree: true});
+
+    if('ResizeObserver' in window)
+        new ResizeObserver(fSchedule).observe(eList);
+
+    $(window).on('resize', function() {
+        bResized = true;
+        fSchedule();
+    });
+    // HTMX navigation marks the next current tab after its swap (BxArtificerUtils::mmenuClickAl)
+    $(document).on('htmx:afterSettle', fSchedule);
+
+    fSchedule();
+}
 
 function bx_menu_highlight_list(eList)
 {

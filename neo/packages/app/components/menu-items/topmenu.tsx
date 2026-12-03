@@ -5,7 +5,8 @@ import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
 import Tooltip from 'app/ui/atoms/tooltip'
 import DropdownMenu, { DropdownMenuOpenContext, type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
-import { navbarTabPadding } from 'app/lib/navbar-fit';
+import { NAVBAR_SIZES, navbarLookPadding, navbarRadius } from 'app/lib/navbar-size';
+import { useNavbarLook } from 'app/components/nav/navbar-look';
 
 /** A tab of the header's site menu (MenuTop). */
 export type MenuTopItemProps = {
@@ -32,11 +33,13 @@ type ItemLookProps = Pick<MenuTopItemProps, 'title' | 'icon' | 'isTitle' | 'isAc
 
 export default function MenuTopItem({ link, title, icon, isTitle, isActive, items, chevron, animated, addClassName, columns }: Readonly<MenuTopItemProps>) {
     const look = { title, icon, isTitle, isActive, chevron, animated, addClassName }
+    // The tabs' corners, for the link's focus ring (lib/navbar-size.ts).
+    const radius = navbarRadius(useNavbarLook())
     return items && items.length > 0 ?
         <DropdownMenu
             mode="popup"
             triggerAccessibilityLabel={title}
-            triggerClassName="group rounded-xl web:active:scale-95 web:duration-100"
+            triggerClassName={`group ${radius} web:active:scale-95 web:duration-100`}
             items={items}
             columns={columns}
             // One list, as UNA's More: groups (the launcher's apps) follow one another instead of standing side by
@@ -48,7 +51,7 @@ export default function MenuTopItem({ link, title, icon, isTitle, isActive, item
         >
             <MenuTopItemLook {...look} isPopup={true} />
         </DropdownMenu>
-        : <Link variant="text" size="lg" className=" min-w-11 w-full flex-auto relative group rounded-xl web:active:scale-95 web:duration-100 " href={link} alt={title}>
+        : <Link variant="text" size="lg" className={`w-full flex-auto relative group ${radius} web:active:scale-95 web:duration-100`} href={link} alt={title}>
             <MenuTopItemLook {...look} isPopup={false} />
         </Link>
 
@@ -57,12 +60,13 @@ export default function MenuTopItem({ link, title, icon, isTitle, isActive, item
 // Class strings written out in full (Tailwind sees only static classes), picked by the helpers below.
 // A tab is the header's control height (44 px) with a regular button's 12 px corners (`rounded-xl`), as the tabs of
 // UNA's main menu. The link (or a dropdown's trigger) around it has the same corners, for its focus ring. The bar's
-// sliding hover highlight has them in CSS, which also finds this row by its `h-11`
+// sliding hover highlight has them in CSS, which also finds this row by its height class (`h-7` to `h-13`)
 // (`.neo-menu-highlight-bar` in design/styles/global.web.css): change them together.
 // One structure with UNA's main menu (Artificer tailwind.css, `#bx-toolbar .bx-menu-main`): the icon, the label and a
-// dropdown's chevron 8 px apart, the width its content's, and the padding by what the tab shows (navbarTabPadding,
+// dropdown's chevron 8 px apart, the width its content's, and the padding by what the tab shows (navbarLookPadding in lib/navbar-size.ts, the regular one is navbarTabPadding in
 // lib/navbar-fit.ts: icon and label, label alone, icon alone). MenuTop's hidden probe repeats these: change together.
-const ROW_BASE = 'items-center justify-center gap-2 h-11 min-w-11 rounded-xl'
+// The size, padding, icon, label and corners come from the tabs' look (lib/navbar-size.ts): regular is 44 px with 12 px corners.
+const ROW_BASE = 'items-center justify-center gap-2'
 const ROW_STATE = {
     open: 'bg-accent-200/60 dark:bg-accent-900/60 text-accent-foreground',
     active: 'text-accent-foreground',
@@ -71,14 +75,13 @@ const ROW_STATE = {
     idle: 'text-secondary-foreground web:group-hover:text-foreground web:hover:bg-muted/50 web:group-focus-visible:bg-muted/50 web:active:bg-muted',
 }
 const ICON_CLASS = {
-    on: 'text-accent-foreground size-6 shrink-0',
-    off: 'text-secondary-foreground web:group-hover:text-foreground size-6 shrink-0',
+    on: 'text-accent-foreground shrink-0',
+    off: 'text-secondary-foreground web:group-hover:text-foreground shrink-0',
 }
 // The label is UNA's main menu label: 14 px medium at the default spacing, the size of the labels in the More list. MenuTop's hidden probe
 // (components/nav/menu-top.tsx) repeats these classes to measure the bar: change them together.
 const LABEL_BASE = 'whitespace-nowrap text-ellipsis overflow-hidden font-medium'
 const LABEL_TONE = { on: 'text-accent-foreground', off: 'text-secondary-foreground web:group-hover:text-foreground' }
-const LABEL_SIZE = 'text-sm leading-5'
 const CHEVRON_TONE = { on: 'text-accent-foreground', off: 'text-secondary-foreground web:group-hover:text-foreground' }
 
 // The current tab's fill is MenuTop's sliding indicator, behind the tab: an open More that is also the current tab
@@ -88,13 +91,13 @@ function rowState(isOpen: boolean, isActive: boolean): string {
     return isOpen ? ROW_STATE.open : ROW_STATE.idle
 }
 
-function iconClassName(on: boolean, addClassName?: string): string {
-    const base = on ? ICON_CLASS.on : ICON_CLASS.off
+function iconClassName(on: boolean, size: string, addClassName?: string): string {
+    const base = `${on ? ICON_CLASS.on : ICON_CLASS.off} ${size}`
     return addClassName ? `${base} ${addClassName}` : base
 }
 
-function labelClassName(on: boolean): string {
-    return `${LABEL_BASE} ${on ? LABEL_TONE.on : LABEL_TONE.off} ${LABEL_SIZE}`
+function labelClassName(on: boolean, size: string): string {
+    return `${LABEL_BASE} ${on ? LABEL_TONE.on : LABEL_TONE.off} ${size}`
 }
 
 // Sized explicitly: without width and height the SVG is 24 px tall and sits 4 px below the label.
@@ -108,32 +111,34 @@ function MenuTopChevron({ icon, isOpen, on }: Readonly<{ icon: string; isOpen: b
 }
 
 // An animated icon plays its active state and is drawn at 24 px; a plain one keeps its own size.
-function MenuTopIcon({ icon, animated, on, className }: Readonly<{ icon?: string; animated: boolean; on: boolean; className: string }>) {
+function MenuTopIcon({ icon, animated, on, className, px }: Readonly<{ icon?: string; animated: boolean; on: boolean; className: string; px: number }>) {
     if (!icon) return null
     if (!animated) return <Icon icon={icon} animated={false} className={className} />
-    return <Icon icon={icon} animated active={on} size={24} className={className} />
+    return <Icon icon={icon} animated active={on} size={px} className={className} />
 }
 
 function MenuTopItemLook({ title, icon, isTitle, isActive = false, isPopup, chevron, animated, addClassName }: Readonly<ItemLookProps>) {
     const isMenuOpen = useContext(DropdownMenuOpenContext) ?? false;
     const isOpen = isPopup && isMenuOpen;
     const isActiveOrOpen = isActive || isOpen;
+    const navbarLook = useNavbarLook();
+    const spec = NAVBAR_SIZES[navbarLook.size];
 
     // The hover label exists to name icon-only items (an item Studio marks "Icon only", or every
     // item while the bar is too narrow for labels). When the title is already rendered next to
     // the icon it just repeats it, so skip the tooltip.
     const showTooltip = !isTitle && !!title;
-    const label = isTitle ? <Text key="menu-title" className={labelClassName(isActiveOrOpen)}>{title}</Text> : null;
+    const label = isTitle ? <Text key="menu-title" className={labelClassName(isActiveOrOpen, spec.label)}>{title}</Text> : null;
     const arrow = chevron ? <MenuTopChevron key="menu-chevron" icon={chevron} isOpen={isOpen} on={isActiveOrOpen} /> : null;
 
     return (
         <Tooltip content={title} enabled={showTooltip}>
             {/* The current tab's fill is MenuTop's sliding indicator (accent-200 at 60%), which stays on the
                 current tab, so an open dropdown draws the same fill of its own behind the accent-foreground label. */}
-            <Row className={`${ROW_BASE} ${navbarTabPadding(!!icon, !!isTitle)} ${rowState(isOpen, isActive)}`}>
+            <Row className={`${ROW_BASE} ${spec.row} ${navbarRadius(navbarLook)} ${navbarLookPadding(navbarLook, !!icon, !!isTitle)} ${rowState(isOpen, isActive)}`}>
                 {[
                     // The icon's hover motion is CSS, keyed on the link's (or trigger's) `group` class.
-                    <MenuTopIcon key="menu-icon" icon={icon} animated={animated === true} on={isActiveOrOpen} className={iconClassName(isActiveOrOpen, addClassName)} />,
+                    <MenuTopIcon key="menu-icon" icon={icon} animated={animated === true} on={isActiveOrOpen} px={spec.iconPx} className={iconClassName(isActiveOrOpen, spec.icon, addClassName)} />,
                     label,
                     arrow,
                 ]}

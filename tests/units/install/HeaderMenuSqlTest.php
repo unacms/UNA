@@ -18,12 +18,22 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         return str_replace("\r", '', $s);
     }
 
-    public function testEveryHeaderKeepsMainMenuAsInstalled(): void
+    /** A new site gives visitors Site menu (a few links) and members Main menu (the sections). */
+    public function testANewSiteGivesVisitorsSiteMenuAndMembersMainMenu(): void
     {
         $sSystem = self::read('install/sql/system.sql');
 
+        foreach (['visitor' => 'site', 'member' => 'main'] as $sWho => $sMenu)
+            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', '" . $sMenu . "', 'select', 'main,site,none'", $sSystem);
+    }
+
+    /** A site installed before keeps Main menu for both: its migration adds the options as they were. */
+    public function testAnInstalledSiteKeepsMainMenu(): void
+    {
+        $s = self::read('migrations/2026120260_install_header_menu.sql');
+
         foreach (['visitor', 'member'] as $sWho)
-            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', 'main', 'select', 'main,site,none'", $sSystem);
+            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', 'main', 'select', 'main,site,none'", $s);
     }
 
     public function testSiteMenuIsInstalledWithItsListAndTextLinks(): void
@@ -35,7 +45,9 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("('sys_site_visitor', 'system', '_sys_menu_set_title_site_visitor', 0)", $sSystem);
 
         // Home and About without icons; Sign in and Sign up as Main menu has them, for guests on phones
-        $this->assertStringContainsString("('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 1, 1, 1)", $sSystem);
+        $this->assertStringContainsString("('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 0, 1, 1)", $sSystem, 'Home is off: the logo goes home.');
+        $this->assertStringNotContainsString("`set_name`='sys_site_visitor' AND `module`='system' AND `name`='home'", self::read('modules/system/install/sql/enable-app-menus.sql'));
+        $this->assertStringContainsString("'sys_header_align_standard_visitor', '_adm_stg_cpt_option_sys_header_align_standard_visitor', 'start',", $sSystem, 'Site menu sits next to the logo.');
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'about', '_sys_menu_item_title_system_about', '_sys_menu_item_title_about', 'page.php?i=about', '', '', '', '', 2147483647, 1, 1, 2)", $sSystem);
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', 'log-in', '', 1, '6', 0, 0, 1)", $sSystem);
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', 'user-round-plus', '', 1, '6', 0, 1, 2)", $sSystem);
@@ -49,7 +61,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     {
         $sApp = self::read('modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringContainsString("SET `config_api`='{\"button\":true}' WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name` IN ('login', 'create-account');", $sApp);
-        foreach (['home', 'about', 'login', 'create-account'] as $sName)
+        foreach (['about', 'login', 'create-account'] as $sName)
             $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='" . $sName . "';", $sApp);
 
         // install SQL sets neither
@@ -107,8 +119,35 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site_visitor li.bx-menu-item-more-auto', self::read('template/css/menu.css'));
     }
 
+    /** The apps draw the same menu: its name goes with each page, and NEO takes Main menu or Site menu, or none. */
+    public function testTheAppsGetTheMenuWithThePage(): void
+    {
+        $this->assertStringContainsString("'header' => BxDolTemplate::getHeaderLayout($" . "this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($" . "this->getType())],", self::read('template/scripts/BxBasePage.php'));
+
+        $sNeo = self::read('neo/packages/app/lib/header-layout.ts');
+        $this->assertStringContainsString('export function resolveHeaderMenu(', $sNeo);
+        $this->assertStringContainsString("site_visitor: 'sys_site_visitor',", self::read('neo/packages/app/settings/menus.js'));
+        // a guest's first page has Site menu from the server, as it has Main menu
+        $this->assertStringContainsString("'site_visitor'", self::read('neo/apps/next/lib/una-shared-data.ts'));
+    }
+
     public function testTheSitemapListsSiteMenusLinks(): void
     {
         $this->assertStringContainsString("'sys_site_visitor'", self::read('inc/classes/BxDolSitemap.php'));
+    }
+
+    /** Designer's cell names the alignment control as the menu's, right after the Menu control. */
+    public function testDesignerShowsMenuAlignmentAfterMenu(): void
+    {
+        $this->assertStringContainsString('<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Menu alignment]]></string>', self::read('modules/boonex/english/data/langs/system/en.xml'));
+
+        $s = self::read('studio/template/scripts/BxBaseStudioDesigner.php');
+        $iMenu = strpos($s, "getSettingsHeaderControl('sys_header_menu_' . $" . "sSuffix");
+        $iAlign = strpos($s, "foreach(['align' => BxDolTemplate::HEADER_ALIGNS, 'width' => BxDolTemplate::HEADER_WIDTHS]");
+        $this->assertNotFalse($iMenu);
+        $this->assertNotFalse($iAlign);
+        $this->assertLessThan($iAlign, $iMenu, 'Menu, then its alignment, then the header width.');
+
+        $this->assertStringContainsString("SET `s`.`String` = 'Menu alignment' WHERE `k`.`Key` = '_adm_dsg_txt_settings_header_align' AND `l`.`Name` = 'en' AND BINARY `s`.`String` = 'Main menu';", self::read('migrations/2026120340_install_designer_menu_alignment.sql'));
     }
 }

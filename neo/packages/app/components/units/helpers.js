@@ -686,7 +686,7 @@ export function UnitRecommendation({ data, params, primary = false }) {
                 button_size: recommendationControlSize(buttonParams.button_size),
                 button_full_width: false,
                 only_icon: params?.only_icon ?? isIgnore,
-                button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : undefined),
+                button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : buttonParams.button_border_shape),
             }}
         />
     );

@@ -18,6 +18,7 @@
     <string name="_bx_oauth_authorization_desc"><![CDATA[Подключите приложение к своему аккаунту.]]></string>
     <string name="_bx_oauth_authorize_lead"><![CDATA[<strong>{0}</strong> запрашивает доступ к вашему аккаунту на {1}.]]></string>
     <string name="_bx_oauth_authorize_no_profile"><![CDATA[Чтобы подключить <strong>{0}</strong>, нужен профиль. Создайте его, и вы вернётесь сюда, чтобы закончить.]]></string>
+    <string name="_bx_oauth_authorize_pin_profile"><![CDATA[Действовать только от имени выбранного профиля, даже когда я переключаю профили на сайте]]></string>
     <string name="_bx_oauth_authorize_can"><![CDATA[Приложение сможет:]]></string>
     <string name="_bx_oauth_authorize_can_read"><![CDATA[Читать всё, что вы видите на сайте]]></string>
     <string name="_bx_oauth_authorize_can_write"><![CDATA[Публиковать, комментировать и ставить реакции от вашего имени]]></string>

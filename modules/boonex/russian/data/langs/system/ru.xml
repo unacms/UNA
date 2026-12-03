@@ -959,7 +959,7 @@
 	<string name="_adm_dsg_txt_settings_footer_width"><![CDATA[Ширина подвала]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Во всю ширину]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[По ширине страницы]]></string>
-	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Главное меню]]></string>
+	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Выравнивание меню]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[Нет]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Меню сайта]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_main"><![CDATA[Главное меню]]></string>
@@ -1617,6 +1617,7 @@
         <string name="_adm_nav_dsc_items_info"><![CDATA[Значение может быть отображено под названием ссылки в виде краткого описания.]]></string>
 	<string name="_adm_nav_dsc_items_visible_for_levels"><![CDATA[Выбрать членства, разрешённые для просмотра элемента данного меню]]></string>
         <string name="_adm_nav_dsc_menus_button_size"><![CDATA[Размер всех кнопок этого меню на сайте и в приложениях. «Автоматически» оставляет каждой кнопке размер, заданный стилем меню.]]></string>
+        <string name="_adm_nav_dsc_menus_button_shape"><![CDATA[Углы всех кнопок этого меню на сайте и в приложениях. «Автоматически» оставляет углы, которые даёт размер кнопки; «Капсула» делает концы полностью круглыми.]]></string>
         <string name="_adm_nav_dsc_menus_button_style"><![CDATA[Как выглядят кнопки этого меню на сайте и в приложениях. «Автоматически» оставляет кнопку стиля меню и делает её стеклянной поверх обложки. Выберите «Стекло» для меню поверх изображения, «Обычные» для меню на ровном фоне.]]></string>
         <string name="_adm_nav_dsc_menus_counters"><![CDATA[Как действия в этом меню показывают свои счётчики, на сайте и в приложениях. Подписи: каждое действие показывает своё название, а счётчики может показать меню статистики. Счётчики: каждое действие показывает свой счётчик вместо названия, и только значок, пока счётчик равен 0. Группы кнопок: каждое действие — две соединённые кнопки, действие и его счётчик, который показывает, кто это сделал. Автоматически: выбор самого меню.]]></string>
         <string name="_adm_nav_dsc_menus_persistent"><![CDATA[Количество постоянных пунктов меню. Применимо только для авто-перестраиваемых меню.]]></string>
@@ -1705,6 +1706,9 @@
 	<string name="_adm_nav_txt_menus_button_size_mini"><![CDATA[Мини]]></string>
 	<string name="_adm_nav_txt_menus_button_size_regular"><![CDATA[Обычные]]></string>
 	<string name="_adm_nav_txt_menus_button_size_small"><![CDATA[Маленькие]]></string>
+	<string name="_adm_nav_txt_menus_button_shape"><![CDATA[Форма кнопок]]></string>
+	<string name="_adm_nav_txt_menus_button_shape_rounded"><![CDATA[Скруглённые]]></string>
+	<string name="_adm_nav_txt_menus_button_shape_capsule"><![CDATA[Капсула]]></string>
 	<string name="_adm_nav_txt_menus_button_style"><![CDATA[Стиль кнопок]]></string>
 	<string name="_adm_nav_txt_menus_button_style_glass"><![CDATA[Стекло]]></string>
 	<string name="_adm_nav_txt_menus_button_style_plain"><![CDATA[Без фона]]></string>
@@ -2970,6 +2974,10 @@
         <string name="_sys_api_tokens_txt_expired"><![CDATA[Истёк]]></string>
         <string name="_sys_api_tokens_txt_token"><![CDATA[Токен доступа]]></string>
         <string name="_sys_api_tokens_txt_once"><![CDATA[Скопируйте токен сейчас: он показывается только один раз. Любой, у кого он есть, может действовать от вашего имени, поэтому никому его не передавайте и отзовите здесь, когда он станет не нужен.]]></string>
+        <string name="_sys_api_tokens_txt_profile"><![CDATA[Профиль]]></string>
+        <string name="_sys_api_tokens_txt_profile_active"><![CDATA[Активный профиль]]></string>
+        <string name="_sys_api_tokens_txt_profile_gone"><![CDATA[Удалённый профиль]]></string>
+        <string name="_sys_api_tokens_txt_profile_info"><![CDATA[Профиль, от имени которого действует токен. Выберите профиль, чтобы закрепить токен за ним: он будет действовать от его имени, даже когда вы переключаете профили на сайте.]]></string>
         <string name="_sys_api_tokens_txt_header"><![CDATA[В ИИ-ассистенте добавьте MCP-сервер с этим адресом и заголовком "Authorization: Bearer", за которым следует токен.]]></string>
         <string name="_sys_api_tokens_btn_add"><![CDATA[Новый токен]]></string>
         <string name="_sys_api_tokens_btn_create"><![CDATA[Создать]]></string>
@@ -2979,6 +2987,7 @@
         <string name="_sys_api_tokens_popup_created"><![CDATA[Ваш новый токен доступа]]></string>
         <string name="_sys_api_tokens_err_title"><![CDATA[Название должно быть от 1 до {0} символов]]></string>
         <string name="_sys_api_tokens_err_expires"><![CDATA[Выберите срок действия токена]]></string>
+        <string name="_sys_api_tokens_err_profile"><![CDATA[Выберите один из своих профилей]]></string>
         <string name="_sys_api_tokens_err_too_many"><![CDATA[Можно иметь не больше {0} токенов. Сначала отзовите тот, которым больше не пользуетесь.]]></string>
         <string name="_sys_agents_agent_not_found"><![CDATA[Агент не найден или неактивен.]]></string>
         <string name="_sys_agents_agents_txt_name"><![CDATA[Название]]></string>
@@ -3454,7 +3463,7 @@
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Ваш аккаунт и все связанные с ним профили заблокированы.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_account"><![CDATA[{email_header}
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{account_output}</p>
+{account_output}
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_account_password_expired"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Срок действия вашего пароля истекает {expired_date}</p>
@@ -4647,7 +4656,7 @@
     <string name="_sys_name"><![CDATA[Имя]]></string>
     <string name="_sys_added"><![CDATA[Добавлено]]></string>
     <string name="_sys_next"><![CDATA[Ещё]]></string>
-    <string name="_sys_notification_account"><![CDATA[Аккаунты, созданные за последние 24 часа:]]></string>
+    <string name="_sys_notification_account"><![CDATA[Новые аккаунты за последние 24 часа]]></string>
     <string name="_sys_no_menu"><![CDATA[Меню отсутствует]]></string>
     <string name="_sys_no_async"><![CDATA[Асинхронный режим выключен]]></string>
     <string name="_sys_not_available"><![CDATA[н/д]]></string>

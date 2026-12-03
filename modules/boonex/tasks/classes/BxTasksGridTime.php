@@ -112,10 +112,19 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
         if($oForm->isSubmittedAndValid()) {
             $oConfig = $this->_oModule->_oConfig;
 
+            $iObjectId = (int)$aTrack['object_id'];
+            $iAuthorId = (int)$aTrack['author_id'];
+            $fPointsOld = (float)$aTrack['points'];
+
             //--- The original time stays, the Logged time changes; Billed time follows it until it's set.
             $aValsToAdd = [];
-            if($bEditLogged)
-                $aValsToAdd['value'] = $oConfig->timeA2I([(int)$oForm->getCleanValue('value_h'), (int)$oForm->getCleanValue('value_m')]);
+            if($bEditLogged) {
+                $aTime = [(int)$oForm->getCleanValue('value_h'), (int)$oForm->getCleanValue('value_m')];
+                $aValsToAdd = array_merge($aValsToAdd, [
+                    'value' => $oConfig->timeA2I($aTime),
+                    'points' => $this->_oModule->getPointsByTime($aTime, $iObjectId, $iAuthorId),
+                ]);
+            }
 
             $iBilledOld = $this->_oModule->getTrackBilled($aTrack);
             if($bEditBilled && ($iBilled = $oConfig->timeA2I([(int)$oForm->getCleanValue('billed_h'), (int)$oForm->getCleanValue('billed_m')])) != $iBilledOld)
@@ -124,16 +133,16 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
             $bResult = $bEditLogged ? $oForm->update($iTrackId, $aValsToAdd) : (!$aValsToAdd || $this->_oModule->_oDb->updateTimeTrack($aValsToAdd, ['id' => $iTrackId]));
             if(!$bResult)
                 return $this->_getActionResult(['msg' => _t('_bx_tasks_txt_err_cannot_perform_action')]);
-
-            $iObjectId = (int)$aTrack['object_id'];
-            $iAuthorId = (int)$aTrack['author_id'];
+            
             if($bEditLogged && ($oTime = BxDolReport::getObjectInstance($CNF['OBJECT_REPORTS_TIME'], $iObjectId)) && $oTime->isEnabled()) {
                 $oTime->putReport($iObjectId, $iAuthorId, $aTrack, true); //--- Revoke old value
                 $oTime->putReport($iObjectId, $iAuthorId, $iTrackId); //--- Process new value
             }
 
             //--- The budget is spent by Billed time.
-            $this->_oModule->spendBudgetByContentId($iObjectId, $this->_oModule->getTrackBilled(array_merge($aTrack, $aValsToAdd)) - $iBilledOld);
+            $iDiffBilled = $this->_oModule->getTrackBilled(array_merge($aTrack, $aValsToAdd)) - $iBilledOld;
+            $fDiffPoints = ($aValsToAdd['points'] ?? $fPointsOld) - $fPointsOld;
+            $this->_oModule->spendBudgetByContentId($iObjectId, $iDiffBilled, $fDiffPoints);
 
             if($this->_bIsApi)
                 return [];
@@ -355,7 +364,7 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
         if($bResult && ($oTime = BxDolReport::getObjectInstance($CNF['OBJECT_REPORTS_TIME'], $iObjectId)) && $oTime->isEnabled())
             $oTime->putReport($iObjectId, $iAuthorId, $aTrack, true);
 
-        $this->_oModule->spendBudgetByContentId($iObjectId, -$this->_oModule->getTrackBilled($aTrack));
+        $this->_oModule->spendBudgetByContentId($iObjectId, -$this->_oModule->getTrackBilled($aTrack), 0, -$aTrack['points']);
 
         return $bResult;
     }

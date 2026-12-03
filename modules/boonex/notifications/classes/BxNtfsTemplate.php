@@ -769,8 +769,7 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             if(empty($aContent[$sKey]))
                 continue;
 
-            $sSummary = nl2br(strip_tags($aContent[$sKey]));
-            $aContent[$sKey] = strmaxtextlen($sSummary, $this->_oConfig->getSummaryMaxLen());
+            $aContent[$sKey] = strmaxtextlen($this->_getSummaryText($aContent[$sKey]), $this->_oConfig->getSummaryMaxLen());
         }
 
         if(!empty($aEvent['content'])) {
@@ -792,6 +791,18 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
 
         $this->_oDb->updateEvent($aSet, array('id' => $aEvent['id']));
         return;
+    }
+
+    /**
+     * A summary's HTML as text: a line break where a paragraph, heading or list item ends,
+     * so a heading doesn't run into the text after it ("SummarySecurity issue").
+     */
+    protected function _getSummaryText($sHtml)
+    {
+        $sText = preg_replace('#<br\s*/?>|</(?:p|div|h[1-6]|li|blockquote|pre|tr)>#i', "\n", $sHtml);
+
+        // the email shows the line breaks (nl2br), the site list shows them as spaces
+        return trim(preg_replace("#[ \t]*\n\s*#", "\n", strip_tags($sText)));
     }
 
     protected function _getContent(&$aEvent)

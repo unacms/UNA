@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, resolveNavbarLook } from './navbar-size.ts';
+import { NAVBAR_TAB_PADDING } from './navbar-fit.ts';
+
+test("the tabs take their UNA menu's size and shape", () => {
+    assert.deepEqual(resolveNavbarLook({ button_size: 'small', button_shape: 'capsule' }), { size: 'small', shape: 'capsule' });
+    assert.deepEqual(resolveNavbarLook({ button_size: 'large', button_shape: 'rounded' }), { size: 'large', shape: 'rounded' });
+});
+
+test('automatic, unknown or missing values are the regular rounded tabs', () => {
+    assert.deepEqual(resolveNavbarLook({ button_size: '', button_shape: '' }), NAVBAR_LOOK_DEFAULT);
+    assert.deepEqual(resolveNavbarLook({ button_size: 'huge', button_shape: 'oval' }), NAVBAR_LOOK_DEFAULT);
+    assert.deepEqual(resolveNavbarLook(undefined), NAVBAR_LOOK_DEFAULT);
+    assert.deepEqual(resolveNavbarLook({ button_size: 'toString' }), NAVBAR_LOOK_DEFAULT);
+});
+
+test('regular tabs are the tabs as they were', () => {
+    const regular = NAVBAR_SIZES.regular;
+    assert.equal(regular.row, 'h-11 min-w-11');
+    assert.equal(regular.more, 44);
+    assert.deepEqual(regular.padding, NAVBAR_TAB_PADDING);
+    assert.deepEqual(regular.unfitted, { reserve: 'me-13', takeBack: '-ms-13', both: '-ms-13 me-13' });
+    assert.equal(navbarRadius(NAVBAR_LOOK_DEFAULT), 'rounded-xl');
+    assert.equal(navbarBarClass(NAVBAR_LOOK_DEFAULT), '');
+});
+
+test('each size is a square for an icon, and keeps More plus the gap before the fit', () => {
+    for (const [name, spec] of Object.entries(NAVBAR_SIZES)) {
+        assert.equal(spec.more, spec.height, name);
+        assert.match(spec.row, new RegExp(`^h-${spec.height / 4} min-w-${spec.height / 4}$`), name);
+        // the room kept after a tab: the 8px gap and More, in Tailwind's 4px steps
+        assert.equal(spec.unfitted.reserve, `me-${(spec.more + 8) / 4}`, name);
+        // an icon alone fills the square: padding on each side is half of what the icon leaves
+        const side = (spec.height - spec.iconPx) / 2 / 4;
+        assert.equal(spec.padding.icon, `px-${side}`, name);
+    }
+});
+
+test('a capsule has fully round ends, and so does its highlight', () => {
+    const look = { size: 'small', shape: 'capsule' } as const;
+    assert.equal(navbarRadius(look), 'rounded-full');
+    assert.equal(navbarRadiusValue(look), '9999px');
+    assert.equal(navbarBarClass(look), 'neo-navbar-capsule');
+    assert.equal(navbarLookPadding(look, true, true), 'ps-2.5 pe-3');
+    assert.equal(navbarLookPadding(look, false, true), 'px-3');
+});
+
+test('the visitors\' Site menu loads as a few text links in small capsules, other menus as icon tabs', () => {
+    assert.deepEqual(navbarSkeleton(true, 12), { look: { size: 'small', shape: 'capsule' }, count: 2, icons: false, more: false });
+    assert.deepEqual(navbarSkeleton(false, 12), { look: NAVBAR_LOOK_DEFAULT, count: 12, icons: true, more: true });
+});

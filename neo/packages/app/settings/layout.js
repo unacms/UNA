@@ -139,14 +139,17 @@ export const settingsLayout = {
             /** Optional. When set (non-blank), appended to `container` while scrollY > 0 (full-width bar: shadow, border, etc.). */
             container_scrolled: ' shadow-none ',
             // The card surface (bg-card/60) like blocks; the blur only once the page scrolls under it.
-            // Each side keeps its own edge inset (content_left ps-4, content_right pe-4); gap-4
-            // spaces the sides from each other, so no two paddings stack between them.
-            content: ' items-center justify-between gap-4 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
+            // Each side keeps its own edge inset (content_left ps-4, content_right pe-4); the gap spaces the sides from each
+            // other, so no two paddings stack between them. From `lg`, with the site menu between them, the sections are 8px
+            // apart (gap-2), as the tabs and the toolbar's buttons, and the logo's side keeps 16px more (lg:pe-4), as UNA's
+            // header (_page_toolbar.html): a menu at the end stands 8px from the actions, one at the start 24px from the logo's side,
+            // which holds the logo with the page title or a context switcher (their own gap-3 is not changed).
+            content: ' items-center justify-between gap-4 lg:gap-2 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
             /** Optional. When set (non-blank), applied to header content only while scrollY > 0. If unset, legacy `content_pinned_fixed` behavior is unchanged. */
             content_scrolled: ' lg:backdrop-blur-lg ',
             content_pinned_fixed: '  ',
             // Shrinks (the page title truncates) so the actions on the right keep their room.
-            content_left: 'min-w-0 shrink ps-4 gap-3',
+            content_left: 'min-w-0 shrink ps-4 lg:pe-4 gap-3',
             // The site menu's bar, from `lg`: as wide as its tabs, up to `menu_max_width` and to the room between the
             // logo and the actions; its tabs sit at its start, its middle or its end (`content_center_align`), as
             // UNA's Designer places the main menu. 44px high, the tabs' height: before the fit is measured the row

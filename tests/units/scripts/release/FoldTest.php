@@ -1,0 +1,315 @@
+<?php
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../../../scripts/release/fold.lib.php';
+
+/**
+ * The parts of scripts/release/fold.php that need no database.
+ */
+class FoldTest extends TestCase
+{
+    private string $_sDir = '';
+
+    protected function setUp(): void
+    {
+        $this->_sDir = sys_get_temp_dir() . '/fold_test_' . getmypid() . '_' . mt_rand();
+        mkdir($this->_sDir);
+    }
+
+    protected function tearDown(): void
+    {
+        array_map('unlink', glob($this->_sDir . '/*'));
+        rmdir($this->_sDir);
+    }
+
+    private function _xml(string $sName, string $sLanguage, string $sBody, string $sCategory = ''): string
+    {
+        $sPath = "$this->_sDir/$sName";
+        file_put_contents($sPath, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources name=\"$sLanguage\" flag=\"$sLanguage\" title=\"$sLanguage\"" . ($sCategory !== '' ? " category=\"$sCategory\"" : '') . ">$sBody</resources>");
+        return $sPath;
+    }
+
+    /**
+     * The last operation on a key wins; added then deleted is only deleted, deleted then added
+     * only added; deletions of any language go to English.
+     */
+    public function testStringsAreNetted(): void
+    {
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_add name="_k1">A</string_add><string_add name="_k2">B</string_add><string_del name="_k3"/>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_k1">A2</string_upd><string_del name="_k2"/><string_add name="_k3">C</string_add><string_upd name="_k5">E</string_upd>'),
+            $this->_xml('2026110300_c_ru.xml', 'ru', '<string_add name="_k1">Ru</string_add><string_del name="_k4"/>'),
+            $this->_xml('2026110400_d_ru.xml', 'ru', '<string_add name="_k6">Six</string_add>', 'Posts'),
+        ]);
+
+        $this->assertSame(['en|', 'ru|', 'ru|Posts'], array_keys($aGroups));
+        $this->assertSame(['_k1' => 'A2', '_k3' => 'C'], $aGroups['en|']['add']);
+        $this->assertSame(['_k5' => 'E'], $aGroups['en|']['upd']);
+        $this->assertSame(['_k2', '_k4'], array_keys($aGroups['en|']['del']));
+        $this->assertSame(['_k1' => 'Ru'], $aGroups['ru|']['add']);
+        $this->assertSame([], $aGroups['ru|']['del']);
+        $this->assertSame('Posts', $aGroups['ru|Posts']['category']);
+
+        // What it writes reads back as the same strings.
+        $aRead = BxDolMigrations::readLanguageFile(foldXml($aGroups['en|']));
+        $this->assertSame(['_k1' => 'A2', '_k3' => 'C'], $aRead['add']);
+        $this->assertSame(['_k2', '_k4'], $aRead['del']);
+    }
+
+    public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
+    {
+        $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);
+        $this->assertSame(['en|'], array_keys($aGroups));
+        $this->assertSame(['_gone'], array_keys($aGroups['en|']['del']));
+    }
+
+    public function testRowsAreWrittenAfterWhatTheyReferTo(): void
+    {
+        $this->assertSame(['sys_options_types', 'sys_options_categories', 'sys_options', 'sys_menu_items'],
+            Fold::refOrder(['sys_options', 'sys_menu_items', 'sys_options_categories', 'sys_options_types']));
+    }
+
+    public function testMenuTemplatesAreMatchedByNameNotByRandomId(): void
+    {
+        $this->assertSame(['template', 'title'], Fold::KEYS['sys_menu_templates']);
+        $this->assertSame('sys_menu_templates', Fold::REFS['sys_objects_menu.template_id']);
+        $this->assertSame(['sys_menu_templates', 'sys_objects_menu'],
+            Fold::refOrder(['sys_objects_menu', 'sys_menu_templates']));
+    }
+
+    /** diffFinal() compares indexes by this: the same columns with another uniqueness or type are another index. */
+    public function testIndexSignatureTellsUniquenessAndTypeApart(): void
+    {
+        $r = ['parts' => 'title(32),id', 'cols' => 'title,id', 'NON_UNIQUE' => '1', 'INDEX_TYPE' => 'BTREE'];
+        $this->assertSame('title(32),id non-unique BTREE', Fold::indexSignature($r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['NON_UNIQUE' => '0'] + $r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['INDEX_TYPE' => 'FULLTEXT'] + $r));
+        $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['parts' => 'title,id'] + $r));
+    }
+
+    public function testDefaultValue(): void
+    {
+        $this->assertNull(Fold::defaultValue(['COLUMN_DEFAULT' => 'NULL']));
+        $this->assertNull(Fold::defaultValue(['COLUMN_DEFAULT' => null]));
+        $this->assertSame("it's", Fold::defaultValue(['COLUMN_DEFAULT' => "'it''s'"]));
+        $this->assertSame('0', Fold::defaultValue(['COLUMN_DEFAULT' => '0']));
+    }
+
+    private function _col(string $sType, bool $bNull = false): array
+    {
+        return ['COLUMN_TYPE' => $sType, 'IS_NULLABLE' => $bNull ? 'YES' : 'NO', 'COLUMN_DEFAULT' => null, 'EXTRA' => ''];
+    }
+
+    private function _index(string $sCols, bool $bUnique): array
+    {
+        return ['parts' => $sCols, 'cols' => $sCols, 'NON_UNIQUE' => $bUnique ? '0' : '1', 'INDEX_TYPE' => 'BTREE'];
+    }
+
+    private function _table(array $aColumns, array $aIndexes = []): array
+    {
+        return ['columns' => $aColumns, 'indexes' => $aIndexes, 'create' => 'CREATE TABLE `t` ()', 'auto' => ''];
+    }
+
+    /** A Fold that has the two releases' schemas without a database. */
+    private function _fold(array $aOld, array $aNew): Fold
+    {
+        $o = new Fold($this->createStub(PDO::class), []);
+        $this->_set($o, '_aSchema', ['old' => $aOld, 'new' => $aNew]);
+        return $o;
+    }
+
+    private function _set(Fold $o, string $sProperty, $mixed): void
+    {
+        $r = new ReflectionProperty(Fold::class, $sProperty);
+        $r->setAccessible(true);
+        $r->setValue($o, $mixed);
+    }
+
+    public static function narrowingProvider(): array
+    {
+        $c = function (string $s, bool $bNull = false) { return ['COLUMN_TYPE' => $s, 'IS_NULLABLE' => $bNull ? 'YES' : 'NO']; };
+        return [
+            'wider int' => [$c('int(11)'), $c('bigint(20)'), false],
+            'same' => [$c('varchar(255)'), $c('varchar(255)'), false],
+            'smaller int' => [$c('int(11)'), $c('smallint(6)'), true],
+            'unsigned to signed, same size' => [$c('int(10) unsigned'), $c('int(11)'), true],
+            'signed to unsigned' => [$c('int(11)'), $c('int(10) unsigned'), true],
+            'unsigned to a bigger signed' => [$c('int(10) unsigned'), $c('bigint(20)'), false],
+            'shorter varchar' => [$c('varchar(255)'), $c('varchar(100)'), true],
+            'longer varchar' => [$c('varchar(100)'), $c('varchar(255)'), false],
+            'varchar to text' => [$c('varchar(255)'), $c('text'), false],
+            'text to varchar' => [$c('text'), $c('varchar(255)'), true],
+            'text to longtext' => [$c('text'), $c('longtext'), false],
+            'null to not null' => [$c('int(11)', true), $c('int(11)'), true],
+            'not null to null' => [$c('int(11)'), $c('int(11)', true), false],
+            'decimal fewer digits' => [$c('decimal(10,2)'), $c('decimal(8,2)'), true],
+            'decimal fewer decimals' => [$c('decimal(10,2)'), $c('decimal(10,1)'), true],
+            'decimal wider' => [$c('decimal(10,2)'), $c('decimal(12,2)'), false],
+            'double to float' => [$c('double'), $c('float'), true],
+            'enum value added at the end' => [$c("enum('a','b')"), $c("enum('a','b','c')"), false],
+            'enum value removed' => [$c("enum('a','b','c')"), $c("enum('a','b')"), true],
+            'enum reordered' => [$c("enum('a','b')"), $c("enum('b','a')"), true],
+            'set value inserted in the middle' => [$c("set('a','c')"), $c("set('a','b','c')"), true],
+            'int to varchar' => [$c('int(11)'), $c('varchar(11)'), true],
+            'datetime to timestamp' => [$c('datetime'), $c('timestamp'), true],
+        ];
+    }
+
+    #[DataProvider('narrowingProvider')]
+    public function testNarrowing(array $rOld, array $rNew, bool $bNarrow): void
+    {
+        $this->assertSame($bNarrow, Fold::narrowing($rOld, $rNew) !== null);
+    }
+
+    public function testSchemaWarnsWhereAMigrationFailsOrLosesData(): void
+    {
+        $o = $this->_fold(
+            ['t' => $this->_table(['id' => $this->_col('int(11)'), 'title' => $this->_col('varchar(255)'), 'old_name' => $this->_col('varchar(64)')])],
+            ['t' => $this->_table(
+                ['id' => $this->_col('int(11)'), 'title' => $this->_col('varchar(100)'), 'new_name' => $this->_col('varchar(64)')],
+                ['uniq' => $this->_index('title', true), 'plain' => $this->_index('id', false)]
+            )]
+        );
+        $a = $o->schema('t');
+
+        // The statements are still generated; the person is told what they do to the rows.
+        $this->assertContains("BxDolMigrationsHelper::sql('ALTER TABLE `t` MODIFY `title` varchar(100) NOT NULL;');", $a['add']);
+        $sWarnings = implode("\n", array_keys($o->aWarnings));
+        $this->assertStringContainsString('t.title: varchar(255) NOT NULL -> varchar(100) NOT NULL narrows the column', $sWarnings);
+        $this->assertStringContainsString('t index uniq: UNIQUE (title) is new', $sWarnings);
+        $this->assertStringContainsString('`old_name` is dropped and `new_name` is added with the same type (varchar(64))', $sWarnings);
+        $this->assertStringNotContainsString('index plain', $sWarnings);
+        $this->assertCount(3, $o->aWarnings);
+    }
+
+    public function testNothingToWarnAboutForWideningAndLooserKeys(): void
+    {
+        $o = $this->_fold(
+            ['t' => $this->_table(['a' => $this->_col('int(11)'), 'b' => $this->_col('int(11)')], ['u' => $this->_index('a', true)])],
+            ['t' => $this->_table(['a' => $this->_col('bigint(20)'), 'b' => $this->_col('int(11)', true)], ['u' => ['parts' => 'a,b', 'cols' => 'a,b', 'NON_UNIQUE' => '0', 'INDEX_TYPE' => 'BTREE']])]
+        );
+        $o->schema('t');
+        $this->assertSame([], $o->aWarnings);
+    }
+
+    public function testRenamedTableIsReported(): void
+    {
+        $aColumns = ['id' => $this->_col('int(11)'), 'title' => $this->_col('varchar(64)')];
+        $o = $this->_fold(
+            ['bx_old' => $this->_table($aColumns), 'bx_kept' => $this->_table(['id' => $this->_col('int(11)')])],
+            ['bx_new' => $this->_table($aColumns), 'bx_kept' => $this->_table(['id' => $this->_col('int(11)')]), 'bx_other' => $this->_table(['x' => $this->_col('int(11)')])]
+        );
+        $o->compare();
+        $this->assertSame(['bx_old: the table is gone and bx_new has the same columns; if it is a rename, the migration drops the data, so write it by hand (RENAME TABLE `bx_old` TO `bx_new`)'], array_keys($o->aWarnings));
+    }
+
+    public function testStatementsFoldCannotReadAreRecognised(): void
+    {
+        $this->assertSame('VIEW', Fold::unsupported('CREATE OR REPLACE VIEW `v` AS SELECT 1'));
+        $this->assertSame('VIEW', Fold::unsupported('CREATE ALGORITHM=MERGE VIEW `v` AS SELECT 1'));
+        $this->assertSame('TRIGGER', Fold::unsupported('CREATE TRIGGER `t` BEFORE INSERT ON `a` FOR EACH ROW INSERT INTO `b` VALUES (1)'));
+        $this->assertSame('PROCEDURE', Fold::unsupported('DROP PROCEDURE IF EXISTS `p`'));
+        $this->assertSame('RENAME TABLE', Fold::unsupported('RENAME TABLE `a` TO `b`'));
+        $this->assertSame('PREPARE', Fold::unsupported('PREPARE s FROM @q'));
+        $this->assertSame('a statement of a kind it does not read', Fold::unsupported('CREATE INDEX `i` ON `a` (`b`)'));
+        $this->assertNull(Fold::unsupported('INSERT INTO `a` VALUES (1)'));
+        $this->assertNull(Fold::unsupported('CREATE TABLE IF NOT EXISTS `a` (`id` int)'));
+        $this->assertNull(Fold::unsupported('ALTER TABLE `a` ADD `b` int'));
+        $this->assertNull(Fold::unsupported('SET @a = 1'));
+    }
+
+    public function testUnsupportedStatementsWarnOnlyWhenTheReleasesDiffer(): void
+    {
+        $o = new Fold($this->createStub(PDO::class), []);
+        $this->_set($o, '_aUnsupported', [
+            'old' => ['a/install.sql' => ['CREATE VIEW `same` AS SELECT 1'], 'b/install.sql' => ['CREATE VIEW `v` AS SELECT 1']],
+            'new' => ['a/install.sql' => ['CREATE VIEW `same` AS SELECT 1'], 'b/install.sql' => ['CREATE VIEW `v` AS SELECT 2']],
+        ]);
+        $o->compare();
+        $this->assertCount(2, $o->aWarnings); // the old statement went and the new one came
+        foreach (array_keys($o->aWarnings) as $s) {
+            $this->assertStringStartsWith('b/install.sql: VIEW is added, changed or removed', $s);
+            $this->assertStringNotContainsString('same', $s);
+        }
+    }
+
+    public function testFailingStatementIsAWarningOnlyWhenOneReleaseHasIt(): void
+    {
+        $o = new Fold($this->createStub(PDO::class), []);
+        $this->_set($o, '_aErrors', ['old' => ['a.sql: dup' => true, 'b.sql: gone' => true], 'new' => ['a.sql: dup' => true, 'c.sql: new' => true]]);
+        $o->compare();
+        $this->assertSame(['a.sql: dup'], array_keys($o->aNotes));
+        $this->assertSame(['b.sql: gone (in the old release only)', 'c.sql: new (in the new release only)'], array_keys($o->aWarnings));
+    }
+
+    public function testAddonSqlRunsAfterSystemSqlLikeInTheInstaller(): void
+    {
+        $sTree = "$this->_sDir/tree";
+        mkdir("$sTree/install/sql", 0777, true);
+        foreach (['sys-alerts-desc.sql', 'addon.sql', 'system.sql'] as $s)
+            file_put_contents("$sTree/install/sql/$s", '');
+        $a = Fold::files($sTree);
+        $this->assertSame(['system/system.sql', 'system/addon.sql', 'system/sys-alerts-desc.sql'], array_keys($a));
+        $this->assertSame(["$sTree/install/sql/addon.sql", 'migrations', 'install'], $a['system/addon.sql']);
+        array_map('unlink', glob("$sTree/install/sql/*"));
+        rmdir("$sTree/install/sql");
+        rmdir("$sTree/install");
+        rmdir($sTree);
+    }
+
+    public function testRowsWithASitesOwnValueAreLeftOut(): void
+    {
+        $this->assertTrue(Fold::hasPlaceholder([['name' => 'x', 'email' => Fold::PLACEHOLDER]]));
+        $this->assertTrue(Fold::hasPlaceholder([['a' => 1], ['b' => 'x' . Fold::PLACEHOLDER]]));
+        $this->assertFalse(Fold::hasPlaceholder([['name' => 'x', 'ref' => ['ref' => 't', 'key' => ['n' => 'y']], 'n' => null]]));
+        $this->assertFalse(Fold::hasPlaceholder([]));
+    }
+
+    public function testWritesIgnoreOnDuplicateKeyUpdate(): void
+    {
+        $this->assertSame(['a'], Fold::writes('INSERT INTO `a` (`x`) VALUES (1) ON DUPLICATE KEY UPDATE `x` = 2'));
+        $this->assertSame(['a', 'b'], Fold::writes("UPDATE `a` SET x = 1;\nDELETE FROM `b` WHERE y = 2"));
+        $this->assertSame([], Fold::writes('ALTER TABLE `a` ADD `b` int'));
+    }
+
+    public function testSqlMigrationOnRowsTheInstallSqlDoesNotFillIsReported(): void
+    {
+        $o = new Fold($this->createStub(PDO::class), []);
+        $this->_set($o, '_aEffects', ['new' => ['system/system.sql' => ['sys_options' => [[], [['id' => 1]]], 'bx_posts_data' => [[], []]]]]);
+        $sPath = "$this->_sDir/2026110100_data.sql";
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `sys_options` SET `value` = 1;\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nALTER TABLE `bx_posts_data` ADD `z` int;\nUPDATE `sys_localization_strings` SET `string` = 'x';\n");
+        $o->checkSqlMigration($sPath);
+        $this->assertCount(1, $o->aWarnings);
+        $this->assertStringContainsString('2026110100_data.sql: it changes rows of bx_posts_data', array_key_first($o->aWarnings));
+    }
+
+    public function testReferenceToAnUnknownIdIsReported(): void
+    {
+        $o = $this->_fold(
+            [],
+            ['sys_options' => $this->_table(['id' => $this->_col('int(11)'), 'category_id' => $this->_col('int(11)')])]
+        );
+        $this->_set($o, '_aIds', ['new' => ['sys_options_categories' => [3 => ['name' => 'general']]]]);
+        $r = new ReflectionMethod(Fold::class, '_normal');
+        $r->setAccessible(true);
+
+        $this->assertSame(['id' => '1', 'category_id' => ['ref' => 'sys_options_categories', 'key' => ['name' => 'general']]], $r->invoke($o, 'new', 'sys_options', ['id' => '1', 'category_id' => '3']));
+        $this->assertSame([], $o->aWarnings);
+
+        $this->assertSame('99', $r->invoke($o, 'new', 'sys_options', ['id' => '2', 'category_id' => '99'])['category_id']);
+        $this->assertCount(1, $o->aWarnings);
+        $this->assertStringStartsWith('sys_options.category_id = 99: no row of sys_options_categories has this id', array_key_first($o->aWarnings));
+    }
+
+    public function testPhpCodeRunsAndFailsLikeAMigration(): void
+    {
+        file_put_contents("$this->_sDir/2026110100_returns_false.php", "<?php defined('BX_DOL') or die('hack attempt');\n/*\n * UNA-Migration-Min-System-Version: 15.0.0\n */\n\n\$a = 1;\nreturn function () use (\$a) { return \$a === 2; };\n");
+        $sCode = foldPhpCode("$this->_sDir/2026110100_returns_false.php");
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('2026110100_returns_false returned false');
+        eval($sCode); // NOSONAR: the code fold.php writes into a baseline
+    }
+}

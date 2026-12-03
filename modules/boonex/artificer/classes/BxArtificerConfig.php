@@ -53,12 +53,13 @@ class BxArtificerConfig extends BxBaseModTemplateConfig
             'utils' => 'oBxArtificerUtils'
         ));
 
-        $this->_iLogoHeight = 40;
+        // 36px, inside the header's 44px logo link (as NEO's header logo).
+        $this->_iLogoHeight = 36;
         $this->_iLogoDarkWidth = 0;
         $this->_iLogoDarkHeight = $this->_iLogoHeight;
         $this->_fLogoDarkAspectRatioDefault = BxDolDesigns::$fLogoAspectRatioDefault;
 
-        $this->_iMarkHeight = 40;
+        $this->_iMarkHeight = 36;
         $this->_iMarkDarkWidth = 0;
         $this->_iMarkDarkHeight = $this->_iMarkHeight;
         $this->_fMarkDarkAspectRatioDefault = BxDolDesigns::$fMarkAspectRatioDefault;

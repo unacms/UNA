@@ -48,8 +48,11 @@
  * A baseline also declares `UNA-Migration-Baseline-Covers: <id> <id> ...`, earlier migrations
  * of its folder that were folded into install SQL and deleted. A database that has all of them
  * in the ledger just records the baseline. One that misses some runs the baseline's own
- * statements or code, which must bring it to the state the covered migrations would have.
- * It runs where the first migration it covers ran.
+ * statements, code or strings (an `.xml` baseline adds or updates each string to its text),
+ * which must bring it to the state the covered migrations would have. It runs where the first
+ * migration it covers ran. A release baseline (BASELINE_PATTERN, written by `fold`) runs with
+ * the other baselines of its release, where the first migration any of them covers ran. Baselines
+ * stay for good: a later one never covers a baseline, or a file that another release's covers.
  *
  * Migrations run in id order across all folders; on the same id common runs first, then system,
  * then modules, each after the modules it depends on and otherwise by name. The first failure
@@ -68,6 +71,13 @@
  */
 class BxDolMigrations
 {
+    /**
+     * A release baseline, written by `fold`: `YYYYMMDDNN_<scope>_baseline_<release>[_<category>]_<language>`,
+     * the release as in 15_0_0_rc5. Its release groups the baselines of all folders (see
+     * listMigrations()).
+     */
+    public const BASELINE_PATTERN = '/^\d{10}_[a-z]+_baseline_(\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?)(?:_[a-z0-9_]+)?$/';
+
     public const ID_PATTERN = '/^(\d{4})(\d{2})(\d{2})\d{2}_[a-z0-9]+(?:_[a-z0-9]+)*$/';
     public const TYPES = ['sql', 'php', 'xml'];
     public const META_MIN_VERSION = 'UNA-Migration-Min-System-Version';
@@ -105,7 +115,7 @@ class BxDolMigrations
     /** Its Min-System-Version is above the site's version: it and its folder's later files wait. */
     protected const DECISION_WAIT = 'wait';
     /** Table changes belong in install SQL, so an enable or app migration has none. */
-    protected const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
+    public const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex|dropIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
     /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */
@@ -335,9 +345,19 @@ class BxDolMigrations
                 ]);
 
         // A baseline takes the place of the first migration it covers, so whatever other folders'
-        // migrations came after that one still runs after the baseline's changes.
-        $fPosition = function (array $a): string {
-            return substr($a['covers'] ? min($a['covers']) : $a['id'], 0, 10);
+        // migrations came after that one still runs after the baseline's changes. The baselines
+        // of one release take the place of the first migration any of them covers, so they run
+        // together: common first, then the system, then modules after their dependencies, as
+        // migrations of one id do. A module's baseline may need what the common one adds.
+        $aRelease = [];
+        foreach ($aResult as $a)
+            if ($a['covers'] && ($sRelease = self::baselineRelease($a['id'])) !== '')
+                $aRelease[$sRelease] = min($aRelease[$sRelease] ?? $a['covers'][0], ...$a['covers']);
+        $fPosition = function (array $a) use ($aRelease): string {
+            if (!$a['covers'])
+                return substr($a['id'], 0, 10);
+            $sRelease = self::baselineRelease($a['id']);
+            return substr($sRelease !== '' ? $aRelease[$sRelease] : min($a['covers']), 0, 10);
         };
         usort($aResult, function ($a, $b) use ($fPosition) {
             return [$fPosition($a), self::SCOPE_ORDER[$a['scope']], $a['rank'] ?? 0, $a['module'], $a['id']]
@@ -571,6 +591,14 @@ class BxDolMigrations
     }
 
     /**
+     * The release of a release baseline (BASELINE_PATTERN), as in 15_0_0_rc5; '' for any other id.
+     */
+    public static function baselineRelease(string $sId): string
+    {
+        return preg_match(self::BASELINE_PATTERN, $sId, $aMatch) ? $aMatch[1] : '';
+    }
+
+    /**
      * Migration files of a folder, keyed by id. Dot files and `*.md` are not migrations.
      *
      * @return array<string, array> readFile() fields
@@ -599,12 +627,46 @@ class BxDolMigrations
             $aResult[$aFile['id']] = $aFile;
         }
 
-        foreach ($aResult as $aFile)
-            foreach ($aFile['covers'] as $sCovered)
-                if (strcmp($sCovered, $aFile['id']) >= 0)
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, which is not earlier than the baseline");
+        self::_checkCovers($aResult);
 
         return $aResult;
+    }
+
+    /**
+     * The rules for what the baselines of a folder cover (see the class docblock).
+     *
+     * @param array<string, array> $aFiles readFile() fields by id
+     * @throws UnexpectedValueException naming the baseline
+     */
+    protected static function _checkCovers(array $aFiles): void
+    {
+        // Baselines of one release may share what they cover (an old file without a scope may
+        // have changed install, enable and app SQL); baselines of different releases may not.
+        $aCoveredBy = [];
+        foreach ($aFiles as $aFile) {
+            foreach ($aFile['covers'] as $sCovered) {
+                if (($sError = self::_coverError($aFile, $sCovered, $aFiles, $aCoveredBy[$sCovered] ?? null)) !== '')
+                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, $sError");
+                $aCoveredBy[$sCovered] = $aFile['id'];
+            }
+        }
+    }
+
+    /**
+     * What is wrong with a baseline covering $sCovered, or ''.
+     *
+     * @param string|null $sOther the baseline that covers it already
+     */
+    protected static function _coverError(array $aFile, string $sCovered, array $aFiles, ?string $sOther): string
+    {
+        $sRelease = self::baselineRelease($aFile['id']);
+        $aRules = [
+            'which is not earlier than the baseline' => strcmp($sCovered, $aFile['id']) >= 0,
+            'which is still in the folder; a fold deletes what it covers' => isset($aFiles[$sCovered]),
+            'a baseline; baselines stay for good' => self::baselineRelease($sCovered) !== '',
+            "which $sOther covers too" => $sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease),
+        ];
+        return (string)array_search(true, $aRules, true);
     }
 
     /**
@@ -636,9 +698,6 @@ class BxDolMigrations
 
         $aCovers = [];
         if (($sCovers = self::parseMeta($sContent, self::META_COVERS)) !== null) {
-            if ($sType === 'xml')
-                throw new UnexpectedValueException("$sName: a baseline is .sql or .php");
-
             $aCovers = preg_split('/[\s,]+/', $sCovers, -1, PREG_SPLIT_NO_EMPTY);
             if (!$aCovers)
                 throw new UnexpectedValueException("$sName: " . self::META_COVERS . ' lists no migrations');
@@ -1186,7 +1245,7 @@ class BxDolMigrations
             throw new RuntimeException('the baseline has no statements to bring it to that state');
 
         // Install SQL relies on column defaults; a strict server would refuse its INSERTs.
-        $this->_oQuery->runStatement("SET SESSION sql_mode = ''");
+        $this->_oQuery->useEmptySqlMode();
         foreach ($aStatements as $iIndex => $sStatement) {
             try {
                 $this->_oQuery->runStatement($sStatement);
@@ -1229,8 +1288,12 @@ class BxDolMigrations
 
         foreach ($aLanguage['del'] as $sKey)
             $oLanguages->deleteLanguageString($sKey, 0, false);
-        foreach ($aLanguage['add'] as $sKey => $sValue)
+        foreach ($aLanguage['add'] as $sKey => $sValue) {
             $oLanguages->addLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
+            // A baseline brings the string to the release's text, also where an older text is there.
+            if ($aMigration['covers'])
+                $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
+        }
         foreach ($aLanguage['upd'] as $sKey => $sValue)
             $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
     }

@@ -178,9 +178,12 @@
     <string name="_bx_tasks_form_budget_input_sys_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_tasks_form_budget_input_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_tasks_form_budget_input_sys_controls"><![CDATA[Controls]]></string>
-    <string name="_bx_tasks_form_budget_input_sys_value"><![CDATA[Budget]]></string>
-    <string name="_bx_tasks_form_budget_input_value"><![CDATA[Budget]]></string>
-    <string name="_bx_tasks_form_budget_input_value_info"><![CDATA[Specify budget value in hours.]]></string>
+    <string name="_bx_tasks_form_budget_input_sys_value"><![CDATA[In hours]]></string>
+    <string name="_bx_tasks_form_budget_input_value"><![CDATA[Enter a value in hours]]></string>
+    <string name="_bx_tasks_form_budget_input_value_info"><![CDATA[]]></string>
+    <string name="_bx_tasks_form_budget_input_sys_points"><![CDATA[In points]]></string>
+    <string name="_bx_tasks_form_budget_input_points"><![CDATA[or points]]></string>
+    <string name="_bx_tasks_form_budget_input_points_info"><![CDATA[]]></string>
     <string name="_bx_tasks_form_budget_input_value_err"><![CDATA[If you want to add budget fill this field in.]]></string>
     <string name="_bx_tasks_form_budget_input_sys_text"><![CDATA[Note]]></string>
     <string name="_bx_tasks_form_budget_input_text"><![CDATA[Note]]></string>
@@ -356,6 +359,10 @@
     <string name="_bx_tasks_page_block_title_entries_budget_in_context_summary"><![CDATA[Budget summary]]></string>
     <string name="_bx_tasks_page_block_title_sys_entries_budget_in_context_administration"><![CDATA[Budget in context]]></string>
     <string name="_bx_tasks_page_block_title_entries_budget_in_context_administration"><![CDATA[Budget in <a href="{profile_link}">{display_name}</a>]]></string>
+    <string name="_bx_tasks_page_title_sys_entries_billing_in_context"><![CDATA[Context: Tasks Billing]]></string>
+    <string name="_bx_tasks_page_title_entries_billing_in_context"><![CDATA[Billing]]></string>
+    <string name="_bx_tasks_page_block_title_system_context_billing_summary"><![CDATA[Context: Budget Usage by Person]]></string>
+    <string name="_bx_tasks_page_block_title_context_billing_summary"><![CDATA[Budget Usage]]></string>
     <string name="_bx_tasks_page_title_sys_context_pre_values"><![CDATA[Context: Properties]]></string>
     <string name="_bx_tasks_page_title_context_pre_values"><![CDATA[Properties]]></string>
     <string name="_bx_tasks_page_block_title_system_context_pre_values"><![CDATA[Properties]]></string>
@@ -468,6 +475,8 @@
     <string name="_bx_tasks_menu_title_browse"><![CDATA[Browse Tasks]]></string>
     <string name="_bx_tasks_menu_set_title_browse"><![CDATA[Browse Tasks]]></string>
     <string name="_bx_tasks_menu_item_title_import"><![CDATA[Import]]></string>
+    <string name="_bx_tasks_menu_item_title_system_view_context_billing"><![CDATA[Billing in Context]]></string>
+    <string name="_bx_tasks_menu_item_title_view_context_billing"><![CDATA[Billing]]></string>
 
     <!-- Grids -->
     <string name="_bx_tasks_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
@@ -513,7 +522,8 @@
 
     <string name="_bx_tasks_grid_column_title_bdt_profile_id"><![CDATA[Profile]]></string>
     <string name="_bx_tasks_grid_column_title_bdt_text"><![CDATA[Note]]></string>
-    <string name="_bx_tasks_grid_column_title_bdt_value"><![CDATA[Value]]></string>
+    <string name="_bx_tasks_grid_column_title_bdt_value"><![CDATA[Hours]]></string>
+    <string name="_bx_tasks_grid_column_title_bdt_points"><![CDATA[Points]]></string>
     <string name="_bx_tasks_grid_column_title_bdt_date"><![CDATA[Added]]></string>
     <string name="_bx_tasks_grid_action_title_bdt_add"><![CDATA[Add]]></string>
     <string name="_bx_tasks_grid_action_title_bdt_edit"><![CDATA[Edit]]></string>
@@ -665,10 +675,13 @@
     <string name="_bx_tasks_txt_timers_stats_show_more"><![CDATA[Show more]]></string>
     <string name="_bx_tasks_txt_timers_stats_empty"><![CDATA[No time logged in this period]]></string>
 
-    <string name="_bx_tasks_txt_budget_total"><![CDATA[Budget:]]></string>
+    <string name="_bx_tasks_txt_budget_in_hours"><![CDATA[In hours]]></string>
+    <string name="_bx_tasks_txt_budget_in_points"><![CDATA[In points]]></string>
+    <string name="_bx_tasks_txt_budget_total"><![CDATA[Total:]]></string>
     <string name="_bx_tasks_txt_budget_spent"><![CDATA[Spent:]]></string>
     <string name="_bx_tasks_txt_budget_remains"><![CDATA[Remains:]]></string>
-    <string name="_bx_tasks_txt_budget_remains_value"><![CDATA[{0} ({1}%)]]></string>
+    <string name="_bx_tasks_txt_budget_remains_value"><![CDATA[{0}]]></string>
+    <string name="_bx_tasks_txt_budget_remains_value_percent"><![CDATA[{0} ({1}%)]]></string>
 
     <string name="_bx_tasks_txt_err_cannot_perform_action"><![CDATA[The action could not be completed. Please try again.]]></string>
     <string name="_bx_tasks_txt_err_empty_pre_list"><![CDATA[Please select a list to add items to.]]></string>
@@ -719,7 +732,8 @@
     <string name="_bx_tasks_alert_action_completed"><![CDATA[completed]]></string>
     <string name="_bx_tasks_alert_action_reopened"><![CDATA[reopened]]></string>
     <string name="_bx_tasks_txt_time_logged"><![CDATA[Logged]]></string>
-    <string name="_bx_tasks_txt_time_billed"><![CDATA[Billable]]></string>
+    <string name="_bx_tasks_txt_time_billed"><![CDATA[Billable time]]></string>
+    <string name="_bx_tasks_txt_time_points"><![CDATA[Used points]]></string>
     <string name="_bx_tasks_txt_time_original"><![CDATA[Original]]></string>
     <string name="_bx_tasks_txt_time_by_timer"><![CDATA[Timer]]></string>
     <string name="_bx_tasks_txt_time_by_hand"><![CDATA[Manual]]></string>
@@ -727,12 +741,6 @@
     <string name="_bx_tasks_grid_column_title_tm_value_manual"><![CDATA[Manual]]></string>
     <string name="_bx_tasks_grid_column_title_tm_value_billed"><![CDATA[Billable]]></string>
     <string name="_bx_tasks_form_time_input_value_billed"><![CDATA[Billable time]]></string>
-    <string name="_bx_tasks_page_title_sys_entries_billing_in_context"><![CDATA[Tasks Billing in Context]]></string>
-    <string name="_bx_tasks_page_title_entries_billing_in_context"><![CDATA[Billing]]></string>
-    <string name="_bx_tasks_page_block_title_system_context_billing_summary"><![CDATA[Context Billable Time by Person]]></string>
-    <string name="_bx_tasks_page_block_title_context_billing_summary"><![CDATA[Billable time]]></string>
-    <string name="_bx_tasks_menu_item_title_system_view_context_billing"><![CDATA[Billing in Context]]></string>
-    <string name="_bx_tasks_menu_item_title_view_context_billing"><![CDATA[Billing]]></string>
     <string name="_bx_tasks_alert_action_timer_stopped_personal"><![CDATA[Pause a timer that ran for too long]]></string>
     <string name="_bx_tasks_txt_notification_timer_stopped"><![CDATA[The timer of <b class="bx-ntfs-content-profile">{entry_author_name}</b> on <b class="bx-ntfs-content-entry">{entry_caption}</b> {entry_sample} was paused: it ran for too long]]></string>
     <string name="_bx_tasks_txt_notification_timer_stopped_in_context"><![CDATA[The timer of <b class="bx-ntfs-content-profile">{entry_author_name}</b> on <b class="bx-ntfs-content-entry">{entry_caption}</b> {entry_sample} in <b class="bx-ntfs-content-profile">{owner_name}</b> was paused: it ran for too long]]></string>

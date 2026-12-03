@@ -323,16 +323,35 @@ class BxDolMigrationsQuery extends BxDolDb
     /**
      * @param list<string> $aColumns
      */
-    public function addIndex(string $sTable, string $sIndex, array $aColumns): void
+    /**
+     * @param string $sType '', 'UNIQUE' or 'FULLTEXT'
+     */
+    public function addIndex(string $sTable, string $sIndex, array $aColumns, string $sType = ''): void
     {
+        if (!in_array($sType, ['', 'UNIQUE', 'FULLTEXT'], true))
+            throw new InvalidArgumentException("Bad index type: $sType");
+        $sType = $sType !== '' ? "$sType " : '';
         self::_checkName($sTable);
         self::_checkName($sIndex);
         if (!$aColumns)
             throw new InvalidArgumentException('An index needs columns');
-        foreach ($aColumns as $sColumn)
-            self::_checkName($sColumn);
+        // A column may carry a prefix length, as `Name(191)`.
+        $aParts = [];
+        foreach ($aColumns as $sColumn) {
+            if (!preg_match('/^(\w+)(?:\((\d+)\))?$/', $sColumn, $aMatches))
+                throw new InvalidArgumentException("Bad index column: $sColumn");
+            $aParts[] = '`' . $aMatches[1] . '`' . (isset($aMatches[2]) ? '(' . (int)$aMatches[2] . ')' : '');
+        }
 
-        $this->runStatement("ALTER TABLE `$sTable` ADD INDEX `$sIndex` (`" . implode('`, `', $aColumns) . '`)');
+        $this->runStatement("ALTER TABLE `$sTable` ADD " . $sType . "INDEX `$sIndex` (" . implode(', ', $aParts) . ')');
+    }
+
+    public function dropIndex(string $sTable, string $sIndex): void
+    {
+        self::_checkName($sTable);
+        self::_checkName($sIndex);
+
+        $this->runStatement("ALTER TABLE `$sTable` DROP INDEX `$sIndex`");
     }
 
     public function getSystemVersion(): string
@@ -368,6 +387,14 @@ class BxDolMigrationsQuery extends BxDolDb
      * `SELECT @v := ...`, a CALL), and the connection then refuses the next statement, so every
      * result is read and the cursor closed.
      */
+    /**
+     * An empty sql_mode for this connection, as install SQL runs with: it relies on column defaults.
+     */
+    public function useEmptySqlMode(): void
+    {
+        $this->runStatement("SET SESSION sql_mode = ''");
+    }
+
     public function runStatement(string $sStatement): void
     {
         $oStatement = $this->_pdo()->query($sStatement);

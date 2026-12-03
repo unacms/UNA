@@ -50,14 +50,18 @@ class BxBaseApiV2Me
     #[BxDolApiV2Operation(
         method: 'PUT', path: '/me/active-profile', id: 'setActiveProfile', tag: 'me', auth: 'required',
         summary: 'Act as another profile of this account',
-        description: 'The same switch as on the site: it changes the account\'s current profile, for this token and the site session alike. Answers 204 with no body: GET /me then has the new `active_profile_id`. 403 for a profile of another account.',
+        description: 'The same switch as on the site: it changes the account\'s current profile, for this token and the site session alike. Answers 204 with no body: GET /me then has the new `active_profile_id`. 403 for a profile of another account. 409 for a token pinned to one profile, which always acts as that profile.',
         body: 'ActiveProfileRequest',
-        responses: [204 => null, 403 => null, 404 => null],
+        responses: [204 => null, 403 => null, 404 => null, 409 => null],
     )]
     public function setActiveProfile(BxDolApiV2Request $oReq)
     {
         $iViewerId = $oReq->requireViewer();
         $iProfileId = (int)$oReq->body()['profile_id'];
+
+        // a token pinned to one profile never switches, so it can't switch the site's profile under the person either
+        if ($oReq->auth()->isProfilePinned() && $iProfileId !== (int)$iViewerId)
+            throw new BxDolApiV2Problem(409, 'profile_pinned', 'This token acts only as its own profile; connect another one to act as another profile');
 
         if (!($oProfile = BxDolProfile::getInstance($iProfileId)))
             throw BxDolApiV2Problem::notFound('The profile');

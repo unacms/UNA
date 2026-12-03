@@ -35,9 +35,11 @@ class HeaderTabCompositionTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("label: 'px-4',", $sFit);
         $this->assertStringContainsString("icon: 'px-2.5',", $sFit, '10px around the 24px icon: 44px, as the site\'s w-11.');
 
-        // The tab and the hidden copy that measures it for the fit both take it from there.
-        $this->assertStringContainsString('${navbarTabPadding(!!icon, !!isTitle)}', self::read('neo/packages/app/components/menu-items/topmenu.tsx'));
-        $this->assertStringContainsString('${navbarTabPadding(!!item.icon, !!item.showTitle)}', self::read('neo/packages/app/components/nav/menu-top.tsx'));
+        // Regular tabs (lib/navbar-size.ts) take it from there, and the tab and the hidden copy that measures it for the fit
+        // both take the padding of the tabs' size.
+        $this->assertStringContainsString("padding: { iconLabel: 'ps-3 pe-4', label: 'px-4', icon: 'px-2.5' },", self::read('neo/packages/app/lib/navbar-size.ts'));
+        $this->assertStringContainsString('${navbarLookPadding(navbarLook, !!icon, !!isTitle)}', self::read('neo/packages/app/components/menu-items/topmenu.tsx'));
+        $this->assertStringContainsString('${navbarLookPadding(look, !!item.icon, !!item.showTitle)}', self::read('neo/packages/app/components/nav/menu-top.tsx'));
     }
 
     public function testNeoDrawsNoIconForAnItemWithout(): void

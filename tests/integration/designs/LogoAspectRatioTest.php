@@ -64,8 +64,8 @@ class LogoAspectRatioTest extends BxDolIntegrationTestCase
 
         $aValues = $this->config()->getLogoValues('logo', 'http://example.com/logo.png', ['id' => $iId]);
 
-        $this->assertSame(40, $aValues['logo_height']);
-        $this->assertSame(160, $aValues['logo_width'], 'a 4:1 logo 40 high is 160 wide, not a 40x40 square');
+        $this->assertSame(36, $aValues['logo_height']);
+        $this->assertSame(144, $aValues['logo_width'], 'a 4:1 logo 36 high is 144 wide, not a 36x36 square');
         $this->assertEqualsWithDelta(4.0, (float)getParam('bx_artificer_site_logo_aspect_ratio'), 0.0001, 'measured once, then read from the option');
     }
 
@@ -76,7 +76,7 @@ class LogoAspectRatioTest extends BxDolIntegrationTestCase
 
         $aValues = $this->config()->getLogoValues('logo_dark', 'http://example.com/logo-dark.png', ['id' => $iId]);
 
-        $this->assertSame(120, $aValues['logo_dark_width']);
+        $this->assertSame(108, $aValues['logo_dark_width']);
         $this->assertEqualsWithDelta(3.0, (float)getParam('bx_artificer_site_logo_dark_aspect_ratio'), 0.0001);
     }
 
@@ -87,7 +87,7 @@ class LogoAspectRatioTest extends BxDolIntegrationTestCase
 
         $aValues = $this->config()->getLogoValues('logo', 'http://example.com/logo.svg', ['id' => $iId]);
         $this->assertSame(0, $aValues['logo_width'], 'no width: the browser takes it from the image');
-        $this->assertSame(40, $aValues['logo_height']);
+        $this->assertSame(36, $aValues['logo_height']);
         $this->assertSame('-1', (string)getParam('bx_artificer_site_logo_aspect_ratio'), 'not measured again on every page');
 
         // the saved -1 is read back as unknown too

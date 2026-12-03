@@ -999,8 +999,20 @@ webview {
     border-radius: var(--radius-xl);
 }
 
-.neo-menu-highlight-bar > * > .group:hover > .h-11:not(.bg-accent),
-.neo-menu-highlight-bar > * > .group:hover > * > .h-11:not(.bg-accent) {
+/* Tabs with smaller corners, or capsules (their UNA menu's Button size and shape, lib/navbar-size.ts): the highlight has theirs.
+ * The row is any of the sizes' heights. */
+.neo-menu-highlight-bar.neo-navbar-mini::before {
+    border-radius: var(--radius-md);
+}
+.neo-menu-highlight-bar.neo-navbar-small::before {
+    border-radius: var(--radius-control-sm);
+}
+.neo-menu-highlight-bar.neo-navbar-capsule::before {
+    border-radius: 9999px;
+}
+
+.neo-menu-highlight-bar > * > .group:hover > :is(.h-7, .h-9, .h-11, .h-13):not(.bg-accent),
+.neo-menu-highlight-bar > * > .group:hover > * > :is(.h-7, .h-9, .h-11, .h-13):not(.bg-accent) {
     background-color: transparent;
 }
 

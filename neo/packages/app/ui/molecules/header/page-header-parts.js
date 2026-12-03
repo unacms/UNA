@@ -28,7 +28,9 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { resolveHeaderLayout } from 'app/lib/header-layout';
+import { HeaderMenuContext, headerMenuObjects, keepHeaderMenu, previousHeaderMenu } from 'app/context/header-menu';
+import { menuViewerKey } from 'app/lib/menu-remember';
+import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { isPageTitleOn } from 'app/lib/page-cover';
 
@@ -449,6 +451,17 @@ export const PageHeaderBody = memo(({
     useEffect(() => {
         if (pageData?.header) __lastHeaderLayout = { width: headerLayout.width, align: headerLayout.align };
     }, [pageData?.header, headerLayout.width, headerLayout.align]);
+    // UNA's Designer also chooses the header's main menu per audience (Main menu, the visitors' Site menu or none); the tabs
+    // and the header's menu button take it from here (context/header-menu.ts).
+    // A page whose data has none yet keeps this viewer's last choice (never another viewer's: signing in or out).
+    const menuViewer = menuViewerKey(currentUser);
+    const headerMenu = useMemo(
+        () => resolveHeaderMenu(pageData?.header, headerMenuObjects(), previousHeaderMenu(menuViewer)),
+        [pageData?.header, menuViewer]
+    );
+    useEffect(() => {
+        if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
+    }, [pageData?.header, headerMenu.navbar, menuViewer]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.
     const siteLogo = pageData?.logo || __lastSiteLogo;
     useEffect(() => {
@@ -532,12 +545,11 @@ export const PageHeaderBody = memo(({
                     {appStatic('logo', logoProps)}
                 </NeoButtonLink>
             </View>}
-            {/* Desktop: the logo at 40px as in UNA, at the header's px-4 inset as UNA's logo: the link is 2px larger on
-                each side (p-0.5, taken back by -m-0.5), which keeps it 44px, as tall as the header's buttons, and
-                leaves room for its focus ring. */}
+            {/* Desktop: the logo at 36px as in UNA, in a link with 4px padding, the logo's own room (a logo needs a little
+                more space around it than a button), which makes it 44px, as tall as the header's buttons. */}
             {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
-                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-0.5 -m-0.5">
-                    {appStatic('logo', { ...logoProps, mode: 'full', height: 40 })}
+                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-1">
+                    {appStatic('logo', { ...logoProps, mode: 'full', height: 36 })}
                 </Link>
             </View>}
         </>
@@ -629,13 +641,13 @@ export const PageHeaderBody = memo(({
     );
 
     return (
-        <>
+        <HeaderMenuContext.Provider value={headerMenu}>
             <Row className={' ' + contentClassName} onLayout={onMainHeaderLayout}>
                 {/* Web: the row is as wide as the page's content or the window (`layout.header.content_width`); the
                     header's background stays full width. From `lg` its sides share the room the main menu leaves
                     (`content_left_align`, `content_right_align`), which centres the menu on the header. */}
                 {isWeb ? (
-                    <Row className={`@container/header flex-1 min-w-0 self-stretch items-center justify-between gap-4 mx-auto w-full ${appSetting('layout', 'header', 'content_width')?.[headerLayout.width] ?? ''}`}>
+                    <Row className={`@container/header flex-1 min-w-0 self-stretch items-center justify-between gap-4 lg:gap-2 mx-auto w-full ${appSetting('layout', 'header', 'content_width')?.[headerLayout.width] ?? ''}`}>
                         {headerRow}
                     </Row>
                 ) : headerRow}
@@ -652,6 +664,6 @@ export const PageHeaderBody = memo(({
                     onLayout={onSubHeaderLayout}
                 />
             )}
-        </>
+        </HeaderMenuContext.Provider>
     );
 });

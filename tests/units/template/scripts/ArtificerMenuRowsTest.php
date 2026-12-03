@@ -141,8 +141,11 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('@apply h-11 py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl', $sCss);
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-main > \.bx-menu-item > \.bx-stl-mil \.bx-stl-mit \{\s*@apply text-sm leading-5;/', $sCss);
         $this->assertStringNotContainsString("#bx-toolbar .bx-menu-main.bx-menu-highlight-list::before {\n    border-radius: 9999px;", $sGeneral, 'The sliding highlight keeps the 12px corners.');
-        $this->assertStringContainsString("const ROW_BASE = 'items-center justify-center gap-2 h-11 min-w-11 rounded-xl'", $sTab);
-        $this->assertStringContainsString("const LABEL_SIZE = 'text-sm leading-5'", $sTab);
+        // NEO's tabs take their size from the menu (lib/navbar-size.ts): regular, the automatic one, is these.
+        $sSize = self::read('neo/packages/app/lib/navbar-size.ts');
+        $this->assertStringContainsString("const ROW_BASE = 'items-center justify-center gap-2'", $sTab);
+        $this->assertMatchesRegularExpression("/regular: \\{\\s*row: 'h-11 min-w-11', height: 44, radius: 'rounded-xl'[^}]*label: 'text-sm leading-5'/", $sSize);
+        $this->assertStringContainsString("padding: { iconLabel: 'ps-3 pe-4', label: 'px-4', icon: 'px-2.5' },", $sSize);
 
         //--- More: 24px icons without a circle, the current page's row in the current tab's colours, in both apps.
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-submenu-more-auto > li \.bx-stl-mii:has\(> \*\),[^{]*\{\s*@apply w-6 h-6 bg-transparent/', $sCss);

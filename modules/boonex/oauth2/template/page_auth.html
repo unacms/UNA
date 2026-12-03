@@ -15,7 +15,11 @@
         <input type="hidden" name="state" value="__state__" />
 <bx_if:pkce>        <input type="hidden" name="code_challenge" value="__code_challenge__" />
         <input type="hidden" name="code_challenge_method" value="__code_challenge_method__" />
-</bx_if:pkce><bx_if:profiles>        <p class="bx-auth-choose" id="bx-auth-profiles-label"><bx_text:_bx_oauth_authorize_choose /></p>
+</bx_if:pkce><bx_if:pin>        <label class="bx-auth-pin">
+            <input type="checkbox" name="pin_profile" value="1" __pin_checked__ />
+            <span><bx_text:_bx_oauth_authorize_pin_profile /></span>
+        </label>
+</bx_if:pin><bx_if:profiles>        <p class="bx-auth-choose" id="bx-auth-profiles-label"><bx_text:_bx_oauth_authorize_choose /></p>
         <ul class="bx-auth-profiles" aria-labelledby="bx-auth-profiles-label">
 <bx_repeat:profiles>            <li class="bx-auth-profile bx-def-border">
                 <div class="bx-auth-profile-unit">__unit__</div>
