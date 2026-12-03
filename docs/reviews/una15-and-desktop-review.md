@@ -375,10 +375,12 @@ owner names. Lane A, in order:
 
 1. **The first launch that stays on "Signing in…"** when the refresh is refused before the page
    asks (open since 2026-11-21). The app should say "Sign in again".
-2. **Forget a network when its session ends.** Signing out (`signOutOf` in `app.tsx`) clears the
-   query cache but keeps the network's drafts and open tabs. When the site refuses the session,
-   the app saves the cache to disk and keeps it. One routine should remove a network's cache,
-   drafts and tabs on sign-out and on a refused session.
+2. **Forget a network when the person signs out.** Signing out (`signOutOf` in `app.tsx`) clears
+   the query cache but keeps the network's drafts and open tabs. One routine should remove a
+   network's cache, drafts and tabs on sign-out. A session the site refuses is not enough
+   reason: an expired session is refused too, and its person signs in again to the same work.
+   Today the app saves the cache to disk then; forgetting it waits for the revoked-or-expired
+   signal (lane B 13).
 3. **Messages that go out when the connection comes back.** `conversation.tsx` sends a message
    with no `Idempotency-Key`, so a send retried after a lost answer can arrive twice. A failed
    send keeps its draft (the composer clears it only after the send succeeds), but nothing
@@ -408,7 +410,8 @@ Lane B additions, after final:
     stays in the saved cache until it is fetched again. `/sync` should report changed and gone
     entities, and the app should apply them to the cache.
 13. **Revoked or expired.** The app cannot tell a revoked session from an expired one, so it
-    cannot know when to forget a network's data (lane A 2) rather than ask to sign in again.
+    cannot know when to forget a network's data (as lane A 2 does on sign-out) rather than ask
+    to sign in again.
     The token refresh should say which it is.
 
 The task board (claims, leases and dependencies from #6686) is not on this list: neither the
