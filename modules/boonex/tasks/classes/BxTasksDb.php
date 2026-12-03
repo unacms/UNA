@@ -1114,6 +1114,15 @@ class BxTasksDb extends BxBaseModTextDb
 
         if(!empty($aParams))
             switch($aParams['sample']) {
+                case 'id':
+                    $aMethod['name'] = 'getRow';
+                    $aMethod['params'][1] = [
+                        'id' => $aParams['id']
+                    ];
+
+                    $sWhereClause = "AND `tur`.`id` = :id";
+                    break;
+
                 case 'context_profile_ids':
                     $aMethod['name'] = 'getOne';
                     $aMethod['params'][1] = [

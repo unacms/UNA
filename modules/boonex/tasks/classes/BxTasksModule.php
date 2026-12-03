@@ -1145,15 +1145,42 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 bx_api_get_block('grid', $oGrid->getCodeAPI())
             ];
 
-        list($aCssCalendar, $aJsCalendar) = BxBaseFormView::getCssJsCalendar();
-
-        $this->_oTemplate->addCss($aCssCalendar);
-        $this->_oTemplate->addJs($aJsCalendar);
-        $this->_oTemplate->addJsTranslation(['_sys_grid_search']);
         $aResult = [
-            'content' => $this->_oTemplate->getJsCode('budget', [
-                'sObjNameGrid' => $sGrid
-            ]) . $oGrid->getCode()
+            'content' => $oGrid->getCode()
+        ];
+
+        if(!$bContextPid)
+            $aResult['menu'] = BxDolMenu::getObjectInstance($CNF['OBJECT_MENU_MANAGE_TOOLS_SUBMENU']);
+
+        return $aResult;
+    }
+
+    public function serviceGetBlockManageRates($iContextPid = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $bContextPid = !empty($iContextPid);
+        if(!$bContextPid)
+            return $this->_bIsApi ? [] : '';
+
+        if(($bContextPid && !$this->isAdministratorByContext($iContextPid)) || (!$bContextPid && !($this->_isModerator() || $this->_isAdministrator())))
+            return ($sMsg = _t('_sys_txt_access_denied')) && $this->_bIsApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
+
+        $sGrid = $CNF['OBJECT_GRID_RATES_' . ($bContextPid ? 'CONTEXT_' : '') . 'ADMINISTRATION'];
+        $oGrid = BxDolGrid::getObjectInstance($sGrid);
+        if(!$oGrid)
+            return $this->_bIsApi ? [] : '';
+
+        if($bContextPid)
+            $oGrid->setContextPid($iContextPid);
+
+        if($this->_bIsApi)
+            return [
+                bx_api_get_block('grid', $oGrid->getCodeAPI())
+            ];
+
+        $aResult = [
+            'content' => $oGrid->getCode()
         ];
 
         if(!$bContextPid)
