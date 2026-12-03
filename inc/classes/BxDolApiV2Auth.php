@@ -124,9 +124,6 @@ class BxDolApiV2Auth
             // an account that never chose one acts as its first profile, as at sign-in
             if (!$iProfileId && $oAccount && ($oFirst = BxDolProfile::getInstanceByAccount($oAccount->id())))
                 $iProfileId = (int)$oFirst->id();
-            // a membership level without Connectors (Studio > Memberships) doesn't use its tokens either
-            if ($iProfileId && !BxDolApiTokens::isAllowed($iProfileId))
-                throw new BxDolApiV2Problem(403, 'access_denied', 'The membership level of this account does not use access tokens');
             // a token pinned to one profile acts as it, while it is still a profile of the account
             $bPinned = (int)($aPersonal['profile_id'] ?? 0) > 0;
             if ($bPinned) {
@@ -135,6 +132,10 @@ class BxDolApiV2Auth
                     throw new BxDolApiV2Problem(401, 'invalid_token', 'The profile of this token is not available', [], $aUnauthorized);
                 $iProfileId = (int)$oPinned->id();
             }
+            // a membership level without Connectors (Studio > Memberships) doesn't use its tokens either: the level of
+            // the profile the token acts as, so a pinned token answers to its own profile's level
+            if ($iProfileId && !BxDolApiTokens::isAllowed($iProfileId))
+                throw new BxDolApiV2Problem(403, 'access_denied', 'The membership level of this profile does not use access tokens');
             $aToken = ['profile_id' => $iProfileId, 'scopes' => [self::SCOPE], 'client_id' => null, 'personal_id' => (int)$aPersonal['id'], 'pinned' => $bPinned];
         }
         elseif (BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth'))

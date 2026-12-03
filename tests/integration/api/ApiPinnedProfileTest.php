@@ -13,6 +13,7 @@ class ApiPinnedProfileTest extends ApiV2TestCase
 {
     protected $_aPersonalTokens = [];
     protected $_aPins = [];
+    protected $_aLevels = [];
 
     protected function tearDown(): void
     {
@@ -20,6 +21,7 @@ class ApiPinnedProfileTest extends ApiV2TestCase
             BxDolApiTokens::revoke($iId, $iAccountId);
         foreach ($this->_aPins as list($sClientId, $iProfileId))
             BxDolDb::getInstance()->query("DELETE FROM `bx_oauth_profile_pins` WHERE `client_id` = :c AND `profile_id` = :p", ['c' => $sClientId, 'p' => $iProfileId]);
+        $this->tearDownLevels();
         parent::tearDown();
     }
 
@@ -45,6 +47,16 @@ class ApiPinnedProfileTest extends ApiV2TestCase
         $this->assertIsArray($a, is_string($a) ? $a : '');
         $this->_aPersonalTokens[] = [$a['id'], $oAccount->id()];
         return $a['token'];
+    }
+
+    /**
+     * Puts the profile on a membership level from now on, until tearDown.
+     */
+    protected function setLevel(int $iProfileId, int $iLevelId): void
+    {
+        BxDolDb::getInstance()->query("INSERT INTO `sys_acl_levels_members` (`IDMember`, `IDLevel`, `DateStarts`, `DateExpires`, `State`, `TransactionID`) VALUES (:p, :l, NOW(), NULL, 'active', 'ApiPinnedTest')", ['p' => $iProfileId, 'l' => $iLevelId]);
+        $this->_aLevels[] = $iProfileId;
+        BxDolDb::getInstance()->cleanMemoryAll();
     }
 
     protected function activeProfile(string $sToken): string
@@ -138,5 +150,33 @@ class ApiPinnedProfileTest extends ApiV2TestCase
 
         BxDolModule::getInstance('bx_oauth')->_oDb->setProfilePinned('una-desktop', $iSecond, false);
         $this->assertSame((string)$iCurrent, $this->activeProfile($sToken));
+    }
+
+    public function testPinnedTokenAnswersToTheLevelOfItsOwnProfile()
+    {
+        list($oAccount, $iCurrent, $iSecond) = $this->accountWithTwoProfiles();
+        $sFollows = $this->personalToken($oAccount);
+        $sPinned = $this->personalToken($oAccount, $iSecond);
+
+        // the pinned profile's level may not use tokens: its token is refused, the one that follows the current profile isn't
+        $this->setLevel($iSecond, MEMBERSHIP_ID_SUSPENDED);
+        $a = $this->http('GET', 'me', ['Authorization' => 'Bearer ' . $sPinned]);
+        $this->assertSame(403, $a['status'], $a['body']);
+        $this->assertSame('access_denied', $a['json']['code']);
+        $this->assertSame((string)$iCurrent, $this->activeProfile($sFollows));
+
+        // and the other way round: the current profile's level may not, the pinned profile's may
+        $this->tearDownLevels();
+        $this->setLevel($iCurrent, MEMBERSHIP_ID_SUSPENDED);
+        $this->assertSame(403, $this->http('GET', 'me', ['Authorization' => 'Bearer ' . $sFollows])['status']);
+        $this->assertSame((string)$iSecond, $this->activeProfile($sPinned));
+    }
+
+    protected function tearDownLevels(): void
+    {
+        foreach ($this->_aLevels as $iProfileId)
+            BxDolDb::getInstance()->query("DELETE FROM `sys_acl_levels_members` WHERE `IDMember` = :p AND `TransactionID` = 'ApiPinnedTest'", ['p' => $iProfileId]);
+        $this->_aLevels = [];
+        BxDolDb::getInstance()->cleanMemoryAll();
     }
 }
