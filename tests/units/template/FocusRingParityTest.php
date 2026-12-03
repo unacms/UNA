@@ -24,7 +24,8 @@ class FocusRingParityTest extends TestCase
         $this->assertStringContainsString(":where(body:not(.bx-std) a:not(.bx-btn):focus-visible) {\n        @apply rounded-md;", $s, 'Links without corners of their own.');
 
         // The outline follows the accent and more contrast, as the ring does: not Tailwind's own blue.
-        $this->assertStringContainsString("outlineColor: { blue: roleScale('ring-blue', BLUE_STEPS) },", self::read('tailwind.config.js'));
+        foreach (['tailwind.config.js', 'tailwind.config.full.js'] as $sConfig)
+            $this->assertStringContainsString("outlineColor: { blue: roleScale('ring-blue', BLUE_STEPS) },", self::read($sConfig), $sConfig);
     }
 
     public function testArtificerKeepsTheButtonRing(): void

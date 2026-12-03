@@ -61,6 +61,8 @@ module.exports = {
         borderColor: { gray: roleScale('border-gray', GRAY_STEPS) },
         divideColor: { gray: roleScale('border-gray', GRAY_STEPS) },
         ringColor: { blue: roleScale('ring-blue', BLUE_STEPS) },
+        // Focus outlines follow the ring colour too: the accent, a step further with more contrast.
+        outlineColor: { blue: roleScale('ring-blue', BLUE_STEPS) },
         // UNA's gray is NEO's neutral scale (--neutral-* in neo/packages/app/design/styles/palette.css:
         // Tailwind zinc with a cooler 50 and 950), so the site, Studio and the NEO app share one set of grays.
         colors: {
