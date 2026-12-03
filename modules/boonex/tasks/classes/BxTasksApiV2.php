@@ -1005,7 +1005,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         list($aEntry, $iContextId) = $this->_existingBudgetEntry($oReq->id());
         // it is deleted only with the hours that are taken off the total: when its hours were
         // changed since it was read, it is read again (404 when someone else deleted it)
-        for ($iTry = 0; !$this->_oModule->_oDb->deleteBudgetTrackByValue((int)$aEntry['id'], (int)$aEntry['value']); $iTry++) {
+        for ($iTry = 0; !$this->_oModule->_oDb->deleteBudgetTrackByValue((int)$aEntry['id'], (int)$aEntry['value'], (float)$aEntry['points']); $iTry++) {
             if ($iTry >= 3)
                 throw new BxDolApiV2Problem(409, 'conflict', 'The entry is being changed by someone else; try again', [], ['Retry-After' => '1']);
             list($aEntry, $iContextId) = $this->_existingBudgetEntry((int)$aEntry['id']);
