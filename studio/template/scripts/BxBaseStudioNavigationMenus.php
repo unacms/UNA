@@ -486,7 +486,7 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
                     'name' => 'button_shape',
                     'caption' => _t('_adm_nav_txt_menus_button_shape'),
                     'info' => _t('_adm_nav_dsc_menus_button_shape'),
-                    'value' => isset($aMenu['button_shape']) ? $aMenu['button_shape'] : BxDolMenu::BUTTON_SHAPE_AUTO,
+                    'value' => $aMenu['button_shape'] ?? BxDolMenu::BUTTON_SHAPE_AUTO,
                     'values' => array(
                         array('key' => BxDolMenu::BUTTON_SHAPE_AUTO, 'value' => _t('_adm_nav_txt_menus_button_auto')),
                         array('key' => BxDolMenu::BUTTON_SHAPE_ROUNDED, 'value' => _t('_adm_nav_txt_menus_button_shape_rounded')),

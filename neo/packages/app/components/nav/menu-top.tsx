@@ -48,6 +48,14 @@ let __menuTopFit: { signature: string; available: number; count: number; box: nu
 // back (`-ms-13`), so the line breaks where the fit puts More (`navbarUnfittedTabSide`, lib/navbar-fit.ts, with the
 // test that the two agree): the same tabs in the same place, and only More is missing until the bar is measured.
 const UNFITTED_BAR = 'flex-wrap web:overflow-y-clip';
+// The current tab's fill at the tabs' height and corners, over the theme's regular ones; a tab smaller than the bar is in
+// its middle (the bar's `items-center`), and so is the fill.
+function indicatorShapeStyle(look: NavbarLook): Record<string, string | number> {
+    const height = NAVBAR_SIZES[look.size].height;
+    const shape = { height, borderRadius: navbarRadiusValue(look) };
+    return look.size === 'regular' ? shape : { ...shape, top: '50%', bottom: 'auto', marginTop: -height / 2 };
+}
+
 // The bar is the regular tabs' height (`layout.header.content_center`, h-11): large tabs make it theirs, or the first line
 // (clipped until the fit is measured) would cut them.
 function navbarBarHeight(look: NavbarLook): { height: number } | null {
@@ -254,11 +262,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
                 className={`${appSetting('layout', 'header', 'active_item_indicator_bg')}`}
                 style={{
                     width: indicatorStyle.width,
-                    // the tabs' height and corners (lib/navbar-size.ts), over the theme's regular ones; a tab smaller than the
-                    // bar is in its middle (the bar's `items-center`), and so is the fill
-                    height: sizeSpec.height,
-                    borderRadius: navbarRadiusValue(look),
-                    ...(look.size === 'regular' ? null : { top: '50%', bottom: 'auto', marginTop: -sizeSpec.height / 2 }),
+                    ...indicatorShapeStyle(look),
                     transform: `translateX(${indicatorStyle.translateX}px)`,
                     opacity: isIndicatorShown ? 1 : 0,
                     pointerEvents: 'none',
