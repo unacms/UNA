@@ -111,6 +111,11 @@ class GuestHomeParityTest extends BxDolTestCase
 
         // The logo is 36px inside the 44px link, on the site as in NEO.
         $this->assertStringContainsString("mode: 'full', height: 36 })", $sParts);
+
+        // Below lg only the mark, as on the site (Artificer's lg:hidden mark), with no full logo on tablets.
+        $this->assertStringContainsString('<View className="lg:hidden">', $sParts);
+        $this->assertStringContainsString("{appStatic('logo', { ...logoProps, mode: 'mark' })}", $sParts);
+        $this->assertStringNotContainsString('hidden sm:flex lg:hidden', $sParts);
         $sConfig = self::read('modules/boonex/artificer/classes/BxArtificerConfig.php');
         $this->assertStringContainsString('$this->_iLogoHeight = 36;', $sConfig);
         $this->assertStringContainsString('$this->_iMarkHeight = 36;', $sConfig);

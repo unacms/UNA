@@ -5,7 +5,7 @@ import { ScopedTheme } from 'uniwind';
 import { nativeDriver } from 'app/lib/platform/animation';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { FeedbackHaptics, appSetting, getBreakpoint, getMenuItemTitleForUri, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, getMenuItemTitleForUri, screenTierOf, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import { useCurrentUser } from 'app/context/user';
 import { appStatic } from 'app/lib/app-static';
@@ -493,8 +493,7 @@ export const PageHeaderBody = memo(({
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
     // builds (facebook/react-native#52349).
     const { width: windowWidth } = useWindowDimensions();
-    const breakpoint = getBreakpoint(windowWidth);
-    const logoSize = isWeb ? null : (!breakpoint ? 'phone' : (breakpoint === 'sm' || breakpoint === 'md') ? 'tablet' : 'desktop');
+    const logoSize = isWeb ? null : (screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact');
     const ContextSelector = components['molecule']['context_selector'];
     const HeaderElement = components['molecule']['header_element'];
     const pathname = usePathname();
@@ -536,9 +535,9 @@ export const PageHeaderBody = memo(({
 
     const Logo = (
         <>
-            {(isWeb || logoSize === 'phone') && <View className="sm:hidden">
-                {/* 32px mark + 6px insets = 44px content — a true circle at the
-                    regular control height; wider marks degrade to a padded pill. */}
+            {/* Below lg the mark alone, as UNA's header shows it: 32px mark + 6px insets = 44px content — a true circle
+                at the regular control height; wider marks degrade to a padded pill. */}
+            {(isWeb || logoSize === 'compact') && <View className="lg:hidden">
                 <NeoButtonLink
                     href="/home"
                     alt={t('Home')}
@@ -548,20 +547,7 @@ export const PageHeaderBody = memo(({
                     contentInsets={{ x: 6 }}
                     accessibilityLabel={t('Home')}
                 >
-                    {appStatic('logo', logoProps)}
-                </NeoButtonLink>
-            </View>}
-            {(isWeb || logoSize === 'tablet') && <View className="hidden sm:flex lg:hidden">
-                <NeoButtonLink
-                    href="/home"
-                    alt={t('Home')}
-                    style="glass"
-                    controlSize="regular"
-                    borderShape="capsule"
-                    contentInsets={{ x: 12}}
-                    accessibilityLabel={t('Home')}
-                >
-                    {appStatic('logo', logoProps)}
+                    {appStatic('logo', { ...logoProps, mode: 'mark' })}
                 </NeoButtonLink>
             </View>}
             {/* Desktop: the logo at 36px as in UNA, in a link with 4px padding, the logo's own room (a logo needs a little
