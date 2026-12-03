@@ -6,7 +6,7 @@ These scripts build a UNA release: version, module update packs, the system upda
 | --- | --- |
 | `release.sh prepare <version> --from <previous>` | On a release branch: sets the version, writes module packs and the system pack, builds the package |
 | `release.sh package <version> --from <previous>` | Builds the patch zip from the package that `prepare` built |
-| `release.sh promote <version> --from <beta> [--branch release/<version>]` | Makes a tested beta the stable release, with no code change |
+| `release.sh promote <version> --from <beta> [--branch release/<version>]` | Makes a tested beta the stable release |
 | `release.sh back-to-dev <commit>` | Module versions and the update channel back to DEV, after a release |
 | `fold.sh <version> --from <previous> [--write]` | Folds the release's migrations into baselines, on master |
 | `build.sh <ref> <name>` | Builds a package from a git ref in a container (`Dockerfile`) |
