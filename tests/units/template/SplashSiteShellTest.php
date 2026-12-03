@@ -27,9 +27,21 @@ class SplashSiteShellTest extends BxDolTestCase
     ];
 
     /** The install default as it was before that migration. */
+    /** 2026120410: the splash keeps the page's sides, as the centered layouts of the sign-up and login pages. */
+    private const PAGE_SIDES = [
+        'padding: 1rem;' => 'padding: 1rem 0;',
+        'padding: 1.5rem;' => 'padding: 1.5rem 0.5rem;',
+        'padding: 3rem;' => 'padding: 3rem 2rem;',
+    ];
+
+    private static function defaultCodeBeforePageSides(): string
+    {
+        return str_replace(array_values(self::PAGE_SIDES), array_keys(self::PAGE_SIDES), self::defaultCode());
+    }
+
     private static function defaultCodeBeforeTypeAndDarkArt(): string
     {
-        return str_replace(array_values(self::TYPE_AND_DARK_ART), array_keys(self::TYPE_AND_DARK_ART), self::defaultCode());
+        return str_replace(array_values(self::TYPE_AND_DARK_ART), array_keys(self::TYPE_AND_DARK_ART), self::defaultCodeBeforePageSides());
     }
 
     private static function defaultCode(): string
@@ -131,6 +143,26 @@ class SplashSiteShellTest extends BxDolTestCase
             $this->assertStringContainsString($sOld, $sBefore);
             $this->assertStringNotContainsString($sOld, self::defaultCode(), 'The default has the new declaration only.');
         }
-        $this->assertSame(self::defaultCode(), str_replace(array_keys(self::TYPE_AND_DARK_ART), array_values(self::TYPE_AND_DARK_ART), $sBefore));
+        $this->assertSame(self::defaultCodeBeforePageSides(), str_replace(array_keys(self::TYPE_AND_DARK_ART), array_values(self::TYPE_AND_DARK_ART), $sBefore));
+    }
+
+    /**
+     * 2026120410 gives the splash the page's sides (0, 8px, 32px inside the page's 16px), as the sign-up and login
+     * pages' centered layouts. It changes only a splash that is still the previous default, and gives the install default.
+     */
+    public function testPageSidesMigrationChangesOnlyThePreviousDefault(): void
+    {
+        $s = self::read('migrations/2026120410_install_splash_page_sides.sql');
+        $sBefore = self::defaultCodeBeforePageSides();
+
+        $this->assertStringContainsString('UNA-Migration-Scope: install', $s);
+        $this->assertSame(1, substr_count($s, 'UPDATE `sys_options`'));
+        $this->assertStringContainsString("WHERE `name` = 'sys_site_splash_code' AND MD5(REPLACE(`value`, '\\r', '')) = '" . md5($sBefore) . "';", $s);
+
+        foreach (self::PAGE_SIDES as $sOld => $sNew) {
+            $this->assertStringContainsString("'" . $sOld . "', '" . $sNew . "')", $s);
+            $this->assertSame(1, substr_count($sBefore, $sOld), 'One declaration each: ' . $sOld);
+        }
+        $this->assertSame(self::defaultCode(), str_replace(array_keys(self::PAGE_SIDES), array_values(self::PAGE_SIDES), $sBefore));
     }
 }
