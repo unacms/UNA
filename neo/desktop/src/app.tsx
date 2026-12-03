@@ -255,12 +255,15 @@ export function App() {
             persister.current = null;
             void nativeSignOut(of)
                 .catch(() => null)
-                .then((next) => {
+                .then(async (next) => {
                     // the account's profiles, for their drafts; after a refusal memory has none
                     // and the saved cache says
                     const profileIds = profileIdsOf(queryClient.getQueryData(ME_KEY));
+                    // the networks left, read now: the list shown may not have loaded yet, and a
+                    // list that can't be read counts as shared (nothing per site is removed)
                     const site = of.siteUrl.replace(/\/+$/, '');
-                    const siteShared = current.current.sessions.some((s) => s.key !== key && s.siteUrl.replace(/\/+$/, '') === site);
+                    const left = await listSessions().catch(() => null);
+                    const siteShared = left === null || left.some((s) => s.key !== key && s.siteUrl.replace(/\/+$/, '') === site);
                     queryClient.clear();
                     setSiteModules(null);
                     // once its screens are gone: their drafts and tabs save as they close

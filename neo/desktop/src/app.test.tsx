@@ -257,6 +257,27 @@ describe('signing out of a network that is open', () => {
         await waitFor(() => expect(keptOf(live.key)).toEqual([]));
     });
 
+    it('keeps the site’s drafts when the networks left can’t be read and no profile is known', async () => {
+        siteDown();
+        await keepWorkOf(live.siteUrl, live.key);
+        await cacheStore.delete(cacheKey(live.key));
+        native.getSession.mockResolvedValue(live);
+        // the list loads at launch, then can't be read after the sign-out
+        native.listSessions.mockImplementation(async () => {
+            if (native.calls.includes('sign out')) throw new Error('keychain locked');
+            return [{ key: live.key, siteUrl: live.siteUrl, siteName: 'UNA Makers', accountName: 'Andrey', active: true }];
+        });
+        renderApp();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+        await waitFor(() => expect(native.calls).toContain('sign out'));
+        await waitFor(() => expect(localStorage.getItem(tabsStorageKey(live.key))).toBeNull());
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        expect(keptOf(live.key).filter((k) => k.startsWith('una-draft:'))).toHaveLength(2);
+    });
+
     it('keeps the site’s drafts while another account on it is signed in and no profile is known', async () => {
         siteDown();
         await keepWorkOf(live.siteUrl, live.key);
