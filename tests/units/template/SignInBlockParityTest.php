@@ -37,6 +37,10 @@ class SignInBlockParityTest extends BxDolTestCase
         $this->assertStringNotContainsString('mt-1 px-1 text-xs', $s, 'The column\'s gap spaces the description, no margin of its own.');
         $this->assertStringContainsString("<View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>", $s, 'A field without a label above has the same 8px column.');
         $this->assertStringContainsString('bx-def-font-small mt-2">', self::read('template/scripts/BxBaseFormView.php'), 'The site\'s description, 8px under its field.');
+        $this->assertSame(2, substr_count($s, 'px-0.5 text-xs text-muted-foreground"'), 'The description\'s 2px inset, as the label\'s and the site\'s.');
+
+        // A floating label is inside its field: no 8px above the field, on the site as in NEO.
+        $this->assertStringContainsString(".bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) + .bx-form-value {\n    margin-top: 0;\n}", self::read('modules/boonex/artificer/data/template/system/css/forms.css'));
     }
 
     public function testDarkTextLinksTakeTheAccentPair(): void

@@ -528,6 +528,10 @@ import url(../../../../../../../template/css/forms.css);
 html.dark .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {
     color: #a1a1aa;
 }
+/* The label is inside the field, so the field has no gap above it. */
+.bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) + .bx-form-value {
+    margin-top: 0;
+}
 .bx-artificer .bx-form-element-adaptive .bx-form-caption a {
     pointer-events: auto;
 }
