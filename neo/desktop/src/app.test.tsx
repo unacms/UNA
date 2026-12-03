@@ -57,6 +57,25 @@ vi.mock('./lib/api', async (importOriginal) => {
 });
 
 import { App } from './app';
+import { agentChatsStorageKey } from './features/agents/agents';
+import { draftKey, localStorageBackend } from './lib/drafts';
+import { cacheKey, cacheStore } from './lib/persist';
+import { tabsStorageKey } from './lib/tabs';
+
+/** What the app keeps of a network on this computer (lib/forget-network.ts): a draft of each of its profiles, its tabs, an agent chat and the cache. */
+async function keepWorkOf(siteUrl: string, key: string) {
+    const drafts = localStorageBackend();
+    await drafts.set(draftKey(siteUrl, '7', 'feed'), { text: 'Unsent post', updatedAt: Date.now() });
+    await drafts.set(draftKey(siteUrl, '9', 'message-new'), { text: 'Unsent message', updatedAt: Date.now() });
+    localStorage.setItem(tabsStorageKey(key), '{"v":1,"tabs":[]}');
+    localStorage.setItem(`${agentChatsStorageKey(key)}|7`, '{"v":1,"chats":[]}');
+    const me = { account: { id: '1' }, active_profile_id: '7', profiles: [{ id: '7' }, { id: '9' }], roles: ['member'] };
+    await cacheStore.set(cacheKey(key), { version: 1, savedAt: Date.now(), state: { mutations: [], queries: [{ queryKey: ['me'], queryHash: '["me"]', state: { data: me, status: 'success', dataUpdatedAt: Date.now() } }] } });
+}
+
+function keptOf(key: string): string[] {
+    return Object.keys(localStorage).filter((k) => k.startsWith('una-draft:') || k === tabsStorageKey(key) || k.startsWith(agentChatsStorageKey(key)));
+}
 
 function renderApp() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,6 +93,7 @@ beforeEach(() => {
     native.signOut.mockReset().mockResolvedValue(null);
     native.tokenRefused.mockReset().mockResolvedValue(null);
     native.over = false;
+    localStorage.clear();
 });
 afterEach(cleanup);
 
@@ -107,6 +127,19 @@ describe('a network its site signed out', () => {
         await waitFor(() => expect(native.calls).toContain('sign out'));
         expect(await screen.findByRole('heading', { name: 'Sign in to your network' })).toBeTruthy();
     });
+
+    it('keeps the work of a network signed out by its site, and forgets it when the person signs out', async () => {
+        await keepWorkOf(makers.siteUrl, makers.key);
+        native.getSession.mockResolvedValue(makers);
+        native.listSessions.mockResolvedValue(list);
+        renderApp();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign out of UNA Makers' }));
+        await waitFor(() => expect(native.calls).toContain('sign out'));
+        // the drafts of both profiles, found in the saved cache (memory has none after the refusal)
+        await waitFor(() => expect(keptOf(makers.key)).toEqual([]));
+        expect(await cacheStore.get(cacheKey(makers.key))).toBeUndefined();
+    });
 });
 
 describe('a first launch whose sign-in the site refuses', () => {
@@ -119,12 +152,16 @@ describe('a first launch whose sign-in the site refuses', () => {
         native.getSession.mockResolvedValue(live);
         native.over = true;
         native.tokenRefused.mockResolvedValue({ ...live, generation: 5, needsSignIn: true });
+        await keepWorkOf(live.siteUrl, live.key);
         renderApp();
 
         expect(await screen.findByRole('heading', { name: 'Sign in to UNA Makers again' })).toBeTruthy();
         expect(screen.queryByText('Signing in…')).toBeNull();
         expect(native.calls).toContain('token refused');
         expect(native.calls).not.toContain('sign out');
+        // signing in again finds the work as it was
+        expect(keptOf(live.key)).toHaveLength(4);
+        expect(await cacheStore.get(cacheKey(live.key))).toBeDefined();
     });
 });
 

@@ -41,7 +41,8 @@ import { setWindowTitle } from './lib/chrome';
 import { errorMessage } from './lib/errors';
 import { t, tn } from './lib/i18n';
 import { opensInWindow } from './lib/open-in-window';
-import { cacheStore, type CachePersister, persistCache, removeCache, restoreCache } from './lib/persist';
+import { forgetNetwork, type ForgetNetwork, profileIdsOf } from './lib/forget-network';
+import { cacheStore, type CachePersister, persistCache, restoreCache } from './lib/persist';
 import { dragRegion, overlayTitleBar, platform } from './lib/platform';
 import { pageDetail, type Route, sectionRoute } from './lib/router';
 import { TabsModel, tabsStorageKey } from './lib/tabs';
@@ -198,6 +199,15 @@ export function App() {
         [queryClient],
     );
 
+    // Networks signed out of, forgotten after the commit that unmounts their screens: React runs
+    // the unmount cleanups (a draft box saving what it holds) before this effect.
+    const forgetQueue = useRef<ForgetNetwork[]>([]);
+    const [forgetting, setForgetting] = useState(0);
+    useEffect(() => {
+        const batch = forgetQueue.current.splice(0);
+        for (const f of batch) void forgetNetwork(f).catch((e: unknown) => console.error('forget network', e));
+    }, [forgetting]);
+
     // one switch or sign-out at a time
     const [busy, setBusy] = useState<'switching' | 'signing-out' | null>(null);
     const busyRef = useRef(false);
@@ -240,15 +250,22 @@ export function App() {
             busyRef.current = true;
             setBusy('signing-out');
             const key = sessionKey(of);
-            // nothing of it is saved from here on, and what was saved goes
+            // nothing of it is saved from here on, and what was kept of it goes (lib/forget-network.ts)
             persister.current?.stop();
             persister.current = null;
             void nativeSignOut(of)
                 .catch(() => null)
-                .then(async (next) => {
+                .then((next) => {
+                    // the account's profiles, for their drafts; after a refusal memory has none
+                    // and the saved cache says
+                    const profileIds = profileIdsOf(queryClient.getQueryData(ME_KEY));
+                    const site = of.siteUrl.replace(/\/+$/, '');
+                    const siteShared = current.current.sessions.some((s) => s.key !== key && s.siteUrl.replace(/\/+$/, '') === site);
                     queryClient.clear();
                     setSiteModules(null);
-                    await removeCache(cacheStore, key).catch(() => undefined);
+                    // once its screens are gone: their drafts and tabs save as they close
+                    forgetQueue.current.push({ key, siteUrl: of.siteUrl, profileIds, siteShared });
+                    setForgetting((n) => n + 1);
                     setOpenAt(null);
                     setSession(next);
                     if (next) setStatus(t('Signed out. Now in {{name}}', { name: sessionLabel({ siteUrl: next.siteUrl, siteName: next.siteName ?? '', accountName: next.accountName ?? '' }) }));
