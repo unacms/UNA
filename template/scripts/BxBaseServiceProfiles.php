@@ -183,15 +183,26 @@ class BxBaseServiceProfiles extends BxDol
         if(!$oMenu)
             return '';
 
-        if(bx_is_api())
-            return [
-                bx_api_get_block ('profile_avatar', $oProfile->getData(), ['id' => 1]),
-                bx_api_get_block ('profile_menu', $oMenu->getCodeAPI(), ['id' => 2])
-            ];
-
         $oAcl = BxDolAcl::getInstance();
         $aAcl = $oAcl->getMemberMembershipInfo($iProfileId);
         $aAclInfo = $oAcl->getMembershipInfo($aAcl['id']);
+
+        // The apps get the block as the site draws it: the member menu, with the profile above it in `profile` (picture,
+        // name, online dot and membership). One `profile_menu` item, the type the apps already draw: an app from before
+        // `profile` draws the menu as it did.
+        if(bx_is_api()) {
+            $sIconS = $aAclInfo['icon'];
+            $sIconD = BxDolTemplate::getInstance()->getImage($sIconS, ['wrap_in_tag' => false]);
+
+            $aMenu = $oMenu->getCodeAPI();
+            $aMenu['profile'] = array_merge(BxDolProfile::getData($oProfile, ['with_online' => true]), [
+                'membership_name' => _t($aAclInfo['name']),
+                // An image's URL, or the icon's name, as BxDolProfile::getDataForPage gives it.
+                'membership_icon' => strcmp($sIconS, $sIconD) != 0 ? $sIconD : BxDolIconset::getObjectInstance()->getIcon($sIconD),
+            ]);
+
+            return [bx_api_get_block('profile_menu', $aMenu)];
+        }
 
         list ($sIcon, $sIconUrl, $sIconA, $sIconHtml) = $this->_getIcon($aAclInfo['icon']);
 
