@@ -89,7 +89,7 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
     public function testMigrationsChangeOnlyTheShippedValue(): void
     {
         $aFiles = [
-            'modules/system/migrations/2026112460_profile_stats_connections_in_apps.sql' => '`active_api` = 0;',
+            'migrations/2026112461_app_profile_stats_connections.sql' => '`active_api` = 0;',
             'modules/boonex/persons/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
             'modules/boonex/organizations/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
         ];

@@ -42,7 +42,7 @@ jobs:
         # admin accepts the changed file. A file may be deleted once a baseline covers it, or when
         # the base has another migration in its folder with the same YYYYMMDDNN: there every run
         # stops at the clash before running anything, so no site ran either file.
-        pattern='^(migrations|modules/[^/]+/migrations|modules/[^/]+/[^/]+/migrations)/[^/]+\.(sql|php|xml)$'
+        pattern='^(migrations|modules/[^/]+/[^/]+/migrations)/[^/]+\.(sql|php|xml)$'
         base=$(git merge-base "origin/$BASE_REF" HEAD)
         fail=0
         for f in $(git diff --no-renames --name-only --diff-filter=M "origin/$BASE_REF...HEAD" | grep -E "$pattern" || true); do
@@ -81,7 +81,7 @@ jobs:
         # Added, not modified: a site that already ran a migration never runs it again, so a
         # change put into an existing file would not reach it.
         added=$(git diff --name-only --diff-filter=A "origin/$BASE_REF...HEAD" \
-          | grep -E '^(migrations|modules/[^/]+/migrations|modules/[^/]+/[^/]+/migrations)/[^/]+\.(sql|php|xml)$' || true)
+          | grep -E '^(migrations|modules/[^/]+/[^/]+/migrations)/[^/]+\.(sql|php|xml)$' || true)
         if [ -n "$added" ]; then
           printf 'Changed:\n%s\nMigration(s):\n%s\n' "$sql" "$added"
           exit 0

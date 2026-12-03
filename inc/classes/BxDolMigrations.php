@@ -16,10 +16,10 @@
  *
  * Folders:
  * - `migrations/` at the root: common migrations, which belong to no module;
- * - `modules/<vendor>/<module>/migrations/` (`modules/system/migrations/` for the system
- *   module): a module's own. They run while the module is installed, as its scope allows (see
- *   below); installing a module records its migrations without running them, since its
- *   install SQL has them.
+ * - `modules/<vendor>/<module>/migrations/`: a module's own. They run while the module is
+ *   installed, as its scope allows (see below); installing a module records its migrations
+ *   without running them, since its install SQL has them. The system has no such folder: its
+ *   migrations are the common ones.
  *
  * File names are `YYYYMMDDNN_short_desc.ext`, NN a serial number for the day (00, 01, ...).
  * The name without extension is the migration id; the YYYYMMDDNN part is unique in its folder.
@@ -54,8 +54,8 @@
  * the other baselines of its release, where the first migration any of them covers ran. Baselines
  * stay for good: a later one never covers a baseline, or a file that another release's covers.
  *
- * Migrations run in id order across all folders; on the same id common runs first, then system,
- * then modules, each after the modules it depends on and otherwise by name. The first failure
+ * Migrations run in id order across all folders; on the same id common runs first, then
+ * modules, each after the modules it depends on and otherwise by name. The first failure
  * stops the run: it is rolled back where the tables allow, recorded as `failed` with its error,
  * and tried again on the next run.
  *
@@ -96,7 +96,6 @@ class BxDolMigrations
     public const SCOPE_REQUIRED_AFTER = '2026120199';
     public const VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?$/';
     public const SCOPE_COMMON = 'common';
-    public const SCOPE_SYSTEM = 'system';
     public const SCOPE_MODULE = 'module';
     public const STATUS_APPLIED = 'applied';
     public const STATUS_BASELINE = 'baseline';
@@ -109,7 +108,7 @@ class BxDolMigrations
     /** Ledger row, never a migration id: migrations ran and caches and languages still need rebuilding. */
     public const REFRESH_PENDING = '~refresh-pending';
 
-    protected const SCOPE_ORDER = [self::SCOPE_COMMON => 0, self::SCOPE_SYSTEM => 1, self::SCOPE_MODULE => 2];
+    protected const SCOPE_ORDER = [self::SCOPE_COMMON => 0, self::SCOPE_MODULE => 1];
     protected const LANGUAGE_OPERATIONS = ['string_add', 'string_upd', 'string_del'];
     /** A file without a scope of a disabled module: it and its folder's later files wait. */
     protected const DECISION_HOLD = 'hold';
@@ -264,11 +263,10 @@ class BxDolMigrations
     /**
      * The migrations an update pack applies, as an instance of the same runner (it runs on every
      * update channel): the pack is the release a site was given, and its files are on the site
-     * by then. With no module: the common folder and the system module, for the system update
-     * pack. With a module's name: that module's folder, for its update pack. A disabled module's
+     * by then. With no module: the common folder, for the system update pack. With a module's name: that module's folder, for its update pack. A disabled module's
      * install migrations run and its enable and app ones are skipped, as in any run (see _decide()).
      *
-     * @param string $sModule module name (`sys_modules`.`name`), '' for common and system
+     * @param string $sModule module name (`sys_modules`.`name`), '' for common
      */
     public function forUpdate(string $sModule = '', ?callable $fLog = null): self
     {
@@ -361,7 +359,7 @@ class BxDolMigrations
         // A baseline takes the place of the first migration it covers, so whatever other folders'
         // migrations came after that one still runs after the baseline's changes. The baselines
         // of one release take the place of the first migration any of them covers, so they run
-        // together: common first, then the system, then modules after their dependencies, as
+        // together: common first, then modules after their dependencies, as
         // migrations of one id do. A module's baseline may need what the common one adds.
         $aRelease = [];
         foreach ($aResult as $a)
@@ -861,7 +859,6 @@ class BxDolMigrations
         $sRoot = rtrim($sRoot, '/');
         $aDirs = array_merge(
             [$sRoot . '/migrations'],
-            glob($sRoot . '/modules/*/migrations', GLOB_ONLYDIR) ?: [],
             glob($sRoot . '/modules/*/*/migrations', GLOB_ONLYDIR) ?: []
         );
 
@@ -1349,11 +1346,12 @@ class BxDolMigrations
     /**
      * Only module folders under modules/, the application's own files, ever run PHP. A module
      * without the folder is a source with nothing in it, so the files of migrations it ran
-     * count as gone.
+     * count as gone. The system has no such folder (its path is `system/`, not
+     * `<vendor>/<module>/`): its migrations are the common ones.
      */
     protected function _getModuleSource(array $aModule): ?array
     {
-        if (!preg_match('/^[a-z0-9_]+\/(?:[a-z0-9_]+\/)?$/i', $aModule['path']))
+        if (!preg_match('/^[a-z0-9_]+\/[a-z0-9_]+\/$/i', $aModule['path']))
             return null;
 
         $sDir = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'migrations';
@@ -1365,7 +1363,7 @@ class BxDolMigrations
         }
 
         return [
-            'scope' => $aModule['name'] === 'system' ? self::SCOPE_SYSTEM : self::SCOPE_MODULE,
+            'scope' => self::SCOPE_MODULE,
             'module' => $aModule['name'],
             'dir' => $sDir,
             'lang_category' => (string)$aModule['lang_category'],

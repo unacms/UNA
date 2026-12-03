@@ -116,7 +116,7 @@ def removed_dirs(old_root, new_root, deleted):
 
 SYSTEM_SCRIPT = """<?php
 
-    // The database changes of this release are its migrations: migrations/ and modules/system/migrations/,
+    // The database changes of this release are its migrations in migrations/,
     // which the files of this update brought. They run here whatever the site's update channel, each once,
     // and are recorded in sys_migrations. Modules' migrations run with the modules' own update packs.
 
@@ -197,7 +197,7 @@ return $mixCheckResult;
 
     where = ' OR '.join("`version` = '%s'" % v for v in spellings)
     stubs = {
-        'sql.sql': "-- Database changes of this release are its migrations (migrations/, modules/system/migrations/),\n"
+        'sql.sql': "-- Database changes of this release are its migrations (migrations/),\n"
                    "-- which script.php runs after this file. script.php also sets the new version, once they all went through.\n",
         'script.php': SYSTEM_SCRIPT.replace('__VERSION_TO__', args.v_to).replace('__VERSION_WHERE__', where),
     }
@@ -734,17 +734,13 @@ def unfolded(root='.'):
         return {}
     last = match.group(1)
 
-    # As BxDolMigrations::validateTree(): migrations/, modules/<module>/migrations/ (the system's) and
-    # modules/<vendor>/<module>/migrations/.
+    # As BxDolMigrations::validateTree(): migrations/ and modules/<vendor>/<module>/migrations/.
     folders = ['migrations']
     for vendor in sorted(os.listdir(os.path.join(root, 'modules'))):
         if not os.path.isdir(os.path.join(root, 'modules', vendor)):
             continue
-        if os.path.isdir(os.path.join(root, 'modules', vendor, 'migrations')):
-            folders.append('modules/%s/migrations' % vendor)
         for module in sorted(os.listdir(os.path.join(root, 'modules', vendor))):
-            if module != 'migrations':
-                folders.append('modules/%s/%s/migrations' % (vendor, module))
+            folders.append('modules/%s/%s/migrations' % (vendor, module))
 
     found = {}
     for folder in folders:
