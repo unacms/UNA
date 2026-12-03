@@ -14,9 +14,9 @@
 #       with a suffix (-RC5, -B1, -A1), stable otherwise. Master installs on dev. A site keeps the channel its
 #       admin chose: only new installs start on these.
 #
-#   scripts/release/release.sh promote 15.0.0 --from 15.0.0-RC5 [--branch v.15]
-#       makes a tested beta the stable release, with no other code change: creates the branch (v.<major> by
-#       default) from the tag <from>, sets BX_DOL_VERSION, the package's update channel to stable and the
+#   scripts/release/release.sh promote 15.0.0 --from 15.0.0-RC5 [--branch release/15.0.0]
+#       makes a tested beta the stable release, with no other code change: creates the branch (release/<version>
+#       by default, one per version) from the tag <from>, sets BX_DOL_VERSION, the package's update channel to stable and the
 #       migration that sets the system version, commits, builds the package and the system update pack
 #       (<from> to <version>: the version, the changed install files and that migration). Modules keep their
 #       versions, so there are no module packs. Then check, package, tag and publish as after prepare; the
@@ -151,7 +151,7 @@ prepare)
 promote)
     parse "$@"
     case $version in *-*) die "$version has a suffix: promote makes a stable release, for example 15.0.0" ;; esac
-    branch=${branch:-v.${version%%.*}}
+    branch=${branch:-release/$version}
     [ -z "$(git status --porcelain)" ] || die "the working tree has changes; commit or remove them first"
     if [ "$(git rev-parse --abbrev-ref HEAD)" != "$branch" ]; then
         git rev-parse -q --verify "refs/heads/$branch" > /dev/null && die "branch $branch exists: switch to it to continue there"

@@ -6,7 +6,7 @@ These scripts build a UNA release: version, module update packs, the system upda
 | --- | --- |
 | `release.sh prepare <version> --from <previous>` | On a release branch: sets the version, writes module packs and the system pack, builds the package |
 | `release.sh package <version> --from <previous>` | Builds the patch zip from the package that `prepare` built |
-| `release.sh promote <version> --from <beta> [--branch v.<major>]` | Makes a tested beta the stable release, with no code change |
+| `release.sh promote <version> --from <beta> [--branch release/<version>]` | Makes a tested beta the stable release, with no code change |
 | `release.sh back-to-dev <commit>` | Module versions and the update channel back to DEV, after a release |
 | `fold.sh <version> --from <previous> [--write]` | Folds the release's migrations into baselines, on master |
 | `build.sh <ref> <name>` | Builds a package from a git ref in a container (`Dockerfile`) |
@@ -22,7 +22,11 @@ These scripts build a UNA release: version, module update packs, the system upda
 5. **Package:** `scripts/release/release.sh package 15.0.0-RC5 --from 15.0.0-RC4` writes the patch next to the package.
 6. **Publish:** push the branch, tag the release on it, attach the package and the patch to the GitHub release, and add the release on the update server.
 
-A beta becomes stable with `release.sh promote 15.0.0 --from 15.0.0-RC5`. It cuts `v.15` from the beta's tag, refuses when the code differs, and sets only the version, the update channel and the migration that sets the system version. Then come step 4 (a site of the beta upgraded) and steps 5 and 6. The stable record on the update server is made by hand.
+A beta becomes stable with `release.sh promote 15.0.0 --from 15.0.0-RC5`. It cuts `release/15.0.0` (one branch per version, like `prepare`) from the beta's tag, refuses when the code differs, and sets only the version, the update channel and the migration that sets the system version. It then builds a new package with that version and the system update pack from the beta to it. Then come step 4 (a site of the beta upgraded) and steps 5 and 6. The stable record on the update server is made by hand.
+
+## After a major release
+
+The maintenance branch `v.<major>` (`v.15`) is not part of `prepare` or `promote`. It is made once, after the stable release is tagged, when master starts the next major version (16): `git branch v.15 15.0.0`, then push it. Fixes for 15.x go to `v.15`, and their releases (`release/15.0.1`) are cut from it, not from master.
 
 ## Back to master
 
