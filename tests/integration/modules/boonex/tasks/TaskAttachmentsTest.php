@@ -130,9 +130,12 @@ class TaskAttachmentsTest extends BxDolIntegrationTestCase
     /** A file in the tasks files storage, as an upload of the profile leaves it (a ghost). */
     protected function bxGhost(int $iProfileId, int $iContentId = 0): int
     {
-        $sPath = tempnam(BX_DIRECTORY_PATH_TMP, 'tat') . '.txt';
-        file_put_contents($sPath, 'TaskAttachmentsTest');
+        // tempnam makes the file it names: remove it too, the storage wants the .txt one.
+        $sBase = tempnam(BX_DIRECTORY_PATH_TMP, 'tat');
+        $sPath = $sBase . '.txt';
+        $this->_aTmpFiles[] = $sBase;
         $this->_aTmpFiles[] = $sPath;
+        file_put_contents($sPath, 'TaskAttachmentsTest');
 
         $iFileId = (int)$this->_oStorage->storeFileFromPath($sPath, false, $iProfileId, $iContentId);
         if (!$iFileId)
