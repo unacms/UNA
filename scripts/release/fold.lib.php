@@ -764,15 +764,19 @@ class Fold
 
     /**
      * A new .sql migration is not carried to the baseline (the install SQL is expected to show
-     * its effect). Rows of a table the install SQL does not fill, a site's own data, are lost
-     * when the file is folded away: say so.
+     * its effect), unless it writes strings or module rows (foldCarriesSql(): those it carries).
+     * Rows of a table the install SQL does not fill, a site's own data, are lost when the file
+     * is folded away: say so.
      */
     public function checkSqlMigration(string $sPath): void
     {
-        foreach (BxDolMigrations::splitSql((string)file_get_contents($sPath)) as $s)
+        $sSql = (string)file_get_contents($sPath);
+        if (foldCarriesSql($sSql))
+            return;
+        foreach (BxDolMigrations::splitSql($sSql) as $s)
             foreach (self::writes($s) as $t)
-                // Strings, modules and the ledger come from the installer, not from install SQL (see diffFinal()).
-                if (!preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t) && !$this->seeds($t))
+                // The ledger and the alerts log are not set up by install SQL (see diffFinal()).
+                if (!preg_match('/^(sys_migrations|sys_alerts_log)$/', $t) && !$this->seeds($t))
                     $this->aWarnings[basename($sPath) . ": it changes rows of $t, which the install SQL does not fill, so the baseline does not carry that and the fold deletes the file; carry it by hand, in a .php migration (those are carried)"] = true;
     }
 
@@ -884,6 +888,47 @@ function foldXml(array $g): string
     foreach ($g['upd'] as $k => $v)
         $s .= '    <string_upd name="' . htmlspecialchars($k) . '">' . $fCdata($v) . "</string_upd>\n";
     return $s . "</resources>\n";
+}
+
+/**
+ * Whether a .sql migration writes language strings or module rows. Install SQL has neither: the
+ * installer adds strings from the language files and modules from their config. So the fold
+ * cannot see such a change in install SQL, and carries the file's statements instead.
+ */
+function foldCarriesSql(string $sSql): bool
+{
+    foreach (BxDolMigrations::splitSql($sSql) as $s)
+        foreach (Fold::writes($s) as $t)
+            if (preg_match('/^(sys_localization_\w+|sys_modules)$/', $t))
+                return true;
+    return false;
+}
+
+/**
+ * The statements of the .sql migrations that foldCarriesSql() picks, in id order, for a baseline
+ * that runs after the folder's .xml baselines: a string they update is there by then. They are
+ * guarded by the old value, as every migration is safe to run twice, so they change nothing
+ * where a site already has the new one.
+ *
+ * @param list<string> $aPaths
+ */
+function foldCarriedSql(array $aPaths): string
+{
+    $sResult = '';
+    foreach ($aPaths as $sPath) {
+        // Split file by file, as the runner does, and end every statement: a file may leave out
+        // its last semicolon, which would otherwise run it into the next file's first statement.
+        $sResult .= '-- ' . pathinfo($sPath, PATHINFO_FILENAME) . "\n";
+        foreach (BxDolMigrations::splitSql((string)file_get_contents($sPath)) as $sStatement) {
+            // A statement with ; in it (a routine's body, written with DELIMITER) keeps its own delimiter.
+            if (strpos($sStatement, ';') !== false)
+                $sResult .= "DELIMITER //\n$sStatement\n//\nDELIMITER ;\n";
+            else
+                $sResult .= "$sStatement;\n";
+        }
+        $sResult .= "\n";
+    }
+    return $sResult;
 }
 
 /** The code of a .php migration, to run inside a baseline. */

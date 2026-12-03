@@ -361,7 +361,12 @@ For every folder it then writes (`scripts/release/fold.php`):
 - an `.xml` baseline per language and category with what the folder's `.xml` migrations added
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
-  in every language, so deletions go only in the English baseline.
+  in every language, so deletions go only in the English baseline;
+- a `..._strings.sql` baseline, after the `.xml` ones, with the statements of the folder's `.sql`
+  migrations added since the previous release that write language strings or `sys_modules`
+  (module titles, for one). Install SQL has neither (the installer adds them from language files
+  and module configs), so the comparison cannot show these changes. They run as they were
+  written, guarded by the old value like every migration.
 
 What a script can't decide or generate is a warning, printed before anything is written, and
 `--write` refuses to run while there are any (`fold.sh --write --accept-warnings` runs anyway,

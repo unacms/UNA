@@ -279,10 +279,16 @@ class FoldTest extends TestCase
         $o = new Fold($this->createStub(PDO::class), []);
         $this->_set($o, '_aEffects', ['new' => ['system/system.sql' => ['sys_options' => [[], [['id' => 1]]], 'bx_posts_data' => [[], []]]]]);
         $sPath = "$this->_sDir/2026110100_data.sql";
-        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `sys_options` SET `value` = 1;\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nALTER TABLE `bx_posts_data` ADD `z` int;\nUPDATE `sys_localization_strings` SET `string` = 'x';\n");
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `sys_options` SET `value` = 1;\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nALTER TABLE `bx_posts_data` ADD `z` int;\n");
         $o->checkSqlMigration($sPath);
         $this->assertCount(1, $o->aWarnings);
         $this->assertStringContainsString('2026110100_data.sql: it changes rows of bx_posts_data', array_key_first($o->aWarnings));
+
+        // A file that writes strings is carried whole into the strings baseline, so nothing is lost.
+        $o->aWarnings = [];
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nUPDATE `sys_localization_strings` SET `string` = 'x';\n");
+        $o->checkSqlMigration($sPath);
+        $this->assertSame([], $o->aWarnings);
     }
 
     public function testReferenceToAnUnknownIdIsReported(): void
@@ -311,5 +317,37 @@ class FoldTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('2026110100_returns_false returned false');
         eval($sCode); // NOSONAR: the code fold.php writes into a baseline
+    }
+
+    /**
+     * .sql migrations that write strings or modules are carried into a baseline: install SQL has
+     * neither, so the comparison cannot show them.
+     */
+    public function testStringAndModuleSqlIsCarried(): void
+    {
+        $this->assertTrue(foldCarriesSql("UPDATE `sys_localization_strings` s JOIN `sys_localization_keys` k ON k.`ID` = s.`IDKey` SET s.`String` = 'New' WHERE k.`Key` = '_k' AND BINARY s.`String` = 'Old';"));
+        $this->assertTrue(foldCarriesSql("UPDATE `sys_modules` SET `title` = 'Posts' WHERE `name` = 'bx_posts' AND `title` = 'Blog';"));
+        $this->assertFalse(foldCarriesSql("UPDATE `sys_options` SET `value` = '1' WHERE `name` = 'x' AND `value` = '0';"));
+
+        $sPath = "$this->_sDir/2026120230_install_sentence_case.sql";
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\n-- UNA-Migration-Scope: install\n-- why\nUPDATE `sys_modules` SET `title` = 'Posts' WHERE `title` = 'Blog';\n");
+        $sCarried = foldCarriedSql([$sPath]);
+        $this->assertStringStartsWith("-- 2026120230_install_sentence_case\n", $sCarried);
+        $this->assertStringNotContainsString('UNA-Migration-', $sCarried, 'the baseline declares its own scope and version');
+        $this->assertSame(["UPDATE `sys_modules` SET `title` = 'Posts' WHERE `title` = 'Blog'"], BxDolMigrations::splitSql($sCarried));
+
+        $this->assertSame('15_0_0_rc5', BxDolMigrations::baselineRelease('2026120305_install_baseline_15_0_0_rc5_strings'), 'one release with the other baselines');
+
+        // A file without its last semicolon, and one with a routine written with DELIMITER: every
+        // statement stays apart.
+        $sNoEnd = "$this->_sDir/2026120231_install_no_end.sql";
+        file_put_contents($sNoEnd, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nUPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'");
+        $sRoutine = "$this->_sDir/2026120232_install_routine.sql";
+        file_put_contents($sRoutine, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nDELIMITER //\nCREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END //\nDELIMITER ;\nUPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D';\n");
+        $this->assertSame([
+            "UPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'",
+            'CREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END',
+            "UPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D'",
+        ], BxDolMigrations::splitSql(foldCarriedSql([$sNoEnd, $sRoutine])));
     }
 }
