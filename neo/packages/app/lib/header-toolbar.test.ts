@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarMenuLook, withToolbarLook } from './header-toolbar.ts';
+import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarMenuLook, toolbarSearchTrigger, withToolbarLook } from './header-toolbar.ts';
 
 const TOOLBARS = { member: 'sys_toolbar_member', visitor: 'sys_toolbar_visitor' };
 
@@ -74,8 +74,10 @@ test('the menu\'s button size and shape win over the configuration', () => {
         button_shape: 'rounded',
         items: [{ name: 'search', icon: 'Search' }, { name: 'login', title: 'Sign in', link: 'login', icon: '' }],
     });
-    assert.deepEqual(search?.trigger, { controlSize: 'small', borderShape: 'roundedRectangle' });
-    assert.equal(login?.props?.controlSize, 'small');
+    assert.deepEqual(search?.trigger, { borderShape: 'roundedRectangle' });
+    assert.equal(search?.desktopSize, 'small');
+    assert.equal(login?.props?.controlSize, undefined, 'the size is the desktop\'s only');
+    assert.equal(login?.desktopSize, 'small');
     assert.equal(login?.props?.borderShape, 'roundedRectangle');
 });
 
@@ -111,14 +113,34 @@ test('an icon uploaded in Studio (a picture, no icon name) is an icon button wit
 
 test('while the menu loads, UNA\'s items take the size and shape the page says it has, so their placeholders match', () => {
     const items = withToolbarLook(CONFIG, { button_size: 'small', button_shape: 'capsule' });
-    assert.deepEqual(items[0]?.trigger, { controlSize: 'small', borderShape: 'circle' });
-    assert.equal(items[1]?.props?.controlSize, 'small');
+    assert.deepEqual(items[0]?.trigger, { borderShape: 'circle' });
+    assert.equal(items[0]?.desktopSize, 'small');
+    assert.equal(items[1]?.desktopSize, 'small');
     assert.equal(items[1]?.props?.borderShape, 'capsule');
     assert.equal(items[3], CONFIG[3], 'an item that is not UNA\'s stays');
-    assert.equal(toolbarItemSize(items[0]!), 'small');
-    assert.equal(toolbarItemSize(items[1]!), 'small');
+    assert.equal(toolbarItemSize(items[0]!, true), 'small');
+    assert.equal(toolbarItemSize(items[1]!, true), 'small');
     // no look (an older UNA, Automatic): as configured, the header's regular size
     assert.equal(withToolbarLook(CONFIG, null), CONFIG);
     assert.equal(withToolbarLook(CONFIG, { button_size: '', button_shape: '' }), CONFIG);
-    assert.equal(toolbarItemSize(CONFIG[0]!), undefined);
+    assert.equal(toolbarItemSize(CONFIG[0]!, true), undefined);
+});
+
+test('below the desktop the header\'s buttons keep the touch size (44px): the menu\'s size applies from lg', () => {
+    const [search, login] = composeVisitorToolbar(CONFIG, { items: [{ name: 'search', icon: 'search' }, { name: 'login', title: 'Sign in' }], button_size: 'small', button_shape: 'capsule' });
+    assert.equal(toolbarItemSize(search!, false), undefined);
+    assert.equal(toolbarItemSize(login!, false), undefined);
+    assert.deepEqual(toolbarSearchTrigger(search!, false), { borderShape: 'circle' });
+    assert.deepEqual(toolbarSearchTrigger(search!, true), { borderShape: 'circle', controlSize: 'small' });
+});
+
+test('without a menu size, a button keeps its own size on every tier, so its placeholder matches it', () => {
+    const apps = { component: 'launcher', props: { controlSize: 'small' } };
+    assert.equal(toolbarItemSize(apps, false), 'small');
+    assert.equal(toolbarItemSize(apps, true), 'small');
+    const search = { component: 'search', trigger: { controlSize: 'mini' } };
+    assert.equal(toolbarItemSize(search, false), 'mini');
+    // the menu's size wins on the desktop only
+    assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, true), 'small');
+    assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, false), 'mini');
 });
