@@ -35,7 +35,10 @@
  * - one .xml baseline per language and category, with the strings that the folder's .xml
  *   migrations added since the previous release leave: a key added and then deleted is only
  *   deleted, one deleted and added again only added. Deletions remove a key in every language, so
- *   they go only in the English baseline.
+ *   they go only in the English baseline;
+ * - one `..._strings.sql` baseline, after those, with the statements of the folder's .sql
+ *   migrations added since the previous release that write language strings or `sys_modules`
+ *   (module titles, for one). Install SQL has neither, so the comparison cannot see them.
  *
  * Every baseline of a folder covers every migration file of the folder, which --write deletes.
  * Baselines that are there already stay and are never covered. Files the previous release already
@@ -88,8 +91,8 @@ require_once __DIR__ . '/../../inc/classes/BxDolMigrations.php';
 require_once __DIR__ . '/fold.lib.php';
 
 $sNew = rtrim($aOpt['new'], '/');
-$sOld = rtrim($aOpt['old'], '/');
-$sRelease = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $aOpt['release']));
+$sOld = rtrim($aOpt['old'] ?? '', '/');
+$sRelease = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $aOpt['release'] ?? ''));
 $sTag = '_baseline_' . $sRelease;
 
 $oFold = new Fold(new PDO($aOpt['dsn'], $aOpt['user'], $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]), $aOpt);
@@ -119,6 +122,7 @@ foreach ($aFolders as $sFolder) {
     $aCovered = [];
     $aNewPhp = [];
     $aNewXml = [];
+    $aNewSql = [];
     foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile) {
         if (BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers'])
             continue; // an earlier release's baseline stays
@@ -130,6 +134,8 @@ foreach ($aFolders as $sFolder) {
             $aNewPhp[$aFile['kind'] !== '' ? $aFile['kind'] : ($sFolder === 'migrations' || preg_match(BxDolMigrations::TABLE_CHANGE_PATTERN, (string)file_get_contents($aFile['path'])) ? 'install' : 'enable')][] = $aFile['path'];
         else if ($aFile['type'] === 'xml')
             $aNewXml[] = $aFile['path'];
+        else if ($aFile['type'] === 'sql' && foldCarriesSql((string)file_get_contents($aFile['path'])))
+            $aNewSql[] = $aFile['path'];
         else if ($aFile['type'] === 'sql')
             $oFold->checkSqlMigration($aFile['path']);
     }
@@ -173,6 +179,12 @@ foreach ($aFolders as $sFolder) {
         $sCat = $g['category'] !== '' ? '_' . strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $g['category'])) : '';
         // Several categories in one folder: the category's slug before the language keeps names apart.
         $aOut[sprintf('%s%02d_install%s%s_%s.xml', $aOpt['date'], $iNn++, $sTag, $sCat, $sLang)] = $s;
+    }
+    if ($aNewSql) {
+        // After the .xml baselines of the folder: the strings these update are there by then.
+        $aOut[sprintf('%s%02d_install%s_strings.sql', $aOpt['date'], $iNn++, $sTag)] = "-- UNA-Migration-Min-System-Version: {$aOpt['from']}\n-- UNA-Migration-Scope: install\n-- "
+            . BxDolMigrations::META_COVERS . ": $sCovers\n-- {$aOpt['from']} to {$aOpt['release']}: the .sql migrations that change strings or modules, which install SQL does not show, as they were.\n\n"
+            . foldCarriedSql($aNewSql);
     }
     if (!$aOut && $aCovered) {
         $aOut[sprintf('%s%02d_install%s.sql', $aOpt['date'], $iNn++, $sTag)] = "-- UNA-Migration-Min-System-Version: {$aOpt['from']}\n-- UNA-Migration-Scope: install\n-- "
