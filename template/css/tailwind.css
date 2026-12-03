@@ -284,7 +284,7 @@
         @apply border border-gray-200 dark:border-gray-700;
         @apply bg-gray-200/80 dark:bg-gray-800/80;
         @apply text-gray-800 dark:text-gray-200 font-medium;
-        @apply rounded;
+        @apply rounded-lg;
     }
 
     /* The logo link wraps a block level <img>, so as a plain inline element it has no inline box
@@ -292,7 +292,7 @@
        ring below visible. Its 4px padding is the logo's own room: a logo needs a little more space
        around it than a button. At least 44px each way, like the header's buttons. */
     #bx-logo-container > a {
-        @apply inline-flex items-center justify-center align-middle min-h-11 min-w-11 p-1 rounded;
+        @apply inline-flex items-center justify-center align-middle min-h-11 min-w-11 p-1 rounded-md;
     }
 
     /* Public site only - Studio has its own .bx-std focus rings further down, and body.bx-std keeps
@@ -301,19 +301,23 @@
        which Chrome tints with the OS accent colour - so the site showed blue rings on the menus and,
        say, orange ones on the app tiles. One rule keeps every focus indicator identical. An outline is
        used rather than a ring box-shadow because the toolbar's more-auto wrapper and the sidebar
-       scroller both clip overflow. */
+       scroller both clip overflow.
+       The focus ring of every control but a text field, the same in NEO (global.web.css, NeoButton's
+       .u-neo-btn-ring) and as UI SDK draws it: a 2px solid outline in the ring colour (the accent, a step
+       darker or lighter with more contrast: --bx-ring-blue-*, NEO's --ring), 2px off the control, round its
+       own corners. Opaque, so it keeps 3:1 on the page and on blocks in both schemes. Text fields keep
+       their edge and halo (further down). */
     body:not(.bx-std) a:not(.bx-btn):focus-visible,
     body:not(.bx-std) button:not(.bx-btn):focus-visible,
     body:not(.bx-std) summary:focus-visible,
     body:not(.bx-std) [tabindex="0"]:focus-visible {
-        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500;
     }
 
-    /* The main menu row is inside .bx-menu-more-auto-wrapper, which sets overflow:hidden, so an
-       offset outline would be clipped top and bottom - draw it on the border edge there. */
-    body:not(.bx-std) .bx-menu-more-auto-wrapper .bx-stl-mil:focus-visible,
-    body:not(.bx-std) .bx-menu-more-auto-wrapper .bx-stl-mil-sm:focus-visible {
-        @apply outline-offset-0;
+    /* A link without corners of its own (a text link, the logo) gets a button's small radius (rounded-md, as NEO) while focused, so its
+       ring has round corners as a button's does. Zero specificity: a control's own rounded-* wins. */
+    :where(body:not(.bx-std) a:not(.bx-btn):focus-visible) {
+        @apply rounded-md;
     }
 
     /* A section's tab (Artificer menu_main_submenu.html) draws this outline on its pill (.bx-mi-pill), around the label, not on
@@ -1159,9 +1163,11 @@
         @apply hover:text-gray-900 dark:hover:text-gray-100;
         @apply hover:no-underline;
     }
+    /* A button's focus ring is the one every control has (above): an outline, not a ring box-shadow with a white
+       or gray gap, which showed the wrong colour on a block or the page, and no border colour of its own. */
     .bx-btn-focus {
         @apply focus:outline-none;
-        @apply focus-visible:border-blue-600 dark:focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800;
+        @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-500;
     }
     
     .bx-btn-active {
