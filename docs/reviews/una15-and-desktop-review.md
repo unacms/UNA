@@ -899,14 +899,18 @@ preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's vers
   as an open question.
 
 ### 2026-12-03: the first launch that stayed on "Signing in…"
-- Reproduced on master: the local site was made to forget the app's tokens (the 11-21 case, a
-  site rebuilt with a new database) and a master build was launched. The refresh was refused
-  (400), and the window showed "Sign in to UNA again" when it was first looked at, 8 seconds
-  after launch.
+- Not reproducible on master. The local site was made to forget the app's tokens (as on 11-21,
+  a site rebuilt with a new database) and a master build was launched. Its access token was
+  still valid locally, so its requests went out and got 401, and the refresh that followed was
+  refused (400). The window showed "Sign in to UNA again" when it was first looked at, 8
+  seconds after launch. A launch whose token had also run out locally was not run live.
 - The 11-21 hang was most likely the realtime freeze #6527 fixed: after every connection attempt,
   `realtime.rs` marks the status disconnected, and that line locked its state twice. The first
   attempt at launch is refused with 401, so a refused session froze the app on its splash.
   #6527's Rust test covers that line.
-- `app.test.tsx` now also covers the other order: the page has the session, then its requests
-  come back "session over". The app asks to sign in again; with the refusal handler turned off
-  the test fails on the splash.
+- The orders a refusal can come in, and what covers each:
+  - requests sent with the token get 401, then the refresh is refused: the live run above;
+  - the page has the session, then its requests come back "session over" (Rust has no token):
+    a new test in `app.test.tsx`, which fails on the splash with the refusal handler turned off;
+  - the refresh is refused before the page asks: `getSession` answers it as signed out, an
+    existing test ("a network its site signed out").
