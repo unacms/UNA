@@ -123,4 +123,19 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertStringContainsString("'sys_site_visitor'", self::read('inc/classes/BxDolSitemap.php'));
     }
+
+    /** Designer's cell names the alignment control as the menu's, right after the Menu control. */
+    public function testDesignerShowsMenuAlignmentAfterMenu(): void
+    {
+        $this->assertStringContainsString('<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Menu alignment]]></string>', self::read('modules/boonex/english/data/langs/system/en.xml'));
+
+        $s = self::read('studio/template/scripts/BxBaseStudioDesigner.php');
+        $iMenu = strpos($s, "getSettingsHeaderControl('sys_header_menu_' . $" . "sSuffix");
+        $iAlign = strpos($s, "foreach(['align' => BxDolTemplate::HEADER_ALIGNS, 'width' => BxDolTemplate::HEADER_WIDTHS]");
+        $this->assertNotFalse($iMenu);
+        $this->assertNotFalse($iAlign);
+        $this->assertLessThan($iAlign, $iMenu, 'Menu, then its alignment, then the header width.');
+
+        $this->assertStringContainsString("SET `s`.`String` = 'Menu alignment' WHERE `k`.`Key` = '_adm_dsg_txt_settings_header_align' AND `l`.`Name` = 'en' AND BINARY `s`.`String` = 'Main menu';", self::read('migrations/2026120340_install_designer_menu_alignment.sql'));
+    }
 }

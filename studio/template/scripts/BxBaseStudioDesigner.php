@@ -1855,7 +1855,8 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
                     $sControls .= $this->getSettingsHeaderControl('sys_header_menu_' . $sSuffix, 'menu', _t('_adm_dsg_txt_settings_header_menu'), $aChoices, isset($aChoices[$sMenu]) ? $sMenu : 'main');
                 }
 
-                foreach(['width' => BxDolTemplate::HEADER_WIDTHS, 'align' => BxDolTemplate::HEADER_ALIGNS] as $sKind => $aValues) {
+                // The menu's alignment right after the menu, then the header's width.
+                foreach(['align' => BxDolTemplate::HEADER_ALIGNS, 'width' => BxDolTemplate::HEADER_WIDTHS] as $sKind => $aValues) {
                     $aChoices = [];
                     foreach($aValues as $sValue)
                         $aChoices[$sValue] = _t('_adm_dsg_txt_settings_header_' . $sKind . '_' . $sValue);
