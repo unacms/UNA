@@ -22,6 +22,8 @@ export type ToolbarItem = {
     web?: boolean;
     native?: boolean;
     props?: Record<string, any>;
+    /** The toolbar menu's button size (Studio), taken from `lg` on the web; elsewhere the header's touch size. */
+    desktopSize?: string;
 };
 
 type ToolbarTier = 'mobile' | 'desktop' | 'both';
@@ -96,6 +98,7 @@ function ToolbarNeoLink({ item, uri }: ToolbarLinkProps) {
             {...getHeaderToolbarNeoButtonDefaults(desktop, { primary })}
             borderShape="circle"
             {...neoButtonProps}
+            {...(desktop && Platform.OS === 'web' && item.desktopSize ? { controlSize: item.desktopSize } : null)}
             {...(label ? { title: label, label } : null)}
             {...(a11yLabel ? { accessibilityLabel: a11yLabel } : null)}
             {...(item.target ? { target: item.target } : null)}

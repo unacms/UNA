@@ -79,7 +79,8 @@ const MEMBER_TOOLBAR_BUTTONS: Record<string, { primary: boolean }> = { login: { 
  * A visitor's toolbar items: the configured ones, with those that are UNA's (Search, the links that follow an item)
  * replaced by the menu's items in the menu's order, where the first of them was. A configured item keeps its classes,
  * props and other settings (`web`, `native`, `target`); the menu's title, link, icon, primary flag, button size and
- * shape win. An item the configuration doesn't have becomes a link. Without the menu (still loading, an older UNA) the
+ * shape win; the size as `desktopSize`, which the buttons take from `lg` on the web only: below it, and in the apps,
+ * the header's buttons keep the touch size (regular, 44px). An item the configuration doesn't have becomes a link. Without the menu (still loading, an older UNA) the
  * configuration is returned as it is.
  * In Visitor toolbar an item without an icon is a labelled button and a primary item the main one. The members'
  * Toolbar (`visitorToolbar: false`) keeps its own look, as Artificer's site draws it: Log in and Sign up labelled, Sign
@@ -103,8 +104,8 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
         const base = configured.get(name);
 
         if (name === 'search') {
-            const trigger = { ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(look.icon ? { borderShape: look.icon } : null) };
-            fromMenu.push({ ...(base ?? { component: 'search', className: '' }), ...(Object.keys(trigger).length ? { trigger } : null) });
+            const trigger = look.icon ? { borderShape: look.icon } : null;
+            fromMenu.push({ ...(base ?? { component: 'search', className: '' }), ...(trigger ? { trigger } : null), ...desktopSize(look) });
             continue;
         }
 
@@ -129,9 +130,9 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
                 neoButton: true,
                 ...(labelled ? { title } : { ...(imageSrc ? { imageSrc } : { image: icon }), accessibilityLabel: title || name }),
                 ...(primary ? { primary: true } : null),
-                ...(look.controlSize ? { controlSize: look.controlSize } : null),
                 ...(shape ? { borderShape: shape } : null),
             },
+            ...desktopSize(look),
         });
     }
 
@@ -149,15 +150,30 @@ export function withToolbarLook(config: ToolbarConfigItem[], menuLook: ToolbarMe
     return config.map((item) => {
         if (!isUnaToolbarItem(item)) return item;
         if (item.component === 'search') {
-            return { ...item, trigger: { ...item.trigger, ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(look.icon ? { borderShape: look.icon } : null) } };
+            return { ...item, ...(look.icon ? { trigger: { ...item.trigger, borderShape: look.icon } } : null), ...desktopSize(look) };
         }
         const shape = item.props?.title ? look.labelled : look.icon;
-        return { ...item, props: { ...item.props, ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(shape ? { borderShape: shape } : null) } };
+        return { ...item, ...(shape ? { props: { ...item.props, borderShape: shape } } : null), ...desktopSize(look) };
     });
 }
 
-/** The control size of a toolbar item's button: its own, else the one Search's trigger or the link's props give it. */
-export function toolbarItemSize(item: ToolbarConfigItem): string | undefined {
-    const size = item.component === 'search' ? item.trigger?.controlSize : item.props?.controlSize;
+/**
+ * The control size of a toolbar item's button on this side of `lg`: the menu's size on the web's desktop, else none (the
+ * header's touch size, regular 44px), as UNA's site draws its toolbars (`template/css/tailwind.css`).
+ */
+export function toolbarItemSize(item: ToolbarConfigItem, desktop: boolean): string | undefined {
+    const size = desktop ? item.desktopSize : undefined;
     return typeof size === 'string' && SIZES.has(size) ? size : undefined;
+}
+
+/** Search's trigger on this side of `lg`: its shape, and the menu's size on the web's desktop. */
+export function toolbarSearchTrigger(item: ToolbarConfigItem, desktop: boolean): Record<string, unknown> | undefined {
+    const size = toolbarItemSize(item, desktop);
+    if (!size) return item.trigger;
+    return { ...item.trigger, controlSize: size };
+}
+
+/** The menu's button size, which the header's buttons take only on the web's desktop (`toolbarItemSize`). */
+function desktopSize(look: { controlSize?: string }): { desktopSize?: string } {
+    return look.controlSize ? { desktopSize: look.controlSize } : {};
 }

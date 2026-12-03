@@ -13,10 +13,10 @@ import { useMenuData } from 'app/context/menu-data'
 import { hasAppDrawer } from 'app/context/app-sidebar'
 import ToolbarLink, { tierButtonProps } from './toolbar-link'
 import { useSectionActions, SectionAddButton, ExploreSearchButton } from './section-actions'
-import { useScreenTier } from 'app/context/measure'
+import { useIsDesktop, useScreenTier } from 'app/context/measure'
 import { useTabList } from 'app/lib/navigation/tab-bar-menu'
 import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
-import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, withToolbarLook } from 'app/lib/header-toolbar'
+import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarSearchTrigger, withToolbarLook } from 'app/lib/header-toolbar'
 import { menuViewerKey } from 'app/lib/menu-remember'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
@@ -57,6 +57,10 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // Phones: the header's end is the page's section actions, Search with the section's or context's scope and the
     // section's Add ("Add post"); elsewhere global search, which is Explore's field, and the site's Add menu.
     const isPhone = useScreenTier() === 'phone'
+    // The toolbar menu's button size applies on the web's desktop (as the server's HTML, until hydration); below it, and
+    // in the apps, the header's touch size (44px), as UNA's site.
+    const isDesktop = useIsDesktop()
+    const sizedTier = Platform.OS == 'web' && isDesktop
     const sectionActions = useSectionActions(pageData)
     const { tabList } = useTabList(currentUser)
     const hasExploreTab = (Platform.OS == 'web' ? (!!currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged')) : true)
@@ -153,12 +157,12 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const renderTool = (item) => {
         switch (item.component) {
             case "search":
-                // A visitor's toolbar can give Search its button size and shape (`trigger`), on every tier.
+                // A visitor's toolbar gives Search its button shape (`trigger`) on every tier, and its size on the web's desktop.
                 if (isPhone && sectionActions.search)
                     return <Search scope={sectionActions.search} params={{ trigger: { ...tierButtonProps(item), ...item.trigger } }} />
                 if (isPhone && appSetting('layout', 'search_explore') !== false)
                     return <ExploreSearchButton buttonProps={item.trigger ? { ...tierButtonProps(item), ...item.trigger } : tierButtonProps(item)} />
-                return item.trigger ? <Search params={{ trigger: item.trigger }} /> : <Search />
+                return <Search {...(toolbarSearchTrigger(item, sizedTier) ? { params: { trigger: toolbarSearchTrigger(item, sizedTier) } } : null)} />
             case "launcher":
                 return <MenuLauncher buttonProps={tierButtonProps(item)} />
             case "add":
@@ -186,7 +190,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // While its data loads a slot holds a placeholder: round, or around the hidden labelled button it will show.
     const renderSlot = (item, slot) => {
         if (slot !== SLOT.loading) return renderTool(item)
-        return <ToolbarPlaceholder size={toolbarItemSize(item)}>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
+        return <ToolbarPlaceholder size={toolbarItemSize(item, sizedTier)}>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
     }
 
     // The buttons are 8px apart, as in UNA's site toolbar (Artificer menu_toolbar.html, `gap-2`); a slot's placeholder

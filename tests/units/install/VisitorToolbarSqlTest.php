@@ -65,8 +65,28 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `button_size` = 'small' WHERE `object` = 'sys_toolbar_visitor' AND `button_size` = '';", $s);
 
         // the icon of a small toolbar button is 20px, as NeoButton's small
-        $this->assertStringContainsString(".bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {\n        @apply size-5;", self::read('template/css/tailwind.css'));
+        $this->assertStringContainsString(".bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {\n        @apply lg:size-5;", self::read('template/css/tailwind.css'));
         $this->assertStringContainsString("small:   { height: 36, paddingX: 12, font: 'text-sm ', icon: 20,", self::read('neo/packages/app/settings/theme/buttons.js'));
+    }
+
+    /**
+     * A toolbar's button size applies from lg; below it the header's buttons keep the touch size (44px, regular), on the
+     * site and in NEO, so a small Visitor toolbar stands beside the 44px Menu button on phones and tablets.
+     */
+    public function testToolbarSizeIsTheDesktopsOnly(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $iStart = strpos($sCss, '/* A toolbar\'s button size and shape');
+        $iEnd = strpos($sCss, '/* Header: the main menu\'s tabs');
+        $this->assertNotFalse($iStart);
+        $this->assertNotFalse($iEnd);
+        $sRules = substr($sCss, $iStart, $iEnd - $iStart);
+        foreach (['h-7', 'h-9', 'w-9', 'size-4', 'size-5', 'px-3', 'text-sm', 'h-[3.25rem]', 'rounded-md'] as $sClass)
+            $this->assertDoesNotMatchRegularExpression('/@apply[^;]*(?<![:\w-])' . preg_quote($sClass, '/') . '[ ;]/', $sRules, $sClass . ' applies on every screen');
+
+        $sNeo = self::read('neo/packages/app/lib/header-toolbar.ts');
+        $this->assertStringContainsString('const size = desktop ? item.desktopSize : undefined;', $sNeo);
+        $this->assertStringContainsString("const sizedTier = Platform.OS == 'web' && isDesktop", self::read('neo/packages/app/ui/molecules/header/header-element.js'));
     }
 
     /** The apps get its items from the app SQL and its migration, never from install.sql. */
