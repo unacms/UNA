@@ -388,7 +388,7 @@ SET @iCategoryId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) VALUES
 (@iCategoryId, 'sys_cron_time', '_adm_stg_cpt_option_sys_cron_time', '0', 'digit', '', '', '', '', 2),
-(@iCategoryId, 'sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', 'stable', 'select', 'stable,beta,dev', '', '', '', 4),
+(@iCategoryId, 'sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', 'dev', 'select', 'stable,beta,dev', '', '', '', 4),
 (@iCategoryId, 'sys_revision', '_adm_stg_cpt_option_sys_revision', '0', 'digit', '', '', '', '', 5),
 (@iCategoryId, 'sys_eq_time', '_adm_stg_cpt_option_sys_eq_time', '0', 'digit', '', '', '', '', 6),
 (@iCategoryId, 'sys_push_queue_time', '_adm_stg_cpt_option_sys_push_queue_time', '0', 'digit', '', '', '', '', 7),
@@ -511,7 +511,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 -- (@iCategoryId, 'sys_site_logo_width', '_adm_stg_cpt_option_sys_site_logo_width', '240', 'digit', '', '', '', 23),
 -- (@iCategoryId, 'sys_site_logo_height', '_adm_stg_cpt_option_sys_site_logo_height', '48', 'digit', '', '', '', 24),
 
-(@iCategoryId, 'sys_site_splash_code', '', '<style>\r\n    /* Guest splash, laid out like the built-in splash of the apps. The colours follow the light and dark scheme.\r\n       The site and the apps show it between their own header and footer (the web app in .neo-splash), so it has\r\n       none of its own. The apps leave out what has data-site-only. */\r\n    .bx-landing {\r\n        --bx-landing-muted: #e4e4e7;\r\n        --bx-landing-accent: #dbeafe;\r\n        --bx-landing-accent-fg: #1d4ed8;\r\n        --bx-landing-primary: #2563eb;\r\n        --bx-landing-title: #0a0a0c;\r\n        --bx-landing-text: #52525b;\r\n        --bx-landing-border: #e4e4e7;\r\n        display: flex;\r\n        flex-direction: column;\r\n        min-height: calc(100vh - 4rem); /* the first screen, under the site header */\r\n        min-height: calc(100dvh - 4rem);\r\n    }\r\n    .dark .bx-landing,\r\n    [data-theme="dark"] .bx-landing {\r\n        --bx-landing-muted: #3f3f46;\r\n        --bx-landing-accent: #1e3a8a;\r\n        --bx-landing-accent-fg: #93c5fd;\r\n        --bx-landing-title: #fafafc;\r\n        --bx-landing-text: #a1a1aa;\r\n        --bx-landing-border: #3f3f46;\r\n    }\r\n    @media (prefers-color-scheme: dark) {\r\n        :root:not([data-theme="light"]) .neo-splash .bx-landing {\r\n            --bx-landing-muted: #3f3f46;\r\n            --bx-landing-accent: #1e3a8a;\r\n            --bx-landing-accent-fg: #93c5fd;\r\n            --bx-landing-title: #fafafc;\r\n            --bx-landing-text: #a1a1aa;\r\n            --bx-landing-border: #3f3f46;\r\n        }\r\n    }\r\n    .neo-splash .bx-landing {\r\n        flex: 1 1 auto;\r\n        min-height: 0;\r\n    }\r\n    .bx-landing-main {\r\n        display: flex;\r\n        flex: 1 1 auto;\r\n        flex-direction: column;\r\n        align-items: center;\r\n        justify-content: center;\r\n        gap: 1.5rem;\r\n        box-sizing: border-box;\r\n        width: 100%;\r\n        max-width: 88rem;\r\n        margin: 0 auto;\r\n        padding: 1rem;\r\n    }\r\n    .bx-landing-intro {\r\n        display: flex;\r\n        flex: 1 1 auto;\r\n        flex-direction: column;\r\n        align-items: center;\r\n        gap: 1.5rem;\r\n        width: 100%;\r\n        text-align: center;\r\n    }\r\n    .bx-landing-art {\r\n        display: block;\r\n        width: 12rem;\r\n        max-width: 100%; height: auto;\r\n    }\r\n    .bx-landing-title {\r\n        margin: 0;\r\n        color: var(--bx-landing-title);\r\n        font-size: 2.25rem;\r\n        font-weight: 700;\r\n        line-height: 1.25;\r\n        letter-spacing: -0.025em;\r\n        text-wrap: balance;\r\n    }\r\n    .bx-landing-text {\r\n        max-width: 36rem;\r\n        margin: 0;\r\n        color: var(--bx-landing-text);\r\n        font-size: 1rem;\r\n        line-height: 1.5;\r\n        text-wrap: pretty;\r\n    }\r\n    .bx-landing-auth {\r\n        flex: none;\r\n        width: 100%;\r\n        max-width: 28rem;\r\n    }\r\n    @media (min-width: 640px) {\r\n        .bx-landing-main { padding: 1.5rem; }\r\n        .bx-landing-text { font-size: 1.125rem; line-height: 1.5556; }\r\n    }\r\n    @media (min-width: 1024px) {\r\n        .bx-landing-main {\r\n            flex-direction: row;\r\n            gap: 3rem;\r\n            padding: 3rem;\r\n        }\r\n        .bx-landing-intro {\r\n            align-items: flex-start;\r\n            text-align: start;\r\n        }\r\n    }\r\n    @media (min-width: 1280px) {\r\n        .bx-landing-title { font-size: 3rem; }\r\n    }\r\n</style>\r\n<div class="bx-landing bx-def-color-bg-page">\r\n    <div class="bx-landing-main">\r\n        <div class="bx-landing-intro text-center">\r\n            __illustration__\r\n            <h1 class="bx-landing-title"><bx_text:_sys_txt_splash_title /></h1>\r\n            <p class="bx-landing-text">{site_description}</p>\r\n        </div>\r\n        <div class="bx-landing-auth">__login_form_in_box__</div>\r\n    </div>\r\n</div>', 'text', '', '', '', 25),
+(@iCategoryId, 'sys_site_splash_code', '', '<style>\r\n    /* Guest splash, laid out like the built-in splash of the apps. The colours follow the light and dark scheme.\r\n       The site and the apps show it between their own header and footer (the web app in .neo-splash), so it has\r\n       none of its own. The apps leave out what has data-site-only. */\r\n    .bx-landing {\r\n        --bx-landing-muted: #e4e4e7;\r\n        --bx-landing-accent: #dbeafe;\r\n        --bx-landing-accent-fg: #1d4ed8;\r\n        --bx-landing-primary: #2563eb;\r\n        --bx-landing-title: #0a0a0c;\r\n        --bx-landing-text: #52525b;\r\n        --bx-landing-border: #e4e4e7;\r\n        display: flex;\r\n        flex-direction: column;\r\n        min-height: calc(100vh - 4rem); /* the first screen, under the site header */\r\n        min-height: calc(100dvh - 4rem);\r\n    }\r\n    .dark .bx-landing,\r\n    [data-theme="dark"] .bx-landing {\r\n        --bx-landing-muted: #3f3f46;\r\n        --bx-landing-accent: #1e3a8a;\r\n        --bx-landing-accent-fg: #93c5fd;\r\n        --bx-landing-title: #fafafc;\r\n        --bx-landing-text: #a1a1aa;\r\n        --bx-landing-border: #3f3f46;\r\n    }\r\n    @media (prefers-color-scheme: dark) {\r\n        :root:not([data-theme="light"]) .neo-splash .bx-landing {\r\n            --bx-landing-muted: #3f3f46;\r\n            --bx-landing-accent: #1e3a8a;\r\n            --bx-landing-accent-fg: #93c5fd;\r\n            --bx-landing-title: #fafafc;\r\n            --bx-landing-text: #a1a1aa;\r\n            --bx-landing-border: #3f3f46;\r\n        }\r\n    }\r\n    .neo-splash .bx-landing {\r\n        flex: 1 1 auto;\r\n        min-height: 0;\r\n    }\r\n    .bx-landing-main {\r\n        display: flex;\r\n        flex: 1 1 auto;\r\n        flex-direction: column;\r\n        align-items: center;\r\n        justify-content: center;\r\n        gap: 1.5rem;\r\n        box-sizing: border-box;\r\n        width: 100%;\r\n        max-width: 88rem;\r\n        margin: 0 auto;\r\n        padding: 1rem 0;\r\n    }\r\n    .bx-landing-intro {\r\n        display: flex;\r\n        flex: 1 1 auto;\r\n        flex-direction: column;\r\n        align-items: center;\r\n        gap: 1.5rem;\r\n        width: 100%;\r\n        text-align: center;\r\n    }\r\n    /* Increase contrast (the Accessibility setting, else the system setting) moves the text a step, as on the rest\r\n       of the site and in the apps. */\r\n    [data-contrast="more"] .bx-landing {\r\n        --bx-landing-text: #27272a;\r\n        --bx-landing-accent-fg: #1e40af;\r\n    }\r\n    [data-contrast="more"]:is(.dark, [data-theme="dark"]) .bx-landing {\r\n        --bx-landing-title: #ffffff;\r\n        --bx-landing-text: #e4e4e7;\r\n        --bx-landing-accent-fg: #bfdbfe;\r\n    }\r\n    @media (prefers-contrast: more) {\r\n        :root:not([data-contrast="less"]) .bx-landing {\r\n            --bx-landing-text: #27272a;\r\n            --bx-landing-accent-fg: #1e40af;\r\n        }\r\n        :root:not([data-contrast="less"]):is(.dark, [data-theme="dark"]) .bx-landing {\r\n            --bx-landing-title: #ffffff;\r\n            --bx-landing-text: #e4e4e7;\r\n            --bx-landing-accent-fg: #bfdbfe;\r\n        }\r\n    }\r\n    .bx-landing-art {\r\n        display: block;\r\n        width: 12rem;\r\n        max-width: 100%; height: auto;\r\n    }\r\n    .bx-landing-title {\r\n        margin: 0;\r\n        color: var(--bx-landing-title);\r\n        font-size: 2.25rem;\r\n        font-weight: 700;\r\n        line-height: 1.25;\r\n        letter-spacing: -0.025em;\r\n        text-wrap: balance;\r\n    }\r\n    .bx-landing-text {\r\n        max-width: 36rem;\r\n        margin: 0;\r\n        color: var(--bx-landing-text);\r\n        font-size: 1rem;\r\n        line-height: 1.5;\r\n        text-wrap: pretty;\r\n    }\r\n    .bx-landing-auth {\r\n        flex: none;\r\n        width: 100%;\r\n        max-width: 28rem;\r\n    }\r\n    @media (min-width: 640px) {\r\n        .bx-landing-main { padding: 1.5rem 0.5rem; }\r\n        .bx-landing-text { font-size: 1.125rem; line-height: 1.5556; }\r\n    }\r\n    @media (min-width: 1024px) {\r\n        .bx-landing-main {\r\n            flex-direction: row;\r\n            gap: 3rem;\r\n            padding: 3rem 2rem;\r\n        }\r\n        .bx-landing-intro {\r\n            align-items: flex-start;\r\n            text-align: start;\r\n        }\r\n    }\r\n    @media (min-width: 1280px) {\r\n        .bx-landing-title { font-size: 3rem; }\r\n    }\r\n</style>\r\n<div class="bx-landing bx-def-color-bg-page">\r\n    <div class="bx-landing-main">\r\n        <div class="bx-landing-intro text-center">\r\n            __illustration__\r\n            <h1 class="bx-landing-title"><bx_text:_sys_txt_splash_title /></h1>\r\n            <p class="bx-landing-text">{site_description}</p>\r\n        </div>\r\n        <div class="bx-landing-auth">__login_form_in_box__</div>\r\n    </div>\r\n</div>', 'text', '', '', '', 25),
 (@iCategoryId, 'sys_site_splash_enabled', '', 'on', 'checkbox', '', '', '', 26),
 -- The apps' splash switches: 'on', 'off', or '' (never saved) to follow sys_api_root_page_guest. Empty code uses sys_site_splash_code.
 (@iCategoryId, 'sys_site_splash_web_enabled', '', '', 'checkbox', '', '', '', 26),
@@ -558,15 +558,18 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_pt_default_member', '_adm_stg_cpt_option_sys_pt_default_member', '3', 'select', 'a:3:{s:6:"module";s:6:"system";s:6:"method";s:14:"get_page_types";s:5:"class";s:21:"TemplTemplateServices";}', '', '', 11),
 
 (@iCategoryId, 'sys_header_width_standard_visitor', '_adm_stg_cpt_option_sys_header_width_standard_visitor', 'page', 'select', 'page,full', '', '', 12),
-(@iCategoryId, 'sys_header_align_standard_visitor', '_adm_stg_cpt_option_sys_header_align_standard_visitor', 'center', 'select', 'start,center,end', '', '', 13),
+(@iCategoryId, 'sys_header_align_standard_visitor', '_adm_stg_cpt_option_sys_header_align_standard_visitor', 'start', 'select', 'start,center,end', '', '', 13),
 (@iCategoryId, 'sys_header_width_standard_member', '_adm_stg_cpt_option_sys_header_width_standard_member', 'page', 'select', 'page,full', '', '', 14),
 (@iCategoryId, 'sys_header_align_standard_member', '_adm_stg_cpt_option_sys_header_align_standard_member', 'center', 'select', 'start,center,end', '', '', 15),
 (@iCategoryId, 'sys_header_width_application_visitor', '_adm_stg_cpt_option_sys_header_width_application_visitor', 'full', 'select', 'page,full', '', '', 16),
 (@iCategoryId, 'sys_header_align_application_visitor', '_adm_stg_cpt_option_sys_header_align_application_visitor', 'start', 'select', 'start,center,end', '', '', 17),
 (@iCategoryId, 'sys_header_width_application_member', '_adm_stg_cpt_option_sys_header_width_application_member', 'full', 'select', 'page,full', '', '', 18),
 (@iCategoryId, 'sys_header_align_application_member', '_adm_stg_cpt_option_sys_header_align_application_member', 'start', 'select', 'start,center,end', '', '', 19),
-(@iCategoryId, 'sys_header_menu_standard_visitor', '_adm_stg_cpt_option_sys_header_menu_standard_visitor', 'main', 'select', 'main,site,none', '', '', 19),
+(@iCategoryId, 'sys_header_menu_standard_visitor', '_adm_stg_cpt_option_sys_header_menu_standard_visitor', 'site', 'select', 'main,site,none', '', '', 19),
 (@iCategoryId, 'sys_header_menu_standard_member', '_adm_stg_cpt_option_sys_header_menu_standard_member', 'main', 'select', 'main,site,none', '', '', 19),
+-- The header's toolbar for visitors (Designer): the members' Toolbar (sys_toolbar_member) or Visitor toolbar (sys_toolbar_visitor). Members keep theirs.
+(@iCategoryId, 'sys_header_toolbar_standard_visitor', '_adm_stg_cpt_option_sys_header_toolbar_standard_visitor', 'visitor', 'select', 'member,visitor', '', '', 19),
+(@iCategoryId, 'sys_header_toolbar_application_visitor', '_adm_stg_cpt_option_sys_header_toolbar_application_visitor', 'visitor', 'select', 'member,visitor', '', '', 19),
 
 (@iCategoryId, 'sys_form_label_style', '_adm_stg_cpt_option_sys_form_label_style', 'regular', 'select', 'regular,adaptive', '', '', 20),
 -- Corners (Studio > Designer > Settings): the size of every regular corner radius of the site and Studio (large is the
@@ -5247,6 +5250,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `template_id` int(11) NOT NULL,
   `button_style` varchar(16) NOT NULL DEFAULT '',
   `button_size` varchar(16) NOT NULL DEFAULT '',
+  `button_shape` varchar(16) NOT NULL DEFAULT '',
   `counters` varchar(16) NOT NULL DEFAULT '',
   `section_nav` varchar(16) NOT NULL DEFAULT '',
   `section_nav_small` varchar(16) NOT NULL DEFAULT '',
@@ -5276,6 +5280,7 @@ INSERT INTO `sys_objects_menu` (`object`, `title`, `title_public`, `set_name`, `
 ('sys_tabbar', '_sys_menu_title_tabbar', '', 'sys_tabbar', 'system', 1, 0, 1, '', ''),
 ('sys_toolbar_site', '_sys_menu_title_toolbar_site', '', 'sys_toolbar_site', 'system', 33, 0, 1, 'BxTemplMenuToolbar', ''),
 ('sys_toolbar_member', '_sys_menu_title_toolbar_member', '', 'sys_toolbar_member', 'system', 34, 0, 1, 'BxTemplMenuToolbar', ''),
+('sys_toolbar_visitor', '_sys_menu_title_toolbar_visitor', '', 'sys_toolbar_visitor', 'system', 34, 0, 1, 'BxTemplMenuToolbar', ''),
 ('sys_toolbar_application', '_sys_menu_title_toolbar_application', '', 'sys_toolbar_application', 'system', 34, 0, 1, 'BxTemplMenuToolbar', ''),
 ('sys_onboarding_operator', '_sys_menu_title_onboarding_operator', '', 'sys_onboarding_operator', 'system', 35, 0, 1, 'BxTemplMenuOnboarding', ''),
 ('sys_add_content', '_sys_menu_title_add_content', '', 'sys_add_content_links', 'system', 29, 0, 1, 'BxTemplMenuSite', ''),
@@ -5340,6 +5345,9 @@ CREATE TABLE IF NOT EXISTS `sys_menu_sets` (
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main' WHERE `object` = 'sys_site';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main_in_panel' WHERE `object` = 'sys_site_in_panel';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor', `cache` = 'per_acl' WHERE `object` = 'sys_site_visitor';
+-- Site menu's links are small capsules: a few compact links, apart from Main menu's sections
+UPDATE `sys_objects_menu` SET `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_site_visitor';
+UPDATE `sys_objects_menu` SET `cache` = 'per_acl', `info` = '_sys_menu_info_toolbar_visitor', `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_toolbar_visitor';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor_in_panel' WHERE `object` = 'sys_site_visitor_in_panel';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_application' WHERE `object` = 'sys_application';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_homepage' WHERE `object` = 'sys_homepage';
@@ -5372,6 +5380,7 @@ INSERT INTO `sys_menu_sets` (`set_name`, `module`, `title`, `deletable`) VALUES
 ('sys_tabbar', 'system', '_sys_menu_set_title_tabbar', 0),
 ('sys_toolbar_site', 'system', '_sys_menu_set_title_toolbar_site', 0),
 ('sys_toolbar_member', 'system', '_sys_menu_set_title_toolbar_member', 0),
+('sys_toolbar_visitor', 'system', '_sys_menu_set_title_toolbar_visitor', 0),
 ('sys_toolbar_application', 'system', '_sys_menu_set_title_toolbar_application', 0),
 ('sys_onboarding_operator', 'system', '_sys_menu_set_title_onboarding_operator', 0),
 ('sys_account_popup', 'system', '_sys_menu_set_title_account_popup', 0),
@@ -5467,7 +5476,7 @@ UPDATE `sys_menu_items` SET `order` = 9999 WHERE `set_name` = 'sys_site' AND `na
 -- Site menu: the header's menu for visitors where Designer chooses it (Designer > Settings > Page, header and footer > Menu).
 -- A few text links, without icons; Sign in and Sign up as in Main menu, for the small screens' menu.
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
-('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 1, 1, 1),
+('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 0, 1, 1),
 ('sys_site_visitor', 'system', 'about', '_sys_menu_item_title_system_about', '_sys_menu_item_title_about', 'page.php?i=about', '', '', '', '', 2147483647, 1, 1, 2),
 ('sys_site_visitor', 'system', 'more-auto', '_sys_menu_item_title_system_more_auto', '_sys_menu_item_title_more_auto', 'javascript:void(0)', '', '', 'ellipsis-vertical', '', 2147483647, 1, 0, 10010);
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `hidden_on`, `copyable`, `primary`, `order`) VALUES
@@ -5571,6 +5580,12 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('sys_toolbar_member', 'system', 'account', '_sys_menu_item_title_system_account_menu', '_sys_menu_item_title_account_menu', 'javascript:void(0);', 'bx_menu_slide_inline(''#bx-sliding-menu-account'', this, ''site'');', '', 'user-round',  'a:3:{s:6:"module";s:6:"system";s:6:"method";s:21:"profile_notifications";s:5:"class";s:20:"TemplServiceProfiles";}', 'sys_account_popup', 1, 2147483646, 0, 1, 0, 1),
 ('sys_toolbar_member', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', 'user-round',  '', '', 0, 1, 0, 1, 0, 2),
 ('sys_toolbar_member', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', 'user-round-plus',  '', '', 0, 1, 0, 1, 0, 3);
+
+-- Visitor toolbar: Search, then Sign in and Sign up as labelled buttons (no icon), Sign up the primary one.
+INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `addon`, `submenu_object`, `submenu_popup`, `visible_for_levels`, `hidden_on_pt`, `active`, `copyable`, `primary`, `order`) VALUES
+('sys_toolbar_visitor', 'system', 'search', '_sys_menu_item_title_system_search', '', 'javascript:void(0);', 'bx_menu_slide_inline(''#bx-sliding-menu-search'', this, ''site'');', '', 'search', '', '', 0, 2147483647, 0, 1, 1, 0, 1),
+('sys_toolbar_visitor', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', '', '', '', 0, 1, 0, 1, 0, 0, 2),
+('sys_toolbar_visitor', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', '', '', '', 0, 1, 0, 1, 0, 1, 3);
 
 -- "Your account" on the dashboard: the profile with the switcher, the stats as tiles, the preferences and Sign out
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `addon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
@@ -6223,7 +6238,7 @@ INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon
 
 -- GRID: personal access tokens of the signed-in account (account settings > Connectors, Studio > Agents > Connectors)
 INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `field_id`, `field_order`, `field_active`, `paginate_url`, `paginate_per_page`, `paginate_simple`, `paginate_get_start`, `paginate_get_per_page`, `filter_fields`, `filter_fields_translatable`, `filter_mode`, `sorting_fields`, `sorting_fields_translatable`, `visible_for_levels`, `responsive`, `override_class_name`, `override_class_file`) VALUES
-('sys_grid_api_tokens', 'Sql', 'SELECT `id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = {account_id} ', 'sys_api_tokens', 'id', '', '', '', 20, NULL, 'start', '', '', '', 'auto', '', '', 2147483646, 1, 'BxDolGridApiTokens', '');
+('sys_grid_api_tokens', 'Sql', 'SELECT `id`, `profile_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = {account_id} ', 'sys_api_tokens', 'id', '', '', '', 20, NULL, 'start', '', '', '', 'auto', '', '', 2147483646, 1, 'BxDolGridApiTokens', '');
 
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `params`, `hidden_on`, `order`) VALUES
 ('sys_grid_api_tokens', 'title', '_sys_api_tokens_txt_title', '30%', '', '', 1),
@@ -6231,7 +6246,8 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `params`, `hi
 ('sys_grid_api_tokens', 'added', '_sys_api_tokens_txt_added', '15%', '', '1', 3),
 ('sys_grid_api_tokens', 'last_used', '_sys_api_tokens_txt_last_used', '15%', '', '1', 4),
 ('sys_grid_api_tokens', 'expires', '_sys_api_tokens_txt_expires', '15%', '', '', 5),
-('sys_grid_api_tokens', 'actions', '', '15%', '', '', 6);
+('sys_grid_api_tokens', 'profile_id', '_sys_api_tokens_txt_profile', '15%', '', '1', 6),
+('sys_grid_api_tokens', 'actions', '', '15%', '', '', 7);
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon_only`, `confirm`, `order`) VALUES
 ('sys_grid_api_tokens', 'independent', 'add', '_sys_api_tokens_btn_add', 'plus', 0, 0, 1),
@@ -6392,7 +6408,7 @@ INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon
 
 -- GRID: Agents Connectors, the operator's own personal access tokens (the same as account settings > Connectors)
 INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `field_id`, `field_order`, `field_active`, `paginate_url`, `paginate_per_page`, `paginate_simple`, `paginate_get_start`, `paginate_get_per_page`, `filter_fields`, `filter_fields_translatable`, `filter_mode`, `sorting_fields`, `sorting_fields_translatable`, `visible_for_levels`, `responsive`, `show_total_count`, `override_class_name`, `override_class_file`) VALUES
-('sys_studio_agents_connectors', 'Sql', 'SELECT `id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = {account_id} ', 'sys_api_tokens', 'id', '', '', '', 20, NULL, 'start', '', '', '', 'auto', '', '', 128, 1, 0, 'BxDolStudioAgentsConnectors', '');
+('sys_studio_agents_connectors', 'Sql', 'SELECT `id`, `profile_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = {account_id} ', 'sys_api_tokens', 'id', '', '', '', 20, NULL, 'start', '', '', '', 'auto', '', '', 128, 1, 0, 'BxDolStudioAgentsConnectors', '');
 
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable`, `chars_limit`, `params`, `hidden_on`, `order`) VALUES
 ('sys_studio_agents_connectors', 'title', '_sys_api_tokens_txt_title', '25%', 0, 0, '', '', 10),
@@ -6400,6 +6416,7 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable
 ('sys_studio_agents_connectors', 'added', '_sys_api_tokens_txt_added', '15%', 0, 0, '', '', 30),
 ('sys_studio_agents_connectors', 'last_used', '_sys_api_tokens_txt_last_used', '15%', 0, 0, '', '', 40),
 ('sys_studio_agents_connectors', 'expires', '_sys_api_tokens_txt_expires', '15%', 0, 0, '', '', 50),
+('sys_studio_agents_connectors', 'profile_id', '_sys_api_tokens_txt_profile', '15%', 0, 0, '', '', 55),
 ('sys_studio_agents_connectors', 'actions', '', '15%', 0, 0, '', '', 60);
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon_only`, `confirm`, `active`, `order`) VALUES
@@ -7431,11 +7448,13 @@ CREATE TABLE `sys_api_rate_limits` (
 ) ENGINE=InnoDB;
 
 -- Personal access tokens (BxDolApiTokens): keys an account makes for itself, for API v2 and the MCP server (/api/mcp).
--- A request with one acts as the account's current profile. hash: sha256 of the token, which is shown once and never kept;
+-- A request with one acts as the account's current profile, or as profile_id when it is set (a token pinned to one profile).
+-- hash: sha256 of the token, which is shown once and never kept;
 -- hint: its last characters, to tell tokens apart; expires: 0 for never; last_used: updated at most once a minute.
 CREATE TABLE `sys_api_tokens` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `account_id` int(11) NOT NULL,
+  `profile_id` int(11) NOT NULL DEFAULT '0',
   `title` varchar(255) NOT NULL,
   `hash` binary(32) NOT NULL,
   `hint` varchar(8) NOT NULL DEFAULT '',

@@ -15,28 +15,71 @@ import ToolbarLink, { tierButtonProps } from './toolbar-link'
 import { useSectionActions, SectionAddButton, ExploreSearchButton } from './section-actions'
 import { useScreenTier } from 'app/context/measure'
 import { useTabList } from 'app/lib/navigation/tab-bar-menu'
+import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
+import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarSearchTrigger, withToolbarLook } from 'app/lib/header-toolbar'
+import { menuViewerKey } from 'app/lib/menu-remember'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
 const SLOT = { shown: 'shown', loading: 'loading', hidden: 'hidden' }
 
-// A placeholder is the header's control height (44px) and round, as its buttons.
-const PLACEHOLDER = {
-    round: 'h-11 w-11 rounded-full bg-muted animate-pulse',
-    // Around a labelled button (Log In, Sign Up), which gives it its width.
-    labelled: 'rounded-full bg-muted animate-pulse',
+// A placeholder is as tall as its button and round, as the toolbar's buttons: the button's size (NeoButton's control
+// sizes, settings/theme/buttons.js), the header's control height (44px) when it has none, and on the web from `lg` the
+// toolbar menu's size, picked with classes so it is right before the page hydrates.
+const PLACEHOLDER_ROUND = {
+    mini: 'h-7 w-7 rounded-full bg-muted animate-pulse',
+    small: 'h-9 w-9 rounded-full bg-muted animate-pulse',
+    regular: 'h-11 w-11 rounded-full bg-muted animate-pulse',
+    large: 'h-13 w-13 rounded-full bg-muted animate-pulse',
 }
+const PLACEHOLDER_DESKTOP = {
+    mini: 'lg:h-7 lg:w-7',
+    small: 'lg:h-9 lg:w-9',
+    regular: 'lg:h-11 lg:w-11',
+    large: 'lg:h-13 lg:w-13',
+}
+// Around a labelled button (Log In, Sign Up), which gives it its size.
+const PLACEHOLDER_LABELLED = 'rounded-full bg-muted animate-pulse'
 
 /**
  * Holds a toolbar slot while its data loads. A labelled button is as wide as its label, in any language: pass the
  * button as `children` and it is drawn hidden inside the placeholder (not shown, not focusable, not read out), so
  * the slot has its final width from the start.
  */
-function ToolbarPlaceholder({ children = null }) {
-    if (!children) return <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER.round} />
+function ToolbarPlaceholder({ size = undefined, desktopSize = undefined, children = null }) {
+    if (!children) {
+        const round = PLACEHOLDER_ROUND[size] ?? PLACEHOLDER_ROUND.regular
+        return <View aria-hidden data-neo-toolbar-placeholder className={desktopSize ? `${round} ${PLACEHOLDER_DESKTOP[desktopSize] ?? ''}` : round} />
+    }
     return (
-        <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER.labelled}>
+        <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER_LABELLED}>
             <View className="invisible">{children}</View>
         </View>
+    )
+}
+
+/** On the web, the toolbar menu's button size an item takes from `lg` (`desktopSize`); in the apps none. */
+function sizedOnDesktop(item) {
+    if (Platform.OS != 'web') return undefined
+    const desktop = toolbarItemSize(item, true)
+    return desktop !== toolbarItemSize(item, false) ? desktop : undefined
+}
+
+/**
+ * Search in the toolbar: its shape on every tier, and on the web the menu's size from `lg`. With a size of its own there it
+ * is drawn once per side of `lg`, picked with classes as ToolbarNeoLink does, so the server's HTML has both sizes and
+ * nothing moves when the page hydrates; the copy that doesn't show is `display: none` (not focusable, not read out).
+ */
+function ToolbarSearch({ item }) {
+    const render = (desktop) => {
+        const trigger = toolbarSearchTrigger(item, desktop)
+        return trigger ? <Search params={{ trigger }} /> : <Search />
+    }
+    if (!sizedOnDesktop(item)) return render(false)
+    return (
+        <>
+            <View className="lg:hidden">{render(false)}</View>
+            <View className="hidden lg:flex">{render(true)}</View>
+        </>
     )
 }
 
@@ -58,10 +101,10 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const bNotifs = appSetting('notifications', 'url') ? true : false;
     const isWeb = Platform.OS == 'web'
     const toolbarConfig = appSetting('header_toolbar', 'hor')
-    const itemsToRender = (currentUser
+    const configuredItems = (currentUser
         ? toolbarConfig?.loggedIn
         : toolbarConfig?.loggedOut) || []
-    const has = (component) => itemsToRender.some(item => item.component === component)
+    const has = (component) => configuredItems.some(item => item.component === component)
 
     // Notifications, Messages and Search show while UNA's member toolbar has them for this viewer (`toolbar`, the
     // names of its items), so a site without the module has no button. Without the list (an older UNA) they show.
@@ -73,10 +116,24 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // `false` afterwards; the guest toolbar is server-seeded, so fetch it for both so Search is in the
     // server HTML and doesn't pop in on hydration. A member is an object here and never reaches this.
     // Log In and Sign Up (`una: <item name>`) follow it the same way: the site's guest header is that menu.
-    const followsGuestToolbar = has('search') || itemsToRender.some((item) => !!item.una)
+    const followsGuestToolbar = has('search') || configuredItems.some((item) => !!item.una)
+    // Which toolbar: the one UNA's Designer chose for visitors (the members' Toolbar or Visitor toolbar), sent with the page.
+    const { toolbar: providedToolbar, toolbarLook } = useHeaderMenu()
+    const headerToolbar = providedToolbar
+        ?? resolveHeaderToolbar(undefined, headerToolbarObjects(), previousHeaderToolbar(menuViewerKey(currentUser)))
     const { menuData: guestToolbar, isFetched: guestToolbarFetched } = useMenuData(
-        !currentUser && followsGuestToolbar ? appSetting('menu_items', 'objects', 'toolbar') : null
+        !currentUser && followsGuestToolbar ? headerToolbar : null
     )
+    // A visitor's tools are the toolbar's items in its order, at its button size and shape (lib/header-toolbar.ts); a
+    // member's are the configured ones.
+    // While the toolbar loads its items are the configured ones at the size and shape the page says it has, so their
+    // placeholders are as big as its buttons.
+    let itemsToRender = configuredItems
+    if (!currentUser) {
+        itemsToRender = guestToolbar
+            ? composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
+            : withToolbarLook(configuredItems, toolbarLook)
+    }
     const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
@@ -132,11 +189,12 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const renderTool = (item) => {
         switch (item.component) {
             case "search":
+                // A visitor's toolbar gives Search its button shape (`trigger`) on every tier, and its size on the web's desktop.
                 if (isPhone && sectionActions.search)
-                    return <Search scope={sectionActions.search} params={{ trigger: tierButtonProps(item) || {} }} />
+                    return <Search scope={sectionActions.search} params={{ trigger: { ...tierButtonProps(item), ...item.trigger } }} />
                 if (isPhone && appSetting('layout', 'search_explore') !== false)
-                    return <ExploreSearchButton buttonProps={tierButtonProps(item)} />
-                return <Search />
+                    return <ExploreSearchButton buttonProps={item.trigger ? { ...tierButtonProps(item), ...item.trigger } : tierButtonProps(item)} />
+                return <ToolbarSearch item={item} />
             case "launcher":
                 return <MenuLauncher buttonProps={tierButtonProps(item)} />
             case "add":
@@ -164,7 +222,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // While its data loads a slot holds a placeholder: round, or around the hidden labelled button it will show.
     const renderSlot = (item, slot) => {
         if (slot !== SLOT.loading) return renderTool(item)
-        return <ToolbarPlaceholder>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
+        return <ToolbarPlaceholder size={toolbarItemSize(item, false)} desktopSize={sizedOnDesktop(item)}>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
     }
 
     // The buttons are 8px apart, as in UNA's site toolbar (Artificer menu_toolbar.html, `gap-2`); a slot's placeholder

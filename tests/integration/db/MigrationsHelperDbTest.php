@@ -66,6 +66,22 @@ class MigrationsHelperDbTest extends BxDolIntegrationTestCase
         $this->assertSame(['a', 'id'], $aColumns);
     }
 
+    public function testAddIndexKeepsPrefixLength(): void
+    {
+        $this->_oPdo->exec("ALTER TABLE `{$this->_sTable}` ADD `t` text NULL");
+        $this->assertTrue(BxDolMigrationsHelper::addIndex($this->_sTable, 't_prefix', ['t(100)', 'a']));
+
+        $aRows = $this->_oPdo->query("SHOW INDEXES FROM `{$this->_sTable}` WHERE `Key_name` = 't_prefix'")->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertSame(['t', 'a'], array_column($aRows, 'Column_name'));
+        $this->assertSame([100, null], array_map(fn($v) => $v === null ? null : (int)$v, array_column($aRows, 'Sub_part')));
+    }
+
+    public function testAddIndexBadColumnIsRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        BxDolMigrationsHelper::addIndex($this->_sTable, 'bad', ['a(1`)']);
+    }
+
     public function testBadNamesAreRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);

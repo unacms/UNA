@@ -97,7 +97,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'bad version' => ['2026110100_first.sql', "-- $sVersion: latest\nSELECT 1;", 'not a version'],
             'sql not utf-8' => ['2026110100_first.sql', self::SQL_META . "UPDATE `t` SET `s` = 'Gr\xfc\xdfe';", 'not valid UTF-8'],
             'php without guard' => ['2026110100_first.php', "<?php\n// $sVersion: 15.0.0\nreturn 1;", "defined('BX_DOL')"],
-            'xml baseline' => ['2026110100_first.xml', self::XML_HEAD . "<!-- $sCovers: 2026100100_old -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"/>", 'a baseline is'],
             'covers a file name' => ['2026110100_first.sql', self::SQL_META . "-- $sCovers: 2026100100_old.sql\nSELECT 1;", 'not a migration id'],
             'covers nothing' => ['2026110100_first.sql', self::SQL_META . "-- $sCovers:\nSELECT 1;", 'lists no migrations'],
             'xml syntax' => ['2026110100_first.xml', self::XML_HEAD . '<resources name="en" flag="gb" title="English"><string_add name="_a">x</string_upd></resources>', 'not valid XML'],
@@ -121,6 +120,7 @@ class BxDolMigrationsTest extends BxDolTestCase
             'enable renames a table' => ['2026120200_enable_first.sql', self::SQL_META . "-- $sScope: enable\nRENAME TABLE `a` TO `b`;", 'an enable migration changes no tables'],
             'app adds an index in php, spaced' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper ::\n    addIndex('t', 'i', ['c']);", 'changes no tables'],
             'enable adds a column in php' => ['2026120200_enable_first.php', self::PHP_HEAD . "// $sScope: enable\nreturn BxDolMigrationsHelper::addColumn('t', 'c', 'int');", 'changes no tables'],
+            'app drops an index in php' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper::dropIndex('t', 'i');", 'changes no tables'],
         ];
     }
 
@@ -257,7 +257,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'README.md' => 'not a migration',
             '.htaccess' => 'Deny from all',
         ]);
-        $this->_files('system', ['2026110200_system.sql' => self::SQL_META . 'SELECT 2;']);
         $this->_files('posts', [
             '2026110200_posts.sql' => self::SQL_META . 'SELECT 2;',
             '2026103100_posts_first.xml' => self::XML_HEAD . '<resources name="en" flag="gb" title="English"/>',
@@ -267,7 +266,6 @@ class BxDolMigrationsTest extends BxDolTestCase
         $oMigrations = new BxDolMigrations($this->createStub(BxDolMigrationsQuery::class), [
             $this->_source('module', 'bx_posts', 'posts'),
             $this->_source('module', 'bx_albums', 'albums'),
-            $this->_source('system', 'system', 'system'),
             $this->_source('common', '', 'common'),
         ]);
 
@@ -275,7 +273,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'bx_posts: 2026103100_posts_first.xml',
             'common: 2026110100_common_first.php',
             'common: 2026110200_common.sql',
-            'system: 2026110200_system.sql',
             'bx_albums: 2026110200_albums.sql',
             'bx_posts: 2026110200_posts.sql',
         ], array_column($oMigrations->listMigrations(), 'label'));
@@ -374,7 +371,6 @@ class BxDolMigrationsTest extends BxDolTestCase
     public function testValidateTree(): void
     {
         $this->_files('migrations', ['2026110100_ok.sql' => self::SQL_META . 'SELECT 1;']);
-        $this->_files('modules/system/migrations', ['2026110100_ok.sql' => self::SQL_META . 'SELECT 1;']);
         $this->_files('modules/boonex/posts/migrations', ['2026110100_bad.sql' => 'SELECT 1;']);
 
         $this->assertSame(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The daily new accounts email: a title and a list of people, left aligned, drawn by et_account.html. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_et_txt_body_account"><![CDATA[{email_header}
+{account_output}
+{email_footer}]]></string_upd>
+    <string_upd name="_sys_notification_account"><![CDATA[Новые аккаунты за последние 24 часа]]></string_upd>
+</resources>

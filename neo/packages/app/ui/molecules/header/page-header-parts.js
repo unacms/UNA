@@ -5,7 +5,7 @@ import { ScopedTheme } from 'uniwind';
 import { nativeDriver } from 'app/lib/platform/animation';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { FeedbackHaptics, appSetting, getBreakpoint, getMenuItemTitleForUri, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, getMenuItemTitleForUri, screenTierOf, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import { useCurrentUser } from 'app/context/user';
 import { appStatic } from 'app/lib/app-static';
@@ -28,7 +28,11 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { resolveHeaderLayout } from 'app/lib/header-layout';
+import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderMenu, keepHeaderToolbar, keepMenuOutline, keepToolbarLook, previousHeaderMenu, previousHeaderToolbar, previousMenuOutline, previousToolbarLook } from 'app/context/header-menu';
+import { navbarSkeletonFromOutline } from 'app/lib/navbar-size';
+import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
+import { menuViewerKey } from 'app/lib/menu-remember';
+import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { isPageTitleOn } from 'app/lib/page-cover';
 
@@ -449,6 +453,34 @@ export const PageHeaderBody = memo(({
     useEffect(() => {
         if (pageData?.header) __lastHeaderLayout = { width: headerLayout.width, align: headerLayout.align };
     }, [pageData?.header, headerLayout.width, headerLayout.align]);
+    // UNA's Designer also chooses the header's main menu per audience (Main menu, the visitors' Site menu or none); the tabs
+    // and the header's menu button take it from here (context/header-menu.ts).
+    // A page whose data has none yet keeps this viewer's last choice (never another viewer's: signing in or out).
+    const menuViewer = menuViewerKey(currentUser);
+    // A visitor's toolbar too (the members' Toolbar or Visitor toolbar, lib/header-toolbar.ts); the toolbar draws it.
+    const unaHeader = pageData?.header;
+    const headerMenu = useMemo(() => {
+        const menu = resolveHeaderMenu(unaHeader, headerMenuObjects(), previousHeaderMenu(menuViewer));
+        // Placeholders shaped like the menu while it loads: the outline UNA sent with this page for that menu, else the
+        // one an earlier page had (BxBaseMenu::getOutlineAPI); none: MenuTop falls back on the install defaults.
+        const outline = unaHeader?.menu === menu.navbar && unaHeader?.menu_outline
+            ? unaHeader.menu_outline
+            : previousMenuOutline(menuViewer, menu.navbar);
+        const toolbar = resolveHeaderToolbar(unaHeader, headerToolbarObjects(), previousHeaderToolbar(menuViewer));
+        return {
+            ...menu,
+            toolbar,
+            // Its button size and shape, for its placeholders while it loads: this page's, else an earlier page's.
+            toolbarLook: unaHeader?.toolbar === toolbar && unaHeader?.toolbar_look ? unaHeader.toolbar_look : previousToolbarLook(menuViewer, toolbar),
+            outline: navbarSkeletonFromOutline(outline),
+        };
+    }, [unaHeader, menuViewer]);
+    useEffect(() => {
+        if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
+        if (typeof pageData?.header?.toolbar === 'string') keepHeaderToolbar(menuViewer, headerMenu.toolbar);
+        if (pageData?.header?.toolbar && pageData.header.toolbar === headerMenu.toolbar) keepToolbarLook(menuViewer, headerMenu.toolbar, pageData.header.toolbar_look);
+        if (pageData?.header?.menu && pageData.header.menu === headerMenu.navbar) keepMenuOutline(menuViewer, headerMenu.navbar, pageData.header.menu_outline);
+    }, [pageData?.header, headerMenu.navbar, headerMenu.toolbar, menuViewer]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.
     const siteLogo = pageData?.logo || __lastSiteLogo;
     useEffect(() => {
@@ -461,8 +493,8 @@ export const PageHeaderBody = memo(({
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
     // builds (facebook/react-native#52349).
     const { width: windowWidth } = useWindowDimensions();
-    const breakpoint = getBreakpoint(windowWidth);
-    const logoSize = isWeb ? null : (!breakpoint ? 'phone' : (breakpoint === 'sm' || breakpoint === 'md') ? 'tablet' : 'desktop');
+    let logoSize = null;
+    if (!isWeb) logoSize = screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
     const ContextSelector = components['molecule']['context_selector'];
     const HeaderElement = components['molecule']['header_element'];
     const pathname = usePathname();
@@ -504,9 +536,9 @@ export const PageHeaderBody = memo(({
 
     const Logo = (
         <>
-            {(isWeb || logoSize === 'phone') && <View className="sm:hidden">
-                {/* 32px mark + 6px insets = 44px content — a true circle at the
-                    regular control height; wider marks degrade to a padded pill. */}
+            {/* Below lg the mark alone, as UNA's header shows it: 32px mark + 6px insets = 44px content — a true circle
+                at the regular control height; wider marks degrade to a padded pill. */}
+            {(isWeb || logoSize === 'compact') && <View className="lg:hidden">
                 <NeoButtonLink
                     href="/home"
                     alt={t('Home')}
@@ -516,28 +548,14 @@ export const PageHeaderBody = memo(({
                     contentInsets={{ x: 6 }}
                     accessibilityLabel={t('Home')}
                 >
-                    {appStatic('logo', logoProps)}
+                    {appStatic('logo', { ...logoProps, mode: 'mark' })}
                 </NeoButtonLink>
             </View>}
-            {(isWeb || logoSize === 'tablet') && <View className="hidden sm:flex lg:hidden">
-                <NeoButtonLink
-                    href="/home"
-                    alt={t('Home')}
-                    style="glass"
-                    controlSize="regular"
-                    borderShape="capsule"
-                    contentInsets={{ x: 12}}
-                    accessibilityLabel={t('Home')}
-                >
-                    {appStatic('logo', logoProps)}
-                </NeoButtonLink>
-            </View>}
-            {/* Desktop: the logo at 40px as in UNA, at the header's px-4 inset as UNA's logo: the link is 2px larger on
-                each side (p-0.5, taken back by -m-0.5), which keeps it 44px, as tall as the header's buttons, and
-                leaves room for its focus ring. */}
+            {/* Desktop: the logo at 36px as in UNA, in a link with 4px padding, the logo's own room (a logo needs a little
+                more space around it than a button), which makes it 44px, as tall as the header's buttons. */}
             {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
-                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-0.5 -m-0.5">
-                    {appStatic('logo', { ...logoProps, mode: 'full', height: 40 })}
+                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-1">
+                    {appStatic('logo', { ...logoProps, mode: 'full', height: 36 })}
                 </Link>
             </View>}
         </>
@@ -629,13 +647,13 @@ export const PageHeaderBody = memo(({
     );
 
     return (
-        <>
+        <HeaderMenuContext.Provider value={headerMenu}>
             <Row className={' ' + contentClassName} onLayout={onMainHeaderLayout}>
                 {/* Web: the row is as wide as the page's content or the window (`layout.header.content_width`); the
                     header's background stays full width. From `lg` its sides share the room the main menu leaves
                     (`content_left_align`, `content_right_align`), which centres the menu on the header. */}
                 {isWeb ? (
-                    <Row className={`@container/header flex-1 min-w-0 self-stretch items-center justify-between gap-4 mx-auto w-full ${appSetting('layout', 'header', 'content_width')?.[headerLayout.width] ?? ''}`}>
+                    <Row className={`@container/header flex-1 min-w-0 self-stretch items-center justify-between gap-4 lg:gap-2 mx-auto w-full ${appSetting('layout', 'header', 'content_width')?.[headerLayout.width] ?? ''}`}>
                         {headerRow}
                     </Row>
                 ) : headerRow}
@@ -652,6 +670,6 @@ export const PageHeaderBody = memo(({
                     onLayout={onSubHeaderLayout}
                 />
             )}
-        </>
+        </HeaderMenuContext.Provider>
     );
 });

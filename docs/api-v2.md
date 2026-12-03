@@ -1480,6 +1480,17 @@ once a minute), a few hundred once after a change.
   server below, and deleting the account deletes its tokens.
 - `PUT /me/active-profile` switches only between profiles of the token's account (403
   otherwise), even for admins, who can switch to anyone's profile on the site.
+- **A token pinned to one profile** acts as that profile, not as the account's current one: a
+  personal access token made for one profile (the "Profile" choice in Connectors,
+  `sys_api_tokens`.`profile_id`, 0 for the active profile), or an OAuth grant given with "Act only
+  as this profile" on the consent page (`bx_oauth_profile_pins`, by client and profile, so the
+  tokens a refresh gives keep it; offered to native apps and MCP clients, checked for MCP
+  clients). Switching profiles on the site doesn't move it, and `PUT /me/active-profile` to
+  another profile answers 409 `profile_pinned`. One account can so keep a person's own profile
+  and an agent's profile apart, each with its own connector
+  (`BxDolApiV2Auth::isProfilePinned()`). A pinned personal token whose profile left the account
+  answers 401; consenting again without the box lets an OAuth grant follow the current profile
+  again, and disconnecting the app forgets it.
 
 Native apps sign in with the authorization code flow and PKCE (S256) in the system browser, and
 get the code back on a loopback port (RFC 8252). `bx_oauth` has the client `una-desktop` (no
@@ -1544,7 +1555,9 @@ server module (`bx_oauth`):
    redirect matches exactly (a loopback one on any port), it gets the `api` scope when it asks for
    none, and a `resource` it sends must be the MCP server (RFC 8707).
 4. The person signs in and approves it on the consent page, which says what it may do and where
-   the browser goes back to; the client gets an access token and a refresh token.
+   the browser goes back to; the client gets an access token and a refresh token. "Act only as
+   this profile" (checked) keeps the assistant to the profile chosen there (see Auth), so one
+   account can connect an assistant as the person and another as its agent profile.
 
 Account settings > Connectors lists the apps the account connected (MCP clients, the desktop app,
 other OAuth clients) with a button to disconnect each: its codes and tokens are deleted. A personal

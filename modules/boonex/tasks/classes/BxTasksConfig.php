@@ -48,6 +48,7 @@ class BxTasksConfig extends BxBaseModTextConfig
             'TABLE_TIMERS' => $aModule['db_prefix'] . 'timers',
             'TABLE_BUDGET' => $aModule['db_prefix'] . 'budget',
             'TABLE_BUDGET_TRACK' => $aModule['db_prefix'] . 'budget_track',
+            'TABLE_USAGE_RATES' => $aModule['db_prefix'] . 'budget_usage_rates',
             'TABLE_PRE_LISTS' => $aModule['db_prefix'] . 'pre_lists',
             'TABLE_PRE_VALUES' => $aModule['db_prefix'] . 'pre_values',
             'TABLE_POLLS' => '',
@@ -197,6 +198,9 @@ class BxTasksConfig extends BxBaseModTextConfig
             'OBJECT_FORM_BUDGET' => 'bx_tasks_budget',
             'OBJECT_FORM_BUDGET_DISPLAY_ADD' => 'bx_tasks_budget_add',
             'OBJECT_FORM_BUDGET_DISPLAY_EDIT' => 'bx_tasks_budget_edit',
+            'OBJECT_FORM_RATE' => 'bx_tasks_rate',
+            'OBJECT_FORM_RATE_DISPLAY_ADD' => 'bx_tasks_rate_add',
+            'OBJECT_FORM_RATE_DISPLAY_EDIT' => 'bx_tasks_rate_edit',
             'OBJECT_MENU_ENTRY_ATTACHMENTS' => 'bx_tasks_entry_attachments', // attachments menu in create/edit forms
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY' => 'bx_tasks_view', // actions menu on view entry page
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY_ALL' => 'bx_tasks_view_actions', // all actions menu on view entry page
@@ -217,6 +221,7 @@ class BxTasksConfig extends BxBaseModTextConfig
             'OBJECT_GRID_TIME_CONTEXT_ADMINISTRATION' => 'bx_tasks_time_context_administration',
             'OBJECT_GRID_TIME_CONTEXT_COMMON' => 'bx_tasks_time_context_common',
             'OBJECT_GRID_BUDGET_CONTEXT_ADMINISTRATION' => 'bx_tasks_budget_context_administration',
+            'OBJECT_GRID_RATES_CONTEXT_ADMINISTRATION' => 'bx_tasks_rates_context_administration',
             'OBJECT_GRID_PRE_VALUES' => 'bx_tasks_pre_values',
             'OBJECT_UPLOADERS' => array('bx_tasks_simple', 'bx_tasks_html5'),
             'OBJECT_CONTENT_INFO' => 'bx_tasks',
@@ -328,6 +333,7 @@ class BxTasksConfig extends BxBaseModTextConfig
             'time_popup' => $sPrefix . '-time-popup',
             'total_popup' => $sPrefix . '-total-popup',
             'budget_popup' => $sPrefix . '-budget-popup',
+            'rate_popup' => $sPrefix . '-rate-popup',
             'filter_popup' => $sPrefix . '-filter-popup',
             'timer' => $sPrefix . '-timer-',
             'timer_actions' => $sPrefix . '-timer-actions',
@@ -443,9 +449,30 @@ class BxTasksConfig extends BxBaseModTextConfig
 
     public function timeI2S($i)
     {
-        list($iH, $iM) = $this->timeI2A($i);
-        return sprintf("%02d", $iH) . ':' . sprintf("%02d", $iM);
+        list($iH, $iM) = $this->timeI2A(abs($i));
+        return ($i < 0 ? '-' : '') . sprintf("%02d", $iH) . ':' . sprintf("%02d", $iM);
     }
+
+    public function time2points($a, $fRate = 1.0)
+    {
+        if(!$a || !is_array($a) || count($a) != 2)
+            return 0;
+
+        $iH = (int)($a[0] ?? 0);
+        if($iH < 0)
+            $iH = 0;
+
+        $iM = (int)($a[1] ?? 0);
+        if($iM < 0)
+            $iM = 0;
+        else if($iM > 59)
+            $iM = 59;
+
+        $fTime = $iH + (100 * $iM / 60) / 100;
+
+        return round($fTime * $fRate, 2);
+    }
+
 }
 
 /** @} */

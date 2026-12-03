@@ -52,6 +52,36 @@ class InputRingParityTest extends TestCase
         $this->assertSame(0, substr_count($s, 'ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;'), 'The 3:1 ring is for more contrast only.');
     }
 
+    /**
+     * A focused field shows its accent edge, a 1px gap, then the halo: the field keeps a 1px transparent border and its fill
+     * stops inside it (padding-box), so the gap is the surface behind the field, darker than the edge in dark mode. Without
+     * the clip the fill showed through the border as a lighter band. In NEO this is web only; native fields have no border.
+     */
+    public function testFocusedFieldsHaveAGapBeforeTheHalo(): void
+    {
+        $s = self::read('neo/packages/app/settings/theme/inputs.js');
+        $this->assertSame(3, substr_count($s, 'web:border web:border-transparent web:bg-clip-padding'), 'Field, surface and select.');
+        $s = self::read('template/css/tailwind.css');
+        $this->assertSame(4, substr_count($s, 'border border-transparent dark:border-transparent '), 'Fields, the password and search wrappers, the editor, Studio fields.');
+        $this->assertSame(4, preg_match_all('/border border-transparent dark:border-transparent (?:focus:border-transparent dark:focus:border-transparent )?bg-clip-padding/', $s));
+
+        // The halo is an outline, not a box-shadow: browsers paint an outer box-shadow under a transparent border, which
+        // filled the gap. An outline starts at the border's outer edge and follows the corners.
+        $this->assertSame(5, substr_count($s, 'outline-[3px] '), 'Fields, editors, the wrappers, Studio fields and wrapper.');
+        $this->assertSame(5, substr_count($s, 'outline-offset-0 '));
+
+        $s = self::read('neo/packages/app/settings/theme/inputs.js');
+        $this->assertSame(3, substr_count($s, 'web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-'), 'Rest, invalid, surface.');
+        $this->assertSame(1, substr_count($s, 'web:focus:outline-3! web:focus:outline-solid! web:focus:outline-offset-0! web:focus:outline-ring/25!'), 'Select.');
+        $this->assertStringNotContainsString('ring-[3px]', $s);
+    }
+
+    /** Shown password text stops before NEO's eye button (36px, 6px in), as the site's input ends at its button. */
+    public function testNeoPasswordTextStopsBeforeTheEyeButton(): void
+    {
+        $this->assertStringContainsString("className={eyeIcon ? 'pr-12' : undefined}", self::read('neo/packages/app/components/form-fields/password.js'));
+    }
+
     public function testSiteFieldsUseTheSameRingWithMoreContrast(): void
     {
         $s = str_replace("\r\n", "\n", self::read('template/css/tailwind.css'));
@@ -59,12 +89,13 @@ class InputRingParityTest extends TestCase
         // Increase contrast On (html[data-contrast="more"], set by functions.js from localStorage bx-contrast), and the
         // system's "more contrast" while the visitor hasn't turned it Off (data-contrast="less").
         foreach (['html[data-contrast="more"]' => 'ring-gray-500/80', 'html.dark[data-contrast="more"]' => 'ring-gray-500'] as $sHtml => $sRing)
-            $this->assertMatchesRegularExpression('/\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-visible\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-within\) \{\n        @apply ' . preg_quote($sRing, '/') . ';\n    \}/', $s, $sHtml);
+            $this->assertMatchesRegularExpression('/\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-visible\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:has\(input:focus-visible\)\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-within\) \{\n        @apply ' . preg_quote($sRing, '/') . ';\n    \}/', $s, $sHtml);
 
         $this->assertMatchesRegularExpression('/@media \(prefers-contrast: more\) \{\n        html:not\(\[data-contrast="less"\]\) :is\([^{]*\{\n            @apply ring-gray-500\/80;\n        \}\n        html\.dark:not\(\[data-contrast="less"\]\) :is\([^{]*\{\n            @apply ring-gray-500;\n        \}\n    \}/', $s);
 
-        // Every field with the soft ring gets the strong one; a focused one keeps its accent edge.
-        $this->assertSame(4, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{]*?)\):not\(:focus-(?:visible|within)\)/', $s, $aMatches));
+        // Every field with the soft ring gets the strong one; a focused one keeps its accent edge. A wrapper (password, search)
+        // is focused while its input is, not while a button in it is (Show password), as UI SDK's input group.
+        $this->assertSame(6, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{()]*(?:\([^()]*\)[^{()]*)*)\):not\(:(?:focus-visible|focus-within|has\(input:focus-visible\))\)/', $s, $aMatches));
         $aListed = array_map('trim', explode(',', implode(',', $aMatches[1])));
         foreach (['.bx-artificer .bx-form-input-text', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
             $this->assertContains($sField, $aListed, $sField);

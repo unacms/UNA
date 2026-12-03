@@ -159,11 +159,17 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
                 $mixedResult = 'bx-header-menu-' . $this->getHeaderLayout()['align'];
                 break;
 
-            // The Application layout's header toolbar: the member toolbar, which the layout's styles hide on wide screens for a
-            // member (their tools and account are in the sidebar there); guests keep it (Log in, Join), and narrow screens have the
-            // standard header with it.
+            // The Application layout's header toolbar: the members' Toolbar, which the layout's styles hide on wide screens for a
+            // member (their tools and account are in the sidebar there); guests keep theirs, the one Designer chose for visitors
+            // (BxDolTemplate::getHeaderToolbar), and narrow screens have the standard header with it.
             case 'sys_application_toolbar':
-                $oMenu = BxDolMenu::getObjectInstance('sys_toolbar_member');
+                $oMenu = BxDolMenu::getObjectInstance(BxDolTemplate::getHeaderToolbar(BxDolTemplate::getInstance()->getPageType()));
+                $mixedResult = $oMenu ? $oMenu->getCode() : '';
+                break;
+
+            // The header's toolbar: the members' Toolbar, or for a visitor the one Designer chose (BxDolTemplate::getHeaderToolbar).
+            case 'sys_header_toolbar':
+                $oMenu = BxDolMenu::getObjectInstance(BxDolTemplate::getHeaderToolbar(BxDolTemplate::getInstance()->getPageType()));
                 $mixedResult = $oMenu ? $oMenu->getCode() : '';
                 break;
 
@@ -1000,7 +1006,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
                 $iLogoHeight = (int)$oDesigns->getSiteLogoHeight();
                 if($bDefault && $iLogoHeight <= 0)
-                    $iLogoHeight = 40; // the SVG's own size is 335x100
+                    $iLogoHeight = 36; // the SVG's own size is 335x100; 36px inside the header's 44px link
                 $sHeight = $iLogoHeight > 0 ? 'height:' . round($iLogoHeight/16, 3) . 'rem;' : '';
 
                 // width/height attributes let the browser reserve the space before the image arrives

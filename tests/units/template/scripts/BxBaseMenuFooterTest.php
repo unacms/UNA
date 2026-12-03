@@ -168,7 +168,7 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         $this->assertStringContainsString("iconStyle: isText ? 'borderless' : style,", $sNeo);
         $this->assertStringContainsString("iconClassName: cn(legacy.containerClassName ?? '', isText ? '-mx-1' : ''),", $sNeo);
         $this->assertStringContainsString('iconHitSlop: isText ? { top: 8, right: 4, bottom: 8, left: 4 } : undefined,', $sNeo);
-        $this->assertSame(3, substr_count($sNeo, 'style: visualProps.iconStyle,'), 'Language, theme and sounds.');
+        $this->assertSame(4, substr_count($sNeo, 'style: visualProps.iconStyle,'), 'Language, theme, sounds and accessibility.');
 
         foreach (['color_scheme', 'sounds'] as $sName) {
             $aItems = $this->footerItems();

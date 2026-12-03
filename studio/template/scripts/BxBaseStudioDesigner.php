@@ -1855,7 +1855,19 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
                     $sControls .= $this->getSettingsHeaderControl('sys_header_menu_' . $sSuffix, 'menu', _t('_adm_dsg_txt_settings_header_menu'), $aChoices, isset($aChoices[$sMenu]) ? $sMenu : 'main');
                 }
 
-                foreach(['width' => BxDolTemplate::HEADER_WIDTHS, 'align' => BxDolTemplate::HEADER_ALIGNS] as $sKind => $aValues) {
+                // A visitor's toolbar: the members' Toolbar or Visitor toolbar, on either layout. Members always have Toolbar.
+                if($sWho == 'visitor') {
+                    $aChoices = [];
+                    foreach(array_keys(BxDolTemplate::HEADER_TOOLBARS) as $sValue) {
+                        $aChoices[$sValue] = _t('_adm_dsg_txt_settings_header_toolbar_' . $sValue);
+                    }
+
+                    $sToolbar = (string)getParam('sys_header_toolbar_' . $sSuffix);
+                    $sControls .= $this->getSettingsHeaderControl('sys_header_toolbar_' . $sSuffix, 'toolbar', _t('_adm_dsg_txt_settings_header_toolbar'), $aChoices, isset($aChoices[$sToolbar]) ? $sToolbar : 'member');
+                }
+
+                // The menu's alignment right after the menu, then the header's width.
+                foreach(['align' => BxDolTemplate::HEADER_ALIGNS, 'width' => BxDolTemplate::HEADER_WIDTHS] as $sKind => $aValues) {
                     $aChoices = [];
                     foreach($aValues as $sValue)
                         $aChoices[$sValue] = _t('_adm_dsg_txt_settings_header_' . $sKind . '_' . $sValue);

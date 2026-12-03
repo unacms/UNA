@@ -90,13 +90,13 @@ export default function ElementMenu(oProps) {
     // The call site's params, with UNA's button style and size for this menu (`button_style` / `button_size`
     // in the menu's API) where the call site names none.
     // The iconset (the app's, then this menu's own) rides along for the items.
-    const { params: oCallParams, object: sObject, button_style: sUnaButtonStyle, button_size: sUnaButtonSize } = oProps;
+    const { params: oCallParams, object: sObject, button_style: sUnaButtonStyle, button_size: sUnaButtonSize, button_shape: sUnaButtonShape } = oProps;
     const oParams = useMemo(
         () => ({
-            ...withMenuButtonParams(oCallParams, { button_style: sUnaButtonStyle, button_size: sUnaButtonSize }),
+            ...withMenuButtonParams(oCallParams, { button_style: sUnaButtonStyle, button_size: sUnaButtonSize, button_shape: sUnaButtonShape }),
             iconset: { ...appSetting('menu_items', 'iconset'), ...appSetting('menu_items', sObject, 'iconset') },
         }),
-        [oCallParams, sObject, sUnaButtonStyle, sUnaButtonSize]
+        [oCallParams, sObject, sUnaButtonStyle, sUnaButtonSize, sUnaButtonShape]
     );
 
     let sClassName = oParams.className || 'bx-menu ';

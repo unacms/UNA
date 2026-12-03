@@ -42,4 +42,7 @@ for config in "$repo"/modules/*/*/updates/*/install/config.php; do
     modules="$modules,$module_name"
 done
 chmod -R a+rwX "$site/modules"
-manage -c update_modules -o "${modules#,}"
+# A release without module packs (promote) has nothing to update here.
+if [ -n "$modules" ]; then
+    manage -c update_modules -o "${modules#,}"
+fi

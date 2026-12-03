@@ -180,6 +180,10 @@ if (allowLocalImageIPs) {
     console.warn('NEO_IMAGES_ALLOW_LOCAL_IP is on: next/image fetches from private IPs (SSRF risk). Local development only.');
 }
 
+// NEO_NOINDEX keeps a demo or preview deploy out of search: every response says noindex
+// (lib/search-indexing.ts has the same rule for the page metadata and robots.txt).
+const siteNoindex = ['1', 'true', 'yes', 'on'].includes(String(process.env.NEO_NOINDEX || '').trim().toLowerCase());
+
 const nextConfig = {
     typescript: {
         ignoreBuildErrors: true,
@@ -253,6 +257,7 @@ const nextConfig = {
     },
     async headers() {
         return [
+            ...(siteNoindex ? [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }] : []),
             {
                 // Unversioned URLs (older pages, links from outside): a Lucide upgrade must reach browsers.
                 source: '/lucide/:path*',

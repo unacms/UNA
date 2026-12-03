@@ -95,9 +95,11 @@ export default function AuthPanel({
                 />
             )}
 
+            {/* 16px above and below the "or", as on UNA's site (template/auth.html, .sys-auth-or my-4): the panel's
+                24px gap less 8px under it, and 16px over it from the form (AuthBlockPart). */}
             {showSeparator && altAuth ? (
                 <View
-                    className="flex-row items-center justify-center w-full"
+                    className="flex-row items-center justify-center w-full -mb-2"
                     accessibilityRole="separator"
                     accessibilityLabel={t('splash_page_login3')}
                 >
@@ -108,7 +110,7 @@ export default function AuthPanel({
                         importantForAccessibility="no"
                     />
                     <Text
-                        className=" px-2 rounded-full text-xs leading-none mt-px text-muted-foreground "
+                        className="px-3 text-sm text-muted-foreground"
                         accessibilityRole="text"
                     >
                         {t('splash_page_login3')}

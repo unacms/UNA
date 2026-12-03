@@ -67,12 +67,15 @@ html[data-motion="reduce"] #bx_timeline_post .bx-form-section-content {
     order: 1;
     padding: 0.75rem 0.875rem 0.5rem;
 }
+/* The frame draws the field's edge and focus (above), so the text box inside draws neither: no ring (box-shadow) and no 3px
+   focus halo (an outline, template/css/tailwind.css), which would show as a second ring inside the frame's. */
 #bx_timeline_post #bx-form-element-text .bx-form-input-textarea,
 #bx_timeline_post #bx-form-element-text .bx-form-input-html-editor {
     display: block;
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
+    outline: none !important;
     padding: 0 !important;
     min-height: 5.25rem;
     width: 100%;

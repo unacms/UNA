@@ -162,12 +162,13 @@ class BxDolApiQuery extends BxDolDb implements iBxDolSingleton
 
     /**
      * Personal access tokens (BxDolApiTokens). $sHash is the hex sha256 of the token, kept as binary(32).
+     * @param int $iProfileId the profile the token is pinned to, 0 for the account's current profile
      * @return int the new token's id, 0 when it could not be added
      */
-    public function addToken($iAccountId, $sTitle, $sHash, $sHint, $iAdded, $iExpires)
+    public function addToken($iAccountId, $sTitle, $sHash, $sHint, $iAdded, $iExpires, $iProfileId = 0)
     {
-        if (!$this->query("INSERT INTO `sys_api_tokens` (`account_id`, `title`, `hash`, `hint`, `added`, `expires`) VALUES (:account, :title, UNHEX(:hash), :hint, :added, :expires)", [
-            'account' => (int)$iAccountId, 'title' => $sTitle, 'hash' => $sHash, 'hint' => $sHint, 'added' => (int)$iAdded, 'expires' => (int)$iExpires,
+        if (!$this->query("INSERT INTO `sys_api_tokens` (`account_id`, `profile_id`, `title`, `hash`, `hint`, `added`, `expires`) VALUES (:account, :profile, :title, UNHEX(:hash), :hint, :added, :expires)", [
+            'account' => (int)$iAccountId, 'profile' => (int)$iProfileId, 'title' => $sTitle, 'hash' => $sHash, 'hint' => $sHint, 'added' => (int)$iAdded, 'expires' => (int)$iExpires,
         ]))
             return 0;
 
@@ -176,17 +177,17 @@ class BxDolApiQuery extends BxDolDb implements iBxDolSingleton
 
     public function getTokenByHash($sHash)
     {
-        return $this->getRow("SELECT `id`, `account_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `hash` = UNHEX(:hash)", ['hash' => $sHash]);
+        return $this->getRow("SELECT `id`, `account_id`, `profile_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `hash` = UNHEX(:hash)", ['hash' => $sHash]);
     }
 
     public function getTokenById($iId)
     {
-        return $this->getRow("SELECT `id`, `account_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `id` = :id", ['id' => (int)$iId]);
+        return $this->getRow("SELECT `id`, `account_id`, `profile_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `id` = :id", ['id' => (int)$iId]);
     }
 
     public function getTokensByAccount($iAccountId)
     {
-        return $this->getAll("SELECT `id`, `account_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = :account ORDER BY `added` DESC", ['account' => (int)$iAccountId]);
+        return $this->getAll("SELECT `id`, `account_id`, `profile_id`, `title`, `hint`, `added`, `expires`, `last_used` FROM `sys_api_tokens` WHERE `account_id` = :account ORDER BY `added` DESC", ['account' => (int)$iAccountId]);
     }
 
     /**

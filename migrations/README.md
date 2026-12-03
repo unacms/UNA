@@ -26,15 +26,20 @@ not which migrations run: a run takes every migration in the site's files, on an
 - `beta` and `stable`: the files come with update packs, which run the migrations they bring
   and then set the new version.
 
+A new site starts on `dev` when it is installed from the repository, on `beta` from an alpha,
+beta or RC package, and on `stable` from a stable one (`scripts/release/release.sh` sets it in
+the package). An updated site keeps the channel its admin chose.
+
 `php periodic/migration.php --channel=dev` sets the channel.
 
 ## Folders
 
 - `migrations/` (this folder): common migrations, which belong to no module.
-- `modules/<vendor>/<module>/migrations/`: a module's migrations, `modules/system/migrations/`
-  for the system module. They run while the module is installed, as their scope allows (see
-  "Scope"). Installing a module records its migrations without running them, because its
-  install SQL already has them.
+- `modules/<vendor>/<module>/migrations/`: a module's migrations. They run while the module is
+  installed, as their scope allows (see "Scope"). Installing a module records its migrations
+  without running them, because its install SQL already has them.
+
+The system has no folder of its own: every migration of the system goes in `migrations/`.
 
 A module without a `migrations/` folder installs and updates as before.
 
@@ -83,7 +88,7 @@ Whether a migration runs depends on its scope and its module's state:
 A skipped migration is recorded as `skipped` and never runs: enabling the module runs its
 `enable.sql`, and turning `sync_app` on (or Apply in Studio's API settings) runs its
 `enable-app.sql`, which already have the change. Common migrations follow the system module's
-`sync_app`. Nothing waits for a module's state to change.
+`sync_app` (the system's own changes are common migrations). Nothing waits for a module's state to change.
 
 So an `enable` or `app` migration changes no tables (`ALTER`, `CREATE` or `DROP` of a table or
 index, `RENAME TABLE`,
@@ -105,9 +110,8 @@ name that does not match the file's scope. The name without extension is the mig
 master.
 
 Migrations run in id order across all folders, so a module migration written after a common
-one runs after it. On the same `YYYYMMDDNN`, common migrations run first, then the system
-module's, then other modules'. A module comes after the modules it depends on (`dependencies`
-in its `install/config.php`, kept in `sys_modules`), and otherwise by name. A module whose
+one runs after it. On the same `YYYYMMDDNN`, common migrations run first, then the modules'. A module comes after the modules it depends on
+(`dependencies` in its `install/config.php`, kept in `sys_modules`), and otherwise by name. A module whose
 dependency is not enabled, or which depends on a module that depends on it, fails at its first
 migration. The first failure stops the run: nothing after it runs until it succeeds.
 
@@ -180,7 +184,7 @@ BxDolMigrationsHelper::moduleUpdated('timeline', '15.0.7', '15.0.8');
 
 - `addColumn($sTable, $sColumn, $sDefinition)` and `addIndex($sTable, $sIndex, $aColumns)` add the
   column or index only when it is missing and return whether they did. Names are letters, digits
-  and `_` only.
+  and `_` only. An index column may carry a prefix length, as `'name(191)'`.
 - `dropColumn($sTable, $sColumn)` drops the column only when it is there and returns whether it
   did.
 - `moduleUpdated($sModuleUri, $sFrom, $sTo)` sets `sys_modules`.`version` to `$sTo`, and only when
@@ -264,7 +268,27 @@ the database by hand, then accept the files as they are now:
 php periodic/migration.php --accept
 ```
 
-A module that is disabled is not checked until it is enabled again.
+A disabled module is checked like any other, since its `install` migrations ran. A `skipped` one is not: it never ran, so a change to its file changes nothing in the database.
+
+## Update packs
+
+An update pack built with `scripts/release/` has no SQL of its own. It brings the migrations and
+runs them with `BxDolMigrations::forUpdate()`, whatever the site's update channel:
+
+- the system pack (`upgrade/files/<from>-<to>/script.php`) runs the common folder, after the pack's files are copied, and only then sets the
+  new system version: a failed migration leaves the site on the previous version, so the update can be run again and the
+  module packs, which need the new version, wait;
+- a module's pack runs that module's folder in its `execute_sql` step
+  (`BxDolStudioUpdater::actionExecuteSql`, through `BxDolMigrations::runForModule()`), after
+  `update_files` copied it from the pack's `source/migrations/`.
+
+A migration that waits (its Min-System-Version is above the site's) stops the pack before it
+sets the new version, so the pack can be run again later.
+
+Each migration runs once and is recorded in the ledger, so the site has nothing pending
+afterwards. A pack carries the module's whole `migrations/` folder: a site that got earlier
+changes from packs' SQL has none of those files, and a migration is safe to run on a database
+that already has its change.
 
 ## Update packs
 
@@ -302,28 +326,95 @@ so the next run continues from there. That is why each migration must be safe to
 ## Baselines
 
 Old migrations can be folded into install SQL and deleted, leaving a baseline in their place.
-A baseline is a `.sql` or `.php` migration that also lists the migrations it covers, all
-earlier ones from its own folder:
+A baseline is a migration (`.sql`, `.php` or `.xml`) that also lists the migrations it covers,
+all earlier ones from its own folder:
 
 ```sql
--- UNA-Migration-Min-System-Version: 16.0.0
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: install
 -- UNA-Migration-Baseline-Covers: 2026102900_sockets_type_default 2026110300_posts_popular
-ALTER TABLE `sys_objects_sockets` ADD COLUMN IF NOT EXISTS `type` varchar(32) NOT NULL default '';
-INSERT INTO `sys_menu_items` (...) SELECT ... WHERE NOT EXISTS (...);
+INSERT INTO `sys_menu_items` (...) SELECT ... FROM DUAL WHERE NOT EXISTS (...);
 ```
 
-- A baseline runs where the first migration it covers would have run, not at its own date, so
-  a migration in another folder that came after a covered one still runs after the baseline.
-  Its changes must therefore not depend on another folder's migrations dated after the first
-  one it covers.
 - A fresh install records the baseline like any other migration.
 - A database whose ledger has every covered migration records the baseline without running it.
-- A database that misses any of them runs the baseline's statements or code, which must bring
-  it to the state the covered migrations would have (the covered files are gone). An SQL
-  baseline with no statements fails there, naming the migrations that database never ran.
+- A database that misses any of them runs the baseline's statements, code or strings, which
+  must bring it to the state the covered migrations would have (the covered files are gone).
+  An SQL baseline with no statements fails there, naming the migrations that database never
+  ran. An `.xml` baseline adds each of its strings, and updates it where an older text is there.
+- A baseline runs where the first migration it covers would have run, not at its own date, so
+  a migration in another folder that came after a covered one still runs after the baseline.
+- The baselines of one release (named `YYYYMMDDNN_<scope>_baseline_<release>[_<category>][_<language>]`,
+  the release as in `15_0_0_rc5`) run together, where the first migration any of them covers
+  would have run: the common folder's first, then modules after the modules
+  they depend on. A module's baseline may use what the common one adds.
+- Baselines stay for good. `--check` refuses a baseline that covers a file still in its folder,
+  another baseline, or a file that a baseline of another release covers. Baselines of one
+  release may share what they cover. The ledger rows of covered migrations stay.
 
-Language migrations count like any other: a baseline that covers one repeats its strings with
-`UPDATE` statements or PHP. The ledger rows of covered migrations stay.
+## Folding
+
+Before a release branch is cut, its migrations are folded into baselines on master, in a pull
+request of their own:
+
+```bash
+scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
+scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4 --write
+```
+
+`fold.sh` takes the previous release's files from its tag and loads the install SQL of both
+releases into two scratch databases, one file at a time, in the order a new site runs them.
+For every folder it then writes (`scripts/release/fold.php`):
+
+- a baseline per scope with what the folder's install SQL changed between the two releases, in
+  forms that run on a database of either release: `CREATE TABLE IF NOT EXISTS`, columns and
+  indexes through `BxDolMigrationsHelper` (MySQL 5.7 has no `ADD COLUMN IF NOT EXISTS`),
+  `INSERT ... WHERE NOT EXISTS` on the row's key, `UPDATE ... WHERE` the column still has the
+  old value (so a site's own value stays), `DELETE` by key. Rows whose key several rows share
+  are deleted and inserted again. A reference to another row's id is written as that row's key
+  (`Fold::REFS`). `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
+  the enable one, `enable-app.sql` and every `active_api` or `config_api` change the app one,
+  and table changes always go to the install one;
+- the code of the folder's `.php` migrations added since the previous release, in the baseline
+  of their scope (a file without one: install when it changes tables), after new tables and
+  columns and before rows: data moves that install SQL cannot show;
+- an `.xml` baseline per language and category with what the folder's `.xml` migrations added
+  since the previous release leave. The last operation on a key wins: a key added and then
+  deleted is only deleted, one deleted and added again only added. `string_del` removes a key
+  in every language, so deletions go only in the English baseline.
+
+What a script can't decide or generate is a warning, printed before anything is written, and
+`--write` refuses to run while there are any (`fold.sh --write --accept-warnings` runs anyway,
+after the change was written by hand or by an AI in the migration; a covered file is deleted, so
+whatever no baseline carries is gone with it). The warnings are: a changed, added or removed
+primary key or `AUTO_INCREMENT` column; a view, trigger, procedure, function, event, `RENAME TABLE`
+or prepared statement in the install SQL, or any statement fold doesn't read, that differs
+between the releases; a new `.sql` migration that changes rows of a table the install SQL does
+not fill (those files are not carried, only `.php` ones are); a column that looks renamed (one
+dropped and one added with the same type) or a table (one gone and one new with the same
+columns), which would lose the data; a new `UNIQUE` index (duplicate rows fail it) or a
+`MODIFY` that narrows a column (`NULL` to `NOT NULL`, a smaller integer or a shorter string,
+fewer decimals, a changed sign, `ENUM` or `SET` values removed or reordered, another type); a
+column from `Fold::REFS` whose value is an id no row has; an install statement that fails in
+one release only (one that fails in both is a note).
+
+Every baseline of a folder covers every migration file in it, which `--write` deletes. Files the
+previous release already had changed nothing on its sites, so they are only covered. A
+baseline declares the previous release as its Min-System-Version, which the update pack can run
+before it sets the new version.
+
+Before writing, `fold.sh` runs the baselines twice on a copy of the previous release's database
+and once on a copy of the new one, with `BxDolMigrations`, and compares each with the new
+release's install SQL. What remains is listed for review: deliberate differences of updated
+sites (a `.php` migration that keeps a site's old splash, or seeds page sections from the
+site's pages), or a bug in the fold to fix before `--write`. It needs a site with
+`inc/header.inc.php` and a database user that can create the `fold_*` databases; in the dev
+stack:
+
+```bash
+FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php" \
+    scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
+```
 
 ## Checking it
 
@@ -332,6 +423,9 @@ Check the files, as CI does (no database needed):
 ```bash
 docker compose exec -w /opt/una php php periodic/migration.php --check
 ```
+
+`php scripts/manage.php -u <path to UNA> -c migrate` runs the same script, with `-o status`,
+`check`, `accept` or `baseline` for its options and `--db_*` for another database.
 
 Run it against your local site, on the dev channel so module versions follow your files:
 

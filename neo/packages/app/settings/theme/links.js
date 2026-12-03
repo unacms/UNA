@@ -4,7 +4,7 @@ export const settingsLinks = {
         default_variant: 'default',
         xs: {
             hitSlop: 8,
-            text: 'text-xs font-medium rounded-sm',
+            text: 'text-xs font-medium rounded-md',
             primary: 'p-1',
         },
         sm: {

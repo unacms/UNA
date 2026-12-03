@@ -892,7 +892,7 @@
 	<string name="_adm_dsg_inf_settings_section_accent"><![CDATA[The color of links, buttons, switches and focus rings, on the site, in Studio and in the apps. Every preset keeps text readable (WCAG AA) in light and dark mode.]]></string>
 	<string name="_adm_dsg_inf_settings_section_corners"><![CDATA[How round the corners of blocks, buttons, fields and popups are, on the site and in Studio. Pills and circles keep their shape.]]></string>
 	<string name="_adm_dsg_inf_settings_section_forms"><![CDATA[How forms label their one-line text fields, on the site and in the apps. A form display can use a style of its own, set in <a href="{0}">Forms</a>. An app without floating labels shows them above the fields.]]></string>
-	<string name="_adm_dsg_inf_settings_section_header"><![CDATA[How wide pages are, how wide the header and the footer are and where the main menu sits in the header, for each page layout, for visitors and for members. The site and the apps follow these; a template can set its own in its settings.]]></string>
+	<string name="_adm_dsg_inf_settings_section_header"><![CDATA[How wide pages, the header and the footer are, which menu the header shows and where it sits, for each page layout, for visitors and for members. The site and the apps follow these; a template can set its own in its settings.]]></string>
 	<string name="_adm_dsg_inf_settings_section_layout"><![CDATA[Where the header, menus and footer go around the content of a page. Pages with a layout of their own in <a href="{0}">Pages</a> keep it; all the others use the ones below.]]></string>
 	<string name="_adm_dsg_inf_settings_section_template"><![CDATA[The template draws the whole site: its header, menus, colors and fonts. Everyone sees this one unless they pick another enabled template themselves.]]></string>
 	<string name="_adm_dsg_inf_splash_section_apps"><![CDATA[Code for one app only. An empty field uses the page code above. The apps draw the forms, the logo and the illustration with their own components, and leave out scripts and anything marked <code>data-site-only</code>. The iOS and Android apps show text, headings, lists and links, without styles or layout. Add <code>&lt;neo-slot name="social_login"&gt;&lt;/neo-slot&gt;</code> for the social sign-in buttons alone.]]></string>
@@ -964,7 +964,7 @@
 	<string name="_adm_dsg_txt_settings_footer_width"><![CDATA[Footer width]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Full width]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[Page width]]></string>
-	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Main menu]]></string>
+	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Menu alignment]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[None]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Site menu]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_main"><![CDATA[Main menu]]></string>
@@ -974,6 +974,9 @@
 	<string name="_adm_dsg_txt_settings_header_align_start"><![CDATA[Start]]></string>
 	<string name="_adm_dsg_txt_settings_header_application"><![CDATA[Application layout]]></string>
 	<string name="_adm_dsg_txt_settings_header_standard"><![CDATA[Standard layout]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar"><![CDATA[Toolbar]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_member"><![CDATA[Toolbar]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
 	<string name="_adm_dsg_txt_settings_header_width"><![CDATA[Header width]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_full"><![CDATA[Full width]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_page"><![CDATA[Page width]]></string>
@@ -1637,6 +1640,7 @@
         <string name="_adm_nav_dsc_items_info"><![CDATA[The value can be shown below the link name as short description.]]></string>
 	<string name="_adm_nav_dsc_items_visible_for_levels"><![CDATA[Select user levels that can see this menu item]]></string>
 	<string name="_adm_nav_dsc_menus_button_size"><![CDATA[The size of every button in this menu, on the site and in the apps. Automatic leaves each button the size the menu's style gives it.]]></string>
+	<string name="_adm_nav_dsc_menus_button_shape"><![CDATA[The corners of every button in this menu, on the site and in the apps. Automatic keeps the corners each button's size gives it; Capsule makes the ends fully round.]]></string>
 	<string name="_adm_nav_dsc_menus_button_style"><![CDATA[How the buttons in this menu look, on the site and in the apps. Automatic keeps the button of the menu's style and makes it glass over a cover picture. Choose Glass for a menu that sits over a picture, Regular for one on a plain surface.]]></string>
 	<string name="_adm_nav_dsc_menus_counters"><![CDATA[How the actions in this menu show their counts, on the site and in the apps. Labels: each action shows its name, and a stats menu can show the counts. Counts: each action shows its count in place of its name, and its icon alone while the count is 0. Button groups: each action is two joined buttons, the action and its count, which shows who did it. Automatic uses the menu's own choice.]]></string>
 	<string name="_adm_nav_dsc_menus_persistent"><![CDATA[Number of persistent menu items. Applicable for menus with 'Auto More' mechanism only.]]></string>
@@ -1726,6 +1730,9 @@
 	<string name="_adm_nav_txt_menus_button_size_mini"><![CDATA[Mini]]></string>
 	<string name="_adm_nav_txt_menus_button_size_regular"><![CDATA[Regular]]></string>
 	<string name="_adm_nav_txt_menus_button_size_small"><![CDATA[Small]]></string>
+	<string name="_adm_nav_txt_menus_button_shape"><![CDATA[Button shape]]></string>
+	<string name="_adm_nav_txt_menus_button_shape_rounded"><![CDATA[Rounded]]></string>
+	<string name="_adm_nav_txt_menus_button_shape_capsule"><![CDATA[Capsule]]></string>
 	<string name="_adm_nav_txt_menus_button_style"><![CDATA[Button style]]></string>
 	<string name="_adm_nav_txt_menus_button_style_glass"><![CDATA[Glass]]></string>
 	<string name="_adm_nav_txt_menus_button_style_plain"><![CDATA[Plain]]></string>
@@ -2156,6 +2163,8 @@
     <string name="_adm_stg_cpt_option_sys_header_align_application_member"><![CDATA[Main menu alignment on Application pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Header menu on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Header menu on Standard pages for visitors]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_application_visitor"><![CDATA[Header toolbar on Application pages for visitors]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_standard_visitor"><![CDATA[Header toolbar on Standard pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_visitor"><![CDATA[Main menu alignment on Application pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_member"><![CDATA[Main menu alignment on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_visitor"><![CDATA[Main menu alignment on Standard pages for visitors]]></string>
@@ -2997,6 +3006,10 @@
     <string name="_sys_api_tokens_txt_expired"><![CDATA[Expired]]></string>
     <string name="_sys_api_tokens_txt_token"><![CDATA[Access token]]></string>
     <string name="_sys_api_tokens_txt_once"><![CDATA[Copy the token now: it is shown only once. Anyone who has it can act as you, so keep it private, and revoke it here when you no longer need it.]]></string>
+    <string name="_sys_api_tokens_txt_profile"><![CDATA[Profile]]></string>
+    <string name="_sys_api_tokens_txt_profile_active"><![CDATA[The active profile]]></string>
+    <string name="_sys_api_tokens_txt_profile_gone"><![CDATA[Deleted profile]]></string>
+    <string name="_sys_api_tokens_txt_profile_info"><![CDATA[The profile the token acts as. Pick one to keep the token to it: it then acts as that profile even when you switch profiles on the site.]]></string>
     <string name="_sys_api_tokens_txt_header"><![CDATA[In your AI assistant, add an MCP server with this URL and the header "Authorization: Bearer" followed by the token.]]></string>
     <string name="_sys_api_tokens_btn_add"><![CDATA[New token]]></string>
     <string name="_sys_api_tokens_btn_create"><![CDATA[Create]]></string>
@@ -3006,6 +3019,7 @@
     <string name="_sys_api_tokens_popup_created"><![CDATA[Your new access token]]></string>
     <string name="_sys_api_tokens_err_title"><![CDATA[The name must be 1 to {0} characters long]]></string>
     <string name="_sys_api_tokens_err_expires"><![CDATA[Choose when the token expires]]></string>
+    <string name="_sys_api_tokens_err_profile"><![CDATA[Choose one of your profiles]]></string>
     <string name="_sys_api_tokens_err_too_many"><![CDATA[You can have at most {0} tokens. Revoke one you no longer use first.]]></string>
     <string name="_sys_agents_agent_not_found"><![CDATA[Agent was not found or is inactive.]]></string>
     <string name="_sys_agents_agents_txt_name"><![CDATA[Name]]></string>
@@ -3483,7 +3497,7 @@
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your account and all your related profiles are currently suspended.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_account"><![CDATA[{email_header}
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{account_output}</p>
+{account_output}
 {email_footer}]]></string>
      <string name="_sys_et_txt_body_account_password_expired"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your password will expire {expired_date}</p>
@@ -4494,6 +4508,7 @@
     <string name="_sys_menu_set_title_toolbar_application"><![CDATA[Sidebar toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_member"><![CDATA[Toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_site"><![CDATA[Menu button]]></string>
+    <string name="_sys_menu_set_title_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
     <string name="_sys_menu_set_title_snippet_meta"><![CDATA[Snippet Meta Info]]></string>
     <string name="_sys_menu_template_title_add_content"><![CDATA[Add Content Menu]]></string>
     <string name="_sys_menu_template_title_block_submenu_hor"><![CDATA[Horizontal Block Submenu]]></string>
@@ -4561,6 +4576,7 @@
     <string name="_sys_menu_info_footer"><![CDATA[The links at the bottom of every page.]]></string>
     <string name="_sys_menu_info_tabbar"><![CDATA[The mobile apps' main navigation.]]></string>
     <string name="_sys_menu_info_toolbar_site"><![CDATA[The header button that opens the compact menu.]]></string>
+    <string name="_sys_menu_info_toolbar_visitor"><![CDATA[The header's tools for visitors: search, sign in and sign up. An item without an icon is a labelled button; a primary item is the main one. Shown where Designer has Visitor toolbar as the toolbar.]]></string>
     <string name="_sys_menu_info_toolbar_member"><![CDATA[The header's tools: search, add, notifications, account; sign in and sign up for visitors.]]></string>
     <string name="_sys_menu_info_toolbar_application"><![CDATA[Search and add, at the top of the sidebar.]]></string>
     <string name="_sys_menu_info_add_content"><![CDATA[What a member can create, opened by the add button.]]></string>
@@ -4612,6 +4628,7 @@
     <string name="_sys_menu_title_toolbar_application"><![CDATA[Sidebar toolbar]]></string>
     <string name="_sys_menu_title_toolbar_member"><![CDATA[Toolbar]]></string>
     <string name="_sys_menu_title_toolbar_site"><![CDATA[Menu button]]></string>
+    <string name="_sys_menu_title_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
     <string name="_sys_menu_title_switch_language_popup"><![CDATA[Language Switcher (popup)]]></string>
     <string name="_sys_menu_title_switch_language_inline"><![CDATA[Language Switch (inline)]]></string>
     <string name="_sys_menu_title_switch_template"><![CDATA[Switch Template]]></string>
@@ -4695,7 +4712,7 @@
     <string name="_sys_name"><![CDATA[Name]]></string>
     <string name="_sys_added"><![CDATA[Added]]></string>
     <string name="_sys_next"><![CDATA[Next]]></string>
-    <string name="_sys_notification_account"><![CDATA[Accounts created in the last 24 hours:]]></string>
+    <string name="_sys_notification_account"><![CDATA[New accounts in the last 24 hours]]></string>
     <string name="_sys_no_menu"><![CDATA[No menu]]></string>
     <string name="_sys_no_async"><![CDATA[Asynchronous mode disabled]]></string>
     <string name="_sys_not_available"><![CDATA[n/a]]></string>

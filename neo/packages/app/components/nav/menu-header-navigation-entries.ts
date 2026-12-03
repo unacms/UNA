@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from 'app/context/user';
 import { useMenuData } from 'app/context/menu-data';
+import { useHeaderMenu } from 'app/context/header-menu';
 import {
     appSetting,
     findIconFromRemote,
@@ -65,13 +66,13 @@ function isMenuButtonItem(item: MenuItem): boolean {
     return !!config && typeof config === 'object' && isTruthyFlag(config.button);
 }
 
-/** A site menu item, its submenus too, with in-app links and Lucide icons. */
+/** A site menu item, its submenus too, with in-app links and Lucide icons; an item without an icon has none, as on UNA's site. */
 function siteMenuItem(item: MenuItem): MenuItem {
     const children = getMenuItemChildren(item);
     return {
         ...item,
         link: normalizeMenuItemHref(withSiteMenuHomeLink(item).link),
-        icon: findIconFromRemote(item.icon) || 'ChevronRight',
+        icon: findIconFromRemote(item.icon) || undefined,
         ...(children.length ? { subitems: children.map(siteMenuItem) } : {}),
     };
 }
@@ -92,8 +93,10 @@ export function useMenuNavigationEntries(): MenuNavigationEntries {
 
     const staticItems = appSetting('menu_items', 'menu_navigation');
     const useSiteMenu = !Array.isArray(staticItems) || !staticItems.length;
+    // The header's main menu for this page and viewer (Designer); Main menu where the header shows none.
+    const headerMenu = useHeaderMenu();
     const { menuData: siteMenuData, isFetched } = useMenuData(
-        useSiteMenu ? appSetting('menu_items', 'objects', 'site') : null
+        useSiteMenu ? headerMenu.compact : null
     );
     // The launcher's apps, as MenuTop takes them: the `menu_launcher` setting if set, else UNA's launcher menu.
     const wantsLauncher =

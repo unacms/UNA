@@ -79,7 +79,7 @@ class BxTasksGridBudgetContextAdministration extends BxBaseModGeneralGrid
             if(!$iTrackId)
                 return $this->_getActionResult(['msg' => _t('_bx_tasks_txt_err_cannot_perform_action')]);
 
-            $this->_oModule->_oDb->insertBudget($this->_iContextPid, 60 * $oForm->getCleanValue('value'));
+            $this->_oModule->_oDb->insertBudget($this->_iContextPid, 60 * $oForm->getCleanValue('value'), 0, $oForm->getCleanValue('points'));
 
             return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'blink' => $iTrackId]);    
         }
@@ -115,7 +115,7 @@ class BxTasksGridBudgetContextAdministration extends BxBaseModGeneralGrid
             if(!$oForm->update($iTrackId))
                 return $this->_getActionResult(['msg' => _t('_bx_tasks_txt_err_cannot_perform_action')]);
 
-            $this->_oModule->_oDb->updateBudgetTotal($this->_iContextPid, 60 * ($oForm->getCleanValue('value') - (int)$aTrack['value']));
+            $this->_oModule->_oDb->updateBudgetTotal($this->_iContextPid, 60 * ($oForm->getCleanValue('value') - (int)$aTrack['value']), $oForm->getCleanValue('points') - (float)$aTrack['points']);
 
             return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'blink' => $iTrackId]);    
         }
@@ -168,7 +168,7 @@ class BxTasksGridBudgetContextAdministration extends BxBaseModGeneralGrid
         $bResult = parent::_delete($mixedId);
         if($bResult)
             // the total is kept in minutes, an entry in hours (as when one is added or changed)
-            $this->_oModule->_oDb->updateBudgetTotal($this->_iContextPid, -60 * (int)$aTrack['value']);
+            $this->_oModule->_oDb->updateBudgetTotal($this->_iContextPid, -60 * (int)$aTrack['value'], -(float)$aTrack['points']);
 
         return $bResult;
     }

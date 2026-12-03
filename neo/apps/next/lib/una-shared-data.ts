@@ -17,7 +17,12 @@ import { createSharedCache } from './shared-cache';
  */
 
 /** The menus a guest's first page asks for (see `settings/menus.js`). */
-const GUEST_MENU_KEYS = ['launcher', 'site', 'tabbar', 'toolbar', 'footer'];
+const GUEST_MENU_KEYS = ['launcher', 'site', 'site_visitor', 'tabbar', 'toolbar', 'toolbar_visitor', 'footer'];
+/**
+ * Menus a UNA may not have (the visitors' Site menu came with Designer's header menu choice). UNA's "no such menu" is
+ * kept like an answer, so a site without it is asked once per time-to-live, not on every guest's page.
+ */
+const OPTIONAL_MENU_KEYS = ['site_visitor', 'toolbar_visitor'];
 /** The analytics client the web app reports as (`lib/analytics/client.web.ts`). */
 const TRACKER_PLATFORM = 'next-web';
 const DEFAULT_TTL_SECONDS = 60;
@@ -63,6 +68,11 @@ async function fetchUnaData(base: string, apiKey: string, query: string): Promis
     return json?.status === 200 && json.data != null ? json.data : undefined;
 }
 
+export function optionalMenuObjects(): string[] {
+    const objects = appSetting('menu_items', 'objects') || {};
+    return OPTIONAL_MENU_KEYS.map((key) => objects[key]).filter((name): name is string => typeof name === 'string' && !!name);
+}
+
 export function guestMenuObjects(): string[] {
     const objects = appSetting('menu_items', 'objects') || {};
     const names = GUEST_MENU_KEYS.map((key) => objects[key]).filter((name): name is string => typeof name === 'string' && !!name);
@@ -85,6 +95,7 @@ export async function loadUnaSharedData(langCode: string): Promise<UnaSharedData
     const lang = encodeURIComponent(langCode || 'en');
     const guest = isGuestRequest(hdrs.get('cookie') || '', langCode);
     const objects = guest ? guestMenuObjects() : [];
+    const optional = optionalMenuObjects();
 
     const [trackerConfig, ...menus] = await Promise.all([
         cache.get(`${base}|tracker`, () => fetchUnaData(
@@ -93,7 +104,8 @@ export async function loadUnaSharedData(langCode: string): Promise<UnaSharedData
         ...objects.map((object) => cache.get(`${base}|${lang}|menu|${object}`, () => fetchUnaData(
             base, apiKey,
             '?r=system/get_menu/TemplServices&params[]=' + encodeURIComponent(JSON.stringify({ object, params: null })) + `&lang=${lang}`,
-        ))),
+            // An answer without the menu is kept as none; a request that does not reach UNA throws and is not kept.
+        ).then((data) => (data === undefined && optional.includes(object) ? null : data)))),
     ]);
 
     const seeded: InitialMenus = {};

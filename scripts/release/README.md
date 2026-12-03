@@ -1,0 +1,48 @@
+# Release scripts
+
+These scripts build a UNA release: version, module update packs, the system update pack, the package and the patch. Update packs carry no SQL of their own. They run the migrations they bring (`migrations/README.md`).
+
+| Script | What it does |
+| --- | --- |
+| `release.sh prepare <version> --from <previous>` | On a release branch: sets the version, writes module packs and the system pack, builds the package |
+| `release.sh package <version> --from <previous>` | Builds the patch zip from the package that `prepare` built |
+| `release.sh promote <version> --from <beta> [--branch release/<version>]` | Makes a tested beta the stable release |
+| `release.sh back-to-dev <commit>` | Module versions and the update channel back to DEV, after a release |
+| `fold.sh <version> --from <previous> [--write]` | Folds the release's migrations into baselines, on master |
+| `build.sh <ref> <name>` | Builds a package from a git ref in a container (`Dockerfile`) |
+| `check/` | Installs a fresh site and upgrades an old one, then compares them |
+
+
+## A release, step by step
+
+1. **Fold, on master.** `scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4`, review what it reports, then the same with `--write`. Open the result as its own pull request and merge it. From here on, master has one baseline per folder and scope for this release, plus whatever migrations are merged later.
+2. **Cut the release branch** from master: `git switch -c release/15.0.0-RC5 origin/master`. One branch per version.
+3. **Prepare:** `scripts/release/release.sh prepare 15.0.0-RC5 --from 15.0.0-RC4`. It refuses to run while migrations older than `BxDolMigrations::SCOPE_REQUIRED_AFTER` are left, that is, while step 1 was not made. It commits on the branch, and pushes, tags and publishes nothing. `--first-packs` gives modules that never had a pack their first one.
+4. **Check:** with `scripts/release/check/`, upgrade a site of the previous release with the new packs, install a fresh site of the new release, and compare them. Fix what differs on master, then cut the branch again or merge master into it.
+5. **Package:** `scripts/release/release.sh package 15.0.0-RC5 --from 15.0.0-RC4` writes the patch next to the package.
+6. **Publish:** push the branch, tag the release on it, attach the package and the patch to the GitHub release, and add the release on the update server.
+
+A beta becomes stable with `release.sh promote 15.0.0 --from 15.0.0-RC5`. It cuts `release/15.0.0` (one branch per version, like `prepare`) from the beta's tag, refuses when the code differs, and sets only the version, the update channel and the migration that sets the system version. It then builds a new package with that version and the system update pack from the beta to it. Then come step 4 (a site of the beta upgraded) and steps 5 and 6. The stable record on the update server is made by hand.
+
+## After a major release
+
+The maintenance branch `v.<major>` (`v.15`) is not part of `prepare` or `promote`. It is made once, after the stable release is tagged, when master starts the next major version (16): `git branch v.15 15.0.0`, then push it. Fixes for 15.x go to `v.15`, and their releases (`release/15.0.1`) are cut from it, not from master.
+
+## Back to master
+
+A release branch is never merged into master. Master already has the fold (step 1). What the branch adds is only for the release:
+
+- the release version in `inc/version.inc.php` and the modules' `install/config.php`;
+- the update channel of the package (`beta` or `stable`);
+- the packs in `modules/*/*/updates/` and `upgrade/files/`;
+- the migrations that set versions (`..._install_..._version.php`, `..._system_finish.php`).
+
+Master needs the packs, so that the next release finds where each module's last pack was cut, and `BX_DOL_VERSION` equal to the release. Make a branch from master, merge the release tag into it, and run `release.sh back-to-dev <the commit before the release commit>`. That command puts the module versions back to `.DEV` and the update channel back to `dev` in one commit. Then open that branch as a pull request to master.
+
+## Updating a site from the command line
+
+`scripts/manage.php -u <path> -c update -o patch=<folder>` applies an unpacked patch from that folder, without the update server. Packages do not carry `scripts/`, so this works only on a site that has the script: a checkout of the repository, or a site that the check harness copied `manage.php` into (`check/upgrade.sh` does that).
+
+## Tools
+
+The image in `Dockerfile` pins PHP, Composer and Node by digest and checks Phing's published checksum, so a package built again from the same commit gets the same tools. The comment above each `FROM` says which version the digest is, and how to update it.

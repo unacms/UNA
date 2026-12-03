@@ -273,11 +273,11 @@ export default function RftTextEnriched(props) {
     }, [field, isLimitedHtml, name, onFocus, resetField])
 
     // ---- images (paste + toolbar picker) ----
-    // Toolbar editors put images in the body by default; html=3 cannot keep <img>.
+    // Mode per form from `editor.paste_images(_forms)`; html=3 cannot keep <img>.
     // Inline: upload to the editor storage (like UNA's Quill) and insert the link —
     // not via the files field, whose ghosts become attachments with private URLs.
     const pasteImagesMode = form_name
-        ? getEditorPasteImagesMode(form_name, isToolBar ? 'inline' : undefined)
+        ? getEditorPasteImagesMode(form_name)
         : 'off'
     const isInline = !isLimitedHtml && pasteImagesMode === 'inline'
 

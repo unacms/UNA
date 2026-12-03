@@ -103,6 +103,14 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     const BUTTON_SIZE_LARGE = 'large';
 
     /**
+     * The shape of a menu's buttons (`sys_objects_menu`.`button_shape`): empty leaves each button the corners its size
+     * gives it, `rounded` keeps those corners, `capsule` makes the ends fully round.
+     */
+    const BUTTON_SHAPE_AUTO = '';
+    const BUTTON_SHAPE_ROUNDED = 'rounded';
+    const BUTTON_SHAPE_CAPSULE = 'capsule';
+
+    /**
      * How a menu of actions shows their counts (`sys_objects_menu`.`counters`, Studio > Navigation > a menu), on the
      * site and in the apps (the menu's API carries the resolved value as `counters`):
      * - auto (empty): the menu's own default (COUNTERS_DEFAULT of its class), label where it names none;
@@ -158,6 +166,10 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         self::BUTTON_SIZE_REGULAR => 'bx-menu-btn-size-regular',
         self::BUTTON_SIZE_LARGE => 'bx-menu-btn-size-large',
     ];
+    protected static $_aButtonShapeClasses = [
+        self::BUTTON_SHAPE_ROUNDED => 'bx-menu-btn-shape-rounded',
+        self::BUTTON_SHAPE_CAPSULE => 'bx-menu-btn-shape-capsule',
+    ];
 
     /**
      * Button styles a menu can be given, the automatic one (empty) first.
@@ -176,6 +188,14 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     }
 
     /**
+     * Button shapes a menu can be given, the automatic one (empty) first.
+     */
+    public static function getButtonShapes()
+    {
+        return array_merge([self::BUTTON_SHAPE_AUTO], array_keys(self::$_aButtonShapeClasses));
+    }
+
+    /**
      * This menu's button style: one of the BUTTON_STYLE_* values, the automatic one for anything else stored.
      */
     public function getButtonStyle()
@@ -191,6 +211,15 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     {
         $s = isset($this->_aObject['button_size']) ? (string)$this->_aObject['button_size'] : '';
         return isset(self::$_aButtonSizeClasses[$s]) ? $s : self::BUTTON_SIZE_AUTO;
+    }
+
+    /**
+     * This menu's button shape: one of the BUTTON_SHAPE_* values, the automatic one for anything else stored.
+     */
+    public function getButtonShape()
+    {
+        $s = isset($this->_aObject['button_shape']) ? (string)$this->_aObject['button_shape'] : '';
+        return isset(self::$_aButtonShapeClasses[$s]) ? $s : self::BUTTON_SHAPE_AUTO;
     }
 
     /**
@@ -266,6 +295,11 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         $sSize = $this->getButtonSize();
         if($sSize != self::BUTTON_SIZE_AUTO)
             $s .= ' ' . self::$_aButtonSizeClasses[$sSize];
+
+        $sShape = $this->getButtonShape();
+        if($sShape != self::BUTTON_SHAPE_AUTO) {
+            $s .= ' ' . self::$_aButtonShapeClasses[$sShape];
+        }
 
         return $s;
     }

@@ -162,7 +162,7 @@ class BxBaseMenuFooter extends BxTemplMenu
                     break;
 
                 case 'accessibility':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
+                    $aItems[$iKey] = $this->_addAccessibilityAttrs($aItems[$iKey]);
                     break;
 
             }
@@ -287,6 +287,11 @@ class BxBaseMenuFooter extends BxTemplMenu
         if($a['name'] == 'powered_by')
             $aResult['title_attr'] = _t('_sys_txt_powered_by_una');
 
+        // Icon only, as on the site: the apps name their Accessibility button with the item's system title.
+        if($a['name'] == 'accessibility') {
+            $aResult['title_attr'] = _t('_sys_menu_item_title_system_accessibility');
+        }
+
         // The apps show their language switcher with the site's languages only (the item is sent while there are two or more, see _isVisible).
         if($a['name'] == 'switch_language')
             $aResult['languages'] = array_keys(BxDolLanguagesQuery::getInstance()->getLanguages(false, true));
@@ -305,6 +310,19 @@ class BxBaseMenuFooter extends BxTemplMenu
             'text' => $fPlain($aText['text']),
             'text_short' => $fPlain($aText['text_short']),
         ]);
+    }
+
+    /**
+     * The Accessibility item opens the menu with the contrast and motion switches. API items have no `attrs`: the apps
+     * draw their own button, which title_attr names (_getMenuItemAPI).
+     */
+    protected function _addAccessibilityAttrs ($aItem)
+    {
+        if(!$this->_bIsApi) {
+            $aItem['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
+        }
+
+        return $aItem;
     }
 
     /**
@@ -366,8 +384,10 @@ class BxBaseMenuFooter extends BxTemplMenu
                 $bResult = BxDolSounds::getInstance()->isOn('site');
                 break;
 
-            // The apps show the badge while the site does: switching the item off in Navigation hides it in both.
+            // The apps show the badge and the Accessibility button while the site does: switching the item off in
+            // Navigation hides it in both.
             case 'powered_by':
+            case 'accessibility':
                 $bResult = !$this->_bIsApi || !isset($a['active']) || (int)$a['active'] != 0;
                 break;
 

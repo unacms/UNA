@@ -46,6 +46,7 @@ class MenuButtonStyleTest extends BxDolIntegrationTestCase
 
         $this->assertTrue($oDb->isFieldExists('sys_objects_menu', 'button_style'));
         $this->assertTrue($oDb->isFieldExists('sys_objects_menu', 'button_size'));
+        $this->assertTrue($oDb->isFieldExists('sys_objects_menu', 'button_shape'));
     }
 
     public function testAutomaticAddsNothing(): void
@@ -66,7 +67,7 @@ class MenuButtonStyleTest extends BxDolIntegrationTestCase
 
         $oProp = new ReflectionProperty($oMenu, '_aObject');
         $aObject = $oProp->getValue($oMenu);
-        unset($aObject['button_style'], $aObject['button_size']);
+        unset($aObject['button_style'], $aObject['button_size'], $aObject['button_shape']);
         $oProp->setValue($oMenu, $aObject);
 
         $this->assertSame('', $oMenu->getButtonClasses(), 'A menu object cached before the columns were added still renders.');
@@ -93,6 +94,31 @@ class MenuButtonStyleTest extends BxDolIntegrationTestCase
             $sClasses = $this->menu(['button_style' => '', 'button_size' => $sSize])->getButtonClasses();
             $this->assertSame($sSize == BxDolMenu::BUTTON_SIZE_AUTO ? '' : ' bx-menu-btn-size-' . $sSize, $sClasses);
         }
+    }
+
+    public function testEveryShapeHasItsClass(): void
+    {
+        foreach(BxDolMenu::getButtonShapes() as $sShape) {
+            $oMenu = $this->menu(['button_style' => '', 'button_size' => '', 'button_shape' => $sShape]);
+            $this->assertSame($sShape == BxDolMenu::BUTTON_SHAPE_AUTO ? '' : ' bx-menu-btn-shape-' . $sShape, $oMenu->getButtonClasses());
+        }
+
+        $oMenu = $this->menu(['button_shape' => 'capsule" onmouseover="x']);
+        $this->assertSame(BxDolMenu::BUTTON_SHAPE_AUTO, $oMenu->getButtonShape(), 'Only the known shapes reach the markup.');
+    }
+
+    /** The header's main menu takes the classes on its tabs, which the stylesheet sizes and shapes (tailwind.css). */
+    public function testHeaderMenuTabsCarryTheSizeAndShape(): void
+    {
+        $oMenu = BxDolMenu::getObjectInstance('sys_site');
+        $this->assertNotFalse($oMenu);
+        $oMenu = clone $oMenu;
+
+        $oProp = new ReflectionProperty($oMenu, '_aObject');
+        $oProp->setValue($oMenu, array_merge($oProp->getValue($oMenu), ['button_size' => BxDolMenu::BUTTON_SIZE_SMALL, 'button_shape' => BxDolMenu::BUTTON_SHAPE_CAPSULE, 'cache' => 'off']));
+
+        foreach($oMenu->getMenuItems() as $aItem)
+            $this->assertStringContainsString(' bx-menu-btn-size-small bx-menu-btn-shape-capsule', $aItem['class_add']);
     }
 
     public function testUnknownValuesAreAutomatic(): void
@@ -141,6 +167,8 @@ class MenuButtonStyleTest extends BxDolIntegrationTestCase
 
         $this->assertSame('glass', $aApi['button_style']);
         $this->assertSame('large', $aApi['button_size']);
+        $this->assertSame('', $aApi['button_shape']);
+        $this->assertSame('capsule', $this->menu(['button_shape' => BxDolMenu::BUTTON_SHAPE_CAPSULE], true)->getCodeAPI()['button_shape']);
         $this->assertStringNotContainsString('bx-menu-btn-', json_encode($aApi['items']), 'The apps read the fields, not the site\'s classes.');
 
         $aApiAuto = $this->menu([], true)->getCodeAPI();

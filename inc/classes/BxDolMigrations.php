@@ -16,10 +16,10 @@
  *
  * Folders:
  * - `migrations/` at the root: common migrations, which belong to no module;
- * - `modules/<vendor>/<module>/migrations/` (`modules/system/migrations/` for the system
- *   module): a module's own. They run while the module is installed, as its scope allows (see
- *   below); installing a module records its migrations without running them, since its
- *   install SQL has them.
+ * - `modules/<vendor>/<module>/migrations/`: a module's own. They run while the module is
+ *   installed, as its scope allows (see below); installing a module records its migrations
+ *   without running them, since its install SQL has them. The system has no such folder: its
+ *   migrations are the common ones.
  *
  * File names are `YYYYMMDDNN_short_desc.ext`, NN a serial number for the day (00, 01, ...).
  * The name without extension is the migration id; the YYYYMMDDNN part is unique in its folder.
@@ -48,11 +48,14 @@
  * A baseline also declares `UNA-Migration-Baseline-Covers: <id> <id> ...`, earlier migrations
  * of its folder that were folded into install SQL and deleted. A database that has all of them
  * in the ledger just records the baseline. One that misses some runs the baseline's own
- * statements or code, which must bring it to the state the covered migrations would have.
- * It runs where the first migration it covers ran.
+ * statements, code or strings (an `.xml` baseline adds or updates each string to its text),
+ * which must bring it to the state the covered migrations would have. It runs where the first
+ * migration it covers ran. A release baseline (BASELINE_PATTERN, written by `fold`) runs with
+ * the other baselines of its release, where the first migration any of them covers ran. Baselines
+ * stay for good: a later one never covers a baseline, or a file that another release's covers.
  *
- * Migrations run in id order across all folders; on the same id common runs first, then system,
- * then modules, each after the modules it depends on and otherwise by name. The first failure
+ * Migrations run in id order across all folders; on the same id common runs first, then
+ * modules, each after the modules it depends on and otherwise by name. The first failure
  * stops the run: it is rolled back where the tables allow, recorded as `failed` with its error,
  * and tried again on the next run.
  *
@@ -68,6 +71,13 @@
  */
 class BxDolMigrations
 {
+    /**
+     * A release baseline, written by `fold`: `YYYYMMDDNN_<scope>_baseline_<release>[_<category>]_<language>`,
+     * the release as in 15_0_0_rc5. Its release groups the baselines of all folders (see
+     * listMigrations()).
+     */
+    public const BASELINE_PATTERN = '/^\d{10}_[a-z]+_baseline_(\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?)(?:_[a-z0-9_]+)?$/';
+
     public const ID_PATTERN = '/^(\d{4})(\d{2})(\d{2})\d{2}_[a-z0-9]+(?:_[a-z0-9]+)*$/';
     public const TYPES = ['sql', 'php', 'xml'];
     public const META_MIN_VERSION = 'UNA-Migration-Min-System-Version';
@@ -80,12 +90,12 @@ class BxDolMigrations
     /**
      * YYYYMMDDNN of the last file that may have no UNA-Migration-Scope. The first fold into
      * baselines removes every older file; this constant and the case of a file without a scope
-     * go with them.
+     * go with them, and so does the check in scripts/release/packs.py (`folded`) that refuses
+     * `release.sh prepare` while older files are left.
      */
     public const SCOPE_REQUIRED_AFTER = '2026120199';
     public const VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?$/';
     public const SCOPE_COMMON = 'common';
-    public const SCOPE_SYSTEM = 'system';
     public const SCOPE_MODULE = 'module';
     public const STATUS_APPLIED = 'applied';
     public const STATUS_BASELINE = 'baseline';
@@ -98,14 +108,14 @@ class BxDolMigrations
     /** Ledger row, never a migration id: migrations ran and caches and languages still need rebuilding. */
     public const REFRESH_PENDING = '~refresh-pending';
 
-    protected const SCOPE_ORDER = [self::SCOPE_COMMON => 0, self::SCOPE_SYSTEM => 1, self::SCOPE_MODULE => 2];
+    protected const SCOPE_ORDER = [self::SCOPE_COMMON => 0, self::SCOPE_MODULE => 1];
     protected const LANGUAGE_OPERATIONS = ['string_add', 'string_upd', 'string_del'];
     /** A file without a scope of a disabled module: it and its folder's later files wait. */
     protected const DECISION_HOLD = 'hold';
     /** Its Min-System-Version is above the site's version: it and its folder's later files wait. */
     protected const DECISION_WAIT = 'wait';
     /** Table changes belong in install SQL, so an enable or app migration has none. */
-    protected const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex)\b/i';
+    public const TABLE_CHANGE_PATTERN = '/\b(?:(?:ALTER|CREATE|DROP)\s+(?:TEMPORARY\s+)?(?:TABLE|(?:UNIQUE\s+|FULLTEXT\s+)?INDEX)|RENAME\s+TABLE)\b|BxDolMigrationsHelper\s*::\s*(?:addColumn|dropColumn|addIndex|dropIndex)\b/i';
 
     protected BxDolMigrationsQuery $_oQuery;
     /** @var list<array{scope: string, module: string, dir: string, lang_category: string, enabled?: bool, sync_app?: bool}>|null */
@@ -113,6 +123,9 @@ class BxDolMigrations
     /** @var callable */
     protected $_fLog;
     protected ?string $_sSystemVersion;
+    /** An update pack's instance (forUpdate()). */
+    protected bool $_bUpdatePack = false;
+    protected static bool $_bRunningUpdatePack = false;
     protected ?string $_sChannel;
 
     /**
@@ -248,14 +261,12 @@ class BxDolMigrations
     }
 
     /**
-     * The migrations an update pack applies, as an instance that runs them whatever the site's
-     * update channel: the pack is the release a beta or stable site was given, and its files are
-     * on the site by then. With no module: the common folder and the system module, for the
-     * system update pack. With a module's name: that module's folder, for its update pack.
-     * A disabled module has no source, as in any run: its migrations hold rows that enable.sql
-     * inserts, so they wait until the module is enabled.
+     * The migrations an update pack applies, as an instance of the same runner (it runs on every
+     * update channel): the pack is the release a site was given, and its files are on the site
+     * by then. With no module: the common folder, for the system update pack. With a module's name: that module's folder, for its update pack. A disabled module's
+     * install migrations run and its enable and app ones are skipped, as in any run (see _decide()).
      *
-     * @param string $sModule module name (`sys_modules`.`name`), '' for common and system
+     * @param string $sModule module name (`sys_modules`.`name`), '' for common
      */
     public function forUpdate(string $sModule = '', ?callable $fLog = null): self
     {
@@ -266,13 +277,24 @@ class BxDolMigrations
             }
         }
 
-        return new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, self::CHANNEL_DEV);
+        $oResult = new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, $this->_sChannel);
+        $oResult->_bUpdatePack = true;
+        return $oResult;
     }
 
     /**
-     * Run a module's pending migrations, whatever the site's update channel: after its update pack
-     * copied them (BxDolStudioUpdater), and when it is enabled (BxDolStudioInstaller), which catches
-     * up a module whose pack came while it was disabled. A disabled module's run does nothing.
+     * Whether the migrations running now are an update pack's (forUpdate()). A migration that
+     * sets a version leaves it to the pack, which sets it once all of the pack went through.
+     */
+    public static function isUpdatePack(): bool
+    {
+        return self::$_bRunningUpdatePack;
+    }
+
+    /**
+     * Run a module's pending migrations, whatever the site's update channel, after its update
+     * pack copied them (BxDolStudioUpdater). A migration that waits is an error here, so the pack
+     * stops before it sets the new version and can be run again later.
      *
      * @param string $sModule module name (`sys_modules`.`name`)
      * @return string '' when nothing failed, otherwise what did
@@ -282,13 +304,19 @@ class BxDolMigrations
         $aResult = $this->forUpdate($sModule)->run();
 
         if ($aResult['problems']) {
-            return implode('; ', $aResult['problems']);
+            $sError = implode('; ', $aResult['problems']);
         }
-        if ($aResult['failed'] !== '') {
-            return $aResult['failed'] . ': ' . $aResult['error'];
+        elseif ($aResult['failed'] !== '') {
+            $sError = $aResult['failed'] . ': ' . $aResult['error'];
+        }
+        elseif ($aResult['waiting']) {
+            $sError = 'migrations wait: ' . implode(', ', $aResult['waiting']);
+        }
+        else {
+            $sError = $aResult['refresh_error'];
         }
 
-        return $aResult['refresh_error'];
+        return $sError;
     }
 
     /**
@@ -329,9 +357,19 @@ class BxDolMigrations
                 ]);
 
         // A baseline takes the place of the first migration it covers, so whatever other folders'
-        // migrations came after that one still runs after the baseline's changes.
-        $fPosition = function (array $a): string {
-            return substr($a['covers'] ? min($a['covers']) : $a['id'], 0, 10);
+        // migrations came after that one still runs after the baseline's changes. The baselines
+        // of one release take the place of the first migration any of them covers, so they run
+        // together: common first, then modules after their dependencies, as
+        // migrations of one id do. A module's baseline may need what the common one adds.
+        $aRelease = [];
+        foreach ($aResult as $a)
+            if ($a['covers'] && ($sRelease = self::baselineRelease($a['id'])) !== '')
+                $aRelease[$sRelease] = min($aRelease[$sRelease] ?? $a['covers'][0], ...$a['covers']);
+        $fPosition = function (array $a) use ($aRelease): string {
+            if (!$a['covers'])
+                return substr($a['id'], 0, 10);
+            $sRelease = self::baselineRelease($a['id']);
+            return substr($sRelease !== '' ? $aRelease[$sRelease] : min($a['covers']), 0, 10);
         };
         usort($aResult, function ($a, $b) use ($fPosition) {
             return [$fPosition($a), self::SCOPE_ORDER[$a['scope']], $a['rank'] ?? 0, $a['module'], $a['id']]
@@ -366,29 +404,44 @@ class BxDolMigrations
         $fRefresh = $fRefresh ?? [$this, 'refresh'];
 
         $this->_withLock(function () use ($fRefresh, $bSyncVersions, $fVersion, &$aResult) {
-            $aMigrations = $this->listMigrations();
-            foreach ($this->_checkFiles($aMigrations) as $aProblem)
-                $aResult['problems'][] = $aProblem['message'];
-            if (!$aResult['problems'])
-                $this->_runMigrations($aMigrations, $aResult);
-            if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '')
-                $aResult['versions'] = $this->_syncVersions($fVersion);
-            if (!$this->isRefreshPending())
-                return;
-
+            self::$_bRunningUpdatePack = $this->_bUpdatePack;
             try {
-                $aResult['refresh_error'] = (string)$fRefresh();
+                $this->_runLocked($fRefresh, $bSyncVersions, $fVersion, $aResult);
             }
-            catch (Throwable $e) {
-                $aResult['refresh_error'] = $e->getMessage();
-            }
-            if ($aResult['refresh_error'] === '') {
-                $this->_oQuery->forget('', self::REFRESH_PENDING);
-                $aResult['refreshed'] = true;
+            finally {
+                self::$_bRunningUpdatePack = false;
             }
         });
 
         return $aResult;
+    }
+
+    /**
+     * run() under its lock.
+     */
+    protected function _runLocked(callable $fRefresh, bool $bSyncVersions, ?callable $fVersion, array &$aResult): void
+    {
+        $aMigrations = $this->listMigrations();
+        foreach ($this->_checkFiles($aMigrations) as $aProblem)
+            $aResult['problems'][] = $aProblem['message'];
+        if (!$aResult['problems'])
+            $this->_runMigrations($aMigrations, $aResult);
+        if ($bSyncVersions && !$aResult['problems'] && $aResult['failed'] === '') {
+            $aResult['versions'] = $this->_syncVersions($fVersion);
+        }
+        if (!$this->isRefreshPending())
+            return;
+
+        try {
+            $aResult['refresh_error'] = (string)$fRefresh();
+        }
+        catch (Throwable $e) {
+            $aResult['refresh_error'] = $e->getMessage();
+        }
+        if ($aResult['refresh_error'] === '') {
+            $this->_oQuery->forget('', self::REFRESH_PENDING);
+            $aResult['refreshed'] = true;
+        }
     }
 
     /**
@@ -417,8 +470,9 @@ class BxDolMigrations
             if (isset($aDone[$aMigration['module']][$aMigration['id']]))
                 continue;
             $sDecision = $this->_hold($aMigration, $sVersion, $aHeld);
-            if ($sDecision === self::DECISION_HOLD)
+            if ($sDecision === self::DECISION_HOLD) {
                 continue;
+            }
             if ($sDecision === self::DECISION_WAIT) {
                 $aResult['waiting'][] = $aMigration['label'] . ': ' . $this->_waitReason($aMigration, $sVersion);
                 continue;
@@ -563,6 +617,14 @@ class BxDolMigrations
     }
 
     /**
+     * The release of a release baseline (BASELINE_PATTERN), as in 15_0_0_rc5; '' for any other id.
+     */
+    public static function baselineRelease(string $sId): string
+    {
+        return preg_match(self::BASELINE_PATTERN, $sId, $aMatch) ? $aMatch[1] : '';
+    }
+
+    /**
      * Migration files of a folder, keyed by id. Dot files and `*.md` are not migrations.
      *
      * @return array<string, array> readFile() fields
@@ -591,12 +653,46 @@ class BxDolMigrations
             $aResult[$aFile['id']] = $aFile;
         }
 
-        foreach ($aResult as $aFile)
-            foreach ($aFile['covers'] as $sCovered)
-                if (strcmp($sCovered, $aFile['id']) >= 0)
-                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, which is not earlier than the baseline");
+        self::_checkCovers($aResult);
 
         return $aResult;
+    }
+
+    /**
+     * The rules for what the baselines of a folder cover (see the class docblock).
+     *
+     * @param array<string, array> $aFiles readFile() fields by id
+     * @throws UnexpectedValueException naming the baseline
+     */
+    protected static function _checkCovers(array $aFiles): void
+    {
+        // Baselines of one release may share what they cover (an old file without a scope may
+        // have changed install, enable and app SQL); baselines of different releases may not.
+        $aCoveredBy = [];
+        foreach ($aFiles as $aFile) {
+            foreach ($aFile['covers'] as $sCovered) {
+                if (($sError = self::_coverError($aFile, $sCovered, $aFiles, $aCoveredBy[$sCovered] ?? null)) !== '')
+                    throw new UnexpectedValueException("{$aFile['name']}: covers $sCovered, $sError");
+                $aCoveredBy[$sCovered] = $aFile['id'];
+            }
+        }
+    }
+
+    /**
+     * What is wrong with a baseline covering $sCovered, or ''.
+     *
+     * @param string|null $sOther the baseline that covers it already
+     */
+    protected static function _coverError(array $aFile, string $sCovered, array $aFiles, ?string $sOther): string
+    {
+        $sRelease = self::baselineRelease($aFile['id']);
+        $aRules = [
+            'which is not earlier than the baseline' => strcmp($sCovered, $aFile['id']) >= 0,
+            'which is still in the folder; a fold deletes what it covers' => isset($aFiles[$sCovered]),
+            'a baseline; baselines stay for good' => self::baselineRelease($sCovered) !== '',
+            "which $sOther covers too" => $sOther !== null && ($sRelease === '' || self::baselineRelease($sOther) !== $sRelease),
+        ];
+        return (string)array_search(true, $aRules, true);
     }
 
     /**
@@ -628,9 +724,6 @@ class BxDolMigrations
 
         $aCovers = [];
         if (($sCovers = self::parseMeta($sContent, self::META_COVERS)) !== null) {
-            if ($sType === 'xml')
-                throw new UnexpectedValueException("$sName: a baseline is .sql or .php");
-
             $aCovers = preg_split('/[\s,]+/', $sCovers, -1, PREG_SPLIT_NO_EMPTY);
             if (!$aCovers)
                 throw new UnexpectedValueException("$sName: " . self::META_COVERS . ' lists no migrations');
@@ -766,7 +859,6 @@ class BxDolMigrations
         $sRoot = rtrim($sRoot, '/');
         $aDirs = array_merge(
             [$sRoot . '/migrations'],
-            glob($sRoot . '/modules/*/migrations', GLOB_ONLYDIR) ?: [],
             glob($sRoot . '/modules/*/*/migrations', GLOB_ONLYDIR) ?: []
         );
 
@@ -958,22 +1050,26 @@ class BxDolMigrations
     protected function _hold(array $aMigration, string $sVersion, array &$aHeld): string
     {
         $sModule = $aMigration['module'];
-        if (isset($aHeld[$sModule]))
+        if (isset($aHeld[$sModule])) {
             return $aHeld[$sModule];
+        }
 
         $sDecision = $this->_decide($aMigration);
-        if ($sDecision === '' && version_compare($sVersion, $aMigration['min_version'], '<'))
+        if ($sDecision === '' && version_compare($sVersion, $aMigration['min_version'], '<')) {
             $sDecision = self::DECISION_WAIT;
-        if ($sDecision === self::DECISION_HOLD || $sDecision === self::DECISION_WAIT)
+        }
+        if ($sDecision === self::DECISION_HOLD || $sDecision === self::DECISION_WAIT) {
             $aHeld[$sModule] = $sDecision;
+        }
 
         return $sDecision;
     }
 
     protected function _waitReason(array $aMigration, string $sVersion): string
     {
-        if (!version_compare($sVersion, $aMigration['min_version'], '<'))
+        if (!version_compare($sVersion, $aMigration['min_version'], '<')) {
             return 'an earlier migration of its folder waits';
+        }
 
         $sHas = $sVersion !== '' ? $sVersion : 'no version';
         return "needs UNA {$aMigration['min_version']} or later; this site has $sHas";
@@ -991,20 +1087,25 @@ class BxDolMigrations
         $aUnfinished = $this->_getUnfinishedModules();
         $aResult = [];
         foreach ($this->_oQuery->getInstalledModules() as $aModule) {
-            if (isset($aUnfinished[$aModule['name']]))
+            if (isset($aUnfinished[$aModule['name']])) {
                 continue;
+            }
             $sVersion = $fVersion($aModule);
-            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version'])
+            if ($sVersion === null || $sVersion === '' || $sVersion === $aModule['version']) {
                 continue;
+            }
             // Pages, menus and Studio read versions through caches, which the run's refresh
             // clears. Flagged before the write, so a sync stopped after it still gets one.
-            if (!$aResult)
+            if (!$aResult) {
                 $this->_oQuery->record('', self::REFRESH_PENDING, '', '', '', 'pending');
-            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion))
+            }
+            if ($this->_oQuery->setModuleVersionByName($aModule['name'], $sVersion)) {
                 $aResult[] = "{$aModule['name']}: {$aModule['version']} -> $sVersion";
+            }
         }
-        if ($aResult)
+        if ($aResult) {
             ($this->_fLog)('versions set from the files: ' . implode(', ', $aResult));
+        }
 
         return $aResult;
     }
@@ -1018,9 +1119,11 @@ class BxDolMigrations
     {
         $aDone = $this->getRecorded();
         $aResult = [];
-        foreach ($this->listMigrations() as $aMigration)
-            if (!isset($aDone[$aMigration['module']][$aMigration['id']]))
+        foreach ($this->listMigrations() as $aMigration) {
+            if (!isset($aDone[$aMigration['module']][$aMigration['id']])) {
                 $aResult[$aMigration['module'] !== '' ? $aMigration['module'] : 'system'] = true;
+            }
+        }
 
         return $aResult;
     }
@@ -1031,8 +1134,9 @@ class BxDolMigrations
      */
     protected function _getFilesVersion(array $aModule): ?string
     {
-        if ($aModule['name'] === 'system')
+        if ($aModule['name'] === 'system') {
             return defined('BX_DOL_VERSION') ? BX_DOL_VERSION : null;
+        }
 
         $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
         return isset($aConfig['version']) && is_string($aConfig['version']) ? $aConfig['version'] : null;
@@ -1166,7 +1270,7 @@ class BxDolMigrations
             throw new RuntimeException('the baseline has no statements to bring it to that state');
 
         // Install SQL relies on column defaults; a strict server would refuse its INSERTs.
-        $this->_oQuery->runStatement("SET SESSION sql_mode = ''");
+        $this->_oQuery->useEmptySqlMode();
         foreach ($aStatements as $iIndex => $sStatement) {
             try {
                 $this->_oQuery->runStatement($sStatement);
@@ -1209,8 +1313,12 @@ class BxDolMigrations
 
         foreach ($aLanguage['del'] as $sKey)
             $oLanguages->deleteLanguageString($sKey, 0, false);
-        foreach ($aLanguage['add'] as $sKey => $sValue)
+        foreach ($aLanguage['add'] as $sKey => $sValue) {
             $oLanguages->addLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
+            // A baseline brings the string to the release's text, also where an older text is there.
+            if ($aMigration['covers'])
+                $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
+        }
         foreach ($aLanguage['upd'] as $sKey => $sValue)
             $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
     }
@@ -1238,12 +1346,14 @@ class BxDolMigrations
     /**
      * Only module folders under modules/, the application's own files, ever run PHP. A module
      * without the folder is a source with nothing in it, so the files of migrations it ran
-     * count as gone.
+     * count as gone. The system has no such folder (its path is `system/`, not
+     * `<vendor>/<module>/`): its migrations are the common ones.
      */
     protected function _getModuleSource(array $aModule): ?array
     {
-        if (!preg_match('/^[a-z0-9_]+\/(?:[a-z0-9_]+\/)?$/i', $aModule['path']))
+        if (!preg_match('/^[a-z0-9_]+\/[a-z0-9_]+\/$/i', $aModule['path'])) {
             return null;
+        }
 
         $sDir = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'migrations';
         if (file_exists($sDir)) {
@@ -1254,7 +1364,7 @@ class BxDolMigrations
         }
 
         return [
-            'scope' => $aModule['name'] === 'system' ? self::SCOPE_SYSTEM : self::SCOPE_MODULE,
+            'scope' => self::SCOPE_MODULE,
             'module' => $aModule['name'],
             'dir' => $sDir,
             'lang_category' => (string)$aModule['lang_category'],

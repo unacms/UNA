@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { View } from 'app/design/view'
+import Image from 'app/ui/atoms/image'
 import { NeoButton, NeoButtonLink, legacyToNeoButtonProps } from 'app/design/controls'
 import { useCurrentUser } from 'app/context/user'
 import { useIsDesktop } from 'app/context/measure'
@@ -21,6 +22,8 @@ export type ToolbarItem = {
     web?: boolean;
     native?: boolean;
     props?: Record<string, any>;
+    /** The toolbar menu's button size (Studio), taken from `lg` on the web; elsewhere the header's touch size. */
+    desktopSize?: string;
 };
 
 type ToolbarTier = 'mobile' | 'desktop' | 'both';
@@ -77,7 +80,9 @@ function ToolbarNeoLink({ item, uri }: ToolbarLinkProps) {
     const { t } = useTranslation()
     const isDesktop = useIsDesktop()
     const messenger = useMessenger(uri)
-    const { neoButton: _neoButton, primary, ...neoButtonProps } = item.props ?? {}
+    const { neoButton: _neoButton, primary, imageSrc, ...neoButtonProps } = item.props ?? {}
+    // An icon uploaded in Studio (lib/header-toolbar.ts): its picture, at the size of a glyph.
+    if (typeof imageSrc === 'string' && imageSrc) neoButtonProps.image = <Image src={imageSrc} className="size-5 rounded" width={20} height={20} contentFit="contain" sizes="20px" alt="" />
     const isMessenger = item.href === '{messenger}'
     // Visual label only from props.title. Item title is a11y metadata: using it as label turns icon-only circles
     // (mobile Log In) into padded labelled buttons.
@@ -93,6 +98,7 @@ function ToolbarNeoLink({ item, uri }: ToolbarLinkProps) {
             {...getHeaderToolbarNeoButtonDefaults(desktop, { primary })}
             borderShape="circle"
             {...neoButtonProps}
+            {...(desktop && Platform.OS === 'web' && item.desktopSize ? { controlSize: item.desktopSize } : null)}
             {...(label ? { title: label, label } : null)}
             {...(a11yLabel ? { accessibilityLabel: a11yLabel } : null)}
             {...(item.target ? { target: item.target } : null)}

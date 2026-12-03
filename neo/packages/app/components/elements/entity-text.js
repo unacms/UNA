@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useForm, FormProvider } from 'react-hook-form';
 import { View, Row, Pressable } from 'app/design/view';
@@ -10,7 +10,9 @@ import { Text, H1C } from 'app/design/typography';
 import { Input } from 'app/design/controls';
 import { appSetting, clearLinks, cn, decodeText } from 'app/lib/util'
 import { checkEntityText, entityTextCheckEmpty } from './entity-text-check'
-import { useEditableRequest } from 'app/lib/form/form-helpers'
+import { formHasPendingUploads, useEditableRequest } from 'app/lib/form/form-helpers'
+import { FormInstanceProvider } from 'app/context/form-instance'
+import emitter, { EVENTS } from 'app/context/emitter'
 import { ContentMore } from 'app/ui/molecules/content/content-more';
 import EntityAttachments from './entity-attachments';
 import TextMore from 'app/ui/molecules/content/text-more';
@@ -120,9 +122,23 @@ function EditableTitleField({
     )
 }
 
+/** Resolves once the editor has no inline image or video upload in flight. */
+function waitForUploads(formName, instanceId) {
+    return new Promise((resolve) => {
+        if (!formName || !formHasPendingUploads(formName, instanceId)) return resolve()
+        const subscription = emitter.addListener(EVENTS.form(formName), (data) => {
+            if (data?.action !== 'upload_end' && data?.action !== 'upload_clear') return
+            if (formHasPendingUploads(formName, instanceId)) return
+            subscription.remove()
+            resolve()
+        })
+    })
+}
+
 function EditableTextField({
     editable,
     requestUrl,
+    module,
     fieldName = 'text',
     initialValue,
     children,
@@ -138,14 +154,32 @@ function EditableTextField({
     const methods = useForm({
         defaultValues: { [fieldName]: value ?? '' },
     })
+    // A form name lets the editor insert images into the body (`paste_images_forms`,
+    // e.g. `bx_tasks` -> inline); without one it turns images off.
+    const formName = module ? `${module}_entry_text` : ''
+    // Read in render: react-hook-form only tracks isDirty for subscribers. saveAndClose
+    // then reads the live methods.formState, current after an upload finished.
     const { isDirty } = methods.formState
+    const instanceId = useId()
+    const savingRef = useRef(false)
 
     const saveAndClose = useCallback(async () => {
-        if (isDirty) {
-            await commit(methods.getValues(fieldName) ?? '')
+        if (savingRef.current) return
+        savingRef.current = true
+        try {
+            // An image still uploading sits in the body as a local blob:/file:// link
+            // until the upload swaps it; save only after that.
+            await waitForUploads(formName, instanceId)
+            // Let the editor report the swapped HTML to the form.
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            if (methods.formState.isDirty) {
+                await commit(methods.getValues(fieldName) ?? '')
+            }
+            setEditing(false)
+        } finally {
+            savingRef.current = false
         }
-        setEditing(false)
-    }, [commit, fieldName, isDirty, methods])
+    }, [commit, fieldName, formName, instanceId, methods])
 
     useClickOutside(editing, wrapRef, saveAndClose)
 
@@ -162,18 +196,21 @@ function EditableTextField({
     if (editing) {
         return (
             <View ref={wrapRef} className="w-full">
-                <FormProvider {...methods}>
-                    <RftText
-                        name={fieldName}
-                        value={value ?? ''}
-                        html={2}
-                        autofocus
-                        initialHeight={160}
-                        maxHeight={420}
-                        caption=""
-                        placeholder=""
-                    />
-                </FormProvider>
+                <FormInstanceProvider instanceId={instanceId}>
+                    <FormProvider {...methods}>
+                        <RftText
+                            name={fieldName}
+                            value={value ?? ''}
+                            html={2}
+                            form_name={formName}
+                            autofocus
+                            initialHeight={160}
+                            maxHeight={420}
+                            caption=""
+                            placeholder=""
+                        />
+                    </FormProvider>
+                </FormInstanceProvider>
             </View>
         )
     }
@@ -195,13 +232,13 @@ export default function EntityTextBlock ({blockWrapperProps, data, block, showPa
     const view = appSetting('entry', 'default_view');
     switch (view) {
         case 'small':
-            return <Small blockWrapperProps={blockWrapperProps} data={data} showPad={showPad} editable={isEditable} afterTitle={afterTitle} />;
+            return <Small blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} editable={isEditable} afterTitle={afterTitle} />;
         default:
             return <Default blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} sidebar={sidebar} editable={isEditable} afterTitle={afterTitle} />;
     }
 }
 
-function Small({ data, editable, afterTitle }) {
+function Small({ data, block, editable, afterTitle }) {
     const requestUrl = data?.params?.request_url
     const text = clearLinks(data.entry_text);
 
@@ -222,6 +259,7 @@ function Small({ data, editable, afterTitle }) {
                 <EditableTextField
                     editable={editable}
                     requestUrl={requestUrl}
+                    module={block?.module}
                     initialValue={text}
                 >
                     {(body) => (
@@ -410,6 +448,7 @@ function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, a
                     <EditableTextField
                         editable={editable}
                         requestUrl={requestUrl}
+                        module={block?.module}
                         initialValue={data.entry_text}
                     >
                         {(body) => {

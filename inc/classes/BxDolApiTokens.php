@@ -14,6 +14,10 @@
  * session and an OAuth token do (BxDolApiV2Auth). It can't be handed to another account: it is the
  * account's own, and the account revokes it.
  *
+ * A token can be pinned to one profile of the account (`profile_id`): it then always acts as that profile,
+ * whichever profile the account switches to on the site, and can't switch profiles itself. One account can so
+ * keep a person's own profile and an agent's profile apart, each with its own token.
+ *
  * A token is PREFIX followed by 40 hex characters. Only its sha256 is kept, with its last characters
  * (the hint) to tell tokens apart, so it is shown once, when it is made.
  */
@@ -73,9 +77,10 @@ class BxDolApiTokens
     /**
      * Make a token for an account.
      * @param int $iDays lifetime in days, 0 for never (one of LIFETIMES)
+     * @param int $iProfileId the profile it is pinned to (one of getPinnableProfiles()), 0 to follow the account's current profile
      * @return array|string ['id' => ..., 'token' => the token, shown once] or an error message
      */
-    public static function create($iAccountId, $sTitle, $iDays, $iNow = null)
+    public static function create($iAccountId, $sTitle, $iDays, $iNow = null, $iProfileId = 0)
     {
         $iAccountId = (int)$iAccountId;
         if ($iAccountId <= 0 || !BxDolAccount::getInstance($iAccountId))
@@ -89,17 +94,48 @@ class BxDolApiTokens
         if (!in_array($iDays, self::LIFETIMES, true))
             return _t('_sys_api_tokens_err_expires');
 
+        $iProfileId = (int)$iProfileId;
+        if ($iProfileId && !isset(self::getPinnableProfiles($iAccountId)[$iProfileId]))
+            return _t('_sys_api_tokens_err_profile');
+
         $oQuery = BxDolApiQuery::getInstance();
         if (count($oQuery->getTokensByAccount($iAccountId)) >= self::MAX_PER_ACCOUNT)
             return _t('_sys_api_tokens_err_too_many', self::MAX_PER_ACCOUNT);
 
         $iNow = $iNow === null ? time() : (int)$iNow;
         $sToken = self::PREFIX . bin2hex(random_bytes(20));
-        $iId = $oQuery->addToken($iAccountId, $sTitle, self::hash($sToken), substr($sToken, -self::HINT_LENGTH), $iNow, $iDays ? $iNow + $iDays * 86400 : 0);
+        $iId = $oQuery->addToken($iAccountId, $sTitle, self::hash($sToken), substr($sToken, -self::HINT_LENGTH), $iNow, $iDays ? $iNow + $iDays * 86400 : 0, $iProfileId);
         if (!$iId)
             return _t('_sys_txt_error_occured');
 
         return ['id' => $iId, 'token' => $sToken];
+    }
+
+    /**
+     * The profiles of an account a token can be pinned to: active ones of an enabled profile module that can be acted
+     * as, the profiles the account's profile switcher lists.
+     * @return array [profile id => display name]
+     */
+    public static function getPinnableProfiles($iAccountId)
+    {
+        $oAccount = BxDolAccount::getInstance((int)$iAccountId);
+        if (!$oAccount)
+            return [];
+
+        $oModuleQuery = BxDolModuleQuery::getInstance();
+        $aResult = [];
+        foreach ($oAccount->getProfiles() as $aProfile) {
+            if (!$oModuleQuery->isEnabledByName($aProfile['type']) || !BxDolService::call($aProfile['type'], 'act_as_profile'))
+                continue;
+
+            $oProfile = BxDolProfile::getInstance($aProfile['id']);
+            if (!$oProfile || $oProfile->getStatus() != BX_PROFILE_STATUS_ACTIVE)
+                continue;
+
+            $aResult[(int)$aProfile['id']] = $oProfile->getDisplayName();
+        }
+
+        return $aResult;
     }
 
     /**

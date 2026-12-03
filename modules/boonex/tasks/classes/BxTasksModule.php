@@ -250,6 +250,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             'ProcessTaskForm' => '',
             'ProcessTaskFormEditProperty' => '',
             'SetProperty' => '',
+            'AddAttachment' => '',
             'SetCompleted' => '',
             'CreateFilter' => '',
             'SaveFilter' => '',
@@ -766,7 +767,10 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     break;
 
                 list($iH, $iM) = $this->_oConfig->timeI2A($aTimer['duration'], true);
-                $iSpent = $this->_oConfig->timeA2I([(int)$iH, (int)$iM + 1]);
+
+                $aTime = [(int)$iH, (int)$iM + 1];
+                $iSpent = $this->_oConfig->timeA2I($aTime);
+                $fPoints = $this->getPointsByTime($aTime, $iContentId, $iProfileId);
 
                 $iNow = time();
                 $iTrackId = $this->_oDb->insertTimeTrack([
@@ -777,6 +781,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     'value_original' => $iSpent,
                     'by_timer' => 1,
                     'value_date' => $iNow,
+                    'points' => $fPoints,
                     'date' => $iNow
                 ]);
                 if(!$iTrackId)
@@ -794,7 +799,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     'profile_id' => $iProfileId
                 ]);
 
-                $this->spendBudgetByContentId($iContentId, $iSpent);
+                $this->spendBudgetByContentId($iContentId, $iSpent, $fPoints);
 
                 $aResult = $this->_bIsApi ? $this->_oTemplate->getTimer($iContentId, $iProfileId) : ['code' => 0];
                 break;
@@ -1141,15 +1146,42 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 bx_api_get_block('grid', $oGrid->getCodeAPI())
             ];
 
-        list($aCssCalendar, $aJsCalendar) = BxBaseFormView::getCssJsCalendar();
-
-        $this->_oTemplate->addCss($aCssCalendar);
-        $this->_oTemplate->addJs($aJsCalendar);
-        $this->_oTemplate->addJsTranslation(['_sys_grid_search']);
         $aResult = [
-            'content' => $this->_oTemplate->getJsCode('budget', [
-                'sObjNameGrid' => $sGrid
-            ]) . $oGrid->getCode()
+            'content' => $oGrid->getCode()
+        ];
+
+        if(!$bContextPid)
+            $aResult['menu'] = BxDolMenu::getObjectInstance($CNF['OBJECT_MENU_MANAGE_TOOLS_SUBMENU']);
+
+        return $aResult;
+    }
+
+    public function serviceGetBlockManageRates($iContextPid = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $bContextPid = !empty($iContextPid);
+        if(!$bContextPid)
+            return $this->_bIsApi ? [] : '';
+
+        if(($bContextPid && !$this->isAdministratorByContext($iContextPid)) || (!$bContextPid && !($this->_isModerator() || $this->_isAdministrator())))
+            return ($sMsg = _t('_sys_txt_access_denied')) && $this->_bIsApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
+
+        $sGrid = $CNF['OBJECT_GRID_RATES_' . ($bContextPid ? 'CONTEXT_' : '') . 'ADMINISTRATION'];
+        $oGrid = BxDolGrid::getObjectInstance($sGrid);
+        if(!$oGrid)
+            return $this->_bIsApi ? [] : '';
+
+        if($bContextPid)
+            $oGrid->setContextPid($iContextPid);
+
+        if($this->_bIsApi)
+            return [
+                bx_api_get_block('grid', $oGrid->getCodeAPI())
+            ];
+
+        $aResult = [
+            'content' => $oGrid->getCode()
         ];
 
         if(!$bContextPid)
@@ -1429,6 +1461,117 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             $sResult = $this->serviceEntityEdit($iContentId, $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT_BODY']);
 
         return $sResult;
+    }
+
+    /**
+     * API: who may edit the task gets `attachments_edit` on the block, so the app can
+     * attach files right on the view page (see serviceAddAttachment).
+     */
+    public function serviceEntityAttachments($iContentId = 0)
+    {
+        $mixedResult = parent::serviceEntityAttachments($iContentId);
+        if(!$this->_bIsApi || !is_array($mixedResult) || !isset($mixedResult[0]) || !is_array($mixedResult[0]))
+            return $mixedResult;
+
+        $mixedContent = $this->_getContent($iContentId);
+        if($mixedContent === false)
+            return $mixedResult;
+
+        list($iContentId, $aContentInfo) = $mixedContent;
+        if(!$this->isAllowEdit($aContentInfo))
+            return $mixedResult;
+
+        $aFields = $this->_getAttachmentsEditFields();
+        if(!empty($aFields))
+            $mixedResult[0]['attachments_edit'] = [
+                'fields' => array_values($aFields),
+                'request_url' => $this->_aModule['name'] . '/add_attachment/&params[]=' . $iContentId . '&params[]=',
+            ];
+
+        return $mixedResult;
+    }
+
+    /**
+     * API: attach a file the viewer has just uploaded (a ghost of theirs, not attached yet)
+     * to the task, as the edit form does on save. For who may edit the task only.
+     * @param $iContentId task id
+     * @param $sField file field of the edit form (pictures, videos, files)
+     * @param $iFileId the uploaded file (ghost) id
+     * @return array the task's attachments as entity_attachments gives them, or ['code' => 1, 'msg' => ...]
+     */
+    public function serviceAddAttachment($iContentId, $sField, $iFileId)
+    {
+        $iContentId = (int)$iContentId;
+        $iFileId = (int)$iFileId;
+        $aError = ['code' => 1, 'msg' => _t('_bx_tasks_txt_err_cannot_perform_action')];
+
+        $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
+        if(!$aContentInfo || !$iFileId || !$this->isAllowEdit($aContentInfo))
+            return $aError;
+
+        $aFields = $this->_getAttachmentsEditFields();
+        if(!isset($aFields[$sField]) || !($oStorage = BxDolStorage::getObjectInstance($aFields[$sField]['storage'])))
+            return $aError;
+
+        // Only a file the viewer uploaded and that belongs to no content yet.
+        $aGhost = false;
+        $aGhosts = $oStorage->getGhosts(bx_get_logged_profile_id(), 0);
+        if(!empty($aGhosts) && is_array($aGhosts))
+            foreach($aGhosts as $aFile)
+                if((int)$aFile['id'] === $iFileId) {
+                    $aGhost = $aFile;
+                    break;
+                }
+
+        if(!$aGhost)
+            return $aError;
+
+        if(!empty($aGhost['private']))
+            $oStorage->setFilePrivate($iFileId, 1);
+
+        // Attachments are the ghosts of the task's owner (BxBaseModGeneralTemplate::getAttachments),
+        // so the file moves to the owner, as the edit form does for a moderator's upload. The
+        // admin flag only drops the profile condition: the file was checked to be the viewer's above.
+        $oStorage->updateGhostsContentId($iFileId, $this->serviceGetContentOwnerProfileId($iContentId), $iContentId, true);
+
+        $aResult = parent::serviceEntityAttachments($iContentId);
+        return is_array($aResult) && isset($aResult[0]['data']) ? $aResult[0]['data'] : [];
+    }
+
+    /**
+     * File fields of the edit form that the view page may attach to: its uploader (the first one,
+     * as the app's form uses) and storage, by field name. A field the form display has not got is left out.
+     */
+    protected function _getAttachmentsEditFields()
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT'], $this->_oTemplate);
+        if(!$oForm)
+            return [];
+
+        $aResult = [];
+        foreach(['FIELD_PHOTO' => 'image', 'FIELD_VIDEO' => 'video', 'FIELD_FILE' => 'file'] as $sKey => $sKind) {
+            if(empty($CNF[$sKey]) || !($aInput = $oForm->aInputs[$CNF[$sKey]] ?? false))
+                continue;
+
+            $mixedUploaders = $aInput['uploaders'] ?? '';
+            $sUploader = is_array($mixedUploaders) ? reset($mixedUploaders) : $mixedUploaders;
+            if(!$sUploader || empty($aInput['storage_object']) || !($oStorage = BxDolStorage::getObjectInstance($aInput['storage_object'])))
+                continue;
+
+            $aStorage = $oStorage->getObjectData();
+            $aResult[$aInput['name']] = [
+                'kind' => $sKind,
+                'field' => $aInput['name'],
+                'uploader' => $sUploader,
+                'storage' => $aInput['storage_object'],
+                'ext_allow' => $aStorage['ext_allow'] ?? '',
+                'ext_deny' => $aStorage['ext_deny'] ?? '',
+            ];
+        }
+
+        return $aResult;
     }
 
     public function serviceEntityAssignments($iContentId = 0, $bAsArray = false)
@@ -1993,7 +2136,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         return $this->_oDb->updateTimer($aSet, ['id' => (int)$iId]) !== false;
     }
 
-    public function spendBudgetByContentId($iContentId, $iValue)
+    public function spendBudgetByContentId($iContentId, $iValue, $fPoints = 0)
     {
         $bResult = false;
 
@@ -2002,9 +2145,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
             return $bResult;
 
         if(!$this->_oDb->isBudgetByContext($iContextId))
-            $bResult = $this->_oDb->insertBudget($iContextId, 0, $iValue);
+            $bResult = $this->_oDb->insertBudget($iContextId, 0, $iValue, 0, $fPoints);
         else
-            $bResult = $this->_oDb->updateBudgetSpent($iContextId, $iValue);
+            $bResult = $this->_oDb->updateBudgetSpent($iContextId, $iValue, $fPoints);
 
         return $bResult;
     }
@@ -2356,6 +2499,22 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     public function getTimeRightsByContentId($iContentId, $iProfileId = 0)
     {
         return $this->getTimeRights($this->_oDb->getContextId((int)$iContentId), $iProfileId);
+    }
+
+    public function getPointsByTime($aTime, $iContentId, $iProfileId = 0)
+    {
+        if(!$iProfileId)
+            $iProfileId = bx_get_logged_profile_id();
+
+        $fRate = 1.0;
+        if($iProfileId && $iContentId && ($iContextId = $this->_oDb->getContextId((int)$iContentId)))
+            $fRate = (float)$this->_oDb->getUsageRates([
+                'sample' => 'context_profile_ids', 
+                'context_id' => $iContextId, 
+                'profile_id' => $iProfileId
+            ]) ?: 1;
+
+        return $this->_oConfig->time2points($aTime, $fRate);
     }
 
     /**

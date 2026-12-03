@@ -873,8 +873,8 @@ html[data-motion="reduce"] svg.bx-scrollbar {
     margin-left: 0.25rem;
 }
 
-button.bx-btn:focus,
-button.bx-btn:focus .bx-loading-ajax-btn {
+button.bx-btn:focus:not(:focus-visible),
+button.bx-btn:focus:not(:focus-visible) .bx-loading-ajax-btn {
     outline: 0;	
 }
 

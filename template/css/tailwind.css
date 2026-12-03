@@ -284,15 +284,15 @@
         @apply border border-gray-200 dark:border-gray-700;
         @apply bg-gray-200/80 dark:bg-gray-800/80;
         @apply text-gray-800 dark:text-gray-200 font-medium;
-        @apply rounded;
+        @apply rounded-lg;
     }
 
     /* The logo link wraps a block level <img>, so as a plain inline element it has no inline box
        of its own and the browser paints no focus ring on it at all. Giving it a box makes the
-       ring below visible without moving the logo. At least 44px each way, like the header's
-       buttons, however small the logo is drawn. */
+       ring below visible. Its 4px padding is the logo's own room: a logo needs a little more space
+       around it than a button. At least 44px each way, like the header's buttons. */
     #bx-logo-container > a {
-        @apply inline-flex items-center justify-center align-middle min-h-11 min-w-11 rounded;
+        @apply inline-flex items-center justify-center align-middle min-h-11 min-w-11 p-1 rounded-md;
     }
 
     /* Public site only - Studio has its own .bx-std focus rings further down, and body.bx-std keeps
@@ -301,19 +301,23 @@
        which Chrome tints with the OS accent colour - so the site showed blue rings on the menus and,
        say, orange ones on the app tiles. One rule keeps every focus indicator identical. An outline is
        used rather than a ring box-shadow because the toolbar's more-auto wrapper and the sidebar
-       scroller both clip overflow. */
+       scroller both clip overflow.
+       The focus ring of every control but a text field, the same in NEO (global.web.css, NeoButton's
+       .u-neo-btn-ring) and as UI SDK draws it: a 2px solid outline in the ring colour (the accent, a step
+       darker or lighter with more contrast: --bx-ring-blue-*, NEO's --ring), 2px off the control, round its
+       own corners. Opaque, so it keeps 3:1 on the page and on blocks in both schemes. Text fields keep
+       their edge and halo (further down). */
     body:not(.bx-std) a:not(.bx-btn):focus-visible,
     body:not(.bx-std) button:not(.bx-btn):focus-visible,
     body:not(.bx-std) summary:focus-visible,
     body:not(.bx-std) [tabindex="0"]:focus-visible {
-        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500;
     }
 
-    /* The main menu row is inside .bx-menu-more-auto-wrapper, which sets overflow:hidden, so an
-       offset outline would be clipped top and bottom - draw it on the border edge there. */
-    body:not(.bx-std) .bx-menu-more-auto-wrapper .bx-stl-mil:focus-visible,
-    body:not(.bx-std) .bx-menu-more-auto-wrapper .bx-stl-mil-sm:focus-visible {
-        @apply outline-offset-0;
+    /* A link without corners of its own (a text link, the logo) gets a button's small radius (rounded-md, as NEO) while focused, so its
+       ring has round corners as a button's does. Zero specificity: a control's own rounded-* wins. */
+    :where(body:not(.bx-std) a:not(.bx-btn):focus-visible) {
+        @apply rounded-md;
     }
 
     /* A section's tab (Artificer menu_main_submenu.html) draws this outline on its pill (.bx-mi-pill), around the label, not on
@@ -324,26 +328,27 @@
 
     /* Rich text reads the same on the site and in NEO (.u-vanilla-html in
        neo/packages/app/design/styles/utilities.css): NEO's zinc text colours,
-       blue links, 1.5 line height, 16px between paragraphs, lists indented 1.5rem. */
+       blue links, 1.5 line height, 16px between paragraphs, lists indented 1.5rem. Its colours are the role
+       variables, so Increase contrast moves them as it moves the rest of the text. */
     .bx-def-vanilla-html {
         @apply prose prose-zinc dark:prose-invert leading-normal;
         @apply prose-a:text-blue-700 dark:prose-a:text-blue-300 prose-a:font-normal;
-        --tw-prose-body: theme('colors.zinc.600');
-        --tw-prose-headings: theme('colors.zinc.900');
-        --tw-prose-bold: theme('colors.zinc.900');
-        --tw-prose-counters: theme('colors.zinc.600');
-        --tw-prose-bullets: theme('colors.zinc.600');
-        --tw-prose-hr: theme('colors.zinc.300');
-        --tw-prose-quotes: theme('colors.zinc.600');
-        --tw-prose-quote-borders: theme('colors.zinc.300');
-        --tw-prose-invert-body: theme('colors.zinc.400');
-        --tw-prose-invert-headings: theme('colors.zinc.100');
-        --tw-prose-invert-bold: theme('colors.zinc.100');
-        --tw-prose-invert-counters: theme('colors.zinc.400');
-        --tw-prose-invert-bullets: theme('colors.zinc.400');
-        --tw-prose-invert-hr: theme('colors.zinc.700');
-        --tw-prose-invert-quotes: theme('colors.zinc.400');
-        --tw-prose-invert-quote-borders: theme('colors.zinc.700');
+        --tw-prose-body: rgb(var(--bx-text-gray-600));
+        --tw-prose-headings: rgb(var(--bx-text-gray-900));
+        --tw-prose-bold: rgb(var(--bx-text-gray-900));
+        --tw-prose-counters: rgb(var(--bx-text-gray-600));
+        --tw-prose-bullets: rgb(var(--bx-text-gray-600));
+        --tw-prose-hr: rgb(var(--bx-border-gray-300));
+        --tw-prose-quotes: rgb(var(--bx-text-gray-600));
+        --tw-prose-quote-borders: rgb(var(--bx-border-gray-300));
+        --tw-prose-invert-body: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-headings: rgb(var(--bx-text-gray-100));
+        --tw-prose-invert-bold: rgb(var(--bx-text-gray-100));
+        --tw-prose-invert-counters: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-bullets: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-hr: rgb(var(--bx-border-gray-700));
+        --tw-prose-invert-quotes: rgb(var(--bx-text-gray-400));
+        --tw-prose-invert-quote-borders: rgb(var(--bx-border-gray-700));
     }
 
     /* Links are underlined: their blue is as light as the body text, so colour alone
@@ -1076,6 +1081,46 @@
     .bx-popup-border {
         @apply ring-1 ring-gray-300/50 dark:ring-gray-600/50;
     }
+    /* Increase contrast gives blocks, boxes and popups a visible 1px edge (gray-300, gray-700 in dark), a step lighter
+       than dividers so a page doesn't turn into frames: NEO's --surface-edge-more (palette-schemes.css, global.web.css). */
+    html[data-contrast="more"]:not(.dark) .bx-def-border-block {
+        box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    }
+    html.dark[data-contrast="more"] .bx-def-border-block {
+        box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    }
+    html[data-contrast="more"]:not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
+        --tw-shadow-color: rgb(212 212 216);
+    }
+    html.dark[data-contrast="more"] :is(.bx-def-color-bg-box, .bx-def-box) {
+        --tw-shadow-color: rgb(63 63 70);
+    }
+    html[data-contrast="more"]:not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
+        --tw-ring-color: rgb(212 212 216);
+    }
+    html.dark[data-contrast="more"] :is(.bx-std .bx-def-box, .bx-popup-border) {
+        --tw-ring-color: rgb(63 63 70);
+    }
+    @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]):not(.dark) .bx-def-border-block {
+            box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        }
+        html.dark:not([data-contrast="less"]) .bx-def-border-block {
+            box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        }
+        html:not([data-contrast="less"]):not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
+            --tw-shadow-color: rgb(212 212 216);
+        }
+        html.dark:not([data-contrast="less"]) :is(.bx-def-color-bg-box, .bx-def-box) {
+            --tw-shadow-color: rgb(63 63 70);
+        }
+        html:not([data-contrast="less"]):not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
+            --tw-ring-color: rgb(212 212 216);
+        }
+        html.dark:not([data-contrast="less"]) :is(.bx-std .bx-def-box, .bx-popup-border) {
+            --tw-ring-color: rgb(63 63 70);
+        }
+    }
     /* Blocks have Studio's 22px corners (--bx-radius-3xl, NEO's rounded-block); cards keep the menu popups' 20px: a row or tile with
        12px corners 8px inside them runs parallel. */
     .bx-def-border-radius-block {
@@ -1159,9 +1204,11 @@
         @apply hover:text-gray-900 dark:hover:text-gray-100;
         @apply hover:no-underline;
     }
+    /* A button's focus ring is the one every control has (above): an outline, not a ring box-shadow with a white
+       or gray gap, which showed the wrong colour on a block or the page, and no border colour of its own. */
     .bx-btn-focus {
         @apply focus:outline-none;
-        @apply focus-visible:border-blue-600 dark:focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800;
+        @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-500;
     }
     
     .bx-btn-active {
@@ -1435,7 +1482,7 @@
     }
 
     /* The site's buttons take NeoButton's label and size scale (neo/packages/app/settings/theme/buttons.js, `controlSizes` and
-       `borderShapes`): a semibold label at the default spacing, and per size
+       `borderShapes`): a medium label at the default spacing, and per size
            height / side padding / label / icon / corner
            mini    28 / 10 / 12 / 16 /  6
            small   36 / 12 / 14 / 20 / 10
@@ -1549,6 +1596,12 @@
     body:not(.bx-std) .bx-menu-btn-size-large .bx-btn :is(i, img, svg) {
         @apply w-6 h-6 leading-6;
     }
+    /* A menu's button shape (Studio > Navigation > a menu > Button shape; BxDolMenu::BUTTON_SHAPE_*): Capsule makes the ends fully
+       round, whatever the size; Rounded and Automatic keep the size's corners. */
+    body:not(.bx-std) .bx-menu-btn-shape-capsule .bx-btn,
+    body:not(.bx-std) .bx-stl-mib.bx-menu-btn-shape-capsule:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *) {
+        @apply rounded-full;
+    }
 
     /* Common elements: Forms */
     .bx-std form,
@@ -1566,8 +1619,9 @@
         @apply text-gray-700 dark:text-gray-300 text-sm font-medium;
     }
 
+    /* 8px under its label, as NEO's fields (forms.field_padding) and UI SDK's Field. */
     .bx-artificer .bx-form-value {
-        @apply mt-1 first:mt-0;
+        @apply mt-2 first:mt-0;
     }
 
     .bx-artificer .bx-form-required,
@@ -1636,21 +1690,28 @@
     /* The wrapper carries the field look (the site inputs' below) and its focus ring, as the input inside it takes the focus; that input is bare and takes the sides. */
     .bx-artificer .bx-form-input-wrapper-password,
     .bx-artificer .bx-search-window-page .bx-search-window-field {
-        @apply rounded-xl border-0 p-0 font-normal;
+        @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
-        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
-        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+    }
+    /* Their focus ring shows while the text field inside has the focus, not while a button in the field does (Show password), which
+       draws its own: a group's ring follows its input, as UI SDK's input group (:has(input:focus-visible)). */
+    .bx-artificer .bx-form-input-wrapper-password:has(input:focus-visible),
+    .bx-artificer .bx-search-window-page .bx-search-window-field:has(input:focus-visible) {
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password,
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
         @apply block w-full pl-3 py-2 pr-8;
         @apply rounded-md;
     }
+    /* 50px inside the wrapper's 1px transparent border, so the password field is 52px as the others. */
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
         @apply ltr:pl-4 rtl:pl-12 ltr:pr-12 rtl:pr-4;
+        @apply min-h-[3.125rem] py-2 leading-6;
     }
     /* Show / Hide password on the site: NEO's borderless small (36px) round button, gray-800 (gray-200 in dark), a light fill on hover and press; its place is in Artificer's forms.css. Studio keeps its own. */
     .bx-artificer .bx-form-input-wrapper-password > .password-show,
@@ -1664,7 +1725,8 @@
        menu, or the system's setting while it isn't Off there) the ring is at 80% (in full in dark), 3.3:1 on a white field and 3.1:1 on the dark
        one, the least that keeps 3:1 (WCAG 1.4.11); see the rules after the editor's. Focus is NEO's input
        focus: the 1px edge turns the full accent (blue-600, blue-500 in dark, 3:1 and more on the field, the page and a card) with a soft
-       3px accent halo at 25% outside it, a box-shadow like the edge, so nothing moves. Textareas
+       3px accent halo at 25% outside it, 1px away: the field keeps a transparent border with its fill inside it, and the halo is an
+       outline (a box-shadow is painted under a transparent border and filled the gap), so nothing moves. Textareas
        and lists keep their height. */
     .bx-artificer .bx-form-input-slider,
     .bx-artificer .bx-form-input-doublerange,
@@ -1678,7 +1740,7 @@
     .bx-artificer .bx-form-input-text,
     .bx-artificer .bx-form-input-price,
     .bx-artificer .bx-form-input-wrapper-price span {
-        @apply rounded-xl border-0 px-4 font-normal;
+        @apply rounded-xl border border-transparent dark:border-transparent focus:border-transparent dark:focus:border-transparent bg-clip-padding px-4 font-normal;
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
         @apply placeholder-gray-600 dark:placeholder-gray-400;
@@ -1696,8 +1758,8 @@
     .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html):focus-visible,
     .bx-artificer .bx-form-input-text:focus-visible,
     .bx-artificer .bx-form-input-price:focus-visible {
-        @apply outline-none ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
-        @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     /* A plain textarea grows with its text (field-sizing; jquery.webForms.js where a browser has no field-sizing) from four lines to
        sixteen, then scrolls; its handle resizes it in height only. A limit's counter is under it (form_field_textarea.html). */
@@ -1712,7 +1774,7 @@
        their wrapper draws the box around both, with a hairline between them. Its focus is the inputs' accent edge and halo. */
     .bx-artificer .bx-form-input-html-editor,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) {
-        @apply rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
+        @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
     }
@@ -1728,8 +1790,8 @@
     }
     .bx-artificer .bx-form-input-html-editor:focus-within,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill):focus-within {
-        @apply outline-none ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
-        @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     /* More contrast for the fields' edge: Increase contrast is On in the Accessibility menu (html[data-contrast="more"], functions.js), or the
        system asks for more contrast and it isn't Off there (data-contrast="less"). The ring is gray-500 at 80%, in full in dark (3:1 and more).
@@ -1739,8 +1801,8 @@
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500/80;
     }
     html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
@@ -1748,8 +1810,8 @@
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500;
     }
     @media (prefers-contrast: more) {
@@ -1758,8 +1820,8 @@
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500/80;
         }
         html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
@@ -1767,8 +1829,8 @@
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500;
         }
     }
@@ -1791,8 +1853,7 @@
     .bx-artificer .bx-form-input-datepicker,
     .bx-artificer .bx-form-input-datetime,
     .bx-artificer .bx-form-input-text,
-    .bx-artificer .bx-form-input-price,
-    .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
+    .bx-artificer .bx-form-input-price {
         @apply min-h-[3.25rem] py-2 leading-6;
     }
 
@@ -1828,13 +1889,13 @@
     .bx-std .bx-form-input-price,
     .bx-std .bx-form-input-wrapper-price span,
     .bx-std .bx-form-input-wrapper-password {
-        @apply rounded-lg border-0 text-sm font-medium;
+        @apply rounded-lg border border-transparent dark:border-transparent focus:border-transparent dark:focus:border-transparent bg-clip-padding text-sm font-medium;
         @apply bg-black/5 dark:bg-gray-900/50 focus:bg-black/5 dark:focus:bg-gray-900;
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
         @apply placeholder-gray-500 dark:placeholder-gray-400 focus:placeholder-gray-500 dark:focus:placeholder-gray-400;
         @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
-        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:outline focus:outline-[3px] focus:outline-offset-0 focus:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus:outline-[color:rgb(var(--bx-accent-500)/0.25)];
         @apply transition-shadow duration-200;
     }
     .bx-std .bx-form-input-select,
@@ -1864,10 +1925,10 @@
     .dark .bx-std select.bx-form-input-select {
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
     }
-    /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it. */
-    .bx-std .bx-form-input-wrapper-password {
-        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
-        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+    /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it (not for Show password, which has its own). */
+    .bx-std .bx-form-input-wrapper-password:has(input:focus-visible) {
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password {
         @apply h-full py-0 rounded-lg border-0 bg-transparent text-sm font-medium leading-5 text-inherit;
@@ -2150,7 +2211,7 @@
         @apply border border-gray-300 dark:border-gray-700;
     }
     /* On the site a bordered menu item (.bx-stl-mib: the actions beside a profile's name) is a regular button, as .bx-btn and NeoButton
-       `bordered`: the flat translucent fill instead of the outline, and a semibold label. Not the items the menu moves into its "more"
+       `bordered`: the flat translucent fill instead of the outline, and a medium label. Not the items the menu moves into its "more"
        popup, which are rows there.
        It follows the menu's Button style and size (Studio > Navigation > a menu), which the menu puts on the item itself
        (.bx-menu-btn-style-* / .bx-menu-btn-size-*): Regular or automatic is the fill, Plain has none, Glass is in Artificer's general.css
@@ -2158,7 +2219,7 @@
        is on the icon there: the "more" item is itself such an item and holds the popup), height and side padding with the links'
        paddings in Artificer's mod_profile/css/main.css. */
     body:not(.bx-std) .bx-stl-mib:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *) {
-        @apply border-0 rounded-[calc(10px_*_var(--bx-radius-scale))] font-semibold;
+        @apply border-0 rounded-[calc(10px_*_var(--bx-radius-scale))] font-medium;
         @apply text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100;
     }
     body:not(.bx-std) .bx-stl-mib:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *, .bx-menu-btn-style-glass, .bx-menu-btn-style-plain) {
@@ -2456,14 +2517,14 @@
         @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
         @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
     }
-    /* A guest's Log in and Sign up (BxTemplMenuToolbar): labelled capsule buttons, as NEO's header (a 16px semibold label 16px from each
+    /* A guest's Log in and Sign up (BxTemplMenuToolbar): labelled capsule buttons, as NEO's header (a 16px medium label 16px from each
        side of the 44px button, no icon). Log in is the regular toolbar button above; Sign up is the primary one (blue-600, blue-700
        hovered and pressed, a gray-50 label: NEO's primary-foreground). Below `sm` the main menu's sidebar has them at its top, as NEO's menu below `sm`. */
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-toolbar-item-button {
         @apply hidden sm:inline-flex;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a {
-        @apply flex items-center h-11 px-4 text-base leading-6 font-semibold;
+        @apply flex items-center h-11 px-4 text-base leading-6 font-medium;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a > span:not(.bx-menu-toolbar-item-title) {
         @apply hidden;
@@ -2480,6 +2541,48 @@
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item .bx-menu-toolbar-item-unit .bx-def-icon-size {
         @apply h-8 w-8;
+    }
+    /* A toolbar's button size and shape (Studio > Navigation > the toolbar's menu > Button size, Button shape; the menu puts
+       .bx-menu-btn-size-* and .bx-menu-btn-shape-* on each item): the icon buttons are squares of the size, the labelled ones
+       its height with its padding and label, as NEO's header buttons (NeoButton's control sizes). Automatic is regular, and
+       the corners stay round unless the shape is Rounded, which gives the size's own corners. The size applies from lg:
+       below it the header's buttons stay at the touch size (44px, regular), as NEO's header (lib/header-toolbar.ts). */
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply lg:h-7 lg:w-7;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply lg:h-9 lg:w-9;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-large > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply lg:h-[3.25rem] lg:w-[3.25rem];
+    }
+    /* The icon follows the size, as NeoButton's (16px mini, 20px small, 24px from regular); an avatar keeps its own. */
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {
+        @apply lg:size-4;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {
+        @apply lg:size-5;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-mini > a {
+        @apply lg:h-7 lg:px-2.5 lg:text-xs lg:leading-4;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-small > a {
+        @apply lg:h-9 lg:px-3 lg:text-sm lg:leading-5;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-large > a {
+        @apply lg:h-[3.25rem] lg:px-5;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded > a {
+        @apply rounded-xl;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-small,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-small > a {
+        @apply lg:rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-mini,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-mini > a {
+        @apply lg:rounded-md;
     }
 
     /* Header: the main menu's tabs are the header's control height (44px, NEO's regular button) with a regular button's 12px corners. */
@@ -2529,6 +2632,58 @@
     }
     #bx-toolbar .bx-menu-main .bx-stl-mii:not(:last-child) > * {
         @apply ltr:mr-2 rtl:ml-2; /* 8px between icon and label in the tabs and the More list */
+    }
+    /*
+     * The tabs follow their menu's Button size and Button shape (Studio > Navigation > a menu; BxDolMenu::BUTTON_SIZE_* and
+     * BUTTON_SHAPE_*, classes on each item), on the buttons' scale: height, side paddings (4px less before an icon), icon,
+     * label and corners. Automatic and Regular are the 44px tabs above. NEO's tabs follow the same values
+     * (lib/navbar-size.ts). The sliding highlight takes the tabs' height from them, and their corners below.
+     */
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil {
+        @apply h-7 ltr:pl-2 ltr:pr-2.5 rtl:pr-2 rtl:pl-2.5 rounded-md;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil {
+        @apply h-9 ltr:pl-2.5 ltr:pr-3 rtl:pr-2.5 rtl:pl-3 rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large > .bx-stl-mil {
+        @apply h-[3.25rem] ltr:pl-4 ltr:pr-5 rtl:pr-4 rtl:pl-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-2.5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-3;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-7 px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-9 px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-[3.25rem] px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil .bx-stl-mii > * {
+        @apply h-4 w-4 text-base leading-4;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil .bx-stl-mii > * {
+        @apply h-5 w-5 text-xl leading-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil .bx-stl-mit {
+        @apply text-xs leading-4;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini {
+        @apply rounded-md;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small {
+        @apply rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-shape-capsule,
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-shape-capsule > .bx-stl-mil {
+        @apply rounded-full;
     }
     /*
      * Header popups (More, account, add content) never run past the bottom of the window: the header is fixed, so the page can't

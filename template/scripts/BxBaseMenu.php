@@ -15,6 +15,9 @@ require_once(BX_DIRECTORY_PATH_INC . "design.inc.php");
  */
 class BxBaseMenu extends BxDolMenu
 {
+    /** How many of a menu's items its outline for the apps describes (getOutlineAPI): more than a header's bar holds. */
+    const OUTLINE_MAX = 16;
+
     protected $_oTemplate;
     protected $_iPageType; 
     protected $_aOptionalParams = array('target' => '', 'onclick' => '');
@@ -209,6 +212,8 @@ class BxBaseMenu extends BxDolMenu
             // How the menu's buttons look and how big they are: BxDolMenu::BUTTON_STYLE_* and BUTTON_SIZE_*, empty for automatic.
             'button_style' => $this->getButtonStyle(),
             'button_size' => $this->getButtonSize(),
+            // Their corners: BxDolMenu::BUTTON_SHAPE_*, empty for automatic (the size's own corners).
+            'button_shape' => $this->getButtonShape(),
             'counters' => $this->getCounters(),
             // How the apps show the menu as a section's navigation on large screens: BxDolMenu::SECTION_NAV_*, empty for tabs.
             'section_nav' => $this->getSectionNav(),
@@ -249,6 +254,60 @@ class BxBaseMenu extends BxDolMenu
         $this->_getMenuItemsRawById(isset($this->_aObject['menu_items']) ? $this->_aObject['menu_items'] : [], $aRaw);
 
         return $this->_getMenuItemsForAppsRaw(is_array($aItems) ? $aItems : [], $aRaw, $bDisplayAddons);
+    }
+
+    /**
+     * What the apps need to draw placeholders shaped like this menu while it loads (NEO's header): the buttons' size and
+     * shape, and for each of the first OUTLINE_MAX items in the bar whether it has an icon and how many characters its
+     * label has (0 for an "Icon only" item). Items hidden on wide screens are left out, Home leads, and an item without a link that holds others goes under More,
+     * as the apps draw them;
+     * `more` says that More shows. Built from the items the apps get (getMenuItemsForApps), so the same checks decide.
+     * @return array ['size' => string, 'shape' => string, 'items' => [['icon' => 0|1, 'label' => int], ...], 'more' => 0|1]
+     */
+    public function getOutlineAPI()
+    {
+        $aOutline = [];
+        $bMore = false;
+        foreach($this->getMenuItemsForApps() as $a) {
+            if(!is_array($a) || in_array($a['name'] ?? '', ['more', 'more-auto'], true))
+                continue;
+
+            // hidden in the wide header's bar, where the placeholders show (Studio's "Hidden on")
+            if(is_array($a['hidden_on'] ?? null) && in_array('desktop', $a['hidden_on'], true))
+                continue;
+
+            // a tab is a link, as the apps draw it, Home too (its link is the site root); one without a link that holds
+            // others goes under More
+            $bHome = ($a['name'] ?? '') === 'home';
+            if(empty($a['link']) && !$bHome) {
+                if(!empty($a['subitems']))
+                    $bMore = true;
+                continue;
+            }
+
+            if(count($aOutline) >= self::OUTLINE_MAX) {
+                $bMore = true;
+                break;
+            }
+
+            $bIcon = !empty($a['icon']) || !empty($a['image']);
+            $aItem = [
+                'icon' => $bIcon ? 1 : 0,
+                'label' => $bIcon && !empty($a['icon_only']) ? 0 : get_mb_len(strip_tags((string)($a['title'] ?? ''))),
+            ];
+            // Home leads the bar wherever the menu puts it
+            if($bHome)
+                array_unshift($aOutline, $aItem);
+            else
+                $aOutline[] = $aItem;
+        }
+
+        return [
+            'size' => $this->getButtonSize(),
+            'shape' => $this->getButtonShape(),
+            'items' => $aOutline,
+            'more' => $bMore ? 1 : 0,
+        ];
     }
 
     protected function _getMenuItemsRawById($aItems, &$aResult)

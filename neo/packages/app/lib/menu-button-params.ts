@@ -11,6 +11,9 @@ const UNA_MENU_BUTTON_STYLES: Readonly<Record<string, { style: string; primarySt
 /** UNA's button sizes of a menu (`button_size`, `BxDolMenu::BUTTON_SIZE_*`): NeoButton's control sizes of the same names. */
 const UNA_MENU_BUTTON_SIZES = new Set(['mini', 'small', 'regular', 'large']);
 
+/** UNA's button shapes of a menu (`button_shape`, `BxDolMenu::BUTTON_SHAPE_*`) as NeoButton's border shape: Rounded is its own corners. */
+const UNA_MENU_BUTTON_SHAPES: Readonly<Record<string, string>> = { capsule: 'capsule' };
+
 /** The style of a menu's primary items beside buttons of NeoButton `style`. */
 function primaryStyleFor(style: unknown): string {
     return style === 'glass' ? 'glassProminent' : 'borderedProminent';
@@ -19,8 +22,8 @@ function primaryStyleFor(style: unknown): string {
 /**
  * A menu's `params` with its button style and size settled between the call site and UNA.
  *
- * UNA says per menu how its buttons look (`button_style`) and how big they are (`button_size`); empty is automatic.
- * For each of the two, the first that is set wins:
+ * UNA says per menu how its buttons look (`button_style`), how big they are (`button_size`) and their shape
+ * (`button_shape`, as `button_border_shape`); empty is automatic. For each, the first that is set wins:
  *
  * 1. what the call site fixes: `button_style` (or the legacy `button_variant`), `button_size`;
  * 2. what UNA says for the menu;
@@ -33,10 +36,10 @@ function primaryStyleFor(style: unknown): string {
  */
 export function withMenuButtonParams(
     params: Record<string, any> | null | undefined,
-    menu: { button_style?: unknown; button_size?: unknown } | null | undefined
+    menu: { button_style?: unknown; button_size?: unknown; button_shape?: unknown } | null | undefined
 ): Record<string, any> {
     const base = params || {};
-    const add = { ...styleParams(base, menu), ...sizeParams(base, menu) };
+    const add = { ...styleParams(base, menu), ...sizeParams(base, menu), ...shapeParams(base, menu) };
     const hasDefaults = DEFAULT_KEYS.some((key) => key in base);
     if (!hasDefaults && Object.keys(add).length === 0) return base;
 
@@ -76,4 +79,12 @@ function sizeParams(base: Record<string, any>, menu: { button_size?: unknown } |
     const una = typeof menu?.button_size === 'string' && UNA_MENU_BUTTON_SIZES.has(menu.button_size) ? menu.button_size : undefined;
     const size = una ?? base.button_size_default;
     return size == null ? {} : { button_size: size };
+}
+
+/** The shape param to set: none when the call site fixes a border shape, else UNA's Capsule. */
+function shapeParams(base: Record<string, any>, menu: { button_shape?: unknown } | null | undefined): Record<string, any> {
+    if (base.button_border_shape != null) return {};
+
+    const shape = typeof menu?.button_shape === 'string' && Object.hasOwn(UNA_MENU_BUTTON_SHAPES, menu.button_shape) ? UNA_MENU_BUTTON_SHAPES[menu.button_shape] : undefined;
+    return shape == null ? {} : { button_border_shape: shape };
 }

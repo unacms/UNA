@@ -1,32 +1,33 @@
 /* More contrast (the viewer's Accessibility setting, `data-contrast` on <html>, else the OS's prefers-contrast): text
  * fields take the ring that keeps 3:1 (WCAG 1.4.11), theme.css `--neo-shadow-input-outline-contrast`. `less` is the
  * setting turned off, which wins over the OS. Native swaps the same tokens (lib/native-contrast.tsx). */
-/* Cards, blocks, bars and popovers draw their outer line in the border colour (its Increase contrast step,
- * palette-schemes.css) instead of a near-invisible black line. */
+/* Cards, blocks and popovers draw their outer line in --surface-edge-more (neutral-300, neutral-700 in dark), a step
+ * lighter than dividers, instead of a near-invisible black line; bars keep the divider colour (--border's Increase
+ * contrast step, palette-schemes.css). UNA's blocks, boxes and popups draw the same line (template/css/tailwind.css). */
 :root[data-contrast='more'] {
     --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
     --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
-    --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
-    --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+    --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--surface-edge-more)));
+    --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--surface-edge-more)));
     --neo-shadow-border-b: inset 0 -1px 0 0 rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
     --neo-shadow-border-b-deep: inset 0 -1px 0 0 rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
-    --neo-shadow-block-outline: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
-    --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
-    --neo-shadow-popover: 0 0 0 1px rgb(var(--border)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
-    --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--border)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
+    --neo-shadow-block-outline: 0 0 0 1px rgb(var(--surface-edge-more)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--surface-edge-more)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+    --neo-shadow-popover: 0 0 0 1px rgb(var(--surface-edge-more)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
+    --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--surface-edge-more)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
 }
 @media (prefers-contrast: more) {
     :root:not([data-contrast='less']) {
         --neo-shadow-input-outline: var(--neo-shadow-input-outline-contrast);
         --neo-shadow-input-outline-deep: var(--neo-shadow-input-outline-contrast-deep);
-        --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
-        --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--border)));
+        --neo-shadow-card-outline: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(var(--surface-edge-more)));
+        --neo-shadow-card-outline-deep: inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(var(--surface-edge-more)));
         --neo-shadow-border-b: inset 0 -1px 0 0 rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
         --neo-shadow-border-b-deep: inset 0 -1px 0 0 rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 1px 0 0 var(--tw-shadow-color, rgb(var(--border)));
-        --neo-shadow-block-outline: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
-        --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--border)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
-        --neo-shadow-popover: 0 0 0 1px rgb(var(--border)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
-        --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--border)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
+        --neo-shadow-block-outline: 0 0 0 1px rgb(var(--surface-edge-more)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        --neo-shadow-block-outline-deep: 0 0 0 1px rgb(var(--surface-edge-more)), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        --neo-shadow-popover: 0 0 0 1px rgb(var(--surface-edge-more)), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
+        --neo-shadow-popover-deep: inset 0 0 0 1px rgb(var(--surface-edge-more)), 0 12px 24px -4px rgb(0 0 0 / 0.5);
     }
 }
 
@@ -56,17 +57,25 @@
     color-scheme: dark;
 }
 
-/* Global focus ring. Use solid (not auto) — auto ignores custom outline-color
- * in Firefox/Safari. Keep offset ≥ 0 so overflow:hidden/clip on inputs doesn't
- * eat the ring. A 2px opaque ring: --ring is 3:1 or more against the page and a
- * card in both schemes (a 4px ring at 60% was about 2.5:1 on white). Inputs turn
- * it off and draw their own: a full `ring` border and a soft halo
- * (settings/theme/inputs.js; the site's inputs match, template/css/tailwind.css). */
+/* Global focus ring, the one every control has but a text field, the same on UNA's site
+ * (template/css/tailwind.css) and as UI SDK draws it: a 2px solid outline in --ring, 2px off the
+ * control, round its own corners. Use solid (not auto) — auto ignores custom outline-color in
+ * Firefox/Safari. Opaque: --ring is 3:1 or more against the page and a card in both schemes (a
+ * 4px ring at 60% was about 2.5:1 on white). Inputs turn it off and draw their own: a full `ring`
+ * edge and a soft halo (settings/theme/inputs.js; the site's inputs match). */
  *:focus-visible {
     outline-color: rgb(var(--ring));
     outline-style: solid;
-    outline-offset: 0px;
+    outline-offset: 2px;
     outline-width: 2px;
+}
+
+/* A link without corners of its own (a text link, the logo) gets a small radius while focused, so
+ * its ring has round corners as a button's does. In the base layer, so a control's rounded-* utility wins. */
+@layer base {
+    a:focus-visible {
+        border-radius: var(--radius-md);
+    }
 }
 
 select {
@@ -242,7 +251,7 @@ select {
     --u-link-ghost-shape-radius: calc(var(--u-link-focus-radius, var(--u-link-ghost-radius)) + var(--u-link-focus-offset-ghost) + var(--u-link-focus-width));
     inset: calc(var(--u-link-ghost-inset-y) - var(--u-link-focus-offset-ghost) - var(--u-link-focus-width)) calc(var(--u-link-ghost-inset-x) - var(--u-link-focus-offset-ghost) - var(--u-link-focus-width));
     padding: var(--u-link-focus-offset-ghost);
-    border: var(--u-link-focus-width) solid rgb(var(--ring) / 0.8);
+    border: var(--u-link-focus-width) solid rgb(var(--ring));
     background-clip: content-box;
 }
 
@@ -250,7 +259,7 @@ select {
 [data-theme="dark"] .u-link-ghost.u-link-hitarea-sm:focus-visible::after,
 [data-theme="dark"] .u-link-ghost.u-link-hitarea-md:focus-visible::after,
 [data-theme="dark"] .u-link-ghost.u-link-hitarea-lg:focus-visible::after {
-    border-color: rgb(var(--ring) / 0.8);
+    border-color: rgb(var(--ring));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -258,7 +267,7 @@ select {
     :root .u-link-ghost.u-link-hitarea-sm:focus-visible::after,
     :root .u-link-ghost.u-link-hitarea-md:focus-visible::after,
     :root .u-link-ghost.u-link-hitarea-lg:focus-visible::after {
-        border-color: rgb(var(--ring) / 0.8);
+        border-color: rgb(var(--ring));
     }
 }
 
@@ -269,7 +278,7 @@ select {
     --u-link-ghost-radius: 0.25rem;
     --u-link-focus-width: 2px;
     --u-link-focus-offset: 2px;
-    --u-link-focus-offset-ghost: 4px;
+    --u-link-focus-offset-ghost: 2px;
     --u-link-focus-radius: var(--u-link-ghost-radius);
 }
 .u-link-hitarea-xs::before { inset: -8px; }
@@ -284,8 +293,8 @@ select {
     --u-link-ghost-inset-y: -2px;
     --u-link-ghost-radius: 0.375rem;
     --u-link-focus-width: 2px;
-    --u-link-focus-offset: 4px;
-    --u-link-focus-offset-ghost: 6px;
+    --u-link-focus-offset: 2px;
+    --u-link-focus-offset-ghost: 2px;
     --u-link-focus-radius: var(--u-link-ghost-radius);
 }
 .u-link-hitarea-sm::before { left: -4px; right: -4px; top: -2px; bottom: -2px; }
@@ -301,7 +310,7 @@ select {
     --u-link-ghost-radius: 0.5rem;
     --u-link-focus-width: 2px;
     --u-link-focus-offset: 2px;
-    --u-link-focus-offset-ghost: 8px;
+    --u-link-focus-offset-ghost: 2px;
     --u-link-focus-radius: var(--u-link-ghost-radius);
 }
 .u-link-hitarea-md::before { inset: -8px; }
@@ -316,8 +325,8 @@ select {
     --u-link-ghost-inset-y: -6px;
     --u-link-ghost-radius: 0.5rem;
     --u-link-focus-width: 2px;
-    --u-link-focus-offset: 1px;
-    --u-link-focus-offset-ghost: 1px;
+    --u-link-focus-offset: 2px;
+    --u-link-focus-offset-ghost: 2px;
     --u-link-focus-radius: var(--u-link-ghost-radius);
 }
 .u-link-hitarea-lg::before { inset: -8px -8px -8px -8px; }
@@ -384,7 +393,7 @@ select {
  * border-radius / corner-shape the element already carries.
  */
 .u-neo-btn-ring:focus-visible {
-    outline: 3px solid rgb(var(--ring) / 0.8);
+    outline: 2px solid rgb(var(--ring));
     outline-offset: 2px;
 }
 
@@ -393,7 +402,7 @@ select {
 }
 
 .u-neo-btn-link:focus-visible .u-neo-btn-ring {
-    outline: 3px solid rgb(var(--ring) / 0.8);
+    outline: 2px solid rgb(var(--ring));
     outline-offset: 2px;
 }
 
@@ -999,8 +1008,20 @@ webview {
     border-radius: var(--radius-xl);
 }
 
-.neo-menu-highlight-bar > * > .group:hover > .h-11:not(.bg-accent),
-.neo-menu-highlight-bar > * > .group:hover > * > .h-11:not(.bg-accent) {
+/* Tabs with smaller corners, or capsules (their UNA menu's Button size and shape, lib/navbar-size.ts): the highlight has theirs.
+ * The row is any of the sizes' heights. */
+.neo-menu-highlight-bar.neo-navbar-mini::before {
+    border-radius: var(--radius-md);
+}
+.neo-menu-highlight-bar.neo-navbar-small::before {
+    border-radius: var(--radius-control-sm);
+}
+.neo-menu-highlight-bar.neo-navbar-capsule::before {
+    border-radius: 9999px;
+}
+
+.neo-menu-highlight-bar > * > .group:hover > :is(.h-7, .h-9, .h-11, .h-13):not(.bg-accent),
+.neo-menu-highlight-bar > * > .group:hover > * > :is(.h-7, .h-9, .h-11, .h-13):not(.bg-accent) {
     background-color: transparent;
 }
 

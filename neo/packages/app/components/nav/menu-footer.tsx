@@ -1,4 +1,4 @@
-import { View } from 'app/design/view'
+import { Row, View } from 'app/design/view'
 import { Platform } from 'react-native'
 import { appSetting, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,8 @@ import { useLayoutSettings } from 'app/context/layout-settings';
 import DropdownMenu, { type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
 import { localeIconName } from 'app/ui/atoms/tag-glyph-icons';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
+import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y';
+import Switch from 'app/ui/atoms/switcher';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 import { usePageFooterWidth } from 'app/ui/molecules/page/page-footer-width';
 
@@ -73,8 +75,11 @@ type MenuFooterProps = {
 
 type FooterControlProps = { visualProps: FooterVisualProps };
 
-/** Which switchers the footer shows; `languages` are the language switcher's options. */
-type FooterSwitcherFlags = { language: boolean; languages: string[]; theme: boolean; sounds: boolean };
+/**
+ * Which switchers the footer shows; `languages` are the language switcher's options. `accessibility` is UNA's footer item
+ * of that name (its title names the button), or null without it.
+ */
+type FooterSwitcherFlags = { language: boolean; languages: string[]; theme: boolean; sounds: boolean; accessibility: FooterMenuItem | null };
 
 /** UNA's Powered by badge: an item whose icon is its SVG. */
 type FooterBadge = FooterMenuItem & { icon: string };
@@ -87,6 +92,13 @@ export const MENU_FOOTER_CLASSES = 'flex w-full items-center border-t border-bor
 // The 16px gaps hold the touch areas: a 28px `mini` item reaches 44px with its 8px hitSlop on each side,
 // so neighbours (and wrapped lines) meet without overlapping.
 const FOOTER_SECTION_CLASSES = 'max-w-full flex-row flex-wrap items-center justify-center gap-4';
+
+/** UNA's footer item that the Accessibility button stands for (BxBaseMenuFooter::TOOLS). */
+const FOOTER_A11Y_ITEM = 'accessibility';
+// Its menu, as UNA's (menu_accessibility.html): rows of an icon, the setting's name (the menus' label) and its switch.
+const FOOTER_A11Y_LIST_CLASSES = 'py-1 min-w-64';
+const FOOTER_A11Y_ROW_CLASSES = 'items-center gap-2 px-3 py-2';
+const FOOTER_A11Y_TEXT_CLASSES = 'flex-1 min-w-0 text-sm font-medium text-secondary-foreground';
 const FOOTER_LINKS_CLASSES = FOOTER_SECTION_CLASSES;
 // The footer's look: quiet text links, 14px in a 28px control, secondary text that turns foreground on
 // hover (NeoButton style `text`), like the site's footer (#bx-menu-footer in UNA's tailwind.css).
@@ -243,6 +255,62 @@ function FooterSoundsLevel({ visualProps }: Readonly<FooterControlProps>) {
             }}
             buttonProps={{
                 image: current.icon,
+                accessibilityLabel: label,
+                tooltip: label,
+                style: visualProps.iconStyle,
+                controlSize: visualProps.controlSize,
+                className: visualProps.iconClassName,
+                hitSlop: visualProps.iconHitSlop,
+                textClassName: visualProps.textClassName,
+            }}
+        />
+    );
+}
+
+// The footer's Accessibility item, as on UNA's site (BxBaseFunctions::getAccessibilityMenu): an icon-only button that opens
+// Increase contrast and Reduce motion, each a switch that shows what applies now (the viewer's choice, else the system's)
+// and saves the opposite when turned. The same settings as the dashboard's and the drawer's Preferences (use-a11y.ts).
+function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem }>) {
+    const { t } = useTranslation();
+    const contrast = useContrastChoice();
+    const motion = useMotionChoice();
+    // UNA names it (`title_attr`, the item's system title); an older UNA sends no name.
+    const label = item.title || item.title_attr || t('a11y_menu');
+    const rows = [
+        {
+            key: 'contrast',
+            title: t('a11y_contrast'),
+            icon: CONTRAST_ITEMS[0]!.icon,
+            on: contrast.item.id === 'more',
+            set: (on: boolean) => contrast.set(on ? 'more' : 'standard'),
+        },
+        {
+            key: 'motion',
+            title: t('a11y_motion'),
+            icon: MOTION_ITEMS[0]!.icon,
+            on: motion.item.id === 'reduce',
+            set: (on: boolean) => motion.set(on ? 'reduce' : 'full'),
+        },
+    ];
+
+    return (
+        <DropdownMenu
+            // Popup on native too: a native sheet draws only `items`, and the switches are in `header`.
+            mode="popup"
+            items={[]}
+            header={
+                <View className={FOOTER_A11Y_LIST_CLASSES}>
+                    {rows.map((row) => (
+                        <Row key={row.key} className={FOOTER_A11Y_ROW_CLASSES}>
+                            <Icon icon={row.icon} size={20} className="text-secondary-foreground" />
+                            <Text className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</Text>
+                            <Switch value={row.on} onValueChange={row.set} size="small" label={row.title} />
+                        </Row>
+                    ))}
+                </View>
+            }
+            buttonProps={{
+                image: 'Accessibility',
                 accessibilityLabel: label,
                 tooltip: label,
                 style: visualProps.iconStyle,
@@ -440,19 +508,20 @@ function FooterLinks({ links, visualProps }: Readonly<FooterControlProps & { lin
     );
 }
 
-function FooterSwitchers({ language, languages, theme, sounds, visualProps }: Readonly<FooterControlProps & FooterSwitcherFlags>) {
+function FooterSwitchers({ language, languages, theme, sounds, accessibility, visualProps }: Readonly<FooterControlProps & FooterSwitcherFlags>) {
     return (
         <>
             {language ? <FooterLanguageSwitcher langs={languages} visualProps={visualProps} /> : null}
             {theme ? <FooterThemeSwitcher visualProps={visualProps} /> : null}
             {sounds ? <FooterSoundsLevel visualProps={visualProps} /> : null}
+            {accessibility ? <FooterAccessibility item={accessibility} visualProps={visualProps} /> : null}
         </>
     );
 }
 
 // The switchers, then the badge, as on the site (its `powered_by` item ends the footer's tools).
 function FooterTools({ switchers, badges, visualProps }: Readonly<FooterControlProps & { switchers: FooterSwitcherFlags; badges: FooterBadge[] }>) {
-    if (!switchers.language && !switchers.theme && !switchers.sounds && !badges.length) return null;
+    if (!switchers.language && !switchers.theme && !switchers.sounds && !switchers.accessibility && !badges.length) return null;
 
     return (
         <View className={FOOTER_SECTION_CLASSES}>
@@ -505,6 +574,8 @@ function MenuFooterComponent({
         languages,
         theme: !!appSetting('dashboard', 'switch_theme'),
         sounds: hydrated && soundsAvailable,
+        // UNA's footer item: Studio's Navigation turns it on and off for the site and the apps together.
+        accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,
     };
 
     const visualProps = useMemo(
@@ -514,7 +585,7 @@ function MenuFooterComponent({
 
     const menu_launcher_items = useMemo((): FooterMenuItem[] => (
         menu_items || (usesRemoteFooter
-            ? remoteItems.filter((item) => item.name !== 'switch_language')
+            ? remoteItems.filter((item) => item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM)
             : menuItemsByName('', staticFooter, currentUser))
     ), [menu_items, usesRemoteFooter, remoteItems, currentUser, staticFooter]);
 
@@ -526,7 +597,7 @@ function MenuFooterComponent({
         );
     }
 
-    if (menu_launcher_items.length === 0 && menuData && !switchers.theme && !switchers.language && !switchers.sounds)
+    if (menu_launcher_items.length === 0 && menuData && !switchers.theme && !switchers.language && !switchers.sounds && !switchers.accessibility)
         return null;
 
     const badges = menu_launcher_items.filter(isSvgBadge);

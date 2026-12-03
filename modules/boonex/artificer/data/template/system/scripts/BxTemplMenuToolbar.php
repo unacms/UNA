@@ -32,6 +32,10 @@ class BxTemplMenuToolbar extends BxBaseMenuToolbar
         if(in_array($a['hidden_on'], [7, 15])) 
             return false;
 
+        //--- Visitor toolbar: an item without an icon is a labelled button, a primary item the main one, whatever its name.
+        $bLabelled = $this->_sObject == 'sys_toolbar_visitor' && empty($a['icon']);
+        $bPrimary = !empty($a['primary']);
+
         //--- '[Main Menu]' opens the site sidebar (see the switch below) instead of the sliding menu
         if($a['name'] == 'main-menu')
             $a['onclick'] = '';
@@ -66,8 +70,8 @@ class BxTemplMenuToolbar extends BxBaseMenuToolbar
             case 'login':
             case 'create-account':
                 //--- A guest's Log in and Sign up: labelled buttons from the small screens up, Sign up the primary one, as in the
-                //--- apps. Phones have them at the top of the main menu's sidebar instead.
-                if(isset($a['class_add'])) {
+                //--- apps. Phones have them at the top of the main menu's sidebar instead. Visitor toolbar says it by icon and primary.
+                if(isset($a['class_add']) && $this->_sObject != 'sys_toolbar_visitor') {
                     $a['class_add'] .= ' bx-menu-toolbar-item-button' . ($a['name'] == 'create-account' ? ' bx-menu-toolbar-item-primary' : '');
                 }
                 break;
@@ -136,6 +140,13 @@ class BxTemplMenuToolbar extends BxBaseMenuToolbar
 
         if($sAttrsAdd && isset($a['attrs']))
             $a['attrs'] .= ' ' . $sAttrsAdd;
+
+        if($this->_sObject == 'sys_toolbar_visitor' && isset($a['class_add'])) {
+            if($bLabelled)
+                $a['class_add'] .= ' bx-menu-toolbar-item-button';
+            if($bPrimary)
+                $a['class_add'] .= ' bx-menu-toolbar-item-primary';
+        }
 
         return $a;
     }

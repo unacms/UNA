@@ -80,7 +80,8 @@ class BxBaseMenuToolbarTest extends BxDolTestCase
 
             $this->assertSame(1, substr_count($sHtml, '<bx_menu:sys_toolbar_site />'), $sPath . ' renders the site toolbar once.');
             $iSite = strpos($sHtml, '<bx_menu:sys_toolbar_site />');
-            $iMember = strpos($sHtml, '<bx_menu:sys_toolbar_member />');
+            // the members' Toolbar, or a visitor's one Designer chose (BxDolTemplate::getHeaderToolbar)
+            $iMember = strpos($sHtml, '__sys_header_toolbar__');
             $this->assertNotFalse($iMember, $sPath);
             $this->assertGreaterThan(strpos($sHtml, 'id="bx-logo-container"'), $iSite, $sPath . ' puts it on the right, not left of the logo.');
             $this->assertGreaterThan($iMember, $iSite, $sPath . ' puts it after the member toolbar, outside of it.');
@@ -96,8 +97,8 @@ class BxBaseMenuToolbarTest extends BxDolTestCase
         preg_match('/<div id="bx-menu-toolbar-1-container" class="([^"]*)">/', $sHtml, $aMatch);
         $aClasses = explode(' ', $aMatch[1]);
         $this->assertContains('lg:hidden', $aClasses, 'Wide screens show the main menu inline.');
-        $this->assertContains('ltr:ml-2', $aClasses, 'The same 8px gap as between the toolbar buttons.');
-        $this->assertContains('rtl:mr-2', $aClasses);
+        // The header row's gap-2 puts it 8px from the toolbar, as the toolbar buttons are apart (_page_toolbar.html).
+        $this->assertNotContains('ltr:ml-2', $aClasses, 'No margin of its own: the row\'s gap spaces it.');
         $this->assertStringContainsString('flex items-center gap-2 ', self::readFile('modules/boonex/artificer/data/template/system/menu_toolbar.html'), 'Toolbar buttons are 8px apart, as the main menu\'s items.');
         $this->assertNotContains('ltr:mr-4', $aClasses, 'No gap towards a logo on its right.');
 

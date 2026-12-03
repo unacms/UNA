@@ -13,6 +13,10 @@ ARG UNA_URL
 ARG NEXT_PUBLIC_UNA_URL
 ARG APP_URL
 ARG NEXT_PUBLIC_APP_URL
+# CI and preview deploys serve demo content: keep them out of search (next.config.js reads it
+# at build time for the X-Robots-Tag header). A service variable NEO_NOINDEX=0 turns it off.
+ARG NEO_NOINDEX=1
+ENV NEO_NOINDEX=${NEO_NOINDEX}
 
 COPY . .
 

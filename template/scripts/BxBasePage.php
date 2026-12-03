@@ -827,6 +827,35 @@ class BxBasePage extends BxDolPage
     /**
      * The view a client records when the page shows (BxDolView::getRecordData), false for a page of no content.
      */
+    /**
+     * The header for this page's layout and this viewer for the apps (getPageAPI): Designer's layout, the main menu and
+     * the toolbar with its button size and shape, and the menu's outline for placeholders while it loads ('' menu: none, and no outline).
+     * @return array
+     */
+    protected function _getHeaderAPI()
+    {
+        $iType = $this->getType();
+        $sMenu = BxDolTemplate::getHeaderMenu($iType);
+
+        $mixedOutline = null;
+        if($sMenu !== '' && ($oMenu = BxDolMenu::getObjectInstance($sMenu)) && method_exists($oMenu, 'getOutlineAPI'))
+            $mixedOutline = $oMenu->getOutlineAPI();
+
+        // The toolbar's button size and shape, so the apps size its placeholders like its buttons while it loads.
+        $sToolbar = BxDolTemplate::getHeaderToolbar($iType);
+        $aToolbar = BxDolMenuQuery::getMenuObject($sToolbar);
+
+        return BxDolTemplate::getHeaderLayout($iType) + [
+            'menu' => $sMenu,
+            'toolbar' => $sToolbar,
+            'toolbar_look' => [
+                'button_size' => $aToolbar['button_size'] ?? '',
+                'button_shape' => $aToolbar['button_shape'] ?? '',
+            ],
+            'menu_outline' => $mixedOutline,
+        ];
+    }
+
     protected function _getViewsRecordData()
     {
         return false;
@@ -901,6 +930,8 @@ class BxBasePage extends BxDolPage
                 'image_height' => (int)($aMetaImage['height'] ?? 0),
                 'card' => $sMetaImage ? ($aMetaImage['card'] ?? 'summary_large_image') : 'summary',
                 'og_type' => $bIsAllowed ? $this->_getPageMetaType() : 'website',
+                // The page's rule for search engines (Studio > Pages > page > Robots meta), such as 'noindex'.
+                'robots' => $this->_getPageMetaRobots(),
             ],
             'uri' => $sUri,
             'url' => $sUrl,
@@ -911,7 +942,10 @@ class BxBasePage extends BxDolPage
             'views' => $bIsAllowed ? ($this->_getViewsRecordData() ?: null) : null,
             'type' => $this->getType (),
             // The header for this page's layout and this viewer, as Designer sets it: its width and where the main menu sits.
-            'header' => BxDolTemplate::getHeaderLayout($this->getType()),
+            // `menu`: the header's main menu for this viewer (Designer > Settings > Page, header and footer > Menu): a menu
+            // object, or '' when the header shows none.
+            // `menu_outline`: that menu's outline (BxBaseMenu::getOutlineAPI), for placeholders shaped like it while it loads.
+            'header' => $this->_getHeaderAPI(),
             // The footer for this page's layout and this viewer, as Designer sets it: as wide as the page's content, or the window.
             'footer' => BxDolTemplate::getFooterLayout($this->getType()),
             // How wide the page's content is for this viewer, as Designer sets it: pixels, or 'full'.

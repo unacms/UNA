@@ -283,7 +283,7 @@ export default function Field({
     const linkUnderControl = !isShowCaption && !captionAccessoryProp ? fieldLink : null
 
     const captionLabel = isShowCaption ? (
-        <Text className={cn('text-secondary-foreground block px-0.5', !captionAccessory && 'w-full')}>
+        <Text className={cn('text-secondary-foreground block px-0.5 text-sm', !captionAccessory && 'w-full')}>
             <Row className="items-center gap-0.5">
                 <FieldCaption
                     htmlFor={inputId}
@@ -358,15 +358,15 @@ export default function Field({
                 />
             )}
             {linkUnderControl ? (
-                <Row className="mt-1 items-start justify-between gap-3">
-                    <Text className="flex-1 px-1 text-xs text-muted-foreground">
+                <Row className="items-start justify-between gap-3">
+                    <Text className="flex-1 px-0.5 text-xs text-muted-foreground">
                         {info ? stripTags(info) : ''}
                     </Text>
                     {linkUnderControl}
                 </Row>
             ) : !!info && (
                 <View className="label">
-                    <Text className="mt-1 px-1 text-xs text-muted-foreground">
+                    <Text className="px-0.5 text-xs text-muted-foreground">
                         {stripTags(info)}
                     </Text>
                 </View>
@@ -392,7 +392,7 @@ export default function Field({
             {isGrid ? (
                 <View
                     className={cn(
-                        '@5xl/form-container:flex-row @5xl/form-container:items-start gap-y-1 z-10',
+                        '@5xl/form-container:flex-row @5xl/form-container:items-start gap-y-2 z-10',
                         // A wrapping row: the label and the link share the first line (the link goes
                         // under the label when both don't fit), the control takes the next one.
                         // No column gap in a wide form: the label and the control fill the row there.
@@ -402,7 +402,7 @@ export default function Field({
                     {captionElement}
                     <View
                         className={cn(
-                            'w-full gap-1 @5xl/form-container:w-3/4',
+                            'w-full gap-2 @5xl/form-container:w-3/4',
                             !isShowCaption && '@5xl/form-container:ml-auto',
                             linkOrdered && 'order-3'
                         )}
@@ -418,7 +418,11 @@ export default function Field({
                     ) : null}
                 </View>
             ) : (
-                control
+                // No label above (placeholder captions, horizontal forms): the same 8px column, so
+                // the description is as far under the field as in the grid.
+                <View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>
+                    {control}
+                </View>
             )}
         </View>
     )

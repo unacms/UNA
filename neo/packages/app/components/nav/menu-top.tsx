@@ -6,14 +6,17 @@ import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography';
 import { useCurrentUser } from 'app/context/user'
 import { useMenuData } from 'app/context/menu-data';
+import { useHeaderMenu } from 'app/context/header-menu';
 import { components } from 'app/components/registry';
 import type { MenuTopItemProps } from 'app/components/menu-items/topmenu';
 import { menuItemsByName, menuItemsByNameNew, appSetting, flattenMenuItemsForDropdown, mergeNavbarMoreWithLauncher, navbarItemsFromSiteMenu, navbarMoreItem, launcherItemsWithoutTabs } from 'app/lib/util'
 import type { MenuItem } from 'app/lib/util/menu';
 import type { HeaderAlign } from 'app/lib/header-layout';
 import { MENU_HIGHLIGHT_BAR_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
-import { navbarBoxWidth, navbarRowStart, navbarRowWidth, navbarTabBox, navbarTabPadding, navbarTabsThatFit, navbarUnfittedTabSide } from 'app/lib/navbar-fit';
+import { navbarBoxWidth, navbarRowStart, navbarRowWidth, navbarTabBox, navbarTabsThatFit, navbarUnfittedTabSide } from 'app/lib/navbar-fit';
 import { menuViewerKey } from 'app/lib/menu-remember';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadiusValue, navbarSkeleton, navbarSkeletonLabelWidth, resolveNavbarLook, type NavbarLook, type NavbarSkeleton } from 'app/lib/navbar-size';
+import { NavbarLookContext } from 'app/components/nav/navbar-look';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 /** The bar's measured place: `measured` false until its first layout. */
@@ -30,25 +33,42 @@ export type MenuTopProps = {
     uri?: string | null;
     /** Where the tabs sit in the bar (UNA's Designer, lib/header-layout.ts). */
     align?: HeaderAlign;
+    /** UNA's menu the tabs come from; null draws none. Not passed: the page header's own (context/header-menu.ts). */
+    menu?: string | null;
 };
 
 // The bar's spacing (the Row's `gap-2`) and More's width (a 44px circle): the fit counts with them.
 const TAB_GAP = 8;
-const MORE_WIDTH = 44;
 // The last fit and the bar's own width (`box`), so a page that mounts the bar again (client navigation) shows the same
 // row in the same bar at once.
 let __menuTopFit: { signature: string; available: number; count: number; box: number } = { signature: '', available: 0, count: -1, box: 0 };
 
 // Before the fit is measured (the server's HTML, the placeholders) every tab is in the row, which wraps and shows its
-// first line only. Each tab keeps More's room after it (TAB_GAP + MORE_WIDTH: 52px, `me-13`) and the next takes it
+// first line only. Each tab keeps More's room after it (TAB_GAP + More's width: 52px, `me-13`, for regular tabs) and the next takes it
 // back (`-ms-13`), so the line breaks where the fit puts More (`navbarUnfittedTabSide`, lib/navbar-fit.ts, with the
 // test that the two agree): the same tabs in the same place, and only More is missing until the bar is measured.
 const UNFITTED_BAR = 'flex-wrap web:overflow-y-clip';
-const UNFITTED_TAB = { none: '', reserve: 'me-13', takeBack: '-ms-13', both: '-ms-13 me-13' };
-function unfittedTabClass(index: number, count: number, moreAlways: boolean): string {
+// The current tab's fill at the tabs' height and corners, over the theme's regular ones; a tab smaller than the bar is in
+// its middle (the bar's `items-center`), and so is the fill.
+function indicatorShapeStyle(look: NavbarLook): Record<string, string | number> {
+    const height = NAVBAR_SIZES[look.size].height;
+    const shape = { height, borderRadius: navbarRadiusValue(look) };
+    return look.size === 'regular' ? shape : { ...shape, top: '50%', bottom: 'auto', marginTop: -height / 2 };
+}
+
+// The bar is the regular tabs' height (`layout.header.content_center`, h-11): large tabs make it theirs, or the first line
+// (clipped until the fit is measured) would cut them.
+function navbarBarHeight(look: NavbarLook): { height: number } | null {
+    const height = NAVBAR_SIZES[look.size].height;
+    return height > NAVBAR_SIZES.regular.height ? { height } : null;
+}
+
+// The room each tab keeps depends on More's width, so on the tabs' size (lib/navbar-size.ts `unfitted`).
+function unfittedTabClass(index: number, count: number, moreAlways: boolean, look: NavbarLook = NAVBAR_LOOK_DEFAULT): string {
+    const UNFITTED_TAB = NAVBAR_SIZES[look.size].unfitted;
     const { takeBack, reserve } = navbarUnfittedTabSide(index, count, moreAlways);
     if (takeBack) return reserve ? UNFITTED_TAB.both : UNFITTED_TAB.takeBack;
-    return reserve ? UNFITTED_TAB.reserve : UNFITTED_TAB.none;
+    return reserve ? UNFITTED_TAB.reserve : '';
 }
 // Placeholders while a member's menu loads for the first time on this device: more than any bar holds, the row
 // shows the ones that fit.
@@ -92,7 +112,10 @@ function startIndicatorSettle() {
  * the launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on. `isLoading`: the site menu has
  * not arrived and nothing is kept from an earlier visit, so the bar draws placeholders.
  */
-function useNavbarItems() {
+function useNavbarItems(ownMenu: string | null | undefined) {
+    // UNA's menu the tabs come from; null draws none. Not passed: the page header's own (Main menu outside a page header).
+    const headerMenu = useHeaderMenu();
+    const menu = ownMenu === undefined ? headerMenu.navbar : ownMenu;
     const { currentUser } = useCurrentUser();
     // The launcher's apps join More when `layout.apps` and `layout.apps_in_more` are on: the `menu_launcher`
     // setting if set, else UNA's launcher menu. Off by default, so More holds what UNA's site has there.
@@ -113,8 +136,9 @@ function useNavbarItems() {
     const useSiteMenu = !Array.isArray(staticNavbar) || !staticNavbar.length;
     // A member's menu is kept on the device (lib/menu-remember.ts): a page that loads again draws its tabs at once and
     // UNA's answer replaces them, so placeholders show only the first time.
+    // Which of UNA's menus: the header's main menu for this page and viewer (Designer: Main menu, Site menu or none).
     const { menuData: siteMenuData, isFetched: siteMenuFetched } = useMenuData(
-        useSiteMenu ? appSetting('menu_items', 'objects', 'site') : null,
+        useSiteMenu ? menu : null,
         { rememberFor: menuViewerKey(currentUser) }
     );
     // Optional upper limit on tabs after Home; 0 or unset: as many as fit, the rest go under More.
@@ -122,6 +146,8 @@ function useNavbarItems() {
     // The menu's "Persistent items" (Studio > Navigation > Site menu): the first this many never go under More, as on the site.
     const persistent = useSiteMenu ? Number(siteMenuData?.persistent) || 0 : 0;
     const items = useMemo(() => {
+        // Designer chose no menu for this header: no tabs, and no More for the launcher's apps either.
+        if (useSiteMenu && !menu) return [];
         const own = menuItemsByName(
             'main_menu',
             useSiteMenu
@@ -144,24 +170,44 @@ function useNavbarItems() {
             merged.push(navbarMoreItem(mergeNavbarMoreWithLauncher([], moreLauncherItems)));
         }
         return merged;
-    }, [currentUser, launcherItems, useSiteMenu, siteMenuData, staticNavbar, siteTabs]);
+    }, [currentUser, launcherItems, useSiteMenu, menu, siteMenuData, staticNavbar, siteTabs]);
 
-    return { items, isLoading: useSiteMenu && !siteMenuData && !siteMenuFetched, siteTabs, persistent };
+    // The tabs' size and shape: the UNA menu's (Studio > Navigation > a menu > Button size, Button shape); pinned tabs are regular.
+    const look = useMemo(() => (useSiteMenu ? resolveNavbarLook(siteMenuData) : NAVBAR_LOOK_DEFAULT), [useSiteMenu, siteMenuData]);
+    // Which menu is loading, for its placeholders: the visitors' Site menu is a few text links, not Main menu's tabs.
+    const isVisitorSiteMenu = !!menu && menu === appSetting('menu_items', 'objects', 'site_visitor');
+    // The menu's own outline, when the page header has it for this menu (UNA sends it with the page) and no tab limit is pinned.
+    const outline = menu && menu === headerMenu.navbar && !siteTabs ? headerMenu.outline ?? null : null;
+    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, isVisitorSiteMenu, siteTabs, persistent, look, outline };
 }
+
+// The placeholders' text widths, about those of short labels (About, Contact), so the row is not a run of equal bars.
+const SKELETON_LABEL_WIDTHS = ['w-10', 'w-12', 'w-11'];
 
 /**
  * Placeholders until the menu arrives, in the bar the tabs will have: the same width limit, the same place in the
  * header and the same row, clipped to the bar (a menu's own width is not known yet, so the bar is as wide as the
- * limit allows). `count` pills are drawn, more than a bar holds: the row shows the ones that fit.
+ * limit allows). They are the menu's own tabs from the outline UNA sends with the page (`navbarSkeletonFromOutline`:
+ * as many, with their icons, labels about as long, at the menu's size and shape). Without one (an older UNA) they follow
+ * the install defaults (`navbarSkeleton`): text alone in the visitors' Site menu, an icon and a label in Main menu, more
+ * than a bar holds: the row shows the ones that fit.
  */
-function MenuTopSkeleton({ className, maxWidth, count }: Readonly<{ className: string; maxWidth?: number; count: number }>) {
+function MenuTopSkeleton({ className, maxWidth, skeleton }: Readonly<{ className: string; maxWidth?: number; skeleton: NavbarSkeleton }>) {
+    const { look, count, icons, more, items } = skeleton;
+    const spec = NAVBAR_SIZES[look.size];
+    const text = look.size === 'mini' ? 'h-3' : 'h-4';
+    // Each placeholder is the bar's height with its pill in the middle, as a smaller tab is in the bar's middle: the row
+    // wraps from the top, so its first line stays the one the bar shows.
+    const slot = { height: Math.max(NAVBAR_SIZES.regular.height, spec.height) };
     return (
-        <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%' }} role="navigation" aria-label="Primary" aria-busy>
+        <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
             {Array.from({ length: count }, (_, index) => (
-                <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 ${unfittedTabClass(index, count, true)}`}>
-                    <Row className="items-center justify-center gap-2 ps-3 pe-4 h-11 min-w-11">
-                        <View className="h-6 w-6 rounded-full bg-muted animate-pulse" />
-                        <View className="h-4 w-12 rounded-full bg-muted animate-pulse" />
+                <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 justify-center ${unfittedTabClass(index, count, more, look)}`} style={slot}>
+                    <Row className={`items-center justify-center gap-2 ${navbarLookPadding(look, items ? !!items[index]?.icon : icons, items ? !!items[index]?.label : true)} ${spec.row}`}>
+                        {(items ? items[index]?.icon : icons) && <View className={`${spec.icon} rounded-full bg-muted animate-pulse`} />}
+                        {items
+                            ? !!items[index]?.label && <View className={`${text} rounded-full bg-muted animate-pulse`} style={{ width: navbarSkeletonLabelWidth(look, items[index].label) }} />
+                            : <View className={`${text} ${SKELETON_LABEL_WIDTHS[index % SKELETON_LABEL_WIDTHS.length]} rounded-full bg-muted animate-pulse`} />}
                     </Row>
                 </View>
             ))}
@@ -170,11 +216,12 @@ function MenuTopSkeleton({ className, maxWidth, count }: Readonly<{ className: s
 }
 
 /** The header's main menu, from `lg` (web). */
-export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTopProps>) {
+export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<MenuTopProps>) {
     const { t } = useTranslation()
     // Web: one hover highlight slides from tab to tab, as in the dropdown menus.
     const highlightRef = useMenuHighlight();
-    const { items: menu_navbar_items, isLoading, siteTabs, persistent } = useNavbarItems();
+    const { items: menu_navbar_items, isLoading, isVisitorSiteMenu, siteTabs, persistent, look, outline } = useNavbarItems(menu);
+    const sizeSpec = NAVBAR_SIZES[look.size];
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
     const handleContainerLayout = (layout: LayoutBox) => setContainerLayout((prev) => nextContainerLayout(prev, layout));
@@ -184,7 +231,7 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
     const tabs = useMemo(() => menu_navbar_items.filter((item) => item?.name !== 'more'), [menu_navbar_items]);
     const moreItem = menu_navbar_items.find((item) => item?.name === 'more');
     const moreAlways = !!moreItem?.items?.length;
-    const { fitCount, fitted, boxWidth, tabWidths, handleTabWidth } = useNavbarFit(tabs, moreAlways, containerLayout, persistent);
+    const { fitCount, fitted, boxWidth, tabWidths, handleTabWidth } = useNavbarFit(tabs, moreAlways, containerLayout, persistent, sizeSpec.more);
     const shownItems = useMemo(
         () => (fitted ? navbarShownItems(tabs, fitCount, moreItem) : tabs),
         [fitted, tabs, fitCount, moreItem]
@@ -195,7 +242,7 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
     // the active tab's place follows from the widths before it (navbarTabBox). Deriving it in render (instead of
     // mirroring it into state from an effect) avoids a setState-in-effect cascade during idle hydration of the page
     // Suspense boundary.
-    const shownWidths = shownItems.map((item) => tabWidths[tabKey(item)] || (item?.name === 'more' ? MORE_WIDTH : 0));
+    const shownWidths = shownItems.map((item) => tabWidths[tabKey(item)] || (item?.name === 'more' ? sizeSpec.more : 0));
     const activeWidth = activeIndex >= 0 ? shownWidths[activeIndex] ?? 0 : 0;
     const target = fitted && containerLayout.measured && activeWidth > 0
         ? navbarTabBox(shownWidths, activeIndex, containerLayout.width, TAB_GAP, navbarRowStart(align, containerLayout.width, navbarRowWidth(shownWidths, TAB_GAP)))
@@ -212,7 +259,7 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
     const barClassName = `${appSetting('layout', 'header', 'content_center')} ${appSetting('layout', 'header', 'content_center_align')?.[align] ?? ''} relative`;
 
     if (isLoading) {
-        return <MenuTopSkeleton className={barClassName} maxWidth={maxWidth} count={siteTabs ? siteTabs + 1 : SKELETON_TABS} />;
+        return <MenuTopSkeleton className={barClassName} maxWidth={maxWidth} skeleton={outline ?? navbarSkeleton(isVisitorSiteMenu, siteTabs ? siteTabs + 1 : SKELETON_TABS)} />;
     }
 
     // The bar and the hidden copy of its tabs report their first layout before the first paint
@@ -221,10 +268,10 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
     return (
         <Row
             ref={highlightRef}
-            className={`${barClassName} ${fitted ? '' : UNFITTED_BAR} ${MENU_HIGHLIGHT_BAR_CLASS}`}
+            className={`${barClassName} ${fitted ? '' : UNFITTED_BAR} ${MENU_HIGHLIGHT_BAR_CLASS} ${navbarBarClass(look)}`}
             role="navigation"
             aria-label="Primary"
-            style={{ maxWidth, ...(boxWidth > 0 ? { width: boxWidth } : null) }}
+            style={{ maxWidth, ...(boxWidth > 0 ? { width: boxWidth } : null), ...navbarBarHeight(look) }}
             layoutBeforePaint
             onLayout={(e) => handleContainerLayout(e?.nativeEvent?.layout)}
         >
@@ -232,6 +279,7 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
                 className={`${appSetting('layout', 'header', 'active_item_indicator_bg')}`}
                 style={{
                     width: indicatorStyle.width,
+                    ...indicatorShapeStyle(look),
                     transform: `translateX(${indicatorStyle.translateX}px)`,
                     opacity: isIndicatorShown ? 1 : 0,
                     pointerEvents: 'none',
@@ -258,9 +306,10 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
                     } as object}
                 />
             ) : null}
-            <MenuTopProbe items={[...tabs, moreItem || navbarMoreItem([])]} t={t} onWidth={handleTabWidth} />
+            <MenuTopProbe items={[...tabs, moreItem || navbarMoreItem([])]} t={t} onWidth={handleTabWidth} look={look} />
+            <NavbarLookContext.Provider value={look}>
             {MenuTopItem ? shownItems.map((item, index) => (
-                <View key={`wrap-${tabKey(item)}`} className={`flex-none relative z-10 ${fitted ? '' : unfittedTabClass(index, shownItems.length, moreAlways)}`}>
+                <View key={`wrap-${tabKey(item)}`} className={`flex-none relative z-10 ${fitted ? '' : unfittedTabClass(index, shownItems.length, moreAlways, look)}`}>
                     <MenuTopItem
                         index={index}
                         link={item.link}
@@ -276,6 +325,7 @@ export default function MenuTop({ url, uri, align = 'center' }: Readonly<MenuTop
                     />
                 </View>
             )) : null}
+            </NavbarLookContext.Provider>
         </Row>
     )
 }
@@ -348,7 +398,7 @@ function nextContainerLayout(prev: BarLayout, layout: LayoutBox): BarLayout {
  * every tab in a row that wraps (the first line is what the fit will keep); a later mount reuses the last fit.
  * `boxWidth` is the bar's own width, all its tabs: 0 until they are measured or remembered.
  */
-function useNavbarFit(tabs: MenuItem[], moreAlways: boolean, containerLayout: BarLayout, persistent: number) {
+function useNavbarFit(tabs: MenuItem[], moreAlways: boolean, containerLayout: BarLayout, persistent: number, moreWidth: number) {
     const [tabWidths, setTabWidths] = useState<TabWidths>({});
     const handleTabWidth = (key: string, width: number) => setTabWidths((prev) => (prev[key] === width ? prev : { ...prev, [key]: width }));
     const signature = tabs.map(tabKey).join('|');
@@ -356,7 +406,7 @@ function useNavbarFit(tabs: MenuItem[], moreAlways: boolean, containerLayout: Ba
     const measured = containerLayout.measured && widthsKnown;
     const remembered = __menuTopFit.signature === signature ? __menuTopFit : null;
     const widths = widthsKnown ? tabs.map((item) => tabWidths[tabKey(item)] ?? 0) : null;
-    const more = tabWidths.more || MORE_WIDTH;
+    const more = tabWidths.more || moreWidth;
     let fitCount = tabs.length;
     if (measured && widths) {
         fitCount = navbarTabsThatFit({ widths, available: containerLayout.width, gap: TAB_GAP, more, persistent, moreAlways });
@@ -409,20 +459,21 @@ function tabKey(item: MenuItem | undefined): string {
  * are the tab's own, components/menu-items/topmenu.tsx: change them together). It sits in a clipped box the bar's
  * size (a copy wider than the bar would otherwise widen the page), aria-hidden and invisible, with no links in it.
  */
-function MenuTopProbe({ items, t, onWidth }: Readonly<{ items: MenuItem[]; t: Translate; onWidth: (key: string, width: number) => void }>) {
+function MenuTopProbe({ items, t, onWidth, look }: Readonly<{ items: MenuItem[]; t: Translate; onWidth: (key: string, width: number) => void; look: NavbarLook }>) {
+    const spec = NAVBAR_SIZES[look.size];
     return (
         <View aria-hidden className="absolute inset-0 overflow-hidden invisible pointer-events-none">
             <Row className="absolute left-0 top-0 w-max gap-2">
                 {items.map((item) => (
                     <Row
                         key={tabKey(item)}
-                        className={`items-center justify-center gap-2 h-11 min-w-11 shrink-0 ${navbarTabPadding(!!item.icon, !!item.showTitle)}`}
+                        className={`items-center justify-center gap-2 ${spec.row} shrink-0 ${navbarLookPadding(look, !!item.icon, !!item.showTitle)}`}
                         layoutBeforePaint
                         onLayout={(e) => onWidth(tabKey(item), e?.nativeEvent?.layout?.width || 0)}
                     >
-                        {item.icon ? <View className="h-6 w-6 shrink-0" /> : null}
+                        {item.icon ? <View className={`${spec.icon} shrink-0`} /> : null}
                         {item.showTitle ? (
-                            <Text className="whitespace-nowrap font-medium text-sm leading-5">{t(item.title)}</Text>
+                            <Text className={`whitespace-nowrap font-medium ${spec.label}`}>{t(item.title)}</Text>
                         ) : null}
                         {item.chevron ? <View className="h-4 w-4 shrink-0" /> : null}
                     </Row>
