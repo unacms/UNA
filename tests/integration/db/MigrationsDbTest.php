@@ -361,6 +361,9 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
 
         $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'stable', $aSources);
 
+        // A pack is the site's runner: it reports the site's channel, not a made-up one.
+        $this->assertSame('stable', $oMigrations->forUpdate()->getChannel());
+
         $aResult = $oMigrations->forUpdate()->run($fRefresh);
         $this->assertSame(['common: 2026110100_one.sql'], $aResult['applied']);
         $this->assertSame([], $aResult['waiting']);

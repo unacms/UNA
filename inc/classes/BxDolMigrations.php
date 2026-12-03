@@ -262,12 +262,11 @@ class BxDolMigrations
     }
 
     /**
-     * The migrations an update pack applies, as an instance that runs them whatever the site's
-     * update channel: the pack is the release a beta or stable site was given, and its files are
-     * on the site by then. With no module: the common folder and the system module, for the
-     * system update pack. With a module's name: that module's folder, for its update pack.
-     * A disabled module has no source, as in any run: its migrations hold rows that enable.sql
-     * inserts, so they wait until the module is enabled.
+     * The migrations an update pack applies, as an instance of the same runner (it runs on every
+     * update channel): the pack is the release a site was given, and its files are on the site
+     * by then. With no module: the common folder and the system module, for the system update
+     * pack. With a module's name: that module's folder, for its update pack. A disabled module's
+     * install migrations run and its enable and app ones are skipped, as in any run (see _decide()).
      *
      * @param string $sModule module name (`sys_modules`.`name`), '' for common and system
      */
@@ -280,7 +279,7 @@ class BxDolMigrations
             }
         }
 
-        $oResult = new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, self::CHANNEL_DEV);
+        $oResult = new self($this->_oQuery, $aSources, $fLog ?? $this->_fLog, $this->_sSystemVersion, $this->_sChannel);
         $oResult->_bUpdatePack = true;
         return $oResult;
     }

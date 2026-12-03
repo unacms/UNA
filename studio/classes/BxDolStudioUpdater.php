@@ -167,7 +167,8 @@ class BxDolStudioUpdater extends BxDolStudioInstaller
         /*
          * The module's database changes are its migrations (its migrations/ folder, which 'update_files'
          * copied before this action). They run whatever the site's update channel, each once, and are
-         * recorded in sys_migrations. A disabled module's wait until it is enabled.
+         * recorded in sys_migrations. A disabled module's install migrations run too; its enable and
+         * app ones are skipped, as enabling the module runs enable.sql.
          */
         if($sOperation == 'install' && ($sError = BxDolMigrations::getInstance()->runForModule($aModule['name'])) !== '') {
             return ['code' => BX_DOL_STUDIO_INSTALLER_FAILED, 'content' => [['query' => 'migrations', 'error' => $sError]]];
