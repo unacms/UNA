@@ -8,6 +8,7 @@ runs them, so a database change is written once, as a migration, and reaches eve
   packs.py built   --new-tree DIR --system-version 15.0.0-RC5
   packs.py system-finish --from 15.0.0-RC4 --to 15.0.0-RC5 --date 20261126
   packs.py versions --mode release|dev [--write]
+  packs.py folded
   packs.py verify  --generated DIR --ref 15.0.0-RC4
 
 system:  compares two unpacked release packages (the previous release and the new build) and writes
@@ -18,6 +19,8 @@ modules: for every module under modules/boonex that changed since its last updat
 built:   adds a module's build outputs that are not in git to its pack of this release.
 system-finish: writes the migration that sets the system version on sites that follow the repository.
 versions: sets module versions for the release commit, or back to .DEV after it (see versions()).
+folded:  fails while migrations older than BxDolMigrations::SCOPE_REQUIRED_AFTER are still in the tree, that is,
+         while the fold into baselines was not made. Goes away with that constant.
 verify:  compares generated packs with the ones committed at a git ref and prints every difference.
 
 Only the standard library is used. Run it from the repository root.
@@ -710,6 +713,64 @@ def verify(args):
     return 1 if total else 0
 
 
+# --------------------------------------------------------------------------------------------------
+# folded
+
+# Where the migration classes keep the last id that may have no scope, and what a baseline is called.
+MIGRATIONS_CLASS = 'inc/classes/BxDolMigrations.php'
+BASELINE_ID = re.compile(r'\d{10}_[a-z]+_baseline_\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?(?:_[a-z0-9_]+)?')
+
+
+def unfolded(root='.'):
+    """
+    Migration files that the fold into baselines was to remove: those whose YYYYMMDDNN is up to
+    BxDolMigrations::SCOPE_REQUIRED_AFTER and that are not baselines, as {folder: [file, ...]}.
+    Empty once the constant is gone: the fold removes it, and `migration.php --check` then requires a
+    scope on every file. Remove this check with it.
+    """
+    with open(os.path.join(root, MIGRATIONS_CLASS), encoding='utf-8') as f:
+        match = re.search(r"const SCOPE_REQUIRED_AFTER = '(\d{10})'", f.read())
+    if not match:
+        return {}
+    last = match.group(1)
+
+    folders = ['migrations']
+    for vendor in sorted(os.listdir(os.path.join(root, 'modules'))):
+        if os.path.isdir(os.path.join(root, 'modules', vendor)):
+            for module in sorted(os.listdir(os.path.join(root, 'modules', vendor))):
+                folders.append('modules/%s/%s/migrations' % (vendor, module))
+
+    found = {}
+    for folder in folders:
+        path = os.path.join(root, folder)
+        if not os.path.isdir(path):
+            continue
+        for name in sorted(os.listdir(path)):
+            migration = re.match(r'(\d{10})_', name)
+            if not migration or name.endswith('.md') or migration.group(1) > last:
+                continue
+            if BASELINE_ID.fullmatch(os.path.splitext(name)[0]):
+                continue
+            found.setdefault(folder, []).append(name)
+    return found
+
+
+def folded(args):
+    """Fails while migrations that a fold should have removed are still in the tree (see unfolded())."""
+    found = unfolded()
+    if not found:
+        return 0
+    total = sum(len(names) for names in found.values())
+    print('packs.py: %d migrations in %d folders are not folded into baselines yet:' % (total, len(found)), file=sys.stderr)
+    for folder, names in sorted(found.items(), key=lambda item: -len(item[1]))[:10]:
+        print('  %-48s %d, from %s' % (folder, len(names), names[0]), file=sys.stderr)
+    if len(found) > 10:
+        print('  ... %d more folders' % (len(found) - 10), file=sys.stderr)
+    print('Fold them on master, in a pull request of their own (scripts/release/fold.sh <version> --from <previous> --write),\n'
+          'then cut the release branch again from master.', file=sys.stderr)
+    return 1
+
+
 def main():
     parser = argparse.ArgumentParser(description='Builds the files part of UNA update packs.')
     commands = parser.add_subparsers(dest='command', required=True)
@@ -753,6 +814,9 @@ def main():
     p.add_argument('--orig-ref', default='HEAD', help='dev: where modules without packs take their version line from')
     p.add_argument('--write', action='store_true', help='change the files; without it only the list is printed')
     p.set_defaults(run=versions)
+
+    p = commands.add_parser('folded')
+    p.set_defaults(run=folded)
 
     p = commands.add_parser('verify')
     p.add_argument('--generated', required=True, help='folder that system/modules wrote with --out')

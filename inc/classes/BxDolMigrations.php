@@ -90,7 +90,8 @@ class BxDolMigrations
     /**
      * YYYYMMDDNN of the last file that may have no UNA-Migration-Scope. The first fold into
      * baselines removes every older file; this constant and the case of a file without a scope
-     * go with them.
+     * go with them, and so does the check in scripts/release/packs.py (`folded`) that refuses
+     * `release.sh prepare` while older files are left.
      */
     public const SCOPE_REQUIRED_AFTER = '2026120199';
     public const VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?$/';

@@ -2,6 +2,7 @@
 # Prepares a UNA release on a release branch. Nothing is pushed, tagged or published here.
 #
 #   scripts/release/release.sh prepare 15.0.0-RC5 --from 15.0.0-RC4 [--first-packs] [--no-pack-for <module>]...
+#       0. refuses to run while migrations older than the fold's cutoff are not folded into baselines
 #       1. sets BX_DOL_VERSION (inc/version.inc.php, install/index.php)
 #       2. writes module update packs (files, languages, migrations) and the version migrations
 #       3. sets module versions for the release (no .DEV)
@@ -119,6 +120,8 @@ case $cmd in
 prepare)
     parse "$@"
     need_clean_branch
+    # The fold into baselines is made on master before the branch is cut; packs carry whole migrations folders.
+    python3 $here/packs.py folded
 
     current=$(current_version)
     if [ "$current" = "$version" ]; then
@@ -217,7 +220,7 @@ back-to-dev)
     ;;
 
 *)
-    sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
