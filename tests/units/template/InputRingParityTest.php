@@ -76,6 +76,12 @@ class InputRingParityTest extends TestCase
         $this->assertStringNotContainsString('ring-[3px]', $s);
     }
 
+    /** Shown password text stops before NEO's eye button (36px, 6px in), as the site's input ends at its button. */
+    public function testNeoPasswordTextStopsBeforeTheEyeButton(): void
+    {
+        $this->assertStringContainsString("className={eyeIcon ? 'pr-12' : undefined}", self::read('neo/packages/app/components/form-fields/password.js'));
+    }
+
     public function testSiteFieldsUseTheSameRingWithMoreContrast(): void
     {
         $s = str_replace("\r\n", "\n", self::read('template/css/tailwind.css'));
