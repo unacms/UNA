@@ -78,3 +78,25 @@ test('the menu\'s button size and shape win over the configuration', () => {
     assert.equal(login?.props?.controlSize, 'small');
     assert.equal(login?.props?.borderShape, 'roundedRectangle');
 });
+
+test('the members\' Toolbar keeps its look: Log in and Sign up labelled, Sign up the main one, whatever their icons', () => {
+    const [login, signUp] = composeVisitorToolbar(CONFIG, {
+        items: [
+            { name: 'login', title: 'Sign in', link: 'login', icon: 'user-round', primary: 0 },
+            { name: 'create-account', title: 'Sign up', link: 'create-account', icon: 'user-round-plus', primary: 0 },
+        ],
+    }, { visitorToolbar: false });
+    assert.equal(login?.props?.title, 'Sign in');
+    assert.equal(login?.props?.image, undefined);
+    assert.equal(login?.props?.primary, undefined);
+    assert.equal(signUp?.props?.title, 'Sign up');
+    assert.equal(signUp?.props?.primary, true);
+});
+
+test('a configured item keeps its own settings (web, native, target)', () => {
+    const config = [{ ...CONFIG[1]!, native: false, target: '_blank' }];
+    const [login] = composeVisitorToolbar(config, { items: [{ name: 'login', title: 'Sign in', link: 'login', icon: '' }] });
+    assert.equal(login?.native, false);
+    assert.equal(login?.target, '_blank');
+    assert.equal(login?.href, '/login');
+});

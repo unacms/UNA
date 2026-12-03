@@ -141,8 +141,12 @@ class BxTemplMenuToolbar extends BxBaseMenuToolbar
         if($sAttrsAdd && isset($a['attrs']))
             $a['attrs'] .= ' ' . $sAttrsAdd;
 
-        if($bLabelled && isset($a['class_add']))
-            $a['class_add'] .= ' bx-menu-toolbar-item-button' . ($bPrimary ? ' bx-menu-toolbar-item-primary' : '');
+        if($this->_sObject == 'sys_toolbar_visitor' && isset($a['class_add'])) {
+            if($bLabelled)
+                $a['class_add'] .= ' bx-menu-toolbar-item-button';
+            if($bPrimary)
+                $a['class_add'] .= ' bx-menu-toolbar-item-primary';
+        }
 
         return $a;
     }

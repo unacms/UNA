@@ -72,13 +72,20 @@ function itemHref(link: unknown): string | undefined {
     return /^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('/') ? link : '/' + link;
 }
 
+/** The members' Toolbar draws a guest's Log in and Sign up as labelled buttons, Sign up the main one, whatever their icons. */
+const MEMBER_TOOLBAR_BUTTONS: Record<string, { primary: boolean }> = { login: { primary: false }, 'create-account': { primary: true } };
+
 /**
  * A visitor's toolbar items: the configured ones, with those that are UNA's (Search, the links that follow an item)
- * replaced by the menu's items in the menu's order, where the first of them was. A configured item keeps its classes
- * and props; the menu's title, link, icon, primary flag, button size and shape win. An item the configuration doesn't
- * have becomes a link. Without the menu (still loading, an older UNA) the configuration is returned as it is.
+ * replaced by the menu's items in the menu's order, where the first of them was. A configured item keeps its classes,
+ * props and other settings (`web`, `native`, `target`); the menu's title, link, icon, primary flag, button size and
+ * shape win. An item the configuration doesn't have becomes a link. Without the menu (still loading, an older UNA) the
+ * configuration is returned as it is.
+ * In Visitor toolbar an item without an icon is a labelled button and a primary item the main one. The members'
+ * Toolbar (`visitorToolbar: false`) keeps its own look, as Artificer's site draws it: Log in and Sign up labelled, Sign
+ * up the main one, every other item an icon.
  */
-export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: ToolbarMenu | null | undefined): ToolbarConfigItem[] {
+export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: ToolbarMenu | null | undefined, { visitorToolbar = true }: { visitorToolbar?: boolean } = {}): ToolbarConfigItem[] {
     if (!menu || !Array.isArray(menu.items)) return config;
     const first = config.findIndex(isUnaToolbarItem);
     if (first < 0) return config;
@@ -103,11 +110,13 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
 
         const title = typeof raw.title === 'string' ? raw.title : '';
         const icon = typeof raw.icon === 'string' ? raw.icon : '';
-        const labelled = !icon;
-        const primary = Number(raw.primary) === 1;
+        const memberButton = visitorToolbar ? undefined : MEMBER_TOOLBAR_BUTTONS[name];
+        const labelled = visitorToolbar ? !icon : !!memberButton;
+        const primary = visitorToolbar ? Number(raw.primary) === 1 : !!memberButton?.primary;
         const { title: _title, image: _image, primary: _primary, ...baseProps } = base?.props ?? {};
         const shape = labelled ? look.labelled : look.icon;
         fromMenu.push({
+            ...base,
             component: 'link',
             una: name,
             className: base?.className ?? (labelled ? 'items-center hidden sm:block' : ''),

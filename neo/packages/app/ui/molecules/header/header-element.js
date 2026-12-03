@@ -85,7 +85,9 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     )
     // A visitor's tools are the toolbar's items in its order, at its button size and shape (lib/header-toolbar.ts); a
     // member's are the configured ones.
-    const itemsToRender = currentUser ? configuredItems : composeVisitorToolbar(configuredItems, guestToolbar)
+    const itemsToRender = currentUser
+        ? configuredItems
+        : composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
     const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
@@ -141,11 +143,11 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const renderTool = (item) => {
         switch (item.component) {
             case "search":
+                // A visitor's toolbar can give Search its button size and shape (`trigger`), on every tier.
                 if (isPhone && sectionActions.search)
-                    return <Search scope={sectionActions.search} params={{ trigger: tierButtonProps(item) || {} }} />
+                    return <Search scope={sectionActions.search} params={{ trigger: { ...tierButtonProps(item), ...item.trigger } }} />
                 if (isPhone && appSetting('layout', 'search_explore') !== false)
-                    return <ExploreSearchButton buttonProps={tierButtonProps(item)} />
-                // A visitor's toolbar can give Search its button size and shape.
+                    return <ExploreSearchButton buttonProps={item.trigger ? { ...tierButtonProps(item), ...item.trigger } : tierButtonProps(item)} />
                 return item.trigger ? <Search params={{ trigger: item.trigger }} /> : <Search />
             case "launcher":
                 return <MenuLauncher buttonProps={tierButtonProps(item)} />

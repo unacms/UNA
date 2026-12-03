@@ -458,19 +458,20 @@ export const PageHeaderBody = memo(({
     // A page whose data has none yet keeps this viewer's last choice (never another viewer's: signing in or out).
     const menuViewer = menuViewerKey(currentUser);
     // A visitor's toolbar too (the members' Toolbar or Visitor toolbar, lib/header-toolbar.ts); the toolbar draws it.
+    const unaHeader = pageData?.header;
     const headerMenu = useMemo(() => {
-        const menu = resolveHeaderMenu(pageData?.header, headerMenuObjects(), previousHeaderMenu(menuViewer));
+        const menu = resolveHeaderMenu(unaHeader, headerMenuObjects(), previousHeaderMenu(menuViewer));
         // Placeholders shaped like the menu while it loads: the outline UNA sent with this page for that menu, else the
         // one an earlier page had (BxBaseMenu::getOutlineAPI); none: MenuTop falls back on the install defaults.
-        const outline = pageData?.header?.menu === menu.navbar && pageData?.header?.menu_outline
-            ? pageData.header.menu_outline
+        const outline = unaHeader?.menu === menu.navbar && unaHeader?.menu_outline
+            ? unaHeader.menu_outline
             : previousMenuOutline(menuViewer, menu.navbar);
         return {
             ...menu,
-            toolbar: resolveHeaderToolbar(pageData?.header, headerToolbarObjects(), previousHeaderToolbar(menuViewer)),
+            toolbar: resolveHeaderToolbar(unaHeader, headerToolbarObjects(), previousHeaderToolbar(menuViewer)),
             outline: navbarSkeletonFromOutline(outline),
         };
-    }, [pageData?.header, menuViewer]);
+    }, [unaHeader, menuViewer]);
     useEffect(() => {
         if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
         if (typeof pageData?.header?.toolbar === 'string') keepHeaderToolbar(menuViewer, headerMenu.toolbar);
