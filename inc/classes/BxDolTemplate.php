@@ -167,6 +167,13 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     public const HEADER_MENUS = ['main' => 'sys_site', 'site' => 'sys_site_visitor', 'none' => ''];
     /** The header's main menu when Designer has no choice, or the chosen one is not there. */
     public const HEADER_MENU_DEFAULT = 'sys_site';
+    /**
+     * The toolbars a visitor's header can show, by Designer's choice: the members' Toolbar (its items for visitors) or
+     * Visitor toolbar, a menu of its own with its own items, order, button size and shape. Members always have Toolbar.
+     */
+    public const HEADER_TOOLBARS = ['member' => 'sys_toolbar_member', 'visitor' => 'sys_toolbar_visitor'];
+    /** The header's toolbar for members, and for visitors when Designer has no choice or the chosen menu is not there. */
+    public const HEADER_TOOLBAR_DEFAULT = 'sys_toolbar_member';
     /** The page width when Designer has none, and the narrowest and widest it takes, in pixels. */
     public const PAGE_WIDTH_DEFAULT = 1280;
     public const PAGE_WIDTH_MIN = 480;
@@ -1019,6 +1026,30 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             $sAlign = $sLayout == 'application' ? 'start' : 'center';
 
         return ['layout' => $sLayout, 'width' => $sWidth, 'align' => $sAlign];
+    }
+
+    /**
+     * The toolbar of the header of a page of this type: members' Toolbar for members; for visitors the one Designer sets
+     * per layout (Designer > Settings > Page, header and footer > Toolbar). A site without the setting, or without the
+     * chosen menu (one that didn't run the migration, or switched the menu off), gets Toolbar, as before the setting.
+     * @param int $iType page type, Default is resolved for the current viewer
+     * @param bool|null $bMember whose header: a member's or a visitor's; null is the current viewer's
+     * @return string a menu object
+     */
+    public static function getHeaderToolbar($iType, $bMember = null)
+    {
+        [, $sSuffix] = self::_getLayoutAudience($iType, $bMember);
+        if(!str_ends_with($sSuffix, '_visitor')) {
+            return self::HEADER_TOOLBAR_DEFAULT;
+        }
+
+        $sObject = self::HEADER_TOOLBARS[(string)getParam('sys_header_toolbar_' . $sSuffix)] ?? self::HEADER_TOOLBAR_DEFAULT;
+        if($sObject === self::HEADER_TOOLBAR_DEFAULT) {
+            return $sObject;
+        }
+
+        $aObject = BxDolMenuQuery::getMenuObject($sObject);
+        return !empty($aObject) && !empty($aObject['active']) ? $sObject : self::HEADER_TOOLBAR_DEFAULT;
     }
 
     /**

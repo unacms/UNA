@@ -626,6 +626,15 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
             }
         }
 
+        // A visitor's toolbar per layout: only the toolbars there are.
+        foreach(BxDolTemplate::HEADER_LAYOUTS as $sLayout) {
+            $sName = 'sys_header_toolbar_' . $sLayout . '_visitor';
+            $sValue = bx_process_input(bx_get($sName));
+            if(isset(BxDolTemplate::HEADER_TOOLBARS[$sValue])) {
+                $aValues[$sName] = $sValue;
+            }
+        }
+
         // The footer per layout and audience: only the widths there are.
         foreach(BxDolTemplate::HEADER_LAYOUTS as $sLayout)
             foreach(BxDolTemplate::HEADER_AUDIENCES as $sWho) {

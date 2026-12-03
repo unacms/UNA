@@ -92,8 +92,48 @@ export function navbarLookPadding(look: NavbarLook, hasIcon: boolean, hasLabel: 
     return hasLabel ? p.label : p.icon;
 }
 
-/** What the header's placeholders draw while a menu loads: its tabs' look, how many, and whether they have icons and keep room for More. */
-export type NavbarSkeleton = { look: NavbarLook; count: number; icons: boolean; more: boolean };
+/** A tab of a menu's outline: whether it has an icon, and its label's length in characters (0: an icon alone). */
+export type NavbarOutlineItem = { icon: boolean; label: number };
+
+/**
+ * What the header's placeholders draw while a menu loads: its tabs' look, how many, and whether they have icons and keep
+ * room for More. With `items` (from the menu's outline) each placeholder has its own tab's icon and label length.
+ */
+export type NavbarSkeleton = { look: NavbarLook; count: number; icons: boolean; more: boolean; items?: NavbarOutlineItem[] };
+
+/** The most tabs an outline describes (UNA's BxBaseMenu::OUTLINE_MAX): more than a bar holds. */
+const OUTLINE_MAX = 16;
+
+/**
+ * The placeholders of a menu from its outline, as UNA sends it with each page (`header.menu_outline`,
+ * BxBaseMenu::getOutlineAPI): the buttons' size and shape, and each tab's icon and label length, so the row has the
+ * menu's tabs, as many and about as wide, whatever Studio has. Null for anything that is not one (an older UNA sends none).
+ */
+export function navbarSkeletonFromOutline(outline: unknown): NavbarSkeleton | null {
+    if (!outline || typeof outline !== 'object') return null;
+    const o = outline as { size?: unknown; shape?: unknown; items?: unknown; more?: unknown };
+    if (!Array.isArray(o.items)) return null;
+    const items: NavbarOutlineItem[] = o.items.slice(0, OUTLINE_MAX).flatMap((raw) => {
+        if (!raw || typeof raw !== 'object') return [];
+        const { icon, label } = raw as { icon?: unknown; label?: unknown };
+        const length = Math.max(0, Math.min(40, Math.round(Number(label) || 0)));
+        const hasIcon = !!Number(icon);
+        return hasIcon || length ? [{ icon: hasIcon, label: length }] : [];
+    });
+    return {
+        look: resolveNavbarLook({ button_size: o.size, button_shape: o.shape }),
+        count: items.length,
+        icons: items.some((item) => item.icon),
+        more: !!Number(o.more) || items.length >= OUTLINE_MAX,
+        items,
+    };
+}
+
+/** A placeholder label's width in pixels for a label of `length` characters, about that of the text at the tab's size. */
+export function navbarSkeletonLabelWidth(look: NavbarLook, length: number): number {
+    const perChar = look.size === 'mini' ? 6.5 : 7.5;
+    return Math.max(16, Math.round(length * perChar));
+}
 
 /**
  * Placeholders as close to the menu that is loading as its install defaults allow (install/sql/system.sql): the

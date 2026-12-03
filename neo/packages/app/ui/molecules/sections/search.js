@@ -71,7 +71,8 @@ export default function ElementSearch(oProps) {
                 {...toolbarNeoButtonDefaults}
                 {...(oParams?.trigger &&
                     (({ onPress, ...rest }) => rest)(oParams.trigger))}
-                borderShape={oProps.labelled && oProps?.scope?.title ? 'capsule' : 'circle'}
+                // A visitor's toolbar can give it its shape (lib/header-toolbar.ts).
+                borderShape={oProps.labelled && oProps?.scope?.title ? 'capsule' : (oParams?.trigger?.borderShape ?? 'circle')}
                 onPress={handleOpenPopupDefault}
             />
         )

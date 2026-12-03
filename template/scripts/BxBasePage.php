@@ -827,6 +827,27 @@ class BxBasePage extends BxDolPage
     /**
      * The view a client records when the page shows (BxDolView::getRecordData), false for a page of no content.
      */
+    /**
+     * The header for this page's layout and this viewer for the apps (getPageAPI): Designer's layout, the main menu and
+     * the toolbar, and the menu's outline for placeholders while it loads ('' menu: none, and no outline).
+     * @return array
+     */
+    protected function _getHeaderAPI()
+    {
+        $iType = $this->getType();
+        $sMenu = BxDolTemplate::getHeaderMenu($iType);
+
+        $mixedOutline = null;
+        if($sMenu !== '' && ($oMenu = BxDolMenu::getObjectInstance($sMenu)) && method_exists($oMenu, 'getOutlineAPI'))
+            $mixedOutline = $oMenu->getOutlineAPI();
+
+        return BxDolTemplate::getHeaderLayout($iType) + [
+            'menu' => $sMenu,
+            'toolbar' => BxDolTemplate::getHeaderToolbar($iType),
+            'menu_outline' => $mixedOutline,
+        ];
+    }
+
     protected function _getViewsRecordData()
     {
         return false;
@@ -913,7 +934,8 @@ class BxBasePage extends BxDolPage
             // The header for this page's layout and this viewer, as Designer sets it: its width and where the main menu sits.
             // `menu`: the header's main menu for this viewer (Designer > Settings > Page, header and footer > Menu): a menu
             // object, or '' when the header shows none.
-            'header' => BxDolTemplate::getHeaderLayout($this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($this->getType())],
+            // `menu_outline`: that menu's outline (BxBaseMenu::getOutlineAPI), for placeholders shaped like it while it loads.
+            'header' => $this->_getHeaderAPI(),
             // The footer for this page's layout and this viewer, as Designer sets it: as wide as the page's content, or the window.
             'footer' => BxDolTemplate::getFooterLayout($this->getType()),
             // How wide the page's content is for this viewer, as Designer sets it: pixels, or 'full'.

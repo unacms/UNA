@@ -974,6 +974,9 @@
 	<string name="_adm_dsg_txt_settings_header_align_start"><![CDATA[Start]]></string>
 	<string name="_adm_dsg_txt_settings_header_application"><![CDATA[Application layout]]></string>
 	<string name="_adm_dsg_txt_settings_header_standard"><![CDATA[Standard layout]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar"><![CDATA[Toolbar]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_member"><![CDATA[Toolbar]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
 	<string name="_adm_dsg_txt_settings_header_width"><![CDATA[Header width]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_full"><![CDATA[Full width]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_page"><![CDATA[Page width]]></string>
@@ -2160,6 +2163,8 @@
     <string name="_adm_stg_cpt_option_sys_header_align_application_member"><![CDATA[Main menu alignment on Application pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Header menu on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Header menu on Standard pages for visitors]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_application_visitor"><![CDATA[Header toolbar on Application pages for visitors]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_standard_visitor"><![CDATA[Header toolbar on Standard pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_visitor"><![CDATA[Main menu alignment on Application pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_member"><![CDATA[Main menu alignment on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_visitor"><![CDATA[Main menu alignment on Standard pages for visitors]]></string>
@@ -4503,6 +4508,7 @@
     <string name="_sys_menu_set_title_toolbar_application"><![CDATA[Sidebar toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_member"><![CDATA[Toolbar]]></string>
     <string name="_sys_menu_set_title_toolbar_site"><![CDATA[Menu button]]></string>
+    <string name="_sys_menu_set_title_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
     <string name="_sys_menu_set_title_snippet_meta"><![CDATA[Snippet Meta Info]]></string>
     <string name="_sys_menu_template_title_add_content"><![CDATA[Add Content Menu]]></string>
     <string name="_sys_menu_template_title_block_submenu_hor"><![CDATA[Horizontal Block Submenu]]></string>
@@ -4570,6 +4576,7 @@
     <string name="_sys_menu_info_footer"><![CDATA[The links at the bottom of every page.]]></string>
     <string name="_sys_menu_info_tabbar"><![CDATA[The mobile apps' main navigation.]]></string>
     <string name="_sys_menu_info_toolbar_site"><![CDATA[The header button that opens the compact menu.]]></string>
+    <string name="_sys_menu_info_toolbar_visitor"><![CDATA[The header's tools for visitors: search, sign in and sign up. An item without an icon is a labelled button; a primary item is the main one. Shown where Designer has Visitor toolbar as the toolbar.]]></string>
     <string name="_sys_menu_info_toolbar_member"><![CDATA[The header's tools: search, add, notifications, account; sign in and sign up for visitors.]]></string>
     <string name="_sys_menu_info_toolbar_application"><![CDATA[Search and add, at the top of the sidebar.]]></string>
     <string name="_sys_menu_info_add_content"><![CDATA[What a member can create, opened by the add button.]]></string>
@@ -4621,6 +4628,7 @@
     <string name="_sys_menu_title_toolbar_application"><![CDATA[Sidebar toolbar]]></string>
     <string name="_sys_menu_title_toolbar_member"><![CDATA[Toolbar]]></string>
     <string name="_sys_menu_title_toolbar_site"><![CDATA[Menu button]]></string>
+    <string name="_sys_menu_title_toolbar_visitor"><![CDATA[Visitor toolbar]]></string>
     <string name="_sys_menu_title_switch_language_popup"><![CDATA[Language Switcher (popup)]]></string>
     <string name="_sys_menu_title_switch_language_inline"><![CDATA[Language Switch (inline)]]></string>
     <string name="_sys_menu_title_switch_template"><![CDATA[Switch Template]]></string>

@@ -15,7 +15,7 @@ import type { HeaderAlign } from 'app/lib/header-layout';
 import { MENU_HIGHLIGHT_BAR_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 import { navbarBoxWidth, navbarRowStart, navbarRowWidth, navbarTabBox, navbarTabsThatFit, navbarUnfittedTabSide } from 'app/lib/navbar-fit';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadiusValue, navbarSkeleton, resolveNavbarLook, type NavbarLook, type NavbarSkeleton } from 'app/lib/navbar-size';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadiusValue, navbarSkeleton, navbarSkeletonLabelWidth, resolveNavbarLook, type NavbarLook, type NavbarSkeleton } from 'app/lib/navbar-size';
 import { NavbarLookContext } from 'app/components/nav/navbar-look';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -176,7 +176,9 @@ function useNavbarItems(ownMenu: string | null | undefined) {
     const look = useMemo(() => (useSiteMenu ? resolveNavbarLook(siteMenuData) : NAVBAR_LOOK_DEFAULT), [useSiteMenu, siteMenuData]);
     // Which menu is loading, for its placeholders: the visitors' Site menu is a few text links, not Main menu's tabs.
     const isVisitorSiteMenu = !!menu && menu === appSetting('menu_items', 'objects', 'site_visitor');
-    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, isVisitorSiteMenu, siteTabs, persistent, look };
+    // The menu's own outline, when the page header has it for this menu (UNA sends it with the page) and no tab limit is pinned.
+    const outline = menu && menu === headerMenu.navbar && !siteTabs ? headerMenu.outline ?? null : null;
+    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, isVisitorSiteMenu, siteTabs, persistent, look, outline };
 }
 
 // The placeholders' text widths, about those of short labels (About, Contact), so the row is not a run of equal bars.
@@ -185,11 +187,13 @@ const SKELETON_LABEL_WIDTHS = ['w-10', 'w-12', 'w-11'];
 /**
  * Placeholders until the menu arrives, in the bar the tabs will have: the same width limit, the same place in the
  * header and the same row, clipped to the bar (a menu's own width is not known yet, so the bar is as wide as the
- * limit allows). They look like the menu that is loading (`navbarSkeleton`): text alone in the visitors' Site menu, an
- * icon and a label in Main menu, `count` of them, more than a bar holds for Main menu: the row shows the ones that fit.
+ * limit allows). They are the menu's own tabs from the outline UNA sends with the page (`navbarSkeletonFromOutline`:
+ * as many, with their icons, labels about as long, at the menu's size and shape). Without one (an older UNA) they follow
+ * the install defaults (`navbarSkeleton`): text alone in the visitors' Site menu, an icon and a label in Main menu, more
+ * than a bar holds: the row shows the ones that fit.
  */
 function MenuTopSkeleton({ className, maxWidth, skeleton }: Readonly<{ className: string; maxWidth?: number; skeleton: NavbarSkeleton }>) {
-    const { look, count, icons, more } = skeleton;
+    const { look, count, icons, more, items } = skeleton;
     const spec = NAVBAR_SIZES[look.size];
     const text = look.size === 'mini' ? 'h-3' : 'h-4';
     // Each placeholder is the bar's height with its pill in the middle, as a smaller tab is in the bar's middle: the row
@@ -199,9 +203,11 @@ function MenuTopSkeleton({ className, maxWidth, skeleton }: Readonly<{ className
         <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
             {Array.from({ length: count }, (_, index) => (
                 <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 justify-center ${unfittedTabClass(index, count, more, look)}`} style={slot}>
-                    <Row className={`items-center justify-center gap-2 ${navbarLookPadding(look, icons, true)} ${spec.row}`}>
-                        {icons && <View className={`${spec.icon} rounded-full bg-muted animate-pulse`} />}
-                        <View className={`${text} ${SKELETON_LABEL_WIDTHS[index % SKELETON_LABEL_WIDTHS.length]} rounded-full bg-muted animate-pulse`} />
+                    <Row className={`items-center justify-center gap-2 ${navbarLookPadding(look, items ? !!items[index]?.icon : icons, items ? !!items[index]?.label : true)} ${spec.row}`}>
+                        {(items ? items[index]?.icon : icons) && <View className={`${spec.icon} rounded-full bg-muted animate-pulse`} />}
+                        {items
+                            ? !!items[index]?.label && <View className={`${text} rounded-full bg-muted animate-pulse`} style={{ width: navbarSkeletonLabelWidth(look, items[index].label) }} />
+                            : <View className={`${text} ${SKELETON_LABEL_WIDTHS[index % SKELETON_LABEL_WIDTHS.length]} rounded-full bg-muted animate-pulse`} />}
                     </Row>
                 </View>
             ))}
@@ -214,7 +220,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
     const { t } = useTranslation()
     // Web: one hover highlight slides from tab to tab, as in the dropdown menus.
     const highlightRef = useMenuHighlight();
-    const { items: menu_navbar_items, isLoading, isVisitorSiteMenu, siteTabs, persistent, look } = useNavbarItems(menu);
+    const { items: menu_navbar_items, isLoading, isVisitorSiteMenu, siteTabs, persistent, look, outline } = useNavbarItems(menu);
     const sizeSpec = NAVBAR_SIZES[look.size];
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
@@ -253,7 +259,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
     const barClassName = `${appSetting('layout', 'header', 'content_center')} ${appSetting('layout', 'header', 'content_center_align')?.[align] ?? ''} relative`;
 
     if (isLoading) {
-        return <MenuTopSkeleton className={barClassName} maxWidth={maxWidth} skeleton={navbarSkeleton(isVisitorSiteMenu, siteTabs ? siteTabs + 1 : SKELETON_TABS)} />;
+        return <MenuTopSkeleton className={barClassName} maxWidth={maxWidth} skeleton={outline ?? navbarSkeleton(isVisitorSiteMenu, siteTabs ? siteTabs + 1 : SKELETON_TABS)} />;
     }
 
     // The bar and the hidden copy of its tabs report their first layout before the first paint

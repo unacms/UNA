@@ -80,7 +80,8 @@ class BxBaseMenuToolbarTest extends BxDolTestCase
 
             $this->assertSame(1, substr_count($sHtml, '<bx_menu:sys_toolbar_site />'), $sPath . ' renders the site toolbar once.');
             $iSite = strpos($sHtml, '<bx_menu:sys_toolbar_site />');
-            $iMember = strpos($sHtml, '<bx_menu:sys_toolbar_member />');
+            // the members' Toolbar, or a visitor's one Designer chose (BxDolTemplate::getHeaderToolbar)
+            $iMember = strpos($sHtml, '__sys_header_toolbar__');
             $this->assertNotFalse($iMember, $sPath);
             $this->assertGreaterThan(strpos($sHtml, 'id="bx-logo-container"'), $iSite, $sPath . ' puts it on the right, not left of the logo.');
             $this->assertGreaterThan($iMember, $iSite, $sPath . ' puts it after the member toolbar, outside of it.');
