@@ -85,7 +85,7 @@ class HeaderMenuTest extends BxDolIntegrationTestCase
         foreach ($oMenu->getMenuItems() as $aItem)
             $aItems[$aItem['name']] = $aItem;
 
-        $this->assertArrayHasKey('home', $aItems);
+        $this->assertArrayNotHasKey('home', $aItems, 'The logo goes home.');
         $this->assertArrayHasKey('about', $aItems);
         // a guest also has Sign in and Sign up, for the small screens' menu
         $this->assertArrayHasKey('login', $aItems);
