@@ -822,16 +822,23 @@ class BxNtfsModule extends BxBaseModNotificationsModule
     }
 
     /**
-     * Save the member's digest settings and move what waits in the digest to the new schedule: it would come at the
-     * old one's time otherwise. With Never it is dropped.
+     * Save the member's digest settings. When the schedule changes, what waits in the digest moves to the new one:
+     * it would come at the old one's time otherwise. With Never it is dropped.
      */
     protected function _setDigest($iProfileId, $aSet, $sDelivery)
     {
+        $fGetSchedule = function() use ($iProfileId, $sDelivery) {
+            $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
+            return [$aSettings, $aSettings['frequency'] . ($aSettings['frequency'] == BX_NTFS_DIGEST_DAILY ? '_' . $aSettings['daily_hour'] : '')];
+        };
+
+        list(, $sScheduleBefore) = $fGetSchedule();
         if(!$this->_oDb->digestSetSettings($iProfileId, $aSet, $sDelivery))
             return false;
 
-        $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
-        $this->_oDb->digestReschedule($iProfileId, $this->_oConfig->getDigestSendAt($aSettings, time()), $sDelivery);
+        list($aSettings, $sSchedule) = $fGetSchedule();
+        if($sSchedule !== $sScheduleBefore)
+            $this->_oDb->digestReschedule($iProfileId, $this->_oConfig->getDigestSendAt($aSettings, time()), $sDelivery);
 
         return true;
     }

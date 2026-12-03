@@ -651,6 +651,45 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         ])) !== false;
     }
 
+    /**
+     * Events of the member's digest items, newest first: the ones whose event still exists and is newer than $iAfter
+     * (the last one the member has seen, 0 for all).
+     */
+    public function digestGetEventIds($iProfileId, $iAfter = 0, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return array_map('intval', $this->getColumn("SELECT `te`.`id`
+            FROM `" . $this->_sTableAggregator . "` AS `ta`
+            INNER JOIN `" . $this->_sTable . "` AS `te` ON `ta`.`event_id`=`te`.`id`
+            WHERE `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery AND `ta`.`send_at`>0 AND `te`.`id`>:after
+            ORDER BY `te`.`id` DESC", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
+            'after' => (int)$iAfter
+        ]));
+    }
+
+    /**
+     * The highest event of the member's digest items: the digest takes everything up to it.
+     */
+    public function digestGetEventIdMax($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->getOne("SELECT MAX(`event_id`) FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+    }
+
+    /**
+     * Events by their ids, oldest first.
+     */
+    public function digestGetEvents($aIds)
+    {
+        if(empty($aIds))
+            return [];
+
+        return $this->getAll("SELECT * FROM `" . $this->_sTable . "` WHERE `id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `id` ASC");
+    }
+
     public function digestCountItems($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         return (int)$this->getOne("SELECT COUNT(*) FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", [

@@ -334,6 +334,11 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
             $iDaily = $this->oModule->_oConfig->getDigestSendAt(['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 3, 'last_sent' => 0], time());
             $this->assertSame([$iDaily, $iDaily], $fnSendAt());
 
+            // saved again as it is: what waits keeps its time
+            BxDolDb::getInstance()->query("UPDATE `bx_notifications_aggregator` SET `send_at`=12345 WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]);
+            $this->assertTrue($fnSet->call($this->oModule, ['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 3]));
+            $this->assertSame([12345, 12345], $fnSendAt());
+
             $this->assertTrue($fnSet->call($this->oModule, ['frequency' => BX_NTFS_DIGEST_NEVER]));
             $this->assertSame([], $fnSendAt());
         }

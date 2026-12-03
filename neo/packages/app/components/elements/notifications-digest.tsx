@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Text } from 'app/design/typography';
 import { View, Row } from 'app/design/view';
 import RadioButton from 'app/ui/atoms/radiobutton';
@@ -27,6 +28,8 @@ export type NotificationsDigestData = {
  * How often the member gets notification emails or push notifications: As it happens, Hourly, Daily (at an hour) or Never.
  * Each change shows at once and is saved, like the switches below it. The parent keeps the values (`onChange`), so
  * they stay when the member switches tabs: UNA's answer replaces them, and a save that fails puts back the old ones.
+ * One save at a time: a change made while one is on its way is ignored, so an older answer never replaces a newer
+ * choice.
  */
 export default function NotificationsDigest({
     digest,
@@ -35,8 +38,13 @@ export default function NotificationsDigest({
     const frequency = digest.frequency;
     const hour = digest.daily_hour;
 
+    const [saving, setSaving] = useState(false);
+
     const save = async (set: { frequency?: string; daily_hour?: number }) => {
+        if (saving) return;
+
         const before = digest;
+        setSaving(true);
         onChange({ ...digest, ...set });
 
         try {
@@ -46,12 +54,16 @@ export default function NotificationsDigest({
                 onChange({ ...before, frequency: saved.frequency, daily_hour: saved.daily_hour });
                 return;
             }
+
+            onChange(before);
+            playCue('error');
         } catch {
             // as a refusal: the old values come back
+            onChange(before);
+            playCue('error');
+        } finally {
+            setSaving(false);
         }
-
-        onChange(before);
-        playCue('error');
     };
 
     return (
@@ -68,7 +80,7 @@ export default function NotificationsDigest({
                         title={item.title}
                         info={item.info}
                         onPress={() => {
-                            if (frequency === item.value) return;
+                            if (saving || frequency === item.value) return;
                             void save({ frequency: item.value });
                         }}
                     />
