@@ -1,4 +1,4 @@
-import { View } from 'app/design/view'
+import { Row, View } from 'app/design/view'
 import { appSetting, filterHiddenOn, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useScreenTier } from 'app/context/measure'
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,23 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { components } from 'app/components/registry'
 import { setPref, usePref } from 'app/context/prefs'
 import type { MenuItem } from 'app/lib/util/menu'
+import { Text } from 'app/design/typography'
+import { NeoButtonLink } from 'app/design/controls'
+import Profile from 'app/ui/molecules/profile/profile'
+import Badge from 'app/ui/molecules/profile/badge'
+
+/** The member the menu is for, as UNA's Profile stats block sends it (BxBaseServiceProfiles::serviceProfileStats). */
+export type ProfileMenuProfile = {
+    id?: number;
+    display_name?: string;
+    url?: string | false;
+    url_avatar?: string;
+    color?: string;
+    online?: number;
+    membership_name?: string;
+    /** An icon's name, or an image's URL. */
+    membership_icon?: string;
+};
 
 /** The member's own menu as UNA sends it (`BxBaseMenuProfileStats::getCodeAPI`). */
 export type ProfileMenuData = {
@@ -18,6 +35,8 @@ export type ProfileMenuData = {
     /** UNA's labels for the control; an older UNA sends none. */
     more_title?: string;
     less_title?: string;
+    /** The member, drawn above the menu as the site's Profile stats block does; an older UNA sends none. */
+    profile?: ProfileMenuProfile;
 };
 
 export type ProfileMenuProps = {
@@ -26,6 +45,64 @@ export type ProfileMenuProps = {
 };
 
 type Addon = string | { text?: string; variant?: string; hideZero?: boolean } | undefined;
+
+/** UNA sends a block's own profile in `profile`; the home then draws no profile row of its own (page-layout/home.js). */
+export function hasMenuProfile(data: ProfileMenuData | null | undefined): boolean {
+    return Boolean(data?.profile?.id)
+}
+
+const isImageUrl = (icon: string) => /^(https?:)?\/\//.test(icon) || icon.startsWith('/')
+
+/** The member's picture, name and membership above the menu, as the site's Profile stats block shows them. */
+function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }>) {
+    const icon = profile.membership_icon || ''
+    return (
+        <NeoButtonLink
+            href={profile.url || ''}
+            alt={profile.display_name}
+            style="borderless"
+            // As tall as two lines of text beside the picture, inset as the menu's rows are.
+            controlSize="large"
+            width="fill"
+            align="start"
+            contentInsets={{ x: 8 }}
+            className="group"
+        >
+            <Row className="w-full items-center gap-2">
+                <View className="relative">
+                    <Profile
+                        {...profile}
+                        displayType="unit_wo_info"
+                        displaySize="sm"
+                        showLinks={false}
+                    />
+                    {/* The online dot on the picture, as the site's block shows it and the chat lists draw it. */}
+                    {profile.online ? (
+                        <View className="absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full bg-green border-2 border-card" accessibilityLabel="online" />
+                    ) : null}
+                </View>
+                <View className="flex-auto min-w-0 gap-0.5">
+                    <Text className="text-sm leading-tighter font-semibold truncate text-card-foreground web:group-hover:text-foreground">
+                        {profile.display_name}
+                    </Text>
+                    {profile.membership_name ? (
+                        <Row>
+                        <Badge
+                            size="xs"
+                            variant="default"
+                            data={{
+                                text: profile.membership_name,
+                                icon: icon && !isImageUrl(icon) ? icon : '',
+                                icon_url: icon && isImageUrl(icon) ? icon : '',
+                            }}
+                        >{null}</Badge>
+                        </Row>
+                    ) : null}
+                </View>
+            </Row>
+        </NeoButtonLink>
+    )
+}
 
 /** A link the app can open: none for a script the site runs (`javascript:...`), as the drawer's rows (rowHref). */
 function itemLink(link: unknown): string {
@@ -76,6 +153,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
     return (
         <BlockWrapper {...blockWrapperProps}>
             <View className="profile-menu gap-0.5 -mx-2">
+                {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
                 {shown.map((item, index) => (
                     <MenuItemSidebarWithWrapper
                         key={`menu-${item.id ?? item.name ?? index}`}
