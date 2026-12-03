@@ -105,12 +105,10 @@ class BxDolCronAccount extends BxDolCron
             if(!$oProfile)
                 continue;
 
-            $iId = $oProfile->id();
             $sUrl = $oProfile->getUrl();
             $bUrl = $oProfile->getModule() != 'system';
 
             $sTitle = $oProfile->getDisplayName();
-            $sTitleAttr = bx_html_attribute($sTitle);
 
             $sThumbUrl = $oProfile->getThumb();
             $bThumbUrl = $oProfile->hasImage();
@@ -122,29 +120,28 @@ class BxDolCronAccount extends BxDolCron
                         'thumb_url' => $sThumbUrl
                     )
                 ),
+                // the letter avatar of the notification emails: email clients block the SVG no-picture image
                 'bx_if:show_thumb_letter' => array(
                     'condition' => !$bThumbUrl,
                     'content' => array(
-                        'color' => implode(', ', BxDolTemplate::getColorCode($iId, 1.0)),
-                        'letter' => mb_strtoupper(mb_substr($sTitle, 0, 1))
+                        'thumb_letter' => BxTemplFunctions::getInstance()->getEmailLetterAvatar($oProfile)
                     )
                 ),
                 'bx_if:show_title_link' => array(
                     'condition' => $bUrl,
                     'content' => array(
                         'content_url' => $sUrl,
-                        'content_title' => $sTitle,
-                        'content_title_attr' => $sTitleAttr
+                        'content_title' => $sTitle
                     )
                 ),
                 'bx_if:show_title_text' => array(
                     'condition' => !$bUrl,
                     'content' => array(
-                        'content_title' => $sTitle,
-                        'content_title_attr' => $sTitleAttr
+                        'content_title' => $sTitle
                     )
                 ),
-                'email' => $aAccount['email']
+                'email' => htmlspecialchars($aAccount['email']),
+                'email_attr' => bx_html_attribute($aAccount['email'])
             );
 
             $iAccounts += 1;
