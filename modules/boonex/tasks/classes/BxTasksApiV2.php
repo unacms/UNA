@@ -1010,7 +1010,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                 throw new BxDolApiV2Problem(409, 'conflict', 'The entry is being changed by someone else; try again', [], ['Retry-After' => '1']);
             list($aEntry, $iContextId) = $this->_existingBudgetEntry((int)$aEntry['id']);
         }
-        $this->_oModule->_oDb->updateBudgetTotal($iContextId, -60 * (int)$aEntry['value']);
+        $this->_oModule->_oDb->updateBudgetTotal($iContextId, -60 * (int)$aEntry['value'], -$aEntry['points']);
         return BxDolApiV2Response::noContent();
     }
 
