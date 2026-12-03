@@ -30,6 +30,13 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('Share an update...', $sCss, 'No hardcoded user-facing English strings in production CSS.');
     }
 
+    /** The frame draws the focus; the text box inside it has no ring and no focus halo (an outline since the inputs' halo is one). */
+    public function testTheTextBoxDrawsNoSecondFocusRing(): void
+    {
+        $sCss = str_replace("\r", '', file_get_contents(__DIR__ . '/../../../modules/boonex/timeline/template/css/post.css'));
+        $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-html-editor \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
+    }
+
     public function testComposerRendersItsCloseButtonOnEveryFormRender(): void
     {
         $sTemplate = self::read('modules/boonex/timeline/template/post_composer.html');
