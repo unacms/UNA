@@ -373,8 +373,8 @@ Windows and Linux at run time. Hold the first `desktop-v*` tag until the brand d
 Master is still `15.0.0-RC4` (no RC5 or final tag), so lane B stays closed but for items the
 owner names. Lane A, in order:
 
-1. **The first launch that stays on "Signing in…"** when the refresh is refused before the page
-   asks (open since 2026-11-21). The app should say "Sign in again".
+1. ~~**The first launch that stays on "Signing in…"**~~ Done 2026-12-03: most likely the realtime
+   lock that #6527 fixed, and a test now covers it (see the log).
 2. **Forget a network when the person signs out.** Signing out (`signOutOf` in `app.tsx`) clears
    the query cache but keeps the network's drafts and open tabs. One routine should remove a
    network's cache, drafts and tabs on sign-out. A session the site refuses is not enough
@@ -897,3 +897,20 @@ preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's vers
   message outbox, offline tabs). Two server gaps join lane B: idempotency scope (11) and content
   changes in `/sync` (12), plus a revoked-or-expired signal (13). The task board left the list
   as an open question.
+
+### 2026-12-03: the first launch that stayed on "Signing in…"
+- Not reproducible on master. The local site was made to forget the app's tokens (as on 11-21,
+  a site rebuilt with a new database) and a master build was launched. Its access token was
+  still valid locally, so its requests went out and got 401, and the refresh that followed was
+  refused (400). The window showed "Sign in to UNA again" when it was first looked at, 8
+  seconds after launch. A launch whose token had also run out locally was not run live.
+- The 11-21 hang was most likely the realtime freeze #6527 fixed: after every connection attempt,
+  `realtime.rs` marks the status disconnected, and that line locked its state twice. The first
+  attempt at launch is refused with 401, so a refused session froze the app on its splash.
+  #6527's Rust test covers that line.
+- The orders a refusal can come in, and what covers each:
+  - requests sent with the token get 401, then the refresh is refused: the live run above;
+  - the page has the session, then its requests come back "session over" (Rust has no token):
+    a new test in `app.test.tsx`, which fails on the splash with the refusal handler turned off;
+  - the refresh is refused before the page asks: `getSession` answers it as signed out, an
+    existing test ("a network its site signed out").
