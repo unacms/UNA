@@ -257,7 +257,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'README.md' => 'not a migration',
             '.htaccess' => 'Deny from all',
         ]);
-        $this->_files('system', ['2026110200_system.sql' => self::SQL_META . 'SELECT 2;']);
         $this->_files('posts', [
             '2026110200_posts.sql' => self::SQL_META . 'SELECT 2;',
             '2026103100_posts_first.xml' => self::XML_HEAD . '<resources name="en" flag="gb" title="English"/>',
@@ -267,7 +266,6 @@ class BxDolMigrationsTest extends BxDolTestCase
         $oMigrations = new BxDolMigrations($this->createStub(BxDolMigrationsQuery::class), [
             $this->_source('module', 'bx_posts', 'posts'),
             $this->_source('module', 'bx_albums', 'albums'),
-            $this->_source('system', 'system', 'system'),
             $this->_source('common', '', 'common'),
         ]);
 
@@ -275,7 +273,6 @@ class BxDolMigrationsTest extends BxDolTestCase
             'bx_posts: 2026103100_posts_first.xml',
             'common: 2026110100_common_first.php',
             'common: 2026110200_common.sql',
-            'system: 2026110200_system.sql',
             'bx_albums: 2026110200_albums.sql',
             'bx_posts: 2026110200_posts.sql',
         ], array_column($oMigrations->listMigrations(), 'label'));
@@ -374,7 +371,6 @@ class BxDolMigrationsTest extends BxDolTestCase
     public function testValidateTree(): void
     {
         $this->_files('migrations', ['2026110100_ok.sql' => self::SQL_META . 'SELECT 1;']);
-        $this->_files('modules/system/migrations', ['2026110100_ok.sql' => self::SQL_META . 'SELECT 1;']);
         $this->_files('modules/boonex/posts/migrations', ['2026110100_bad.sql' => 'SELECT 1;']);
 
         $this->assertSame(

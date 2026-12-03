@@ -326,6 +326,76 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         }
     }
 
+    /**
+     * A migration that sets a version leaves it to the update pack it came with: the pack sets
+     * the version once all of it went through, so a pack that failed can be run again.
+     */
+    public function testMigrationsKnowWhenAnUpdatePackRunsThem(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $sPhp = self::PHP_HEAD . "\$oDb = BxDolDb::getInstance();\n\$oDb->query(\"INSERT INTO `$sData` VALUES ('\" . (BxDolMigrations::isUpdatePack() ? 'pack' : 'run') . \"')\");\n";
+        $this->_write('2026110100_where.php', $sPhp, 'module');
+        $fRefresh = function () { return ''; };
+
+        $this->_migrations($aLog, '99.0.0', 'ledger_pack', 'stable')->forUpdate('bx_test')->run($fRefresh);
+        $this->_migrations($aLog, '99.0.0', 'ledger_run', 'dev')->run($fRefresh);
+
+        $this->assertSame(['pack' => '', 'run' => ''], $this->_rows($sData));
+        $this->assertFalse(BxDolMigrations::isUpdatePack(), 'only while the pack runs');
+    }
+
+    /**
+     * An update pack runs its own migrations on a beta or stable site: the system pack the common
+     * folder, a module's pack that module's folder, and nothing else.
+     */
+    public function testUpdatePackRunsItsMigrationsOnAnyChannel(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $this->_write('2026110100_one.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('one');");
+        $this->_write('2026110200_two.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('two');", 'module');
+        $this->_write('2026110300_three.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('three');", 'module2');
+        $aSources = [$this->_source('common'), $this->_source('module'), $this->_source('module2')];
+        $fRefresh = function () { return ''; };
+
+        $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'stable', $aSources);
+
+        // A pack is the site's runner: it reports the site's channel, not a made-up one.
+        $this->assertSame('stable', $oMigrations->forUpdate()->getChannel());
+
+        $aResult = $oMigrations->forUpdate()->run($fRefresh);
+        $this->assertSame(['common: 2026110100_one.sql'], $aResult['applied']);
+        $this->assertSame([], $aResult['waiting']);
+
+        $aResult = $oMigrations->forUpdate('bx_test')->run($fRefresh);
+        $this->assertSame(['bx_test: 2026110200_two.sql'], $aResult['applied']);
+        $this->assertSame(['one' => '', 'two' => ''], $this->_rows($sData));
+
+        // Migrations run on every channel: the site's own run takes what no pack ran, and a second pack run does nothing.
+        $this->assertSame(['bx_other: 2026110300_three.sql'], $oMigrations->run($fRefresh)['applied']);
+        $this->assertSame([], $oMigrations->forUpdate('bx_test')->run($fRefresh)['applied']);
+        $this->assertSame([], $oMigrations->forUpdate('bx_missing')->run($fRefresh)['applied']);
+    }
+
+    public function testRunForModuleReportsWhatFailed(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $this->_write('2026110200_two.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('two');", 'module');
+        $this->_write('2026110300_bad.sql', self::SQL_META . "INSERT INTO `no_such_table_{$this->_sSuffix}` VALUES (1);", 'module');
+
+        $oMigrations = $this->_migrations($aLog, '99.0.0', 'ledger', 'stable', [$this->_source('module')]);
+
+        // A module's update pack goes through it: the good one is applied, the bad one is named.
+        $sError = $oMigrations->runForModule('bx_test');
+        $this->assertStringContainsString('2026110300_bad', $sError);
+        $this->assertSame(['two' => ''], $this->_rows($sData));
+
+        // A module that is not among the enabled ones runs nothing and reports nothing.
+        $this->assertSame('', $oMigrations->runForModule('bx_missing'));
+    }
+
     public static function providerModuleStates(): array
     {
         // [enabled, sync_app, what each scope does]

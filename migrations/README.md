@@ -26,15 +26,20 @@ not which migrations run: a run takes every migration in the site's files, on an
 - `beta` and `stable`: the files come with update packs, which run the migrations they bring
   and then set the new version.
 
+A new site starts on `dev` when it is installed from the repository, on `beta` from an alpha,
+beta or RC package, and on `stable` from a stable one (`scripts/release/release.sh` sets it in
+the package). An updated site keeps the channel its admin chose.
+
 `php periodic/migration.php --channel=dev` sets the channel.
 
 ## Folders
 
 - `migrations/` (this folder): common migrations, which belong to no module.
-- `modules/<vendor>/<module>/migrations/`: a module's migrations, `modules/system/migrations/`
-  for the system module. They run while the module is installed, as their scope allows (see
-  "Scope"). Installing a module records its migrations without running them, because its
-  install SQL already has them.
+- `modules/<vendor>/<module>/migrations/`: a module's migrations. They run while the module is
+  installed, as their scope allows (see "Scope"). Installing a module records its migrations
+  without running them, because its install SQL already has them.
+
+The system has no folder of its own: every migration of the system goes in `migrations/`.
 
 A module without a `migrations/` folder installs and updates as before.
 
@@ -83,7 +88,7 @@ Whether a migration runs depends on its scope and its module's state:
 A skipped migration is recorded as `skipped` and never runs: enabling the module runs its
 `enable.sql`, and turning `sync_app` on (or Apply in Studio's API settings) runs its
 `enable-app.sql`, which already have the change. Common migrations follow the system module's
-`sync_app`. Nothing waits for a module's state to change.
+`sync_app` (the system's own changes are common migrations). Nothing waits for a module's state to change.
 
 So an `enable` or `app` migration changes no tables (`ALTER`, `CREATE` or `DROP` of a table or
 index, `RENAME TABLE`,
@@ -105,9 +110,8 @@ name that does not match the file's scope. The name without extension is the mig
 master.
 
 Migrations run in id order across all folders, so a module migration written after a common
-one runs after it. On the same `YYYYMMDDNN`, common migrations run first, then the system
-module's, then other modules'. A module comes after the modules it depends on (`dependencies`
-in its `install/config.php`, kept in `sys_modules`), and otherwise by name. A module whose
+one runs after it. On the same `YYYYMMDDNN`, common migrations run first, then the modules'. A module comes after the modules it depends on
+(`dependencies` in its `install/config.php`, kept in `sys_modules`), and otherwise by name. A module whose
 dependency is not enabled, or which depends on a module that depends on it, fails at its first
 migration. The first failure stops the run: nothing after it runs until it succeeds.
 
@@ -264,7 +268,27 @@ the database by hand, then accept the files as they are now:
 php periodic/migration.php --accept
 ```
 
-A module that is disabled is not checked until it is enabled again.
+A disabled module is checked like any other, since its `install` migrations ran. A `skipped` one is not: it never ran, so a change to its file changes nothing in the database.
+
+## Update packs
+
+An update pack built with `scripts/release/` has no SQL of its own. It brings the migrations and
+runs them with `BxDolMigrations::forUpdate()`, whatever the site's update channel:
+
+- the system pack (`upgrade/files/<from>-<to>/script.php`) runs the common folder, after the pack's files are copied, and only then sets the
+  new system version: a failed migration leaves the site on the previous version, so the update can be run again and the
+  module packs, which need the new version, wait;
+- a module's pack runs that module's folder in its `execute_sql` step
+  (`BxDolStudioUpdater::actionExecuteSql`, through `BxDolMigrations::runForModule()`), after
+  `update_files` copied it from the pack's `source/migrations/`.
+
+A migration that waits (its Min-System-Version is above the site's) stops the pack before it
+sets the new version, so the pack can be run again later.
+
+Each migration runs once and is recorded in the ledger, so the site has nothing pending
+afterwards. A pack carries the module's whole `migrations/` folder: a site that got earlier
+changes from packs' SQL has none of those files, and a migration is safe to run on a database
+that already has its change.
 
 ## Updating by copying files
 
@@ -302,7 +326,7 @@ INSERT INTO `sys_menu_items` (...) SELECT ... FROM DUAL WHERE NOT EXISTS (...);
   a migration in another folder that came after a covered one still runs after the baseline.
 - The baselines of one release (named `YYYYMMDDNN_<scope>_baseline_<release>[_<category>][_<language>]`,
   the release as in `15_0_0_rc5`) run together, where the first migration any of them covers
-  would have run: the common folder's first, then the system's, then modules after the modules
+  would have run: the common folder's first, then modules after the modules
   they depend on. A module's baseline may use what the common one adds.
 - Baselines stay for good. `--check` refuses a baseline that covers a file still in its folder,
   another baseline, or a file that a baseline of another release covers. Baselines of one
