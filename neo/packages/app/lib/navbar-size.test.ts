@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, resolveNavbarLook } from './navbar-size.ts';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, navbarSkeletonFromOutline, navbarSkeletonLabelWidth, resolveNavbarLook } from './navbar-size.ts';
 import { NAVBAR_TAB_PADDING } from './navbar-fit.ts';
 
 test("the tabs take their UNA menu's size and shape", () => {
@@ -49,4 +49,30 @@ test('a capsule has fully round ends, and so does its highlight', () => {
 test('the visitors\' Site menu loads as a few text links in small capsules, other menus as icon tabs', () => {
     assert.deepEqual(navbarSkeleton(true, 12), { look: { size: 'small', shape: 'capsule' }, count: 2, icons: false, more: false });
     assert.deepEqual(navbarSkeleton(false, 12), { look: NAVBAR_LOOK_DEFAULT, count: 12, icons: true, more: true });
+});
+
+test('placeholders follow the outline UNA sends with the page: as many tabs, their icons and label lengths, the menu\'s look', () => {
+    assert.deepEqual(
+        navbarSkeletonFromOutline({ size: 'small', shape: 'capsule', items: [{ icon: 0, label: 5 }, { icon: 0, label: 7 }, { icon: 1, label: 4 }], more: 0 }),
+        { look: { size: 'small', shape: 'capsule' }, count: 3, icons: true, more: false, items: [{ icon: false, label: 5 }, { icon: false, label: 7 }, { icon: true, label: 4 }] }
+    );
+    // automatic look, More, an icon alone
+    assert.deepEqual(
+        navbarSkeletonFromOutline({ size: '', shape: '', items: [{ icon: 1, label: 0 }], more: 1 }),
+        { look: NAVBAR_LOOK_DEFAULT, count: 1, icons: true, more: true, items: [{ icon: true, label: 0 }] }
+    );
+    // an empty menu has no placeholders
+    assert.equal(navbarSkeletonFromOutline({ size: 'small', shape: 'capsule', items: [], more: 0 })?.count, 0);
+    // not an outline: an older UNA
+    for (const value of [undefined, null, '', [], { items: 'x' }]) assert.equal(navbarSkeletonFromOutline(value), null);
+    // at most 16, then More
+    const many = navbarSkeletonFromOutline({ items: Array.from({ length: 30 }, () => ({ icon: 1, label: 6 })) });
+    assert.equal(many?.count, 16);
+    assert.equal(many?.more, true);
+});
+
+test('a placeholder label is about as wide as its text', () => {
+    assert.equal(navbarSkeletonLabelWidth({ size: 'small', shape: 'capsule' }, 5), 38);
+    assert.equal(navbarSkeletonLabelWidth({ size: 'mini', shape: 'capsule' }, 5), 33);
+    assert.equal(navbarSkeletonLabelWidth(NAVBAR_LOOK_DEFAULT, 1), 16, 'never thinner than a short word');
 });

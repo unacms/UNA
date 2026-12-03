@@ -77,7 +77,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
             $this->assertStringNotContainsString('<bx_menu:sys_toolbar_member />', $s, $sPath);
         }
 
-        $this->assertStringContainsString("'toolbar' => BxDolTemplate::getHeaderToolbar(\$this->getType())", self::read('template/scripts/BxBasePage.php'));
+        $this->assertStringContainsString("'toolbar' => BxDolTemplate::getHeaderToolbar(\$iType),", self::read('template/scripts/BxBasePage.php'));
     }
 
     /** Designer saves only the known choices, for visitors, per layout. */

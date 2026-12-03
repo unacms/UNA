@@ -1,3 +1,4 @@
+import type { NavbarSkeleton } from './navbar-size.ts';
 /**
  * The desktop header's width and where its main menu sits, as UNA's Designer sets them per page layout and audience
  * (Designer > Settings > Header) and sends them, resolved for the viewer, with each page (`header` of the page JSON, `BxDolTemplate::getHeaderLayout`).
@@ -54,6 +55,8 @@ export type HeaderMenu = {
     compact: string;
     /** A visitor's toolbar (`lib/header-toolbar.ts`, `resolveHeaderToolbar`); set by the page header. */
     toolbar?: string;
+    /** Placeholders shaped like `navbar` while it loads (`header.menu_outline`, `navbarSkeletonFromOutline`); set by the page header. */
+    outline?: NavbarSkeleton | null;
 };
 
 /**

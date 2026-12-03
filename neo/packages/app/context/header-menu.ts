@@ -41,6 +41,34 @@ export function keepHeaderToolbar(viewer: string | null, toolbar: string): void 
     if (viewer) lastHeaderToolbar = { viewer, toolbar };
 }
 
+// The outline of each menu a page came with, per viewer: placeholders shaped like that menu while it loads. In memory; a
+// member's is also kept on the device, since a member's header is drawn before the page's data arrives.
+const OUTLINE_STORAGE_KEY = 'header-menu-outline';
+let keptOutlines: { viewer: string; outlines: Record<string, unknown> } | null = null;
+
+function outlinesFor(viewer: string): Record<string, unknown> {
+    if (keptOutlines?.viewer === viewer) return keptOutlines.outlines;
+    const stored = viewer !== MENU_VIEWER_GUEST ? persistedGetSync(OUTLINE_STORAGE_KEY) : null;
+    const outlines = stored && typeof stored === 'object' && stored.viewer === viewer && stored.outlines && typeof stored.outlines === 'object'
+        ? (stored.outlines as Record<string, unknown>) : {};
+    keptOutlines = { viewer, outlines };
+    return outlines;
+}
+
+/** The outline this viewer's last page came with for this menu (`header.menu_outline`), or null. */
+export function previousMenuOutline(viewer: string | null, menu: string | null): unknown {
+    return viewer && menu ? outlinesFor(viewer)[menu] ?? null : null;
+}
+
+/** Keeps the outline a page came with for its menu and viewer. */
+export function keepMenuOutline(viewer: string | null, menu: string | null, outline: unknown): void {
+    if (!viewer || !menu || !outline || typeof outline !== 'object') return;
+    const outlines = outlinesFor(viewer);
+    if (JSON.stringify(outlines[menu]) === JSON.stringify(outline)) return;
+    keptOutlines = { viewer, outlines: { ...outlines, [menu]: outline } };
+    if (viewer !== MENU_VIEWER_GUEST) void persistedSet(OUTLINE_STORAGE_KEY, keptOutlines);
+}
+
 /** The header's main menu here: the page header's, else Main menu. */
 export function useHeaderMenu(): HeaderMenu {
     const provided = useContext(HeaderMenuContext);

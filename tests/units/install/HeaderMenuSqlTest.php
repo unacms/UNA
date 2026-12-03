@@ -122,7 +122,9 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     /** The apps draw the same menu: its name goes with each page, and NEO takes Main menu or Site menu, or none. */
     public function testTheAppsGetTheMenuWithThePage(): void
     {
-        $this->assertStringContainsString("'header' => BxDolTemplate::getHeaderLayout($" . "this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($" . "this->getType()), 'toolbar' => ", self::read('template/scripts/BxBasePage.php'));
+        $sPage = self::read('template/scripts/BxBasePage.php');
+        $this->assertStringContainsString("'header' => $" . "this->_getHeaderAPI(),", $sPage);
+        $this->assertStringContainsString("return BxDolTemplate::getHeaderLayout($" . "iType) + [\n            'menu' => $" . "sMenu,", $sPage);
 
         $sNeo = self::read('neo/packages/app/lib/header-layout.ts');
         $this->assertStringContainsString('export function resolveHeaderMenu(', $sNeo);
