@@ -41,6 +41,19 @@ export function keepHeaderToolbar(viewer: string | null, toolbar: string): void 
     if (viewer) lastHeaderToolbar = { viewer, toolbar };
 }
 
+// The look (button size and shape) of the toolbar the last page had, with its viewer and toolbar. In memory only, as the toolbar.
+let lastToolbarLook: { viewer: string; toolbar: string; look: Record<string, unknown> } | null = null;
+
+/** The look this viewer's last page sent for this toolbar (`header.toolbar_look`), or null. */
+export function previousToolbarLook(viewer: string | null, toolbar: string): Record<string, unknown> | null {
+    return viewer && lastToolbarLook?.viewer === viewer && lastToolbarLook.toolbar === toolbar ? lastToolbarLook.look : null;
+}
+
+/** Keeps the look a page sent for its toolbar. */
+export function keepToolbarLook(viewer: string | null, toolbar: string, look: unknown): void {
+    if (viewer && look && typeof look === 'object') lastToolbarLook = { viewer, toolbar, look: look as Record<string, unknown> };
+}
+
 // The outline of each menu a page came with, per viewer: placeholders shaped like that menu while it loads. In memory; a
 // member's is also kept on the device, since a member's header is drawn before the page's data arrives.
 const OUTLINE_STORAGE_KEY = 'header-menu-outline';

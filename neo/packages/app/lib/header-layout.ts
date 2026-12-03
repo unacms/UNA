@@ -55,6 +55,8 @@ export type HeaderMenu = {
     compact: string;
     /** A visitor's toolbar (`lib/header-toolbar.ts`, `resolveHeaderToolbar`); set by the page header. */
     toolbar?: string;
+    /** That toolbar's button size and shape (`header.toolbar_look`), for its placeholders while it loads; set by the page header. */
+    toolbarLook?: { button_size?: unknown; button_shape?: unknown } | null;
     /** Placeholders shaped like `navbar` while it loads (`header.menu_outline`, `navbarSkeletonFromOutline`); set by the page header. */
     outline?: NavbarSkeleton | null;
 };
