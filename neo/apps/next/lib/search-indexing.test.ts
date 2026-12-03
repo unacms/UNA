@@ -12,17 +12,21 @@ test('a page without a rule prints no tag', () => {
     assert.equal(pageRobots(undefined), null);
     assert.equal(pageRobots(''), null);
     assert.equal(pageRobots('index, follow'), null);
+    assert.equal(pageRobots('all'), null);
     assert.equal(pageRobots(42), null);
 });
 
-test("UNA's page rule", () => {
-    assert.deepEqual(pageRobots('noindex'), { index: false, follow: true });
-    assert.deepEqual(pageRobots('NOINDEX,NOFOLLOW'), { index: false, follow: false });
-    assert.deepEqual(pageRobots('nofollow'), { index: true, follow: false });
-    assert.deepEqual(pageRobots('none'), { index: false, follow: false });
+test("UNA's page rule is kept as written", () => {
+    assert.equal(pageRobots('noindex'), 'noindex');
+    assert.equal(pageRobots('NOINDEX,NOFOLLOW'), 'noindex, nofollow');
+    assert.equal(pageRobots('none'), 'none');
+    assert.equal(pageRobots('index, nosnippet'), 'nosnippet');
+    assert.equal(pageRobots('noimageindex, max-snippet : 0'), 'noimageindex, max-snippet:0');
 });
 
-test('the site switch keeps every page out, links still followed', () => {
-    assert.deepEqual(pageRobots(undefined, true), { index: false, follow: true });
-    assert.deepEqual(pageRobots('nofollow', true), { index: false, follow: false });
+test('the site switch adds noindex to the page rule', () => {
+    assert.equal(pageRobots(undefined, true), 'noindex');
+    assert.equal(pageRobots('nosnippet', true), 'noindex, nosnippet');
+    assert.equal(pageRobots('noindex, nofollow', true), 'noindex, nofollow');
+    assert.equal(pageRobots('none', true), 'none');
 });

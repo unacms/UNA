@@ -32,7 +32,9 @@ class BxBasePageMetaRobotsTest extends BxDolTestCase
     public function testThePageApiSendsIt(): void
     {
         $sCode = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/scripts/BxBasePage.php');
-        $this->assertMatchesRegularExpression("/'meta'\\s*=>\\s*\\[[^\\]]*'robots'\\s*=>\\s*\\\$this->_getPageMetaRobots\\(\\)/s", $sCode, 'getPageAPI sends the rule in meta.robots.');
+        $iMeta = strpos($sCode, "'meta' => [");
+        $this->assertNotFalse($iMeta, 'getPageAPI has a meta array.');
+        $this->assertStringContainsString("'robots' => \$this->_getPageMetaRobots()", substr($sCode, $iMeta, 1500), 'getPageAPI sends the rule in meta.robots.');
     }
 
     public function testSignInPagesAreNoindexAsInstalled(): void
