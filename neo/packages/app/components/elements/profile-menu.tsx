@@ -70,12 +70,18 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
             className="group"
         >
             <Row className="w-full items-center gap-2">
-                <Profile
-                    {...profile}
-                    displayType="unit_wo_info"
-                    displaySize="sm"
-                    showLinks={false}
-                />
+                <View className="relative">
+                    <Profile
+                        {...profile}
+                        displayType="unit_wo_info"
+                        displaySize="sm"
+                        showLinks={false}
+                    />
+                    {/* The online dot on the picture, as the site's block shows it and the chat lists draw it. */}
+                    {profile.online ? (
+                        <View className="absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full bg-green border-2 border-card" accessibilityLabel="online" />
+                    ) : null}
+                </View>
                 <View className="flex-auto min-w-0 gap-0.5">
                     <Text className="text-sm leading-tighter font-semibold truncate text-card-foreground web:group-hover:text-foreground">
                         {profile.display_name}

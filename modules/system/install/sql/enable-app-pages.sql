@@ -20,7 +20,10 @@ UPDATE `sys_pages_blocks` SET `config_api`='{"designbox": {"bg": true, "padding"
 -- Home: the apps show the home menu as the site does; the sign-in and join blocks stay off, the splash gets them anyway (BxDolSplash::AUTH_BLOCKS)
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system` IN ('_sys_page_block_title_system_onboarding_operator', '_sys_page_block_title_system_onboarding');
 -- Home: the member's profile and menu, the same block as on the site (profile_stats: one profile_menu item with `profile`)
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats';
+SET @iHomeProfileStats = (SELECT `id` FROM `sys_pages_blocks` WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats' ORDER BY `order` LIMIT 1);
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `id`=@iHomeProfileStats;
+-- and the apps-only "Profile menu (apps)" of sites installed before it goes off, or the member menu shows twice
+UPDATE `sys_pages_blocks` SET `active_api`=0 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_system_profile_menu_apps' AND @iHomeProfileStats IS NOT NULL;
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_create_post';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_recom_friends';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_recom_subscriptions';

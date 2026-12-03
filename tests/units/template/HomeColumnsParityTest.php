@@ -48,7 +48,8 @@ class HomeColumnsParityTest extends BxDolTestCase
     {
         $s = self::read('modules/system/install/sql/enable-app-pages.sql');
 
-        $this->assertStringContainsString("UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats';", $s);
+        $this->assertStringContainsString("SET @iHomeProfileStats = (SELECT `id` FROM `sys_pages_blocks` WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats' ORDER BY `order` LIMIT 1);\nUPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `id`=@iHomeProfileStats;", $s);
+        $this->assertStringContainsString("SET `active_api`=0 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_system_profile_menu_apps' AND @iHomeProfileStats IS NOT NULL;", $s, 'A site that skipped the app migration (sync_app off) gets no second menu when it turns sync on.');
         $this->assertStringContainsString("UPDATE `sys_pages_blocks` SET `config_api`='{\"designbox\": {\"bg\": true, \"padding\": true, \"title\": false}}' WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats';", $s);
         $this->assertStringNotContainsString("AND `title`='_sys_page_block_title_profile_menu';", $s);
     }
@@ -69,6 +70,7 @@ class HomeColumnsParityTest extends BxDolTestCase
         $sMenu = self::read('neo/packages/app/components/elements/profile-menu.tsx');
         $this->assertStringContainsString('profile?: ProfileMenuProfile;', $sMenu);
         $this->assertStringContainsString('{data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}', $sMenu);
+        $this->assertStringContainsString('{profile.online ? (', $sMenu, 'The online dot on the picture, as on the site.');
 
         $sHome = self::read('neo/packages/app/components/page-layout/home.js');
         $this->assertStringContainsString("item?.type === 'profile_menu' && hasMenuProfile(item?.data)", $sHome);
