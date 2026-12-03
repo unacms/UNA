@@ -18,12 +18,22 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         return str_replace("\r", '', $s);
     }
 
-    public function testEveryHeaderKeepsMainMenuAsInstalled(): void
+    /** A new site gives visitors Site menu (a few links) and members Main menu (the sections). */
+    public function testANewSiteGivesVisitorsSiteMenuAndMembersMainMenu(): void
     {
         $sSystem = self::read('install/sql/system.sql');
 
+        foreach (['visitor' => 'site', 'member' => 'main'] as $sWho => $sMenu)
+            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', '" . $sMenu . "', 'select', 'main,site,none'", $sSystem);
+    }
+
+    /** A site installed before keeps Main menu for both: its migration adds the options as they were. */
+    public function testAnInstalledSiteKeepsMainMenu(): void
+    {
+        $s = self::read('migrations/2026120260_install_header_menu.sql');
+
         foreach (['visitor', 'member'] as $sWho)
-            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', 'main', 'select', 'main,site,none'", $sSystem);
+            $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', 'main', 'select', 'main,site,none'", $s);
     }
 
     public function testSiteMenuIsInstalledWithItsListAndTextLinks(): void
