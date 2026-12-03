@@ -45,7 +45,9 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("('sys_site_visitor', 'system', '_sys_menu_set_title_site_visitor', 0)", $sSystem);
 
         // Home and About without icons; Sign in and Sign up as Main menu has them, for guests on phones
-        $this->assertStringContainsString("('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 1, 1, 1)", $sSystem);
+        $this->assertStringContainsString("('sys_site_visitor', 'system', 'home', '_sys_menu_item_title_system_home', '_sys_menu_item_title_home', '', '', '', '', '', 2147483647, 0, 1, 1)", $sSystem, 'Home is off: the logo goes home.');
+        $this->assertStringNotContainsString("`set_name`='sys_site_visitor' AND `module`='system' AND `name`='home'", self::read('modules/system/install/sql/enable-app-menus.sql'));
+        $this->assertStringContainsString("'sys_header_align_standard_visitor', '_adm_stg_cpt_option_sys_header_align_standard_visitor', 'start',", $sSystem, 'Site menu sits next to the logo.');
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'about', '_sys_menu_item_title_system_about', '_sys_menu_item_title_about', 'page.php?i=about', '', '', '', '', 2147483647, 1, 1, 2)", $sSystem);
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', 'log-in', '', 1, '6', 0, 0, 1)", $sSystem);
         $this->assertStringContainsString("('sys_site_visitor', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', 'user-round-plus', '', 1, '6', 0, 1, 2)", $sSystem);
@@ -59,7 +61,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     {
         $sApp = self::read('modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringContainsString("SET `config_api`='{\"button\":true}' WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name` IN ('login', 'create-account');", $sApp);
-        foreach (['home', 'about', 'login', 'create-account'] as $sName)
+        foreach (['about', 'login', 'create-account'] as $sName)
             $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='" . $sName . "';", $sApp);
 
         // install SQL sets neither
