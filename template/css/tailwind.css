@@ -1648,8 +1648,13 @@
         @apply text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
-        @apply focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
-        @apply focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus-within:outline-[color:rgb(var(--bx-accent-500)/0.25)];
+    }
+    /* Their focus ring shows while the text field inside has the focus, not while a button in the field does (Show password), which
+       draws its own: a group's ring follows its input, as UI SDK's input group (:has(input:focus-visible)). */
+    .bx-artificer .bx-form-input-wrapper-password:has(input:focus-visible),
+    .bx-artificer .bx-search-window-page .bx-search-window-field:has(input:focus-visible) {
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password,
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
@@ -1749,8 +1754,8 @@
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500/80;
     }
     html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
@@ -1758,8 +1763,8 @@
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-            .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500;
     }
     @media (prefers-contrast: more) {
@@ -1768,8 +1773,8 @@
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500/80;
         }
         html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
@@ -1777,8 +1782,8 @@
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
-        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field,
-                .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500;
         }
     }
@@ -1873,10 +1878,10 @@
     .dark .bx-std select.bx-form-input-select {
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
     }
-    /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it. */
-    .bx-std .bx-form-input-wrapper-password {
-        @apply focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
-        @apply focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus-within:outline-[color:rgb(var(--bx-accent-500)/0.25)];
+    /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it (not for Show password, which has its own). */
+    .bx-std .bx-form-input-wrapper-password:has(input:focus-visible) {
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password {
         @apply h-full py-0 rounded-lg border-0 bg-transparent text-sm font-medium leading-5 text-inherit;

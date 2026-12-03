@@ -84,7 +84,7 @@ export const settingsInputs = {
         // Focus on web (`:focus-within`, so a wrapper drawn with `base` takes it too): an accent ring (`ring`, so Designer's accent applies) over it and a soft 3px `ring`/25 halo
         // outside, an outline 1px away, which takes no room. Native has no focus selector: `Input` uses `focused` while the field
         // has focus (no halo; the ring alone, as iOS and Android fields do). `invalid` (`aria-invalid`) is the
-        // destructive colour, with its halo on web. A read only / disabled field (`locked`) has no ring.
+        // destructive colour, with its halo on web. A read only / disabled field (`locked`) has no ring at rest; a read only one can still be focused (to select and copy), so on web it shows the focus ring and halo then, as UNA's fields do and as UI SDK's read only input.
         ring: {
             rest: 'shadow-input-outline dark:shadow-input-outline-deep web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-ring/25!',
             focused: 'shadow-input-focus dark:shadow-input-focus-deep',
@@ -94,7 +94,7 @@ export const settingsInputs = {
         // ring and halo while any input inside has focus.
         surface: 'bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-ring/25!',
         // A read only / disabled input: no focus, and it shows it, with no ring (`ring` isn't added).
-        locked: 'bg-muted text-muted-foreground web:cursor-not-allowed web:focus-visible:outline-none!',
+        locked: 'bg-muted text-muted-foreground web:cursor-not-allowed web:focus-visible:inset-ring-1 web:focus-visible:inset-ring-ring web:focus-visible:outline-3! web:focus-visible:outline-solid! web:focus-visible:outline-offset-0! web:focus-visible:outline-ring/25!',
         // Height/padding come from `size` (same as Input) so select stays in sync.
         select: ' pr-9.75 bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:outline-3! web:focus:outline-solid! web:focus:outline-offset-0! web:focus:outline-ring/25! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
 

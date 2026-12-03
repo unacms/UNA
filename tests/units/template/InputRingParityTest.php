@@ -83,12 +83,13 @@ class InputRingParityTest extends TestCase
         // Increase contrast On (html[data-contrast="more"], set by functions.js from localStorage bx-contrast), and the
         // system's "more contrast" while the visitor hasn't turned it Off (data-contrast="less").
         foreach (['html[data-contrast="more"]' => 'ring-gray-500/80', 'html.dark[data-contrast="more"]' => 'ring-gray-500'] as $sHtml => $sRing)
-            $this->assertMatchesRegularExpression('/\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-visible\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-within\) \{\n        @apply ' . preg_quote($sRing, '/') . ';\n    \}/', $s, $sHtml);
+            $this->assertMatchesRegularExpression('/\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-visible\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:has\(input:focus-visible\)\),\n    ' . preg_quote($sHtml, '/') . ' :is\([^{]*\):not\(:focus-within\) \{\n        @apply ' . preg_quote($sRing, '/') . ';\n    \}/', $s, $sHtml);
 
         $this->assertMatchesRegularExpression('/@media \(prefers-contrast: more\) \{\n        html:not\(\[data-contrast="less"\]\) :is\([^{]*\{\n            @apply ring-gray-500\/80;\n        \}\n        html\.dark:not\(\[data-contrast="less"\]\) :is\([^{]*\{\n            @apply ring-gray-500;\n        \}\n    \}/', $s);
 
-        // Every field with the soft ring gets the strong one; a focused one keeps its accent edge.
-        $this->assertSame(4, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{]*?)\):not\(:focus-(?:visible|within)\)/', $s, $aMatches));
+        // Every field with the soft ring gets the strong one; a focused one keeps its accent edge. A wrapper (password, search)
+        // is focused while its input is, not while a button in it is (Show password), as UI SDK's input group.
+        $this->assertSame(6, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{()]*(?:\([^()]*\)[^{()]*)*)\):not\(:(?:focus-visible|focus-within|has\(input:focus-visible\))\)/', $s, $aMatches));
         $aListed = array_map('trim', explode(',', implode(',', $aMatches[1])));
         foreach (['.bx-artificer .bx-form-input-text', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
             $this->assertContains($sField, $aListed, $sField);
