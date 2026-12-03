@@ -161,14 +161,6 @@ class BxTasksGridRatesContextAdministration extends BxBaseModGeneralGrid
         return parent::_getCellDefault(BxDolProfile::getInstanceMagic($mixedValue)->getUnit(), $sKey, $aField, $aRow);
     }
 
-    protected function _getCellRate($mixedValue, $sKey, $aField, $aRow)
-    {
-        if(!$this->_bIsApi)
-            $mixedValue = sprintf("%.1f", $mixedValue);
-
-        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
-    }
-
     protected function _getFormObject($sAction, $aRate = [])
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

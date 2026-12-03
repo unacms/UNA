@@ -33,8 +33,10 @@ class BxTasksFormRate extends BxTemplFormView
         if($this->_bIsApi) {
             $aInput['ajax_get_suggestions'] = $this->_sModule . '/get_initial_members&params[]=' . $this->_iContextPid . '&params[]=';
 
+            $aProfileIds = is_array($aInput['value']) ? $aInput['value'] : [$aInput['value']];
+
             $aInput['value_data'] = [];
-            foreach($aInput['value'] as $iProfileId)
+            foreach($aProfileIds as $iProfileId)
                 $aInput['value_data'][] = BxDolProfile::getData($iProfileId);
         }
         else
