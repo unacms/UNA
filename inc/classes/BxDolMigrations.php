@@ -1351,8 +1351,9 @@ class BxDolMigrations
      */
     protected function _getModuleSource(array $aModule): ?array
     {
-        if (!preg_match('/^[a-z0-9_]+\/[a-z0-9_]+\/$/i', $aModule['path']))
+        if (!preg_match('/^[a-z0-9_]+\/[a-z0-9_]+\/$/i', $aModule['path'])) {
             return null;
+        }
 
         $sDir = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'migrations';
         if (file_exists($sDir)) {
