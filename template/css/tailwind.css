@@ -1802,6 +1802,10 @@
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
         @apply min-h-[3.25rem] py-2 leading-6;
     }
+    /* Inside the wrapper's 1px transparent border, so the password field is 52px as the others. */
+    .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
+        @apply min-h-[3.125rem];
+    }
 
     /* Small fields (.bx-form-input-small): as tall as a small button (bx-btn-small, 36px) with 14px text, for a field in a row of
        small buttons (the search window's sort beside its chips), as Studio's toolbar fields. */

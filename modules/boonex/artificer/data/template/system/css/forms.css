@@ -478,9 +478,13 @@ import url(../../../../../../../template/css/forms.css);
     cursor: pointer;
 }
 
-/* A label above its field, and a link on the label's line ("Forgot password?"), sit 2px in from the field's edges and
-   2px further from it, so they balance against the field's rounded corners. Labels beside a control (checkbox, switch) don't. */
-.bx-artificer .bx-form-caption:not(.bx-form-caption-oneline),
+/* A label above its field, and a link on the label's line ("Forgot password?"), sit 2px in from the field's edges, so they
+   balance against the field's rounded corners, in a 24px box 4px above the field, the text where NEO's is (forms.caption_classes).
+   Labels beside a control (checkbox, switch) don't. */
+.bx-artificer .bx-form-caption:not(.bx-form-caption-oneline) {
+    padding: 1px 0.125rem 0;
+    line-height: 1.4375rem; /* 1px + 23px = NEO's 24px line, whose 14px text sits on a 16px font's baseline, 4px from its top */
+}
 .bx-artificer #bx-form-element-submit_text .bx-form-value {
     padding: 0.125rem;
 }
