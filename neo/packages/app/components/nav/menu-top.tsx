@@ -192,10 +192,13 @@ function MenuTopSkeleton({ className, maxWidth, skeleton }: Readonly<{ className
     const { look, count, icons, more } = skeleton;
     const spec = NAVBAR_SIZES[look.size];
     const text = look.size === 'mini' ? 'h-3' : 'h-4';
+    // Each placeholder is the bar's height with its pill in the middle, as a smaller tab is in the bar's middle: the row
+    // wraps from the top, so its first line stays the one the bar shows.
+    const slot = { height: Math.max(NAVBAR_SIZES.regular.height, spec.height) };
     return (
-        <Row className={`${className} ${UNFITTED_BAR} content-center`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
+        <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
             {Array.from({ length: count }, (_, index) => (
-                <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 ${unfittedTabClass(index, count, more, look)}`}>
+                <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 justify-center ${unfittedTabClass(index, count, more, look)}`} style={slot}>
                     <Row className={`items-center justify-center gap-2 ${navbarLookPadding(look, icons, true)} ${spec.row}`}>
                         {icons && <View className={`${spec.icon} rounded-full bg-muted animate-pulse`} />}
                         <View className={`${text} ${SKELETON_LABEL_WIDTHS[index % SKELETON_LABEL_WIDTHS.length]} rounded-full bg-muted animate-pulse`} />
