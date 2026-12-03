@@ -62,7 +62,7 @@ class HomeColumnsParityTest extends BxDolTestCase
         $this->assertStringNotContainsString("bx_api_get_block ('profile_avatar', \$oProfile->getData(), ['id' => 1])", $sCore, 'No profile_avatar item: older apps have no element for it.');
 
         $sArtificer = self::read('modules/boonex/artificer/data/template/system/scripts/BxTemplServiceProfiles.php');
-        $this->assertMatchesRegularExpression("/function serviceProfileStats \(\\\$iProfileId = 0\)\s*\{\s*\/\/[^\n]*\n\s*if \(bx_is_api\(\)\)\s*return parent::serviceProfileStats\(\\\$iProfileId\);/", $sArtificer, 'Artificer\'s markup override leaves the apps\' data to the core.');
+        $this->assertMatchesRegularExpression("/function serviceProfileStats \(\\\$iProfileId = 0\)\s*\{\s*\/\/[^\n]*\n\s*if \(bx_is_api\(\)\)\s*\{\s*return parent::serviceProfileStats\(\\\$iProfileId\);/", $sArtificer, 'Artificer\'s markup override leaves the apps\' data to the core.');
     }
 
     public function testNeoDrawsTheProfileFromUna(): void

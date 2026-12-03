@@ -1,4 +1,4 @@
-import { View } from 'app/design/view'
+import { Row, View } from 'app/design/view'
 import { appSetting, filterHiddenOn, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useScreenTier } from 'app/context/measure'
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,6 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { components } from 'app/components/registry'
 import { setPref, usePref } from 'app/context/prefs'
 import type { MenuItem } from 'app/lib/util/menu'
-import { Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import { NeoButtonLink } from 'app/design/controls'
 import Profile from 'app/ui/molecules/profile/profile'

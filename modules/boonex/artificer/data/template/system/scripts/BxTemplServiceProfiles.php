@@ -20,8 +20,9 @@ class BxTemplServiceProfiles extends BxBaseServiceProfiles
     public function serviceProfileStats ($iProfileId = 0)
     {
         // The apps get the core's data (the member menu with the profile); only the site's markup differs here.
-        if (bx_is_api())
+        if (bx_is_api()) {
             return parent::serviceProfileStats($iProfileId);
+        }
 
         if (!$iProfileId && !($iProfileId = bx_get_logged_profile_id()))
             return '';
