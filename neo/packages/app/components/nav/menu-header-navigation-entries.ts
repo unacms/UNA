@@ -66,13 +66,13 @@ function isMenuButtonItem(item: MenuItem): boolean {
     return !!config && typeof config === 'object' && isTruthyFlag(config.button);
 }
 
-/** A site menu item, its submenus too, with in-app links and Lucide icons. */
+/** A site menu item, its submenus too, with in-app links and Lucide icons; an item without an icon has none, as on UNA's site. */
 function siteMenuItem(item: MenuItem): MenuItem {
     const children = getMenuItemChildren(item);
     return {
         ...item,
         link: normalizeMenuItemHref(withSiteMenuHomeLink(item).link),
-        icon: findIconFromRemote(item.icon) || 'ChevronRight',
+        icon: findIconFromRemote(item.icon) || undefined,
         ...(children.length ? { subitems: children.map(siteMenuItem) } : {}),
     };
 }
