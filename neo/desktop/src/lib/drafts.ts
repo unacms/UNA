@@ -163,7 +163,7 @@ export function localStorageBackend(prefix = 'una-draft:'): DraftBackend {
 export class DraftStore {
     private pruned: Promise<void> | null = null;
     /** Writes under way: a sign-out waits for them, so a draft saved as its box closed goes too. */
-    private writing = new Set<Promise<void>>();
+    private readonly writing = new Set<Promise<void>>();
 
     constructor(
         private readonly backend: DraftBackend,
@@ -172,14 +172,16 @@ export class DraftStore {
 
     private track(write: Promise<void>): Promise<void> {
         this.writing.add(write);
-        const done = () => void this.writing.delete(write);
+        const done = () => {
+            this.writing.delete(write);
+        };
         write.then(done, done);
         return write;
     }
 
     /** Once every write started before this call has ended (failed ones too). */
     async settled(): Promise<void> {
-        await Promise.allSettled([...this.writing]);
+        await Promise.allSettled(this.writing);
     }
 
     private prune(): Promise<void> {

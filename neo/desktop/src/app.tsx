@@ -41,7 +41,7 @@ import { setWindowTitle } from './lib/chrome';
 import { errorMessage } from './lib/errors';
 import { t, tn } from './lib/i18n';
 import { opensInWindow } from './lib/open-in-window';
-import { forgetNetwork, type ForgetNetwork, profileIdsOf } from './lib/forget-network';
+import { forgetNetwork, type ForgetNetwork, profileIdsOf, siteOf } from './lib/forget-network';
 import { cacheStore, type CachePersister, persistCache, restoreCache } from './lib/persist';
 import { dragRegion, overlayTitleBar, platform } from './lib/platform';
 import { pageDetail, type Route, sectionRoute } from './lib/router';
@@ -261,9 +261,9 @@ export function App() {
                     const profileIds = profileIdsOf(queryClient.getQueryData(ME_KEY));
                     // the networks left, read now: the list shown may not have loaded yet, and a
                     // list that can't be read counts as shared (nothing per site is removed)
-                    const site = of.siteUrl.replace(/\/+$/, '');
+                    const site = siteOf(of.siteUrl);
                     const left = await listSessions().catch(() => null);
-                    const siteShared = left === null || left.some((s) => s.key !== key && s.siteUrl.replace(/\/+$/, '') === site);
+                    const siteShared = left === null || left.some((s) => s.key !== key && siteOf(s.siteUrl) === site);
                     queryClient.clear();
                     setSiteModules(null);
                     // once its screens are gone: their drafts and tabs save as they close

@@ -24,9 +24,11 @@ export type ForgetNetwork = {
     siteShared: boolean;
 };
 
-/** The site's address as keys are made of it. */
-function siteOf(siteUrl: string): string {
-    return siteUrl.replace(/\/+$/, '');
+/** The site's address as keys are made of it: without the slashes it ends with. */
+export function siteOf(siteUrl: string): string {
+    let end = siteUrl.length;
+    while (end > 0 && siteUrl[end - 1] === '/') end--;
+    return siteUrl.slice(0, end);
 }
 
 /** The account's profiles in GET /me, the acting one first. */
@@ -47,6 +49,9 @@ export async function savedProfileIds(store: KeyValueStore, sessionKey: string):
         return [];
     }
 }
+
+/** Where the sidebar keeps a site's unfolded task contexts (features/tasks/sidebar-tasks.tsx). */
+const TASK_CONTEXTS = 'sidebar-task-contexts-open:';
 
 /** Every localStorage key with this start; a storage that can't be read has none. */
 function storedKeys(storage: Storage, prefix: string): string[] {
@@ -70,6 +75,31 @@ function remove(storage: Storage, key: string): void {
     }
 }
 
+/** The network's tabs, agent chats and (unless another account is on the site) task contexts. */
+function forgetStored(storage: Storage, f: ForgetNetwork): void {
+    remove(storage, tabsStorageKey(f.key));
+    for (const k of storedKeys(storage, `${agentChatsStorageKey(f.key)}|`)) remove(storage, k);
+    if (f.siteShared) return;
+    const site = siteOf(f.siteUrl);
+    for (const k of storedKeys(storage, TASK_CONTEXTS)) {
+        if (siteOf(k.slice(TASK_CONTEXTS.length)) === site) remove(storage, k);
+    }
+}
+
+/**
+ * The drafts of these profiles. With no profile known, every draft of the site goes, unless
+ * another account on it has its own.
+ */
+function draftPrefixes(site: string, profileIds: string[], siteShared: boolean): string[] {
+    if (profileIds.length) return profileIds.map((id) => `${site}|${id}|`);
+    return siteShared ? [] : [`${site}|`];
+}
+
+async function forgetDrafts(drafts: DraftStore, prefix: string): Promise<void> {
+    const kept = await drafts.list(prefix).catch(() => [] as [string, unknown][]);
+    await Promise.all(kept.map(([k]) => drafts.delete(k).catch(() => undefined)));
+}
+
 /**
  * Forget a network signed out of. Run it once the network's screens are gone: a draft box
  * saves what it holds as it closes, and the tabs and chats save as they change.
@@ -82,26 +112,10 @@ export async function forgetNetwork(
         storage = typeof localStorage === 'undefined' ? null : localStorage,
     }: { drafts?: DraftStore; cache?: KeyValueStore; storage?: Storage | null } = {},
 ): Promise<void> {
-    const site = siteOf(f.siteUrl);
     const profileIds = f.profileIds.length ? f.profileIds : await savedProfileIds(cache, f.key);
     await removeCache(cache, f.key).catch(() => undefined);
-
-    if (storage) {
-        remove(storage, tabsStorageKey(f.key));
-        for (const k of storedKeys(storage, `${agentChatsStorageKey(f.key)}|`)) remove(storage, k);
-        if (!f.siteShared) {
-            for (const k of storedKeys(storage, 'sidebar-task-contexts-open:')) {
-                if (siteOf(k.slice('sidebar-task-contexts-open:'.length)) === site) remove(storage, k);
-            }
-        }
-    }
-
-    // a draft saved as its box closed is written by now; then the profiles' drafts go. With no
-    // profile known, every draft of the site goes, unless another account on it has its own.
+    if (storage) forgetStored(storage, f);
+    // a draft saved as its box closed is written by now; then the profiles' drafts go
     await drafts.settled();
-    const prefixes = profileIds.length ? profileIds.map((id) => `${site}|${id}|`) : f.siteShared ? [] : [`${site}|`];
-    for (const prefix of prefixes) {
-        const kept = await drafts.list(prefix).catch(() => [] as [string, unknown][]);
-        await Promise.all(kept.map(([k]) => drafts.delete(k).catch(() => undefined)));
-    }
+    await Promise.all(draftPrefixes(siteOf(f.siteUrl), profileIds, f.siteShared).map((prefix) => forgetDrafts(drafts, prefix)));
 }
