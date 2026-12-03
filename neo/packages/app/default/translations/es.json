@@ -462,6 +462,8 @@
     "This conversation has ended": "Esta conversación ha terminado",
     "Start new": "Nueva conversación",
     "Attach image": "Adjuntar imagen",
+    "Attach file": "Adjuntar archivo",
+    "Some files are not supported.": "Algunos archivos no son compatibles.",
     "Attached image": "Imagen adjunta",
     "Image is too large": "La imagen es demasiado grande",
     "Upload failed": "Error al subir",
