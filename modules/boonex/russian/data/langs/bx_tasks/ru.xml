@@ -187,6 +187,20 @@
     <string name="_bx_tasks_form_budget_input_sys_text"><![CDATA[Примечание]]></string>
     <string name="_bx_tasks_form_budget_input_text"><![CDATA[Примечание]]></string>
 
+    <string name="_bx_tasks_form_rate"><![CDATA[Тариф]]></string>
+    <string name="_bx_tasks_form_display_rate_add"><![CDATA[Добавить тариф]]></string>
+    <string name="_bx_tasks_form_display_rate_edit"><![CDATA[Редактировать тариф]]></string>
+    <string name="_bx_tasks_form_rate_input_sys_submit"><![CDATA[Выполнить]]></string>
+    <string name="_bx_tasks_form_rate_input_submit"><![CDATA[Выполнить]]></string>
+    <string name="_bx_tasks_form_rate_input_sys_cancel"><![CDATA[Отменить]]></string>
+    <string name="_bx_tasks_form_rate_input_cancel"><![CDATA[Отменить]]></string>
+    <string name="_bx_tasks_form_rate_input_sys_controls"><![CDATA[Управление]]></string>
+    <string name="_bx_tasks_form_rate_input_sys_profile_id"><![CDATA[Профиль]]></string>
+    <string name="_bx_tasks_form_rate_input_profile_id"><![CDATA[Профиль]]></string>
+    <string name="_bx_tasks_form_rate_input_sys_points"><![CDATA[Тариф]]></string>
+    <string name="_bx_tasks_form_rate_input_points"><![CDATA[Тариф]]></string>
+    <string name="_bx_tasks_form_rate_input_points_info"><![CDATA[Введите значение мультиплексора, например, 1.5. Значение по умолчанию — 1.]]></string>
+
     <string name="_bx_tasks_form_pv_input_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_tasks_form_pv_input_color"><![CDATA[Цвет]]></string>
     <string name="_bx_tasks_form_pv_input_submit"><![CDATA[Выполнить]]></string>
@@ -354,6 +368,8 @@
     <string name="_bx_tasks_page_block_title_entries_budget_in_context_summary"><![CDATA[Сводка бюджета]]></string>
     <string name="_bx_tasks_page_block_title_sys_entries_budget_in_context_administration"><![CDATA[Бюджет в контексте]]></string>
     <string name="_bx_tasks_page_block_title_entries_budget_in_context_administration"><![CDATA[Бюджет в <a href="{profile_link}">{display_name}</a>]]></string>
+    <string name="_bx_tasks_page_block_title_sys_entries_budget_in_context_rates"><![CDATA[Тарифы в контексте]]></string>
+    <string name="_bx_tasks_page_block_title_entries_budget_in_context_rates"><![CDATA[Тарифы в <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_tasks_page_title_sys_entries_billing_in_context"><![CDATA[Контекст: Биллинг задач]]></string>
     <string name="_bx_tasks_page_title_entries_billing_in_context"><![CDATA[Биллинг]]></string>
     <string name="_bx_tasks_page_block_title_system_context_billing_summary"><![CDATA[Контекст: Использование бюджета по участникам]]></string>
@@ -518,6 +534,14 @@
     <string name="_bx_tasks_grid_action_title_bdt_delete"><![CDATA[Удалить]]></string>
     <string name="_bx_tasks_grid_popup_title_bdt_add"><![CDATA[Добавить бюджет]]></string>
     <string name="_bx_tasks_grid_popup_title_bdt_edit"><![CDATA[Редактировать бюджет]]></string>
+
+    <string name="_bx_tasks_grid_column_title_rt_profile_id"><![CDATA[Профиль]]></string>
+    <string name="_bx_tasks_grid_column_title_rt_rate"><![CDATA[Тариф]]></string>
+    <string name="_bx_tasks_grid_action_title_rt_add"><![CDATA[Добавить]]></string>
+    <string name="_bx_tasks_grid_action_title_rt_edit"><![CDATA[Редактировать]]></string>
+    <string name="_bx_tasks_grid_action_title_rt_delete"><![CDATA[Удалить]]></string>
+    <string name="_bx_tasks_grid_popup_title_rt_add"><![CDATA[Добавить тариф]]></string>
+    <string name="_bx_tasks_grid_popup_title_rt_edit"><![CDATA[Редактировать тариф]]></string>
 
     <string name="_bx_tasks_grid_column_title_pv_active"><![CDATA[Активные]]></string>
     <string name="_bx_tasks_grid_column_title_pv_title"><![CDATA[Заголовок]]></string>

@@ -198,6 +198,9 @@ class BxTasksConfig extends BxBaseModTextConfig
             'OBJECT_FORM_BUDGET' => 'bx_tasks_budget',
             'OBJECT_FORM_BUDGET_DISPLAY_ADD' => 'bx_tasks_budget_add',
             'OBJECT_FORM_BUDGET_DISPLAY_EDIT' => 'bx_tasks_budget_edit',
+            'OBJECT_FORM_RATE' => 'bx_tasks_rate',
+            'OBJECT_FORM_RATE_DISPLAY_ADD' => 'bx_tasks_rate_add',
+            'OBJECT_FORM_RATE_DISPLAY_EDIT' => 'bx_tasks_rate_edit',
             'OBJECT_MENU_ENTRY_ATTACHMENTS' => 'bx_tasks_entry_attachments', // attachments menu in create/edit forms
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY' => 'bx_tasks_view', // actions menu on view entry page
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY_ALL' => 'bx_tasks_view_actions', // all actions menu on view entry page
@@ -218,6 +221,7 @@ class BxTasksConfig extends BxBaseModTextConfig
             'OBJECT_GRID_TIME_CONTEXT_ADMINISTRATION' => 'bx_tasks_time_context_administration',
             'OBJECT_GRID_TIME_CONTEXT_COMMON' => 'bx_tasks_time_context_common',
             'OBJECT_GRID_BUDGET_CONTEXT_ADMINISTRATION' => 'bx_tasks_budget_context_administration',
+            'OBJECT_GRID_RATES_CONTEXT_ADMINISTRATION' => 'bx_tasks_rates_context_administration',
             'OBJECT_GRID_PRE_VALUES' => 'bx_tasks_pre_values',
             'OBJECT_UPLOADERS' => array('bx_tasks_simple', 'bx_tasks_html5'),
             'OBJECT_CONTENT_INFO' => 'bx_tasks',
@@ -329,6 +333,7 @@ class BxTasksConfig extends BxBaseModTextConfig
             'time_popup' => $sPrefix . '-time-popup',
             'total_popup' => $sPrefix . '-total-popup',
             'budget_popup' => $sPrefix . '-budget-popup',
+            'rate_popup' => $sPrefix . '-rate-popup',
             'filter_popup' => $sPrefix . '-filter-popup',
             'timer' => $sPrefix . '-timer-',
             'timer_actions' => $sPrefix . '-timer-actions',
