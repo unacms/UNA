@@ -26,6 +26,15 @@ class PageCoverBandTemplateTest extends BxDolTestCase
         return substr($sHtml, $iStart, $iEnd - $iStart);
     }
 
+    /** A page's title stands 16px above its first block on desktop, as far as blocks are from each other, as in NEO (the column's gap-4). */
+    public function testTitleIsABlockGapAboveTheBlocks(): void
+    {
+        $sHtml = self::read(self::SITE);
+        $this->assertStringContainsString('<div class="bx-cover-title bx-def-page-width mx-auto px-4 box-border __title_class__">', $sHtml);
+        $this->assertStringNotContainsString('-mb-2', $sHtml);
+        $this->assertStringContainsString("page_content_gap_default: ' sm:gap-4 ',", self::read('neo/packages/app/settings/layout.js'));
+    }
+
     public function testNoWordsOnTheBand(): void
     {
         $sHtml = self::read(self::SITE);
