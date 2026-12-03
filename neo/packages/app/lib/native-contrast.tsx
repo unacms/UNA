@@ -44,6 +44,7 @@ const MORE_TOKENS: ReadonlyArray<readonly [string, ...string[]]> = [
     ['--color-popover-foreground-more', '--popover-foreground'],
     ['--color-secondary-foreground-more', '--secondary-foreground', '--link-secondary'],
     ['--color-muted-foreground-more', '--muted-foreground', '--link-tertiary'],
+    ['--color-label-foreground-more', '--label-foreground'],
     ['--color-button-foreground-more', '--button-foreground'],
     ['--color-button-foreground-hover-more', '--button-foreground-hover'],
     ['--color-segment-foreground-more', '--segment-foreground'],

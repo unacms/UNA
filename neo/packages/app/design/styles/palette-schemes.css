@@ -22,6 +22,8 @@
     --secondary-foreground: var(--neutral-600);
     --muted: var(--neutral-200);
     --muted-foreground: var(--neutral-600);
+    /* Form field labels: a step above secondary text (UNA's label, gray-700). */
+    --label-foreground: var(--neutral-700);
     /* Accent text, links and the toggled look (4.5:1 on --accent, cards, secondary and muted) */
     --accent: var(--accent-100);
     --accent-foreground: var(--accent-700);
@@ -88,7 +90,8 @@
     --card-foreground-more: var(--neutral-950);
     --popover-foreground-more: var(--neutral-950);
     --secondary-foreground-more: var(--neutral-800);
-    --muted-foreground-more: var(--neutral-700);
+    --muted-foreground-more: var(--neutral-800);
+    --label-foreground-more: var(--neutral-900);
     --button-foreground-more: var(--neutral-900);
     --button-foreground-hover-more: var(--neutral-950);
     --segment-foreground-more: var(--neutral-900);
@@ -98,6 +101,9 @@
     --primary-pressed-more: var(--accent-900);
     --ring-more: var(--accent-700);
     --border-more: var(--neutral-400);
+    /* The outer line of cards, blocks and popovers with more contrast (global.web.css): a step lighter than dividers,
+       so surfaces get an edge without a heavy frame. UNA's blocks take the same (template/css/tailwind.css). */
+    --surface-edge-more: var(--neutral-300);
     --control-edge-more: var(--neutral-600);
 }
 
@@ -122,6 +128,7 @@
     --accent-foreground: var(--accent-300);
     --muted: var(--neutral-700);
     --muted-foreground: var(--neutral-400);
+    --label-foreground: var(--neutral-300);
     --destructive: var(--red);
     --destructive-foreground: var(--neutral-950);
     --border: var(--neutral-700);
@@ -166,7 +173,8 @@
     --card-foreground-more: var(--neutral-50);
     --popover-foreground-more: var(--neutral-50);
     --secondary-foreground-more: var(--neutral-200);
-    --muted-foreground-more: var(--neutral-300);
+    --muted-foreground-more: var(--neutral-200);
+    --label-foreground-more: var(--neutral-100);
     --button-foreground-more: var(--neutral-100);
     --button-foreground-hover-more: var(--neutral-50);
     --segment-foreground-more: var(--neutral-50);
@@ -178,6 +186,7 @@
     --primary-pressed-more: var(--accent-800);
     --ring-more: var(--accent-400);
     --border-more: var(--neutral-600);
+    --surface-edge-more: var(--neutral-700);
     --control-edge-more: var(--neutral-300);
 }
 
@@ -189,6 +198,7 @@
     --popover-foreground: var(--popover-foreground-more);
     --secondary-foreground: var(--secondary-foreground-more);
     --muted-foreground: var(--muted-foreground-more);
+    --label-foreground: var(--label-foreground-more);
     --button-foreground: var(--button-foreground-more);
     --button-foreground-hover: var(--button-foreground-hover-more);
     --segment-foreground: var(--segment-foreground-more);

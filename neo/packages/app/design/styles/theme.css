@@ -72,12 +72,14 @@
     --color-secondary-foreground: rgb(var(--secondary-foreground));
     --color-muted: rgb(var(--muted));
     --color-muted-foreground: rgb(var(--muted-foreground));
+    --color-label-foreground: rgb(var(--label-foreground));
     /* Increase contrast values of the tokens (palette-schemes.css): native reads them (lib/native-contrast.tsx). */
     --color-foreground-more: rgb(var(--foreground-more));
     --color-card-foreground-more: rgb(var(--card-foreground-more));
     --color-popover-foreground-more: rgb(var(--popover-foreground-more));
     --color-secondary-foreground-more: rgb(var(--secondary-foreground-more));
     --color-muted-foreground-more: rgb(var(--muted-foreground-more));
+    --color-label-foreground-more: rgb(var(--label-foreground-more));
     --color-button-foreground-more: rgb(var(--button-foreground-more));
     --color-button-foreground-hover-more: rgb(var(--button-foreground-hover-more));
     --color-segment-foreground-more: rgb(var(--segment-foreground-more));

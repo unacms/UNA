@@ -11,7 +11,7 @@ export const settingsForms = {
         // A label above its field, as on the site (`.bx-form-caption` in UNA's template/css/tailwind.css):
         // medium, gray-700, gray-300 in dark. No token has that role, so these are the neutral steps.
         caption_classes:
-            'font-medium text-sm text-neutral-700 dark:text-neutral-300',
+            'font-medium text-sm text-label-foreground',
         /**
          * Forms (by display name) that show each caption as the field's placeholder, with no label.
          * Empty by default: labels follow UNA's label style (see `adaptive_labels`).

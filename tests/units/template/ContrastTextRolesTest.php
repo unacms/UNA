@@ -14,7 +14,7 @@ class ContrastTextRolesTest extends BxDolTestCase
 {
     private const GRAY = [50 => '250 250 252', 100 => '244 244 245', 200 => '228 228 231', 300 => '212 212 216', 400 => '161 161 170', 500 => '113 113 122', 600 => '82 82 91', 700 => '63 63 70', 800 => '39 39 42', 900 => '24 24 27', 950 => '10 10 12'];
 
-    private const NEO_TOKENS = ['foreground', 'card-foreground', 'popover-foreground', 'secondary-foreground', 'muted-foreground', 'button-foreground', 'button-foreground-hover', 'segment-foreground', 'accent-foreground', 'primary', 'primary-hover', 'primary-pressed', 'ring', 'border', 'control-edge'];
+    private const NEO_TOKENS = ['foreground', 'card-foreground', 'popover-foreground', 'secondary-foreground', 'muted-foreground', 'button-foreground', 'button-foreground-hover', 'segment-foreground', 'accent-foreground', 'primary', 'primary-hover', 'primary-pressed', 'ring', 'border', 'control-edge', 'label-foreground'];
 
     private static function read(string $sPath): string
     {

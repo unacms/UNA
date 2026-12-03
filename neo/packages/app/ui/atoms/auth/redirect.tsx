@@ -13,13 +13,17 @@ import { useHandoffSignedIn } from './use-handoff-signed-in';
 
 /**
  * The method's icon: UNA's (`fab facebook-square`, `sign-in-alt` ...) as the app draws it. A brand NEO has no mark
- * for (`fab microsoft`) gets the sign-in icon rather than a missing one.
+ * for (`fab microsoft`) gets the sign-in icon rather than a missing one. A mark that has its brand colour on UNA's
+ * buttons (Facebook's blue, template/images/icons/auth-*.svg) has it here too.
  */
+const BRAND_COLOR_ICONS: Record<string, string> = { BrandFacebook: 'BrandFacebookColor' };
+
 export function redirectAuthIcon(icon: string | undefined): string {
     if (!icon) return 'LogIn';
     const name = String(findIconFromRemote(icon));
     if (/\bfab\b/.test(icon) && !name.startsWith('Brand')) return 'LogIn';
-    return /^[A-Z]/.test(name) ? name : 'LogIn';
+    if (!/^[A-Z]/.test(name)) return 'LogIn';
+    return BRAND_COLOR_ICONS[name] ?? name;
 }
 
 /**

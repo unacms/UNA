@@ -21,7 +21,7 @@ class SignInBlockParityTest extends BxDolTestCase
     {
         $this->assertMatchesRegularExpression('/\.bx-artificer \.bx-form-caption,\s*\.bx-artificer \.bx-form-row-view-caption \{\s*@apply text-gray-700 dark:text-gray-300 text-sm font-medium;/', self::read('template/css/tailwind.css'));
 
-        $this->assertStringContainsString("'font-medium text-sm text-neutral-700 dark:text-neutral-300'", self::read('neo/packages/app/settings/forms.js'), 'NEO\'s label above a field: the site\'s weight, size and colours.');
+        $this->assertStringContainsString("'font-medium text-sm text-label-foreground'", self::read('neo/packages/app/settings/forms.js'), 'NEO\'s label above a field: the site\'s weight, size and colours (gray-700, gray-300 in dark; label-foreground).');
     }
 
     /** A label above its field is on its 20px line (no padding above or below), 8px above the field, and a description 8px under it, as UI SDK's Field. */
