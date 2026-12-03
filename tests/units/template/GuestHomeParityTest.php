@@ -52,6 +52,7 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertStringContainsString('class="relative flex-1 lg:flex-none lg:-ms-2 h-16"', $sSplash);
         $sLayout = self::read('neo/packages/app/settings/layout.js');
         $this->assertStringContainsString("content: ' items-center justify-between gap-4 lg:gap-2 h-16", $sLayout);
+        $this->assertStringContainsString('self-stretch items-center justify-between gap-4 lg:gap-2 mx-auto w-full', self::read('neo/packages/app/ui/molecules/header/page-header-parts.js'), 'The web row that holds the sections.');
         $this->assertStringContainsString("content_left: 'min-w-0 shrink ps-4 lg:pe-4 gap-3',", $sLayout);
 
         $this->assertMatchesRegularExpression('/\bmenu_max_width: 768,/', self::read('neo/packages/app/settings/layout.js'), 'NEO: 48rem.');
