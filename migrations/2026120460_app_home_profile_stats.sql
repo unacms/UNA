@@ -11,3 +11,6 @@ WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '_sys_p
     AND @iHomeProfileStats IS NOT NULL;
 
 UPDATE `sys_pages_blocks` SET `active_api` = 1 WHERE `id` = @iHomeProfileStats AND `active_api` = 0;
+
+-- Its markup on the site has its own padding (profile_stats.html), so its design box has none; the apps pad the block.
+UPDATE `sys_pages_blocks` SET `config_api` = '{"designbox": {"bg": true, "padding": true, "title": false}}' WHERE `id` = @iHomeProfileStats AND `config_api` = '';

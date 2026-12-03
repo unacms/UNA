@@ -81,6 +81,7 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                         {profile.display_name}
                     </Text>
                     {profile.membership_name ? (
+                        <Row>
                         <Badge
                             size="xs"
                             variant="default"
@@ -89,7 +90,8 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                                 icon: icon && !isImageUrl(icon) ? icon : '',
                                 icon_url: icon && isImageUrl(icon) ? icon : '',
                             }}
-                        />
+                        >{null}</Badge>
+                        </Row>
                     ) : null}
                 </View>
             </Row>
