@@ -29,6 +29,7 @@ class BxDolStudioNavigationQuery extends BxDolDb
             `tm`.`config_api` AS `config_api`,
             `tm`.`button_style` AS `button_style`,
             `tm`.`button_size` AS `button_size`,
+            `tm`.`button_shape` AS `button_shape`,
             `tm`.`counters` AS `counters`,
             `tm`.`persistent` AS `persistent`,
             `tm`.`deletable` AS `deletable`,

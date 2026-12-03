@@ -1549,6 +1549,12 @@
     body:not(.bx-std) .bx-menu-btn-size-large .bx-btn :is(i, img, svg) {
         @apply w-6 h-6 leading-6;
     }
+    /* A menu's button shape (Studio > Navigation > a menu > Button shape; BxDolMenu::BUTTON_SHAPE_*): Capsule makes the ends fully
+       round, whatever the size; Rounded and Automatic keep the size's corners. */
+    body:not(.bx-std) .bx-menu-btn-shape-capsule .bx-btn,
+    body:not(.bx-std) .bx-stl-mib.bx-menu-btn-shape-capsule:is(.bx-stl-mil, .bx-stl-mil-sm, .bx-stl-mil-wo-gaps, .bx-stl-mil-wo-gaps-sm):not(.bx-popup *) {
+        @apply rounded-full;
+    }
 
     /* Common elements: Forms */
     .bx-std form,
@@ -2529,6 +2535,58 @@
     }
     #bx-toolbar .bx-menu-main .bx-stl-mii:not(:last-child) > * {
         @apply ltr:mr-2 rtl:ml-2; /* 8px between icon and label in the tabs and the More list */
+    }
+    /*
+     * The tabs follow their menu's Button size and Button shape (Studio > Navigation > a menu; BxDolMenu::BUTTON_SIZE_* and
+     * BUTTON_SHAPE_*, classes on each item), on the buttons' scale: height, side paddings (4px less before an icon), icon,
+     * label and corners. Automatic and Regular are the 44px tabs above. NEO's tabs follow the same values
+     * (lib/navbar-size.ts). The sliding highlight takes the tabs' height from them, and their corners below.
+     */
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil {
+        @apply h-7 ltr:pl-2 ltr:pr-2.5 rtl:pr-2 rtl:pl-2.5 rounded-md;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil {
+        @apply h-9 ltr:pl-2.5 ltr:pr-3 rtl:pr-2.5 rtl:pl-3 rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large > .bx-stl-mil {
+        @apply h-[3.25rem] ltr:pl-4 ltr:pr-5 rtl:pr-4 rtl:pl-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-2.5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-3;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
+        @apply px-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-7 px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-9 px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
+        @apply w-[3.25rem] px-0;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil .bx-stl-mii > * {
+        @apply h-4 w-4 text-base leading-4;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil .bx-stl-mii > * {
+        @apply h-5 w-5 text-xl leading-5;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil .bx-stl-mit {
+        @apply text-xs leading-4;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini {
+        @apply rounded-md;
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small {
+        @apply rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-shape-capsule,
+    #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-shape-capsule > .bx-stl-mil {
+        @apply rounded-full;
     }
     /*
      * Header popups (More, account, add content) never run past the bottom of the window: the header is fixed, so the page can't

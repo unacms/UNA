@@ -5247,6 +5247,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `template_id` int(11) NOT NULL,
   `button_style` varchar(16) NOT NULL DEFAULT '',
   `button_size` varchar(16) NOT NULL DEFAULT '',
+  `button_shape` varchar(16) NOT NULL DEFAULT '',
   `counters` varchar(16) NOT NULL DEFAULT '',
   `section_nav` varchar(16) NOT NULL DEFAULT '',
   `section_nav_small` varchar(16) NOT NULL DEFAULT '',
@@ -5340,6 +5341,8 @@ CREATE TABLE IF NOT EXISTS `sys_menu_sets` (
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main' WHERE `object` = 'sys_site';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main_in_panel' WHERE `object` = 'sys_site_in_panel';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor', `cache` = 'per_acl' WHERE `object` = 'sys_site_visitor';
+-- Site menu's links are small capsules: a few compact links, apart from Main menu's sections
+UPDATE `sys_objects_menu` SET `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_site_visitor';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor_in_panel' WHERE `object` = 'sys_site_visitor_in_panel';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_application' WHERE `object` = 'sys_application';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_homepage' WHERE `object` = 'sys_homepage';

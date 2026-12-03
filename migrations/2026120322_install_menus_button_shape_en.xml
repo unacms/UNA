@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Menus: the Button shape setting. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_nav_dsc_menus_button_shape"><![CDATA[The corners of every button in this menu, on the site and in the apps. Automatic keeps the corners each button's size gives it; Capsule makes the ends fully round.]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape"><![CDATA[Button shape]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape_rounded"><![CDATA[Rounded]]></string_add>
+    <string_add name="_adm_nav_txt_menus_button_shape_capsule"><![CDATA[Capsule]]></string_add>
+</resources>

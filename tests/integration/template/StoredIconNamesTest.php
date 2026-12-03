@@ -21,7 +21,7 @@ class StoredIconNamesTest extends BxDolIntegrationTestCase
         'system', 'bx_persons', 'bx_organizations',
         'bx_timeline', 'bx_posts', 'bx_photos', 'bx_videos', 'bx_albums',
         'bx_forum', 'bx_groups', 'bx_events',
-        'bx_notifications', 'bx_messenger',
+        'bx_notifications', 'bx_messenger', 'bx_contact',
         'bx_antispam', 'bx_editor', 'bx_analytics',
         'bx_accounts',
     ];
