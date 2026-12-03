@@ -287,6 +287,10 @@ class BxBaseMenuFooter extends BxTemplMenu
         if($a['name'] == 'powered_by')
             $aResult['title_attr'] = _t('_sys_txt_powered_by_una');
 
+        // Icon only, as on the site: the apps name their Accessibility button with the item's system title.
+        if($a['name'] == 'accessibility')
+            $aResult['title_attr'] = _t('_sys_menu_item_title_system_accessibility');
+
         // The apps show their language switcher with the site's languages only (the item is sent while there are two or more, see _isVisible).
         if($a['name'] == 'switch_language')
             $aResult['languages'] = array_keys(BxDolLanguagesQuery::getInstance()->getLanguages(false, true));
