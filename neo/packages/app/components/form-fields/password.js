@@ -48,6 +48,8 @@ export default function FormFieldPassword(props) {
                 <Input
                     ref={inputRef}
                     id={inputId}
+                    // Room for the eye button (36px, 6px in), so shown text stops before it.
+                    className={eyeIcon ? 'pr-12' : undefined}
                     nativeID={inputId}
                     textContentType={autoComplete === 'new-password' ? 'newPassword' : 'password'}
                     autoComplete={autoComplete}

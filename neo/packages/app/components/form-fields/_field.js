@@ -359,14 +359,14 @@ export default function Field({
             )}
             {linkUnderControl ? (
                 <Row className="items-start justify-between gap-3">
-                    <Text className="flex-1 px-1 text-xs text-muted-foreground">
+                    <Text className="flex-1 px-0.5 text-xs text-muted-foreground">
                         {info ? stripTags(info) : ''}
                     </Text>
                     {linkUnderControl}
                 </Row>
             ) : !!info && (
                 <View className="label">
-                    <Text className="px-1 text-xs text-muted-foreground">
+                    <Text className="px-0.5 text-xs text-muted-foreground">
                         {stripTags(info)}
                     </Text>
                 </View>
