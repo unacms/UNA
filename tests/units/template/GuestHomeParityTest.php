@@ -104,8 +104,17 @@ class GuestHomeParityTest extends BxDolTestCase
 
     public function testLogoAtTheHeadersInset(): void
     {
-        // NEO's desktop logo link keeps its 2px room for the focus ring but not as an offset: the logo is where the site's is.
-        $this->assertStringContainsString('className="flex min-h-11 min-w-11 items-center justify-center p-0.5 -m-0.5"', self::read('neo/packages/app/ui/molecules/header/page-header-parts.js'));
+        // The logo link has 4px padding, the logo's own room, on the site as in NEO; the left side of the header has none.
+        $sParts = self::read('neo/packages/app/ui/molecules/header/page-header-parts.js');
+        $this->assertStringContainsString('className="flex min-h-11 min-w-11 items-center justify-center p-1"', $sParts);
+
+        // The logo is 36px inside the 44px link, on the site as in NEO.
+        $this->assertStringContainsString("mode: 'full', height: 36 })", $sParts);
+        $sConfig = self::read('modules/boonex/artificer/classes/BxArtificerConfig.php');
+        $this->assertStringContainsString('$this->_iLogoHeight = 36;', $sConfig);
+        $this->assertStringContainsString('$this->_iMarkHeight = 36;', $sConfig);
+        $this->assertStringContainsString('$iLogoHeight = 36;', self::read('template/scripts/BxBaseFunctions.php'));
+        $this->assertStringContainsString('inline-flex items-center justify-center align-middle min-h-11 min-w-11 p-1 rounded', self::read('template/css/tailwind.css'));
     }
 
     public function testFormAndFooterLinksAreMediumAsNeos(): void
