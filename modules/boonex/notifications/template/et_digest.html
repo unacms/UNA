@@ -5,9 +5,16 @@
     <tr>
         <td style="padding: 16px; text-align: left;">
             <a href="__url__" target="_blank" class="bx-email-title" style="display: block; font: 600 16px/22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #14171e; text-decoration: none; word-break: break-word;">__title__</a>
-            <div class="bx-email-text" style="margin: 4px 0 0 0; font: 400 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #43454b;">__counts__</div>
+            <div class="bx-email-muted" style="margin: 2px 0 0 0; font: 400 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #7b7d81;">__meta__</div>
+            <bx_if:show_items>
+            <div class="bx-email-text" style="margin: 8px 0 0 0; padding: 0 0 0 12px; border-left: 3px solid rgba(127,127,127,0.35); font: 400 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #43454b; word-break: break-word;">
+                <bx_repeat:items><div style="margin: 0 0 6px 0;">__item__</div></bx_repeat:items>
+                <bx_if:show_items_more><div class="bx-email-muted" style="color: #7b7d81;">__items_more__</div></bx_if:show_items_more>
+            </div>
+            </bx_if:show_items>
+            <bx_if:show_last>
             <div class="bx-email-muted" style="margin: 8px 0 0 0; padding: 0 0 0 12px; border-left: 3px solid rgba(127,127,127,0.35); font: 400 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #7b7d81; word-break: break-word;">__last__</div>
-            <a href="__url__" target="_blank" class="bx-email-title" style="display: inline-block; margin: 12px 0 0 0; font: 600 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #14171e;">__button__</a>
+            </bx_if:show_last>
         </td>
     </tr>
 </table>

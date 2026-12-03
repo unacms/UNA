@@ -59,7 +59,12 @@
     <string name="_bx_ntfs_lmi_cpt_push"><![CDATA[Push]]></string>
     <string name="_bx_ntfs_lmi_cpt_etemplates_text"><![CDATA[Тексты email-ов]]></string>
 
+    <string name="_bx_ntfs_options_category_digest"><![CDATA[Дайджесты писем]]></string>
+    <string name="_bx_ntfs_options_category_events"><![CDATA[Правила и группировка]]></string>
+    <string name="_bx_ntfs_options_category_queue"><![CDATA[Очередь email и push]]></string>
+    <string name="_bx_ntfs_options_category_site"><![CDATA[Уведомления на сайте]]></string>
     <string name="_bx_ntfs_options_category_system"><![CDATA[Системные]]></string>
+    <string name="_bx_ntfs_options_category_text"><![CDATA[Длина текста в уведомлениях и письмах]]></string>
     <string name="_bx_ntfs_option_events_per_page"><![CDATA[Количество элементов на странице]]></string>
     <string name="_bx_ntfs_option_events_per_preview"><![CDATA[Количество элементов в пред просмотре]]></string>
     <string name="_bx_ntfs_option_events_hide_site"><![CDATA[Уведомления на сайте]]></string>
@@ -187,7 +192,6 @@
     <string name="_bx_ntfs_alert_module_sys_profiles_friends"><![CDATA[Друзья профайлов]]></string>
     <string name="_bx_ntfs_alert_action_connection_added"><![CDATA[добавить связь]]></string>	
     <string name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string>
-    <string name="_bx_ntfs_digest_btn_open"><![CDATA[Открыть]]></string>
     <string name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_friends"><![CDATA[Новые друзья: {0}]]></string>
@@ -199,7 +203,8 @@
     <string name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Реакции: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Напоминания: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_replies"><![CDATA[Ответы: {0}]]></string>
-    <string name="_bx_ntfs_digest_cnt_requests"><![CDATA[Заявки: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Заявки в друзья: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Заявки на вступление: {0}]]></string>
     <string name="_bx_ntfs_digest_footer"><![CDATA[Изменить, как часто приходят эти письма, можно в <a href="{0}">настройках уведомлений</a>.]]></string>
     <string name="_bx_ntfs_digest_form_frequency"><![CDATA[Частота писем]]></string>
     <string name="_bx_ntfs_digest_form_frequency_inf"><![CDATA[Уведомления, которые приходят в промежутке, отправляются одним письмом, сгруппированные по записи, обсуждению или задаче.]]></string>

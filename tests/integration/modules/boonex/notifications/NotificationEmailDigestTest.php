@@ -40,13 +40,14 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $this->assertSame($iNow - 60 + $iWindow, $oConfig->getDigestSendAt($this->settings(BX_NTFS_DIGEST_INSTANT, $iNow - 60), $iNow));
     }
 
-    public function testHourlySendsAtMostOneEmailAnHour(): void
+    public function testHourlySendsWhatCameInTheHourNothingAtOnce(): void
     {
         $oConfig = $this->oModule->_oConfig;
         $iNow = mktime(12, 0, 0, 6, 15, 2026);
 
-        $this->assertSame($iNow, $oConfig->getDigestSendAt($this->settings(BX_NTFS_DIGEST_HOURLY, $iNow - 7200), $iNow));
-        $this->assertSame($iNow + 3000, $oConfig->getDigestSendAt($this->settings(BX_NTFS_DIGEST_HOURLY, $iNow - 600), $iNow));
+        // even after a long quiet time the first notification waits for the hour
+        $this->assertSame($iNow + 3600, $oConfig->getDigestSendAt($this->settings(BX_NTFS_DIGEST_HOURLY, 0), $iNow));
+        $this->assertSame($iNow + 3600, $oConfig->getDigestSendAt($this->settings(BX_NTFS_DIGEST_HOURLY, $iNow - 600), $iNow));
     }
 
     public function testDailySendsAtTheMembersHourTheNextTimeItComes(): void
@@ -90,6 +91,28 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $this->assertSame(BX_NTFS_DIGEST_DAILY, $aSettings['frequency']);
         $this->assertSame(18, $aSettings['daily_hour']);
         $this->assertSame(0, $aSettings['skip_seen']);
+    }
+
+    public function testImportantIsSetPerSettingType(): void
+    {
+        // a notification which is important as 'personal' (a join request to my space) and not for a follower
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `a`.`handler_id`, `a`.`type` AS `important`, `b`.`type` AS `regular`
+            FROM `bx_notifications_settings` AS `a`
+            INNER JOIN `bx_notifications_settings` AS `b` ON `b`.`handler_id`=`a`.`handler_id` AND `b`.`delivery`=`a`.`delivery` AND `b`.`important`=0
+            WHERE `a`.`delivery`='email' AND `a`.`important`=1 LIMIT 1");
+        if (empty($aRow))
+            $this->markTestSkipped('No notification that is important for one setting type only.');
+
+        require_once(BX_DIRECTORY_PATH_MODULES . 'boonex/notifications/classes/BxNtfsCronNotify.php');
+        $oCron = new BxNtfsCronNotify();
+        $fnImportant = function (array $aTypes) use ($oCron, $aRow) {
+            return (function ($iHandlerId, $aTypes) { return $this->_isSettingImportant($iHandlerId, $aTypes); })->call($oCron, (int)$aRow['handler_id'], $aTypes);
+        };
+
+        $this->assertTrue($fnImportant([$aRow['important']]));
+        $this->assertFalse($fnImportant([$aRow['regular']]));
+        // sent at once when the member gets it by an important setting too
+        $this->assertTrue($fnImportant([$aRow['regular'], $aRow['important']]));
     }
 
     /**
@@ -146,6 +169,70 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('<b>Maya</b> commented', $sBody);
 
         $this->assertStringContainsString('href="' . $this->oModule->_oConfig->getViewUrl() . '"', $sBody);
+    }
+
+    public function testDigestSaysWhatTheContentIs(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))
+            $this->markTestSkipped('Posts is not installed.');
+
+        $aEvents = [
+            $this->event(601, 1, 'commentPost', 'Game jam kickoff', 'One'),
+            $this->event(602, 1, 'commentPost', 'Game jam kickoff', 'Two'),
+        ];
+        $aEvents[0]['content']['entry_sample'] = $aEvents[1]['content']['entry_sample'] = '_bx_posts_txt_sample_single';
+
+        $sBody = $this->oModule->_oTemplate->getNotificationEmailDigest(self::RECIPIENT, $aEvents)['content'];
+
+        $sWord = _t('_bx_posts_txt_sample_single');
+        $this->assertStringContainsString('>' . mb_strtoupper(mb_substr($sWord, 0, 1)) . mb_substr($sWord, 1) . ' · ' . _t('_bx_ntfs_digest_cnt_comments', 2) . '</div>', $sBody);
+    }
+
+    public function testDigestListsWhatWasSaidUpToTenPerContent(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))
+            $this->markTestSkipped('Posts is not installed.');
+
+        $iMax = $this->oModule->_oConfig->getDigestMaxItems();
+
+        $aEvents = [];
+        for ($i = 1; $i <= $iMax + 3; $i++) {
+            $aEvent = $this->event(400 + $i, 7, 'commentPost', 'Game jam kickoff', 'A comment');
+            $aEvent['content']['author_name'] = 'Author ' . $i;
+            $aEvent['content']['subentry_summary'] = 'Comment number ' . $i . ' &amp; more';
+            $aEvents[] = $aEvent;
+        }
+        $aEvents[] = $this->event(500, 7, 'doVote', 'Game jam kickoff', '<b>Ken</b> liked Game jam kickoff');
+
+        $sBody = $this->oModule->_oTemplate->getNotificationEmailDigest(self::RECIPIENT, $aEvents)['content'];
+
+        // the newest ones, oldest first, with their authors; the reaction is only counted
+        $this->assertStringContainsString('Author ' . ($iMax + 3) . '</b>: Comment number ' . ($iMax + 3) . ' &amp; more', $sBody);
+        $this->assertStringContainsString('Author 4</b>: Comment number 4', $sBody);
+        $this->assertStringNotContainsString('Author 3</b>', $sBody);
+        $this->assertLessThan(strpos($sBody, 'Comment number ' . ($iMax + 3) . ' '), strpos($sBody, 'Comment number 4 '));
+        $this->assertStringContainsString(_t('_bx_ntfs_digest_more', 3), $sBody);
+        $this->assertStringNotContainsString('<b>Ken</b> liked', $sBody);
+        $this->assertStringContainsString(_t('_bx_ntfs_digest_cnt_reactions', 1), $sBody);
+    }
+
+    public function testNewFollowersAreNamedNotTheMembersOwnProfile(): void
+    {
+        $aEvents = [];
+        foreach (['Maya', 'Ken'] as $i => $sName) {
+            $aEvent = $this->event(700 + $i, self::RECIPIENT, 'connection_added', 'The recipient', $sName . ' followed you');
+            $aEvent['type'] = 'sys_profiles_subscriptions';
+            $aEvent['content']['author_name'] = $sName;
+            $aEvent['content']['entry_sample'] = '_sys_profile_sample_single';
+            $aEvents[] = $aEvent;
+        }
+
+        $sBody = $this->oModule->_oTemplate->getNotificationEmailDigest(self::RECIPIENT, $aEvents)['content'];
+
+        $this->assertStringContainsString('>Ken, Maya</a>', $sBody);
+        $this->assertStringContainsString('>' . _t('_bx_ntfs_digest_cnt_followers', 2) . '</div>', $sBody);
+        $this->assertStringNotContainsString('The recipient', $sBody);
+        $this->assertStringNotContainsString('followed you', $sBody);
     }
 
     public function testDigestCountsWhatItCannotShow(): void

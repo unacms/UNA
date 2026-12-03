@@ -404,22 +404,7 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
     {
         $aContent = &$aEvent['content'];
 
-        $iIconProfile = 0;
-        if(($_sIconUrl = $aContent['author_icon'] ?? false))
-            $iIconProfile = (int)($aEvent['author_id'] ?? 0);
-        else if(($_sIconUrl = $aContent['owner_icon'] ?? false))
-            $iIconProfile = (int)($aEvent['owner_id'] ?? 0);
-        $sIconUrl = $_sIconUrl ? $_sIconUrl : $this->getIconUrl('std-icon.svg');
-
-        /**
-         * Email clients block SVG, so the no-picture image of a profile without
-         * a picture shows as broken: draw a letter avatar for it instead.
-         * getPost has already set up anonymous authors for this email,
-         * BxDolProfileAnonymous keeps one instance per profile.
-         */
-        $sIconLetter = '';
-        if($_sIconUrl && ($oIconProfile = $this->getModule()->getObjectUser($iIconProfile)) && !$oIconProfile->hasImage())
-            $sIconLetter = BxTemplFunctions::getInstance()->getEmailLetterAvatar($oIconProfile);
+        list($sIconUrl, $sIconLetter) = $this->_getEmailIcon($aEvent);
 
         $sContentUrl = bx_absolute_url($this->_getContentLink($aEvent, getParam('sys_api_url_root_email') != ''));
         $sContent = is_array($aEvent['content_parsed']) && isset($aEvent['content_parsed']['email']) ? $aEvent['content_parsed']['email'] : $aEvent['content_parsed'];
@@ -882,14 +867,13 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
 
     /**
      * One email for several notifications (email digest): grouped by the content they are about, the newest first,
-     * each group with its counts, its newest notification and a link.
+     * each with a line saying what it is and what happened ("Post · Comments: 2") and what was written, with the authors.
      *
      * @param $iRecipient profile id
      * @param $aEvents events which getPost has prepared for the recipient (content_parsed is set)
-     * @param $aSettings the recipient's digest settings, @see BxNtfsConfig::getDigestSettings
      * @return array the notification for BxNtfsModule::sendNotificationEmail
      */
-    public function getNotificationEmailDigest($iRecipient, $aEvents, $aSettings = [])
+    public function getNotificationEmailDigest($iRecipient, $aEvents)
     {
         $aGroups = [];
         foreach($aEvents as $aEvent) {
@@ -917,12 +901,52 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             foreach($aGroup['counts'] as $sCount => $iCount)
                 $aCounts[] = _t('_bx_ntfs_digest_cnt_' . $sCount, $iCount);
 
+            /**
+             * What was said: the newest comments, replies, mentions and posts, oldest first, with their authors.
+             * Reactions and the like are only counted. Without any, the newest notification's own words.
+             */
+            $aItems = [];
+            foreach($aGroup['events'] as $aEvent)
+                if(($sItem = $this->_getDigestItem($aEvent)) !== '')
+                    $aItems[] = ['item' => $sItem];
+
+            $iItemsMax = $this->_oConfig->getDigestMaxItems();
+            $iItemsMore = max(0, count($aItems) - $iItemsMax);
+            if($iItemsMore)
+                $aItems = array_slice($aItems, -$iItemsMax);
+
+            /**
+             * Notifications about people (new followers, friend requests) are about the member's own profile: the card
+             * names the people instead, its line has only the counts and nothing is repeated below it.
+             */
+            $bPeople = $this->_isDigestPeople($aEventLast);
+
+            // one line under the title: what the content is and what happened to it ("Post · Comments: 2")
+            if(!$bPeople && ($sType = $this->_getDigestType($aEventLast)) !== '')
+                array_unshift($aCounts, $sType);
+
             $aTmplVarsGroups[] = [
-                'title' => $this->_getDigestTitle($aEventLast),
+                'title' => $bPeople ? $this->_getDigestPeople($aGroup['events']) : $this->_getDigestTitle($aEventLast),
                 'url' => bx_absolute_url($this->_getContentLink($aEventLast)),
-                'counts' => bx_process_output(implode(' · ', $aCounts)),
-                'last' => $this->_getDigestSentence($aEventLast),
-                'button' => _t('_bx_ntfs_digest_btn_open')
+                'meta' => bx_process_output(implode(' · ', $aCounts)),
+                'bx_if:show_items' => [
+                    'condition' => !empty($aItems),
+                    'content' => [
+                        'bx_repeat:items' => $aItems,
+                        'bx_if:show_items_more' => [
+                            'condition' => $iItemsMore > 0,
+                            'content' => [
+                                'items_more' => _t('_bx_ntfs_digest_more', $iItemsMore)
+                            ]
+                        ]
+                    ]
+                ],
+                'bx_if:show_last' => [
+                    'condition' => empty($aItems) && !$bPeople,
+                    'content' => [
+                        'last' => $this->_getDigestSentence($aEventLast)
+                    ]
+                ]
             ];
         }
 
@@ -985,10 +1009,10 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         $aKinds = [
             'post' => 'posts',
             'post_untitled' => 'posts',
-            'friend_request' => 'requests',
+            'friend_request' => 'friend_requests',
             'friendship' => 'friends',
             'follow' => 'followers',
-            'join_request' => 'requests',
+            'join_request' => 'join_requests',
             'join_invitation' => 'invitations',
             'fan_added' => 'members',
             'reminder_1' => 'reminders',
@@ -1004,11 +1028,110 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
      */
     protected function _getDigestTitle(&$aEvent)
     {
-        $sTitle = trim(strip_tags($aEvent['content']['entry_caption'] ?? ''));
+        $sTitle = trim(strip_tags(!empty($aEvent['digest_caption']) ? $aEvent['digest_caption'] : ($aEvent['content']['entry_caption'] ?? '')));
         if($sTitle === '')
             $sTitle = trim(strip_tags($this->_getDigestSentence($aEvent)));
 
         return strmaxtextlen(html_entity_decode($sTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 80);
+    }
+
+    /**
+     * The picture of a notification in an email: the author's (else the owner's) picture, and a letter avatar
+     * (HTML) for a profile without a picture, or '' when there is a picture.
+     * Email clients block SVG, so the no-picture image of a profile without a picture shows as broken: the letter
+     * avatar is drawn instead. getPost has already set up anonymous authors for the email, BxDolProfileAnonymous
+     * keeps one instance per profile.
+     * @return array [url, letter avatar]
+     */
+    protected function _getEmailIcon(&$aEvent)
+    {
+        $aContent = &$aEvent['content'];
+
+        $iIconProfile = 0;
+        if(($_sIconUrl = $aContent['author_icon'] ?? false))
+            $iIconProfile = (int)($aEvent['author_id'] ?? 0);
+        else if(($_sIconUrl = $aContent['owner_icon'] ?? false))
+            $iIconProfile = (int)($aEvent['owner_id'] ?? 0);
+        $sIconUrl = $_sIconUrl ? $_sIconUrl : $this->getIconUrl('std-icon.svg');
+
+        $sIconLetter = '';
+        if($_sIconUrl && ($oIconProfile = $this->getModule()->getObjectUser($iIconProfile)) && !$oIconProfile->hasImage())
+            $sIconLetter = BxTemplFunctions::getInstance()->getEmailLetterAvatar($oIconProfile);
+
+        return [$sIconUrl, $sIconLetter];
+    }
+
+    /**
+     * A notification about a connection to the member's profile: a follower, a friend request or a friend.
+     */
+    protected function _isDigestPeople(&$aEvent)
+    {
+        return in_array($this->_getDigestCountKey($aEvent), ['followers', 'friends', 'friend_requests']) && get_mb_substr($aEvent['type'], 0, 13) == 'sys_profiles_';
+    }
+
+    /**
+     * The people of a card: their names, the first three and how many more (escaped text).
+     */
+    protected function _getDigestPeople($aEvents)
+    {
+        $aNames = [];
+        foreach(array_reverse($aEvents) as $aEvent)
+            if(($sName = $aEvent['content']['author_name'] ?? '') !== '')
+                $aNames[$sName] = true;
+
+        $aNames = array_keys($aNames);
+        $sResult = implode(', ', array_slice($aNames, 0, 3));
+        if(count($aNames) > 3)
+            $sResult .= ' ' . _t('_bx_ntfs_digest_more', count($aNames) - 3);
+
+        return $sResult;
+    }
+
+    /**
+     * What the content is ("Post", "Task"), from the word its module gives in notifications, or '' when it gives none.
+     */
+    protected function _getDigestType(&$aEvent)
+    {
+        $sKey = $aEvent['content']['entry_sample'] ?? '';
+        if(!is_string($sKey) || $sKey === '')
+            return '';
+
+        // a language key, or the word itself once getPost has translated it
+        $sType = get_mb_substr($sKey, 0, 1) == '_' ? _t($sKey) : $sKey;
+        if($sType === '' || get_mb_substr($sType, 0, 1) == '_')
+            return '';
+
+        return mb_strtoupper(get_mb_substr($sType, 0, 1)) . get_mb_substr($sType, 1, get_mb_len($sType));
+    }
+
+    /**
+     * A comment, reply, mention or post as a line of a digest: its author and its text (escaped, cropped).
+     * An empty string for the other notifications, which are only counted.
+     */
+    protected function _getDigestItem(&$aEvent)
+    {
+        $sCount = $this->_getDigestCountKey($aEvent);
+        if(!in_array($sCount, ['comments', 'replies', 'mentions', 'posts']))
+            return '';
+
+        $aContent = &$aEvent['content'];
+        $sText = $aContent[$sCount == 'posts' ? 'entry_summary' : 'subentry_summary'] ?? '';
+        $sText = trim(strip_tags(html_entity_decode($sText, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        if($sText === '')
+            return '';
+
+        // a post whose text is its title only is named by the card's title already
+        if($sCount == 'posts') {
+            $sCaption = !empty($aEvent['digest_caption']) ? $aEvent['digest_caption'] : ($aContent['entry_caption'] ?? '');
+            if($sText === trim(strip_tags(html_entity_decode($sCaption, ENT_QUOTES | ENT_HTML5, 'UTF-8'))))
+                return '';
+        }
+
+        // the author's name is escaped text already (getPost crops it)
+        return $this->parseHtmlByName('et_digest_item.html', [
+            'author' => $aContent['author_name'] ?? '',
+            'text' => strmaxtextlen($sText, 160)
+        ]);
     }
 
     protected function _getDigestSentence(&$aEvent)

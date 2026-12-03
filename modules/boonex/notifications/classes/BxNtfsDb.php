@@ -607,7 +607,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
      */
     public function digestGetProfilesDue($iTime, $iLimit)
     {
-        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time LIMIT " . (int)$iLimit, [
+        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
             'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL,
             'time' => (int)$iTime
         ]);
@@ -638,11 +638,11 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     }
 
     /**
-     * Handlers whose email notifications are important: they skip the digest.
+     * Email notification settings which are important, as rows of handler_id and type: their emails skip the digest.
      */
-    public function getHandlersImportant()
+    public function getSettingsImportant()
     {
-        return $this->getColumn("SELECT DISTINCT `handler_id` FROM `" . $this->_sTableSettings . "` WHERE `delivery`=:delivery AND `important`=1", [
+        return $this->getAll("SELECT `handler_id`, `type` FROM `" . $this->_sTableSettings . "` WHERE `delivery`=:delivery AND `important`=1", [
             'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL
         ]);
     }

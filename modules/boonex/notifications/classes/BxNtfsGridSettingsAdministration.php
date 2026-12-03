@@ -135,7 +135,7 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
         $oForm->addCssJs();
 
         $iId = $aRow[$this->_aOptions['field_id']];
-        $sSwitcher = $oForm->genInput([
+        $aInput = [
             'type' => 'switcher',
             'name' => $this->_sObject . '_change_important_' . $iId,
             'caption' => '',
@@ -146,7 +146,8 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
             ],
             'value' => $iId,
             'checked' => (int)$mixedValue != 0,
-        ]);
+        ];
+        $sSwitcher = $oForm->genInput($aInput);
 
         return '<td ' . $sAttr . '>' . $sSwitcher . '</td>';
     }

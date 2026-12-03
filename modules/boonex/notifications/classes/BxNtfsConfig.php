@@ -299,6 +299,14 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
         return max(0, (int)getParam($this->getPrefix('option') . 'digest_window'));
     }
 
+    /**
+     * Most comments, replies, mentions and posts listed for one content in a digest email.
+     */
+    public function getDigestMaxItems()
+    {
+        return 10;
+    }
+
     public function getDigestMaxObjects()
     {
         $iResult = (int)getParam($this->getPrefix('option') . 'digest_max_objects');
@@ -320,8 +328,10 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
 
     /**
      * When a digest item is sent.
-     * Instantly and hourly: the first notification goes at once, the next ones wait until the window
-     * after the last email ends. Daily: at the member's hour, the next time it comes.
+     * Instantly: the first notification goes at once, the next ones wait until the window after the last email ends.
+     * Hourly: an hour after it came; the member's first item that is due takes everything their digest holds, so
+     * one email comes an hour after the first notification with all that came in that hour.
+     * Daily: at the member's hour, the next time it comes.
      *
      * @param $aSettings the member's settings, @see getDigestSettings
      * @param $iNow the current time
@@ -341,14 +351,10 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
                 return $iSendAt;
 
             case BX_NTFS_DIGEST_HOURLY:
-                $iWindow = 3600;
-                break;
-
-            default:
-                $iWindow = 60 * $this->getDigestWindow();
+                return $iNow + 3600;
         }
 
-        return max($iNow, (int)$aSettings['last_sent'] + $iWindow);
+        return max($iNow, (int)$aSettings['last_sent'] + 60 * $this->getDigestWindow());
     }
 
     public function getProcessedEvent()

@@ -32,7 +32,6 @@
     <string_add name="_bx_ntfs_digest_title"><![CDATA[{0} new notifications]]></string_add>
     <string_add name="_bx_ntfs_digest_text"><![CDATA[Here's what happened since the last email.]]></string_add>
     <string_add name="_bx_ntfs_digest_more"><![CDATA[And {0} more]]></string_add>
-    <string_add name="_bx_ntfs_digest_btn_open"><![CDATA[Open]]></string_add>
     <string_add name="_bx_ntfs_digest_btn_all"><![CDATA[View all notifications]]></string_add>
     <string_add name="_bx_ntfs_digest_footer"><![CDATA[Change how often these emails come in your <a href="{0}">notification settings</a>.]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Comments: {0}]]></string_add>
@@ -42,7 +41,8 @@
     <string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Mentions: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[New friends: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[New followers: {0}]]></string_add>
-    <string_add name="_bx_ntfs_digest_cnt_requests"><![CDATA[Requests: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Friend requests: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Join requests: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Invitations: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[New members: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Reminders: {0}]]></string_add>

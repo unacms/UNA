@@ -32,7 +32,6 @@
     <string_add name="_bx_ntfs_digest_title"><![CDATA[Новых уведомлений: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_text"><![CDATA[Вот что произошло с прошлого письма.]]></string_add>
     <string_add name="_bx_ntfs_digest_more"><![CDATA[И ещё {0}]]></string_add>
-    <string_add name="_bx_ntfs_digest_btn_open"><![CDATA[Открыть]]></string_add>
     <string_add name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string_add>
     <string_add name="_bx_ntfs_digest_footer"><![CDATA[Изменить, как часто приходят эти письма, можно в <a href="{0}">настройках уведомлений</a>.]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string_add>
@@ -42,7 +41,8 @@
     <string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Упоминания: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[Новые друзья: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string_add>
-    <string_add name="_bx_ntfs_digest_cnt_requests"><![CDATA[Заявки: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Заявки в друзья: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Заявки на вступление: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Приглашения: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[Новые участники: {0}]]></string_add>
     <string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Напоминания: {0}]]></string_add>

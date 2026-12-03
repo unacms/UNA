@@ -59,7 +59,12 @@
     <string name="_bx_ntfs_lmi_cpt_push"><![CDATA[Push]]></string>
     <string name="_bx_ntfs_lmi_cpt_etemplates_text"><![CDATA[Email texts]]></string>
 
+    <string name="_bx_ntfs_options_category_digest"><![CDATA[Email digests]]></string>
+    <string name="_bx_ntfs_options_category_events"><![CDATA[Rules and grouping]]></string>
+    <string name="_bx_ntfs_options_category_queue"><![CDATA[Email and push queue]]></string>
+    <string name="_bx_ntfs_options_category_site"><![CDATA[Notifications on the site]]></string>
     <string name="_bx_ntfs_options_category_system"><![CDATA[System]]></string>
+    <string name="_bx_ntfs_options_category_text"><![CDATA[Text length in notifications and emails]]></string>
     <string name="_bx_ntfs_option_events_per_page"><![CDATA[Notifications per page]]></string>
     <string name="_bx_ntfs_option_events_per_preview"><![CDATA[Notifications in the preview]]></string>
     <string name="_bx_ntfs_option_events_hide_site"><![CDATA[Hidden on-site notifications]]></string>
@@ -189,7 +194,6 @@
     <string name="_bx_ntfs_alert_module_sys_profiles_friends"><![CDATA[Profiles Friends]]></string>
     <string name="_bx_ntfs_alert_action_connection_added"><![CDATA[add connection]]></string>
     <string name="_bx_ntfs_digest_btn_all"><![CDATA[View all notifications]]></string>
-    <string name="_bx_ntfs_digest_btn_open"><![CDATA[Open]]></string>
     <string name="_bx_ntfs_digest_cnt_comments"><![CDATA[Comments: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_followers"><![CDATA[New followers: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_friends"><![CDATA[New friends: {0}]]></string>
@@ -201,7 +205,8 @@
     <string name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Reactions: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Reminders: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_replies"><![CDATA[Replies: {0}]]></string>
-    <string name="_bx_ntfs_digest_cnt_requests"><![CDATA[Requests: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Friend requests: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Join requests: {0}]]></string>
     <string name="_bx_ntfs_digest_footer"><![CDATA[Change how often these emails come in your <a href="{0}">notification settings</a>.]]></string>
     <string name="_bx_ntfs_digest_form_frequency"><![CDATA[Email frequency]]></string>
     <string name="_bx_ntfs_digest_form_frequency_inf"><![CDATA[Notifications that come in between are sent in one email, grouped by post, discussion or task.]]></string>
