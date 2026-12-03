@@ -106,3 +106,12 @@ test('a default legacy variant is used only when UNA is automatic and no style i
         button_variant: 'link',
     });
 });
+
+test("UNA's Capsule is NeoButton's capsule border; Rounded and Automatic leave the button's own corners", () => {
+    assert.deepEqual(withMenuButtonParams({}, { button_shape: 'capsule' }), { button_border_shape: 'capsule' });
+    assert.deepEqual(withMenuButtonParams({}, { button_shape: 'rounded' }), {});
+    assert.deepEqual(withMenuButtonParams({}, { button_shape: '' }), {});
+    assert.deepEqual(withMenuButtonParams({}, { button_shape: 'toString' }), {});
+    // the call site's own border shape wins
+    assert.deepEqual(withMenuButtonParams({ button_border_shape: 'circle' }, { button_shape: 'capsule' }), { button_border_shape: 'circle' });
+});

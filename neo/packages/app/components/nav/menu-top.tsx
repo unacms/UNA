@@ -48,6 +48,13 @@ let __menuTopFit: { signature: string; available: number; count: number; box: nu
 // back (`-ms-13`), so the line breaks where the fit puts More (`navbarUnfittedTabSide`, lib/navbar-fit.ts, with the
 // test that the two agree): the same tabs in the same place, and only More is missing until the bar is measured.
 const UNFITTED_BAR = 'flex-wrap web:overflow-y-clip';
+// The bar is the regular tabs' height (`layout.header.content_center`, h-11): large tabs make it theirs, or the first line
+// (clipped until the fit is measured) would cut them.
+function navbarBarHeight(look: NavbarLook): { height: number } | null {
+    const height = NAVBAR_SIZES[look.size].height;
+    return height > NAVBAR_SIZES.regular.height ? { height } : null;
+}
+
 // The room each tab keeps depends on More's width, so on the tabs' size (lib/navbar-size.ts `unfitted`).
 function unfittedTabClass(index: number, count: number, moreAlways: boolean, look: NavbarLook = NAVBAR_LOOK_DEFAULT): string {
     const UNFITTED_TAB = NAVBAR_SIZES[look.size].unfitted;
@@ -170,7 +177,7 @@ function useNavbarItems(ownMenu: string | null | undefined) {
 function MenuTopSkeleton({ className, maxWidth, count, look }: Readonly<{ className: string; maxWidth?: number; count: number; look: NavbarLook }>) {
     const spec = NAVBAR_SIZES[look.size];
     return (
-        <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%' }} role="navigation" aria-label="Primary" aria-busy>
+        <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
             {Array.from({ length: count }, (_, index) => (
                 <View key={`menu-top-skeleton-${index}`} className={`flex-none relative z-10 ${unfittedTabClass(index, count, true, look)}`}>
                     <Row className={`items-center justify-center gap-2 ${spec.padding.iconLabel} ${spec.row}`}>
@@ -239,7 +246,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
             className={`${barClassName} ${fitted ? '' : UNFITTED_BAR} ${MENU_HIGHLIGHT_BAR_CLASS} ${navbarBarClass(look)}`}
             role="navigation"
             aria-label="Primary"
-            style={{ maxWidth, ...(boxWidth > 0 ? { width: boxWidth } : null) }}
+            style={{ maxWidth, ...(boxWidth > 0 ? { width: boxWidth } : null), ...navbarBarHeight(look) }}
             layoutBeforePaint
             onLayout={(e) => handleContainerLayout(e?.nativeEvent?.layout)}
         >
