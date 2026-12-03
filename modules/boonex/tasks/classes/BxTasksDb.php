@@ -1006,11 +1006,23 @@ class BxTasksDb extends BxBaseModTextDb
      * Delete a budget entry only while it still has $iValue hours and $fPoints points (what the caller takes off the
      * total); false when it is gone or has other hours by now.
      */
-    public function deleteBudgetTrackByValue($iId, $iValue, $fPoints)
+    public function deleteBudgetTrackByValue($iId, $iValue, $fPoints = false)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        return (int)$this->query("DELETE FROM `" . $CNF['TABLE_BUDGET_TRACK'] . "` WHERE `id` = :id AND `value` = :value AND `points` = :points", ['id' => (int)$iId, 'value' => (int)$iValue, 'points' => (float)$fPoints]) > 0;
+        $aBindings = [
+            'id' => (int)$iId,
+            'value' => (int)$iValue
+        ];
+
+        $sWhereClause = '';
+        if($fPoints !== false) {
+            $aBindings['points'] = (float)$fPoints;
+
+            $sWhereClause = " AND `points` = :points";
+        }
+
+        return (int)$this->query("DELETE FROM `" . $CNF['TABLE_BUDGET_TRACK'] . "` WHERE `id` = :id AND `value` = :value" . $sWhereClause, $aBindings) > 0;
     }
 
     public function getBudget($aParams = [])
