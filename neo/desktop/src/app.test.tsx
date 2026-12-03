@@ -95,7 +95,12 @@ beforeEach(() => {
     native.over = false;
     localStorage.clear();
 });
-afterEach(cleanup);
+afterEach(async () => {
+    cleanup();
+    vi.unstubAllGlobals();
+    // the app's cache store is one for the whole file
+    for (const k of ['http://desktop.localhost:8090|1', 'http://desktop.localhost:8090|2']) await cacheStore.delete(cacheKey(k));
+});
 
 describe('a network its site signed out', () => {
     const makers = { siteUrl: 'http://desktop.localhost:8090', generation: 4, key: 'http://desktop.localhost:8090|1', siteName: 'UNA Makers', accountName: 'Andrey', needsSignIn: true };
@@ -226,5 +231,46 @@ describe('reading the sign-in', () => {
         expect(again).not.toBe(first);
         expect(again.textContent).toContain('UNA still couldn’t read your sign-in');
         expect(screen.getByRole('button', { name: 'Try again' }).getAttribute('aria-busy')).toBeNull();
+    });
+});
+
+describe('signing out of a network that is open', () => {
+    const live = { siteUrl: 'http://desktop.localhost:8090', generation: 4, key: 'http://desktop.localhost:8090|1', siteName: 'UNA Makers', accountName: 'Andrey', needsSignIn: false };
+    const other = { key: 'http://desktop.localhost:8090|2', siteUrl: live.siteUrl, siteName: 'UNA Makers', accountName: 'Maria', active: false };
+
+    // the site is down: the network shows "could not load" with Sign out, its screens mounted
+    function siteDown() {
+        vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ title: 'Down', status: 500 }), { status: 500, headers: { 'content-type': 'application/problem+json' } }));
+    }
+
+    it('forgets its tabs and agent chats once its screens are gone, and every draft of the site no other account has', async () => {
+        siteDown();
+        await keepWorkOf(live.siteUrl, live.key);
+        // memory and the cache know no profile: the site's drafts all go
+        await cacheStore.delete(cacheKey(live.key));
+        native.getSession.mockResolvedValue(live);
+        native.listSessions.mockResolvedValue([{ key: live.key, siteUrl: live.siteUrl, siteName: 'UNA Makers', accountName: 'Andrey', active: true }]);
+        renderApp();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+        await waitFor(() => expect(native.calls).toContain('sign out'));
+        await waitFor(() => expect(keptOf(live.key)).toEqual([]));
+    });
+
+    it('keeps the site’s drafts while another account on it is signed in and no profile is known', async () => {
+        siteDown();
+        await keepWorkOf(live.siteUrl, live.key);
+        await cacheStore.delete(cacheKey(live.key));
+        native.getSession.mockResolvedValue(live);
+        native.listSessions.mockResolvedValue([{ key: live.key, siteUrl: live.siteUrl, siteName: 'UNA Makers', accountName: 'Andrey', active: true }, other]);
+        renderApp();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+        await waitFor(() => expect(native.calls).toContain('sign out'));
+        await waitFor(() => expect(localStorage.getItem(tabsStorageKey(live.key))).toBeNull());
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        expect(keptOf(live.key).filter((k) => k.startsWith('una-draft:'))).toHaveLength(2);
     });
 });
