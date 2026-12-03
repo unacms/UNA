@@ -31,7 +31,8 @@
     "NEXT_PUBLIC_SOCKETS_KEY",
     "REDIS_URL",
     "NEO_IMAGES_ALLOW_LOCAL_IP",
-    "NEO_EDGE"
+    "NEO_EDGE",
+    "NEO_NOINDEX"
   ],
   "tasks": {
     "build": {

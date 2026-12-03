@@ -901,6 +901,8 @@ class BxBasePage extends BxDolPage
                 'image_height' => (int)($aMetaImage['height'] ?? 0),
                 'card' => $sMetaImage ? ($aMetaImage['card'] ?? 'summary_large_image') : 'summary',
                 'og_type' => $bIsAllowed ? $this->_getPageMetaType() : 'website',
+                // The page's rule for search engines (Studio > Pages > page > Robots meta), such as 'noindex'.
+                'robots' => $this->_getPageMetaRobots(),
             ],
             'uri' => $sUri,
             'url' => $sUrl,

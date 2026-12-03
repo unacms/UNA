@@ -13,6 +13,7 @@ import { resolveRequestTenant } from '../../lib/request-tenant'
 import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
 import { faviconLinks, httpUrl, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
+import { isSiteNoindex, pageRobots } from '../../lib/search-indexing';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -27,6 +28,8 @@ type UnaPageMeta = {
     image_height?: number | string;
     card?: string;
     og_type?: string;
+    // The page's robots rule (Studio > Pages > page), such as `noindex`.
+    robots?: string;
 };
 
 /** The fields of UNA's page payload read here; the rest goes to Root as it came. */
@@ -251,6 +254,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
     const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404;
+    // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
+    const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex());
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
     const name = isOpen ? decodeTextNode(page.title || SITE_TITLE) : SITE_TITLE;
     const description = isOpen ? previewDescription(page.description) : '';
@@ -280,7 +285,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         ...(origin && { metadataBase: new URL(origin) }),
         title: name,
         ...(description && { description }),
-        ...(isNoIndex && { robots: { index: false } }),
+        ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
         alternates: { canonical: url },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {

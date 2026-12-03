@@ -12,6 +12,14 @@ sed -i "s/^<VirtualHost \*:[0-9][0-9]*>$/<VirtualHost *:${PORT}>/" /etc/apache2/
 a2dismod mpm_event mpm_worker >/dev/null 2>&1 || true
 a2enmod mpm_prefork rewrite >/dev/null 2>&1 || true
 
+# CI and preview sites hold demo content: every response asks search engines not to index it.
+# A service variable UNA_NOINDEX=0 turns it off.
+if [ "${UNA_NOINDEX:-1}" != "0" ]; then
+    echo 'Header always set X-Robots-Tag "noindex"' > /etc/apache2/conf-enabled/una-noindex.conf
+else
+    rm -f /etc/apache2/conf-enabled/una-noindex.conf
+fi
+
 mkdir -p cache cache_public logs tmp storage
 chmod a+rwX inc cache cache_public logs tmp storage
 if [ -f plugins/ffmpeg/ffmpeg.exe ]; then
