@@ -1656,8 +1656,10 @@
         @apply block w-full pl-3 py-2 pr-8;
         @apply rounded-md;
     }
+    /* 50px inside the wrapper's 1px transparent border, so the password field is 52px as the others. */
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
         @apply ltr:pl-4 rtl:pl-12 ltr:pr-12 rtl:pr-4;
+        @apply min-h-[3.125rem] py-2 leading-6;
     }
     /* Show / Hide password on the site: NEO's borderless small (36px) round button, gray-800 (gray-200 in dark), a light fill on hover and press; its place is in Artificer's forms.css. Studio keeps its own. */
     .bx-artificer .bx-form-input-wrapper-password > .password-show,
@@ -1799,13 +1801,8 @@
     .bx-artificer .bx-form-input-datepicker,
     .bx-artificer .bx-form-input-datetime,
     .bx-artificer .bx-form-input-text,
-    .bx-artificer .bx-form-input-price,
-    .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
+    .bx-artificer .bx-form-input-price {
         @apply min-h-[3.25rem] py-2 leading-6;
-    }
-    /* Inside the wrapper's 1px transparent border, so the password field is 52px as the others. */
-    .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
-        @apply min-h-[3.125rem];
     }
 
     /* Small fields (.bx-form-input-small): as tall as a small button (bx-btn-small, 36px) with 14px text, for a field in a row of
