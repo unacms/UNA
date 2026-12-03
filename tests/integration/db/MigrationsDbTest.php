@@ -327,10 +327,6 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
     }
 
     /**
-     * An update pack runs its own migrations on a beta or stable site: the system pack the common
-     * folder, a module's pack that module's folder, and nothing else.
-     */
-    /**
      * A migration that sets a version leaves it to the update pack it came with: the pack sets
      * the version once all of it went through, so a pack that failed can be run again.
      */
@@ -349,6 +345,10 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxDolMigrations::isUpdatePack(), 'only while the pack runs');
     }
 
+    /**
+     * An update pack runs its own migrations on a beta or stable site: the system pack the common
+     * folder, a module's pack that module's folder, and nothing else.
+     */
     public function testUpdatePackRunsItsMigrationsOnAnyChannel(): void
     {
         $sData = $this->_table('data');

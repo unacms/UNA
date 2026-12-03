@@ -16,9 +16,10 @@
 #       admin chose: only new installs start on these.
 #
 #   scripts/release/release.sh promote 15.0.0 --from 15.0.0-RC5 [--branch release/15.0.0]
-#       makes a tested beta the stable release, with no other code change: creates the branch (release/<version>
-#       by default, one per version) from the tag <from>, sets BX_DOL_VERSION, the package's update channel to stable and the
-#       migration that sets the system version, commits, builds the package and the system update pack
+#       makes a tested beta the stable release: creates the branch (release/<version> by default, one per
+#       version) from the tag <from>, refuses when its code differs from the tag, then sets only BX_DOL_VERSION,
+#       the package's update channel to stable and the migration that sets the system version, commits,
+#       builds the package and the system update pack
 #       (<from> to <version>: the version, the changed install files and that migration). Modules keep their
 #       versions, so there are no module packs. Then check, package, tag and publish as after prepare; the
 #       stable record on the update server is made there, by hand.
@@ -220,7 +221,7 @@ back-to-dev)
     ;;
 
 *)
-    sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
