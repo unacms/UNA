@@ -368,22 +368,27 @@ still wait for final.
 Shipping (unchanged): certificates, the update key in the release secrets, a first release run,
 Windows and Linux at run time. Hold the first `desktop-v*` tag until the brand decision above.
 
-### Next (revised 2026-12-02)
+### Next (revised 2026-12-03)
 
 Master is still `15.0.0-RC4` (no RC5 or final tag), so lane B stays closed but for items the
 owner names. Lane A, in order:
 
-1. **The task board in the app.** #6686 added claims with leases (`/tasks/{id}/claim`,
-   `/claim/renew`), dependencies (`depends_on_ids`, `blocked`) and named values (`meta`) to the
-   API. The app reads none of them: a task shows no holder, no lease, nothing it waits for.
-   Show who holds a task and until when, Claim and Release in its pane, "Blocked by" with links
-   to those tasks, a blocked mark in the rows, and the named values in the properties card.
-2. **The first launch that stays on "Signing in…"** when the refresh is refused before the page
+1. **The first launch that stays on "Signing in…"** when the refresh is refused before the page
    asks (open since 2026-11-21). The app should say "Sign in again".
-3. **Search beyond the tabs.** `GET /search` already finds the modules the app has no tab for
+2. **Forget a network when its session ends.** Signing out (`signOutOf` in `app.tsx`) clears the
+   query cache but keeps the network's drafts and open tabs. When the site refuses the session,
+   the app saves the cache to disk and keeps it. One routine should remove a network's cache,
+   drafts and tabs on sign-out and on a refused session.
+3. **Messages that survive a lost connection.** `conversation.tsx` sends a message with no
+   `Idempotency-Key`, so a send that fails offline is lost and a retried one can arrive twice.
+   Send with a key, and keep unsent messages on disk (an outbox) to retry when the site answers.
+4. **Opening offline without dead ends.** Restored tabs can point at items the saved cache does
+   not hold, and they open as errors. Show "Not saved for offline" instead, and let a person
+   keep chosen items for offline use.
+5. **Search beyond the tabs.** `GET /search` already finds the modules the app has no tab for
    (Market, Ads, Courses ...); show them under one "On the site" group whose rows open the hit's
    `url` in the browser, until the page fallback (lane B 1) can draw them.
-4. **Re-score** metrics 1, 2, 3 and 10 against the work since 2026-11-11.
+6. **Re-score** metrics 1, 2, 3 and 10 against the work since 2026-11-11.
 
 Lane B additions, after final:
 
@@ -392,6 +397,21 @@ Lane B additions, after final:
 10. Search filters in the app: the per-module searches (`/search/tasks` ...) take no author, date
     or title-only filter, while `GET /search` does. Either they take the same query, or the tabs
     list `/search` hits with rows of their own.
+11. **Idempotency keys scoped by account.** `BxDolApiV2Idempotency::scope()` hashes the bearer
+    token (or the session cookie), so a write retried after the token is renewed lands in a new
+    scope and runs twice. Scope keys by account and grant instead. This one can duplicate
+    writes, so it is worth asking the owner whether it goes in before final.
+12. **Content changes in `/sync`.** `lib/sync.ts` applies only notifications and skips `gone`,
+    because `/sync` carries no other changes: a deleted post, or one the viewer lost access to,
+    stays in the saved cache until it is fetched again. `/sync` should report changed and gone
+    entities, and the app should apply them to the cache.
+13. **Revoked or expired.** The app cannot tell a revoked session from an expired one, so it
+    cannot know when to forget a network's data (lane A 2) rather than ask to sign in again.
+    The token refresh should say which it is.
+
+The task board (claims, leases and dependencies from #6686) is not on this list: neither the
+site nor NEO has a view of it yet, and whether the app gets one first is for the owner and the
+author of #6686 to decide.
 
 Decisions still open (owner): whether the unacms/neo mirror carries `neo/desktop` while it is a
 preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's version rules.
@@ -868,3 +888,7 @@ preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's vers
 - #6726 also made rich text build with DOMPurify 3.5.1 (out 2026-12-02), whose types let
   `sanitize` return no fragment; the app's `^3.4.0` range takes it in CI.
 - Open: the app reads none of #6686's board fields; task links still open as content (lane B 9).
+- 12-03: the next lane A items are the session and offline gaps (first launch, sign-out wipe,
+  message outbox, offline tabs). Two server gaps join lane B: idempotency scope (11) and content
+  changes in `/sync` (12), plus a revoked-or-expired signal (13). The task board left the list
+  as an open question.
