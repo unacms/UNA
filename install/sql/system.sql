@@ -5347,7 +5347,7 @@ UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_main_in_panel' WHERE `obj
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor', `cache` = 'per_acl' WHERE `object` = 'sys_site_visitor';
 -- Site menu's links are small capsules: a few compact links, apart from Main menu's sections
 UPDATE `sys_objects_menu` SET `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_site_visitor';
-UPDATE `sys_objects_menu` SET `cache` = 'per_acl', `info` = '_sys_menu_info_toolbar_visitor', `button_shape` = 'capsule' WHERE `object` = 'sys_toolbar_visitor';
+UPDATE `sys_objects_menu` SET `cache` = 'per_acl', `info` = '_sys_menu_info_toolbar_visitor', `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_toolbar_visitor';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_site_visitor_in_panel' WHERE `object` = 'sys_site_visitor_in_panel';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_application' WHERE `object` = 'sys_application';
 UPDATE `sys_objects_menu` SET `info` = '_sys_menu_info_homepage' WHERE `object` = 'sys_homepage';

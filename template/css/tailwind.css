@@ -2514,6 +2514,13 @@
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-large > a > span:not(.bx-menu-toolbar-item-title) {
         @apply h-[3.25rem] w-[3.25rem];
     }
+    /* The icon follows the size, as NeoButton's (16px mini, 20px small, 24px from regular); an avatar keeps its own. */
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {
+        @apply size-4;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {
+        @apply size-5;
+    }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-mini > a {
         @apply h-7 px-2.5 text-xs leading-4;
     }

@@ -50,11 +50,23 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("('sys_toolbar_visitor', '_sys_menu_title_toolbar_visitor', '', 'sys_toolbar_visitor', 'system', 34, 0, 1, 'BxTemplMenuToolbar', '')", $sSystem);
         $this->assertStringContainsString("('sys_toolbar_visitor', 'system', '_sys_menu_set_title_toolbar_visitor', 0)", $sSystem);
-        $this->assertStringContainsString("SET `cache` = 'per_acl', `info` = '_sys_menu_info_toolbar_visitor', `button_shape` = 'capsule' WHERE `object` = 'sys_toolbar_visitor';", $sSystem);
+        $this->assertStringContainsString("SET `cache` = 'per_acl', `info` = '_sys_menu_info_toolbar_visitor', `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_toolbar_visitor';", $sSystem);
 
         $this->assertStringContainsString("('sys_toolbar_visitor', 'system', 'search', '_sys_menu_item_title_system_search', '', 'javascript:void(0);', 'bx_menu_slide_inline(''#bx-sliding-menu-search'', this, ''site'');', '', 'search', '', '', 0, 2147483647, 0, 1, 1, 0, 1),", $sSystem);
         $this->assertStringContainsString("('sys_toolbar_visitor', 'system', 'login', '_sys_menu_item_title_system_login', '_sys_menu_item_title_login', 'page.php?i=login', '', '', '', '', '', 0, 1, 0, 1, 0, 0, 2),", $sSystem);
         $this->assertStringContainsString("('sys_toolbar_visitor', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', '', '', '', 0, 1, 0, 1, 0, 1, 3);", $sSystem);
+    }
+
+    /** Small buttons (36px), as the visitors' Site menu; a site that has it gets the size unless an admin chose one. */
+    public function testVisitorToolbarIsSmall(): void
+    {
+        $s = self::read('migrations/2026120360_install_visitor_toolbar_small.sql');
+        $this->assertStringContainsString('UNA-Migration-Scope: install', $s);
+        $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `button_size` = 'small' WHERE `object` = 'sys_toolbar_visitor' AND `button_size` = '';", $s);
+
+        // the icon of a small toolbar button is 20px, as NeoButton's small
+        $this->assertStringContainsString(".bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {\n        @apply size-5;", self::read('template/css/tailwind.css'));
+        $this->assertStringContainsString("small:   { height: 36, paddingX: 12, font: 'text-sm ', icon: 20,", self::read('neo/packages/app/settings/theme/buttons.js'));
     }
 
     /** The apps get its items from the app SQL and its migration, never from install.sql. */
