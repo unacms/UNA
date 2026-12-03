@@ -35,6 +35,7 @@ class SignInBlockParityTest extends BxDolTestCase
         $this->assertStringContainsString("@5xl/form-container:items-start gap-y-2 z-10'", $s, '8px between the label and the field.');
         $this->assertStringContainsString("'w-full gap-2 @5xl/form-container:w-3/4'", $s, '8px between the field and its description.');
         $this->assertStringNotContainsString('mt-1 px-1 text-xs', $s, 'The column\'s gap spaces the description, no margin of its own.');
+        $this->assertStringContainsString("<View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>", $s, 'A field without a label above has the same 8px column.');
         $this->assertStringContainsString('bx-def-font-small mt-2">', self::read('template/scripts/BxBaseFormView.php'), 'The site\'s description, 8px under its field.');
     }
 

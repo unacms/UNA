@@ -418,7 +418,11 @@ export default function Field({
                     ) : null}
                 </View>
             ) : (
-                control
+                // No label above (placeholder captions, horizontal forms): the same 8px column, so
+                // the description is as far under the field as in the grid.
+                <View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>
+                    {control}
+                </View>
             )}
         </View>
     )
