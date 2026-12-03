@@ -92,11 +92,12 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // member's are the configured ones.
     // While the toolbar loads its items are the configured ones at the size and shape the page says it has, so their
     // placeholders are as big as its buttons.
-    const itemsToRender = currentUser
-        ? configuredItems
-        : guestToolbar
+    let itemsToRender = configuredItems
+    if (!currentUser) {
+        itemsToRender = guestToolbar
             ? composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
             : withToolbarLook(configuredItems, toolbarLook)
+    }
     const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
