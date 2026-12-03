@@ -829,7 +829,7 @@ class BxBasePage extends BxDolPage
      */
     /**
      * The header for this page's layout and this viewer for the apps (getPageAPI): Designer's layout, the main menu and
-     * the toolbar, and the menu's outline for placeholders while it loads ('' menu: none, and no outline).
+     * the toolbar with its button size and shape, and the menu's outline for placeholders while it loads ('' menu: none, and no outline).
      * @return array
      */
     protected function _getHeaderAPI()
@@ -841,9 +841,17 @@ class BxBasePage extends BxDolPage
         if($sMenu !== '' && ($oMenu = BxDolMenu::getObjectInstance($sMenu)) && method_exists($oMenu, 'getOutlineAPI'))
             $mixedOutline = $oMenu->getOutlineAPI();
 
+        // The toolbar's button size and shape, so the apps size its placeholders like its buttons while it loads.
+        $sToolbar = BxDolTemplate::getHeaderToolbar($iType);
+        $aToolbar = BxDolMenuQuery::getMenuObject($sToolbar);
+
         return BxDolTemplate::getHeaderLayout($iType) + [
             'menu' => $sMenu,
-            'toolbar' => BxDolTemplate::getHeaderToolbar($iType),
+            'toolbar' => $sToolbar,
+            'toolbar_look' => [
+                'button_size' => $aToolbar['button_size'] ?? '',
+                'button_shape' => $aToolbar['button_shape'] ?? '',
+            ],
             'menu_outline' => $mixedOutline,
         ];
     }

@@ -28,7 +28,7 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderMenu, keepHeaderToolbar, keepMenuOutline, previousHeaderMenu, previousHeaderToolbar, previousMenuOutline } from 'app/context/header-menu';
+import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderMenu, keepHeaderToolbar, keepMenuOutline, keepToolbarLook, previousHeaderMenu, previousHeaderToolbar, previousMenuOutline, previousToolbarLook } from 'app/context/header-menu';
 import { navbarSkeletonFromOutline } from 'app/lib/navbar-size';
 import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
@@ -466,15 +466,19 @@ export const PageHeaderBody = memo(({
         const outline = unaHeader?.menu === menu.navbar && unaHeader?.menu_outline
             ? unaHeader.menu_outline
             : previousMenuOutline(menuViewer, menu.navbar);
+        const toolbar = resolveHeaderToolbar(unaHeader, headerToolbarObjects(), previousHeaderToolbar(menuViewer));
         return {
             ...menu,
-            toolbar: resolveHeaderToolbar(unaHeader, headerToolbarObjects(), previousHeaderToolbar(menuViewer)),
+            toolbar,
+            // Its button size and shape, for its placeholders while it loads: this page's, else an earlier page's.
+            toolbarLook: unaHeader?.toolbar === toolbar && unaHeader?.toolbar_look ? unaHeader.toolbar_look : previousToolbarLook(menuViewer, toolbar),
             outline: navbarSkeletonFromOutline(outline),
         };
     }, [unaHeader, menuViewer]);
     useEffect(() => {
         if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
         if (typeof pageData?.header?.toolbar === 'string') keepHeaderToolbar(menuViewer, headerMenu.toolbar);
+        if (pageData?.header?.toolbar && pageData.header.toolbar === headerMenu.toolbar) keepToolbarLook(menuViewer, headerMenu.toolbar, pageData.header.toolbar_look);
         if (pageData?.header?.menu && pageData.header.menu === headerMenu.navbar) keepMenuOutline(menuViewer, headerMenu.navbar, pageData.header.menu_outline);
     }, [pageData?.header, headerMenu.navbar, headerMenu.toolbar, menuViewer]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.

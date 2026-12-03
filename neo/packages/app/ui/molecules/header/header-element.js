@@ -16,28 +16,32 @@ import { useSectionActions, SectionAddButton, ExploreSearchButton } from './sect
 import { useScreenTier } from 'app/context/measure'
 import { useTabList } from 'app/lib/navigation/tab-bar-menu'
 import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
-import { composeVisitorToolbar, resolveHeaderToolbar } from 'app/lib/header-toolbar'
+import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, withToolbarLook } from 'app/lib/header-toolbar'
 import { menuViewerKey } from 'app/lib/menu-remember'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
 const SLOT = { shown: 'shown', loading: 'loading', hidden: 'hidden' }
 
-// A placeholder is the header's control height (44px) and round, as its buttons.
-const PLACEHOLDER = {
-    round: 'h-11 w-11 rounded-full bg-muted animate-pulse',
-    // Around a labelled button (Log In, Sign Up), which gives it its width.
-    labelled: 'rounded-full bg-muted animate-pulse',
+// A placeholder is as tall as its button and round, as the toolbar's buttons: the toolbar's button size (NeoButton's
+// control sizes, settings/theme/buttons.js), the header's control height (44px) when it has none.
+const PLACEHOLDER_ROUND = {
+    mini: 'h-7 w-7 rounded-full bg-muted animate-pulse',
+    small: 'h-9 w-9 rounded-full bg-muted animate-pulse',
+    regular: 'h-11 w-11 rounded-full bg-muted animate-pulse',
+    large: 'h-13 w-13 rounded-full bg-muted animate-pulse',
 }
+// Around a labelled button (Log In, Sign Up), which gives it its size.
+const PLACEHOLDER_LABELLED = 'rounded-full bg-muted animate-pulse'
 
 /**
  * Holds a toolbar slot while its data loads. A labelled button is as wide as its label, in any language: pass the
  * button as `children` and it is drawn hidden inside the placeholder (not shown, not focusable, not read out), so
  * the slot has its final width from the start.
  */
-function ToolbarPlaceholder({ children = null }) {
-    if (!children) return <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER.round} />
+function ToolbarPlaceholder({ size = undefined, children = null }) {
+    if (!children) return <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER_ROUND[size] ?? PLACEHOLDER_ROUND.regular} />
     return (
-        <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER.labelled}>
+        <View aria-hidden data-neo-toolbar-placeholder className={PLACEHOLDER_LABELLED}>
             <View className="invisible">{children}</View>
         </View>
     )
@@ -78,16 +82,21 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // Log In and Sign Up (`una: <item name>`) follow it the same way: the site's guest header is that menu.
     const followsGuestToolbar = has('search') || configuredItems.some((item) => !!item.una)
     // Which toolbar: the one UNA's Designer chose for visitors (the members' Toolbar or Visitor toolbar), sent with the page.
-    const headerToolbar = useHeaderMenu().toolbar
+    const { toolbar: providedToolbar, toolbarLook } = useHeaderMenu()
+    const headerToolbar = providedToolbar
         ?? resolveHeaderToolbar(undefined, headerToolbarObjects(), previousHeaderToolbar(menuViewerKey(currentUser)))
     const { menuData: guestToolbar, isFetched: guestToolbarFetched } = useMenuData(
         !currentUser && followsGuestToolbar ? headerToolbar : null
     )
     // A visitor's tools are the toolbar's items in its order, at its button size and shape (lib/header-toolbar.ts); a
     // member's are the configured ones.
+    // While the toolbar loads its items are the configured ones at the size and shape the page says it has, so their
+    // placeholders are as big as its buttons.
     const itemsToRender = currentUser
         ? configuredItems
-        : composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
+        : guestToolbar
+            ? composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
+            : withToolbarLook(configuredItems, toolbarLook)
     const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
@@ -176,7 +185,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // While its data loads a slot holds a placeholder: round, or around the hidden labelled button it will show.
     const renderSlot = (item, slot) => {
         if (slot !== SLOT.loading) return renderTool(item)
-        return <ToolbarPlaceholder>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
+        return <ToolbarPlaceholder size={toolbarItemSize(item)}>{item.props?.title ? renderTool(item) : null}</ToolbarPlaceholder>
     }
 
     // The buttons are 8px apart, as in UNA's site toolbar (Artificer menu_toolbar.html, `gap-2`); a slot's placeholder

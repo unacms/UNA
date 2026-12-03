@@ -67,4 +67,20 @@ class MenuOutlineTest extends BxDolIntegrationTestCase
         else
             $this->assertSame(BxDolMenu::getObjectInstance($aHeader['menu'])->getOutlineAPI(), $aHeader['menu_outline']);
     }
+
+    /** The page sends its toolbar's button size and shape, so the apps size the toolbar's placeholders like its buttons. */
+    public function testThePageSendsTheLookOfItsToolbar(): void
+    {
+        $oPage = BxDolPage::getObjectInstanceByURI('about');
+        if (!$oPage)
+            $this->markTestSkipped('The About page is not installed.');
+
+        $aHeader = $this->bxCallProtected($oPage, '_getHeaderAPI', []);
+        $aToolbar = BxDolMenuQuery::getMenuObject($aHeader['toolbar']);
+        $this->assertNotFalse($aToolbar);
+        $this->assertSame([
+            'button_size' => $aToolbar['button_size'],
+            'button_shape' => $aToolbar['button_shape'],
+        ], $aHeader['toolbar_look']);
+    }
 }

@@ -137,3 +137,27 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
 
     return [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
 }
+
+/**
+ * While the toolbar's menu loads (a visitor's toolbar that did not come with the page): the configured items, those that
+ * are UNA's at the button size and shape the page says the menu has (`header.toolbar_look`), so their placeholders are
+ * as big as the buttons that replace them. Without a look the configuration is returned as it is.
+ */
+export function withToolbarLook(config: ToolbarConfigItem[], menuLook: ToolbarMenu | null | undefined): ToolbarConfigItem[] {
+    const look = toolbarMenuLook(menuLook);
+    if (!look.controlSize && !look.icon) return config;
+    return config.map((item) => {
+        if (!isUnaToolbarItem(item)) return item;
+        if (item.component === 'search') {
+            return { ...item, trigger: { ...item.trigger, ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(look.icon ? { borderShape: look.icon } : null) } };
+        }
+        const shape = item.props?.title ? look.labelled : look.icon;
+        return { ...item, props: { ...item.props, ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(shape ? { borderShape: shape } : null) } };
+    });
+}
+
+/** The control size of a toolbar item's button: its own, else the one Search's trigger or the link's props give it. */
+export function toolbarItemSize(item: ToolbarConfigItem): string | undefined {
+    const size = item.component === 'search' ? item.trigger?.controlSize : item.props?.controlSize;
+    return typeof size === 'string' && SIZES.has(size) ? size : undefined;
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { composeVisitorToolbar, resolveHeaderToolbar, toolbarMenuLook } from './header-toolbar.ts';
+import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarMenuLook, withToolbarLook } from './header-toolbar.ts';
 
 const TOOLBARS = { member: 'sys_toolbar_member', visitor: 'sys_toolbar_visitor' };
 
@@ -107,4 +107,18 @@ test('an icon uploaded in Studio (a picture, no icon name) is an icon button wit
     assert.equal(login?.props?.image, undefined);
     assert.equal(login?.props?.title, undefined);
     assert.equal(login?.props?.accessibilityLabel, 'Sign in');
+});
+
+test('while the menu loads, UNA\'s items take the size and shape the page says it has, so their placeholders match', () => {
+    const items = withToolbarLook(CONFIG, { button_size: 'small', button_shape: 'capsule' });
+    assert.deepEqual(items[0]?.trigger, { controlSize: 'small', borderShape: 'circle' });
+    assert.equal(items[1]?.props?.controlSize, 'small');
+    assert.equal(items[1]?.props?.borderShape, 'capsule');
+    assert.equal(items[3], CONFIG[3], 'an item that is not UNA\'s stays');
+    assert.equal(toolbarItemSize(items[0]!), 'small');
+    assert.equal(toolbarItemSize(items[1]!), 'small');
+    // no look (an older UNA, Automatic): as configured, the header's regular size
+    assert.equal(withToolbarLook(CONFIG, null), CONFIG);
+    assert.equal(withToolbarLook(CONFIG, { button_size: '', button_shape: '' }), CONFIG);
+    assert.equal(toolbarItemSize(CONFIG[0]!), undefined);
 });
