@@ -50,7 +50,7 @@ trait BxDolApiTokensGrid
         $oForm->initChecker();
 
         if ($oForm->isSubmittedAndValid()) {
-            $mixedResult = BxDolApiTokens::create($this->_iAccountId, $oForm->getCleanValue('title'), (int)$oForm->getCleanValue('expires'));
+            $mixedResult = BxDolApiTokens::create($this->_iAccountId, $oForm->getCleanValue('title'), (int)$oForm->getCleanValue('expires'), null, (int)$oForm->getCleanValue('profile_id'));
             if (!is_array($mixedResult))
                 return $this->_bIsApi ? [bx_api_get_block('msg', $mixedResult)] : $this->_getActionResult(['msg' => $mixedResult]);
 
@@ -165,6 +165,16 @@ trait BxDolApiTokensGrid
                     'value' => 90,
                     'db' => ['pass' => 'Int'],
                 ],
+                // the profile the token acts as: the account's current one, or one profile it is pinned to
+                'profile_id' => [
+                    'type' => 'select',
+                    'name' => 'profile_id',
+                    'caption' => _t('_sys_api_tokens_txt_profile'),
+                    'info' => _t('_sys_api_tokens_txt_profile_info'),
+                    'values' => [0 => _t('_sys_api_tokens_txt_profile_active')] + BxDolApiTokens::getPinnableProfiles($this->_iAccountId),
+                    'value' => 0,
+                    'db' => ['pass' => 'Int'],
+                ],
                 'controls' => [
                     'type' => 'input_set',
                     [
@@ -203,6 +213,13 @@ trait BxDolApiTokensGrid
     protected function _getCellTitle ($mixedValue, $sKey, $aField, $aRow)
     {
         return parent::_getCellDefault(bx_process_output($mixedValue), $sKey, $aField, $aRow);
+    }
+
+    protected function _getCellProfileId ($mixedValue, $sKey, $aField, $aRow)
+    {
+        $oProfile = (int)$mixedValue ? BxDolProfile::getInstance((int)$mixedValue) : false;
+        $s = $oProfile ? $oProfile->getDisplayName() : _t((int)$mixedValue ? '_sys_api_tokens_txt_profile_gone' : '_sys_api_tokens_txt_profile_active');
+        return parent::_getCellDefault(bx_process_output($s), $sKey, $aField, $aRow);
     }
 
     protected function _getCellHint ($mixedValue, $sKey, $aField, $aRow)

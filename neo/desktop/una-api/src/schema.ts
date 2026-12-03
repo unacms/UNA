@@ -1001,7 +1001,7 @@ export interface paths {
         get?: never;
         /**
          * Act as another profile of this account
-         * @description The same switch as on the site: it changes the account's current profile, for this token and the site session alike. Answers 204 with no body: GET /me then has the new `active_profile_id`. 403 for a profile of another account.
+         * @description The same switch as on the site: it changes the account's current profile, for this token and the site session alike. Answers 204 with no body: GET /me then has the new `active_profile_id`. 403 for a profile of another account. 409 for a token pinned to one profile, which always acts as that profile.
          */
         put: operations["setActiveProfile"];
         post?: never;
@@ -10108,6 +10108,15 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

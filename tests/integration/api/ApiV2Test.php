@@ -124,7 +124,7 @@ class ApiV2Test extends ApiV2TestCase
 
         // the agreed shapes
         $aPaths = $aSpec['paths'];
-        $this->assertSame(['204', '401', '403', '404', '422', '429', 'default'], array_map('strval', array_keys($aPaths['/me/active-profile']['put']['responses'])));
+        $this->assertSame(['204', '401', '403', '404', '409', '422', '429', 'default'], array_map('strval', array_keys($aPaths['/me/active-profile']['put']['responses'])));
         $this->assertArrayNotHasKey('content', $aPaths['/me/active-profile']['put']['responses'][204]);
         $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $aPaths['/reactions']['get']['responses'][200]['content']['application/json']['schema']);
         $this->assertSame('ReactionKinds', basename($aPaths['/reactions/details']['get']['responses'][200]['content']['application/json']['schema']['$ref']));

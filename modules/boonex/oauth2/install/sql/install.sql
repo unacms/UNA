@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS `bx_oauth_refresh_tokens` (
   KEY `user_id` (`user_id`)
 );
 
+-- Grants given with "Act only as this profile" on the consent page: the client's tokens of that profile act as it,
+-- not as the account's current profile (BxDolApiV2Auth::isProfilePinned).
+CREATE TABLE IF NOT EXISTS `bx_oauth_profile_pins` (
+  `client_id` varchar(80) NOT NULL,
+  `profile_id` int(10) unsigned NOT NULL,
+  `added` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`client_id`, `profile_id`),
+  KEY `profile_id` (`profile_id`)
+);
+
 CREATE TABLE IF NOT EXISTS `bx_oauth_scopes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `scope` varchar(255)  DEFAULT NULL,
