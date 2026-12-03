@@ -92,6 +92,20 @@ export function navbarLookPadding(look: NavbarLook, hasIcon: boolean, hasLabel: 
     return hasLabel ? p.label : p.icon;
 }
 
+/** What the header's placeholders draw while a menu loads: its tabs' look, how many, and whether they have icons and keep room for More. */
+export type NavbarSkeleton = { look: NavbarLook; count: number; icons: boolean; more: boolean };
+
+/**
+ * Placeholders as close to the menu that is loading as its install defaults allow (install/sql/system.sql): the
+ * visitors' Site menu is a few text links in small capsules (About, Contact); other menus (Main menu) are tabs with an
+ * icon and a label at the regular size, `many` of them, more than a bar holds.
+ */
+export function navbarSkeleton(isVisitorSiteMenu: boolean, many: number): NavbarSkeleton {
+    return isVisitorSiteMenu
+        ? { look: { size: 'small', shape: 'capsule' }, count: 2, icons: false, more: false }
+        : { look: NAVBAR_LOOK_DEFAULT, count: many, icons: true, more: true };
+}
+
 /** The bar's class, for its sliding highlight's corners. */
 export function navbarBarClass(look: NavbarLook): string {
     return look.shape === 'capsule' ? 'neo-navbar-capsule' : BAR_CLASS[look.size];

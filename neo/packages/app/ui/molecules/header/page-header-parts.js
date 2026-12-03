@@ -545,12 +545,11 @@ export const PageHeaderBody = memo(({
                     {appStatic('logo', logoProps)}
                 </NeoButtonLink>
             </View>}
-            {/* Desktop: the logo at 40px as in UNA, at the header's px-4 inset as UNA's logo: the link is 2px larger on
-                each side (p-0.5, taken back by -m-0.5), which keeps it 44px, as tall as the header's buttons, and
-                leaves room for its focus ring. */}
+            {/* Desktop: the logo at 36px as in UNA, in a link with 4px padding, the logo's own room (a logo needs a little
+                more space around it than a button), which makes it 44px, as tall as the header's buttons. */}
             {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
-                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-0.5 -m-0.5">
-                    {appStatic('logo', { ...logoProps, mode: 'full', height: 40 })}
+                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-1">
+                    {appStatic('logo', { ...logoProps, mode: 'full', height: 36 })}
                 </Link>
             </View>}
         </>

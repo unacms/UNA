@@ -1000,7 +1000,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
                 $iLogoHeight = (int)$oDesigns->getSiteLogoHeight();
                 if($bDefault && $iLogoHeight <= 0)
-                    $iLogoHeight = 40; // the SVG's own size is 335x100
+                    $iLogoHeight = 36; // the SVG's own size is 335x100; 36px inside the header's 44px link
                 $sHeight = $iLogoHeight > 0 ? 'height:' . round($iLogoHeight/16, 3) . 'rem;' : '';
 
                 // width/height attributes let the browser reserve the space before the image arrives

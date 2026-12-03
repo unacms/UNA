@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, resolveNavbarLook } from './navbar-size.ts';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, resolveNavbarLook } from './navbar-size.ts';
 import { NAVBAR_TAB_PADDING } from './navbar-fit.ts';
 
 test("the tabs take their UNA menu's size and shape", () => {
@@ -44,4 +44,9 @@ test('a capsule has fully round ends, and so does its highlight', () => {
     assert.equal(navbarBarClass(look), 'neo-navbar-capsule');
     assert.equal(navbarLookPadding(look, true, true), 'ps-2.5 pe-3');
     assert.equal(navbarLookPadding(look, false, true), 'px-3');
+});
+
+test('the visitors\' Site menu loads as a few text links in small capsules, other menus as icon tabs', () => {
+    assert.deepEqual(navbarSkeleton(true, 12), { look: { size: 'small', shape: 'capsule' }, count: 2, icons: false, more: false });
+    assert.deepEqual(navbarSkeleton(false, 12), { look: NAVBAR_LOOK_DEFAULT, count: 12, icons: true, more: true });
 });
