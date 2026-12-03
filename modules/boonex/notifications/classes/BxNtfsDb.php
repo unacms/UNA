@@ -561,43 +561,46 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     /**
      * Email digests: the member's settings (a row of bx_notifications_digest) or an empty array.
      */
-    public function digestGetSettings($iProfileId)
+    public function digestGetSettings($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        $aRow = $this->getRow("SELECT * FROM `" . $this->_sTableDigest . "` WHERE `profile_id`=:profile_id LIMIT 1", [
-            'profile_id' => (int)$iProfileId
+        $aRow = $this->getRow("SELECT * FROM `" . $this->_sTableDigest . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery LIMIT 1", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
         ]);
 
         return is_array($aRow) ? $aRow : [];
     }
 
     /**
-     * Save the member's own settings: frequency, daily_hour, skip_seen.
+     * Save the member's own settings of emails or push notifications: frequency, daily_hour.
      */
-    public function digestSetSettings($iProfileId, $aSet)
+    public function digestSetSettings($iProfileId, $aSet, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        $aSet = array_intersect_key($aSet, array_flip(['frequency', 'daily_hour', 'skip_seen']));
+        $aSet = array_intersect_key($aSet, array_flip(['frequency', 'daily_hour']));
         if(empty($aSet))
             return false;
 
-        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, " . $this->arrayToSQL($aSet) . " ON DUPLICATE KEY UPDATE " . $this->arrayToSQL($aSet), [
-            'profile_id' => (int)$iProfileId
+        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, `delivery`=:delivery, " . $this->arrayToSQL($aSet) . " ON DUPLICATE KEY UPDATE " . $this->arrayToSQL($aSet), [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
         ]) !== false;
     }
 
-    public function digestSetLastSent($iProfileId, $iTime)
+    public function digestSetLastSent($iProfileId, $iTime, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, `last_sent`=:time ON DUPLICATE KEY UPDATE `last_sent`=:time", [
+        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, `delivery`=:delivery, `last_sent`=:time ON DUPLICATE KEY UPDATE `last_sent`=:time", [
             'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
             'time' => (int)$iTime
         ]) !== false;
     }
 
-    public function digestAdd($iProfileId, $iEventId, $iSendAt)
+    public function digestAdd($iProfileId, $iEventId, $iSendAt, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         return $this->query("INSERT IGNORE INTO `" . $this->_sTableAggregator . "` SET `profile_id`=:profile_id, `event_id`=:event_id, `delivery`=:delivery, `send_at`=:send_at", [
             'profile_id' => (int)$iProfileId,
             'event_id' => (int)$iEventId,
-            'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL,
+            'delivery' => $sDelivery,
             'send_at' => (int)$iSendAt
         ]) !== false;
     }
@@ -605,10 +608,10 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     /**
      * Members with a digest item to send by the time.
      */
-    public function digestGetProfilesDue($iTime, $iLimit)
+    public function digestGetProfilesDue($iTime, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
-            'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL,
+            'delivery' => $sDelivery,
             'time' => (int)$iTime
         ]);
     }
@@ -616,7 +619,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     /**
      * The member's digest items, each with its event's fields; an item of a deleted event has no `id`.
      */
-    public function digestGetItems($iProfileId, $iLimit)
+    public function digestGetItems($iProfileId, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         return $this->getAll("SELECT `ta`.`id` AS `digest_item_id`, `ta`.`send_at` AS `digest_send_at`, `te`.*
             FROM `" . $this->_sTableAggregator . "` AS `ta`
@@ -625,7 +628,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
             ORDER BY `ta`.`event_id` ASC
             LIMIT " . (int)$iLimit, [
             'profile_id' => (int)$iProfileId,
-            'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL
+            'delivery' => $sDelivery
         ]);
     }
 
@@ -638,7 +641,8 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     }
 
     /**
-     * Email notification settings which are important, as rows of handler_id and type: their emails skip the digest.
+     * Email notification settings which are important, as rows of handler_id and type: their emails and push
+     * notifications skip the digest.
      */
     public function getSettingsImportant()
     {

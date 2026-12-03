@@ -3,9 +3,10 @@
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Email digests: when a member's notification email is sent (Instantly and Hourly: the first one at once, the next
- * ones after the window; Daily: at the member's hour; Never: no email), the site's defaults for members who haven't
- * chosen, and the digest email, which groups the notifications by the content they are about.
+ * Email and push digests: when a member's notification email is sent (As it happens: the first one at once, the next
+ * ones after the window; Hourly: an hour later; Daily: at the member's hour; Never: no email), the site's defaults for
+ * members who haven't chosen, the digest email, which groups the notifications by the content they are about, and the
+ * push digest, which has its own frequency and links to the member's notifications.
  */
 #[Group('integration')]
 class NotificationEmailDigestTest extends BxDolIntegrationTestCase
@@ -81,16 +82,17 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $aSettings['last_sent']);
 
         // a row made by the cron for the time of the last email keeps the site's defaults
-        $aSettings = $oConfig->getDigestSettings(['frequency' => '', 'daily_hour' => -1, 'skip_seen' => -1, 'last_sent' => 100]);
+        $aSettings = $oConfig->getDigestSettings(['frequency' => '', 'daily_hour' => -1, 'last_sent' => 100]);
         $this->assertSame($aDefaults['frequency'], $aSettings['frequency']);
         $this->assertSame($aDefaults['daily_hour'], $aSettings['daily_hour']);
         $this->assertSame($aDefaults['skip_seen'], $aSettings['skip_seen']);
         $this->assertSame(100, $aSettings['last_sent']);
 
-        $aSettings = $oConfig->getDigestSettings(['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 18, 'skip_seen' => 0, 'last_sent' => 0]);
+        // the member chooses frequency and hour; leaving out what was seen is the site's setting
+        $aSettings = $oConfig->getDigestSettings(['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 18, 'last_sent' => 0]);
         $this->assertSame(BX_NTFS_DIGEST_DAILY, $aSettings['frequency']);
         $this->assertSame(18, $aSettings['daily_hour']);
-        $this->assertSame(0, $aSettings['skip_seen']);
+        $this->assertSame($aDefaults['skip_seen'], $aSettings['skip_seen']);
     }
 
     public function testImportantIsSetPerSettingType(): void
@@ -267,5 +269,48 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
 
         $this->assertStringContainsString('Tom &amp; Jerry x</a>', $sBody);
         $this->assertStringNotContainsString('<script>', $sBody);
+    }
+
+    public function testPushHasItsOwnFrequency(): void
+    {
+        $oConfig = $this->oModule->_oConfig;
+        $oDb = $this->oModule->_oDb;
+        $iProfile = 2000000001;
+
+        $sPushDefault = $oConfig->getDigestDefaults(BX_BASE_MOD_NTFS_DTYPE_PUSH)['frequency'];
+        $this->assertContains($sPushDefault, $oConfig->getDigestFrequencies());
+
+        try {
+            $this->assertTrue($oDb->digestSetSettings($iProfile, ['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 7], BX_BASE_MOD_NTFS_DTYPE_PUSH));
+
+            $aPush = $oConfig->getDigestSettings($oDb->digestGetSettings($iProfile, BX_BASE_MOD_NTFS_DTYPE_PUSH), BX_BASE_MOD_NTFS_DTYPE_PUSH);
+            $this->assertSame(BX_NTFS_DIGEST_DAILY, $aPush['frequency']);
+            $this->assertSame(7, $aPush['daily_hour']);
+
+            // the member's emails keep the site's default
+            $this->assertSame([], $oDb->digestGetSettings($iProfile, BX_BASE_MOD_NTFS_DTYPE_EMAIL));
+            $aEmail = $oConfig->getDigestSettings($oDb->digestGetSettings($iProfile), BX_BASE_MOD_NTFS_DTYPE_EMAIL);
+            $this->assertSame($oConfig->getDigestDefaults()['frequency'], $aEmail['frequency']);
+        }
+        finally {
+            BxDolDb::getInstance()->query("DELETE FROM `bx_notifications_digest` WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]);
+        }
+    }
+
+    public function testPushDigestCountsInTheTitleAndLinksToNotifications(): void
+    {
+        $aEvents = [
+            $this->event(401, 1, 'commentPost', 'First', 'Ann commented on First'),
+            $this->event(402, 2, 'commentPost', 'Second', 'Bob commented on Second'),
+            $this->event(403, 3, 'commentPost', 'Third', 'Cid commented on Third'),
+        ];
+
+        $aPush = $this->oModule->_oTemplate->getNotificationPushDigest(self::RECIPIENT, $aEvents);
+
+        $this->assertIsArray($aPush);
+        $this->assertSame(_t('_bx_ntfs_push_digest_subject', 3), $aPush['settings']['subject']);
+        $this->assertSame($this->oModule->_oConfig->getViewUrl(), $aPush['content']['url']);
+        // the newest one's words
+        $this->assertStringContainsString('Cid commented on Third', $aPush['content']['message']);
     }
 }

@@ -10,11 +10,12 @@
  */
 
 /**
- * Get notifications list and retrieve recipients for each notification. Put emails in:
- * a) the member's email digest, unless the notification is important,
+ * Get notifications list and retrieve recipients for each notification. Put emails and push notifications in:
+ * a) the member's email or push digest, unless the notification is important,
  * b) internal queue, if Delivery Timeout is set,
  * c) system queue otherwise.
- * Then send the digests which are due: one email per member, the usual email when only one notification is left.
+ * Then send the digests which are due: one email or push notification per member, the usual one when only one
+ * notification is left.
  */
 class BxNtfsCronNotify extends BxDolCron
 {
@@ -30,11 +31,11 @@ class BxNtfsCronNotify extends BxDolCron
      */
     protected $_iTime;
     protected $_aSettingsImportant;
-    protected $_aEventsEmailActive;
+    protected $_aEventsDeliveryActive;
     protected $_aDigestSettings;
 
     /**
-     * Most digest items taken for one email.
+     * Most digest items taken for one email or push notification.
      */
     protected $_iDigestItemsMax;
 
@@ -53,7 +54,7 @@ class BxNtfsCronNotify extends BxDolCron
 
         $this->_iTime = 0;
         $this->_aSettingsImportant = null;
-        $this->_aEventsEmailActive = [];
+        $this->_aEventsDeliveryActive = [];
         $this->_aDigestSettings = [];
         $this->_iDigestItemsMax = 1000;
     }
@@ -235,10 +236,10 @@ class BxNtfsCronNotify extends BxDolCron
                     continue;
 
                 /**
-                 * An email goes to the member's digest, unless one of those settings is important.
+                 * An email or a push notification goes to the member's digest, unless one of those settings is important.
                  */
-                if($sDeliveryType == BX_BASE_MOD_NTFS_DTYPE_EMAIL && !$this->_isSettingImportant($aHandler['id'], $aTypesActive)) {
-                    $this->_addDigestItem($iRecipient, (int)$aEvent['id']);
+                if(in_array($sDeliveryType, $this->_oModule->_oConfig->getDigestDeliveries()) && !$this->_isSettingImportant($aHandler['id'], $aTypesActive)) {
+                    $this->_addDigestItem($iRecipient, (int)$aEvent['id'], $sDeliveryType);
                     continue;
                 }
 
@@ -268,7 +269,8 @@ class BxNtfsCronNotify extends BxDolCron
     }
 
     /**
-     * Whether the email of a handler's notification is important for one of the setting types.
+     * Whether a handler's notification is important for one of the setting types: its email and push notification
+     * are sent at once. Studio marks it on the email settings.
      */
     protected function _isSettingImportant($iHandlerId, $aSettingTypes)
     {
@@ -286,34 +288,37 @@ class BxNtfsCronNotify extends BxDolCron
     }
 
     /**
-     * The Studio switch of an event's email, asked once per run: the same event is in many members' digests.
+     * The Studio switch of an event's email or push notification, asked once per run: the same event is in many
+     * members' digests.
      */
-    protected function _isEventEmailActive($iEventId)
+    protected function _isEventDeliveryActive($iEventId, $sDelivery)
     {
-        if(!isset($this->_aEventsEmailActive[$iEventId]))
-            $this->_aEventsEmailActive[$iEventId] = (bool)$this->_oModule->_oDb->isEventDeliveryActive($iEventId, BX_BASE_MOD_NTFS_DTYPE_EMAIL);
+        $sKey = $sDelivery . '_' . $iEventId;
+        if(!isset($this->_aEventsDeliveryActive[$sKey]))
+            $this->_aEventsDeliveryActive[$sKey] = (bool)$this->_oModule->_oDb->isEventDeliveryActive($iEventId, $sDelivery);
 
-        return $this->_aEventsEmailActive[$iEventId];
+        return $this->_aEventsDeliveryActive[$sKey];
     }
 
-    protected function _getDigestSettings($iProfile)
+    protected function _getDigestSettings($iProfile, $sDelivery)
     {
-        if(!isset($this->_aDigestSettings[$iProfile]))
-            $this->_aDigestSettings[$iProfile] = $this->_oModule->_oConfig->getDigestSettings($this->_oModule->_oDb->digestGetSettings($iProfile));
+        $sKey = $sDelivery . '_' . $iProfile;
+        if(!isset($this->_aDigestSettings[$sKey]))
+            $this->_aDigestSettings[$sKey] = $this->_oModule->_oConfig->getDigestSettings($this->_oModule->_oDb->digestGetSettings($iProfile, $sDelivery), $sDelivery);
 
-        return $this->_aDigestSettings[$iProfile];
+        return $this->_aDigestSettings[$sKey];
     }
 
     /**
-     * Put an email in the member's digest, to be sent when their frequency allows.
+     * Put an email or a push notification in the member's digest, to be sent when their frequency allows.
      */
-    protected function _addDigestItem($iProfile, $iEventId)
+    protected function _addDigestItem($iProfile, $iEventId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        $mixedSendAt = $this->_oModule->_oConfig->getDigestSendAt($this->_getDigestSettings($iProfile), $this->getTime());
+        $mixedSendAt = $this->_oModule->_oConfig->getDigestSendAt($this->_getDigestSettings($iProfile, $sDelivery), $this->getTime());
         if($mixedSendAt === false)
             return false;
 
-        return $this->_oModule->_oDb->digestAdd($iProfile, $iEventId, $mixedSendAt);
+        return $this->_oModule->_oDb->digestAdd($iProfile, $iEventId, $mixedSendAt, $sDelivery);
     }
 
     protected function _processDigests()
@@ -324,34 +329,36 @@ class BxNtfsCronNotify extends BxDolCron
         $iLimit = (int)getParam($CNF['PARAM_QUEUE_ADD_LIMIT']);
 
         $iTime = $this->getTime();
-        $aProfiles = $this->_oModule->_oDb->digestGetProfilesDue($iTime, $iLimit);
-        if(empty($aProfiles) || !is_array($aProfiles))
-            return;
+        foreach($this->_oModule->_oConfig->getDigestDeliveries() as $sDelivery) {
+            $aProfiles = $this->_oModule->_oDb->digestGetProfilesDue($iTime, $iLimit, $sDelivery);
+            if(empty($aProfiles) || !is_array($aProfiles))
+                continue;
 
-        foreach($aProfiles as $iProfile)
-            $this->sendDigest((int)$iProfile, $iTime);
+            foreach($aProfiles as $iProfile)
+                $this->sendDigest((int)$iProfile, $iTime, $sDelivery);
+        }
     }
 
     /**
-     * Send the member everything their digest holds: one email, or the usual email when only one notification is left.
-     * Notifications seen on the site (when the member skips them), turned off in Studio, deleted or hidden by privacy
-     * are dropped. Nothing is sent when none is left.
+     * Send the member everything their email or push digest holds: one email or push notification, or the usual one
+     * when only one notification is left. Notifications seen on the site (when the site skips them), turned off in
+     * Studio, deleted or hidden by privacy are dropped. Nothing is sent when none is left.
      *
-     * @return true when an email was sent
+     * @return true when an email or a push notification was sent
      */
-    public function sendDigest($iProfile, $iTime = 0)
+    public function sendDigest($iProfile, $iTime = 0, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         if(!$iTime)
             $iTime = $this->getTime();
 
-        $aItems = $this->_oModule->_oDb->digestGetItems($iProfile, $this->_iDigestItemsMax);
+        $aItems = $this->_oModule->_oDb->digestGetItems($iProfile, $this->_iDigestItemsMax, $sDelivery);
         if(empty($aItems) || !is_array($aItems))
             return false;
 
         // first, so a notification is never sent twice
         $this->_oModule->_oDb->digestDeleteItems(array_column($aItems, 'digest_item_id'));
 
-        $aSettings = $this->_getDigestSettings($iProfile);
+        $aSettings = $this->_getDigestSettings($iProfile, $sDelivery);
         if($aSettings['frequency'] == BX_NTFS_DIGEST_NEVER)
             return false;
 
@@ -364,7 +371,7 @@ class BxNtfsCronNotify extends BxDolCron
 
             unset($aEvent['digest_item_id'], $aEvent['digest_send_at']);
 
-            if(!$this->_isEventEmailActive((int)$aEvent['id']))
+            if(!$this->_isEventDeliveryActive((int)$aEvent['id'], $sDelivery))
                 continue;
 
             if(!empty($aEvent['content']) && is_string($aEvent['content']))
@@ -384,20 +391,21 @@ class BxNtfsCronNotify extends BxDolCron
         if(empty($aEvents))
             return false;
 
+        $sMethod = 'Notification' . bx_gen_method_name($sDelivery);
         if(count($aEvents) == 1) {
             $aEvent = reset($aEvents);
-            $mixedNotification = $this->_oModule->_oTemplate->getNotificationEmail($iProfile, $aEvent);
+            $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod}($iProfile, $aEvent);
         }
         else
-            $mixedNotification = $this->_oModule->_oTemplate->getNotificationEmailDigest($iProfile, $aEvents);
+            $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod . 'Digest'}($iProfile, $aEvents);
 
         if($mixedNotification === false)
             return false;
 
-        $this->_oModule->_oDb->digestSetLastSent($iProfile, $iTime);
-        $this->_aDigestSettings[$iProfile]['last_sent'] = $iTime;
+        $this->_oModule->_oDb->digestSetLastSent($iProfile, $iTime, $sDelivery);
+        $this->_aDigestSettings[$sDelivery . '_' . $iProfile]['last_sent'] = $iTime;
 
-        return $this->_oModule->sendNotificationEmail($iProfile, $mixedNotification) !== false;
+        return $this->_oModule->{'send' . $sMethod}($iProfile, $mixedNotification) !== false;
     }
 
     private function _sendNotification($iRecipient, $iEventId, $sDeliveryType, $aNotification)

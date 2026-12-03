@@ -13,7 +13,9 @@ INSERT INTO `sys_objects_page`(`object`, `title_system`, `title`, `module`, `lay
 
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `order`) VALUES
 ('bx_notifications_settings', 1, @sName, '_bx_ntfs_page_block_title_delivery', 13, 2147483644, 'menu', 'bx_notifications_settings', 0, 0, 1),
-('bx_notifications_settings', 2, @sName, '_bx_ntfs_page_block_title_settings', 13, 2147483644, 'service', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:18:"get_block_settings";}', 0, 1, 1);
+('bx_notifications_settings', 2, @sName, '_bx_ntfs_page_block_title_digest', 11, 2147483644, 'service', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:16:"get_block_digest";}', 0, 1, 1),
+('bx_notifications_settings', 2, @sName, '_bx_ntfs_page_block_title_digest_push', 11, 2147483644, 'service', 'a:3:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:16:"get_block_digest";s:6:"params";a:1:{i:0;s:4:"push";}}', 0, 1, 2),
+('bx_notifications_settings', 2, @sName, '_bx_ntfs_page_block_title_settings', 13, 2147483644, 'service', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:18:"get_block_settings";}', 0, 1, 3);
 
 -- PAGES: add page block on dashboard
 SET @iPBCellDashboard = 2;
@@ -132,7 +134,8 @@ INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `info`, `t
 ('bx_notifications_digest_hour', '9', @iCategId, '_bx_ntfs_option_digest_hour', '_bx_ntfs_option_digest_hour_inf', 'select', '', '', '', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:16:"get_digest_hours";}', 61),
 ('bx_notifications_digest_window', '10', @iCategId, '_bx_ntfs_option_digest_window', '_bx_ntfs_option_digest_window_inf', 'digit', '', '', '', '', 62),
 ('bx_notifications_digest_skip_seen', 'on', @iCategId, '_bx_ntfs_option_digest_skip_seen', '_bx_ntfs_option_digest_skip_seen_inf', 'checkbox', '', '', '', '', 63),
-('bx_notifications_digest_max_objects', '10', @iCategId, '_bx_ntfs_option_digest_max_objects', '_bx_ntfs_option_digest_max_objects_inf', 'digit', '', '', '', '', 64);
+('bx_notifications_digest_max_objects', '10', @iCategId, '_bx_ntfs_option_digest_max_objects', '_bx_ntfs_option_digest_max_objects_inf', 'digit', '', '', '', '', 64),
+('bx_notifications_digest_push_frequency', 'instant', @iCategId, '_bx_ntfs_option_digest_push_frequency', '_bx_ntfs_option_digest_push_frequency_inf', 'select', '', '', '', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:22:"get_digest_frequencies";}', 65);
 
 -- Email and push queue
 INSERT INTO `sys_options_categories` (`type_id`, `name`, `caption`, `hidden`, `order`) VALUES (@iTypeId, 'bx_notifications_queue', '_bx_ntfs_options_category_queue', 0, 4);

@@ -256,15 +256,25 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
     }
 
     /**
-     * The site's defaults, used for a member who hasn't chosen their own.
+     * Deliveries which have digests: emails and push notifications.
      */
-    public function getDigestDefaults()
+    public function getDigestDeliveries()
+    {
+        return [BX_BASE_MOD_NTFS_DTYPE_EMAIL, BX_BASE_MOD_NTFS_DTYPE_PUSH];
+    }
+
+    /**
+     * The site's defaults, used for a member who hasn't chosen their own.
+     * Emails and push notifications have their own default frequency, the rest is common.
+     */
+    public function getDigestDefaults($sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
         $sPrefix = $this->getPrefix('option');
 
-        $sFrequency = getParam($sPrefix . 'digest_frequency');
+        $bPush = $sDelivery == BX_BASE_MOD_NTFS_DTYPE_PUSH;
+        $sFrequency = getParam($sPrefix . ($bPush ? 'digest_push_frequency' : 'digest_frequency'));
         if(!in_array($sFrequency, $this->getDigestFrequencies()))
-            $sFrequency = BX_NTFS_DIGEST_HOURLY;
+            $sFrequency = $bPush ? BX_NTFS_DIGEST_INSTANT : BX_NTFS_DIGEST_HOURLY;
 
         return [
             'frequency' => $sFrequency,
@@ -276,23 +286,24 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
     /**
      * The member's settings with the site's defaults in place of the ones they haven't chosen.
      * @param $aRow a row of bx_notifications_digest or an empty array
+     * @param $sDelivery email or push
      */
-    public function getDigestSettings($aRow)
+    public function getDigestSettings($aRow, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        $aDefaults = $this->getDigestDefaults();
+        $aDefaults = $this->getDigestDefaults($sDelivery);
         if(empty($aRow) || !is_array($aRow))
             return array_merge($aDefaults, ['last_sent' => 0]);
 
         return [
             'frequency' => in_array($aRow['frequency'], $this->getDigestFrequencies()) ? $aRow['frequency'] : $aDefaults['frequency'],
             'daily_hour' => (int)$aRow['daily_hour'] >= 0 && (int)$aRow['daily_hour'] <= 23 ? (int)$aRow['daily_hour'] : $aDefaults['daily_hour'],
-            'skip_seen' => (int)$aRow['skip_seen'] >= 0 ? (int)$aRow['skip_seen'] : $aDefaults['skip_seen'],
+            'skip_seen' => $aDefaults['skip_seen'],
             'last_sent' => (int)$aRow['last_sent'],
         ];
     }
 
     /**
-     * Minutes an "Instantly" email waits for the next notifications after one was sent.
+     * Minutes an "As it happens" email or push notification waits for the next notifications after one was sent.
      */
     public function getDigestWindow()
     {
@@ -328,7 +339,7 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
 
     /**
      * When a digest item is sent.
-     * Instantly: the first notification goes at once, the next ones wait until the window after the last email ends.
+     * As it happens: the first notification goes at once, the next ones wait until the window after the last email ends.
      * Hourly: an hour after it came; the member's first item that is due takes everything their digest holds, so
      * one email comes an hour after the first notification with all that came in that hour.
      * Daily: at the member's hour, the next time it comes.

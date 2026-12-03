@@ -229,11 +229,11 @@ CREATE TABLE IF NOT EXISTS `bx_notifications_aggregator` (
 
 CREATE TABLE IF NOT EXISTS `bx_notifications_digest` (
   `profile_id` int(11) NOT NULL default '0',
+  `delivery` varchar(16) NOT NULL default 'email',
   `frequency` varchar(16) NOT NULL default '',
   `daily_hour` tinyint(4) NOT NULL default '-1',
-  `skip_seen` tinyint(4) NOT NULL default '-1',
   `last_sent` int(11) NOT NULL default '0',
-  PRIMARY KEY (`profile_id`)
+  PRIMARY KEY (`profile_id`, `delivery`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_notifications_queue` (

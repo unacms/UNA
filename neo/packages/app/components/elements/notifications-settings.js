@@ -54,8 +54,11 @@ export default function (props, blockWrapperProps) {
             }
         </Row>
         {
-            // the member's email frequency, from a UNA with email digests
-            data[activeIndex].title === 'email' && props.digest ? <NotificationsDigest digest={props.digest} /> : null
+            // the member's frequency of emails or push notifications, from a UNA with digests
+            data[activeIndex].title === 'email' && props.digest ? <NotificationsDigest key="email" digest={props.digest} /> : null
+        }
+        {
+            data[activeIndex].title === 'push' && props.digest_push ? <NotificationsDigest key="push" digest={props.digest_push} /> : null
         }
         {
             data[activeIndex].items.map((item, index) => {

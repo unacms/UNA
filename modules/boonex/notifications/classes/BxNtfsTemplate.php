@@ -70,24 +70,23 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
 
         /**
          * The member's own email frequency (email digests), for the member only, not for an admin's grid.
+         * The apps get it with the settings, the site shows it in a block of its own, @see BxNtfsModule::serviceGetBlockDigest.
          */
         $bDigest = $sGrid == $CNF['OBJECT_GRID_SETTINGS_COMMON'] && $iUserId && $iUserId == bx_get_logged_profile_id();
 
         if($this->_bIsApi) {
             $aExt = ['request_url' => '/api.php?r=' . $this->_oConfig->getName() . '/enable_setting/&params[]='];
-            if($bDigest)
-                $aExt['digest'] = $this->getModule()->getDigestApi($iUserId);
+            if($bDigest) {
+                $aExt['digest'] = $this->getModule()->getDigestApi($iUserId, BX_NTFS_DTYPE_EMAIL);
+                $aExt['digest_push'] = $this->getModule()->getDigestApi($iUserId, BX_NTFS_DTYPE_PUSH);
+            }
 
             return [
                 bx_api_get_block('notifications_settings', $oGrid->getCodeApi(true), ['ext' => $aExt])
             ];
         }
 
-        $sDigest = '';
-        if($bDigest && $sDeliveryType == BX_NTFS_DTYPE_EMAIL)
-            $sDigest = $this->getModule()->getDigestForm($iUserId);
-
-        return $sDigest . $oGrid->getCode();
+        return $oGrid->getCode();
     }
 
     public function getPosts($aParams)
@@ -679,6 +678,26 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             ],
             'settings' => !empty($aContent['settings']['push']) ? $aContent['settings']['push'] : []
         ];
+    }
+
+    /**
+     * One push notification for many: how many came in its title, the newest one's text, and a link to the member's
+     * notifications instead of one content.
+     * @param $aEvents the events, oldest first, each passed through getPost
+     */
+    public function getNotificationPushDigest($iRecipient, $aEvents)
+    {
+        $aEvent = end($aEvents);
+        $iCount = count($aEvents);
+
+        $aNotification = $this->getNotificationPush($iRecipient, $aEvent);
+        if($aNotification === false)
+            return false;
+
+        $aNotification['content']['url'] = $this->_oConfig->getViewUrl();
+        $aNotification['settings']['subject'] = _t('_bx_ntfs_push_digest_subject', $iCount);
+
+        return $aNotification;
     }
 
     public function getEmpty($bVisible = true)

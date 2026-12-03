@@ -1,7 +1,7 @@
 -- UNA-Migration-Min-System-Version: 15.0.0-RC4
 -- UNA-Migration-Scope: enable
 -- Notifications: the module's settings in Studio in sections (on the site, what members are notified about,
--- email digests, the email and push queue, text length) instead of one list. Options keep their values.
+-- email and push digests, the email and push queue, text length) instead of one list. Options keep their values.
 SET @iTypeId = (SELECT `id` FROM `sys_options_types` WHERE `name` = 'bx_notifications' LIMIT 1);
 SET @iCategSite = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_notifications' LIMIT 1);
 
@@ -29,3 +29,7 @@ UPDATE `sys_options` SET `order` = 51 WHERE `name` = 'bx_notifications_enable_gr
 UPDATE `sys_options` SET `order` = 52 WHERE `name` = 'bx_notifications_enable_group_settings' AND `order` = 10;
 UPDATE `sys_options` SET `order` = 61 WHERE `name` = 'bx_notifications_digest_hour' AND `order` = 62;
 UPDATE `sys_options` SET `order` = 62 WHERE `name` = 'bx_notifications_digest_window' AND `order` = 61;
+
+-- push notifications have their own default frequency, in the digests section
+INSERT IGNORE INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `info`, `type`, `check`, `check_params`, `check_error`, `extra`, `order`) VALUES
+('bx_notifications_digest_push_frequency', 'instant', @iCategDigest, '_bx_ntfs_option_digest_push_frequency', '_bx_ntfs_option_digest_push_frequency_inf', 'select', '', '', '', 'a:2:{s:6:"module";s:16:"bx_notifications";s:6:"method";s:22:"get_digest_frequencies";}', 65);

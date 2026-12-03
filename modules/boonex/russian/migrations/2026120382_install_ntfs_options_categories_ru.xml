@@ -5,7 +5,7 @@
 <resources name="ru" flag="ru" title="Russian" category="Notifications">
     <string_add name="_bx_ntfs_options_category_site"><![CDATA[Уведомления на сайте]]></string_add>
     <string_add name="_bx_ntfs_options_category_events"><![CDATA[Правила и группировка]]></string_add>
-    <string_add name="_bx_ntfs_options_category_digest"><![CDATA[Дайджесты писем]]></string_add>
+    <string_add name="_bx_ntfs_options_category_digest"><![CDATA[Дайджесты писем и пуш-уведомлений]]></string_add>
     <string_add name="_bx_ntfs_options_category_queue"><![CDATA[Очередь email и push]]></string_add>
     <string_add name="_bx_ntfs_options_category_text"><![CDATA[Длина текста в уведомлениях и письмах]]></string_add>
 </resources>

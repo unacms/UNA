@@ -2,7 +2,7 @@
 /*
  * UNA-Migration-Min-System-Version: 15.0.0-RC4
  * UNA-Migration-Scope: install
- * Notifications: email digests. The member's email frequency (bx_notifications_digest), the time a digest
+ * Notifications: email and push digests. The member's frequency of emails and of push notifications (bx_notifications_digest), the time a digest
  * item is sent at (bx_notifications_aggregator.send_at) and important email notifications, which skip the digest.
  */
 
@@ -10,11 +10,11 @@ $oDb = BxDolDb::getInstance();
 
 $oDb->query("CREATE TABLE IF NOT EXISTS `bx_notifications_digest` (
   `profile_id` int(11) NOT NULL default '0',
+  `delivery` varchar(16) NOT NULL default 'email',
   `frequency` varchar(16) NOT NULL default '',
   `daily_hour` tinyint(4) NOT NULL default '-1',
-  `skip_seen` tinyint(4) NOT NULL default '-1',
   `last_sent` int(11) NOT NULL default '0',
-  PRIMARY KEY (`profile_id`)
+  PRIMARY KEY (`profile_id`, `delivery`)
 )");
 
 BxDolMigrationsHelper::addColumn('bx_notifications_aggregator', 'send_at', "int(11) NOT NULL default '0'");
