@@ -215,6 +215,25 @@ strings of other modules, one file per module, with `category` set to the module
 
 A key may have spaces inside it (`_Member Login`), not at its ends.
 
+A site's own wording stays when a `string_upd` names the text it replaces. The string changes
+only while it still has that text; if an admin changed it, it is left as it is (and the run
+logs it), and so is a string the language does not have. Name the text in `old`, or, for a
+long text or one with line breaks (an XML attribute turns those into spaces), its md5 in
+`old_md5`. Several texts, such as the ones earlier releases shipped, go in `old_md5`, split by
+spaces. Hashes are 32 lowercase hex digits of the exact stored text, for example
+`printf %s 'Comments Text' | md5sum`.
+
+```xml
+<string_upd name="_bx_forum_form_entry_input_text_comments" old="Comments Text"><![CDATA[Comments text]]></string_upd>
+<string_upd name="_bx_forum_page_title_browse_new" old_md5="12b19463bdf58a9ffab320fdd4c7c060 b93262975ddcbff5607a24b63411e17d"><![CDATA[New discussions]]></string_upd>
+```
+
+A `string_upd` without them, or with `force="1"`, which only says that it was meant, changes
+the string whatever it is now, as it always did. Take that for a string that must be the same
+on every site. `old`, `old_md5` and `force` are for `string_upd` only, and `force` cannot come
+with the others. A language module's translation names the old translation, not the English
+text.
+
 Change the strings in the language's install files too (`install/langs/en.xml`), so new
 installs get them.
 
@@ -361,7 +380,9 @@ For every folder it then writes (`scripts/release/fold.php`):
 - an `.xml` baseline per language and category with what the folder's `.xml` migrations added
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
-  in every language, so deletions go only in the English baseline;
+  in every language, so deletions go only in the English baseline. A `string_upd` that names
+  its old text keeps it as `old_md5`; changes of one key that follow each other fold into one
+  that expects every text of the chain and sets the last;
 - a `..._strings.sql` baseline, after the `.xml` ones, with the statements of the folder's `.sql`
   migrations added since the previous release that write language strings or `sys_modules`
   (module titles, for one). Install SQL has neither (the installer adds them from language files

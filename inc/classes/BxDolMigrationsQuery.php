@@ -178,6 +178,18 @@ class BxDolMigrationsQuery extends BxDolDb
     }
 
     /**
+     * The text a language key has now in a language, or null where it has none.
+     */
+    public function getLanguageString(string $sKey, int $iLanguage): ?string
+    {
+        $oStatement = $this->_pdo()->prepare("SELECT `s`.`String` FROM `sys_localization_strings` AS `s` INNER JOIN `sys_localization_keys` AS `k` ON `k`.`ID` = `s`.`IDKey` WHERE `k`.`Key` = ? AND `s`.`IDLanguage` = ? LIMIT 1");
+        $oStatement->execute([$sKey, $iLanguage]);
+        $mixedResult = $oStatement->fetchColumn();
+        $oStatement->closeCursor();
+        return $mixedResult === false ? null : (string)$mixedResult;
+    }
+
+    /**
      * Set a module's version, only while it still has one of $aFrom (compared case-insensitive).
      *
      * @param list<string> $aFrom

@@ -58,6 +58,40 @@ class FoldTest extends TestCase
         $this->assertSame(['_k2', '_k4'], $aRead['del']);
     }
 
+    /**
+     * A string changed only from the texts a file names is folded to the net change, which
+     * expects the texts the first change did, and the later ones it leaves.
+     */
+    public function testGuardedUpdatesAreChained(): void
+    {
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_chain" old="A">B</string_upd>'
+                . '<string_upd name="_late_force" old="A">B</string_upd>'
+                . '<string_upd name="_early_force" force="1">B</string_upd>'
+                . '<string_upd name="_early_force_miss" force="1">B</string_upd>'
+                . '<string_upd name="_deleted" old="A">B</string_upd>'
+                . '<string_upd name="_added" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_chain" old="B">C</string_upd>'
+                . '<string_upd name="_late_force">C</string_upd>'
+                . '<string_upd name="_early_force" old="B">C</string_upd>'
+                . '<string_upd name="_early_force_miss" old="Other">C</string_upd>'
+                . '<string_del name="_deleted"/>'
+                . '<string_add name="_added">New</string_add>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_upd name="_chain" old_md5="' . md5('C') . '">D</string_upd>'),
+        ]);
+        $g = $aGroups['en|'];
+
+        $this->assertSame(['_chain' => 'D', '_late_force' => 'C', '_early_force' => 'C', '_early_force_miss' => 'B'], $g['upd']);
+        $this->assertSame(['_chain' => [md5('A'), md5('B'), md5('C')]], $g['old'], 'a later change that always applies, or follows one that did, has no guard of its own');
+        $this->assertSame(['_deleted' => true], $g['del']);
+        $this->assertSame(['_added' => 'New'], $g['add']);
+
+        // What it writes reads back as the same guards.
+        $aRead = BxDolMigrations::readLanguageFile(foldXml($g));
+        $this->assertSame($g['upd'], $aRead['upd']);
+        $this->assertSame($g['old'], $aRead['old']);
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);
