@@ -88,12 +88,21 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     public function performActionChangeImportant()
     {
+        echoJson($this->_changeImportant());
+    }
+
+    /**
+     * Turn Important on or off for an email setting: admins only.
+     * @return array the grid's answer: empty, or a message
+     */
+    protected function _changeImportant()
+    {
         if(!$this->_bAdministration || $this->_aFieldImportant === null)
-            return echoJson([]);
+            return [];
 
         $aIds = bx_get('ids');
         if(empty($aIds) || !is_array($aIds))
-            return echoJson([]);
+            return [];
 
         $iId = (int)array_shift($aIds);
         $iValue = $this->_switcherChecked2State((int)bx_get('checked'));
@@ -103,13 +112,10 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
         else
             $mixedResult = $this->_oModule->changeSettingsValueLike($iId, 'important', $iValue, $this->_bAdministration);
 
-        $aResult = [];
         if($mixedResult === false)
-            $aResult = ['msg' => _t('_bx_ntfs_txt_err_cannot_perform')];
-        else if((int)$mixedResult == 0)
-            $aResult = ['msg' => _t('_bx_ntfs_txt_err_nothing_changed')];
+            return ['msg' => _t('_bx_ntfs_txt_err_cannot_perform')];
 
-        return echoJson($aResult);
+        return (int)$mixedResult == 0 ? ['msg' => _t('_bx_ntfs_txt_err_nothing_changed')] : [];
     }
 
     protected function _setFieldImportant()
