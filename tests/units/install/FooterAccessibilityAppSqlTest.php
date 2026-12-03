@@ -44,6 +44,7 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("const FOOTER_A11Y_ITEM = 'accessibility';", $s);
         $this->assertStringContainsString("accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,", $s);
         $this->assertStringContainsString("item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM", $s);
+        $this->assertStringContainsString("mode=\"popup\"\n            items={[]}", $s, 'A native sheet would draw no switches.');
     }
 
     /** The item has no title on the site (icon only), so the API names it for the apps' button. */
@@ -52,5 +53,6 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
         $s = self::read('template/scripts/BxBaseMenuFooter.php');
         $this->assertStringContainsString("if(\$a['name'] == 'accessibility')", $s);
         $this->assertStringContainsString("\$aResult['title_attr'] = _t('_sys_menu_item_title_system_accessibility');", $s);
+        $this->assertMatchesRegularExpression("/case 'powered_by':\\s*case 'accessibility':\\s*\\\$bResult = !\\\$this->_bIsApi/", $s, 'Off on the site, off in the apps.');
     }
 }

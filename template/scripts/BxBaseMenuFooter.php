@@ -162,7 +162,9 @@ class BxBaseMenuFooter extends BxTemplMenu
                     break;
 
                 case 'accessibility':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
+                    // API items have no `attrs`: the apps draw their own button (title_attr names it).
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
                     break;
 
             }
@@ -370,8 +372,10 @@ class BxBaseMenuFooter extends BxTemplMenu
                 $bResult = BxDolSounds::getInstance()->isOn('site');
                 break;
 
-            // The apps show the badge while the site does: switching the item off in Navigation hides it in both.
+            // The apps show the badge and the Accessibility button while the site does: switching the item off in
+            // Navigation hides it in both.
             case 'powered_by':
+            case 'accessibility':
                 $bResult = !$this->_bIsApi || !isset($a['active']) || (int)$a['active'] != 0;
                 break;
 

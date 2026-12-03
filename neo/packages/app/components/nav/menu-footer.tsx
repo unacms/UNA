@@ -295,6 +295,8 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
 
     return (
         <DropdownMenu
+            // Popup on native too: a native sheet draws only `items`, and the switches are in `header`.
+            mode="popup"
             items={[]}
             header={
                 <View className={FOOTER_A11Y_LIST_CLASSES}>
