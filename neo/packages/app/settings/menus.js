@@ -26,6 +26,8 @@ export const settingsMenus = {
             tabbar: 'sys_tabbar',
             // UNA's member toolbar: guests' header tools (Search, Log In, Sign Up) show while it has them for the apps.
             toolbar: 'sys_toolbar_member',
+            // The visitors' own toolbar, where UNA's Designer chooses it (Designer > Settings > Page, header and footer > Toolbar).
+            toolbar_visitor: 'sys_toolbar_visitor',
             // The Application layout's sidebar (web): each item is a submenu, listed one under another.
             panel: 'sys_site_panel',
         },

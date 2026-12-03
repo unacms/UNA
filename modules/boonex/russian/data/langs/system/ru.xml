@@ -969,6 +969,9 @@
 	<string name="_adm_dsg_txt_settings_header_align_start"><![CDATA[В начале]]></string>
 	<string name="_adm_dsg_txt_settings_header_application"><![CDATA[Макет приложения]]></string>
 	<string name="_adm_dsg_txt_settings_header_standard"><![CDATA[Обычный макет]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar"><![CDATA[Панель]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_member"><![CDATA[Панель инструментов]]></string>
+	<string name="_adm_dsg_txt_settings_header_toolbar_visitor"><![CDATA[Панель посетителя]]></string>
 	<string name="_adm_dsg_txt_settings_header_width"><![CDATA[Ширина шапки]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_full"><![CDATA[Во всю ширину]]></string>
 	<string name="_adm_dsg_txt_settings_header_width_page"><![CDATA[По ширине страницы]]></string>
@@ -2132,6 +2135,8 @@
     <string name="_adm_stg_cpt_option_sys_header_align_application_member"><![CDATA[Положение главного меню на страницах-приложениях для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_member"><![CDATA[Меню шапки на стандартных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_menu_standard_visitor"><![CDATA[Меню шапки на стандартных страницах для посетителей]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_application_visitor"><![CDATA[Панель шапки на страницах приложения для посетителей]]></string>
+    <string name="_adm_stg_cpt_option_sys_header_toolbar_standard_visitor"><![CDATA[Панель шапки на стандартных страницах для посетителей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_application_visitor"><![CDATA[Положение главного меню на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_member"><![CDATA[Положение главного меню на обычных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_align_standard_visitor"><![CDATA[Положение главного меню на обычных страницах для гостей]]></string>
@@ -4460,6 +4465,7 @@
     <string name="_sys_menu_set_title_toolbar_application"><![CDATA[Инструменты боковой панели]]></string>
     <string name="_sys_menu_set_title_toolbar_member"><![CDATA[Панель инструментов]]></string>
     <string name="_sys_menu_set_title_toolbar_site"><![CDATA[Кнопка меню]]></string>
+    <string name="_sys_menu_set_title_toolbar_visitor"><![CDATA[Панель посетителя]]></string>
     <string name="_sys_menu_set_title_snippet_meta"><![CDATA[Мета информация в карточке]]></string>
     <string name="_sys_menu_template_title_add_content"><![CDATA[Добавить содержимое - Меню]]></string>
     <string name="_sys_menu_template_title_block_submenu_hor"><![CDATA[Горизонтальное подменю блолка]]></string>
@@ -4527,6 +4533,7 @@
     <string name="_sys_menu_info_footer"><![CDATA[Ссылки внизу каждой страницы.]]></string>
     <string name="_sys_menu_info_tabbar"><![CDATA[Основная навигация мобильных приложений.]]></string>
     <string name="_sys_menu_info_toolbar_site"><![CDATA[Кнопка в шапке, открывающая компактное меню.]]></string>
+    <string name="_sys_menu_info_toolbar_visitor"><![CDATA[Инструменты шапки для посетителей: поиск, вход и регистрация. Пункт без иконки - кнопка с текстом; основной пункт - главная кнопка. Показывается там, где в Дизайнере панель - «Панель посетителя».]]></string>
     <string name="_sys_menu_info_toolbar_member"><![CDATA[Инструменты шапки: поиск, добавление, уведомления, аккаунт; вход и регистрация для посетителей.]]></string>
     <string name="_sys_menu_info_toolbar_application"><![CDATA[Поиск и добавление, вверху боковой панели.]]></string>
     <string name="_sys_menu_info_add_content"><![CDATA[Что участник может создать; открывается кнопкой добавления.]]></string>
@@ -4577,6 +4584,7 @@
     <string name="_sys_menu_title_toolbar_application"><![CDATA[Инструменты боковой панели]]></string>
     <string name="_sys_menu_title_toolbar_member"><![CDATA[Панель инструментов]]></string>
     <string name="_sys_menu_title_toolbar_site"><![CDATA[Кнопка меню]]></string>
+    <string name="_sys_menu_title_toolbar_visitor"><![CDATA[Панель посетителя]]></string>
     <string name="_sys_menu_title_switch_language_popup"><![CDATA[Переключатель языка (попап)]]></string>
     <string name="_sys_menu_title_switch_language_inline"><![CDATA[Переключатель языка (встроенный)]]></string>
     <string name="_sys_menu_title_switch_template"><![CDATA[Переключить тему]]></string>

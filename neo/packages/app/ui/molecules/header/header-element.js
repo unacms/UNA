@@ -15,6 +15,9 @@ import ToolbarLink, { tierButtonProps } from './toolbar-link'
 import { useSectionActions, SectionAddButton, ExploreSearchButton } from './section-actions'
 import { useScreenTier } from 'app/context/measure'
 import { useTabList } from 'app/lib/navigation/tab-bar-menu'
+import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
+import { composeVisitorToolbar, resolveHeaderToolbar } from 'app/lib/header-toolbar'
+import { menuViewerKey } from 'app/lib/menu-remember'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
 const SLOT = { shown: 'shown', loading: 'loading', hidden: 'hidden' }
@@ -58,10 +61,10 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const bNotifs = appSetting('notifications', 'url') ? true : false;
     const isWeb = Platform.OS == 'web'
     const toolbarConfig = appSetting('header_toolbar', 'hor')
-    const itemsToRender = (currentUser
+    const configuredItems = (currentUser
         ? toolbarConfig?.loggedIn
         : toolbarConfig?.loggedOut) || []
-    const has = (component) => itemsToRender.some(item => item.component === component)
+    const has = (component) => configuredItems.some(item => item.component === component)
 
     // Notifications, Messages and Search show while UNA's member toolbar has them for this viewer (`toolbar`, the
     // names of its items), so a site without the module has no button. Without the list (an older UNA) they show.
@@ -73,10 +76,16 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // `false` afterwards; the guest toolbar is server-seeded, so fetch it for both so Search is in the
     // server HTML and doesn't pop in on hydration. A member is an object here and never reaches this.
     // Log In and Sign Up (`una: <item name>`) follow it the same way: the site's guest header is that menu.
-    const followsGuestToolbar = has('search') || itemsToRender.some((item) => !!item.una)
+    const followsGuestToolbar = has('search') || configuredItems.some((item) => !!item.una)
+    // Which toolbar: the one UNA's Designer chose for visitors (the members' Toolbar or Visitor toolbar), sent with the page.
+    const headerToolbar = useHeaderMenu().toolbar
+        ?? resolveHeaderToolbar(undefined, headerToolbarObjects(), previousHeaderToolbar(menuViewerKey(currentUser)))
     const { menuData: guestToolbar, isFetched: guestToolbarFetched } = useMenuData(
-        !currentUser && followsGuestToolbar ? appSetting('menu_items', 'objects', 'toolbar') : null
+        !currentUser && followsGuestToolbar ? headerToolbar : null
     )
+    // A visitor's tools are the toolbar's items in its order, at its button size and shape (lib/header-toolbar.ts); a
+    // member's are the configured ones.
+    const itemsToRender = currentUser ? configuredItems : composeVisitorToolbar(configuredItems, guestToolbar)
     const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
@@ -136,7 +145,8 @@ export default function HeaderElement({ url, uri, pageData = null }) {
                     return <Search scope={sectionActions.search} params={{ trigger: tierButtonProps(item) || {} }} />
                 if (isPhone && appSetting('layout', 'search_explore') !== false)
                     return <ExploreSearchButton buttonProps={tierButtonProps(item)} />
-                return <Search />
+                // A visitor's toolbar can give Search its button size and shape.
+                return item.trigger ? <Search params={{ trigger: item.trigger }} /> : <Search />
             case "launcher":
                 return <MenuLauncher buttonProps={tierButtonProps(item)} />
             case "add":

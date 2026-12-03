@@ -2495,6 +2495,40 @@
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item .bx-menu-toolbar-item-unit .bx-def-icon-size {
         @apply h-8 w-8;
     }
+    /* A toolbar's button size and shape (Studio > Navigation > the toolbar's menu > Button size, Button shape; the menu puts
+       .bx-menu-btn-size-* and .bx-menu-btn-shape-* on each item): the icon buttons are squares of the size, the labelled ones
+       its height with its padding and label, as NEO's header buttons (NeoButton's control sizes). Automatic is regular, and
+       the corners stay round unless the shape is Rounded, which gives the size's own corners. */
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply h-7 w-7;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply h-9 w-9;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-large > a > span:not(.bx-menu-toolbar-item-title) {
+        @apply h-[3.25rem] w-[3.25rem];
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-mini > a {
+        @apply h-7 px-2.5 text-xs leading-4;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-small > a {
+        @apply h-9 px-3 text-sm leading-5;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-large > a {
+        @apply h-[3.25rem] px-5;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded > a {
+        @apply rounded-xl;
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-small,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-small > a {
+        @apply rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-mini,
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded.bx-menu-btn-size-mini > a {
+        @apply rounded-md;
+    }
 
     /* Header: the main menu's tabs are the header's control height (44px, NEO's regular button) with a regular button's 12px corners. */
     #bx-toolbar .bx-menu-main > .bx-menu-item {

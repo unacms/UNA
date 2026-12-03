@@ -1,0 +1,128 @@
+/**
+ * A visitor's header toolbar, as UNA's Designer chooses it (Designer > Settings > Page, header and footer > Toolbar): the
+ * members' Toolbar (`sys_toolbar_member`, its items for visitors) or Visitor toolbar (`sys_toolbar_visitor`), a menu of its
+ * own. UNA sends the choice with every page as `header.toolbar` (`BxDolTemplate::getHeaderToolbar`); members always have
+ * Toolbar.
+ *
+ * The toolbar's items are drawn in the menu's order (Studio > Navigation > the toolbar's menu): Search as the header's
+ * search, any other item as a link, an item without an icon as a labelled button and a primary item as the main one, at the
+ * menu's button size and shape, as UNA's site draws them (Artificer `BxTemplMenuToolbar`, `template/css/tailwind.css`).
+ * No app imports, so `node --test packages/app/lib/header-toolbar.test.ts` runs it from the NEO root.
+ */
+
+/** An item of the header's toolbar (`header_toolbar.hor`, settings/header-toolbar.js). */
+export type ToolbarConfigItem = {
+    component: string;
+    /** The item of UNA's toolbar a visitor's link follows (`login`, `create-account`). */
+    una?: string;
+    className?: string;
+    href?: string;
+    title?: string;
+    props?: Record<string, any>;
+    [key: string]: any;
+};
+
+/** UNA's toolbar menu as its API sends it: the items, and the button size and shape. */
+export type ToolbarMenu = {
+    items?: unknown;
+    button_size?: unknown;
+    button_shape?: unknown;
+};
+
+type ToolbarMenuItem = { name?: unknown; title?: unknown; link?: unknown; icon?: unknown; primary?: unknown };
+
+/**
+ * The toolbar a visitor's header shows: the one UNA sends for the page (`header.toolbar`) when the app knows it, else the
+ * previous page's, else the members' Toolbar (an older UNA sends none).
+ * @param previous the toolbar the previous page had
+ */
+export function resolveHeaderToolbar(fromUna: unknown, toolbars: { member: string; visitor?: string | null }, previous?: string | null): string {
+    const una = fromUna && typeof fromUna === 'object' ? (fromUna as { toolbar?: unknown }).toolbar : undefined;
+    const known = (value: unknown): value is string =>
+        typeof value === 'string' && value !== '' && (value === toolbars.member || (!!toolbars.visitor && value === toolbars.visitor));
+    return [una, previous].find(known) ?? toolbars.member;
+}
+
+/** Whether a configured toolbar item is one of UNA's for a visitor: Search, or a link that follows an item (`una`). */
+export function isUnaToolbarItem(item: ToolbarConfigItem | null | undefined): boolean {
+    return !!item && (item.component === 'search' || !!item.una);
+}
+
+const SIZES = new Set(['mini', 'small', 'regular', 'large']);
+
+/** The NeoButton look of the menu's buttons: its control size, and the border shape of a labelled and of an icon button. */
+export function toolbarMenuLook(menu: ToolbarMenu | null | undefined): { controlSize?: string; labelled?: string; icon?: string } {
+    const size = typeof menu?.button_size === 'string' && SIZES.has(menu.button_size) ? menu.button_size : undefined;
+    const shape = menu?.button_shape;
+    const look: { controlSize?: string; labelled?: string; icon?: string } = {};
+    if (size) look.controlSize = size;
+    if (shape === 'capsule') {
+        look.labelled = 'capsule';
+        look.icon = 'circle';
+    } else if (shape === 'rounded') {
+        look.labelled = 'roundedRectangle';
+        look.icon = 'roundedRectangle';
+    }
+    return look;
+}
+
+/** A link of UNA's: a page of the site (`login`) as the app's path, a full address as it is. */
+function itemHref(link: unknown): string | undefined {
+    if (typeof link !== 'string' || link === '' || link.startsWith('javascript:')) return undefined;
+    return /^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith('/') ? link : '/' + link;
+}
+
+/**
+ * A visitor's toolbar items: the configured ones, with those that are UNA's (Search, the links that follow an item)
+ * replaced by the menu's items in the menu's order, where the first of them was. A configured item keeps its classes
+ * and props; the menu's title, link, icon, primary flag, button size and shape win. An item the configuration doesn't
+ * have becomes a link. Without the menu (still loading, an older UNA) the configuration is returned as it is.
+ */
+export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: ToolbarMenu | null | undefined): ToolbarConfigItem[] {
+    if (!menu || !Array.isArray(menu.items)) return config;
+    const first = config.findIndex(isUnaToolbarItem);
+    if (first < 0) return config;
+
+    const configured = new Map<string, ToolbarConfigItem>();
+    for (const item of config) {
+        if (isUnaToolbarItem(item)) configured.set(item.component === 'search' ? 'search' : String(item.una), item);
+    }
+    const look = toolbarMenuLook(menu);
+
+    const fromMenu: ToolbarConfigItem[] = [];
+    for (const raw of menu.items as ToolbarMenuItem[]) {
+        const name = typeof raw?.name === 'string' ? raw.name : '';
+        if (!name) continue;
+        const base = configured.get(name);
+
+        if (name === 'search') {
+            const trigger = { ...(look.controlSize ? { controlSize: look.controlSize } : null), ...(look.icon ? { borderShape: look.icon } : null) };
+            fromMenu.push({ ...(base ?? { component: 'search', className: '' }), ...(Object.keys(trigger).length ? { trigger } : null) });
+            continue;
+        }
+
+        const title = typeof raw.title === 'string' ? raw.title : '';
+        const icon = typeof raw.icon === 'string' ? raw.icon : '';
+        const labelled = !icon;
+        const primary = Number(raw.primary) === 1;
+        const { title: _title, image: _image, primary: _primary, ...baseProps } = base?.props ?? {};
+        const shape = labelled ? look.labelled : look.icon;
+        fromMenu.push({
+            component: 'link',
+            una: name,
+            className: base?.className ?? (labelled ? 'items-center hidden sm:block' : ''),
+            href: itemHref(raw.link) ?? base?.href,
+            title,
+            props: {
+                ...baseProps,
+                neoButton: true,
+                ...(labelled ? { title } : { image: icon, accessibilityLabel: title || name }),
+                ...(primary ? { primary: true } : null),
+                ...(look.controlSize ? { controlSize: look.controlSize } : null),
+                ...(shape ? { borderShape: shape } : null),
+            },
+        });
+    }
+
+    return [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
+}

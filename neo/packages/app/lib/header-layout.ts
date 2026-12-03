@@ -49,7 +49,12 @@ export function resolveHeaderLayout(fromUna: unknown, override?: { width?: unkno
  * The header's main menu: `navbar` is the menu the desktop header's tabs show (null: none), `compact` the one small
  * screens open from the header's menu button, which is never none, so a phone always has the site's navigation.
  */
-export type HeaderMenu = { navbar: string | null; compact: string };
+export type HeaderMenu = {
+    navbar: string | null;
+    compact: string;
+    /** A visitor's toolbar (`lib/header-toolbar.ts`, `resolveHeaderToolbar`); set by the page header. */
+    toolbar?: string;
+};
 
 /**
  * The header's main menu, as UNA's Designer sets it per audience (Designer > Settings > Page, header and footer > Menu)

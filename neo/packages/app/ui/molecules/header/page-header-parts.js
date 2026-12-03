@@ -28,7 +28,8 @@ import { useHeaderOptions } from 'app/ui/molecules/header/options';
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon';
 import { useIsTabSlideCopy } from 'app/context/tab-route-override';
 import MenuTop from 'app/components/nav/menu-top';
-import { HeaderMenuContext, headerMenuObjects, keepHeaderMenu, previousHeaderMenu } from 'app/context/header-menu';
+import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderMenu, keepHeaderToolbar, previousHeaderMenu, previousHeaderToolbar } from 'app/context/header-menu';
+import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
 import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
@@ -455,13 +456,18 @@ export const PageHeaderBody = memo(({
     // and the header's menu button take it from here (context/header-menu.ts).
     // A page whose data has none yet keeps this viewer's last choice (never another viewer's: signing in or out).
     const menuViewer = menuViewerKey(currentUser);
+    // A visitor's toolbar too (the members' Toolbar or Visitor toolbar, lib/header-toolbar.ts); the toolbar draws it.
     const headerMenu = useMemo(
-        () => resolveHeaderMenu(pageData?.header, headerMenuObjects(), previousHeaderMenu(menuViewer)),
+        () => ({
+            ...resolveHeaderMenu(pageData?.header, headerMenuObjects(), previousHeaderMenu(menuViewer)),
+            toolbar: resolveHeaderToolbar(pageData?.header, headerToolbarObjects(), previousHeaderToolbar(menuViewer)),
+        }),
         [pageData?.header, menuViewer]
     );
     useEffect(() => {
         if (typeof pageData?.header?.menu === 'string') keepHeaderMenu(menuViewer, headerMenu.navbar ?? '');
-    }, [pageData?.header, headerMenu.navbar, menuViewer]);
+        if (typeof pageData?.header?.toolbar === 'string') keepHeaderToolbar(menuViewer, headerMenu.toolbar);
+    }, [pageData?.header, headerMenu.navbar, headerMenu.toolbar, menuViewer]);
     // The site's own logo (Studio > Designer), kept from the last page that sent one.
     const siteLogo = pageData?.logo || __lastSiteLogo;
     useEffect(() => {

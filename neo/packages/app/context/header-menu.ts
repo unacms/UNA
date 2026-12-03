@@ -19,6 +19,28 @@ export function headerMenuObjects(): { site: string; visitor: string | null } {
     };
 }
 
+/** The toolbars a visitor's header can show: the members' Toolbar and Visitor toolbar (`menu_items.objects`). */
+export function headerToolbarObjects(): { member: string; visitor: string | null } {
+    return {
+        member: appSetting('menu_items', 'objects', 'toolbar'),
+        visitor: appSetting('menu_items', 'objects', 'toolbar_visitor') || null,
+    };
+}
+
+// The toolbar the last page with one had, with its viewer: a page whose data has none yet keeps it. Kept in memory only:
+// a visitor's first page comes with its toolbar from the server, and members always have Toolbar.
+let lastHeaderToolbar: { viewer: string; toolbar: string } | null = null;
+
+/** The toolbar to fall back on while a page has no data: this viewer's last one. */
+export function previousHeaderToolbar(viewer: string | null): string | null {
+    return viewer && lastHeaderToolbar?.viewer === viewer ? lastHeaderToolbar.toolbar : null;
+}
+
+/** Keeps the toolbar a page came with for this viewer. */
+export function keepHeaderToolbar(viewer: string | null, toolbar: string): void {
+    if (viewer) lastHeaderToolbar = { viewer, toolbar };
+}
+
 /** The header's main menu here: the page header's, else Main menu. */
 export function useHeaderMenu(): HeaderMenu {
     const provided = useContext(HeaderMenuContext);

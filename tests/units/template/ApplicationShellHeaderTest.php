@@ -38,7 +38,7 @@ class ApplicationShellHeaderTest extends BxDolTestCase
         $this->assertStringNotContainsString('<bx_menu:sys_application />', $sApp);
         $this->assertStringNotContainsString('<bx_menu:sys_toolbar_member />', $sApp);
         $this->assertStringContainsString('__sys_application_toolbar__', $sApp);
-        $this->assertStringContainsString("case 'sys_application_toolbar':\n                \$oMenu = BxDolMenu::getObjectInstance('sys_toolbar_member');", self::read('template/scripts/BxBaseFunctions.php'));
+        $this->assertStringContainsString("case 'sys_application_toolbar':\n                \$oMenu = BxDolMenu::getObjectInstance(BxDolTemplate::getHeaderToolbar(BxDolTemplate::getInstance()->getPageType()));", self::read('template/scripts/BxBaseFunctions.php'));
         // wide screens hide it for a member (their tools and account are in the sidebar); below them it is the standard header's
         $sCss = self::read('modules/boonex/artificer/data/template/system/css/common.css');
         $this->assertStringContainsString(".bx-main.bx-pt-application:has(.bx-app-sidebar-account) #bx-toolbar .bx-ti-right {\n        display: none;", $sCss);

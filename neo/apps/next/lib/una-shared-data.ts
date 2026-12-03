@@ -17,12 +17,12 @@ import { createSharedCache } from './shared-cache';
  */
 
 /** The menus a guest's first page asks for (see `settings/menus.js`). */
-const GUEST_MENU_KEYS = ['launcher', 'site', 'site_visitor', 'tabbar', 'toolbar', 'footer'];
+const GUEST_MENU_KEYS = ['launcher', 'site', 'site_visitor', 'tabbar', 'toolbar', 'toolbar_visitor', 'footer'];
 /**
  * Menus a UNA may not have (the visitors' Site menu came with Designer's header menu choice). UNA's "no such menu" is
  * kept like an answer, so a site without it is asked once per time-to-live, not on every guest's page.
  */
-const OPTIONAL_MENU_KEYS = ['site_visitor'];
+const OPTIONAL_MENU_KEYS = ['site_visitor', 'toolbar_visitor'];
 /** The analytics client the web app reports as (`lib/analytics/client.web.ts`). */
 const TRACKER_PLATFORM = 'next-web';
 const DEFAULT_TTL_SECONDS = 60;

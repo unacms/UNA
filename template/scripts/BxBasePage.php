@@ -913,7 +913,7 @@ class BxBasePage extends BxDolPage
             // The header for this page's layout and this viewer, as Designer sets it: its width and where the main menu sits.
             // `menu`: the header's main menu for this viewer (Designer > Settings > Page, header and footer > Menu): a menu
             // object, or '' when the header shows none.
-            'header' => BxDolTemplate::getHeaderLayout($this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($this->getType())],
+            'header' => BxDolTemplate::getHeaderLayout($this->getType()) + ['menu' => BxDolTemplate::getHeaderMenu($this->getType()), 'toolbar' => BxDolTemplate::getHeaderToolbar($this->getType())],
             // The footer for this page's layout and this viewer, as Designer sets it: as wide as the page's content, or the window.
             'footer' => BxDolTemplate::getFooterLayout($this->getType()),
             // How wide the page's content is for this viewer, as Designer sets it: pixels, or 'full'.
