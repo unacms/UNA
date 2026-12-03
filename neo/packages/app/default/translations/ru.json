@@ -464,6 +464,8 @@
     "This conversation has ended": "Эта беседа завершена",
     "Start new": "Новый разговор",
     "Attach image": "Прикрепить изображение",
+    "Attach file": "Прикрепить файл",
+    "Some files are not supported.": "Некоторые файлы не поддерживаются.",
     "Attached image": "Прикреплённое изображение",
     "Image is too large": "Изображение слишком большое",
     "Upload failed": "Не удалось загрузить",

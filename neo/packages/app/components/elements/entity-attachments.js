@@ -1,7 +1,11 @@
 import { View, Row, Pressable } from 'app/design/view';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import Image from 'app/ui/atoms/image';
-import { Modal } from 'app/design/controls'
+import { Modal, NeoButton } from 'app/design/controls'
+import { Text } from 'app/design/typography'
+import { fetcher } from 'app/lib/fetcher'
+import { genRnd, uploadImage, isExtAllowed, attachmentKindByName } from 'app/lib/util'
 import Video from 'app/ui/atoms/video';
 import VideoThumb from 'app/ui/atoms/video-thumb';
 import FileCard from 'app/ui/molecules/content/file-card';
@@ -43,9 +47,98 @@ const VideoItem = ({ data, handleShowImage }) => (
     </AttachmentContainer>
 );
 
-export default function ElementEntityAttachments({ data, blockWrapperProps }) {
+/** 'image' | 'video' | 'file' from the picked file's MIME type, else its name. */
+const assetKind = (asset) => {
+    const mime = String(asset?.mimeType || '');
+    if (mime.startsWith('image/')) return 'image';
+    if (mime.startsWith('video/')) return 'video';
+    return attachmentKindByName(asset?.name);
+};
+
+/** Upload one file into a field's uploader; resolves the ghost id or the error UNA gave. */
+const uploadToField = (asset, field) => {
+    const url = '/api.php?r=system/get_data_api/TemplUploaderServices/&params[]='
+        + '&uo=' + field.uploader + '&so=' + field.storage + '&uid=' + genRnd(8) + '&m=1&c=0&p=0&a=upload';
+    return new Promise((resolve) => {
+        uploadImage(
+            asset.uri,
+            url,
+            ({ result }) => {
+                // UNA answers `{ success: 1, id }` (with `ghost` where the uploader adds it).
+                const data = result?.data || {};
+                const id = data.ghost?.id || (data.success ? data.id : null);
+                resolve(id ? { id, error: null } : { id: null, error: result?.error || null });
+            },
+            { fileName: asset.name, mimeType: asset.mimeType },
+        ).catch(() => resolve({ id: null, error: null }));
+    });
+};
+
+/**
+ * UNA's `attachments_edit` (tasks, for who may edit the entry): the edit form's file fields
+ * with their uploaders. One button; each picked file goes to the field of its kind (a picture
+ * to pictures, a video to videos), otherwise to the files field, and is attached right away.
+ */
+function useAttachFiles(edit, onAttached) {
+    const { t } = useTranslation();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+
+    const fields = Array.isArray(edit?.fields) ? edit.fields : [];
+
+    // The React Compiler memoizes it.
+    const attach = async () => {
+        if (busy || !edit?.request_url || !fields.length) return;
+        let picked;
+        try {
+            picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true });
+        } catch {
+            return;
+        }
+        if (picked.canceled || !picked.assets?.length) return;
+
+        const fieldFor = (asset) => {
+            const kind = assetKind(asset);
+            const field = fields.find((f) => f.kind === kind) || fields.find((f) => f.kind === 'file');
+            return field && isExtAllowed(asset.name, field.ext_allow, field.ext_deny) ? field : null;
+        };
+
+        setBusy(true);
+        setError(null);
+        let lastError = null;
+        try {
+            for (const asset of picked.assets) {
+                const field = fieldFor(asset);
+                if (!field) {
+                    lastError = t('Some files are not supported.');
+                    continue;
+                }
+                const { id, error: uploadError } = await uploadToField(asset, field);
+                if (!id) {
+                    lastError = uploadError || t('Upload failed');
+                    continue;
+                }
+                const res = await fetcher('/api.php?r=' + edit.request_url + encodeURIComponent(field.field) + '&params[]=' + id);
+                if (Array.isArray(res?.data)) onAttached(res.data);
+                else lastError = res?.data?.msg || t('Upload failed');
+            }
+        } finally {
+            setBusy(false);
+            setError(lastError);
+        }
+    };
+
+    return { canAttach: !!edit?.request_url && fields.length > 0, attach, busy, error };
+}
+
+export default function ElementEntityAttachments({ data: dataProp, blockWrapperProps, attachments_edit }) {
     const { t } = useTranslation();
     const [showImage, setShowImage] = useState(false);
+    // Attaching on the page answers with the new list; a new page brings its own.
+    const [attached, setAttached] = useState(null);
+    const data = (attached && attached.from === dataProp ? attached.list : dataProp) || [];
+    const onAttached = useCallback((list) => setAttached({ from: dataProp, list }), [dataProp]);
+    const { canAttach, attach, busy, error } = useAttachFiles(attachments_edit, onAttached);
 
     const handleShowImage = (img) => {
         FeedbackHaptics('Medium');
@@ -68,7 +161,7 @@ export default function ElementEntityAttachments({ data, blockWrapperProps }) {
         }
     });
 
-    if (aMedia.length === 0 && aFiles.length === 0) {
+    if (aMedia.length === 0 && aFiles.length === 0 && !canAttach) {
         return null;
     }
     
@@ -93,6 +186,20 @@ export default function ElementEntityAttachments({ data, blockWrapperProps }) {
                 <Row className={`flex-wrap -mx-1 max-w-4xl${aMedia.length > 0 ? ' mt-2' : ''}`}>
                     {aFiles}
                 </Row>
+            )}
+            {canAttach && (
+                <View className={`items-start${aMedia.length > 0 || aFiles.length > 0 ? ' mt-2' : ''}`}>
+                    <NeoButton
+                        style="bordered"
+                        controlSize="small"
+                        image="Paperclip"
+                        label={t('Attach file')}
+                        loading={busy}
+                        disabled={busy}
+                        onPress={attach}
+                    />
+                    {!!error && <Text className="mt-1 text-sm text-destructive">{error}</Text>}
+                </View>
             )}
         </BlockWrapper>
     );
