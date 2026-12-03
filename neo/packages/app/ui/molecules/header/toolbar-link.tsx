@@ -80,7 +80,7 @@ function ToolbarNeoLink({ item, uri }: ToolbarLinkProps) {
     const messenger = useMessenger(uri)
     const { neoButton: _neoButton, primary, imageSrc, ...neoButtonProps } = item.props ?? {}
     // An icon uploaded in Studio (lib/header-toolbar.ts): its picture, at the size of a glyph.
-    if (typeof imageSrc === 'string' && imageSrc) neoButtonProps.image = <Image src={imageSrc} className="size-5 rounded" view="contain" sizes="20px" alt="" />
+    if (typeof imageSrc === 'string' && imageSrc) neoButtonProps.image = <Image src={imageSrc} className="size-5 rounded" width={20} height={20} contentFit="contain" sizes="20px" alt="" />
     const isMessenger = item.href === '{messenger}'
     // Visual label only from props.title. Item title is a11y metadata: using it as label turns icon-only circles
     // (mobile Log In) into padded labelled buttons.
