@@ -24,6 +24,17 @@ class SignInBlockParityTest extends BxDolTestCase
         $this->assertStringContainsString("'font-medium text-sm text-neutral-700 dark:text-neutral-300'", self::read('neo/packages/app/settings/forms.js'), 'NEO\'s label above a field: the site\'s weight, size and colours.');
     }
 
+    /** A label above its field is on its 20px line (no padding above or below), 8px above the field, as UI SDK's Field. */
+    public function testFieldLabelsAre8pxAboveTheField(): void
+    {
+        $this->assertMatchesRegularExpression('/\.bx-artificer \.bx-form-value \{\s*@apply mt-2 first:mt-0;/', self::read('template/css/tailwind.css'));
+        $this->assertStringContainsString(".bx-artificer .bx-form-caption:not(.bx-form-caption-oneline) {\n    padding: 0 0.125rem;\n}", self::read('modules/boonex/artificer/data/template/system/css/forms.css'));
+
+        $s = self::read('neo/packages/app/components/form-fields/_field.js');
+        $this->assertStringContainsString("'text-secondary-foreground block px-0.5 text-sm'", $s, 'The label\'s line is text-sm\'s 20px.');
+        $this->assertStringContainsString("@5xl/form-container:items-start gap-y-2 z-10'", $s, '8px between the label and the field.');
+    }
+
     public function testDarkTextLinksTakeTheAccentPair(): void
     {
         $sCss = self::read('template/css/tailwind.css');

@@ -283,7 +283,7 @@ export default function Field({
     const linkUnderControl = !isShowCaption && !captionAccessoryProp ? fieldLink : null
 
     const captionLabel = isShowCaption ? (
-        <Text className={cn('text-secondary-foreground block px-0.5', !captionAccessory && 'w-full')}>
+        <Text className={cn('text-secondary-foreground block px-0.5 text-sm', !captionAccessory && 'w-full')}>
             <Row className="items-center gap-0.5">
                 <FieldCaption
                     htmlFor={inputId}
@@ -392,7 +392,7 @@ export default function Field({
             {isGrid ? (
                 <View
                     className={cn(
-                        '@5xl/form-container:flex-row @5xl/form-container:items-start gap-y-1 z-10',
+                        '@5xl/form-container:flex-row @5xl/form-container:items-start gap-y-2 z-10',
                         // A wrapping row: the label and the link share the first line (the link goes
                         // under the label when both don't fit), the control takes the next one.
                         // No column gap in a wide form: the label and the control fill the row there.

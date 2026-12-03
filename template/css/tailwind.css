@@ -1572,8 +1572,9 @@
         @apply text-gray-700 dark:text-gray-300 text-sm font-medium;
     }
 
+    /* 8px under its label, as NEO's fields (forms.field_padding) and UI SDK's Field. */
     .bx-artificer .bx-form-value {
-        @apply mt-1 first:mt-0;
+        @apply mt-2 first:mt-0;
     }
 
     .bx-artificer .bx-form-required,

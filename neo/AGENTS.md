@@ -305,7 +305,7 @@ UNA picks how forms label their text fields: above the field (regular, the defau
 - `forms.adaptive_labels` overrides UNA for the whole app: `null` follows UNA, `false` never floats labels, `true` always does. `forms.without_captions` (empty by default) lists forms that show captions as placeholders instead of labels.
 - Required marks follow UNA too (`params.required_mark`, "mark the fewer"): `none` when every labelled field is required or none is (login, sign-up), `optional` puts "(optional)" on the optional fields, `required` puts the `forms.mandatory_icon` on the required ones. A UNA that sends no mode keeps the icon. `forms.optional_text` replaces the word "optional".
 - The sign-in form's "Forgot password?" is drawn by the Password field (`forms.sys_login.forgot_password_link`, `fieldLink` on `Field`): at the end of the label's line, or under the field (on the description's line) when the label floats. On web it comes after the input in the page and is ordered before it (CSS `order` in a wrapping row), as on the site, so Tab goes Email, Password, Show password, the link; no `tabIndex`. Emptied, `AuthPanel` shows the centred link under the form again.
-- A label above its field is `forms.caption_classes`: 14px medium in neutral-700 (neutral-300 in dark), the site's `.bx-form-caption`. `tests/units/template/SignInBlockParityTest.php` reads both.
+- A label above its field is `forms.caption_classes`: 14px medium in neutral-700 (neutral-300 in dark) on its 20px line, 8px above the field (`gap-y-2`), the site's `.bx-form-caption` (`.bx-form-value` `mt-2`), as UI SDK's Field. `tests/units/template/SignInBlockParityTest.php` reads both.
 
 ### Block header
 
