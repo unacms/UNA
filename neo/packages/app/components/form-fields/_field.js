@@ -358,7 +358,7 @@ export default function Field({
                 />
             )}
             {linkUnderControl ? (
-                <Row className="mt-1 items-start justify-between gap-3">
+                <Row className="items-start justify-between gap-3">
                     <Text className="flex-1 px-1 text-xs text-muted-foreground">
                         {info ? stripTags(info) : ''}
                     </Text>
@@ -366,7 +366,7 @@ export default function Field({
                 </Row>
             ) : !!info && (
                 <View className="label">
-                    <Text className="mt-1 px-1 text-xs text-muted-foreground">
+                    <Text className="px-1 text-xs text-muted-foreground">
                         {stripTags(info)}
                     </Text>
                 </View>
@@ -402,7 +402,7 @@ export default function Field({
                     {captionElement}
                     <View
                         className={cn(
-                            'w-full gap-1 @5xl/form-container:w-3/4',
+                            'w-full gap-2 @5xl/form-container:w-3/4',
                             !isShowCaption && '@5xl/form-container:ml-auto',
                             linkOrdered && 'order-3'
                         )}
