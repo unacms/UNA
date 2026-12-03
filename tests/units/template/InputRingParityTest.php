@@ -52,6 +52,20 @@ class InputRingParityTest extends TestCase
         $this->assertSame(0, substr_count($s, 'ring-1 ring-inset ring-gray-500/80 dark:ring-gray-500;'), 'The 3:1 ring is for more contrast only.');
     }
 
+    /**
+     * A focused field shows its accent edge, a 1px gap, then the halo: the field keeps a 1px transparent border and its fill
+     * stops inside it (padding-box), so the gap is the surface behind the field, darker than the edge in dark mode. Without
+     * the clip the fill showed through the border as a lighter band. In NEO this is web only; native fields have no border.
+     */
+    public function testFocusedFieldsHaveAGapBeforeTheHalo(): void
+    {
+        $s = self::read('neo/packages/app/settings/theme/inputs.js');
+        $this->assertSame(3, substr_count($s, 'web:border web:border-transparent web:bg-clip-padding'), 'Field, surface and select.');
+        $s = self::read('template/css/tailwind.css');
+        $this->assertSame(4, substr_count($s, 'border border-transparent dark:border-transparent '), 'Fields, the password and search wrappers, the editor, Studio fields.');
+        $this->assertSame(4, preg_match_all('/border border-transparent dark:border-transparent (?:focus:border-transparent dark:focus:border-transparent )?bg-clip-padding/', $s));
+    }
+
     public function testSiteFieldsUseTheSameRingWithMoreContrast(): void
     {
         $s = str_replace("\r\n", "\n", self::read('template/css/tailwind.css'));

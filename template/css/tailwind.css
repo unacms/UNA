@@ -1642,7 +1642,7 @@
     /* The wrapper carries the field look (the site inputs' below) and its focus ring, as the input inside it takes the focus; that input is bare and takes the sides. */
     .bx-artificer .bx-form-input-wrapper-password,
     .bx-artificer .bx-search-window-page .bx-search-window-field {
-        @apply rounded-xl border-0 p-0 font-normal;
+        @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
@@ -1684,7 +1684,7 @@
     .bx-artificer .bx-form-input-text,
     .bx-artificer .bx-form-input-price,
     .bx-artificer .bx-form-input-wrapper-price span {
-        @apply rounded-xl border-0 px-4 font-normal;
+        @apply rounded-xl border border-transparent dark:border-transparent focus:border-transparent dark:focus:border-transparent bg-clip-padding px-4 font-normal;
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
         @apply placeholder-gray-600 dark:placeholder-gray-400;
@@ -1718,7 +1718,7 @@
        their wrapper draws the box around both, with a hairline between them. Its focus is the inputs' accent edge and halo. */
     .bx-artificer .bx-form-input-html-editor,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) {
-        @apply rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
+        @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
     }
@@ -1834,7 +1834,7 @@
     .bx-std .bx-form-input-price,
     .bx-std .bx-form-input-wrapper-price span,
     .bx-std .bx-form-input-wrapper-password {
-        @apply rounded-lg border-0 text-sm font-medium;
+        @apply rounded-lg border border-transparent dark:border-transparent focus:border-transparent dark:focus:border-transparent bg-clip-padding text-sm font-medium;
         @apply bg-black/5 dark:bg-gray-900/50 focus:bg-black/5 dark:focus:bg-gray-900;
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
         @apply placeholder-gray-500 dark:placeholder-gray-400 focus:placeholder-gray-500 dark:focus:placeholder-gray-400;

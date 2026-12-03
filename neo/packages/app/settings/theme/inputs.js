@@ -71,11 +71,13 @@ export const settingsInputs = {
         // around continuous (smooth) corners with plain arcs, so a bordered field lost its smooth corners. The
         // ring is in `ring`, picked by the field's state (Input in design/controls/inputs.tsx and .web.tsx), so
         // the text never moves. On web a 1px transparent border stays for forced colours (Windows High
-        // Contrast), which drops box-shadows; native has none, so a field there is 1px roomier inside.
+        // Contrast), which drops box-shadows; native has none, so a field there is 1px roomier inside. Its fill
+        // stops inside that border (bg-clip-padding), so a focused field shows the surface behind it as a 1px
+        // gap between its edge and the halo, as UNA's site fields do, and no lighter band in dark mode.
         // The global 2px `:focus-visible` outline is turned off here, as the ring and halo replace it, except
         // in forced colours, where the outline stays.
         base:
-        'text-card-foreground placeholder:text-muted-foreground bg-card web:border web:border-transparent text-base placeholder-muted-foreground web:transition-[box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
+        'text-card-foreground placeholder:text-muted-foreground bg-card web:border web:border-transparent web:bg-clip-padding text-base placeholder-muted-foreground web:transition-[box-shadow] web:duration-150 web:file:text-foreground web:selection:bg-primary selection:text-primary-foreground web:not-forced-colors:focus-visible:outline-none! web:overflow-hidden',
         // The ring per state. `rest` is `shadow-input-outline`: control-border at 20% (faint), and with more contrast
         // at 80% in light and in full in dark, the least that keeps 3:1 (WCAG 1.4.11) on the field (theme.css).
         // Focus on web (`:focus-within`, so a wrapper drawn with `base` takes it too): an accent ring (`ring`, so Designer's accent applies) over it and a soft 3px `ring`/25 halo
@@ -89,11 +91,11 @@ export const settingsInputs = {
         },
         // A box that holds bare inputs (the date picker's time box): the same ring, and the same focus
         // ring and halo while any input inside has focus.
-        surface: 'bg-card web:border web:border-transparent shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25',
+        surface: 'bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:ring-[3px] web:focus-within:ring-ring/25',
         // A read only / disabled input: no focus, and it shows it, with no ring (`ring` isn't added).
         locked: 'bg-muted text-muted-foreground web:cursor-not-allowed',
         // Height/padding come from `size` (same as Input) so select stays in sync.
-        select: ' pr-9.75 bg-card web:border web:border-transparent shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:ring-[3px] web:focus:ring-ring/25 web:not-forced-colors:focus-visible:outline-none! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
+        select: ' pr-9.75 bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:ring-[3px] web:focus:ring-ring/25 web:not-forced-colors:focus-visible:outline-none! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
 
         // Adaptive / floating eyebrow labels (`forms.adaptive_labels`)
         // Chip owns height; web `[&_label]` kills the inherited line-height strut
