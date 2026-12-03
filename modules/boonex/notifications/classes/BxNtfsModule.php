@@ -211,7 +211,7 @@ class BxNtfsModule extends BxBaseModNotificationsModule
             return false;
 
         $aSet = $this->_getDigestSet($mixedParams);
-        if(empty($aSet) || !$this->_oDb->digestSetSettings($iProfileId, $aSet, $sDelivery))
+        if(empty($aSet) || !$this->_setDigest($iProfileId, $aSet, $sDelivery))
             return false;
 
         return $this->getDigestApi($iProfileId, $sDelivery);
@@ -814,11 +814,26 @@ class BxNtfsModule extends BxBaseModNotificationsModule
                 'daily_hour' => $oForm->getCleanValue('daily_hour'),
             ]);
 
-            if(!empty($aSet) && $this->_oDb->digestSetSettings($iProfileId, $aSet, $sDelivery))
+            if(!empty($aSet) && $this->_setDigest($iProfileId, $aSet, $sDelivery))
                 $sMessage = MsgBox(_t('_bx_ntfs_digest_form_saved'), 3);
         }
 
         return $sMessage . $oForm->getCode();
+    }
+
+    /**
+     * Save the member's digest settings and move what waits in the digest to the new schedule: it would come at the
+     * old one's time otherwise. With Never it is dropped.
+     */
+    protected function _setDigest($iProfileId, $aSet, $sDelivery)
+    {
+        if(!$this->_oDb->digestSetSettings($iProfileId, $aSet, $sDelivery))
+            return false;
+
+        $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
+        $this->_oDb->digestReschedule($iProfileId, $this->_oConfig->getDigestSendAt($aSettings, time()), $sDelivery);
+
+        return true;
     }
 
     /**

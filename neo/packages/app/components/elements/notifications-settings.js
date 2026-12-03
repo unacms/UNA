@@ -26,6 +26,9 @@ export default function (props, blockWrapperProps) {
         aData.push({ title: item.delivery, items: aItems })
     })
     const [data, setData] = useState(aData);
+    // the member's frequencies, kept here so a tab that comes back shows what was saved
+    const [digest, setDigest] = useState(props.digest);
+    const [digestPush, setDigestPush] = useState(props.digest_push);
 
     const toggleSwitch = (id, value) => {
         fetcher(props.request_url + JSON.stringify({ id, value }));
@@ -55,10 +58,10 @@ export default function (props, blockWrapperProps) {
         </Row>
         {
             // the member's frequency of emails or push notifications, from a UNA with digests
-            data[activeIndex].title === 'email' && props.digest ? <NotificationsDigest key="email" digest={props.digest} /> : null
+            data[activeIndex].title === 'email' && digest ? <NotificationsDigest key="email" digest={digest} onChange={setDigest} /> : null
         }
         {
-            data[activeIndex].title === 'push' && props.digest_push ? <NotificationsDigest key="push" digest={props.digest_push} /> : null
+            data[activeIndex].title === 'push' && digestPush ? <NotificationsDigest key="push" digest={digestPush} onChange={setDigestPush} /> : null
         }
         {
             data[activeIndex].items.map((item, index) => {

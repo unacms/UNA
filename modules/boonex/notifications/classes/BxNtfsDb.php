@@ -617,27 +617,58 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     }
 
     /**
-     * The member's digest items, each with its event's fields; an item of a deleted event has no `id`.
+     * The member's newest digest items, newest first, each with its event's fields; an item of a deleted event has
+     * no `id`.
      */
     public function digestGetItems($iProfileId, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        return $this->getAll("SELECT `ta`.`id` AS `digest_item_id`, `ta`.`send_at` AS `digest_send_at`, `te`.*
+        return $this->getAll("SELECT `ta`.`id` AS `digest_item_id`, `ta`.`event_id` AS `digest_event_id`, `ta`.`send_at` AS `digest_send_at`, `te`.*
             FROM `" . $this->_sTableAggregator . "` AS `ta`
             LEFT JOIN `" . $this->_sTable . "` AS `te` ON `ta`.`event_id`=`te`.`id`
             WHERE `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery AND `ta`.`send_at`>0
-            ORDER BY `ta`.`event_id` ASC
+            ORDER BY `ta`.`event_id` DESC
             LIMIT " . (int)$iLimit, [
             'profile_id' => (int)$iProfileId,
             'delivery' => $sDelivery
         ]);
     }
 
-    public function digestDeleteItems($aIds)
+    /**
+     * Move the member's waiting items to a new time, or drop them (false): their frequency has changed.
+     */
+    public function digestReschedule($iProfileId, $mixedSendAt, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        if(empty($aIds))
-            return false;
+        $aBindings = [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ];
 
-        return (int)$this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `id` IN (" . $this->implode_escape($aIds) . ")") > 0;
+        if($mixedSendAt === false)
+            return $this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", $aBindings) !== false;
+
+        return $this->query("UPDATE `" . $this->_sTableAggregator . "` SET `send_at`=:send_at WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", array_merge($aBindings, [
+            'send_at' => (int)$mixedSendAt
+        ])) !== false;
+    }
+
+    public function digestCountItems($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->getOne("SELECT COUNT(*) FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+    }
+
+    /**
+     * Remove the member's digest items up to an event: the ones a digest was made of and the older ones.
+     */
+    public function digestDeleteItems($iProfileId, $iEventIdMax, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0 AND `event_id`<=:event_id", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
+            'event_id' => (int)$iEventIdMax
+        ]) > 0;
     }
 
     /**

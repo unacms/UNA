@@ -684,11 +684,12 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
      * One push notification for many: how many came in its title, the newest one's text, and a link to the member's
      * notifications instead of one content.
      * @param $aEvents the events, oldest first, each passed through getPost
+     * @param $iTotal how many notifications there are, the older ones which aren't in $aEvents too
      */
-    public function getNotificationPushDigest($iRecipient, $aEvents)
+    public function getNotificationPushDigest($iRecipient, $aEvents, $iTotal = 0)
     {
         $aEvent = end($aEvents);
-        $iCount = count($aEvents);
+        $iCount = max(count($aEvents), (int)$iTotal);
 
         $aNotification = $this->getNotificationPush($iRecipient, $aEvent);
         if($aNotification === false)
@@ -890,9 +891,10 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
      *
      * @param $iRecipient profile id
      * @param $aEvents events which getPost has prepared for the recipient (content_parsed is set)
+     * @param $iTotal how many notifications there are, the older ones which aren't in $aEvents too
      * @return array the notification for BxNtfsModule::sendNotificationEmail
      */
-    public function getNotificationEmailDigest($iRecipient, $aEvents)
+    public function getNotificationEmailDigest($iRecipient, $aEvents, $iTotal = 0)
     {
         $aGroups = [];
         foreach($aEvents as $aEvent) {
@@ -914,7 +916,7 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         $iMax = $this->_oConfig->getDigestMaxObjects();
         $aTmplVarsGroups = [];
         foreach(array_slice($aGroups, 0, $iMax, true) as $aGroup) {
-            $aEventLast = end($aGroup['events']);
+            $aEventLast = $this->_getDigestLead($aGroup['events']);
 
             $aCounts = [];
             foreach($aGroup['counts'] as $sCount => $iCount)
@@ -970,7 +972,8 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         }
 
         $iMore = count($aGroups) - count($aTmplVarsGroups);
-        $iTotal = count($aEvents);
+        // older notifications are only counted
+        $iTotal = max(count($aEvents), (int)$iTotal);
 
         $sContent = $this->parseHtmlByName('et_digest.html', [
             'title' => _t('_bx_ntfs_digest_title', $iTotal),
@@ -995,16 +998,51 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
     }
 
     /**
+     * The notification a card takes its title, type and link from: the newest one which isn't a mention (a mention
+     * names the member), else the newest one.
+     */
+    protected function _getDigestLead($aEvents)
+    {
+        for($i = count($aEvents) - 1; $i >= 0; $i--)
+            if($aEvents[$i]['type'] != 'meta_mention')
+                return $aEvents[$i];
+
+        return end($aEvents);
+    }
+
+    /**
      * Notifications about the same content go together: a post and its comments, reactions and mentions.
+     * A mention is about the content it was made in, or the content of the comment it was made in.
      */
     protected function _getDigestKey(&$aEvent)
     {
+        if($aEvent['type'] == 'meta_mention' && ($sKey = $this->_getDigestKeyMention($aEvent)) !== '')
+            return $sKey;
+
         $sModule = $this->_oConfig->getContentModule($aEvent);
         $mixedObjectId = $this->_oConfig->getContentObjectId($aEvent);
         if($mixedObjectId === false)
             $mixedObjectId = (int)$aEvent['object_id'];
 
         return ($sModule ? $sModule : $aEvent['type']) . '_' . $mixedObjectId;
+    }
+
+    protected function _getDigestKeyMention(&$aEvent)
+    {
+        $sModule = $aEvent['content']['module'] ?? '';
+        $iContentId = (int)($aEvent['content']['content_id'] ?? 0);
+        if($sModule === '' || !$iContentId)
+            return '';
+
+        if($sModule != 'sys_cmts')
+            return $sModule . '_' . $iContentId;
+
+        $oCmts = BxDolCmts::getObjectInstanceByUniqId($iContentId);
+        $aCmt = BxDolCmtsQuery::getCommentExtendedByUniqId($iContentId);
+        if(!$oCmts || empty($aCmt['cmt_object_id']))
+            return '';
+
+        return $oCmts->getModule() . '_' . (int)$aCmt['cmt_object_id'];
     }
 
     protected function _getDigestCountKey(&$aEvent)
@@ -1043,15 +1081,20 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
     }
 
     /**
-     * The content's title, else the notification's own words: escaped text, 80 characters at most.
+     * The content's title in full, else the notification's own words: escaped text. A mention's title is the content
+     * it was made in, not the member's name.
      */
     protected function _getDigestTitle(&$aEvent)
     {
-        $sTitle = trim(strip_tags(!empty($aEvent['digest_caption']) ? $aEvent['digest_caption'] : ($aEvent['content']['entry_caption'] ?? '')));
+        $sCaption = !empty($aEvent['digest_caption']) ? $aEvent['digest_caption'] : ($aEvent['content']['entry_caption'] ?? '');
+        if($aEvent['type'] == 'meta_mention')
+            $sCaption = $aEvent['content']['subentry_caption'] ?? '';
+
+        $sTitle = trim(strip_tags($sCaption));
         if($sTitle === '')
             $sTitle = trim(strip_tags($this->_getDigestSentence($aEvent)));
 
-        return strmaxtextlen(html_entity_decode($sTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 80);
+        return bx_process_output(html_entity_decode($sTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**
@@ -1111,7 +1154,8 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
      */
     protected function _getDigestType(&$aEvent)
     {
-        $sKey = $aEvent['content']['entry_sample'] ?? '';
+        // a mention is about the content it was made in
+        $sKey = $aEvent['content'][$aEvent['type'] == 'meta_mention' ? 'subentry_sample' : 'entry_sample'] ?? '';
         if(!is_string($sKey) || $sKey === '')
             return '';
 

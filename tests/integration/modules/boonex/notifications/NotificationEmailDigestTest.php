@@ -313,4 +313,111 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         // the newest one's words
         $this->assertStringContainsString('Cid commented on Third', $aPush['content']['message']);
     }
+
+    public function testChangingTheFrequencyMovesWhatWaits(): void
+    {
+        $oDb = $this->oModule->_oDb;
+        $iProfile = 2000000002;
+        $fnSet = function ($aSet) use ($iProfile) {
+            return $this->_setDigest($iProfile, $aSet, BX_BASE_MOD_NTFS_DTYPE_EMAIL);
+        };
+        $fnSendAt = function () use ($iProfile) {
+            return array_map('intval', BxDolDb::getInstance()->getColumn("SELECT `send_at` FROM `bx_notifications_aggregator` WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]));
+        };
+
+        try {
+            // waiting for an hourly email
+            $oDb->digestAdd($iProfile, 1, time() + 3600);
+            $oDb->digestAdd($iProfile, 2, time() + 3600);
+
+            $this->assertTrue($fnSet->call($this->oModule, ['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 3]));
+            $iDaily = $this->oModule->_oConfig->getDigestSendAt(['frequency' => BX_NTFS_DIGEST_DAILY, 'daily_hour' => 3, 'last_sent' => 0], time());
+            $this->assertSame([$iDaily, $iDaily], $fnSendAt());
+
+            $this->assertTrue($fnSet->call($this->oModule, ['frequency' => BX_NTFS_DIGEST_NEVER]));
+            $this->assertSame([], $fnSendAt());
+        }
+        finally {
+            BxDolDb::getInstance()->query("DELETE FROM `bx_notifications_aggregator` WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]);
+            BxDolDb::getInstance()->query("DELETE FROM `bx_notifications_digest` WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]);
+        }
+    }
+
+    /**
+     * The template itself, not the proxy the module keeps: its protected methods are called on it.
+     */
+    protected function template(): object
+    {
+        $oTemplate = $this->oModule->_oTemplate;
+        if ($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oTemplate);
+
+        return $oTemplate;
+    }
+
+    public function testMentionGoesWithItsContent(): void
+    {
+        $aComment = $this->event(501, 7, 'commentPost', 'Seven', 'Ann commented on Seven');
+        $aMention = $this->event(502, 0, 'added', '', 'Bob mentioned you');
+        $aMention['type'] = 'meta_mention';
+        $aMention['content'] = ['module' => 'bx_posts', 'content_id' => 7, 'entry_caption' => 'Member', 'subentry_caption' => 'Seven', 'lang_key' => ''];
+
+        $oTemplate = $this->template();
+        $fnKey = function ($aEvent) { return $this->_getDigestKey($aEvent); };
+        $fnLead = function ($aEvents) { return $this->_getDigestLead($aEvents); };
+        $fnTitle = function ($aEvent) { return $this->_getDigestTitle($aEvent); };
+
+        $this->assertSame($fnKey->call($oTemplate, $aComment), $fnKey->call($oTemplate, $aMention));
+        // the card is the post's, not the mentioned member's
+        $this->assertSame(501, $fnLead->call($oTemplate, [$aComment, $aMention])['id']);
+        $this->assertSame('Seven', $fnTitle->call($oTemplate, $aMention));
+    }
+
+    public function testDigestTitleIsWhole(): void
+    {
+        $sTitle = str_repeat('Long title ', 20);
+        $aEvent = $this->event(601, 8, 'commentPost', $sTitle, 'A comment');
+
+        $fnTitle = function ($aEvent) { return $this->_getDigestTitle($aEvent); };
+        $this->assertSame(trim($sTitle), $fnTitle->call($this->template(), $aEvent));
+    }
+
+    public function testOneDigestTakesEverythingTheNewestShown(): void
+    {
+        $oDb = $this->oModule->_oDb;
+        $iProfile = 2000000003;
+
+        try {
+            foreach ([11, 12, 13, 14] as $iEventId)
+                $oDb->digestAdd($iProfile, $iEventId, time());
+
+            $this->assertSame(4, $oDb->digestCountItems($iProfile));
+
+            // the newest ones make the digest
+            $aItems = $oDb->digestGetItems($iProfile, 2);
+            $this->assertSame([14, 13], array_map('intval', array_column($aItems, 'digest_event_id')));
+
+            // and the older ones go with them, so no second email follows
+            $oDb->digestAdd($iProfile, 15, time() + 3600);
+            $oDb->digestDeleteItems($iProfile, (int)$aItems[0]['digest_event_id']);
+            $this->assertSame([15], array_map('intval', array_column($oDb->digestGetItems($iProfile, 10), 'digest_event_id')));
+        }
+        finally {
+            BxDolDb::getInstance()->query("DELETE FROM `bx_notifications_aggregator` WHERE `profile_id`=:profile_id", ['profile_id' => $iProfile]);
+        }
+    }
+
+    public function testDigestCountsTheNotificationsItDoesNotShow(): void
+    {
+        $aEvents = [
+            $this->event(701, 9, 'commentPost', 'Nine', 'Ann commented on Nine'),
+            $this->event(702, 9, 'commentPost', 'Nine', 'Bob commented on Nine'),
+        ];
+
+        $aEmail = $this->oModule->_oTemplate->getNotificationEmailDigest(self::RECIPIENT, $aEvents, 1500);
+        $this->assertStringContainsString('1500', $aEmail['subject']);
+
+        $aPush = $this->oModule->_oTemplate->getNotificationPushDigest(self::RECIPIENT, $aEvents, 1500);
+        $this->assertSame(_t('_bx_ntfs_push_digest_subject', 1500), $aPush['settings']['subject']);
+    }
 }

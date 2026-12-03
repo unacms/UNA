@@ -27,6 +27,11 @@ class BxNtfsCronNotify extends BxDolCron
     protected $_bDeliveryTimeout;
 
     /**
+     * Leave out notifications the recipient has seen on the site (a site option).
+     */
+    protected $_bSkipSeen;
+
+    /**
      * The time the run works with, the current time unless set (emulation and tests).
      */
     protected $_iTime;
@@ -35,7 +40,8 @@ class BxNtfsCronNotify extends BxDolCron
     protected $_aDigestSettings;
 
     /**
-     * Most digest items taken for one email or push notification.
+     * Most digest items made into one email or push notification: the newest ones. The older ones are only counted,
+     * an email shows a few of the contents anyway.
      */
     protected $_iDigestItemsMax;
 
@@ -51,6 +57,7 @@ class BxNtfsCronNotify extends BxDolCron
         $this->_bOwnActions = getParam($CNF['PARAM_OWN_ACTIONS']) == 'on';
         $this->_bEventsGroupedDb = $this->_oModule->_oConfig->isEventsGroupedDb();
         $this->_bDeliveryTimeout = $this->_oModule->_oConfig->getDeliveryTimeout() > 0;
+        $this->_bSkipSeen = (bool)$this->_oModule->_oConfig->getDigestDefaults()['skip_seen'];
 
         $this->_iTime = 0;
         $this->_aSettingsImportant = null;
@@ -195,8 +202,7 @@ class BxNtfsCronNotify extends BxDolCron
         $oPrivacyInt = BxDolPrivacy::getObjectInstance($this->_oModule->_oConfig->getObject('privacy_view'));
         $oPrivacyExt = $this->_oModule->_oConfig->getPrivacyObject($aEvent['type'] . '_' . $aEvent['action']);
         foreach($aRecipients as $iRecipient => $aSettingTypes) {
-            $iIdRead = $this->_oModule->_oDb->getLastRead($iRecipient);
-            if($iIdRead >= $iId)
+            if($this->_bSkipSeen && $this->_oModule->_oDb->getLastRead($iRecipient) >= $iId)
                 continue;
 
             if(!$this->_bOwnActions && $aEvent['author_id'] == $iRecipient)
@@ -351,12 +357,20 @@ class BxNtfsCronNotify extends BxDolCron
         if(!$iTime)
             $iTime = $this->getTime();
 
+        $iItemsAll = $this->_oModule->_oDb->digestCountItems($iProfile, $sDelivery);
         $aItems = $this->_oModule->_oDb->digestGetItems($iProfile, $this->_iDigestItemsMax, $sDelivery);
         if(empty($aItems) || !is_array($aItems))
             return false;
 
-        // first, so a notification is never sent twice
-        $this->_oModule->_oDb->digestDeleteItems(array_column($aItems, 'digest_item_id'));
+        /**
+         * First, so a notification is never sent twice: everything the digest holds up to its newest item, the older
+         * ones too, which are counted and not shown. One email or push notification takes all of them.
+         */
+        $this->_oModule->_oDb->digestDeleteItems($iProfile, (int)$aItems[0]['digest_event_id'], $sDelivery);
+        $iItemsOlder = max(0, $iItemsAll - count($aItems));
+
+        // oldest first
+        $aItems = array_reverse($aItems);
 
         $aSettings = $this->_getDigestSettings($iProfile, $sDelivery);
         if($aSettings['frequency'] == BX_NTFS_DIGEST_NEVER)
@@ -369,7 +383,7 @@ class BxNtfsCronNotify extends BxDolCron
             if(empty($aEvent['id']) || (int)$aEvent['id'] <= $iLastRead)
                 continue;
 
-            unset($aEvent['digest_item_id'], $aEvent['digest_send_at']);
+            unset($aEvent['digest_item_id'], $aEvent['digest_event_id'], $aEvent['digest_send_at']);
 
             if(!$this->_isEventDeliveryActive((int)$aEvent['id'], $sDelivery))
                 continue;
@@ -392,12 +406,12 @@ class BxNtfsCronNotify extends BxDolCron
             return false;
 
         $sMethod = 'Notification' . bx_gen_method_name($sDelivery);
-        if(count($aEvents) == 1) {
+        if(count($aEvents) == 1 && !$iItemsOlder) {
             $aEvent = reset($aEvents);
             $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod}($iProfile, $aEvent);
         }
         else
-            $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod . 'Digest'}($iProfile, $aEvents);
+            $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod . 'Digest'}($iProfile, $aEvents, count($aEvents) + $iItemsOlder);
 
         if($mixedNotification === false)
             return false;

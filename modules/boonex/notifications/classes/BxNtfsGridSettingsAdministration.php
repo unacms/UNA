@@ -131,12 +131,6 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     protected function _getCellImportant($mixedValue, $sKey, $aField, $aRow)
     {
-        $sAttr = $this->_convertAttrs(
-            $aField, 'attr_cell',
-            'bx-def-padding-sec-bottom bx-def-padding-sec-top',
-            isset($aField['width']) ? 'width:' . $aField['width'] : false
-        );
-
         $oForm = new BxTemplFormView([], $this->_oTemplate);
         $oForm->addCssJs();
 
@@ -153,9 +147,7 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
             'value' => $iId,
             'checked' => (int)$mixedValue != 0,
         ];
-        $sSwitcher = $oForm->genInput($aInput);
-
-        return '<td ' . $sAttr . '>' . $sSwitcher . '</td>';
+        return parent::_getCellDefault($oForm->genInput($aInput), $sKey, $aField, $aRow);
     }
 
     public function performActionActivate()

@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Text } from 'app/design/typography';
 import { View, Row } from 'app/design/view';
 import RadioButton from 'app/ui/atoms/radiobutton';
 import Dropdown from 'app/ui/atoms/dropdown';
 import { fetcher } from 'app/lib/fetcher';
+import { playCue } from 'app/lib/sound';
 
 /**
- * The member's email frequency (email digests), as UNA sends it with the notification settings block
- * (`digest`, BxNtfsModule::getDigestApi). The words come from UNA.
+ * The member's frequency of emails or push notifications (digests), as UNA sends it with the notification settings
+ * block (`digest`, `digest_push`, BxNtfsModule::getDigestApi). The words come from UNA.
  */
 export type NotificationsDigestData = {
     frequency: string;
@@ -25,14 +25,33 @@ export type NotificationsDigestData = {
 
 /**
  * How often the member gets notification emails or push notifications: As it happens, Hourly, Daily (at an hour) or Never.
- * Each change is saved at once, like the switches below it.
+ * Each change shows at once and is saved, like the switches below it. The parent keeps the values (`onChange`), so
+ * they stay when the member switches tabs: UNA's answer replaces them, and a save that fails puts back the old ones.
  */
-export default function NotificationsDigest({ digest }: Readonly<{ digest: NotificationsDigestData }>) {
-    const [frequency, setFrequency] = useState(digest.frequency);
-    const [hour, setHour] = useState(digest.daily_hour);
+export default function NotificationsDigest({
+    digest,
+    onChange,
+}: Readonly<{ digest: NotificationsDigestData; onChange: (digest: NotificationsDigestData) => void }>) {
+    const frequency = digest.frequency;
+    const hour = digest.daily_hour;
 
-    const save = (set: Record<string, string | number>) => {
-        void fetcher(digest.request_url + encodeURIComponent(JSON.stringify({ ...set, delivery: digest.delivery ?? 'email' })));
+    const save = async (set: { frequency?: string; daily_hour?: number }) => {
+        const before = digest;
+        onChange({ ...digest, ...set });
+
+        try {
+            const reply = await fetcher(digest.request_url + encodeURIComponent(JSON.stringify({ ...set, delivery: digest.delivery ?? 'email' })));
+            const saved = reply?.data as NotificationsDigestData | false | undefined;
+            if (saved && typeof saved === 'object' && typeof saved.frequency === 'string') {
+                onChange({ ...before, frequency: saved.frequency, daily_hour: saved.daily_hour });
+                return;
+            }
+        } catch {
+            // as a refusal: the old values come back
+        }
+
+        onChange(before);
+        playCue('error');
     };
 
     return (
@@ -50,8 +69,7 @@ export default function NotificationsDigest({ digest }: Readonly<{ digest: Notif
                         info={item.info}
                         onPress={() => {
                             if (frequency === item.value) return;
-                            setFrequency(item.value);
-                            save({ frequency: item.value });
+                            void save({ frequency: item.value });
                         }}
                     />
                 ))}
@@ -68,9 +86,7 @@ export default function NotificationsDigest({ digest }: Readonly<{ digest: Notif
                             size="small"
                             accessibilityLabel={digest.titles.daily_hour}
                             onChange={(value) => {
-                                const next = Number(value);
-                                setHour(next);
-                                save({ daily_hour: next });
+                                void save({ daily_hour: Number(value) });
                             }}
                         />
                     </View>
