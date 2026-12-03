@@ -7,6 +7,9 @@ const native = vi.hoisted(() => ({
     getSession: vi.fn<() => Promise<unknown>>(),
     listSessions: vi.fn<() => Promise<unknown[]>>(async () => []),
     signOut: vi.fn<() => Promise<unknown>>(async () => null),
+    tokenRefused: vi.fn<() => Promise<unknown>>(async () => null),
+    /** Rust has no token for the session's requests any more (its refresh was refused) */
+    over: false,
 }));
 
 vi.mock('./lib/native', async (importOriginal) => {
@@ -26,6 +29,30 @@ vi.mock('./lib/native', async (importOriginal) => {
             return native.signOut();
         }),
         takeDeepLinks: vi.fn(async () => []),
+        tokenRefused: vi.fn(() => {
+            native.calls.push('token refused');
+            return native.tokenRefused();
+        }),
+    };
+});
+
+// What sessionFetch does in the app once Rust has no token for the session (lib/api.ts): the
+// request goes nowhere and the page hears the session is over.
+vi.mock('./lib/api', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./lib/api')>();
+    const { createUnaApi } = await import('una-api');
+    return {
+        ...actual,
+        makeApi: (session: Parameters<typeof actual.makeApi>[0], onRefused: Parameters<typeof actual.makeApi>[1]) =>
+            native.over
+                ? createUnaApi({
+                      siteUrl: session.siteUrl,
+                      fetch: async () => {
+                          onRefused('over');
+                          throw new actual.SessionOverError();
+                      },
+                  })
+                : actual.makeApi(session, onRefused),
     };
 });
 
@@ -45,6 +72,8 @@ beforeEach(() => {
     native.getSession.mockReset();
     native.listSessions.mockReset().mockResolvedValue([]);
     native.signOut.mockReset().mockResolvedValue(null);
+    native.tokenRefused.mockReset().mockResolvedValue(null);
+    native.over = false;
 });
 afterEach(cleanup);
 
@@ -77,6 +106,25 @@ describe('a network its site signed out', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Sign out of UNA Makers' }));
         await waitFor(() => expect(native.calls).toContain('sign out'));
         expect(await screen.findByRole('heading', { name: 'Sign in to your network' })).toBeTruthy();
+    });
+});
+
+describe('a first launch whose sign-in the site refuses', () => {
+    const live = { siteUrl: 'http://desktop.localhost:8090', generation: 4, key: 'http://desktop.localhost:8090|1', siteName: 'UNA Makers', accountName: 'Andrey', needsSignIn: false };
+
+    // refused before the page asked: getSession answers it as signed out ('a network its site signed out' above)
+
+    it('asks to sign in again when it was refused after the page had the session', async () => {
+        // the page had the session, then the refresh was refused: its requests go nowhere
+        native.getSession.mockResolvedValue(live);
+        native.over = true;
+        native.tokenRefused.mockResolvedValue({ ...live, generation: 5, needsSignIn: true });
+        renderApp();
+
+        expect(await screen.findByRole('heading', { name: 'Sign in to UNA Makers again' })).toBeTruthy();
+        expect(screen.queryByText('Signing in…')).toBeNull();
+        expect(native.calls).toContain('token refused');
+        expect(native.calls).not.toContain('sign out');
     });
 });
 
