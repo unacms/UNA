@@ -158,11 +158,13 @@ export function withToolbarLook(config: ToolbarConfigItem[], menuLook: ToolbarMe
 }
 
 /**
- * The control size of a toolbar item's button on this side of `lg`: the menu's size on the web's desktop, else none (the
- * header's touch size, regular 44px), as UNA's site draws its toolbars (`template/css/tailwind.css`).
+ * The control size of a toolbar item's button on this side of `lg`: the menu's size on the web's desktop, else the item's
+ * own (Search's trigger, a link's or a menu's props), else none (the header's touch size, regular 44px), as UNA's site
+ * draws its toolbars (`template/css/tailwind.css`).
  */
 export function toolbarItemSize(item: ToolbarConfigItem, desktop: boolean): string | undefined {
-    const size = desktop ? item.desktopSize : undefined;
+    const own = item.component === 'search' ? item.trigger?.controlSize : item.props?.controlSize;
+    const size = desktop && item.desktopSize ? item.desktopSize : own;
     return typeof size === 'string' && SIZES.has(size) ? size : undefined;
 }
 

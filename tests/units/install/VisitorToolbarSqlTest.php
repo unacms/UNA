@@ -85,8 +85,11 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
             $this->assertDoesNotMatchRegularExpression('/@apply[^;]*(?<![:\w-])' . preg_quote($sClass, '/') . '[ ;]/', $sRules, $sClass . ' applies on every screen');
 
         $sNeo = self::read('neo/packages/app/lib/header-toolbar.ts');
-        $this->assertStringContainsString('const size = desktop ? item.desktopSize : undefined;', $sNeo);
-        $this->assertStringContainsString("const sizedTier = Platform.OS == 'web' && isDesktop", self::read('neo/packages/app/ui/molecules/header/header-element.js'));
+        $this->assertStringContainsString('const size = desktop && item.desktopSize ? item.desktopSize : own;', $sNeo);
+        // NEO picks the desktop size with classes too, so the server's HTML is right on every screen before hydration
+        $sElement = self::read('neo/packages/app/ui/molecules/header/header-element.js');
+        $this->assertStringContainsString('<View className="hidden lg:flex">{render(true)}</View>', $sElement);
+        $this->assertStringContainsString("small: 'lg:h-9 lg:w-9',", $sElement);
     }
 
     /** The apps get its items from the app SQL and its migration, never from install.sql. */

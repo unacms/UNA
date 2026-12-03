@@ -133,3 +133,14 @@ test('below the desktop the header\'s buttons keep the touch size (44px): the me
     assert.deepEqual(toolbarSearchTrigger(search!, false), { borderShape: 'circle' });
     assert.deepEqual(toolbarSearchTrigger(search!, true), { borderShape: 'circle', controlSize: 'small' });
 });
+
+test('without a menu size, a button keeps its own size on every tier, so its placeholder matches it', () => {
+    const apps = { component: 'launcher', props: { controlSize: 'small' } };
+    assert.equal(toolbarItemSize(apps, false), 'small');
+    assert.equal(toolbarItemSize(apps, true), 'small');
+    const search = { component: 'search', trigger: { controlSize: 'mini' } };
+    assert.equal(toolbarItemSize(search, false), 'mini');
+    // the menu's size wins on the desktop only
+    assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, true), 'small');
+    assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, false), 'mini');
+});
