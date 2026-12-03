@@ -1647,8 +1647,8 @@
         @apply text-gray-800 dark:text-gray-200;
         @apply ring-1 ring-inset ring-gray-500/20;
         @apply transition-shadow duration-200;
-        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
-        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500;
+        @apply focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus-within:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password,
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
@@ -1670,7 +1670,8 @@
        menu, or the system's setting while it isn't Off there) the ring is at 80% (in full in dark), 3.3:1 on a white field and 3.1:1 on the dark
        one, the least that keeps 3:1 (WCAG 1.4.11); see the rules after the editor's. Focus is NEO's input
        focus: the 1px edge turns the full accent (blue-600, blue-500 in dark, 3:1 and more on the field, the page and a card) with a soft
-       3px accent halo at 25% outside it, a box-shadow like the edge, so nothing moves. Textareas
+       3px accent halo at 25% outside it, 1px away: the field keeps a transparent border with its fill inside it, and the halo is an
+       outline (a box-shadow is painted under a transparent border and filled the gap), so nothing moves. Textareas
        and lists keep their height. */
     .bx-artificer .bx-form-input-slider,
     .bx-artificer .bx-form-input-doublerange,
@@ -1702,8 +1703,8 @@
     .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html):focus-visible,
     .bx-artificer .bx-form-input-text:focus-visible,
     .bx-artificer .bx-form-input-price:focus-visible {
-        @apply outline-none ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
-        @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     /* A plain textarea grows with its text (field-sizing; jquery.webForms.js where a browser has no field-sizing) from four lines to
        sixteen, then scrolls; its handle resizes it in height only. A limit's counter is under it (form_field_textarea.html). */
@@ -1734,8 +1735,8 @@
     }
     .bx-artificer .bx-form-input-html-editor:focus-within,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill):focus-within {
-        @apply outline-none ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
-        @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
+        @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     /* More contrast for the fields' edge: Increase contrast is On in the Accessibility menu (html[data-contrast="more"], functions.js), or the
        system asks for more contrast and it isn't Off there (data-contrast="less"). The ring is gray-500 at 80%, in full in dark (3:1 and more).
@@ -1839,8 +1840,8 @@
         @apply text-gray-900 dark:text-gray-100 focus:text-gray-900 dark:focus:text-gray-100;
         @apply placeholder-gray-500 dark:placeholder-gray-400 focus:placeholder-gray-500 dark:focus:placeholder-gray-400;
         @apply ring-1 ring-inset ring-black/10 dark:ring-white/15;
-        @apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
-        @apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;
+        @apply focus:outline focus:outline-[3px] focus:outline-offset-0 focus:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus:outline-[color:rgb(var(--bx-accent-500)/0.25)];
         @apply transition-shadow duration-200;
     }
     .bx-std .bx-form-input-select,
@@ -1872,8 +1873,8 @@
     }
     /* The password wrapper carries the field look; the input inside is bare, and the wrapper shows the focus ring for it. */
     .bx-std .bx-form-input-wrapper-password {
-        @apply focus-within:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
-        @apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];
+        @apply focus-within:ring-1 focus-within:ring-inset focus-within:ring-blue-600 dark:focus-within:ring-blue-500 focus-within:ring-opacity-100;
+        @apply focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus-within:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
     .bx-std .bx-form-input-wrapper-password .bx-form-input-password {
         @apply h-full py-0 rounded-lg border-0 bg-transparent text-sm font-medium leading-5 text-inherit;

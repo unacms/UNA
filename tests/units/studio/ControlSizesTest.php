@@ -142,7 +142,9 @@ class ControlSizesTest extends BxDolTestCase
 
         $this->assertStringContainsString('@apply focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-600 dark:focus:ring-blue-500 focus:ring-opacity-100;', $s);
         $this->assertStringContainsString('@apply focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
-        $this->assertStringContainsString('@apply focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:focus-within:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];', $s);
+        // A field with a transparent border draws its halo as an outline, so the border shows a 1px gap (InputRingParityTest).
+        $this->assertStringContainsString('@apply focus:outline focus:outline-[3px] focus:outline-offset-0 focus:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus:outline-[color:rgb(var(--bx-accent-500)/0.25)];', $s);
+        $this->assertStringContainsString('@apply focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-0 focus-within:outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:focus-within:outline-[color:rgb(var(--bx-accent-500)/0.25)];', $s);
         $this->assertStringContainsString(".bx-std .select2-container--open .select2-selection--single {\n    @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500 ring-opacity-100;\n    @apply shadow-[0_0_0_3px_rgb(var(--bx-accent-600)/0.25)] dark:shadow-[0_0_0_3px_rgb(var(--bx-accent-500)/0.25)];", $s);
     }
 

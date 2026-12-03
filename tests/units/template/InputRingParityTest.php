@@ -64,6 +64,16 @@ class InputRingParityTest extends TestCase
         $s = self::read('template/css/tailwind.css');
         $this->assertSame(4, substr_count($s, 'border border-transparent dark:border-transparent '), 'Fields, the password and search wrappers, the editor, Studio fields.');
         $this->assertSame(4, preg_match_all('/border border-transparent dark:border-transparent (?:focus:border-transparent dark:focus:border-transparent )?bg-clip-padding/', $s));
+
+        // The halo is an outline, not a box-shadow: browsers paint an outer box-shadow under a transparent border, which
+        // filled the gap. An outline starts at the border's outer edge and follows the corners.
+        $this->assertSame(5, substr_count($s, 'outline-[3px] '), 'Fields, editors, the wrappers, Studio fields and wrapper.');
+        $this->assertSame(5, substr_count($s, 'outline-offset-0 '));
+
+        $s = self::read('neo/packages/app/settings/theme/inputs.js');
+        $this->assertSame(3, substr_count($s, 'web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-'), 'Rest, invalid, surface.');
+        $this->assertSame(1, substr_count($s, 'web:focus:outline-3! web:focus:outline-solid! web:focus:outline-offset-0! web:focus:outline-ring/25!'), 'Select.');
+        $this->assertStringNotContainsString('ring-[3px]', $s);
     }
 
     public function testSiteFieldsUseTheSameRingWithMoreContrast(): void
