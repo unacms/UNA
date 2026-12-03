@@ -330,6 +330,25 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
      * An update pack runs its own migrations on a beta or stable site: the system pack the common
      * folder, a module's pack that module's folder, and nothing else.
      */
+    /**
+     * A migration that sets a version leaves it to the update pack it came with: the pack sets
+     * the version once all of it went through, so a pack that failed can be run again.
+     */
+    public function testMigrationsKnowWhenAnUpdatePackRunsThem(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $sPhp = self::PHP_HEAD . "\$oDb = BxDolDb::getInstance();\n\$oDb->query(\"INSERT INTO `$sData` VALUES ('\" . (BxDolMigrations::isUpdatePack() ? 'pack' : 'run') . \"')\");\n";
+        $this->_write('2026110100_where.php', $sPhp, 'module');
+        $fRefresh = function () { return ''; };
+
+        $this->_migrations($aLog, '99.0.0', 'ledger_pack', 'stable')->forUpdate('bx_test')->run($fRefresh);
+        $this->_migrations($aLog, '99.0.0', 'ledger_run', 'dev')->run($fRefresh);
+
+        $this->assertSame(['pack' => '', 'run' => ''], $this->_rows($sData));
+        $this->assertFalse(BxDolMigrations::isUpdatePack(), 'only while the pack runs');
+    }
+
     public function testUpdatePackRunsItsMigrationsOnAnyChannel(): void
     {
         $sData = $this->_table('data');

@@ -376,6 +376,11 @@ VERSION_MIGRATION = """<?php defined('BX_DOL') or die('hack attempt');
  * the old version gets the new one, and files come with git or with the pack.
  */
 
+// An update pack sets the version itself once all of it went through; written here, a pack that then failed
+// could not be run again (its version_from would no longer match).
+if (method_exists('BxDolMigrations', 'isUpdatePack') && BxDolMigrations::isUpdatePack())
+    return;
+
 BxDolMigrationsHelper::moduleUpdated('%s', '%s', '%s');
 """
 
@@ -397,6 +402,10 @@ def system_finish(args):
  * The version of the system module, as the update pack (%s to %s) leaves it. Only a site that has the old
  * version gets the new one. Files are not touched, they come with git or with the pack.
  */
+
+// The system update pack sets the version itself once all of it went through (see SYSTEM_SCRIPT).
+if (method_exists('BxDolMigrations', 'isUpdatePack') && BxDolMigrations::isUpdatePack())
+    return;
 
 BxDolMigrationsHelper::moduleUpdated('system', '%s', '%s');
 """ % (args.v_from, args.v_from, args.v_to, args.v_from, args.v_to))
@@ -448,10 +457,14 @@ def module_packs(args):
 
         status = git('diff', '--no-renames', '--name-status', from_ref, to_ref, '--', home)
         changes = []
+        migrations_changed = False
         for line in status.splitlines():
             state, path = line.split('\t', 1)
             rel = path[len(home) + 1:]
-            if not rel.startswith(('updates/', 'migrations/')):
+            if rel.startswith('migrations/'):
+                # The pack carries the whole folder (below), but a new migration alone needs a pack too.
+                migrations_changed = True
+            elif not rel.startswith('updates/'):
                 changes.append((state, rel))
 
         # The commit that added the previous pack can hold later changes than the pack itself (it was cut
@@ -477,7 +490,7 @@ def module_packs(args):
             strip = lambda text: re.sub(r"'version'\s*=>\s*'[^']*'", '', text)
             if strip(git('show', '%s:%s/install/config.php' % (from_ref, home))) == strip(config):
                 changes = []
-        if not changes:
+        if not changes and not migrations_changed:
             continue
         v_from = v_first if first else last[1]
 

@@ -96,12 +96,29 @@ class BxDolUpgradeController
         return false;
     }
 
+    /**
+     * Whether this patch ran before and stopped after copying its files: the files have the
+     * version it updates to and the database the one it updates from, as its folder
+     * (<from>-<to>) says. Running it again then finishes it; its migrations run once each.
+     */
+    protected function isResumed ($sFolder)
+    {
+        $aVersions = explode('-', basename($sFolder), 2);
+        if (count($aVersions) != 2)
+            return false;
+
+        $fNormal = function ($s) {
+            return str_replace('-', '.', $s);
+        };
+        return $fNormal(bx_get_ver()) == $fNormal($aVersions[0]) && $fNormal(BX_DOL_VERSION) == $fNormal($aVersions[1]);
+    }
+
     public function runUpgrade ($sFolder, $bIgnoreVersionCheck = false, $bIgnoreFilesOperations = false)
     {
         $this->aLogMsgs = array();
         $this->sError = false;
 
-        if (!$bIgnoreVersionCheck && bx_get_ver() != BX_DOL_VERSION) {
+        if (!$bIgnoreVersionCheck && bx_get_ver() != BX_DOL_VERSION && !$this->isResumed($sFolder)) {
             $this->sError = 'Database and files versions are different';
             return false;
         }
