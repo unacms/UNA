@@ -59,6 +59,25 @@ class FoldTest extends TestCase
     }
 
     /**
+     * An update that applies whatever the text is adds the string when it is not there, and a later add
+     * leaves a string that exists, so the update's text is what the folded add must carry.
+     * A guarded update does nothing on a missing string, so the add after it wins.
+     */
+    public function testAddAfterAnUnguardedUpdateKeepsTheUpdatesText(): void
+    {
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k1">Operator</string_upd><string_upd name="_k2" old="X">Guarded</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_add name="_k1">Admin</string_add><string_add name="_k2">Added</string_add><string_add name="_k3">Three</string_add>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_add name="_k1">Owner</string_add><string_add name="_k3">Third</string_add>'),
+        ]);
+
+        // Later adds do not replace the text either: the string exists.
+        $this->assertSame(['_k1' => 'Operator', '_k2' => 'Added', '_k3' => 'Three'], $aGroups['en|']['add']);
+        $this->assertSame([], $aGroups['en|']['upd']);
+        $this->assertSame([], $aGroups['en|']['old']);
+    }
+
+    /**
      * A string changed only from the texts a file names is folded to the net change, which
      * expects the texts the first change did, and the later ones it leaves.
      */

@@ -819,7 +819,10 @@ class Fold
 /**
  * The strings the .xml migrations of a folder leave, by language and category, per item 19:
  * in the order of the files, the last operation on a key wins; a key added and then deleted is
- * only deleted, one deleted and added again only added. Deletions go to English.
+ * only deleted, one deleted and added again only added. An add never changes a string that exists,
+ * as running the files does: after an add, or after an unguarded update (which adds the string
+ * too), the first text stays.
+ * Deletions go to English.
  *
  * @param list<string> $aPaths .xml files in id order
  * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
@@ -839,6 +842,13 @@ function foldStrings(array $aPaths): array
             $g['del'][$k] = true;
         }
         foreach ($a['add'] as $k => $v) {
+            // An add never changes a string that exists. One that an earlier add brought is there, and so is one
+            // that an update applying whatever the text is wrote (it adds a string that is not there): the
+            // text stays, through any number of later adds.
+            if (isset($g['add'][$k]))
+                continue;
+            if (isset($g['upd'][$k]) && !isset($g['old'][$k]))
+                $v = $g['upd'][$k];
             unset($g['del'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['add'][$k] = $v;
         }
