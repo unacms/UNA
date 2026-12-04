@@ -274,16 +274,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.409.0",
+            "version": "3.410.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "55e2c1f356e92c03bc27e3feac7029574fa1325d"
+                "reference": "ce81f471ccab17772531048c4531c3a8ab2e196b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/55e2c1f356e92c03bc27e3feac7029574fa1325d",
-                "reference": "55e2c1f356e92c03bc27e3feac7029574fa1325d",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/ce81f471ccab17772531048c4531c3a8ab2e196b",
+                "reference": "ce81f471ccab17772531048c4531c3a8ab2e196b",
                 "shasum": ""
             },
             "require": {
@@ -365,9 +365,9 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.409.0"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.410.0"
             },
-            "time": "2026-11-29T21:25:05+00:00"
+            "time": "2026-12-01T02:21:37+00:00"
         },
         {
             "name": "bshaffer/oauth2-server-php",
