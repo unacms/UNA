@@ -415,10 +415,10 @@ release's install SQL. What remains is listed for review: deliberate differences
 sites (a `.php` migration that keeps a site's old splash, or seeds page sections from the
 site's pages), or a bug in the fold to fix before `--write`. It needs a site with
 `inc/header.inc.php` and a database user that can create the `fold_*` databases; in the dev
-stack:
+stack (the fold needs more memory than the container's default):
 
 ```bash
-FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php" \
+FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php -d memory_limit=-1" \
     scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
 ```
 

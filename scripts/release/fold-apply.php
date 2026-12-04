@@ -11,7 +11,10 @@
  */
 
 if (PHP_SAPI !== 'cli' || !preg_match('/^fold_\w+$/', (string)getenv('UNA_DB_NAME')))
-    exit("fold-apply.php: run it from the command line on a fold_* database\n");
+{
+    fwrite(STDERR, "fold-apply.php: run it from the command line on a fold_* database\n");
+    exit(1);
+}
 
 $sDir = rtrim($argv[1] ?? '', '/');
 $_SERVER['HTTP_HOST'] = 'localhost';
@@ -35,7 +38,10 @@ if (is_dir("$sDir/migrations"))
 foreach (glob("$sDir/modules/*/*/migrations") as $sFolder) {
     $sConfig = BX_DIRECTORY_PATH_ROOT . substr(dirname($sFolder), strlen($sDir) + 1) . '/install/config.php';
     if (!is_file($sConfig) || !preg_match("/'name'\s*=>\s*'([^']+)'/", (string)file_get_contents($sConfig), $m))
-        exit("fold-apply.php: no module name for $sFolder\n");
+    {
+        fwrite(STDERR, "fold-apply.php: no module name for $sFolder\n");
+        exit(1);
+    }
     $aSources[] = ['scope' => 'module', 'module' => $m[1], 'dir' => $sFolder, 'lang_category' => '', 'enabled' => true, 'sync_app' => true];
 }
 

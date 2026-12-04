@@ -824,15 +824,35 @@ class Fold
  * too), the first text stays.
  * Deletions go to English.
  *
+ * Deleting a key removes it in every language, whichever folder or language file does it, so an add or an update
+ * of a key is dropped when a file with a later id deletes the key. $aAllPaths are the files of all folders, the
+ * ones that can delete (a folder's own files when empty): a language module's folder is folded apart from the
+ * folder of the English file that deletes its strings.
+ *
  * @param list<string> $aPaths .xml files in id order
+ * @param list<string> $aAllPaths .xml files of every folder, in any order
  * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
-function foldStrings(array $aPaths): array
+function foldStrings(array $aPaths, array $aAllPaths = []): array
 {
+    $aLastDeletion = [];
+    foreach ($aAllPaths ?: $aPaths as $sPath) {
+        $sId = foldFileId($sPath);
+        foreach (BxDolMigrations::readLanguageFile((string)file_get_contents($sPath))['del'] as $k)
+            if (!isset($aLastDeletion[$k]) || $aLastDeletion[$k] < $sId)
+                $aLastDeletion[$k] = $sId;
+    }
+
     $aResult = [];
     foreach ($aPaths as $sPath) {
         $sXml = (string)file_get_contents($sPath);
         $a = BxDolMigrations::readLanguageFile($sXml);
+        $sId = foldFileId($sPath);
+        // A key a later file deletes is gone from every language by then: what is added or updated now is not left.
+        foreach (['add', 'upd'] as $sPart)
+            foreach (array_keys($a[$sPart]) as $k)
+                if (isset($aLastDeletion[$k]) && $aLastDeletion[$k] > $sId)
+                    unset($a[$sPart][$k], $a['old'][$k]);
         $oXml = simplexml_load_string($sXml);
         $sGroup = $a['name'] . '|' . $a['category'];
         $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
@@ -882,6 +902,14 @@ function foldStrings(array $aPaths): array
             unset($aResult[$sGroup]);
     ksort($aResult);
     return $aResult;
+}
+
+/**
+ * The id of a migration file, the YYYYMMDDNN its name starts with ('' when it has none).
+ */
+function foldFileId(string $sPath): string
+{
+    return preg_match('/^(\d{10})_/', basename($sPath), $m) ? $m[1] : '';
 }
 
 /**

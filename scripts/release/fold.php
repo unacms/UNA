@@ -133,6 +133,14 @@ $aFolders = array_unique(array_merge(
 ));
 sort($aFolders);
 
+// The .xml files of all folders that no earlier release has: a deleted string is gone in every language, so a
+// folder's strings are folded knowing what the other folders delete.
+$aAllXml = [];
+foreach ($aFolders as $sFolder)
+    foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile)
+        if ($aFile['type'] === 'xml' && !(BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers']) && !is_file("$sOld/$sFolder/{$aFile['name']}"))
+            $aAllXml[] = $aFile['path'];
+
 $iFiles = 0;
 $aWritten = [];
 $aPlan = [];
@@ -192,7 +200,7 @@ foreach ($aFolders as $sFolder) {
         $aOut[sprintf('%s%02d_%s%s.%s', $aOpt['date'], $iNn++, $sScope, $sTag, $sExt)] = $s;
     }
     try {
-        $aStrings = foldStrings($aNewXml);
+        $aStrings = foldStrings($aNewXml, $aAllXml);
     }
     catch (RuntimeException $e) {
         // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.

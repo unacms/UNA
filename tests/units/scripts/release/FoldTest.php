@@ -160,6 +160,41 @@ class FoldTest extends TestCase
         $this->assertSame(['_same' => [md5('A'), md5('C')]], $aGroups['en|']['old']);
     }
 
+    /**
+     * Deleting a key removes it in every language, so a Russian add of a key that an English file of another folder
+     * deletes later is not carried; one after the deletion is. Folding a folder alone does not see that file.
+     */
+    public function testAddsBeforeADeletionOfAnotherFolderAreDropped(): void
+    {
+        $sDeleting = $this->_xml('2026110300_c_en.xml', 'en', '<string_del name="_gone"/><string_del name="_readded"/><string_del name="_upd"/>');
+        $aRu = [
+            $this->_xml('2026110100_a_ru.xml', 'ru', '<string_add name="_gone">Ru</string_add><string_add name="_readded">Ru1</string_add><string_add name="_kept">Ru</string_add><string_upd name="_upd" old="A">B</string_upd>'),
+            $this->_xml('2026110400_d_ru.xml', 'ru', '<string_add name="_readded">Ru2</string_add>'),
+        ];
+
+        $aGroups = foldStrings($aRu);
+        $this->assertSame(['_gone', '_readded', '_kept'], array_keys($aGroups['ru|']['add']), 'alone, nothing deletes them');
+
+        $aGroups = foldStrings($aRu, array_merge($aRu, [$sDeleting]));
+        $this->assertSame(['_kept' => 'Ru', '_readded' => 'Ru2'], $aGroups['ru|']['add']);
+        $this->assertSame([], $aGroups['ru|']['upd']);
+        $this->assertSame([], $aGroups['ru|']['old']);
+
+        // A deletion in the same folder or by a Russian file counts the same, and goes to English.
+        $aGroups = foldStrings([
+            $this->_xml('2026110500_e_en.xml', 'en', '<string_add name="_en">En</string_add>'),
+            $this->_xml('2026110600_f_ru.xml', 'ru', '<string_del name="_en"/>'),
+        ]);
+        $this->assertSame([], $aGroups['en|']['add']);
+        $this->assertSame(['_en'], array_keys($aGroups['en|']['del']));
+
+        // The same id is not later.
+        $aGroups = foldStrings([$this->_xml('2026110700_g_ru.xml', 'ru', '<string_add name="_same">Ru</string_add>')], [
+            $this->_xml('2026110700_h_en.xml', 'en', '<string_del name="_same"/>'),
+        ]);
+        $this->assertSame(['_same' => 'Ru'], $aGroups['ru|']['add']);
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);
