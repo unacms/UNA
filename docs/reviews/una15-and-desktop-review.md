@@ -927,4 +927,8 @@ preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's vers
   account on the same site signed in, the drafts are kept, since whose they are is unknown.
 - A refused session forgets nothing: `refusedIn` does not call it, and a test checks that its
   drafts, tabs, chats and cache are still there.
+- Checked in a signed debug build on 2026-12-04: after a feed draft was typed on
+  desktop.localhost:8098 and the account signed out from the account menu, `drafts.json` lost
+  that draft and kept one from another site, localStorage lost that network's tabs and kept
+  other networks' tabs and the app-wide keys, and IndexedDB lost its cache.
 
