@@ -42,7 +42,8 @@ class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsCanonicalizing(self::LISTS, $aSeen);
 
         // The moderation grids are tables: they keep the default engine (AG Grid on a new site).
-        $this->assertDoesNotMatchRegularExpression("/'bx_forum_(?:administration|common)'[^\\n]*'engine'/", $sSql);
+        $this->assertSame(1, preg_match("/-- GRIDS: moderation tools\\nINSERT INTO `sys_objects_grid` \\(([^)]*)\\) VALUES/", $sSql, $aModeration), 'The moderation grids are not found in enable.sql.');
+        $this->assertStringNotContainsString('`engine`', $aModeration[1], 'The moderation grids name an engine of their own.');
     }
 
     public function testAnUpdatedSiteMovesTheDiscussionListsBack(): void
