@@ -141,10 +141,11 @@ class BxAccntModule extends BxBaseModGeneralModule
 
         $bModerator = $this->_isModerator($isPerformAction);
         $bAdministrator = $this->_isAdministrator($isPerformAction);
-        if(!isAdmin() && !$bModerator && !$bAdministrator)
+        $bOperator = isAdmin();
+        if(!$bModerator && !$bAdministrator && !$bOperator)
             return $sError;
 
-        if($bModerator && !$bAdministrator) {
+        if($bModerator && !$bAdministrator && !$bOperator) {
             if(isAdmin($iAccount))
                 return $sError;
 
