@@ -89,6 +89,21 @@ export function mapMenuIndexToTabRoute(index, tabList) {
     return index;
 }
 
+/**
+ * The tab a `transpile_urls` entry belongs to: `tab` names it by its url (one url, or a list tried in order),
+ * so the entry follows the tab wherever UNA puts it in the menu; `index` is a fixed place. -1 when neither applies.
+ */
+export function transpileTabIndex(item, tabList = []) {
+    if (item?.tab) {
+        for (const url of [].concat(item.tab)) {
+            const index = tabList.findIndex((tab) => tab.url === url);
+            if (index >= 0) return index;
+        }
+        return -1;
+    }
+    return Number.isInteger(item?.index) ? item.index : -1;
+}
+
 /** Tab url → route index list, including `transpile_urls`. Overflow urls land on the More tab. */
 export function buildTabUrlIndex(tabList = []) {
     const additional = appSetting('menu_items', 'transpile_urls') || [];
@@ -96,10 +111,10 @@ export function buildTabUrlIndex(tabList = []) {
         url: item.url,
         index: mapMenuIndexToTabRoute(index, tabList),
     }));
-    const extra = additional.map((item) => ({
-        ...item,
-        index: mapMenuIndexToTabRoute(item.index, tabList),
-    }));
+    const extra = additional.flatMap((item) => {
+        const index = transpileTabIndex(item, tabList);
+        return index < 0 ? [] : [{ ...item, index: mapMenuIndexToTabRoute(index, tabList) }];
+    });
     return [...baseLinks, ...extra];
 }
 

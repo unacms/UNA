@@ -87,7 +87,10 @@ export default function Unit(props) {
         )
     }
 
+    // The row's hover reaches 6px past it (`u-link-hitarea-lg`): rows keep that much room each side, so they sit
+    // apart as the other lists' 44px rows do and their highlights never overlap.
     return (
+        <View className="py-1.5">
         <Link variant='ghost' size='lg' href={data.url} emulate={true}>
             <View
                 className=" flex-row gap-2 items-center max-w-4xl mx-auto w-full"
@@ -114,6 +117,7 @@ export default function Unit(props) {
                 </View>
             </View>
         </Link>
+        </View>
     )
 }
 

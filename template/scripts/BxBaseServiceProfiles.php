@@ -1056,6 +1056,9 @@ class BxBaseServiceProfiles extends BxDol
         if(!empty($aParams['params']) && is_array($aParams['params']))
             $aParamsBrowse = array_merge($aParamsBrowse, $aParams['params']);
 
+        if(($iPerPage = $this->_getApiBlockPreview()['per_page']))
+            $aParamsBrowse['per_page'] = $iPerPage;
+
         $aModules = [];
         if(empty($aParamsBrowse['modules']) || !is_array($aParamsBrowse['modules'])) {
             $aModules = bx_srv('system', 'get_modules_by_type', ['context', ['name_as_key' => true]]);
@@ -1174,7 +1177,15 @@ class BxBaseServiceProfiles extends BxDol
         else {
             if(!$aData && $aParams['empty_message'])
                 return MsgBox(_t('_Empty'));
-            
+
+            // Nothing to show: the block is left out, as other lists without the empty message are.
+            if(!$aData)
+                return '';
+
+            // A preview's size is the whole list's: each module was asked for that many.
+            if(!empty($aParamsBrowse['per_page']))
+                $aData = array_slice($aData, 0, (int)$aParamsBrowse['per_page']);
+
             $aUnitParams = [
                 'template' => [
                     'name' => 'unit_with_cover'
@@ -1318,15 +1329,32 @@ class BxBaseServiceProfiles extends BxDol
 
             $bBrowseSimple = $sContentType == 'browse_simple';
 
-            $aData = $oRecommendation->getCodeAPI($iProfileId, array_merge($aParams, ['force_get_data' => $bBrowseSimple]));
-            if(!$bBrowseSimple || $aData['data'])
-                $aData = [bx_api_get_block($sContentType, array_merge($aData, [
-                    'module' => 'system',
-                    'unit' => 'mixed', 
-                    'request_url' => '/api.php?r=system/' . $sUri . '/TemplServiceProfiles&params[]=' . $iProfileId . '&params[]='
-                ]))];
+            $aPreview = $this->_getApiBlockPreview();
+            if($aPreview['per_page'])
+                $aParams['per_page'] = $aPreview['per_page'];
 
-            return $aData;
+            $aData = $oRecommendation->getCodeAPI($iProfileId, array_merge($aParams, ['force_get_data' => $bBrowseSimple]));
+
+            // A preview ('browse_simple') with nothing to suggest says why, as the site does, where its block asks for
+            // it, and is left out otherwise: the bare data isn't a block the apps draw.
+            if($bBrowseSimple && empty($aData['data'])) {
+                if(!$aPreview['empty_state'])
+                    return [];
+
+                $sUrl = $this->_getRecommendationsEmptyStateUrl();
+                return [bx_api_get_msg('', ['ext' => ['empty_state' => BxDolEmptyState::forApi([
+                    'icon' => 'users-round',
+                    'title' => '_sys_recom_friends_empty_title',
+                    'text' => '_sys_recom_friends_empty_text',
+                    'buttons' => $sUrl ? [['title' => '_sys_recom_friends_empty_action', 'link' => $sUrl]] : [],
+                ])]])];
+            }
+
+            return [bx_api_get_block($sContentType, array_merge($aData, [
+                'module' => 'system',
+                'unit' => 'mixed',
+                'request_url' => '/api.php?r=system/' . $sUri . '/TemplServiceProfiles&params[]=' . $iProfileId . '&params[]='
+            ]))];
         }
 
         $sCode = $oRecommendation->getCode($iProfileId, $aParams);
@@ -1909,8 +1937,36 @@ class BxBaseServiceProfiles extends BxDol
         return array_slice($a, 0, $iLimit);
     }
 
+    /**
+     * A list block's preview in the apps, from the App config of the block being drawn (Studio > Pages > block):
+     * `content_type` 'browse_simple' (the items come with the block, none means no block), `per_page` (how many, from
+     * 1 to 50; the services' own number otherwise) and `empty_state` (say why it's empty instead of leaving it out).
+     * The block's own service params don't reach a service in the apps (bx_api_get_browse_params takes the client's).
+     */
+    protected function _getApiBlockPreview()
+    {
+        $aResult = ['simple' => false, 'per_page' => 0, 'empty_state' => false];
+        if (!$this->_bIsApi)
+            return $aResult;
+
+        $aBlock = BxDolPage::getBlockProcessing();
+        $aConfig = is_array($aBlock) && is_array($aBlock['config_api'] ?? null) ? $aBlock['config_api'] : [];
+        if (($aConfig['content_type'] ?? '') != 'browse_simple')
+            return $aResult;
+
+        return [
+            'simple' => true,
+            'per_page' => isset($aConfig['per_page']) ? bx_api_get_per_page($aConfig['per_page'], 0) : 0,
+            'empty_state' => !empty($aConfig['empty_state']),
+        ];
+    }
+
     protected function _serviceBrowseConnections ($sMode, $aParams = [], $iDesignBox = BX_DB_PADDING_DEF, $bDisplayEmptyMsg = false, $bAjaxPaginate = true)
     {
+        $aPreview = $this->_getApiBlockPreview();
+        if ($aPreview['per_page'])
+            $aParams['per_page'] = $aPreview['per_page'];
+
         $sClass = 'BxTemplProfileSearchResult';
         bx_import($sClass);
         $o = new $sClass($sMode, $aParams);
@@ -1922,6 +1978,18 @@ class BxBaseServiceProfiles extends BxDol
 
         if ($o->isError)
             return '';
+
+        // A block whose app config asks for 'browse_simple' (an overview's preview with "See all") gets its items with
+        // the block and nothing at all when there are none, as module lists do (BxBaseModGeneralModule::_serviceBrowse).
+        if ($aPreview['simple']) {
+            $a = $o->processingAPI(true);
+            if (!is_array($a) || empty($a['data']))
+                return [];
+
+            // the items are profiles (BxDolSearch names them content without a module)
+            $a['unit'] = 'general-profile-card';
+            return [bx_api_get_block('browse_simple', $a)];
+        }
 
         if ($s = $o->processing()) {
             if(!bx_is_api())

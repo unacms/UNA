@@ -78,6 +78,11 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_std_dashboard' 
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_std_dashboard' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_std_dash_host_tools';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_std_dashboard' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_std_dash_cache';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_std_dashboard' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_std_dash_queues';
+-- Connections overview (network): each block previews six of a list of the section, with "See all", as on the site:
+-- requests and invitations are left out when empty, suggestions say why
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","header_more_url":"/friend-requests","view":"row","per_page":6}' WHERE `object`='sys_con_network' AND `module`='system' AND `title`='_sys_page_block_title_con_friend_requests';
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","header_more_url":"/context-invitations","per_page":6}' WHERE `object`='sys_con_network' AND `module`='system' AND `title`='_sys_page_block_title_invitations';
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","header_more_url":"/friend-suggestions","per_page":6,"empty_state":true}' WHERE `object`='sys_con_network' AND `module`='system' AND `title`='_sys_page_block_title_recom_friends';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_con_friends' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_con_friends';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_con_friend_requests' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_con_friend_requests';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_con_friend_requested' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_con_friend_requested';
