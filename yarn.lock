@@ -656,13 +656,13 @@
     "@tanstack/ai-event-client" "^0.11.3"
     "@tanstack/ai-utils" "^0.4.0"
 
-"@tanstack/ai-client@^1.2.1":
-  version "1.2.1"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.2.1.tgz#91b63ece79e703327670a5a059e25f48b0a0f199"
-  integrity sha512-m6EjS6pRdbOxMrIIgWm6QtOfCGBbAh2QnV7PJ6b64xfeq908bTYk5U2dJKQboFN2PuAIHFa02Udbvu6nU5tp8g==
+"@tanstack/ai-client@^1.4.0":
+  version "1.4.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.4.0.tgz#be945c4ace1401fa03225e66ea5570d1c7d6d04d"
+  integrity sha512-crtxLXpUEUu3NwY60UzPY+Voc7uONxdDb/ZBYKFYv48xTvhwpblgjBPBcVttFNUQRzsyyXJZ1HcrWZQ4i954HA==
   dependencies:
-    "@tanstack/ai" "^1.7.0"
-    "@tanstack/ai-event-client" "^1.1.0"
+    "@tanstack/ai" "^1.10.1"
+    "@tanstack/ai-event-client" "^1.2.0"
     "@tanstack/ai-utils" "^1.1.0"
     "@tanstack/store" "^0.11.1"
 
@@ -673,7 +673,7 @@
   dependencies:
     "@tanstack/devtools-event-client" "^0.4.1"
 
-"@tanstack/ai-event-client@^1.1.0", "@tanstack/ai-event-client@^1.2.0":
+"@tanstack/ai-event-client@^1.2.0":
   version "1.2.0"
   resolved "https://registry.yarnpkg.com/@tanstack/ai-event-client/-/ai-event-client-1.2.0.tgz#4c113267d771e0897806ba808d0c55e726d52236"
   integrity sha512-TvGe2ph27AiDjqCbERQu7ots/Q1E747JO5oPigw/t3wG0H9BRGmobPQGVI7ti4hjx3dcHTzOKgBweeyzTxQqRg==
@@ -713,15 +713,15 @@
     "@tanstack/ai-utils" "^0.4.0"
     partial-json "^0.1.7"
 
-"@tanstack/ai@^1.7.0":
-  version "1.8.0"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.8.0.tgz#ea1d9c021b185cedae83caa24210c107294658db"
-  integrity sha512-y6Ya7qweT4U8gsi/t16cQkHXB2SLxmVJBvvjEPdkSvgDqGeea6LWRk3vpjzs12IsNAHK231DY9t4hTC0x3ZiAw==
+"@tanstack/ai@^1.10.1":
+  version "1.11.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.11.0.tgz#43ff8f880f4f668c78c624364812a09196ba8f80"
+  integrity sha512-5RsKfASeCRWlXUDBKxWO8CpRxYOdOIuiwBGeebI1Bd1+ZhsQ2Azjwk1WcEcQW4hhXgslBovqcklJcynAg0jdiw==
   dependencies:
     "@ag-ui/core" "1.0.0"
     "@cfworker/json-schema" "^4.1.1"
     "@standard-schema/spec" "^1.1.0"
-    "@tanstack/ai-event-client" "^1.1.0"
+    "@tanstack/ai-event-client" "^1.2.0"
     "@tanstack/ai-utils" "^1.1.0"
     fast-json-patch "^3.1.1"
     partial-json "^0.1.7"
