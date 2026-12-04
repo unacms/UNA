@@ -409,7 +409,7 @@ INSERT INTO `sys_objects_grid` (`object`, `source_type`, `source`, `table`, `fie
 
 -- The discussion lists are content, not tables: their rows are as tall as a discussion's preview and run its votes'
 -- and replies' scripts, so the classic grid draws them (engine '') and the page pages them.
-UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN (@sName, 'bx_forum_favorite', 'bx_forum_feature');
+UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN (@sName, CONCAT(@sName, '_favorite'), CONCAT(@sName, '_feature'));
 
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `params`, `order`) VALUES
 (@sName, 'text', '', '100%', '', 1),

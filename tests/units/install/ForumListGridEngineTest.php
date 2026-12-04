@@ -26,7 +26,7 @@ class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
         $iInsert = strpos($sSql, "('bx_forum_feature', 'Sql',");
         $this->assertNotFalse($iInsert, 'The discussion list grids are not found in enable.sql.');
 
-        $sUpdate = "UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN (@sName, 'bx_forum_favorite', 'bx_forum_feature');";
+        $sUpdate = "UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN (@sName, CONCAT(@sName, '_favorite'), CONCAT(@sName, '_feature'));";
         $iUpdate = strpos($sSql, $sUpdate);
         $this->assertNotFalse($iUpdate, 'enable.sql does not set the discussion lists to the classic grid.');
         $this->assertGreaterThan($iInsert, $iUpdate, 'The discussion lists are set to the classic grid before they are inserted.');
