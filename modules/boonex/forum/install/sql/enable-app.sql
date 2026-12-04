@@ -12,7 +12,8 @@ UPDATE `sys_objects_page` SET `config_api`='{\r\n    layout: \'navigator\',\r\n 
 
 -- PAGES: blocks config_api
 -- Categories on the forum home: a dropdown next to the tabs while NEO's left panel is off screen.
-UPDATE `sys_pages_blocks` SET `config_api`='{"use_as_menu": true}' WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
+-- In the left panel the menu has no card of its own (designbox bg off), so it sits on the panel.
+UPDATE `sys_pages_blocks` SET `config_api`='{"use_as_menu": true, "designbox": {"bg": false}}' WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
 
 
 -- PAGES: active_api
