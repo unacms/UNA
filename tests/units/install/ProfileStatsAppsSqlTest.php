@@ -91,12 +91,14 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
         $sSystem = self::read(self::ROOT . 'install/sql/system.sql');
         $this->assertMatchesRegularExpression("/\\('sys_profile_stats', 'system', 'profile-stats-profile', .*, 2147483646, 0, 0, 0\\),/", $sSystem, 'off on the site, kept for Studio');
         $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
-        $this->assertStringNotContainsString("`name`='profile-stats-profile'", $sApp, 'off in the apps');
+        $this->assertStringNotContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile'", $sApp, 'off in the apps');
+        // turning app sync on again turns it off on a site that skipped the app migration while sync was off
+        $this->assertStringContainsString("SET `active_api`=0 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile';", $sApp, 'off again when app sync is turned on');
 
         // each migration turns the shipped value off, for this one item only
         $aMigrations = [
-            'migrations/2026120470_install_profile_stats_no_profile_item.sql' => 'active',
-            'migrations/2026120471_app_profile_stats_no_profile_item.sql' => 'active_api',
+            'migrations/2026120490_install_profile_stats_no_profile_item.sql' => 'active',
+            'migrations/2026120491_app_profile_stats_no_profile_item.sql' => 'active_api',
         ];
         foreach ($aMigrations as $sFile => $sField) {
             $sSql = self::read(self::ROOT . $sFile);

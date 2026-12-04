@@ -110,6 +110,9 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_social_sharing'
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_account_dashboard_manage_tools' AND `module`='system' AND `name`='cmts-administration';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_dashboard_content_manage' AND `module`='system' AND `name`='cmts';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='friend-suggestions';
+-- Profile is off in the apps, as on the site: the row above the menu links to the profile. Turning app sync on again
+-- applies it on a site that skipped the migration while sync was off.
+UPDATE `sys_menu_items` SET `active_api`=0 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_dashboard_account' AND `module`='system' AND `name`='profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_dashboard_account' AND `module`='system' AND `name`='stats';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_dashboard_account' AND `module`='system' AND `name`='preferences';
