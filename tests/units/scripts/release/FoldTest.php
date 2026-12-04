@@ -196,11 +196,11 @@ class FoldTest extends TestCase
     }
 
     /**
-     * The baselines run folder after folder, common first, not in the order of the files. A deletion that a module's
-     * folder made goes in the common folder, in a group that sorts before the others, so that what a later common
-     * file adds back after it is not deleted again by the module's baseline.
+     * The baselines run folder after folder, common first, not in the order of the files. A deletion stays in the
+     * folder that made it, with that folder's conditions and covered files, in a group that sorts first, and what
+     * another folder adds after it is added again in that folder, in the language and category of the add.
      */
-    public function testDeletionsOfAllFoldersAreWrittenAheadOfTheAdds(): void
+    public function testDeletionsStayInTheirFolderAheadOfTheRestoredAdds(): void
     {
         $aCommon = [
             $this->_xml('2026110100_a_en.xml', 'en', '<string_add name="_restored">First</string_add><string_add name="_gone">G</string_add>'),
@@ -208,16 +208,24 @@ class FoldTest extends TestCase
         ];
         $aModule = [$this->_xml('2026110200_b_ru.xml', 'ru', '<string_del name="_restored"/><string_del name="_gone"/>')];
 
-        $aGroups = foldAllStrings(['migrations' => $aCommon, 'modules/boonex/ru/migrations' => $aModule]);
+        $aGroups = foldAllStrings(['migrations' => $aCommon, 'modules/boonex/ru/migrations' => $aModule], ['modules/boonex/ru/migrations' => 'Russian']);
 
-        $this->assertSame([], $aGroups['modules/boonex/ru/migrations']);
-        $this->assertSame([' del', 'en|'], array_keys($aGroups['migrations']));
-        $this->assertSame(['_gone', '_restored'], array_keys($aGroups['migrations'][' del']['del']));
-        $this->assertSame([], $aGroups['migrations'][' del']['add']);
+        $this->assertSame(['en|'], array_keys($aGroups['migrations']), 'no deletions in the common folder');
         $this->assertSame(['_restored' => 'Second'], $aGroups['migrations']['en|']['add']);
-        $this->assertSame([], $aGroups['migrations']['en|']['del'], 'once, in the group of deletions');
+        $this->assertSame([], $aGroups['migrations']['en|']['del']);
 
-        // Without a common folder the first folder has them.
+        $aModuleGroups = $aGroups['modules/boonex/ru/migrations'];
+        $this->assertSame([' del', 'en|System'], array_keys($aModuleGroups));
+        $this->assertSame(['_gone', '_restored'], array_keys($aModuleGroups[' del']['del']));
+        $this->assertSame([], $aModuleGroups[' del']['add']);
+        $this->assertSame(['_restored' => 'Second'], $aModuleGroups['en|System']['add'], 'added where common adds it, in the category common uses');
+        $this->assertSame('System', $aModuleGroups['en|System']['category']);
+
+        // A file without a category uses the category of its folder.
+        $aGroups = foldAllStrings(['modules/a/b/migrations' => $aCommon, 'modules/c/d/migrations' => $aModule], ['modules/a/b/migrations' => 'Posts']);
+        $this->assertSame(['_restored' => 'Second'], $aGroups['modules/c/d/migrations']['en|Posts']['add']);
+
+        // Nothing is added again for a folder's own add, or a folder without deletions.
         $aGroups = foldAllStrings(['modules/a/b/migrations' => $aModule, 'modules/c/d/migrations' => []]);
         $this->assertSame([' del'], array_keys($aGroups['modules/a/b/migrations']));
         $this->assertSame([], $aGroups['modules/c/d/migrations']);

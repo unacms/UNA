@@ -924,20 +924,35 @@ function foldDeletions(array $aPaths): array
 }
 
 /**
- * The strings of every folder, by folder: foldStrings() of each, and the deletions of all of them in one English
- * group of the common folder (the first folder, where it has .xml files), a group that sorts before every other.
- * Baselines run in the order of their folders, common first, so a deletion written in the folder that made it
- * could come after the add of a later file of another folder and take that string away again. Ahead of all adds,
- * a deletion does what the files did: the key is gone from every language, and what is added after it comes back.
+ * The strings of every folder, by folder: foldStrings() of each, and for each folder the keys its files delete in an
+ * English group that sorts before the others, so that they are deleted before anything its baseline adds. A
+ * deletion stays in the baseline of the folder that made it, with that folder's conditions (a module that is not
+ * installed does not delete) and covered files (a baseline whose covered files all ran is not run again).
  *
- * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder; folders in the order the baselines run
+ * The baselines run folder after folder, common first, not in the order of the files, so a deletion of a later
+ * folder could come after the add that a later file of an earlier folder made, and delete the string again. What
+ * is added after a deletion by the files of other folders is written in the folder that deletes, after the
+ * deletion, with the language and the category it has where it is added.
+ * An add of the folder's own for the same language and category stays what it was.
+ *
+ * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder
+ * @param array<string, string> $aCategories the language category of the folders that have one: what their files
+ *        without a category use
  * @return array<string, array<string, array>> folder => groups of foldStrings(), in the order to write them
  * @throws RuntimeException
  */
-function foldAllStrings(array $aXmlByFolder): array
+function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
 {
     // The files are read once for all folders.
-    $aDel = foldDeletions($aXmlByFolder ? array_merge(...array_values($aXmlByFolder)) : []);
+    $aFolderDel = [];
+    $aLastDeletion = [];
+    foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        $aFolderDel[$sFolder] = foldDeletions($aPaths);
+        foreach ($aFolderDel[$sFolder] as $k => $sId)
+            if (!isset($aLastDeletion[$k]) || $aLastDeletion[$k] < $sId)
+                $aLastDeletion[$k] = $sId;
+    }
+
     $aResult = [];
     foreach ($aXmlByFolder as $sFolder => $aPaths) {
         if (!$aPaths) {
@@ -945,20 +960,52 @@ function foldAllStrings(array $aXmlByFolder): array
             continue;
         }
         try {
-            $aResult[$sFolder] = foldStrings($aPaths, $aDel, false);
+            $aResult[$sFolder] = foldStrings($aPaths, $aLastDeletion, false);
         }
         catch (RuntimeException $e) {
             throw new RuntimeException("$sFolder: " . $e->getMessage(), 0, $e);
         }
     }
 
-    if ($aDel) {
-        $aFolders = array_keys(array_filter($aXmlByFolder));
-        $sTarget = in_array('migrations', $aFolders, true) ? 'migrations' : $aFolders[0];
-        $aKeys = array_keys($aDel);
-        sort($aKeys);
-        $aResult[$sTarget][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aKeys, true)];
-        ksort($aResult[$sTarget]);
+    // The language and category a string is added in, as running its folder's file does.
+    $fCategory = function (string $sFolder, array $g) use ($aCategories): string {
+        return $g['category'] !== '' ? $g['category'] : (($aCategories[$sFolder] ?? '') !== '' ? $aCategories[$sFolder] : 'System');
+    };
+
+    $aRestored = [];
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        foreach (array_keys($aKeys) as $k) {
+            foreach ($aResult as $sOther => $aGroups) {
+                if ($sOther === $sFolder)
+                    continue;
+                foreach ($aGroups as $g)
+                    if (isset($g['add'][$k]))
+                        $aRestored[$sFolder][$g['name'] . '|' . $fCategory($sOther, $g)][$k] = ['g' => $g, 'text' => $g['add'][$k]];
+            }
+        }
+    }
+    foreach ($aRestored as $sFolder => $aByGroup) {
+        $aHave = [];
+        foreach ($aResult[$sFolder] as $g)
+            foreach (array_keys($g['add']) as $k)
+                $aHave[$g['name'] . '|' . $fCategory($sFolder, $g)][$k] = true;
+        foreach ($aByGroup as $sGroup => $aStrings)
+            foreach ($aStrings as $k => $a) {
+                if (isset($aHave[$sGroup][$k]))
+                    continue;
+                $g = $a['g'];
+                $aResult[$sFolder][$sGroup] = $aResult[$sFolder][$sGroup] ?? ['name' => $g['name'], 'flag' => $g['flag'], 'title' => $g['title'], 'category' => explode('|', $sGroup, 2)[1], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
+                $aResult[$sFolder][$sGroup]['add'][$k] = $a['text'];
+            }
+    }
+
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        if (!$aKeys)
+            continue;
+        $aNames = array_keys($aKeys);
+        sort($aNames);
+        $aResult[$sFolder][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aNames, true)];
+        ksort($aResult[$sFolder]);
     }
     return $aResult;
 }
