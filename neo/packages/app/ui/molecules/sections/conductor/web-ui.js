@@ -27,6 +27,9 @@ import {
     registeredComponent,
 } from './helpers'
 import {
+    getNavigatorBlockInset,
+} from './layout-spacing'
+import {
     LeftColumnMenuDropdown,
     Addon,
     TabItem,
@@ -159,7 +162,10 @@ export const TabScene = ({
     layoutName,
 }) => {
     const isDesktop = useIsDesktop()
-    const blockClassName = layoutName === 'navigator' && pageRoute?.endpoint?.request_url ? 'sm:px-4' : ''
+    const { side: blockClassName, top: blockTopClassName } = getNavigatorBlockInset(
+        layoutName,
+        Boolean(pageRoute?.endpoint?.request_url)
+    )
     const showLeftColumnInList = !(isLeftColumnShown ?? isDesktop)
     const showSidebarInList = !(isRightColumnShown ?? isDesktop)
     const uniRef = useRef()
@@ -277,6 +283,7 @@ export const TabScene = ({
             // Same bottom spacing as the list rows below (see item-renderer).
             leftColumnClassName="gap-y-4 mb-0.5 sm:mb-4"
             blockClassName={blockClassName}
+            blockTopClassName={blockTopClassName}
             isInited={isInited}
             listReady={listReady}
             refreshing={isRefetching}
