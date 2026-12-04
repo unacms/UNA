@@ -4629,6 +4629,7 @@
     <string name="_sys_menu_title_public_con_submenu"><![CDATA[Связи]]></string>
     <string name="_sys_menu_set_title_con_submenu"><![CDATA[Связи]]></string>
     <string name="_sys_menu_item_title_con_friends"><![CDATA[Все друзья]]></string>
+    <string name="_sys_menu_item_title_con_network"><![CDATA[Обзор]]></string>
     <string name="_sys_menu_item_title_con_friend_requests"><![CDATA[Полученные приглашения]]></string>
     <string name="_sys_menu_item_title_con_friend_requested"><![CDATA[Отправленные приглашения]]></string>
     <string name="_sys_menu_item_title_con_following"><![CDATA[Подписан на]]></string>
@@ -4986,7 +4987,9 @@
 	<string name="_sys_page_title_sys_wiki_page_contents"><![CDATA[Вики: Оглавление (для текущей страницы)]]></string>
         <string name="_sys_page_title_wiki_page_contents"><![CDATA[Оглавление]]></string>
         <string name="_sys_page_title_system_con_friends"><![CDATA[Связи - Друзья]]></string>
+        <string name="_sys_page_title_system_con_network"><![CDATA[Обзор связей]]></string>
         <string name="_sys_page_title_con_friends"><![CDATA[Друзья]]></string>
+        <string name="_sys_page_title_con_network"><![CDATA[Связи]]></string>
         <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Связи - Хотят дружить]]></string>
         <string name="_sys_page_title_con_friend_requests"><![CDATA[Хотят дружить]]></string>
         <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Связи - Запрошенная дружба]]></string>

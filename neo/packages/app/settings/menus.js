@@ -10,6 +10,7 @@ export const settingsMenus = {
         section_nav_default: 'sidebar',
         transpile_urls: [
             // URLS for tabs in native app index = tab index
+            { index: 1, url: '/friends' },
             { index: 1, url: '/friend-requests' },
             { index: 1, url: '/sent-friend-requests' },
         ],
