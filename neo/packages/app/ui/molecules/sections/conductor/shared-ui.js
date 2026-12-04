@@ -33,6 +33,11 @@ import {
     conductorListHasEntries,
     registeredComponent,
 } from './helpers'
+import {
+    resolveChromeInsetClasses,
+    resolveResultsShellInsetClasses,
+    resolveRowBlockInsetClasses,
+} from './layout-spacing'
 
 /*
  * ============================================================================
@@ -133,13 +138,13 @@ export const LeftColumnContent = memo(function LeftColumnContent({
 })
 
 /** Filter form above the list (native header + web sibling). */
-export function ListForm({ route, onChange }) {
+export function ListForm({ route, onChange, className = 'w-full' }) {
     const Form = registeredComponent('element', 'form')
     const formProps = route?.endpoint?.filters
     if (!Form || !formProps) return null
     const formUrl = route?.link || route?.pageData?.url
     return (
-        <View className="w-full">
+        <View className={className || 'w-full'}>
             <Form
                 {...formProps}
                 key={formUrl ? `form-${formUrl}` : 'form'}
@@ -510,8 +515,10 @@ const BLANK_PRELOAD = <View />
  * @param {Set}     [opts.leftColumnExcludedFromMainIds]  Blocks shown elsewhere.
  * @param {Function} [opts.onFormChangedValues]
  * @param {string}  [opts.leftColumnClassName]
- * @param {string}  [opts.blockClassName]  Extra classes for the page blocks among the rows (web: the
- *        navigator's 16px inset, see TabScene).
+ * @param {string}  [opts.blockClassName]  Extra side-inset classes for page blocks outside a list
+ *        margin (web: the navigator's 16px side inset, see TabScene).
+ * @param {string}  [opts.blockTopClassName]  Top-inset class applied once to the topmost block or
+ *        chrome item above a navigator list on web (TabSceneColumns skips `sm:pt-4` there).
  * @param {boolean} [opts.isInited=true]   Route has its page JSON.
  * @param {boolean} [opts.listReady=true]  Query settled at least once.
  * @param {boolean} [opts.refreshing=false]
@@ -534,6 +541,7 @@ export function useListScene({
     onFormChangedValues,
     leftColumnClassName = 'gap-y-4',
     blockClassName = '',
+    blockTopClassName = '',
     isInited = true,
     listReady = true,
     refreshing = false,
@@ -555,13 +563,50 @@ export function useListScene({
     const endpointUnit = route?.endpoint?.unit
     const endpointModule = route?.endpoint?.module
     const paddings = paddingForList(usePageListEndpoint(route?.endpoint))
+    const layout = layoutForList(route?.endpoint)
+    const tier = useScreenTier()
+
+    const mobileLeftColumnItems = useMemo(() => {
+        if (!showMobileLeftColumn) return []
+        return getMobileLeftColumnItems(route?.leftbar?.content, leftColumnExcludedFromMainIds, {
+            tier,
+            isApp: !isWeb,
+        })
+    }, [showMobileLeftColumn, route?.leftbar?.content, leftColumnExcludedFromMainIds, tier])
+
+    // A list of cards lays its rows out as a grid (w-1/2, w-1/3...): the page's own blocks above
+    // it (a search form, Featured Products) would each take one card's width there, so they go
+    // above the grid, full width.
+    const isGridList = skeletonSlotsForLayout(layout) > 1
+    const blocksAboveGrid = useMemo(
+        () => (isGridList ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
+        [isGridList, route?.data]
+    )
+
+    const hasLeftColumnItems = mobileLeftColumnItems.length > 0
+    const hasForm = !!route?.endpoint?.filters
+    const hasChrome = hasForm || hasLeftColumnItems || blocksAboveGrid.length > 0
+
     // Page blocks among the rows take `blockClassName` only where the list has no side margin of its own
     // (notifications, timeline); a grid's margin (`padding_content`, m-2) already puts them 16px in.
-    const rowBlockClassName = /(^|\s)(\S+:)?m-/.test(paddings) ? '' : blockClassName
+    // The first block in an unpadded list without chrome above it also takes the column's 16px top inset.
+    const {
+        first: firstRowBlockClassName,
+        rest: rowBlockClassName,
+    } = resolveRowBlockInsetClasses({
+        blockClassName,
+        blockTopClassName,
+        paddings,
+        hasChrome,
+    })
     const renderItem = useCallback(
-        ({ item }) => (
+        ({ item, index }) => (
             item?.type === 'block' ? (
-                <ItemRenderer route={route} item={item} blockClassName={rowBlockClassName} />
+                <ItemRenderer
+                    route={route}
+                    item={item}
+                    blockClassName={index === 0 ? firstRowBlockClassName : rowBlockClassName}
+                />
             ) : (
                 <ItemRenderer
                     unitType={unitType}
@@ -573,7 +618,16 @@ export function useListScene({
                 />
             )
         ),
-        [route, routeIndex, endpointUnit, endpointModule, unitType, unitMode, rowBlockClassName]
+        [
+            route,
+            routeIndex,
+            endpointUnit,
+            endpointModule,
+            unitType,
+            unitMode,
+            firstRowBlockClassName,
+            rowBlockClassName,
+        ]
     )
 
     const skeletonKey = useMemo(
@@ -581,7 +635,6 @@ export function useListScene({
         [skeleton, route, unitType]
     )
 
-    const layout = layoutForList(route?.endpoint)
     // Unit skeletons need an endpoint unit (`Unit` returns null without one); while a tab's
     // page JSON is still loading (`!isInited`), fall back to the skeleton registry instead of
     // rendering empty wrappers.
@@ -597,23 +650,6 @@ export function useListScene({
     )
 
     const feedType = route?.endpoint?.params?.type
-    const tier = useScreenTier()
-
-    const mobileLeftColumnItems = useMemo(() => {
-        if (!showMobileLeftColumn) return []
-        return getMobileLeftColumnItems(route?.leftbar?.content, leftColumnExcludedFromMainIds, {
-            tier,
-            isApp: !isWeb,
-        })
-    }, [showMobileLeftColumn, route?.leftbar?.content, leftColumnExcludedFromMainIds, tier])
-
-    // A list of cards lays its rows out as a grid (w-1/2, w-1/3...): the page's own blocks above
-    // it (a search form) would each take one card's width there, so they go above the grid, full width.
-    const isGridList = skeletonSlotsForLayout(layout) > 1
-    const blocksAboveGrid = useMemo(
-        () => (isGridList ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
-        [isGridList, route?.data]
-    )
 
     const rows = useMemo(
         () =>
@@ -627,37 +663,62 @@ export function useListScene({
         [isGridList, route?.data, route?.sidebar?.content, listItems, includeSidebar, feedType]
     )
 
-    const hasLeftColumnItems = mobileLeftColumnItems.length > 0
-    const hasForm = !!route?.endpoint?.filters
+    const {
+        firstBlockAboveGrid,
+        blockAboveGrid,
+        form: formClassName,
+        leftColumn: chromeLeftColumnClassName,
+    } = resolveChromeInsetClasses({
+        blockClassName,
+        blockTopClassName,
+        hasBlocksAboveGrid: blocksAboveGrid.length > 0,
+        hasForm,
+        leftColumnClassName,
+    })
     const chrome = useMemo(() => {
-        if (!hasForm && !hasLeftColumnItems && !blocksAboveGrid.length) return null
+        if (!hasChrome) return null
         return (
             <>
-                {blocksAboveGrid.map((item) => (
-                    // Outside the list's margin: the blocks take the section's inset themselves.
-                    <View key={item.id} className="w-full"><ItemRenderer route={route} item={item} blockClassName={blockClassName} /></View>
+                {blocksAboveGrid.map((item, idx) => (
+                    // Outside the list's margin: the blocks take the section's inset themselves,
+                    // and the first keeps the column's 16px top inset on web.
+                    <View key={item.id} className="w-full">
+                        <ItemRenderer
+                            route={route}
+                            item={item}
+                            blockClassName={idx === 0 ? firstBlockAboveGrid : blockAboveGrid}
+                        />
+                    </View>
                 ))}
-                {hasForm ? <ListForm route={route} onChange={onFormChangedValues} /> : null}
+                {hasForm ? (
+                    <ListForm
+                        route={route}
+                        onChange={onFormChangedValues}
+                        className={formClassName}
+                    />
+                ) : null}
                 {hasLeftColumnItems ? (
                     <LeftColumnContent
                         route={route}
                         items={mobileLeftColumnItems}
                         onChange={onFormChangedValues}
-                        className={leftColumnClassName}
+                        className={chromeLeftColumnClassName}
                     />
                 ) : null}
             </>
         )
     }, [
+        hasChrome,
         hasForm,
         hasLeftColumnItems,
         blocksAboveGrid,
-        blockClassName,
-        renderItem,
+        firstBlockAboveGrid,
+        blockAboveGrid,
+        formClassName,
+        chromeLeftColumnClassName,
         route,
         mobileLeftColumnItems,
         onFormChangedValues,
-        leftColumnClassName,
     ])
 
     // "Empty" means no feed/profile rows — page blocks alone do not count.
@@ -700,6 +761,7 @@ export function useListScene({
         feedType,
         emptyState,
         blockClassName,
+        blockTopClassName,
     }
 }
 
@@ -782,14 +844,26 @@ function ListBody({
  * it to the list's margin where it has one).
  */
 function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, children }) {
-    const renderRows = (rows) => rows.map((item) => (
-        <View key={item.id} className="w-full"><ItemRenderer route={route} item={item} blockClassName={scene.blockClassName} /></View>
+    const { firstRowBefore, otherRow, shellWrapper } = resolveResultsShellInsetClasses({
+        blockClassName: scene.blockClassName,
+        blockTopClassName: scene.blockTopClassName,
+        hasChrome: Boolean(scene.chrome),
+        hasRowsBefore: rowsBefore.length > 0,
+    })
+    const renderRows = (rows, firstClassName = otherRow) => rows.map((item, idx) => (
+        <View key={item.id} className="w-full">
+            <ItemRenderer
+                route={route}
+                item={item}
+                blockClassName={idx === 0 ? firstClassName : otherRow}
+            />
+        </View>
     ))
     return (
         <>
-            {renderRows(rowsBefore)}
+            {renderRows(rowsBefore, firstRowBefore)}
             {/* In the column's inset like the page's other blocks, 16px under the tabs as the side columns'. */}
-            <BlockWrapper block={shell} config={shell.config} listShell wrapperClassses={`w-full sm:pt-4 mb-0.5 sm:mb-4 ${scene.blockClassName}`}>
+            <BlockWrapper block={shell} config={shell.config} listShell wrapperClassses={shellWrapper}>
                 {/* The grid spaces its cards 16px from its edges itself: inside the block's padding they
                     sit at the padding, as the site's cards do. */}
                 <View className="-m-4">{children}</View>
