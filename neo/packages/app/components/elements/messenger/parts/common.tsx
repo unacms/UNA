@@ -221,6 +221,12 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         setConvosData((convos && convos.data) || []);
     }, [convos]);
 
+    // Read by `fetchItems`, which is stable and runs after a request.
+    const convosDataRef = useRef(convosData);
+    useEffect(() => {
+        convosDataRef.current = convosData;
+    }, [convosData]);
+
     const fetchItems = useCallback(async (targetConvoId: string, isAddJots: boolean) => {
         if (isAddJots && (isFetchingJots.current || !hasMoreJots.current)) return;
 
@@ -263,15 +269,10 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
             // UNA marked the talk's messages read with this request: the list's count goes too,
             // or it would come back once another talk is selected. Saved messages mark nothing.
-            if (!isAddJots && !('area_type' in area)) {
-                setConvosData(prevConvos => {
-                    const index = prevConvos.findIndex(convo => convo.id == targetConvoId && Number(convo.unread) > 0);
-                    const convo = prevConvos[index];
-                    if (!convo) return prevConvos;
-                    const nextConvos = [...prevConvos];
-                    nextConvos[index] = { ...convo, unread: 0 };
-                    return nextConvos;
-                });
+            // Only when the list shows a count for it: no state update that changes nothing.
+            const isUnread = (convo: Convo) => convo.id == targetConvoId && Number(convo.unread) > 0;
+            if (!isAddJots && !('area_type' in area) && convosDataRef.current.some(isUnread)) {
+                setConvosData(prevConvos => prevConvos.map(convo => (isUnread(convo) ? { ...convo, unread: 0 } : convo)));
             }
         } finally {
             isFetchingJots.current = false;
