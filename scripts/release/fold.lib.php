@@ -931,8 +931,8 @@ function foldDeletions(array $aPaths): array
  *
  * The baselines run folder after folder, common first, not in the order of the files, so a deletion of a later
  * folder could come after the add that a later file of an earlier folder made, and delete the string again. What
- * is added after a deletion by the files of other folders is written in the folder that deletes, after the
- * deletion, with the language and the category it has where it is added.
+ * is added after a deletion by the files of other folders (an add, or an update that applies whatever the text
+ * is) is written in the folder that deletes, as an add, after the deletion, with the language and the category it has where it is added.
  * An add of the folder's own for the same language and category stays what it was.
  *
  * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder
@@ -972,6 +972,14 @@ function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
         return $g['category'] !== '' ? $g['category'] : (($aCategories[$sFolder] ?? '') !== '' ? $aCategories[$sFolder] : 'System');
     };
 
+    // What a baseline leaves of a key after a deletion: an add, or an update that applies whatever the text is (it
+    // adds a string that is not there). An update guarded by old texts does nothing to a string that is gone.
+    $fText = function (array $g, string $k): ?string {
+        if (isset($g['add'][$k]))
+            return $g['add'][$k];
+        return isset($g['upd'][$k]) && !isset($g['old'][$k]) ? $g['upd'][$k] : null;
+    };
+
     $aRestored = [];
     foreach ($aFolderDel as $sFolder => $aKeys) {
         foreach (array_keys($aKeys) as $k) {
@@ -979,16 +987,17 @@ function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
                 if ($sOther === $sFolder)
                     continue;
                 foreach ($aGroups as $g)
-                    if (isset($g['add'][$k]))
-                        $aRestored[$sFolder][$g['name'] . '|' . $fCategory($sOther, $g)][$k] = ['g' => $g, 'text' => $g['add'][$k]];
+                    if (($sText = $fText($g, $k)) !== null)
+                        $aRestored[$sFolder][$g['name'] . '|' . $fCategory($sOther, $g)][$k] = ['g' => $g, 'text' => $sText];
             }
         }
     }
     foreach ($aRestored as $sFolder => $aByGroup) {
         $aHave = [];
         foreach ($aResult[$sFolder] as $g)
-            foreach (array_keys($g['add']) as $k)
-                $aHave[$g['name'] . '|' . $fCategory($sFolder, $g)][$k] = true;
+            foreach (array_merge(array_keys($g['add']), array_keys($g['upd'])) as $k)
+                if ($fText($g, $k) !== null)
+                    $aHave[$g['name'] . '|' . $fCategory($sFolder, $g)][$k] = true;
         foreach ($aByGroup as $sGroup => $aStrings)
             foreach ($aStrings as $k => $a) {
                 if (isset($aHave[$sGroup][$k]))

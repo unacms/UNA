@@ -221,6 +221,15 @@ class FoldTest extends TestCase
         $this->assertSame(['_restored' => 'Second'], $aModuleGroups['en|System']['add'], 'added where common adds it, in the category common uses');
         $this->assertSame('System', $aModuleGroups['en|System']['category']);
 
+        // An update that applies whatever the text is brings the string back, one guarded by old texts does not.
+        $aUpdates = [
+            $this->_xml('2026111100_a_en.xml', 'en', '<string_add name="_up">First</string_add><string_add name="_guarded">G</string_add>'),
+            $this->_xml('2026111300_c_en.xml', 'en', '<string_upd name="_up">Third</string_upd><string_upd name="_guarded" old="G">H</string_upd>'),
+        ];
+        $aDeleting = [$this->_xml('2026111200_b_ru.xml', 'ru', '<string_del name="_up"/><string_del name="_guarded"/>')];
+        $aGroups = foldAllStrings(['migrations' => $aUpdates, 'modules/boonex/ru/migrations' => $aDeleting]);
+        $this->assertSame(['_up' => 'Third'], $aGroups['modules/boonex/ru/migrations']['en|System']['add']);
+
         // A file without a category uses the category of its folder.
         $aGroups = foldAllStrings(['modules/a/b/migrations' => $aCommon, 'modules/c/d/migrations' => $aModule], ['modules/a/b/migrations' => 'Posts']);
         $this->assertSame(['_restored' => 'Second'], $aGroups['modules/c/d/migrations']['en|Posts']['add']);

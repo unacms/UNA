@@ -710,6 +710,7 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $sGone = $this->_key('gone');
         $sInstalled = $this->_key('installed');
         $sKept = $this->_key('kept');
+        $sUpdated = $this->_key('updated');
         $fRefresh = function () { return ''; };
         $oLanguages = BxDolStudioLanguagesUtils::getInstance();
         $iCategory = $oLanguages->getLanguageCategory('System');
@@ -724,23 +725,30 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $fAdd = function (string $sKey, string $sText): string {
             return "<string_add name=\"$sKey\"><![CDATA[$sText]]></string_add>";
         };
+        $fUpd = function (string $sKey, string $sText): string {
+            return "<string_upd name=\"$sKey\"><![CDATA[$sText]]></string_upd>";
+        };
         $fDel = function (string $sKey): string {
             return "<string_del name=\"$sKey\"></string_del>";
         };
-        $aExpected = ['restored' => ['en' => 'Second'], 'gone' => [], 'installed' => ['en' => 'Again'], 'kept' => []];
-        $fCheck = function (string $sMessage, array $aChanged = []) use ($aExpected, $sRestored, $sGone, $sInstalled, $sKept) {
-            $this->assertSame(array_merge($aExpected, $aChanged), ['restored' => $this->_strings($sRestored), 'gone' => $this->_strings($sGone), 'installed' => $this->_strings($sInstalled), 'kept' => $this->_strings($sKept)], $sMessage);
+        $aExpected = ['restored' => ['en' => 'Second'], 'gone' => [], 'installed' => ['en' => 'Again'], 'kept' => [], 'updated' => ['en' => 'Third']];
+        $fCheck = function (string $sMessage, array $aChanged = []) use ($aExpected, $sRestored, $sGone, $sInstalled, $sKept, $sUpdated) {
+            // English only: a site has the other languages it has, and adds a string to every one of them.
+            $fEnglish = function (string $sKey): array {
+                return array_intersect_key($this->_strings($sKey), ['en' => true]);
+            };
+            $this->assertSame(array_merge($aExpected, $aChanged), ['restored' => $fEnglish($sRestored), 'gone' => $fEnglish($sGone), 'installed' => $fEnglish($sInstalled), 'kept' => $fEnglish($sKept), 'updated' => $fEnglish($sUpdated)], $sMessage);
         };
 
         $fInstalled();
-        $this->_write('2026110100_a_en.xml', self::XML_HEAD . $fStrings($fAdd($sRestored, 'First') . $fAdd($sGone, 'Gone')));
-        $this->_write('2026110200_b_en.xml', self::XML_HEAD . $fStrings($fDel($sRestored) . $fDel($sGone) . $fDel($sInstalled) . $fDel($sKept)), 'module');
-        $this->_write('2026110300_c_en.xml', self::XML_HEAD . $fStrings($fAdd($sRestored, 'Second') . $fAdd($sInstalled, 'Again')));
+        $this->_write('2026110100_a_en.xml', self::XML_HEAD . $fStrings($fAdd($sRestored, 'First') . $fAdd($sGone, 'Gone') . $fAdd($sUpdated, 'First')));
+        $this->_write('2026110200_b_en.xml', self::XML_HEAD . $fStrings($fDel($sRestored) . $fDel($sGone) . $fDel($sInstalled) . $fDel($sKept) . $fDel($sUpdated)), 'module');
+        $this->_write('2026110300_c_en.xml', self::XML_HEAD . $fStrings($fAdd($sRestored, 'Second') . $fAdd($sInstalled, 'Again') . $fUpd($sUpdated, 'Third')));
         $this->assertSame('', $this->_migrations($aLog, '99.0.0', 'ledger_ran')->run($fRefresh)['failed']);
         $fCheck('the files');
 
         // The same site before the files ran, with the files folded into baselines.
-        foreach ([$sRestored, $sGone, $sInstalled, $sKept] as $sKey)
+        foreach ([$sRestored, $sGone, $sInstalled, $sKept, $sUpdated] as $sKey)
             $oLanguages->deleteLanguageString($sKey, 0, false);
         $fInstalled();
         $aGroups = foldAllStrings([
