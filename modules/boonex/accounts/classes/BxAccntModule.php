@@ -130,6 +130,27 @@ class BxAccntModule extends BxBaseModGeneralModule
     	return CHECK_ACTION_RESULT_ALLOWED;
     }
 
+    public function checkAllowedResetPassword(&$aDataEntry, $isPerformAction = false)
+    {
+        $oAccount = BxDolAccount::getInstance((int)$aDataEntry['id']);
+        if(!$oAccount)
+            return _t('_sys_txt_error_occured');
+
+        $sError = _t('_sys_txt_access_denied');
+
+        $bModerator = false;
+        $bAdministrator = false;
+        if(!isAdmin() && !($bModerator = $this->_isModerator($isPerformAction)) && !($bAdministrator = $this->_isAdministrator($isPerformAction)))
+            return $sError;
+
+        if($bModerator && !$bAdministrator && ($aProfiles = $oAccount->getProfiles()) && is_array($aProfiles))
+            foreach($aProfiles as $aProfile)
+                if(bx_acl_is_advanced($aProfile['id']))
+                    return $sError;
+
+        return CHECK_ACTION_RESULT_ALLOWED;
+    }
+
     public function checkAllowedDelete(&$aDataEntry, $isPerformAction = false)
     {
     	if(isAdmin() && (int)$aDataEntry['id'] == getLoggedId())
