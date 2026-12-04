@@ -1182,6 +1182,10 @@ class BxBaseServiceProfiles extends BxDol
             if(!$aData)
                 return '';
 
+            // A preview's size is the whole list's: each module was asked for that many.
+            if(!empty($aParamsBrowse['per_page']))
+                $aData = array_slice($aData, 0, (int)$aParamsBrowse['per_page']);
+
             $aUnitParams = [
                 'template' => [
                     'name' => 'unit_with_cover'

@@ -9,10 +9,11 @@ export const settingsMenus = {
         // a menu > Section navigation in the apps); `menu_items[<object>].section_nav` sets it for one menu.
         section_nav_default: 'sidebar',
         transpile_urls: [
-            // URLS for tabs in native app index = tab index
-            { index: 1, url: '/friends' },
-            { index: 1, url: '/friend-requests' },
-            { index: 1, url: '/sent-friend-requests' },
+            // Pages that open in a tab of the native app: `tab` names the tab by its url (the first of a list that
+            // the tab bar has), `index` by its place.
+            { tab: ['/network', '/friends'], url: '/friends' },
+            { tab: ['/network', '/friends'], url: '/friend-requests' },
+            { tab: ['/network', '/friends'], url: '/sent-friend-requests' },
         ],
         objects: {
             account: 'sys_account_notifications',

@@ -115,52 +115,127 @@ class ConnectionsOverviewTest extends BxDolIntegrationTestCase
         }
     }
 
-    public function testAnEmptyPreviewIsLeftOutInTheApps(): void
+    /** The viewer's lists in the overview: friend requests to them, context invitations, friend suggestions. */
+    private function viewerLists(int $iProfileId): array
+    {
+        $aLists = [
+            ['sys_profiles_conn_friends', '`content` = ' . $iProfileId . ' AND `mutual` = 0'],
+            ['sys_recommendation_data', '`profile_id` = ' . $iProfileId],
+        ];
+
+        $aModules = bx_srv('system', 'get_modules_by_type', ['context', ['name_as_key' => true]]);
+        foreach (is_array($aModules) ? array_keys($aModules) : [] as $sModule)
+            if (($oModule = BxDolModule::getInstance($sModule)) && !empty($oModule->_oConfig->CNF['TABLE_INVITES']))
+                $aLists[] = [$oModule->_oConfig->CNF['TABLE_INVITES'], '`invited_profile_id` = ' . $iProfileId];
+
+        return $aLists;
+    }
+
+    /**
+     * Runs $fCheck with the viewer's lists empty and puts the rows back afterwards (the tables are MyISAM: no
+     * transaction to roll back).
+     */
+    private function withEmptyLists(int $iProfileId, callable $fCheck): void
+    {
+        $oDb = BxDolDb::getInstance();
+
+        $aBackup = [];
+        foreach ($this->viewerLists($iProfileId) as [$sTable, $sWhere]) {
+            $aBackup[] = [$sTable, $oDb->getAll("SELECT * FROM `" . $sTable . "` WHERE " . $sWhere)];
+            $oDb->query("DELETE FROM `" . $sTable . "` WHERE " . $sWhere);
+        }
+        $oDb->cleanMemoryAll();
+
+        try {
+            $fCheck();
+        }
+        finally {
+            foreach ($aBackup as [$sTable, $aRows])
+                foreach ($aRows as $aRow)
+                    $oDb->query("INSERT INTO `" . $sTable . "` SET " . $oDb->arrayToSQL($aRow));
+            $oDb->cleanMemoryAll();
+        }
+    }
+
+    private function callPreview(string $sMethod, int $iProfileId, array $aConfig): array
+    {
+        $_GET['api'] = 1;
+        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+        BxDolPage::setBlockProcessing(['config_api' => array_merge(['content_type' => 'browse_simple'], $aConfig)]);
+
+        $a = BxDolService::call('system', $sMethod, [$iProfileId, json_encode(['per_page' => 6])], 'TemplServiceProfiles', true);
+        $this->assertIsArray($a, $sMethod);
+
+        return $a;
+    }
+
+    private function loggedProfileId(): int
     {
         $this->bxLoginAsAdmin();
         $iProfileId = (int)bx_get_logged_profile_id();
         if (!$iProfileId)
             $this->markTestSkipped('The admin account has no profile.');
 
-        $_GET['api'] = 1;
-        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
-        BxDolPage::setBlockProcessing(['config_api' => ['content_type' => 'browse_simple']]);
+        return $iProfileId;
+    }
 
-        foreach (self::BLOCKS as $sTitle => [$sMethod]) {
-            $a = BxDolService::call('system', $sMethod, [$iProfileId, json_encode(['params' => ['per_page' => 6], 'per_page' => 6])], 'TemplServiceProfiles', true);
+    public function testEmptyPreviewsAreLeftOutInTheApps(): void
+    {
+        $iProfileId = $this->loggedProfileId();
 
-            $this->assertIsArray($a, $sMethod);
-            if (!$a)
-                continue; // nothing to show: no block
-
-            $this->assertCount(1, $a, $sMethod);
-            $this->assertSame('browse_simple', $a[0]['type'], $sMethod);
-            $this->assertNotEmpty($a[0]['data']['data'], $sMethod . ': a preview is sent only with items');
-        }
+        $this->withEmptyLists($iProfileId, function () use ($iProfileId) {
+            foreach (self::BLOCKS as $sTitle => [$sMethod])
+                $this->assertSame([], $this->callPreview($sMethod, $iProfileId, ['per_page' => 6]), $sMethod . ': nothing to show, no block');
+        });
     }
 
     public function testEmptySuggestionsSayWhyWhenThePreviewAsks(): void
     {
-        $this->bxLoginAsAdmin();
-        $iProfileId = (int)bx_get_logged_profile_id();
-        if (!$iProfileId)
-            $this->markTestSkipped('The admin account has no profile.');
+        $iProfileId = $this->loggedProfileId();
 
-        $_GET['api'] = 1;
-        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
-        BxDolPage::setBlockProcessing(['config_api' => ['content_type' => 'browse_simple', 'per_page' => 6, 'empty_state' => true]]);
+        $this->withEmptyLists($iProfileId, function () use ($iProfileId) {
+            $a = $this->callPreview('browse_recommendations_friends', $iProfileId, ['per_page' => 6, 'empty_state' => true]);
 
-        $a = BxDolService::call('system', 'browse_recommendations_friends', [$iProfileId, json_encode(['per_page' => 6])], 'TemplServiceProfiles', true);
-        $this->assertIsArray($a);
-        $this->assertCount(1, $a);
+            $this->assertCount(1, $a);
+            $this->assertSame('msg', $a[0]['type'], 'no suggestions: an empty state, not nothing');
+            $this->assertNotEmpty($a[0]['empty_state']['title']);
+            $this->assertNotEmpty($a[0]['empty_state']['text']);
+            $this->assertNotEmpty($a[0]['empty_state']['buttons'], 'Find people');
+        });
+    }
 
-        if ($a[0]['type'] === 'browse_simple') {
-            $this->assertNotEmpty($a[0]['data']['data'], 'suggestions are sent with items');
-            return;
-        }
+    public function testFriendRequestsPreviewShowsSix(): void
+    {
+        $iProfileId = $this->loggedProfileId();
+        $oDb = BxDolDb::getInstance();
 
-        $this->assertSame('msg', $a[0]['type'], 'no suggestions: an empty state, not nothing');
-        $this->assertNotEmpty($a[0]['empty_state']['title']);
-        $this->assertNotEmpty($a[0]['empty_state']['text']);
+        // Seven people with no connection to the viewer either way send requests.
+        $aSenders = $oDb->getColumn("SELECT `p`.`id` FROM `sys_profiles` AS `p`
+            WHERE `p`.`type` = 'bx_persons' AND `p`.`status` = 'active' AND `p`.`id` <> :id
+                AND NOT EXISTS (SELECT 1 FROM `sys_profiles_conn_friends` AS `c` WHERE (`c`.`initiator` = `p`.`id` AND `c`.`content` = :id) OR (`c`.`initiator` = :id AND `c`.`content` = `p`.`id`))
+            ORDER BY `p`.`id` LIMIT 7", ['id' => $iProfileId]);
+        if (count($aSenders) < 7)
+            $this->markTestSkipped('Needs seven other active members.');
+
+        $this->withEmptyLists($iProfileId, function () use ($iProfileId, $aSenders, $oDb) {
+            $aIds = [];
+            try {
+                foreach ($aSenders as $iSender) {
+                    $oDb->query("INSERT INTO `sys_profiles_conn_friends` SET `initiator` = :i, `content` = :c, `mutual` = 0, `added` = :t", ['i' => $iSender, 'c' => $iProfileId, 't' => time()]);
+                    $aIds[] = (int)$oDb->lastId();
+                }
+                $oDb->cleanMemoryAll();
+
+                $a = $this->callPreview('browse_friend_requests', $iProfileId, ['per_page' => 6, 'view' => 'row']);
+
+                $this->assertCount(1, $a);
+                $this->assertSame('browse_simple', $a[0]['type']);
+                $this->assertCount(6, $a[0]['data']['data'], 'seven requests, six in the preview');
+            }
+            finally {
+                if ($aIds)
+                    $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `id` IN (" . $oDb->implode_escape($aIds) . ")");
+            }
+        });
     }
 }
