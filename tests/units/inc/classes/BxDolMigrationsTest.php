@@ -186,6 +186,7 @@ class BxDolMigrationsTest extends BxDolTestCase
             'category' => 'bx_posts',
             'add' => ['_a' => 'A & <b>b</b>'],
             'upd' => ['_b' => 'B'],
+            'old' => [],
             'del' => ['_c'],
         ], BxDolMigrations::readLanguageFile(self::XML_HEAD . '<resources name="en" flag="gb" title="English" category="bx_posts">
             <string_add name="_a"><![CDATA[A & <b>b</b>]]></string_add>
@@ -203,6 +204,64 @@ class BxDolMigrationsTest extends BxDolTestCase
 
         $this->assertSame(['_Member Login' => 'Log in'], $aResult['upd']);
         $this->assertSame(['_Old  key'], $aResult['del']);
+    }
+
+    public function testReadLanguageFileOldText(): void
+    {
+        $sLong = str_repeat("A long text\nwith line breaks. ", 20);
+        $aResult = BxDolMigrations::readLanguageFile(self::XML_HEAD . '<resources name="en" flag="gb" title="English">
+            <string_upd name="_text" old="Comments Text"><![CDATA[Comments text]]></string_upd>
+            <string_upd name="_hash" old_md5="' . md5($sLong) . '"><![CDATA[Short]]></string_upd>
+            <string_upd name="_both" old="One" old_md5="' . md5('Two') . '  ' . md5('One') . '">Three</string_upd>
+            <string_upd name="_empty" old="">Not empty</string_upd>
+            <string_upd name="_force" force="1">Forced</string_upd>
+            <string_upd name="_always">Always</string_upd>
+        </resources>');
+
+        $this->assertSame(['_text' => 'Comments text', '_hash' => 'Short', '_both' => 'Three', '_empty' => 'Not empty', '_force' => 'Forced', '_always' => 'Always'], $aResult['upd']);
+        $this->assertSame([
+            '_text' => [md5('Comments Text')],
+            '_hash' => [md5($sLong)],
+            '_both' => [md5('One'), md5('Two')],
+            '_empty' => [md5('')],
+        ], $aResult['old'], 'no guard for force or for a string without old text');
+    }
+
+    public function testReadLanguageFileLastOperationOnAKeyDecidesItsGuard(): void
+    {
+        $aResult = BxDolMigrations::readLanguageFile(self::XML_HEAD . '<resources name="en" flag="gb" title="English">
+            <string_upd name="_a" old="One">Two</string_upd>
+            <string_upd name="_a">Three</string_upd>
+            <string_upd name="_b">Two</string_upd>
+            <string_upd name="_b" old="Two">Three</string_upd>
+        </resources>');
+
+        $this->assertSame(['_a' => 'Three', '_b' => 'Three'], $aResult['upd']);
+        $this->assertSame(['_b' => [md5('Two')]], $aResult['old']);
+    }
+
+    #[DataProvider('providerBadStringGuard')]
+    public function testReadLanguageFileRejectsBadGuard(string $sElement, string $sMessage): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage($sMessage);
+        BxDolMigrations::readLanguageFile(self::XML_HEAD . '<resources name="en" flag="gb" title="English">' . $sElement . '</resources>');
+    }
+
+    public static function providerBadStringGuard(): array
+    {
+        return [
+            'old on add' => ['<string_add name="_a" old="x">A</string_add>', 'takes no old attribute'],
+            'old_md5 on add' => ['<string_add name="_a" old_md5="' . md5('x') . '">A</string_add>', 'takes no old_md5 attribute'],
+            'force on delete' => ['<string_del name="_a" force="1"></string_del>', 'takes no force attribute'],
+            'force is not 1' => ['<string_upd name="_a" force="yes">A</string_upd>', 'it is force="1"'],
+            'force with old' => ['<string_upd name="_a" force="1" old="x">A</string_upd>', 'cannot also name the old text'],
+            'force with old_md5' => ['<string_upd name="_a" force="1" old_md5="' . md5('x') . '">A</string_upd>', 'cannot also name the old text'],
+            'empty old_md5' => ['<string_upd name="_a" old_md5="  ">A</string_upd>', 'empty old_md5'],
+            'short old_md5' => ['<string_upd name="_a" old_md5="abc">A</string_upd>', '32 lowercase hex digits'],
+            'uppercase old_md5' => ['<string_upd name="_a" old_md5="' . strtoupper(md5('x')) . '">A</string_upd>', '32 lowercase hex digits'],
+            'one bad old_md5 of two' => ['<string_upd name="_a" old_md5="' . md5('x') . ' zz">A</string_upd>', '"zz"'],
+        ];
     }
 
     #[DataProvider('providerBadLanguageKey')]

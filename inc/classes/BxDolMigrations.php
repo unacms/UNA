@@ -29,6 +29,8 @@
  *   function is called the same way;
  * - `.xml`: language strings in the update format of module update packs: `string_add`,
  *   `string_upd` and `string_del` inside `<resources name="en" flag="gb" title="English">`.
+ *   A `string_upd` with `old="text"` or `old_md5="hash"` changes a string only while it still has
+ *   that text, so a site's own wording stays; without them (or with `force="1"`) it always does.
  *
  * Every file declares `UNA-Migration-Min-System-Version: X.Y.Z` in a comment: it does not run,
  * and the run stops, while the installed system is older.
@@ -807,7 +809,12 @@ class BxDolMigrations
     /**
      * Check a language migration and read its changes.
      *
-     * @return array{name: string, category: string, add: array<string, string>, upd: array<string, string>, del: list<string>}
+     * `old` has the keys of `upd` that change a string only while it still has one of the texts
+     * the file names (`old="text"`, `old_md5="hash hash"`, the hashes of texts), as the md5 of
+     * each text. A key of `upd` that `old` has not is changed whatever the string is now (also
+     * with `force="1"`, which says it was meant).
+     *
+     * @return array{name: string, category: string, add: array<string, string>, upd: array<string, string>, old: array<string, list<string>>, del: list<string>}
      * @throws UnexpectedValueException
      */
     public static function readLanguageFile(string $sXml): array
@@ -829,7 +836,7 @@ class BxDolMigrations
             if (trim((string)$oXml[$sAttribute]) === '')
                 throw new UnexpectedValueException("<resources> has no $sAttribute attribute");
 
-        $aResult = ['name' => (string)$oXml['name'], 'category' => (string)$oXml['category'], 'add' => [], 'upd' => [], 'del' => []];
+        $aResult = ['name' => (string)$oXml['name'], 'category' => (string)$oXml['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
         foreach ($oXml->children() as $oString) {
             $sOperation = $oString->getName();
             if (!in_array($sOperation, self::LANGUAGE_OPERATIONS, true))
@@ -840,13 +847,62 @@ class BxDolMigrations
             if (!preg_match('/^\S(?:.*\S)?$/s', $sKey) || preg_match('/[\x00-\x1f]/', $sKey))
                 throw new UnexpectedValueException("<$sOperation> has no name attribute, or it has spaces at its ends or line breaks in it");
 
+            $aOld = self::_readStringGuard($oString, $sOperation, $sKey);
+
             if ($sOperation === 'string_del')
                 $aResult['del'][] = $sKey;
             else
                 $aResult[$sOperation === 'string_add' ? 'add' : 'upd'][$sKey] = (string)$oString;
+
+            if ($sOperation === 'string_upd' && $aOld)
+                $aResult['old'][$sKey] = $aOld;
+            else if ($sOperation !== 'string_del')
+                unset($aResult['old'][$sKey]);
         }
 
         return $aResult;
+    }
+
+    /**
+     * The `old`, `old_md5` and `force` attributes of a string, which only `string_upd` takes.
+     *
+     * @return list<string> md5 of the texts the string may have for the change to apply; empty
+     *         where it applies whatever the string is
+     * @throws UnexpectedValueException
+     */
+    protected static function _readStringGuard(SimpleXMLElement $oString, string $sOperation, string $sKey): array
+    {
+        $aAttributes = array_filter(['old', 'old_md5', 'force'], function (string $s) use ($oString): bool {
+            return isset($oString[$s]);
+        });
+        if (!$aAttributes)
+            return [];
+        if ($sOperation !== 'string_upd')
+            throw new UnexpectedValueException("<$sOperation name=\"$sKey\"> takes no " . reset($aAttributes) . ' attribute, only <string_upd> does');
+
+        if (isset($oString['force'])) {
+            if ((string)$oString['force'] !== '1')
+                throw new UnexpectedValueException("<string_upd name=\"$sKey\"> has force=\"" . (string)$oString['force'] . '", it is force="1"');
+            if (count($aAttributes) > 1)
+                throw new UnexpectedValueException("<string_upd name=\"$sKey\"> is force=\"1\", it cannot also name the old text");
+            return [];
+        }
+
+        $aResult = [];
+        if (isset($oString['old']))
+            $aResult[] = md5((string)$oString['old']);
+        if (isset($oString['old_md5'])) {
+            $aHashes = preg_split('/\s+/', trim((string)$oString['old_md5']), -1, PREG_SPLIT_NO_EMPTY);
+            if (!$aHashes)
+                throw new UnexpectedValueException("<string_upd name=\"$sKey\"> has an empty old_md5");
+            foreach ($aHashes as $sHash) {
+                if (!preg_match('/^[0-9a-f]{32}$/', $sHash))
+                    throw new UnexpectedValueException("<string_upd name=\"$sKey\"> has old_md5 \"$sHash\", which is not 32 lowercase hex digits");
+                $aResult[] = $sHash;
+            }
+        }
+
+        return array_values(array_unique($aResult));
     }
 
     /**
@@ -1319,8 +1375,37 @@ class BxDolMigrations
             if ($aMigration['covers'])
                 $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
         }
-        foreach ($aLanguage['upd'] as $sKey => $sValue)
+        foreach ($aLanguage['upd'] as $sKey => $sValue) {
+            if (isset($aLanguage['old'][$sKey])) {
+                $this->_updateStringFrom($sKey, $sValue, $iLanguage, $iCategory, $aLanguage['old'][$sKey], $aMigration['label']);
+                continue;
+            }
             $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
+        }
+    }
+
+    /**
+     * Change a string that a migration changes only from the texts it names. If it has none of
+     * them, or if the string is gone, the site changed it, and it stays as it is.
+     *
+     * The comparison and the write are one statement: a text saved in Studio in between is not
+     * overwritten.
+     *
+     * @param list<string> $aOldMd5
+     */
+    protected function _updateStringFrom(string $sKey, string $sValue, int $iLanguage, int $iCategory, array $aOldMd5, string $sLabel): void
+    {
+        if ($this->_oQuery->updateLanguageStringFrom($sKey, $iLanguage, $sValue, $aOldMd5)) {
+            $this->_oQuery->setLanguageKeyCategory($sKey, $iCategory);
+            return;
+        }
+
+        // Only for the log; the string was not written, whatever it has now.
+        $sCurrent = $this->_oQuery->getLanguageString($sKey, $iLanguage);
+        if ($sCurrent === null)
+            ($this->_fLog)("$sLabel: $sKey has no string in this language; left as it is");
+        elseif ($sCurrent !== $sValue)
+            ($this->_fLog)("$sLabel: $sKey was changed on this site; left as it is");
     }
 
     protected function _recordBaseline(array $aMigrations): int

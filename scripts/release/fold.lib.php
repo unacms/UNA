@@ -822,7 +822,7 @@ class Fold
  * only deleted, one deleted and added again only added. Deletions go to English.
  *
  * @param list<string> $aPaths .xml files in id order
- * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, del: array}>
+ * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
 function foldStrings(array $aPaths): array
 {
@@ -832,21 +832,21 @@ function foldStrings(array $aPaths): array
         $a = BxDolMigrations::readLanguageFile($sXml);
         $oXml = simplexml_load_string($sXml);
         $sGroup = $a['name'] . '|' . $a['category'];
-        $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'del' => []];
+        $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
         $g = &$aResult[$sGroup];
         foreach ($a['del'] as $k) {
-            unset($g['add'][$k], $g['upd'][$k]);
+            unset($g['add'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['del'][$k] = true;
         }
         foreach ($a['add'] as $k => $v) {
-            unset($g['del'][$k], $g['upd'][$k]);
+            unset($g['del'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['add'][$k] = $v;
         }
         foreach ($a['upd'] as $k => $v) {
             if (isset($g['add'][$k]))
                 $g['add'][$k] = $v;
             else
-                $g['upd'][$k] = $v;
+                foldStringUpdate($g, $k, $v, $a['old'][$k] ?? []);
         }
         unset($g);
     }
@@ -864,7 +864,7 @@ function foldStrings(array $aPaths): array
             if ($g['name'] === 'en' && $sEn === null)
                 $sEn = $sGroup;
         if ($sEn === null)
-            $aResult[$sEn = 'en|'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'del' => []];
+            $aResult[$sEn = 'en|'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
         $aResult[$sEn]['del'] += $aDel;
     }
     foreach ($aResult as $sGroup => $g)
@@ -872,6 +872,61 @@ function foldStrings(array $aPaths): array
             unset($aResult[$sGroup]);
     ksort($aResult);
     return $aResult;
+}
+
+/**
+ * Add a `string_upd` to the changes of a group, after the ones before it, as running them one
+ * after the other would leave the string. $aOld is the md5 of the texts the change expects
+ * (BxDolMigrations::readLanguageFile()'s `old`); empty, it applies whatever the string is.
+ * Updates of one key only: each guard compares the key's text at that point. Two guarded updates
+ * are combined only when the result is the same for every starting text, otherwise it throws.
+ *
+ * @param array $g a group of foldStrings()
+ * @param list<string> $aOld
+ */
+function foldStringUpdate(array &$g, string $sKey, string $sValue, array $aOld): void
+{
+    $aPrevious = $g['old'][$sKey] ?? [];
+
+    if (!isset($g['upd'][$sKey]) || !$aOld) {
+        // First change of the key, or one that applies always: it alone decides.
+        $g['upd'][$sKey] = $sValue;
+        $aKeep = $aOld;
+    }
+    else if (!$aPrevious) {
+        // The earlier change always applied, so the string has its text when this one comes:
+        // it applies if it expects that text.
+        if (in_array(md5($g['upd'][$sKey]), $aOld, true))
+            $g['upd'][$sKey] = $sValue;
+        $aKeep = [];
+    }
+    else if (in_array(md5($g['upd'][$sKey]), $aOld, true)) {
+        // Both guarded, and the later one accepts what the earlier leaves: a chain. A site with
+        // a text of either gets the last one. It also covers a site whose earlier change did not
+        // apply (its text was the later one's already).
+        $g['upd'][$sKey] = $sValue;
+        $aKeep = array_values(array_unique(array_merge($aPrevious, $aOld)));
+    }
+    else if (!array_diff($aOld, $aPrevious)) {
+        // The later one expects only texts that the earlier one changes, and not what it leaves,
+        // so it never applies after it: the earlier one alone decides.
+        $aKeep = $aPrevious;
+    }
+    else if (md5($sValue) === md5($g['upd'][$sKey])) {
+        // The two leave the same text, from whichever text of either they start.
+        $aKeep = array_values(array_unique(array_merge($aPrevious, $aOld)));
+    }
+    else {
+        // Both guarded and apart: a site with a text of the earlier one ends with its result, one
+        // with a text of the later one with the later result. One change with one text cannot
+        // do both.
+        throw new RuntimeException('string ' . $sKey . ' (' . $g['name'] . ($g['category'] !== '' ? ', ' . $g['category'] : '') . ') has two updates guarded by different texts, and the second does not accept what the first leaves, so a site ends with a different text by where it started; folding them into one changes the result. Merge them by hand into one update, or leave the string out of the fold');
+    }
+
+    if ($aKeep)
+        $g['old'][$sKey] = $aKeep;
+    else
+        unset($g['old'][$sKey]);
 }
 
 function foldXml(array $g): string
@@ -886,7 +941,7 @@ function foldXml(array $g): string
     foreach ($g['add'] as $k => $v)
         $s .= '    <string_add name="' . htmlspecialchars($k) . '">' . $fCdata($v) . "</string_add>\n";
     foreach ($g['upd'] as $k => $v)
-        $s .= '    <string_upd name="' . htmlspecialchars($k) . '">' . $fCdata($v) . "</string_upd>\n";
+        $s .= '    <string_upd name="' . htmlspecialchars($k) . '"' . (isset($g['old'][$k]) ? ' old_md5="' . implode(' ', $g['old'][$k]) . '"' : '') . '>' . $fCdata($v) . "</string_upd>\n";
     return $s . "</resources>\n";
 }
 
