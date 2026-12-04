@@ -4,7 +4,7 @@
  *
  * Helpers and sub-panels live in `./tasks/`.
  */
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
@@ -288,6 +288,24 @@ function FiltersToolbar({ filters, filterSelectionNonce, onApplyFilter, onSaveFi
 /* Block                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Web: the task this block had open, kept in history state by `openTask`, with the list it
+ * came from and where the window stood there. The page's window-scrolled list mounts the
+ * block again when its row's height jumps (a long list giving way to a task), and the open
+ * task must survive that.
+ */
+function openTaskFromHistory() {
+    if (!isWeb || typeof window === 'undefined' || !isTaskViewPath(getBrowserLocation())) return null;
+    const state = window.history.state;
+    const task = tasksListTaskFromHistoryState(state);
+    if (!task) return null;
+    return {
+        task,
+        origin: state?.tasksListOrigin || null,
+        scrollY: Number.isFinite(state?.tasksListScrollY) ? state.tasksListScrollY : null,
+    };
+}
+
 export default function ElementTasksList({ data, blockWrapperProps }) {
     const pageTitle = blockWrapperProps?.extraProps?.pageTitle;
     const pageContext = blockWrapperProps?.extraProps?.pageContext;
@@ -309,14 +327,15 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
     );
     const [selectedContextPid, setSelectedContextPid] = useState(() => tasksHomeQueryFromBrowser().contextPid);
     const [rememberedContextTitle, setRememberedContextTitle] = useState(null);
-    const [activeTask, setActiveTask] = useState(null);
+    const [restored] = useState(openTaskFromHistory);
+    const [activeTask, setActiveTask] = useState(() => restored?.task ?? null);
     const [taskPage, setTaskPage] = useState(null); // { url, data } for the last loaded task
     const [formBlock, setFormBlock] = useState(null);
     const [showConfirm, setShowConfirm] = useState(NO_CONFIRM);
     const [filterSelectionNonce, setFilterSelectionNonce] = useState(0);
     const taskRequestIdRef = useRef(0);
     const contextRequestIdRef = useRef(0);
-    const listUrlRef = useRef(getBrowserLocation());
+    const listUrlRef = useRef(restored?.origin || getBrowserLocation());
     // Read by `applyContextQuery` (stable across tasklist changes on purpose —
     // it is a dep of the load effect and must not refetch when groups arrive).
     const tasklistsRef = useRef(tasklists);
@@ -324,6 +343,8 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
     // location subscription ignores its own writes (otherwise every tasklist
     // click fetched twice: once from the handler, once from the caller).
     const ownHistoryRef = useRef(false);
+    // Web: where the window was in the list when a task opened over it, so Back returns there.
+    const listScrollYRef = useRef(restored?.scrollY ?? null);
 
     useEffect(() => {
         tasklistsRef.current = tasklists;
@@ -377,6 +398,7 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
     const openTask = useCallback((task, { skipHistory = false } = {}) => {
         if (!task?.url) return;
         const next = { url: task.url, title: task.title || task.name || '' };
+        if (isWeb && listScrollYRef.current == null) listScrollYRef.current = window.scrollY;
 
         // Put the task's own URL in the bar so it can be copied / shared.
         // Origin list is kept in history state; Back and conductor tabs restore it.
@@ -388,6 +410,7 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
                 ...(window.history.state || {}),
                 tasksListTask: next,
                 tasksListOrigin: listUrlRef.current || loc,
+                tasksListScrollY: listScrollYRef.current,
             };
             writeOwnHistory(window.history.state?.tasksListTask ? 'replaceState' : 'pushState', state, dest);
         }
@@ -403,6 +426,21 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         if (refresh) emitTasksListRefresh();
         if (shouldBack) window.history.back();
     }, []);
+
+    // The task takes the list's place, which the window may have scrolled far down: a task is
+    // shorter, so the window would stop at its end with its title above the screen. Open it at
+    // the page top, as a page; closing it returns to where the list was.
+    const isTaskOpen = !!activeTask;
+    useLayoutEffect(() => {
+        if (!isWeb) return;
+        if (isTaskOpen) {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            return;
+        }
+        const listScrollY = listScrollYRef.current;
+        listScrollYRef.current = null;
+        if (listScrollY) window.scrollTo({ top: listScrollY, left: 0, behavior: 'auto' });
+    }, [isTaskOpen]);
 
     // A task opened by direct URL (refresh / shared link) was handed over by the
     // task page layout: open it here, inside the section shell.

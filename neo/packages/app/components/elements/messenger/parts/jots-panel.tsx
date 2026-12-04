@@ -27,6 +27,25 @@ function getUnreadStart(data: Jot[], unread?: UnreadInfo): { index: number; jotI
     return { index, jotId: Number(jot.id) };
 }
 
+/** Virtuoso's index of the first row before any older page is loaded; lowered by each page put above. */
+const FIRST_ITEM_INDEX = 1_000_000;
+
+/**
+ * Web: older pages are put in front of the rows, and Virtuoso keeps the rows on screen
+ * only if `firstItemIndex` goes down by as many rows. Counted from where the row that
+ * was first now stands; a removed first row moves nothing.
+ */
+function usePrependedCount(data: Jot[]): number {
+    const firstId = data[0]?.id;
+    const [anchor, setAnchor] = useState({ id: firstId, count: 0 });
+    if (firstId === anchor.id) return anchor.count;
+
+    const at = anchor.id == null ? -1 : data.findIndex((jot) => jot?.id === anchor.id);
+    const count = anchor.count + Math.max(0, at);
+    setAnchor({ id: firstId, count });
+    return count;
+}
+
 type JotsPanelProps = {
     data: Jot[];
     unread?: UnreadInfo;
@@ -52,6 +71,7 @@ const JotsPanel = memo(function JotsPanel({ data, unread, listHeight, refListJot
         const index = Math.max(0, unreadStart.index - 1);
         return isWeb ? { initialTopMostItemIndex: { index, align: 'start' } } : { initialScrollIndex: index };
     }, [unreadStart]);
+    const prepended = usePrependedCount(data);
 
     const listOverlayProps = useMemo(() => {
         if (isWeb) {
@@ -84,7 +104,7 @@ const JotsPanel = memo(function JotsPanel({ data, unread, listHeight, refListJot
         >
             <UniList
                 refer={refListJots}
-                {...(invertedNative ? { inverted: true } : {})}
+                {...(invertedNative ? { inverted: true } : { firstItemIndex: FIRST_ITEM_INDEX - prepended })}
                 overscan={900}
                 onStartReached={startReached}
                 scrollToLastItem={true}
