@@ -381,8 +381,11 @@ For every folder it then writes (`scripts/release/fold.php`):
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
   in every language, so a folder's deletions go in an English group of its own baseline that runs
-  first, with the folder's conditions and covered files. Baselines run folder after folder, so
-  what other folders add after a deletion is added again in the deleting folder, after it. A `string_upd` that names
+  first, with the folder's conditions and covered files. Baselines run folder after folder
+  (common first), so a string that a module deletes and another folder then adds or sets (an
+  add, or a `string_upd` without an old text) would be deleted again: the fold stops with an
+  error for that key, to be settled by hand (add it in the module's own folder, or use another
+  key). A deletion of the common folder is not a problem, it runs before every module. A `string_upd` that names
   its old text keeps it as `old_md5`; changes of one key that follow each other fold into one
   that expects every text of the chain and sets the last;
 - a `..._strings.sql` baseline, after the `.xml` ones, with the statements of the folder's `.sql`

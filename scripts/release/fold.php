@@ -134,20 +134,15 @@ $aFolders = array_unique(array_merge(
 sort($aFolders);
 
 // The .xml files of all folders that no earlier release has: a deleted string is gone in every language, so the
-// strings are folded together (foldAllStrings()), not folder by folder, and what a module's files do not give a
-// category is in the category of the module.
+// strings are folded together (foldAllStrings()), not folder by folder.
 $aXmlByFolder = [];
 foreach ($aFolders as $sFolder)
     foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile)
         if ($aFile['type'] === 'xml' && !(BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers']) && !is_file("$sOld/$sFolder/{$aFile['name']}"))
             $aXmlByFolder[$sFolder][] = $aFile['path'];
-$aCategories = [];
-foreach (array_keys($aXmlByFolder) as $sFolder)
-    if (preg_match("/'language_category'\\s*=>\\s*'([^']*)'/", (string)@file_get_contents("$sNew/" . dirname($sFolder) . '/install/config.php'), $m))
-        $aCategories[$sFolder] = $m[1];
 try {
     // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
-    $aStringGroups = foldAllStrings($aXmlByFolder, $aCategories);
+    $aStringGroups = foldAllStrings($aXmlByFolder);
 }
 catch (RuntimeException $e) {
     foldFail($e->getMessage());

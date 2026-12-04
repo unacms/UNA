@@ -834,10 +834,7 @@ class Fold
  *
  * @param list<string> $aPaths .xml files in id order
  * @param array<string, string>|null $aLastDeletion
- * `from` has the id of the file that brought a key to exist (an add, or an update that applies to any text), and `at`
- * the id of the last update of a key that is not an add: foldAllStrings() orders them against other folders' files.
- *
- * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array, from: array, at: array}>
+ * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
 function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletions = true): array
 {
@@ -855,10 +852,10 @@ function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletio
                     unset($a[$sPart][$k], $a['old'][$k]);
         $oXml = simplexml_load_string($sXml);
         $sGroup = $a['name'] . '|' . $a['category'];
-        $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => [], 'from' => [], 'at' => []];
+        $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
         $g = &$aResult[$sGroup];
         foreach ($a['del'] as $k) {
-            unset($g['add'][$k], $g['upd'][$k], $g['old'][$k], $g['from'][$k], $g['at'][$k]);
+            unset($g['add'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['del'][$k] = true;
         }
         foreach ($a['add'] as $k => $v) {
@@ -869,20 +866,14 @@ function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletio
                 continue;
             if (isset($g['upd'][$k]) && !isset($g['old'][$k]))
                 $v = $g['upd'][$k];
-            else
-                $g['from'][$k] = $sId;
-            unset($g['del'][$k], $g['upd'][$k], $g['old'][$k], $g['at'][$k]);
+            unset($g['del'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['add'][$k] = $v;
         }
         foreach ($a['upd'] as $k => $v) {
             if (isset($g['add'][$k]))
                 $g['add'][$k] = $v;
-            else {
+            else
                 foldStringUpdate($g, $k, $v, $a['old'][$k] ?? []);
-                $g['at'][$k] = $sId;
-                if (!isset($a['old'][$k]))
-                    $g['from'][$k] = $g['from'][$k] ?? $sId;
-            }
         }
         unset($g);
     }
@@ -938,20 +929,17 @@ function foldDeletions(array $aPaths): array
  * deletion stays in the baseline of the folder that made it, with that folder's conditions (a module that is not
  * installed does not delete) and covered files (a baseline whose covered files all ran is not run again).
  *
- * The baselines run folder after folder, common first, not in the order of the files, so a deletion of a later
- * folder could come after the add that a later file of an earlier folder made, and delete the string again. What
- * is added after a deletion by the files of other folders (an add, or an update that applies whatever the text
- * is) is written in the folder that deletes, as an add, after the deletion, with the language and the category it has where it is added.
- * An add of the folder's own for the same language and category stays what it was, and so does an update of its own
- * that a later file made; one that an earlier file made found no string, and the restored text replaces it.
+ * The baselines run folder after folder, common first, not in the order of the files. A module's deletion that is
+ * followed by an add, or an update that applies whatever the text is (it adds a string that is not there), in another
+ * folder would run after it, and delete what the files left. That is refused, to be settled by hand: the order of
+ * the modules is not known here, and only common runs before every module. A deletion of the common folder is
+ * ahead of everything that comes after it.
  *
  * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder
- * @param array<string, string> $aCategories the language category of the folders that have one: what their files
- *        without a category use
  * @return array<string, array<string, array>> folder => groups of foldStrings(), in the order to write them
  * @throws RuntimeException
  */
-function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
+function foldAllStrings(array $aXmlByFolder): array
 {
     // The files are read once for all folders.
     $aFolderDel = [];
@@ -977,62 +965,14 @@ function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
         }
     }
 
-    // The language and category a string is added in, as running its folder's file does.
-    $fCategory = function (string $sFolder, array $g) use ($aCategories): string {
-        return $g['category'] !== '' ? $g['category'] : (($aCategories[$sFolder] ?? '') !== '' ? $aCategories[$sFolder] : 'System');
-    };
-
-    // What a baseline leaves of a key after a deletion: an add, or an update that applies whatever the text is (it
-    // adds a string that is not there). An update guarded by old texts does nothing to a string that is gone.
-    $fText = function (array $g, string $k): ?string {
-        if (isset($g['add'][$k]))
-            return $g['add'][$k];
-        return isset($g['upd'][$k]) && !isset($g['old'][$k]) ? $g['upd'][$k] : null;
-    };
-
-    $aRestored = [];
     foreach ($aFolderDel as $sFolder => $aKeys) {
-        foreach (array_keys($aKeys) as $k) {
-            foreach ($aResult as $sOther => $aGroups) {
-                if ($sOther === $sFolder)
-                    continue;
-                foreach ($aGroups as $g)
-                    if (($sText = $fText($g, $k)) !== null)
-                        $aRestored[$sFolder][$g['name'] . '|' . $fCategory($sOther, $g)][$k] = ['g' => $g, 'text' => $sText, 'from' => $g['from'][$k] ?? ''];
-            }
-        }
-    }
-    foreach ($aRestored as $sFolder => $aByGroup) {
-        $aHave = [];
-        foreach ($aResult[$sFolder] as $g)
-            foreach (array_merge(array_keys($g['add']), array_keys($g['upd'])) as $k)
-                if ($fText($g, $k) !== null)
-                    $aHave[$g['name'] . '|' . $fCategory($sFolder, $g)][$k] = true;
-        foreach ($aByGroup as $sGroup => $aStrings) {
-            [$sName, $sCategory] = explode('|', $sGroup, 2);
-            // The folder's own group of that language and category, whichever way its file names the category: in one
-            // file the adds run before the updates, as the files did when the string came before the update.
-            $sTarget = $sGroup;
-            foreach ($aResult[$sFolder] as $sKey => $gOwn)
-                if ($gOwn['name'] === $sName && $fCategory($sFolder, $gOwn) === $sCategory) {
-                    $sTarget = $sKey;
-                    break;
-                }
-            foreach ($aStrings as $k => $a) {
-                if (isset($aHave[$sGroup][$k]))
-                    continue;
-                $g = $a['g'];
-                $aResult[$sFolder][$sTarget] = $aResult[$sFolder][$sTarget] ?? ['name' => $g['name'], 'flag' => $g['flag'], 'title' => $g['title'], 'category' => $sCategory, 'add' => [], 'upd' => [], 'old' => [], 'del' => [], 'from' => [], 'at' => []];
-                $gOwn = &$aResult[$sFolder][$sTarget];
-                // An update guarded by old texts that an earlier file made found no string, the deletion had removed it:
-                // the restored text is what is there after it. One of a later file changes that text.
-                if (isset($gOwn['upd'][$k]) && isset($gOwn['old'][$k]) && ($gOwn['at'][$k] ?? '') < $a['from'])
-                    unset($gOwn['upd'][$k], $gOwn['old'][$k], $gOwn['at'][$k]);
-                $gOwn['add'][$k] = $a['text'];
-                $gOwn['from'][$k] = $a['from'];
-                unset($gOwn);
-            }
-        }
+        if ($sFolder === 'migrations')
+            continue;
+        foreach (array_keys($aKeys) as $k)
+            foreach ($aResult as $sOther => $aGroups)
+                foreach ($sOther === $sFolder ? [] : $aGroups as $g)
+                    if (isset($g['add'][$k]) || (isset($g['upd'][$k]) && !isset($g['old'][$k])))
+                        throw new RuntimeException("string $k is deleted in $sFolder and added or set again in $sOther ({$g['name']}), whose baseline does not run after the deletion, so a site would lose it. Add it in the same folder as the deletion, or give it another key");
     }
 
     foreach ($aFolderDel as $sFolder => $aKeys) {
@@ -1040,7 +980,7 @@ function foldAllStrings(array $aXmlByFolder, array $aCategories = []): array
             continue;
         $aNames = array_keys($aKeys);
         sort($aNames);
-        $aResult[$sFolder][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aNames, true), 'from' => [], 'at' => []];
+        $aResult[$sFolder][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aNames, true)];
         ksort($aResult[$sFolder]);
     }
     return $aResult;
