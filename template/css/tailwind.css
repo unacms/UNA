@@ -326,6 +326,21 @@
         @apply outline-none;
     }
 
+    /* The member's row above the home menu (Artificer profile_stats.html): its name is the link and covers the row, so
+       the row, not the name, draws the outline, round the row's corners. */
+    .bx-profile-stats .bx-pa-link {
+        @apply text-inherit no-underline;
+    }
+    .bx-profile-stats .bx-pa-link::after {
+        @apply absolute inset-0 rounded-lg content-[''];
+    }
+    body:not(.bx-std) .bx-profile-stats .bx-pa-link:focus-visible {
+        @apply outline-none;
+    }
+    body:not(.bx-std) .bx-profile-stats .bx-profile-avatar-cnt:has(.bx-pa-link:focus-visible) {
+        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500;
+    }
+
     /* Rich text reads the same on the site and in NEO (.u-vanilla-html in
        neo/packages/app/design/styles/utilities.css): NEO's zinc text colours,
        blue links, 1.5 line height, 16px between paragraphs, lists indented 1.5rem. Its colours are the role

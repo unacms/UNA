@@ -61,14 +61,14 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
             href={profile.url || ''}
             alt={profile.display_name}
             style="borderless"
-            // As tall as two lines of text beside the picture, inset as the menu's rows are.
-            controlSize="large"
+            // As tall as the menu's rows (44px): a 20px name over a 16px line fits, inset as the rows are.
+            controlSize="regular"
             width="fill"
             align="start"
             contentInsets={{ x: 8 }}
             className="group"
         >
-            <Row className="w-full items-center gap-2">
+            <Row className="w-full items-center">
                 <View className="relative">
                     <Profile
                         {...profile}
@@ -76,26 +76,28 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                         displaySize="sm"
                         showLinks={false}
                     />
-                    {/* The online dot on the picture, as the site's block shows it and the chat lists draw it. */}
+                    {/* The online dot on the picture's rim, as the site's block shows it and the chat lists draw it. */}
                     {profile.online ? (
                         <View className="absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full bg-green border-2 border-card" accessibilityLabel="online" />
                     ) : null}
                 </View>
-                <View className="flex-auto min-w-0 gap-0.5">
-                    <Text className="text-sm leading-tighter font-semibold truncate text-card-foreground web:group-hover:text-foreground">
+                {/* The name as the rows' labels (14px semibold on a 20px line, 8px after the picture), the membership a
+                    line of text under it: the badge's `inline` size has no chip padding, so both start at one edge. */}
+                <View className="flex-auto min-w-0 px-2">
+                    <Text numberOfLines={1} className="text-sm leading-5 font-semibold truncate text-secondary-foreground web:group-hover:text-foreground">
                         {profile.display_name}
                     </Text>
                     {profile.membership_name ? (
                         <Row>
-                        <Badge
-                            size="xs"
-                            variant="default"
-                            data={{
-                                text: profile.membership_name,
-                                icon: icon && !isImageUrl(icon) ? icon : '',
-                                icon_url: icon && isImageUrl(icon) ? icon : '',
-                            }}
-                        >{null}</Badge>
+                            <Badge
+                                size="inline"
+                                variant="muted"
+                                data={{
+                                    text: profile.membership_name,
+                                    icon: icon && !isImageUrl(icon) ? icon : '',
+                                    icon_url: icon && isImageUrl(icon) ? icon : '',
+                                }}
+                            >{null}</Badge>
                         </Row>
                     ) : null}
                 </View>
@@ -152,7 +154,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className="profile-menu gap-0.5 -mx-2">
+            <View className="profile-menu gap-0.5 -mx-2 -my-2">
                 {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
                 {shown.map((item, index) => (
                     <MenuItemSidebarWithWrapper
