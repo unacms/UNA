@@ -195,6 +195,36 @@ class FoldTest extends TestCase
         $this->assertSame(['_same' => 'Ru'], $aGroups['ru|']['add']);
     }
 
+    /**
+     * The baselines run folder after folder, common first, not in the order of the files. A deletion that a module's
+     * folder made goes in the common folder, in a group that sorts before the others, so that what a later common
+     * file adds back after it is not deleted again by the module's baseline.
+     */
+    public function testDeletionsOfAllFoldersAreWrittenAheadOfTheAdds(): void
+    {
+        $aCommon = [
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_add name="_restored">First</string_add><string_add name="_gone">G</string_add>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_add name="_restored">Second</string_add>'),
+        ];
+        $aModule = [$this->_xml('2026110200_b_ru.xml', 'ru', '<string_del name="_restored"/><string_del name="_gone"/>')];
+
+        $aGroups = foldAllStrings(['migrations' => $aCommon, 'modules/boonex/ru/migrations' => $aModule]);
+
+        $this->assertSame([], $aGroups['modules/boonex/ru/migrations']);
+        $this->assertSame([' del', 'en|'], array_keys($aGroups['migrations']));
+        $this->assertSame(['_gone', '_restored'], array_keys($aGroups['migrations'][' del']['del']));
+        $this->assertSame([], $aGroups['migrations'][' del']['add']);
+        $this->assertSame(['_restored' => 'Second'], $aGroups['migrations']['en|']['add']);
+        $this->assertSame([], $aGroups['migrations']['en|']['del'], 'once, in the group of deletions');
+
+        // Without a common folder the first folder has them.
+        $aGroups = foldAllStrings(['modules/a/b/migrations' => $aModule, 'modules/c/d/migrations' => []]);
+        $this->assertSame([' del'], array_keys($aGroups['modules/a/b/migrations']));
+        $this->assertSame([], $aGroups['modules/c/d/migrations']);
+
+        $this->assertSame([], foldAllStrings([]));
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);
