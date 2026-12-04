@@ -1,3 +1,5 @@
+SET @sName = 'bx_media';
+
 -- TABLE: PROFILES
 CREATE TABLE IF NOT EXISTS `bx_media_input_settings` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
