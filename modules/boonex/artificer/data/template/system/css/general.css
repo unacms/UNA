@@ -720,6 +720,27 @@ html.dark .bx-artificer ul.bx-menu-object-sys_profile_stats > li:hover .bx-stl-m
 html.dark .bx-artificer ul.bx-menu-object-sys_profile_stats > li:hover .bx-stl-mit {
     color: #fafafc;
 }
+/* The member above the menu: a 32px picture, so its letter is 14px semibold (as NEO's 32px picture), and the online dot
+   sits on the picture's rim, edged in the block's surface, as in NEO. The membership's icon is 12px, as its text. */
+.bx-artificer .bx-profile-stats .bx-pa-img p.bx-base-pofile-unit-thumb.bx-def-thumb-size {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.bx-artificer .bx-profile-stats .bx-pa-img .bx-base-pofile-unit-online {
+    right: 0;
+    bottom: 0;
+    box-shadow: 0 0 0 2px #fafafa; /* the block's surface */
+}
+html.dark .bx-artificer .bx-profile-stats .bx-pa-img .bx-base-pofile-unit-online {
+    box-shadow: 0 0 0 2px #18181b;
+}
+.bx-artificer .bx-profile-stats .bx-pai-acl .sys-icon,
+.bx-artificer .bx-profile-stats .bx-pai-acl .sys-icon-image {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    font-size: 0.75rem;
+}
 
 /* Login form: "Forgot password?" sits on the Password label's line, at its end. The link's row comes after the field
    in the page (so Tab goes Email, Password, the link), is ordered before it and takes no height: the link drops into

@@ -8,15 +8,29 @@ export const settingsBadges = {
         'u-badge-accent': ' bg-accent flex items-center justify-center',
         // dark: bg-secondary is the card colour, so the badge takes the button ink there.
         'u-badge-secondary': ' bg-secondary dark:bg-button flex items-center justify-center ',
+        // Text with its icon and no chip: a line of meta under a name (the member's membership above their menu).
+        'u-badge-muted': ' bg-transparent flex items-center ',
         'u-badge-text': ' font-medium whitespace-nowrap flex items-center justify-center ',
         'u-badge-default-text': ' font-medium text-primary whitespace-nowrap flex items-center justify-center ',
         'u-badge-destructive-text': ' font-medium text-destructive-foreground whitespace-nowrap flex items-center justify-center ',
         'u-badge-outline-text': ' font-medium text-card-foreground whitespace-nowrap flex items-center justify-center ',
         'u-badge-accent-text': ' font-medium text-accent-foreground whitespace-nowrap flex items-center justify-center ',
         'u-badge-secondary-text': ' font-medium text-secondary-foreground whitespace-nowrap flex items-center justify-center ',
+        'u-badge-muted-text': ' font-normal text-muted-foreground whitespace-nowrap flex items-center ',
     },
     badge_sizes: {
         default_size: 'sm',
+        // A line of text, not a chip: no padding, so the text lines up with the line above it. 12px on a 16px line.
+        inline: {
+            padding: ' ',
+            wide_padding: ' ',
+            container: ' h-4 gap-1 items-center ',
+            image_container: ' items-center justify-center ',
+            icon_size: 12,
+            inline_icon_size: 12,
+            text: ' text-xs leading-4 ',
+            rounded: ' rounded-none ',
+        },
         '3xs': {
             // Matches profile_sizes['3xs']: h-4 (16px)
             padding: ' ',
