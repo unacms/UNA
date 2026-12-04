@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Discussions: the categories block is titled "Categories". -->
+<resources name="ru" flag="ru" title="Russian" category="Discussions">
+    <string_upd name="_bx_forum_page_block_title_cats"><![CDATA[Категории]]></string_upd>
+</resources>
