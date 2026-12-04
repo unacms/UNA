@@ -43,7 +43,9 @@ class ProfileStatsApiTest extends BxDolIntegrationTestCase
             $this->assertArrayHasKey('addon', $a, $a['name']);
             $this->assertStringNotContainsString('javascript:', (string)$a['link'], $a['name']);
         }
-        $this->assertContains('profile-stats-profile', array_column($aCode['items'], 'name'));
+        $this->assertContains('friend-suggestions', array_column($aCode['items'], 'name'));
+        // the row above the menu links to the profile, so the menu has no Profile item
+        $this->assertNotContains('profile-stats-profile', array_column($aCode['items'], 'name'));
     }
 
     public function testTheTilesShowEveryItem(): void
