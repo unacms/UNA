@@ -93,8 +93,16 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
         $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringNotContainsString("`name`='profile-stats-profile'", $sApp, 'off in the apps');
 
-        $this->assertStringEndsWith("`name` = 'profile-stats-profile' AND `active` = 1;", trim(self::read(self::ROOT . 'migrations/2026120470_install_profile_stats_no_profile_item.sql')));
-        $this->assertStringEndsWith("`name` = 'profile-stats-profile' AND `active_api` = 1;", trim(self::read(self::ROOT . 'migrations/2026120471_app_profile_stats_no_profile_item.sql')));
+        // each migration turns the shipped value off, for this one item only
+        $aMigrations = [
+            'migrations/2026120470_install_profile_stats_no_profile_item.sql' => 'active',
+            'migrations/2026120471_app_profile_stats_no_profile_item.sql' => 'active_api',
+        ];
+        foreach ($aMigrations as $sFile => $sField) {
+            $sSql = self::read(self::ROOT . $sFile);
+            $this->assertSame(1, preg_match_all('/^UPDATE /m', $sSql), $sFile . ': one statement');
+            $this->assertStringContainsString("UPDATE `sys_menu_items` SET `" . $sField . "` = 0 WHERE `set_name` = 'sys_profile_stats' AND `module` = 'system' AND `name` = 'profile-stats-profile' AND `" . $sField . "` = 1;", $sSql, $sFile);
+        }
     }
 
     public function testMigrationsChangeOnlyTheShippedValue(): void
