@@ -204,25 +204,47 @@ class ConnectionsOverviewTest extends BxDolIntegrationTestCase
         });
     }
 
+    /** A new account with an active person profile, deleted in the caller's cleanup: [account id, profile id]. */
+    private function member(string $sName): array
+    {
+        $sEmail = 'con-' . bin2hex(random_bytes(4)) . '@example.test';
+        $a = (new BxTemplAccountForms())->createAccount(['name' => $sName, 'email' => $sEmail, 'password' => 'UnaTest1a'], BX_PROFILE_ACTION_EXTERNAL, false);
+        $this->assertArrayHasKey('account_id', $a, $a['error'] ?? '');
+        $iAccountId = (int)$a['account_id'];
+
+        $iProfile = 0;
+        foreach (BxDolAccount::getInstance($iAccountId, true)->getProfiles(false) as $iId => $aProfile)
+            if ($aProfile['type'] == 'bx_persons')
+                $iProfile = (int)$iId;
+        if (!$iProfile) {
+            $r = bx_srv('bx_persons', 'entity_add_forcedly', [(int)$a['profile_id'], ['fullname' => $sName, 'allow_view_to' => BX_DOL_PG_ALL]]);
+            $iProfile = (int)($r['content']['profile_id'] ?? 0);
+        }
+
+        if ($iProfile && ($oProfile = BxDolProfile::getInstance($iProfile)) && $oProfile->getStatus() != BX_PROFILE_STATUS_ACTIVE)
+            $oProfile->activate(BX_PROFILE_ACTION_AUTO, $iProfile, false);
+
+        return [$iAccountId, $iProfile];
+    }
+
     public function testFriendRequestsPreviewShowsSix(): void
     {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('bx_persons is not enabled.');
+
         $iProfileId = $this->loggedProfileId();
         $oDb = BxDolDb::getInstance();
 
-        // Seven people with no connection to the viewer either way send requests.
-        $aSenders = $oDb->getColumn("SELECT `p`.`id` FROM `sys_profiles` AS `p`
-            WHERE `p`.`type` = 'bx_persons' AND `p`.`status` = 'active' AND `p`.`id` <> :id
-                AND NOT EXISTS (SELECT 1 FROM `sys_profiles_conn_friends` AS `c` WHERE (`c`.`initiator` = `p`.`id` AND `c`.`content` = :id) OR (`c`.`initiator` = :id AND `c`.`content` = `p`.`id`))
-            ORDER BY `p`.`id` LIMIT 7", ['id' => $iProfileId]);
-        if (count($aSenders) < 7)
-            $this->markTestSkipped('Needs seven other active members.');
-
-        $this->withEmptyLists($iProfileId, function () use ($iProfileId, $aSenders, $oDb) {
-            $aIds = [];
+        $this->withEmptyLists($iProfileId, function () use ($iProfileId, $oDb) {
+            $aAccounts = [];
             try {
-                foreach ($aSenders as $iSender) {
+                // Seven new members send requests to the viewer.
+                for ($i = 1; $i <= 7; $i++) {
+                    [$iAccountId, $iSender] = $this->member('Request sender ' . $i);
+                    $aAccounts[] = $iAccountId;
+                    $this->assertNotSame(0, $iSender, 'a person profile for sender ' . $i);
+
                     $oDb->query("INSERT INTO `sys_profiles_conn_friends` SET `initiator` = :i, `content` = :c, `mutual` = 0, `added` = :t", ['i' => $iSender, 'c' => $iProfileId, 't' => time()]);
-                    $aIds[] = (int)$oDb->lastId();
                 }
                 $oDb->cleanMemoryAll();
 
@@ -233,8 +255,11 @@ class ConnectionsOverviewTest extends BxDolIntegrationTestCase
                 $this->assertCount(6, $a[0]['data']['data'], 'seven requests, six in the preview');
             }
             finally {
-                if ($aIds)
-                    $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `id` IN (" . $oDb->implode_escape($aIds) . ")");
+                // Deleting an account deletes its profiles and their connections.
+                foreach ($aAccounts as $iAccountId)
+                    if (($oAccount = BxDolAccount::getInstance($iAccountId, true)))
+                        $oAccount->delete(true);
+                $oDb->cleanMemoryAll();
             }
         });
     }
