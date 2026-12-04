@@ -102,6 +102,18 @@ $sOld = rtrim($aOpt['old'] ?? '', '/');
 $sRelease = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $aOpt['release'] ?? ''));
 $sTag = '_baseline_' . $sRelease;
 
+// A baseline has to sort after every migration it covers, and a migration made today is
+// YYYYMMDDNN with NN up to 99, so a baseline stamped with today's date (NN from 00) sorts before
+// them. Stamp it with the day after the newest migration file when today is not later than that.
+$sLatest = '';
+foreach (array_merge(glob("$sNew/migrations/*"), glob("$sNew/modules/*/*/migrations/*")) as $sPath)
+    if (preg_match('/^(\d{8})\d{2}_/', basename($sPath), $m) && $m[1] > $sLatest)
+        $sLatest = $m[1];
+if ($sLatest !== '' && $aOpt['date'] <= $sLatest) {
+    $aOpt['date'] = date('Ymd', strtotime($sLatest . ' +1 day'));
+    fwrite(STDERR, "fold.php: the newest migration is of $sLatest, so the baselines are dated {$aOpt['date']}\n");
+}
+
 $oFold = new Fold(new PDO($aOpt['dsn'], $aOpt['user'], $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]), $aOpt);
 if ($aOpt['check'] !== '') {
     // --check <db>: how a database differs from a new site of the release, which `load` made.
