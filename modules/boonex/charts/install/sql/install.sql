@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS `bx_charts_most_followed_profiles` (
 
 
 -- STUDIO: page & widget
+SET @sName = 'bx_charts';
+
 INSERT INTO `sys_std_pages`(`index`, `name`, `header`, `caption`, `icon`) VALUES
 (3, @sName, '_bx_charts', '_bx_charts', 'bx_charts@modules/boonex/charts/|std-icon.svg');
 
