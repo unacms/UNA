@@ -92,6 +92,55 @@ class FoldTest extends TestCase
         $this->assertSame($g['old'], $aRead['old']);
     }
 
+    /**
+     * Two guarded updates of a key that do not chain (the second does not accept what the first
+     * leaves) give a different text by where a site starts: A -> B but C -> D. One update cannot
+     * do both, so the fold is refused rather than writing D for a site that ends with B.
+     */
+    public function testGuardedUpdatesThatDoNotChainAreRefused(): void
+    {
+        $aPaths = [
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_k" old="C">D</string_upd>'),
+        ];
+        try {
+            foldStrings($aPaths);
+            $this->fail('the fold of updates that do not chain must be refused');
+        }
+        catch (RuntimeException $e) {
+            $this->assertStringContainsString('_k', $e->getMessage());
+        }
+
+        // A third update that accepts the result of the combined two is a chain again.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_k" old="B">D</string_upd>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_upd name="_k" old="D">E</string_upd>'),
+        ]);
+        $this->assertSame(['_k' => 'E'], $aGroups['en|']['upd']);
+        $this->assertSame(['_k' => [md5('A'), md5('B'), md5('D')]], $aGroups['en|']['old']);
+    }
+
+    /** Guarded updates that fold to the same result for every starting text. */
+    public function testGuardedUpdatesWithTheSameResultAreFolded(): void
+    {
+        // The second never applies after the first: the first alone decides.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_dead" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_dead" old="A">D</string_upd>'),
+        ]);
+        $this->assertSame(['_dead' => 'B'], $aGroups['en|']['upd']);
+        $this->assertSame(['_dead' => [md5('A')]], $aGroups['en|']['old']);
+
+        // Both leave the same text.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_same" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_same" old="C">B</string_upd>'),
+        ]);
+        $this->assertSame(['_same' => 'B'], $aGroups['en|']['upd']);
+        $this->assertSame(['_same' => [md5('A'), md5('C')]], $aGroups['en|']['old']);
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);

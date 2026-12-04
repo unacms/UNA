@@ -172,7 +172,14 @@ foreach ($aFolders as $sFolder) {
         }
         $aOut[sprintf('%s%02d_%s%s.%s', $aOpt['date'], $iNn++, $sScope, $sTag, $sExt)] = $s;
     }
-    foreach (foldStrings($aNewXml) as $g) {
+    try {
+        $aStrings = foldStrings($aNewXml);
+    }
+    catch (RuntimeException $e) {
+        // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
+        exit("fold.php: $sFolder: " . $e->getMessage() . "\n");
+    }
+    foreach ($aStrings as $g) {
         $sLang = $g['name'];
         $s = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- UNA-Migration-Min-System-Version: {$aOpt['from']} -->\n<!-- UNA-Migration-Scope: install -->\n"
             . ($sCovers !== '' ? '<!-- ' . BxDolMigrations::META_COVERS . ": $sCovers -->\n" : '') . foldXml($g);

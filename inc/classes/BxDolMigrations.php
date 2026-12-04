@@ -1376,32 +1376,36 @@ class BxDolMigrations
                 $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
         }
         foreach ($aLanguage['upd'] as $sKey => $sValue) {
-            if (isset($aLanguage['old'][$sKey]) && !$this->_isStringShipped($sKey, $sValue, $iLanguage, $aLanguage['old'][$sKey], $aMigration['label']))
+            if (isset($aLanguage['old'][$sKey])) {
+                $this->_updateStringFrom($sKey, $sValue, $iLanguage, $iCategory, $aLanguage['old'][$sKey], $aMigration['label']);
                 continue;
+            }
             $oLanguages->updateLanguageString($sKey, $sValue, $iLanguage, $iCategory, false);
         }
     }
 
     /**
-     * Whether a string that a migration changes only from the texts it names still has one of
-     * them. If not, or if the string is gone, the site changed it, and it stays as it is.
+     * Change a string that a migration changes only from the texts it names. If it has none of
+     * them, or if the string is gone, the site changed it, and it stays as it is.
+     *
+     * The comparison and the write are one statement: a text saved in Studio in between is not
+     * overwritten.
      *
      * @param list<string> $aOldMd5
      */
-    protected function _isStringShipped(string $sKey, string $sValue, int $iLanguage, array $aOldMd5, string $sLabel): bool
+    protected function _updateStringFrom(string $sKey, string $sValue, int $iLanguage, int $iCategory, array $aOldMd5, string $sLabel): void
     {
-        $sCurrent = $this->_oQuery->getLanguageString($sKey, $iLanguage);
-        if ($sCurrent === null) {
-            ($this->_fLog)("$sLabel: $sKey has no string in this language; left as it is");
-            return false;
+        if ($this->_oQuery->updateLanguageStringFrom($sKey, $iLanguage, $sValue, $aOldMd5)) {
+            $this->_oQuery->setLanguageKeyCategory($sKey, $iCategory);
+            return;
         }
-        if (in_array(md5($sCurrent), $aOldMd5, true))
-            return true;
 
-        // Already the new text: nothing to change, and nothing to report.
-        if ($sCurrent !== $sValue)
+        // Only for the log; the string was not written, whatever it has now.
+        $sCurrent = $this->_oQuery->getLanguageString($sKey, $iLanguage);
+        if ($sCurrent === null)
+            ($this->_fLog)("$sLabel: $sKey has no string in this language; left as it is");
+        elseif ($sCurrent !== $sValue)
             ($this->_fLog)("$sLabel: $sKey was changed on this site; left as it is");
-        return false;
     }
 
     protected function _recordBaseline(array $aMigrations): int
