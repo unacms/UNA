@@ -260,6 +260,19 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     firstId: parseInt(sResponse.data?.last_unread_jot) || 0,
                 },
             }));
+
+            // UNA marked the talk's messages read with this request: the list's count goes too,
+            // or it would come back once another talk is selected. Saved messages mark nothing.
+            if (!isAddJots && !('area_type' in area)) {
+                setConvosData(prevConvos => {
+                    const index = prevConvos.findIndex(convo => convo.id == targetConvoId && Number(convo.unread) > 0);
+                    const convo = prevConvos[index];
+                    if (!convo) return prevConvos;
+                    const nextConvos = [...prevConvos];
+                    nextConvos[index] = { ...convo, unread: 0 };
+                    return nextConvos;
+                });
+            }
         } finally {
             isFetchingJots.current = false;
         }
