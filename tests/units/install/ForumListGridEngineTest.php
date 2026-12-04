@@ -22,26 +22,18 @@ class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
     {
         $sSql = self::read('modules/boonex/forum/install/sql/enable.sql');
 
-        $this->assertSame(1, preg_match("/-- GRIDS: main\\n(?:--[^\\n]*\\n)*INSERT INTO `sys_objects_grid` \\(([^)]*)\\) VALUES\\n(.*?);\\n/s", $sSql, $aMatch), 'The main grids are not found in enable.sql.');
+        // The lists are inserted with the other grids, then set to the classic grid.
+        $iInsert = strpos($sSql, "('bx_forum_feature', 'Sql',");
+        $this->assertNotFalse($iInsert, 'The discussion list grids are not found in enable.sql.');
 
-        $aColumns = array_map(fn($s) => trim($s, " `"), explode(',', $aMatch[1]));
-        $iEngine = array_search('engine', $aColumns, true);
-        $this->assertNotFalse($iEngine, 'The main grids do not name their engine.');
-
-        $aSeen = [];
-        foreach (explode("\n", trim($aMatch[2])) as $sRow) {
-            $this->assertSame(1, preg_match("/^\\((.*)\\),?$/", trim($sRow), $aRow), 'Not a row: ' . $sRow);
-            $aValues = str_getcsv($aRow[1], ',', "'", '\\');
-            $this->assertCount(count($aColumns), $aValues, 'Columns and values differ: ' . $sRow);
-
-            $sObject = trim($aValues[0]) === '@sName' ? 'bx_forum' : trim($aValues[0]);
-            $this->assertSame('', trim($aValues[$iEngine]), $sObject . ' is not drawn by the classic grid.');
-            $aSeen[] = $sObject;
-        }
-
-        $this->assertEqualsCanonicalizing(self::LISTS, $aSeen);
+        $sUpdate = "UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN (@sName, 'bx_forum_favorite', 'bx_forum_feature');";
+        $iUpdate = strpos($sSql, $sUpdate);
+        $this->assertNotFalse($iUpdate, 'enable.sql does not set the discussion lists to the classic grid.');
+        $this->assertGreaterThan($iInsert, $iUpdate, 'The discussion lists are set to the classic grid before they are inserted.');
+        $this->assertStringContainsString("SET @sName = 'bx_forum';", $sSql);
 
         // The moderation grids are tables: they keep the default engine (AG Grid on a new site).
+        $this->assertSame(1, substr_count($sSql, 'SET `engine` ='), 'enable.sql sets the engine of another grid.');
         $this->assertSame(1, preg_match("/-- GRIDS: moderation tools\\nINSERT INTO `sys_objects_grid` \\(([^)]*)\\) VALUES/", $sSql, $aModeration), 'The moderation grids are not found in enable.sql.');
         $this->assertStringNotContainsString('`engine`', $aModeration[1], 'The moderation grids name an engine of their own.');
     }
