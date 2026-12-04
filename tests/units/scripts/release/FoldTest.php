@@ -68,8 +68,10 @@ class FoldTest extends TestCase
         $aGroups = foldStrings([
             $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k1">Operator</string_upd><string_upd name="_k2" old="X">Guarded</string_upd>'),
             $this->_xml('2026110200_b_en.xml', 'en', '<string_add name="_k1">Admin</string_add><string_add name="_k2">Added</string_add><string_add name="_k3">Three</string_add>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_add name="_k1">Owner</string_add><string_add name="_k3">Third</string_add>'),
         ]);
 
+        // Later adds do not replace the text either: the string exists.
         $this->assertSame(['_k1' => 'Operator', '_k2' => 'Added', '_k3' => 'Three'], $aGroups['en|']['add']);
         $this->assertSame([], $aGroups['en|']['upd']);
         $this->assertSame([], $aGroups['en|']['old']);
