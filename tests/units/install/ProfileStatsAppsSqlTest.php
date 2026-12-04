@@ -82,8 +82,19 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
     public function testSystemItemsAreOnInTheApps(): void
     {
         $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
-        foreach (['profile-stats-profile', 'friend-suggestions'] as $sName)
-            $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='" . $sName . "';", $sApp);
+        $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='friend-suggestions';", $sApp);
+    }
+
+    public function testTheProfileItemIsOffBecauseTheRowAboveTheMenuLinksToTheProfile(): void
+    {
+        // the row above the menu (picture, name, membership) opens the member's profile, so a Profile item repeats it
+        $sSystem = self::read(self::ROOT . 'install/sql/system.sql');
+        $this->assertMatchesRegularExpression("/\\('sys_profile_stats', 'system', 'profile-stats-profile', .*, 2147483646, 0, 0, 0\\),/", $sSystem, 'off on the site, kept for Studio');
+        $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
+        $this->assertStringNotContainsString("`name`='profile-stats-profile'", $sApp, 'off in the apps');
+
+        $this->assertStringEndsWith("`name` = 'profile-stats-profile' AND `active` = 1;", trim(self::read(self::ROOT . 'migrations/2026120470_install_profile_stats_no_profile_item.sql')));
+        $this->assertStringEndsWith("`name` = 'profile-stats-profile' AND `active_api` = 1;", trim(self::read(self::ROOT . 'migrations/2026120471_app_profile_stats_no_profile_item.sql')));
     }
 
     public function testMigrationsChangeOnlyTheShippedValue(): void
