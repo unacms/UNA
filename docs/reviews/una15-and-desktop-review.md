@@ -375,11 +375,9 @@ owner names. Lane A, in order:
 
 1. ~~**The first launch that stays on "Signing in…"**~~ Done 2026-12-03: most likely the realtime
    lock that #6527 fixed, and a test now covers it (see the log).
-2. **Forget a network when the person signs out.** Signing out (`signOutOf` in `app.tsx`) clears
-   the query cache but keeps the network's drafts and open tabs. One routine should remove a
-   network's cache, drafts and tabs on sign-out. A session the site refuses is not enough
-   reason: an expired session is refused too, and its person signs in again to the same work.
-   Today the app saves the cache to disk then; forgetting it waits for the revoked-or-expired
+2. ~~**Forget a network when the person signs out.**~~ Done 2026-12-03: signing out removes the
+   network's cache, drafts, tabs, agent chats and unfolded task contexts (see the log). A session
+   the site refuses keeps all of it; forgetting an expired one waits for the revoked-or-expired
    signal (lane B 13).
 3. **Messages that go out when the connection comes back.** `conversation.tsx` sends a message
    with no `Idempotency-Key`, so a send retried after a lost answer can arrive twice. A failed
@@ -914,3 +912,23 @@ preview, and whether 15.0.0 counts as "ships in a UNA release" for API v2's vers
     a new test in `app.test.tsx`, which fails on the splash with the refusal handler turned off;
   - the refresh is refused before the page asks: `getSession` answers it as signed out, an
     existing test ("a network its site signed out").
+
+### 2026-12-03: sign-out forgets the network
+- `lib/forget-network.ts` removes what the app keeps of a network on this computer: the offline
+  cache, the drafts of the account's profiles, the open tabs, the open agent chats and the task
+  contexts unfolded in the sidebar (those are kept per site, so they stay while another account
+  on the site is signed in). App-wide choices (theme, widths, recent hashtags) and the site's
+  branding stay.
+- It runs after the commit that unmounts the network's screens: a draft box saves what it holds
+  as it closes, and the drafts store now waits for writes under way (`DraftStore.settled`).
+  Windows of their own are closed by Rust before the sign-out returns.
+- The profiles come from `me` in memory, or from the saved cache when signing out from "Sign in
+  again" (memory is empty after a refusal). Known limit: with no `me` anywhere and another
+  account on the same site signed in, the drafts are kept, since whose they are is unknown.
+- A refused session forgets nothing: `refusedIn` does not call it, and a test checks that its
+  drafts, tabs, chats and cache are still there.
+- Checked in a signed debug build on 2026-12-04: after a feed draft was typed on
+  desktop.localhost:8098 and the account signed out from the account menu, `drafts.json` lost
+  that draft and kept one from another site, localStorage lost that network's tabs and kept
+  other networks' tabs and the app-wide keys, and IndexedDB lost its cache.
+
