@@ -33,7 +33,7 @@ class BxAccntMenuManageTools extends BxBaseModGeneralMenuManageTools
 
         $aDataEntry = BxDolAccountQuery::getInstance()->getInfoById($this->_iContentId);
         if(empty($aDataEntry) || !is_array($aDataEntry))
-        	return false;
+            return false;
 
         $sCheckFuncName = '';
         switch ($a['name']) {
@@ -46,19 +46,22 @@ class BxAccntMenuManageTools extends BxBaseModGeneralMenuManageTools
                 break;
             case 'set-operator-role':
                 $sCheckFuncName = 'checkAllowedSetOperatorRole';
-            	break;
+                break;
             case 'make-operator':
-            	$sCheckFuncName = 'checkAllowedMakeOperator';
-            	break;
+                $sCheckFuncName = 'checkAllowedMakeOperator';
+                break;
             case 'unmake-operator':
-            	$sCheckFuncName = 'checkAllowedUnmakeOperator';
-            	break;
+                $sCheckFuncName = 'checkAllowedUnmakeOperator';
+                break;
             case 'unlock-account':
-            	$sCheckFuncName = 'checkAllowedUnlockAccount';
-            	break;
+                $sCheckFuncName = 'checkAllowedUnlockAccount';
+                break;
             case 'confirm':
-            	$sCheckFuncName = 'checkAllowedConfirm';
-            	break;
+                $sCheckFuncName = 'checkAllowedConfirm';
+                break;
+            case 'reset-password':
+                $sCheckFuncName = 'checkAllowedResetPassword';
+                break;
         }
 
         if(!$sCheckFuncName || !method_exists($this->_oModule, $sCheckFuncName))
