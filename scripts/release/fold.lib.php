@@ -824,15 +824,32 @@ class Fold
  * too), the first text stays.
  * Deletions go to English.
  *
+ * Deleting a key removes it in every language, whichever folder or language file does it, so an add or an update
+ * of a key is dropped when a file with a later id deletes the key. $aLastDeletion is foldDeletions() of the files
+ * of all folders (of the folder's own files when null): a language module's folder is folded apart from the
+ * folder of the English file that deletes its strings, and the caller reads the files once for all folders.
+ * The baselines of the folders run one after the other, not
+ * in the order of the files, so with $bDeletions false the deletions are not written here: foldAllStrings() writes
+ * them once, ahead of every add.
+ *
  * @param list<string> $aPaths .xml files in id order
+ * @param array<string, string>|null $aLastDeletion
  * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
-function foldStrings(array $aPaths): array
+function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletions = true): array
 {
+    $aLastDeletion = $aLastDeletion ?? foldDeletions($aPaths);
+
     $aResult = [];
     foreach ($aPaths as $sPath) {
         $sXml = (string)file_get_contents($sPath);
         $a = BxDolMigrations::readLanguageFile($sXml);
+        $sId = foldFileId($sPath);
+        // A key a later file deletes is gone from every language by then: what is added or updated now is not left.
+        foreach (['add', 'upd'] as $sPart)
+            foreach (array_keys($a[$sPart]) as $k)
+                if (isset($aLastDeletion[$k]) && $aLastDeletion[$k] > $sId)
+                    unset($a[$sPart][$k], $a['old'][$k]);
         $oXml = simplexml_load_string($sXml);
         $sGroup = $a['name'] . '|' . $a['category'];
         $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
@@ -861,6 +878,10 @@ function foldStrings(array $aPaths): array
         unset($g);
     }
 
+    if (!$bDeletions)
+        foreach ($aResult as $sGroup => $g)
+            $aResult[$sGroup]['del'] = [];
+
     $aDel = [];
     foreach ($aResult as $sGroup => $g) {
         if ($g['name'] !== 'en' && $g['del']) {
@@ -882,6 +903,104 @@ function foldStrings(array $aPaths): array
             unset($aResult[$sGroup]);
     ksort($aResult);
     return $aResult;
+}
+
+/**
+ * The keys that the files delete, with the id of the last file that does.
+ *
+ * @param list<string> $aPaths .xml files
+ * @return array<string, string>
+ */
+function foldDeletions(array $aPaths): array
+{
+    $aResult = [];
+    foreach ($aPaths as $sPath) {
+        $sId = foldFileId($sPath);
+        foreach (BxDolMigrations::readLanguageFile((string)file_get_contents($sPath))['del'] as $k)
+            if (!isset($aResult[$k]) || $aResult[$k] < $sId)
+                $aResult[$k] = $sId;
+    }
+    return $aResult;
+}
+
+/**
+ * The strings of every folder, by folder: foldStrings() of each, and for each folder the keys its files delete in an
+ * English group that sorts before the others, so that they are deleted before anything its baseline adds. A
+ * deletion stays in the baseline of the folder that made it, with that folder's conditions (a module that is not
+ * installed does not delete) and covered files (a baseline whose covered files all ran is not run again).
+ *
+ * The baselines run folder after folder, common first, not in the order of the files. A module's deletion that is
+ * followed by an add, or an update that applies whatever the text is (it adds a string that is not there), in another
+ * folder would run after it, and delete what the files left. That is refused, to be settled by hand: the order of
+ * the modules is not known here, and only common runs before every module. A deletion of the common folder is
+ * ahead of everything that comes after it.
+ *
+ * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder
+ * @return array<string, array<string, array>> folder => groups of foldStrings(), in the order to write them
+ * @throws RuntimeException
+ */
+function foldAllStrings(array $aXmlByFolder): array
+{
+    // The files are read once for all folders.
+    $aFolderDel = [];
+    $aLastDeletion = [];
+    foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        $aFolderDel[$sFolder] = foldDeletions($aPaths);
+        foreach ($aFolderDel[$sFolder] as $k => $sId)
+            if (!isset($aLastDeletion[$k]) || $aLastDeletion[$k] < $sId)
+                $aLastDeletion[$k] = $sId;
+    }
+
+    $aResult = [];
+    foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        if (!$aPaths) {
+            $aResult[$sFolder] = [];
+            continue;
+        }
+        try {
+            $aResult[$sFolder] = foldStrings($aPaths, $aLastDeletion, false);
+        }
+        catch (RuntimeException $e) {
+            throw new RuntimeException("$sFolder: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        if ($sFolder === 'migrations')
+            continue;
+        foreach (array_keys($aKeys) as $k)
+            foreach ($aResult as $sOther => $aGroups)
+                foreach ($sOther === $sFolder ? [] : $aGroups as $g)
+                    if (isset($g['add'][$k]) || (isset($g['upd'][$k]) && !isset($g['old'][$k])))
+                        throw new RuntimeException("string $k is deleted in $sFolder and added or set again in $sOther ({$g['name']}), whose baseline does not run after the deletion, so a site would lose it. Add it in the same folder as the deletion, or give it another key");
+    }
+
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        if (!$aKeys)
+            continue;
+        $aNames = array_keys($aKeys);
+        sort($aNames);
+        $aResult[$sFolder][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aNames, true)];
+        ksort($aResult[$sFolder]);
+    }
+    return $aResult;
+}
+
+/**
+ * The text of an .xml baseline of one group of foldStrings().
+ */
+function foldStringFile(array $g, string $sFrom, string $sCovers): string
+{
+    return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- UNA-Migration-Min-System-Version: $sFrom -->\n<!-- UNA-Migration-Scope: install -->\n"
+        . ($sCovers !== '' ? '<!-- ' . BxDolMigrations::META_COVERS . ": $sCovers -->\n" : '') . foldXml($g);
+}
+
+/**
+ * The id of a migration file, the YYYYMMDDNN its name starts with ('' when it has none).
+ */
+function foldFileId(string $sPath): string
+{
+    return preg_match('/^(\d{10})_/', basename($sPath), $m) ? $m[1] : '';
 }
 
 /**

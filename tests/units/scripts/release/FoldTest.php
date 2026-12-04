@@ -160,6 +160,108 @@ class FoldTest extends TestCase
         $this->assertSame(['_same' => [md5('A'), md5('C')]], $aGroups['en|']['old']);
     }
 
+    /**
+     * Deleting a key removes it in every language, so a Russian add of a key that an English file of another folder
+     * deletes later is not carried; one after the deletion is. Folding a folder alone does not see that file.
+     */
+    public function testAddsBeforeADeletionOfAnotherFolderAreDropped(): void
+    {
+        $sDeleting = $this->_xml('2026110300_c_en.xml', 'en', '<string_del name="_gone"/><string_del name="_readded"/><string_del name="_upd"/>');
+        $aRu = [
+            $this->_xml('2026110100_a_ru.xml', 'ru', '<string_add name="_gone">Ru</string_add><string_add name="_readded">Ru1</string_add><string_add name="_kept">Ru</string_add><string_upd name="_upd" old="A">B</string_upd>'),
+            $this->_xml('2026110400_d_ru.xml', 'ru', '<string_add name="_readded">Ru2</string_add>'),
+        ];
+
+        $aGroups = foldStrings($aRu);
+        $this->assertSame(['_gone', '_readded', '_kept'], array_keys($aGroups['ru|']['add']), 'alone, nothing deletes them');
+
+        $aGroups = foldStrings($aRu, foldDeletions(array_merge($aRu, [$sDeleting])));
+        $this->assertSame(['_kept' => 'Ru', '_readded' => 'Ru2'], $aGroups['ru|']['add']);
+        $this->assertSame([], $aGroups['ru|']['upd']);
+        $this->assertSame([], $aGroups['ru|']['old']);
+
+        // A deletion in the same folder or by a Russian file counts the same, and goes to English.
+        $aGroups = foldStrings([
+            $this->_xml('2026110500_e_en.xml', 'en', '<string_add name="_en">En</string_add>'),
+            $this->_xml('2026110600_f_ru.xml', 'ru', '<string_del name="_en"/>'),
+        ]);
+        $this->assertSame([], $aGroups['en|']['add']);
+        $this->assertSame(['_en'], array_keys($aGroups['en|']['del']));
+
+        // The same id is not later.
+        $aGroups = foldStrings([$this->_xml('2026110700_g_ru.xml', 'ru', '<string_add name="_same">Ru</string_add>')], foldDeletions([
+            $this->_xml('2026110700_h_en.xml', 'en', '<string_del name="_same"/>'),
+        ]));
+        $this->assertSame(['_same' => 'Ru'], $aGroups['ru|']['add']);
+    }
+
+    /**
+     * A deletion stays in the folder that made it, with that folder's conditions and covered files, in a group that
+     * sorts first.
+     */
+    public function testDeletionsStayInTheirFolderAheadOfTheAdds(): void
+    {
+        $aCommon = [$this->_xml('2026110100_a_en.xml', 'en', '<string_add name="_gone">G</string_add><string_add name="_kept">K</string_add>')];
+        $aModule = [
+            $this->_xml('2026110200_b_ru.xml', 'ru', '<string_del name="_gone"/><string_del name="_other"/>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_add name="_other">O</string_add>'),
+        ];
+
+        $aGroups = foldAllStrings(['migrations' => $aCommon, 'modules/boonex/ru/migrations' => $aModule]);
+
+        $this->assertSame(['en|'], array_keys($aGroups['migrations']), 'no deletions in the common folder');
+        $this->assertSame(['_kept' => 'K'], $aGroups['migrations']['en|']['add'], 'what the module deletes is not added');
+        $this->assertSame([' del', 'en|'], array_keys($aGroups['modules/boonex/ru/migrations']));
+        $this->assertSame(['_gone', '_other'], array_keys($aGroups['modules/boonex/ru/migrations'][' del']['del']));
+        $this->assertSame([], $aGroups['modules/boonex/ru/migrations'][' del']['add']);
+        $this->assertSame(['_other' => 'O'], $aGroups['modules/boonex/ru/migrations']['en|']['add'], 'added again by the folder itself, after the deletion');
+
+        // The common folder runs before every other: what a later file of a module adds comes after its deletion.
+        $aGroups = foldAllStrings(['migrations' => [$this->_xml('2026110400_d_en.xml', 'en', '<string_del name="_kept"/>')], 'modules/boonex/ru/migrations' => [$this->_xml('2026110500_e_en.xml', 'en', '<string_add name="_kept">Again</string_add>')]]);
+        $this->assertSame([' del'], array_keys($aGroups['migrations']));
+        $this->assertSame(['_kept' => 'Again'], $aGroups['modules/boonex/ru/migrations']['en|']['add']);
+
+        $this->assertSame([], foldAllStrings([]));
+    }
+
+    /**
+     * Baselines run common first, and the order of modules is not known here: a string a module deletes and
+     * another folder adds, or sets whatever its text is, after that would be deleted by the module's baseline.
+     */
+    #[DataProvider('providerDeletedInAModuleAndSetElsewhere')]
+    public function testDeletionOfAModuleBeforeASetOfAnotherFolderIsRefused(string $sOther, string $sBody): void
+    {
+        $aModule = [$this->_xml('2026110200_b_ru.xml', 'ru', '<string_del name="_k"/>')];
+        $aOther = [$this->_xml('2026110300_c_en.xml', 'en', $sBody)];
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('string _k is deleted in modules/boonex/ru/migrations and added or set again in ' . $sOther);
+        foldAllStrings(['modules/boonex/ru/migrations' => $aModule, $sOther => $aOther]);
+    }
+
+    public static function providerDeletedInAModuleAndSetElsewhere(): array
+    {
+        return [
+            'added in common' => ['migrations', '<string_add name="_k">K</string_add>'],
+            'set in common' => ['migrations', '<string_upd name="_k">K</string_upd>'],
+            'added in another module' => ['modules/boonex/other/migrations', '<string_add name="_k">K</string_add>'],
+        ];
+    }
+
+    public function testDeletionOfAModuleWithNothingSetAfterItIsNotRefused(): void
+    {
+        $aModule = [$this->_xml('2026110200_b_ru.xml', 'ru', '<string_del name="_k"/>')];
+        $aOther = [
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_add name="_k">K</string_add>'),
+            // Guarded by an old text, it does nothing to a string that is gone.
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_upd name="_k" old="K">L</string_upd>'),
+        ];
+
+        $aGroups = foldAllStrings(['migrations' => $aOther, 'modules/boonex/ru/migrations' => $aModule]);
+        $this->assertSame([], $aGroups['migrations']['en|']['add'], 'the add is before the deletion');
+        $this->assertSame([' del'], array_keys($aGroups['modules/boonex/ru/migrations']));
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);

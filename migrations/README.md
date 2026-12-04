@@ -380,7 +380,12 @@ For every folder it then writes (`scripts/release/fold.php`):
 - an `.xml` baseline per language and category with what the folder's `.xml` migrations added
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
-  in every language, so deletions go only in the English baseline. A `string_upd` that names
+  in every language, so a folder's deletions go in an English group of its own baseline that runs
+  first, with the folder's conditions and covered files. Baselines run folder after folder
+  (common first), so a string that a module deletes and another folder then adds or sets (an
+  add, or a `string_upd` without an old text) would be deleted again: the fold stops with an
+  error for that key, to be settled by hand (add it in the module's own folder, or use another
+  key). A deletion of the common folder is not a problem, it runs before every module. A `string_upd` that names
   its old text keeps it as `old_md5`; changes of one key that follow each other fold into one
   that expects every text of the chain and sets the last;
 - a `..._strings.sql` baseline, after the `.xml` ones, with the statements of the folder's `.sql`
@@ -415,10 +420,10 @@ release's install SQL. What remains is listed for review: deliberate differences
 sites (a `.php` migration that keeps a site's old splash, or seeds page sections from the
 site's pages), or a bug in the fold to fix before `--write`. It needs a site with
 `inc/header.inc.php` and a database user that can create the `fold_*` databases; in the dev
-stack:
+stack (the fold needs more memory than the container's default):
 
 ```bash
-FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php" \
+FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php -d memory_limit=-1" \
     scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
 ```
 
