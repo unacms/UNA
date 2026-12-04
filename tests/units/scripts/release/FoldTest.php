@@ -230,6 +230,19 @@ class FoldTest extends TestCase
         $aGroups = foldAllStrings(['migrations' => $aUpdates, 'modules/boonex/ru/migrations' => $aDeleting]);
         $this->assertSame(['_up' => 'Third'], $aGroups['modules/boonex/ru/migrations']['en|System']['add']);
 
+        // An earlier update guarded by an old text found no string after the deletion: the restored text stays.
+        $aEarlier = [$this->_xml('2026111250_b2_en.xml', 'en', '<string_upd name="_up" old="A">B</string_upd>', 'System')];
+        $aSet = [$this->_xml('2026111350_c2_en.xml', 'en', '<string_upd name="_up">A</string_upd>')];
+        $aGroups = foldAllStrings(['migrations' => $aSet, 'modules/boonex/ru/migrations' => array_merge($aDeleting, $aEarlier)]);
+        $this->assertSame([' del', 'en|System'], array_keys($aGroups['modules/boonex/ru/migrations']));
+        $this->assertSame(['_up' => 'A'], $aGroups['modules/boonex/ru/migrations']['en|System']['add']);
+        $this->assertSame([], $aGroups['modules/boonex/ru/migrations']['en|System']['upd']);
+        // Later than the restored text, the update changes it.
+        $aLater = [$this->_xml('2026111450_b3_en.xml', 'en', '<string_upd name="_up" old="A">B</string_upd>', 'System')];
+        $aGroups = foldAllStrings(['migrations' => $aSet, 'modules/boonex/ru/migrations' => array_merge($aDeleting, $aLater)]);
+        $this->assertSame(['_up' => 'A'], $aGroups['modules/boonex/ru/migrations']['en|System']['add']);
+        $this->assertSame(['_up' => 'B'], $aGroups['modules/boonex/ru/migrations']['en|System']['upd']);
+
         // A file without a category uses the category of its folder.
         $aGroups = foldAllStrings(['modules/a/b/migrations' => $aCommon, 'modules/c/d/migrations' => $aModule], ['modules/a/b/migrations' => 'Posts']);
         $this->assertSame(['_restored' => 'Second'], $aGroups['modules/c/d/migrations']['en|Posts']['add']);
