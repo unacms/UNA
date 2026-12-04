@@ -81,10 +81,15 @@ class HomeColumnsParityTest extends BxDolTestCase
     {
         // The site: a 44px row, the 32px picture 8px before the text, the name as the rows' labels over a 12px line.
         $sRow = self::read('modules/boonex/artificer/data/template/system/profile_stats.html');
-        $this->assertStringContainsString('bx-profile-avatar-cnt bx-stl-mil-hover group flex items-center gap-2 px-2 py-1', $sRow);
+        $this->assertStringContainsString('bx-profile-avatar-cnt bx-stl-mil-hover group relative flex items-center gap-2 px-2 py-1', $sRow);
         $this->assertStringContainsString('bx-pa-info-cnt flex flex-col justify-center h-9', $sRow, '20px and 16px lines in a 44px row.');
         $this->assertStringContainsString('bx-pai-line text-sm leading-5 font-semibold', $sRow, 'The name is as big as the labels under it.');
         $this->assertStringContainsString('bx-pai-line bx-pai-acl flex items-center gap-1 text-xs leading-4', $sRow);
+        $this->assertStringNotContainsString('onclick=', $sRow, 'The row is reached by a link, not a script on a div.');
+        $this->assertStringContainsString('<a class="bx-pa-link" href="__profile_url__">__profile_title__</a>', $sRow);
+        $this->assertStringContainsString('<div class="bx-pa-img relative flex-none" inert>', $sRow, 'One tab stop: the picture\'s own link is inert.');
+        $sTw = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString('body:not(.bx-std) .bx-profile-stats .bx-profile-avatar-cnt:has(.bx-pa-link:focus-visible) {', $sTw, 'The row draws the focus ring.');
 
         $sCss = self::read('modules/boonex/artificer/data/template/system/css/general.css');
         $this->assertMatchesRegularExpression('/\.bx-profile-stats \.bx-pa-img p\.bx-base-pofile-unit-thumb\.bx-def-thumb-size \{\s*font-size: 0\.875rem;/', $sCss, 'The 32px picture\'s letter is 14px, as NEO\'s.');
