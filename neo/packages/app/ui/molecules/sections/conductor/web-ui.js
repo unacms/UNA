@@ -1005,6 +1005,13 @@ function SidebarNavSections({ routes, index, setIndex }) {
 }
 
 /**
+ * The left column draws its blocks alone, without the section's panel (title, Add, the section nav): a section on tabs,
+ * whose title and actions are in the bar above. A profile, and a section whose menu asks for a sidebar, keep the panel.
+ */
+export const isPlainLeftColumn = (layoutName, menu) =>
+    layoutName != 'profile' && !(layoutName == 'navigator' && getMenuSectionNav(menu) === 'sidebar')
+
+/**
  * Sticky left column. From top: section title + "Add" buttons (navigator
  * only), the section nav (navigator only, tree or flat), then whatever the
  * caller passes as `children` — normally the page's own left-column blocks.
@@ -1023,7 +1030,6 @@ function SidebarNavSections({ routes, index, setIndex }) {
  * @param {Function} props.setIndex
  * @param {node}     props.children   Left-column blocks.
  * @param {string}   props.layoutName
- * @param {boolean}  [props.hasMenuBlocks]  The column holds menu blocks (`use_as_menu`).
  * @param {object}   props.stickyColumnStyle  From `stickySidebarStyle`.
  * @param {boolean}  [props.showTitle=true] The page's title is on (Studio → Pages → page → Title): the section's name.
  */
@@ -1034,7 +1040,6 @@ export const LeftColumnContainer = ({
     setIndex,
     children,
     layoutName,
-    hasMenuBlocks = false,
     stickyColumnStyle,
     showTitle = true,
 }) => {
@@ -1047,7 +1052,9 @@ export const LeftColumnContainer = ({
     // hidden from lg, so the panel is where those are.
     const isSectionSidebar = layoutName == 'navigator' && getMenuSectionNav(menu) === 'sidebar'
     const hasSectionNav = isSectionSidebar && routes.length > 1
-    const isPlain = layoutName != 'profile' && !isSectionSidebar && !hasMenuBlocks
+    // On tabs the section's title, Add and Search are in the bar above (TopSidebar), so the column is its blocks only,
+    // menu blocks too: each in its own card, as the right column's.
+    const isPlain = isPlainLeftColumn(layoutName, menu)
     // Profile has its name in the cover already — no title row here. A page whose title is off (Studio → Pages → page →
     // Title) keeps the Add buttons here, without the name.
     const title = layoutName == 'profile' || !showTitle ? '' : t(menuSettings?.name)

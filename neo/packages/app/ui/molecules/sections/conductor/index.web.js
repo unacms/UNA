@@ -31,6 +31,7 @@ import {
     TabScene,
     TabSceneColumns,
     LeftColumnContainer,
+    isPlainLeftColumn,
     RightColumnContainer,
     HeaderContainer,
     TabSceneHeader,
@@ -471,12 +472,15 @@ export function Conductor({
             setIndex={setIndex}
             menu={menu}
             routes={routes}
-            hasMenuBlocks={leftColumnMenuBlocks.length > 0}
             stickyColumnStyle={isTasksHome ? LOCKED_COLUMN_STYLE : stickyColumnStyle}
         >
-            {/* Menu blocks' links line up with the panel's own (LeftColumnContainer pulls those
-                out with -mx-1, so their icons align with the section title's). */}
-            <LeftColumnContent route={tabRoute} onChange={onFormChangedValues} menuItemsClassName="-mx-1" />
+            {/* In the section's panel, menu blocks' links line up with the panel's own (pulled out with -mx-1, so
+                their icons align with the section title's); in a plain column each block keeps its own padding. */}
+            <LeftColumnContent
+                route={tabRoute}
+                onChange={onFormChangedValues}
+                menuItemsClassName={isPlainLeftColumn(layoutName, menu) ? undefined : '-mx-1'}
+            />
         </LeftColumnContainer>
     ) : null
 
