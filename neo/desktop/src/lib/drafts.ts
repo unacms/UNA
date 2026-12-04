@@ -162,11 +162,27 @@ export function localStorageBackend(prefix = 'una-draft:'): DraftBackend {
 /** Drafts over a backend; old ones are dropped the first time it is used. */
 export class DraftStore {
     private pruned: Promise<void> | null = null;
+    /** Writes under way: a sign-out waits for them, so a draft saved as its box closed goes too. */
+    private readonly writing = new Set<Promise<void>>();
 
     constructor(
         private readonly backend: DraftBackend,
         private readonly now: () => number = Date.now,
     ) {}
+
+    private track(write: Promise<void>): Promise<void> {
+        this.writing.add(write);
+        const done = () => {
+            this.writing.delete(write);
+        };
+        write.then(done, done);
+        return write;
+    }
+
+    /** Once every write started before this call has ended (failed ones too). */
+    async settled(): Promise<void> {
+        await Promise.allSettled(this.writing);
+    }
 
     private prune(): Promise<void> {
         this.pruned ??= this.backend.entries().then(
@@ -189,13 +205,13 @@ export class DraftStore {
     }
 
     /** Keep a draft; an empty one is deleted instead. */
-    async set(key: string, draft: Omit<Draft, 'updatedAt'>): Promise<void> {
-        if (isEmptyDraft(draft)) return this.backend.delete(key);
-        return this.backend.set(key, { ...draft, updatedAt: this.now() });
+    set(key: string, draft: Omit<Draft, 'updatedAt'>): Promise<void> {
+        if (isEmptyDraft(draft)) return this.delete(key);
+        return this.track(this.backend.set(key, { ...draft, updatedAt: this.now() }));
     }
 
     delete(key: string): Promise<void> {
-        return this.backend.delete(key);
+        return this.track(this.backend.delete(key));
     }
 
     /** Every draft whose key starts with this (a post's comment drafts). */

@@ -274,16 +274,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.409.0",
+            "version": "3.410.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "55e2c1f356e92c03bc27e3feac7029574fa1325d"
+                "reference": "ce81f471ccab17772531048c4531c3a8ab2e196b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/55e2c1f356e92c03bc27e3feac7029574fa1325d",
-                "reference": "55e2c1f356e92c03bc27e3feac7029574fa1325d",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/ce81f471ccab17772531048c4531c3a8ab2e196b",
+                "reference": "ce81f471ccab17772531048c4531c3a8ab2e196b",
                 "shasum": ""
             },
             "require": {
@@ -365,9 +365,9 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.409.0"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.410.0"
             },
-            "time": "2026-11-29T21:25:05+00:00"
+            "time": "2026-12-01T02:21:37+00:00"
         },
         {
             "name": "bshaffer/oauth2-server-php",
@@ -2171,16 +2171,16 @@
         },
         {
             "name": "neuron-core/neuron-ai",
-            "version": "4.1.29",
+            "version": "4.1.30",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neuron-core/neuron-ai.git",
-                "reference": "73e2292b261ea09b72d570009429041c625d7fd6"
+                "reference": "3d17a2b7527d4458012bd5717ce228f234cfa550"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/73e2292b261ea09b72d570009429041c625d7fd6",
-                "reference": "73e2292b261ea09b72d570009429041c625d7fd6",
+                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/3d17a2b7527d4458012bd5717ce228f234cfa550",
+                "reference": "3d17a2b7527d4458012bd5717ce228f234cfa550",
                 "shasum": ""
             },
             "require": {
@@ -2194,6 +2194,7 @@
                 "aws/aws-sdk-php": "^3.209",
                 "elasticsearch/elasticsearch": "^8.19|^9.0",
                 "ext-bcmath": "*",
+                "ext-calendar": "*",
                 "ext-igbinary": "*",
                 "ext-mongodb": "*",
                 "ext-pdo": "*",
@@ -2217,12 +2218,14 @@
                 "rector/rector": "^2.0",
                 "spatie/fork": "^1.2",
                 "symfony/mercure": "^0.7|^0.8",
+                "symfony/process": "^5.4|^6.0|^7.0|^8.0",
                 "tomasvotruba/type-coverage": "^2.0",
                 "typesense/typesense-php": "^5.0.2",
                 "vlucas/phpdotenv": "^5.6"
             },
             "suggest": {
                 "ext-bcmath": "Exact integer tools in the Calculator toolkit (factorial, combinations, gcd, mod_pow, primes).",
+                "ext-calendar": "Month lengths in the Calendar toolkit's get_days_in_month tool.",
                 "ext-igbinary": "Smaller/faster durable-step serialization via IgbinarySerializer.",
                 "ext-redis": "Redis workflow persistence via RedisPersistence and Pub/Sub streaming via RedisChannel and RedisChannelReader.",
                 "ext-sodium": "End-to-end encryption for Pusher streaming channels.",
@@ -2230,7 +2233,8 @@
                 "psr/log": "Logging observability events through LogListener.",
                 "pusher/pusher-php-server": "Pusher-compatible streaming channels, including encrypted channels (requires >=7.2.4 for HTTP timeout propagation).",
                 "spatie/fork": "Parallel evaluation runs via the --concurrency option (requires ext-pcntl and ext-posix).",
-                "symfony/mercure": "Mercure streaming channel (^0.8 for hubs speaking Mercure protocol 1.0)."
+                "symfony/mercure": "Mercure streaming channel (^0.8 for hubs speaking Mercure protocol 1.0).",
+                "symfony/process": "PDF text extraction in PdfReader, which runs the pdftotext binary."
             },
             "bin": [
                 "bin/neuron"
@@ -2248,13 +2252,13 @@
             "authors": [
                 {
                     "name": "Valerio Barbera",
-                    "email": "valerio@inspector.dev"
+                    "email": "valerio@neuron-ai.dev"
                 }
             ],
             "description": "A unified layer for building AI-native applications in PHP.",
             "support": {
                 "issues": "https://github.com/neuron-core/neuron-ai/issues",
-                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.29"
+                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.30"
             },
             "funding": [
                 {
@@ -2262,7 +2266,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-27T14:58:15+00:00"
+            "time": "2026-11-30T16:25:44+00:00"
         },
         {
             "name": "nyholm/psr7",
@@ -3098,16 +3102,16 @@
         },
         {
             "name": "phpmailer/phpmailer",
-            "version": "v7.2.0",
+            "version": "v7.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPMailer/PHPMailer.git",
-                "reference": "f5eb50148734d03bbbb81825c722c1889636d51a"
+                "reference": "d99b27ac13b658d8e3639b112f9153d57a57a552"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/f5eb50148734d03bbbb81825c722c1889636d51a",
-                "reference": "f5eb50148734d03bbbb81825c722c1889636d51a",
+                "url": "https://api.github.com/repos/PHPMailer/PHPMailer/zipball/d99b27ac13b658d8e3639b112f9153d57a57a552",
+                "reference": "d99b27ac13b658d8e3639b112f9153d57a57a552",
                 "shasum": ""
             },
             "require": {
@@ -3118,7 +3122,7 @@
             },
             "require-dev": {
                 "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-                "doctrine/annotations": "^1.2.6 || ^1.13.3",
+                "doctrine/annotations": "^1.2.6",
                 "php-parallel-lint/php-console-highlighter": "^1.0.0",
                 "php-parallel-lint/php-parallel-lint": "^1.3.2",
                 "phpcompatibility/php-compatibility": "^10.0.0@dev",
@@ -3131,8 +3135,8 @@
                 "ext-imap": "Needed to support advanced email address parsing according to RFC822",
                 "ext-mbstring": "Needed to send email in multibyte encoding charset or decode encoded addresses",
                 "ext-openssl": "Needed for secure SMTP sending and DKIM signing",
-                "greew/oauth2-azure-provider": "Needed for Microsoft Azure XOAUTH2 authentication",
                 "hayageek/oauth2-yahoo": "Needed for Yahoo XOAUTH2 authentication",
+                "ipwsystems/oauth2-entraid-provider": "Needed for Microsoft Azure (Entra ID) XOAUTH2 authentication",
                 "league/oauth2-google": "Needed for Google XOAUTH2 authentication",
                 "psr/log": "For optional PSR-3 debug logging",
                 "symfony/polyfill-mbstring": "To support UTF-8 if the Mbstring PHP extension is not enabled (^1.2)",
@@ -3168,7 +3172,7 @@
             "description": "PHPMailer is a full-featured email creation and transfer class for PHP",
             "support": {
                 "issues": "https://github.com/PHPMailer/PHPMailer/issues",
-                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.2.0"
+                "source": "https://github.com/PHPMailer/PHPMailer/tree/v7.3.0"
             },
             "funding": [
                 {
@@ -3176,7 +3180,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-07T15:15:17+00:00"
+            "time": "2026-11-30T17:22:41+00:00"
         },
         {
             "name": "psr/cache",

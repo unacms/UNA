@@ -16,6 +16,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     protected $_sTableQueue;
     protected $_sTableRead;
     protected $_sTableEtemplates;
+    protected $_sTableDigest;
 
     /*
      * Constructor.
@@ -35,6 +36,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         $this->_sTableQueue = $this->_sPrefix . 'queue';
         $this->_sTableRead = $this->_sPrefix . 'read';
         $this->_sTableEtemplates = $this->_sPrefix . 'etemplates';
+        $this->_sTableDigest = $this->_sPrefix . 'digest';
     }
 
     public function getHandlerTypes()
@@ -512,9 +514,13 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         return $aEvents;
     }
 
+    /**
+     * Grouping by event on DB level (enable_group_events_db) uses the items with no send time (send_at = 0),
+     * email digests use the others.
+     */
     public function aggregatorGetProfiles()
     {
-        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "`");
+        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `send_at`=0");
     }
 
     public function aggregatorGetEvents($iProfileId, $sDeliveryType)
@@ -525,7 +531,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
             INNER JOIN `" . $this->_sTable . "` AS `te` ON `ta`.`event_id`=`te`.`id` 
             INNER JOIN `" . $this->_sTableHandlers . "` AS `th` ON `te`.`type`=`th`.`alert_unit` AND `te`.`action`=`th`.`alert_action`
             WHERE 
-                `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery 
+                `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery AND `ta`.`send_at`=0
             GROUP BY `te`.`source_mac`";
 
         return $this->getAll($sQuery, [
@@ -544,9 +550,201 @@ class BxNtfsDb extends BxBaseModNotificationsDb
 
     public function aggregatorDelete($iProfileId, $aEventsIds)
     {
-        return (int)$this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `event_id` IN (" . $this->implode_escape($aEventsIds) . ")", [
+        if(empty($aEventsIds))
+            return false;
+
+        return (int)$this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `send_at`=0 AND `event_id` IN (" . $this->implode_escape($aEventsIds) . ")", [
             'profile_id' => $iProfileId,
         ]) > 0;
+    }
+
+    /**
+     * Email digests: the member's settings (a row of bx_notifications_digest) or an empty array.
+     */
+    public function digestGetSettings($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        $aRow = $this->getRow("SELECT * FROM `" . $this->_sTableDigest . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery LIMIT 1", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+
+        return is_array($aRow) ? $aRow : [];
+    }
+
+    /**
+     * Save the member's own settings of emails or push notifications: frequency, daily_hour.
+     */
+    public function digestSetSettings($iProfileId, $aSet, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        $aSet = array_intersect_key($aSet, array_flip(['frequency', 'daily_hour']));
+        if(empty($aSet))
+            return false;
+
+        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, `delivery`=:delivery, " . $this->arrayToSQL($aSet) . " ON DUPLICATE KEY UPDATE " . $this->arrayToSQL($aSet), [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]) !== false;
+    }
+
+    public function digestSetLastSent($iProfileId, $iTime, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return $this->query("INSERT INTO `" . $this->_sTableDigest . "` SET `profile_id`=:profile_id, `delivery`=:delivery, `last_sent`=:time ON DUPLICATE KEY UPDATE `last_sent`=:time", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
+            'time' => (int)$iTime
+        ]) !== false;
+    }
+
+    public function digestAdd($iProfileId, $iEventId, $iSendAt, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return $this->query("INSERT IGNORE INTO `" . $this->_sTableAggregator . "` SET `profile_id`=:profile_id, `event_id`=:event_id, `delivery`=:delivery, `send_at`=:send_at", [
+            'profile_id' => (int)$iProfileId,
+            'event_id' => (int)$iEventId,
+            'delivery' => $sDelivery,
+            'send_at' => (int)$iSendAt
+        ]) !== false;
+    }
+
+    /**
+     * Members with a digest item to send by the time.
+     */
+    public function digestGetProfilesDue($iTime, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
+            'delivery' => $sDelivery,
+            'time' => (int)$iTime
+        ]);
+    }
+
+    /**
+     * The member's newest digest items, newest first, each with its event's fields; an item of a deleted event has
+     * no `id`.
+     */
+    public function digestGetItems($iProfileId, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return $this->getAll("SELECT `ta`.`id` AS `digest_item_id`, `ta`.`event_id` AS `digest_event_id`, `ta`.`send_at` AS `digest_send_at`, `te`.*
+            FROM `" . $this->_sTableAggregator . "` AS `ta`
+            LEFT JOIN `" . $this->_sTable . "` AS `te` ON `ta`.`event_id`=`te`.`id`
+            WHERE `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery AND `ta`.`send_at`>0
+            ORDER BY `ta`.`event_id` DESC
+            LIMIT " . (int)$iLimit, [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+    }
+
+    /**
+     * Move the member's waiting items to a new time, or drop them (false): their frequency has changed.
+     */
+    public function digestReschedule($iProfileId, $mixedSendAt, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        $aBindings = [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ];
+
+        if($mixedSendAt === false)
+            return $this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", $aBindings) !== false;
+
+        return $this->query("UPDATE `" . $this->_sTableAggregator . "` SET `send_at`=:send_at WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", array_merge($aBindings, [
+            'send_at' => (int)$mixedSendAt
+        ])) !== false;
+    }
+
+    /**
+     * Events of the member's digest items, newest first: the ones whose event still exists and is newer than $iAfter
+     * (the last one the member has seen, 0 for all).
+     */
+    public function digestGetEventIds($iProfileId, $iAfter = 0, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return array_map('intval', $this->getColumn("SELECT `te`.`id`
+            FROM `" . $this->_sTableAggregator . "` AS `ta`
+            INNER JOIN `" . $this->_sTable . "` AS `te` ON `ta`.`event_id`=`te`.`id`
+            WHERE `ta`.`profile_id`=:profile_id AND `ta`.`delivery`=:delivery AND `ta`.`send_at`>0 AND `te`.`id`>:after
+            ORDER BY `te`.`id` DESC", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
+            'after' => (int)$iAfter
+        ]));
+    }
+
+    /**
+     * The highest event of the member's digest items: the digest takes everything up to it.
+     */
+    public function digestGetEventIdMax($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->getOne("SELECT MAX(`event_id`) FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+    }
+
+    /**
+     * Events by their ids, oldest first.
+     */
+    public function digestGetEvents($aIds)
+    {
+        if(empty($aIds))
+            return [];
+
+        return $this->getAll("SELECT * FROM `" . $this->_sTable . "` WHERE `id` IN (" . $this->implode_escape($aIds) . ") ORDER BY `id` ASC");
+    }
+
+    public function digestCountItems($iProfileId, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->getOne("SELECT COUNT(*) FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery
+        ]);
+    }
+
+    /**
+     * Remove the member's digest items up to an event: the ones a digest was made of and the older ones.
+     */
+    public function digestDeleteItems($iProfileId, $iEventIdMax, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        return (int)$this->query("DELETE FROM `" . $this->_sTableAggregator . "` WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0 AND `event_id`<=:event_id", [
+            'profile_id' => (int)$iProfileId,
+            'delivery' => $sDelivery,
+            'event_id' => (int)$iEventIdMax
+        ]) > 0;
+    }
+
+    /**
+     * Email notification settings which are important, as rows of handler_id and type: their emails and push
+     * notifications skip the digest.
+     */
+    public function getSettingsImportant()
+    {
+        return $this->getAll("SELECT `handler_id`, `type` FROM `" . $this->_sTableSettings . "` WHERE `delivery`=:delivery AND `important`=1", [
+            'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL
+        ]);
+    }
+
+    /**
+     * Settings which a module adds when it is installed are important when their group is important by default.
+     */
+    public function insertData($aData)
+    {
+        $iSettingIdMax = (int)$this->getOne("SELECT MAX(`id`) FROM `" . $this->_sTableSettings . "`");
+
+        $mixedResult = parent::insertData($aData);
+
+        foreach($this->_oConfig->getDigestImportantGroups() as $sGroup => $aTypes) {
+            $aBindings = [
+                'id' => $iSettingIdMax,
+                'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL,
+                'group' => $sGroup
+            ];
+
+            $sWhereTypes = '';
+            if(!empty($aTypes))
+                $sWhereTypes = " AND `type` IN (" . $this->implode_escape($aTypes) . ")";
+
+            $this->query("UPDATE `" . $this->_sTableSettings . "` SET `important`=1 WHERE `id`>:id AND `delivery`=:delivery AND `group`=:group" . $sWhereTypes, $aBindings);
+        }
+
+        return $mixedResult;
     }
 
     /**

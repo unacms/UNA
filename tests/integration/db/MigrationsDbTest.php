@@ -507,6 +507,55 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('language zz is not installed', implode("\n", $aLog));
     }
 
+    /**
+     * A string_upd with the old text changes a string only while it has that text; one without
+     * it, or with force, changes it whatever it is now.
+     */
+    public function testLanguageStringsUpdatedOnlyFromTheOldText(): void
+    {
+        $sLong = str_repeat("A long text\nwith line breaks. ", 20);
+        $aKeys = [];
+        foreach (['shipped', 'edited', 'hash', 'hash_edited', 'new_already', 'force', 'always', 'missing'] as $sName)
+            $aKeys[$sName] = $this->_key($sName);
+
+        $oLanguages = BxDolStudioLanguagesUtils::getInstance();
+        $iCategory = $oLanguages->getLanguageCategory('System');
+        foreach (['shipped' => 'Old', 'edited' => 'Mine', 'hash' => $sLong, 'hash_edited' => 'Mine', 'new_already' => 'Changed', 'force' => 'Mine', 'always' => 'Mine'] as $sName => $sText)
+            $oLanguages->addLanguageString($aKeys[$sName], $sText, 0, $iCategory, false);
+
+        $sHash = md5($sLong);
+        $sOther = md5('Other');
+        $this->_write('2026110100_guarded.xml', self::XML_HEAD . "<resources name=\"en\" flag=\"gb\" title=\"English\">
+    <string_upd name=\"{$aKeys['shipped']}\" old=\"Old\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['edited']}\" old=\"Old\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['hash']}\" old_md5=\"$sOther $sHash\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['hash_edited']}\" old_md5=\"$sHash\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['new_already']}\" old=\"Old\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['force']}\" force=\"1\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['always']}\"><![CDATA[Changed]]></string_upd>
+    <string_upd name=\"{$aKeys['missing']}\" old=\"Old\"><![CDATA[Changed]]></string_upd>
+</resources>");
+
+        $aLog = [];
+        $aResult = $this->_migrations($aLog)->run(function () { return ''; });
+
+        $this->assertSame(['common: 2026110100_guarded.xml'], $aResult['applied']);
+        $this->assertSame('Changed', $this->_strings($aKeys['shipped'])['en'], 'it had the old text');
+        $this->assertSame('Mine', $this->_strings($aKeys['edited'])['en'], 'it was changed on the site');
+        $this->assertSame('Changed', $this->_strings($aKeys['hash'])['en'], 'one of the hashes is its text');
+        $this->assertSame('Mine', $this->_strings($aKeys['hash_edited'])['en']);
+        $this->assertSame('Changed', $this->_strings($aKeys['new_already'])['en']);
+        $this->assertSame('Changed', $this->_strings($aKeys['force'])['en'], 'force changes it');
+        $this->assertSame('Changed', $this->_strings($aKeys['always'])['en'], 'without the old text it changes');
+        $this->assertSame([], $this->_strings($aKeys['missing']), 'a guarded change does not add a string');
+
+        $sLog = implode("\n", $aLog);
+        $this->assertStringContainsString("{$aKeys['edited']} was changed on this site", $sLog);
+        $this->assertStringContainsString("{$aKeys['hash_edited']} was changed on this site", $sLog);
+        $this->assertStringNotContainsString($aKeys['new_already'], $sLog, 'a string that has the new text is not a change to report');
+        $this->assertStringContainsString("{$aKeys['missing']} has no string in this language", $sLog);
+    }
+
     public function testLanguageStringsSkipMissingCategory(): void
     {
         $sKey = $this->_key('nocat');

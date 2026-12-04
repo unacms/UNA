@@ -24,6 +24,7 @@ import { PageHeaderOptions } from 'app/ui/molecules/header/options';
 import { NeoButtonLink } from 'app/design/controls';
 import HomeCover from 'app/components/elements/covers/home-cover';
 import { PageFooter } from 'app/components/nav/menu-footer';
+import { hasMenuProfile } from 'app/components/elements/profile-menu';
 
 const getTimelineBlock = (name, timelineBlocks) => {
     const map = {
@@ -77,6 +78,15 @@ const defineCells = (blocks, data) => {
     return { sideBarBlocks, topBlocks, centerBlocks, navBarBlocks, timelineBlocks };
 };
 
+
+/**
+ * UNA's left column draws the member's profile itself: its Profile stats block, a `profile_menu` item with the member
+ * in `profile` (UNA 15.0 and later). The home then draws no profile row of its own; for an older UNA, which sends only
+ * the menu, it does.
+ */
+export const leftCellHasProfile = (data) =>
+    Boolean(data?.layout_parsed) && (data?.elements?.cell_left || []).some((block) =>
+        Array.isArray(block?.content) && block.content.some((item) => item?.type === 'profile_menu' && hasMenuProfile(item?.data)))
 
 /**
  * What the home page has beside and under its top blocks on this screen: side columns (web only, where they are
@@ -210,6 +220,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     }, []);
 
     const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks, timelineBlocks } = defineCells(blocks, data);
+    const profileFromUna = leftCellHasProfile(data);
 
 
     let dUser = Object.assign({}, currentUser)
@@ -333,8 +344,9 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
             className="flex-auto p-4 gap-0.5 fixed overflow-scroll "
         >
             
-                {/* A guest's home without the splash (Studio > Designer > Splash off) has no profile to show. */}
-                {appSetting('layout', 'show_profile_info') && currentUser && (
+                {/* A guest's home without the splash (Studio > Designer > Splash off) has no profile to show, and UNA's left
+                    block draws the member itself where it sends one (leftCellHasProfile). */}
+                {appSetting('layout', 'show_profile_info') && currentUser && !profileFromUna && (
                     <View className="-mx-2">
                         <NeoButtonLink
                             href={currentUser.url}

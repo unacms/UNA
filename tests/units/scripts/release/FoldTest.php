@@ -58,6 +58,89 @@ class FoldTest extends TestCase
         $this->assertSame(['_k2', '_k4'], $aRead['del']);
     }
 
+    /**
+     * A string changed only from the texts a file names is folded to the net change, which
+     * expects the texts the first change did, and the later ones it leaves.
+     */
+    public function testGuardedUpdatesAreChained(): void
+    {
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_chain" old="A">B</string_upd>'
+                . '<string_upd name="_late_force" old="A">B</string_upd>'
+                . '<string_upd name="_early_force" force="1">B</string_upd>'
+                . '<string_upd name="_early_force_miss" force="1">B</string_upd>'
+                . '<string_upd name="_deleted" old="A">B</string_upd>'
+                . '<string_upd name="_added" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_chain" old="B">C</string_upd>'
+                . '<string_upd name="_late_force">C</string_upd>'
+                . '<string_upd name="_early_force" old="B">C</string_upd>'
+                . '<string_upd name="_early_force_miss" old="Other">C</string_upd>'
+                . '<string_del name="_deleted"/>'
+                . '<string_add name="_added">New</string_add>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_upd name="_chain" old_md5="' . md5('C') . '">D</string_upd>'),
+        ]);
+        $g = $aGroups['en|'];
+
+        $this->assertSame(['_chain' => 'D', '_late_force' => 'C', '_early_force' => 'C', '_early_force_miss' => 'B'], $g['upd']);
+        $this->assertSame(['_chain' => [md5('A'), md5('B'), md5('C')]], $g['old'], 'a later change that always applies, or follows one that did, has no guard of its own');
+        $this->assertSame(['_deleted' => true], $g['del']);
+        $this->assertSame(['_added' => 'New'], $g['add']);
+
+        // What it writes reads back as the same guards.
+        $aRead = BxDolMigrations::readLanguageFile(foldXml($g));
+        $this->assertSame($g['upd'], $aRead['upd']);
+        $this->assertSame($g['old'], $aRead['old']);
+    }
+
+    /**
+     * Two guarded updates of a key that do not chain (the second does not accept what the first
+     * leaves) give a different text by where a site starts: A -> B but C -> D. One update cannot
+     * do both, so the fold is refused rather than writing D for a site that ends with B.
+     */
+    public function testGuardedUpdatesThatDoNotChainAreRefused(): void
+    {
+        $aPaths = [
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_k" old="C">D</string_upd>'),
+        ];
+        try {
+            foldStrings($aPaths);
+            $this->fail('the fold of updates that do not chain must be refused');
+        }
+        catch (RuntimeException $e) {
+            $this->assertStringContainsString('_k', $e->getMessage());
+        }
+
+        // A third update that accepts the result of the combined two is a chain again.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_k" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_k" old="B">D</string_upd>'),
+            $this->_xml('2026110300_c_en.xml', 'en', '<string_upd name="_k" old="D">E</string_upd>'),
+        ]);
+        $this->assertSame(['_k' => 'E'], $aGroups['en|']['upd']);
+        $this->assertSame(['_k' => [md5('A'), md5('B'), md5('D')]], $aGroups['en|']['old']);
+    }
+
+    /** Guarded updates that fold to the same result for every starting text. */
+    public function testGuardedUpdatesWithTheSameResultAreFolded(): void
+    {
+        // The second never applies after the first: the first alone decides.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_dead" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_dead" old="A">D</string_upd>'),
+        ]);
+        $this->assertSame(['_dead' => 'B'], $aGroups['en|']['upd']);
+        $this->assertSame(['_dead' => [md5('A')]], $aGroups['en|']['old']);
+
+        // Both leave the same text.
+        $aGroups = foldStrings([
+            $this->_xml('2026110100_a_en.xml', 'en', '<string_upd name="_same" old="A">B</string_upd>'),
+            $this->_xml('2026110200_b_en.xml', 'en', '<string_upd name="_same" old="C">B</string_upd>'),
+        ]);
+        $this->assertSame(['_same' => 'B'], $aGroups['en|']['upd']);
+        $this->assertSame(['_same' => [md5('A'), md5('C')]], $aGroups['en|']['old']);
+    }
+
     public function testDeletionsWithoutEnglishGetAnEnglishGroup(): void
     {
         $aGroups = foldStrings([$this->_xml('2026110100_a_ru.xml', 'ru', '<string_del name="_gone"/>', 'Posts')]);
@@ -279,10 +362,16 @@ class FoldTest extends TestCase
         $o = new Fold($this->createStub(PDO::class), []);
         $this->_set($o, '_aEffects', ['new' => ['system/system.sql' => ['sys_options' => [[], [['id' => 1]]], 'bx_posts_data' => [[], []]]]]);
         $sPath = "$this->_sDir/2026110100_data.sql";
-        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `sys_options` SET `value` = 1;\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nALTER TABLE `bx_posts_data` ADD `z` int;\nUPDATE `sys_localization_strings` SET `string` = 'x';\n");
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `sys_options` SET `value` = 1;\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nALTER TABLE `bx_posts_data` ADD `z` int;\n");
         $o->checkSqlMigration($sPath);
         $this->assertCount(1, $o->aWarnings);
         $this->assertStringContainsString('2026110100_data.sql: it changes rows of bx_posts_data', array_key_first($o->aWarnings));
+
+        // A file that writes strings is carried whole into the strings baseline, so nothing is lost.
+        $o->aWarnings = [];
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0\nUPDATE `bx_posts_data` SET `title` = 'x' WHERE 1;\nUPDATE `sys_localization_strings` SET `string` = 'x';\n");
+        $o->checkSqlMigration($sPath);
+        $this->assertSame([], $o->aWarnings);
     }
 
     public function testReferenceToAnUnknownIdIsReported(): void
@@ -311,5 +400,37 @@ class FoldTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('2026110100_returns_false returned false');
         eval($sCode); // NOSONAR: the code fold.php writes into a baseline
+    }
+
+    /**
+     * .sql migrations that write strings or modules are carried into a baseline: install SQL has
+     * neither, so the comparison cannot show them.
+     */
+    public function testStringAndModuleSqlIsCarried(): void
+    {
+        $this->assertTrue(foldCarriesSql("UPDATE `sys_localization_strings` s JOIN `sys_localization_keys` k ON k.`ID` = s.`IDKey` SET s.`String` = 'New' WHERE k.`Key` = '_k' AND BINARY s.`String` = 'Old';"));
+        $this->assertTrue(foldCarriesSql("UPDATE `sys_modules` SET `title` = 'Posts' WHERE `name` = 'bx_posts' AND `title` = 'Blog';"));
+        $this->assertFalse(foldCarriesSql("UPDATE `sys_options` SET `value` = '1' WHERE `name` = 'x' AND `value` = '0';"));
+
+        $sPath = "$this->_sDir/2026120230_install_sentence_case.sql";
+        file_put_contents($sPath, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\n-- UNA-Migration-Scope: install\n-- why\nUPDATE `sys_modules` SET `title` = 'Posts' WHERE `title` = 'Blog';\n");
+        $sCarried = foldCarriedSql([$sPath]);
+        $this->assertStringStartsWith("-- 2026120230_install_sentence_case\n", $sCarried);
+        $this->assertStringNotContainsString('UNA-Migration-', $sCarried, 'the baseline declares its own scope and version');
+        $this->assertSame(["UPDATE `sys_modules` SET `title` = 'Posts' WHERE `title` = 'Blog'"], BxDolMigrations::splitSql($sCarried));
+
+        $this->assertSame('15_0_0_rc5', BxDolMigrations::baselineRelease('2026120305_install_baseline_15_0_0_rc5_strings'), 'one release with the other baselines');
+
+        // A file without its last semicolon, and one with a routine written with DELIMITER: every
+        // statement stays apart.
+        $sNoEnd = "$this->_sDir/2026120231_install_no_end.sql";
+        file_put_contents($sNoEnd, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nUPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'");
+        $sRoutine = "$this->_sDir/2026120232_install_routine.sql";
+        file_put_contents($sRoutine, "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\nDELIMITER //\nCREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END //\nDELIMITER ;\nUPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D';\n");
+        $this->assertSame([
+            "UPDATE `sys_modules` SET `title` = 'A' WHERE `title` = 'B'",
+            'CREATE PROCEDURE `p`() BEGIN SELECT 1; SELECT 2; END',
+            "UPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D'",
+        ], BxDolMigrations::splitSql(foldCarriedSql([$sNoEnd, $sRoutine])));
     }
 }

@@ -1,13 +1,17 @@
 <div class="bx-profile-stats bx-def-border-radius-block">
     <div class="bx-profile-stats-cnt bx-def-padding">
         <div class="bx-ps-user">
-            <div class="bx-profile-avatar-cnt bx-stl-mil-hover group flex items-center px-2 py-1.5 rounded-lg cursor-pointer" onclick="window.location.href='__profile_url__'">
-                <div class="bx-pa-img absolute">__profile_unit__</div>
-                <div class="bx-pa-info w-full">
-                    <div class="bx-pa-info-cnt flex flex-col justify-center h-10 pl-10 box-border">
-                        <div class="bx-pai-line text-gray-600 dark:text-gray-300 group-hover:text-gray-800 dark:group-hover:text-white font-semibold truncate">__profile_title__</div>
-                        <div class="bx-pai-line text-green-700 dark:text-green-400 text-xs truncate font-normal">
-                            <div><!--<bx_include_auto:menu_icon.html />--><span>__profile_acl_title__</span></div>
+            <!-- A row as tall as the menu's (44px): the 32px picture, then 8px, then the name as the rows' labels (14px semibold on
+                 20px) over the membership, a line of 12px text with its icon, both starting where the labels do. -->
+            <!-- The name is the row's one link and covers the row (tailwind.css), so a click anywhere and the keyboard reach the
+                 profile; the picture's own link is inert, which keeps it out of the tab order and away from screen readers. -->
+            <div class="bx-profile-avatar-cnt bx-stl-mil-hover group relative flex items-center gap-2 px-2 py-1 rounded-lg">
+                <div class="bx-pa-img relative flex-none" inert>__profile_unit__</div>
+                <div class="bx-pa-info flex-auto min-w-0">
+                    <div class="bx-pa-info-cnt flex flex-col justify-center h-9">
+                        <div class="bx-pai-line text-sm leading-5 font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 truncate"><a class="bx-pa-link" href="__profile_url__">__profile_title__</a></div>
+                        <div class="bx-pai-line bx-pai-acl flex items-center gap-1 text-xs leading-4 font-normal text-gray-600 dark:text-gray-400">
+                            <bx_if:icon><i class="sys-icon __icon__"></i></bx_if:icon><bx_if:image><img class="sys-icon-image" src="__icon_url__" alt="" /></bx_if:image><span class="truncate">__profile_acl_title__</span>
                         </div>
                     </div>
                 </div>

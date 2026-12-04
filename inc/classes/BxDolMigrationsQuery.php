@@ -178,6 +178,47 @@ class BxDolMigrationsQuery extends BxDolDb
     }
 
     /**
+     * The text a language key has now in a language, or null where it has none.
+     */
+    public function getLanguageString(string $sKey, int $iLanguage): ?string
+    {
+        $oStatement = $this->_pdo()->prepare("SELECT `s`.`String` FROM `sys_localization_strings` AS `s` INNER JOIN `sys_localization_keys` AS `k` ON `k`.`ID` = `s`.`IDKey` WHERE `k`.`Key` = ? AND `s`.`IDLanguage` = ? LIMIT 1");
+        $oStatement->execute([$sKey, $iLanguage]);
+        $mixedResult = $oStatement->fetchColumn();
+        $oStatement->closeCursor();
+        return $mixedResult === false ? null : (string)$mixedResult;
+    }
+
+    /**
+     * Set the text of a language key in a language, only while it has one of the texts whose md5
+     * hashes are given. The comparison and the write are one statement, so a text saved in
+     * Studio in between is never overwritten.
+     *
+     * @param list<string> $aOldMd5 lowercase md5 hashes of the texts that may be replaced
+     * @return bool whether the text was changed
+     */
+    public function updateLanguageStringFrom(string $sKey, int $iLanguage, string $sValue, array $aOldMd5): bool
+    {
+        $aOldMd5 = array_values(array_unique($aOldMd5));
+        if (!$aOldMd5)
+            return false;
+
+        $sMarks = implode(', ', array_fill(0, count($aOldMd5), '?'));
+        $oStatement = $this->_pdo()->prepare("UPDATE `sys_localization_strings` AS `s` INNER JOIN `sys_localization_keys` AS `k` ON `k`.`ID` = `s`.`IDKey` SET `s`.`String` = ? WHERE `k`.`Key` = ? AND `s`.`IDLanguage` = ? AND MD5(`s`.`String`) IN ($sMarks)");
+        $oStatement->execute(array_merge([$sValue, $sKey, $iLanguage], $aOldMd5));
+        return $oStatement->rowCount() > 0;
+    }
+
+    /**
+     * Move a language key to a category.
+     */
+    public function setLanguageKeyCategory(string $sKey, int $iCategory): void
+    {
+        $oStatement = $this->_pdo()->prepare("UPDATE `sys_localization_keys` SET `IDCategory` = ? WHERE `Key` = ? AND `IDCategory` <> ?");
+        $oStatement->execute([$iCategory, $sKey, $iCategory]);
+    }
+
+    /**
      * Set a module's version, only while it still has one of $aFrom (compared case-insensitive).
      *
      * @param list<string> $aFrom
