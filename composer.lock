@@ -2171,16 +2171,16 @@
         },
         {
             "name": "neuron-core/neuron-ai",
-            "version": "4.1.29",
+            "version": "4.1.30",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neuron-core/neuron-ai.git",
-                "reference": "73e2292b261ea09b72d570009429041c625d7fd6"
+                "reference": "3d17a2b7527d4458012bd5717ce228f234cfa550"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/73e2292b261ea09b72d570009429041c625d7fd6",
-                "reference": "73e2292b261ea09b72d570009429041c625d7fd6",
+                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/3d17a2b7527d4458012bd5717ce228f234cfa550",
+                "reference": "3d17a2b7527d4458012bd5717ce228f234cfa550",
                 "shasum": ""
             },
             "require": {
@@ -2194,6 +2194,7 @@
                 "aws/aws-sdk-php": "^3.209",
                 "elasticsearch/elasticsearch": "^8.19|^9.0",
                 "ext-bcmath": "*",
+                "ext-calendar": "*",
                 "ext-igbinary": "*",
                 "ext-mongodb": "*",
                 "ext-pdo": "*",
@@ -2217,12 +2218,14 @@
                 "rector/rector": "^2.0",
                 "spatie/fork": "^1.2",
                 "symfony/mercure": "^0.7|^0.8",
+                "symfony/process": "^5.4|^6.0|^7.0|^8.0",
                 "tomasvotruba/type-coverage": "^2.0",
                 "typesense/typesense-php": "^5.0.2",
                 "vlucas/phpdotenv": "^5.6"
             },
             "suggest": {
                 "ext-bcmath": "Exact integer tools in the Calculator toolkit (factorial, combinations, gcd, mod_pow, primes).",
+                "ext-calendar": "Month lengths in the Calendar toolkit's get_days_in_month tool.",
                 "ext-igbinary": "Smaller/faster durable-step serialization via IgbinarySerializer.",
                 "ext-redis": "Redis workflow persistence via RedisPersistence and Pub/Sub streaming via RedisChannel and RedisChannelReader.",
                 "ext-sodium": "End-to-end encryption for Pusher streaming channels.",
@@ -2230,7 +2233,8 @@
                 "psr/log": "Logging observability events through LogListener.",
                 "pusher/pusher-php-server": "Pusher-compatible streaming channels, including encrypted channels (requires >=7.2.4 for HTTP timeout propagation).",
                 "spatie/fork": "Parallel evaluation runs via the --concurrency option (requires ext-pcntl and ext-posix).",
-                "symfony/mercure": "Mercure streaming channel (^0.8 for hubs speaking Mercure protocol 1.0)."
+                "symfony/mercure": "Mercure streaming channel (^0.8 for hubs speaking Mercure protocol 1.0).",
+                "symfony/process": "PDF text extraction in PdfReader, which runs the pdftotext binary."
             },
             "bin": [
                 "bin/neuron"
@@ -2248,13 +2252,13 @@
             "authors": [
                 {
                     "name": "Valerio Barbera",
-                    "email": "valerio@inspector.dev"
+                    "email": "valerio@neuron-ai.dev"
                 }
             ],
             "description": "A unified layer for building AI-native applications in PHP.",
             "support": {
                 "issues": "https://github.com/neuron-core/neuron-ai/issues",
-                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.29"
+                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.30"
             },
             "funding": [
                 {
@@ -2262,7 +2266,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-27T14:58:15+00:00"
+            "time": "2026-11-30T16:25:44+00:00"
         },
         {
             "name": "nyholm/psr7",
