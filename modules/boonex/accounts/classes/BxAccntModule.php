@@ -132,21 +132,27 @@ class BxAccntModule extends BxBaseModGeneralModule
 
     public function checkAllowedResetPassword(&$aDataEntry, $isPerformAction = false)
     {
-        $oAccount = BxDolAccount::getInstance((int)$aDataEntry['id']);
+        $iAccount = (int)$aDataEntry['id'];
+        $oAccount = BxDolAccount::getInstance($iAccount);
         if(!$oAccount)
             return _t('_sys_txt_error_occured');
 
         $sError = _t('_sys_txt_access_denied');
 
-        $bModerator = false;
-        $bAdministrator = false;
-        if(!isAdmin() && !($bModerator = $this->_isModerator($isPerformAction)) && !($bAdministrator = $this->_isAdministrator($isPerformAction)))
+        $bModerator = $this->_isModerator($isPerformAction);
+        $bAdministrator = $this->_isAdministrator($isPerformAction);
+        if(!isAdmin() && !$bModerator && !$bAdministrator)
             return $sError;
 
-        if($bModerator && !$bAdministrator && ($aProfiles = $oAccount->getProfiles()) && is_array($aProfiles))
-            foreach($aProfiles as $aProfile)
-                if(bx_acl_is_advanced($aProfile['id']))
-                    return $sError;
+        if($bModerator && !$bAdministrator) {
+            if(isAdmin($iAccount))
+                return $sError;
+
+            if(($aProfiles = $oAccount->getProfiles()) && is_array($aProfiles))
+                foreach($aProfiles as $aProfile)
+                    if(bx_acl_is_advanced($aProfile['id']))
+                        return $sError;
+        }
 
         return CHECK_ACTION_RESULT_ALLOWED;
     }
