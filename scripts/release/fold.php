@@ -51,13 +51,20 @@ if (PHP_SAPI !== 'cli')
 
 // ---- main ----
 
+// An error goes to stderr with a non-zero status, so fold.sh (set -e) stops the release.
+function foldFail($sMessage)
+{
+    fwrite(STDERR, "fold.php: $sMessage\n");
+    exit(1);
+}
+
 $aOpt = ['dsn' => 'mysql:host=mysql;charset=utf8mb4', 'user' => 'root', 'pass' => 'root', 'new' => '.', 'date' => date('Ymd'), 'write' => false, 'out' => '', 'check' => '', 'accept-warnings' => false];
 if (($argv[1] ?? '') === '--copy') {
     // --copy <from> <to>: a scratch database copied, for the check to run baselines on.
     $oPdo = new PDO(getenv('FOLD_DSN') ?: $aOpt['dsn'], getenv('FOLD_USER') ?: $aOpt['user'], getenv('FOLD_PASS') ?: $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     [$sFrom, $sTo] = [$argv[2] ?? '', $argv[3] ?? ''];
     if (!preg_match('/^fold_\w+$/', $sFrom) || !preg_match('/^fold_\w+$/', $sTo))
-        exit("fold.php: --copy works on fold_* databases only\n");
+        foldFail('--copy works on fold_* databases only');
     $oPdo->exec("DROP DATABASE IF EXISTS `$sTo`");
     $oPdo->exec("CREATE DATABASE `$sTo` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     foreach ($oPdo->query("SHOW TABLES FROM `$sFrom`")->fetchAll(PDO::FETCH_COLUMN) as $t) {
@@ -77,13 +84,13 @@ for ($i = 1; $i < $argc; $i++) {
     else if (preg_match('/^--(dsn|user|pass|old|new|release|from|date|out|check)$/', $argv[$i], $m))
         $aOpt[$m[1]] = $argv[++$i] ?? '';
     else
-        exit("fold.php: unknown argument {$argv[$i]}\n");
+        foldFail("unknown argument {$argv[$i]}");
 }
 foreach ($aOpt['check'] !== '' ? [] : ['old', 'release', 'from'] as $s)
     if (empty($aOpt[$s]))
-        exit("fold.php: --$s is required\n");
+        foldFail("--$s is required");
 if (!preg_match('/^\d{8}$/', $aOpt['date']))
-    exit("fold.php: --date is YYYYMMDD\n");
+    foldFail('--date is YYYYMMDD');
 
 if (!defined('BX_DOL'))
     define('BX_DOL', 1);
@@ -177,7 +184,7 @@ foreach ($aFolders as $sFolder) {
     }
     catch (RuntimeException $e) {
         // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
-        exit("fold.php: $sFolder: " . $e->getMessage() . "\n");
+        foldFail("$sFolder: " . $e->getMessage());
     }
     foreach ($aStrings as $g) {
         $sLang = $g['name'];
@@ -198,7 +205,7 @@ foreach ($aFolders as $sFolder) {
             . BxDolMigrations::META_COVERS . ": $sCovers\n-- {$aOpt['from']} to {$aOpt['release']}: the install SQL of the two releases is the same here.\n\nDO 0;\n";
     }
     if ($iNn > 100)
-        exit("fold.php: $sFolder needs $iNn baselines, more than one date holds\n");
+        foldFail("$sFolder needs $iNn baselines, more than one date holds");
 
     foreach ($aOut as $sName => $s) {
         $aWritten[] = "$sFolder/$sName";
