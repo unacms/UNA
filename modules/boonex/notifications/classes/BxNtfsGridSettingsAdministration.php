@@ -24,9 +24,16 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     protected $_sSource;
 
+    /**
+     * The Important column (email digests): shown for email notifications only.
+     */
+    protected $_aFieldImportant;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
         parent::__construct ($aOptions, $oTemplate);
+
+        $this->_aFieldImportant = $this->_aOptions['fields']['important'] ?? null;
 
         $this->_sModule = 'bx_notifications';
         $this->_oModule = BxDolModule::getInstance($this->_sModule);
@@ -40,6 +47,7 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
             $this->_aOptions['show_total_count'] = 0;
 
         $this->_sDeliveryType = BX_BASE_MOD_NTFS_DTYPE_SITE;
+        $this->_setFieldImportant();
         $this->_sTitleMask = _t('_bx_ntfs_setting_title_mask', '%s', '%s');
 
         $this->_sSource = '';
@@ -74,6 +82,72 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
     {
         $this->_sDeliveryType = bx_process_input($sType);
         $this->_aQueryAppend['delivery_type'] = $this->_sDeliveryType;
+
+        $this->_setFieldImportant();
+    }
+
+    public function performActionChangeImportant()
+    {
+        echoJson($this->_changeImportant());
+    }
+
+    /**
+     * Turn Important on or off for an email setting: admins only.
+     * @return array the grid's answer: empty, or a message
+     */
+    protected function _changeImportant()
+    {
+        if(!$this->_bAdministration || $this->_aFieldImportant === null)
+            return [];
+
+        $aIds = bx_get('ids');
+        if(empty($aIds) || !is_array($aIds))
+            return [];
+
+        $iId = (int)array_shift($aIds);
+        $iValue = $this->_switcherChecked2State((int)bx_get('checked'));
+
+        if(!$this->_bGrouped)
+            $mixedResult = $this->_oModule->_oDb->updateSetting(['important' => $iValue], ['id' => $iId, 'delivery' => BX_BASE_MOD_NTFS_DTYPE_EMAIL]);
+        else
+            $mixedResult = $this->_oModule->changeSettingsValueLike($iId, 'important', $iValue, $this->_bAdministration);
+
+        if($mixedResult === false)
+            return ['msg' => _t('_bx_ntfs_txt_err_cannot_perform')];
+
+        return (int)$mixedResult == 0 ? ['msg' => _t('_bx_ntfs_txt_err_nothing_changed')] : [];
+    }
+
+    protected function _setFieldImportant()
+    {
+        if($this->_aFieldImportant === null)
+            return;
+
+        if($this->_sDeliveryType == BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+            $this->_aOptions['fields']['important'] = $this->_aFieldImportant;
+        else
+            unset($this->_aOptions['fields']['important']);
+    }
+
+    protected function _getCellImportant($mixedValue, $sKey, $aField, $aRow)
+    {
+        $oForm = new BxTemplFormView([], $this->_oTemplate);
+        $oForm->addCssJs();
+
+        $iId = $aRow[$this->_aOptions['field_id']];
+        $aInput = [
+            'type' => 'switcher',
+            'name' => $this->_sObject . '_change_important_' . $iId,
+            'caption' => '',
+            'attrs' => [
+                'bx_grid_action_single' => 'change_important',
+                'bx_grid_action_confirm' => '',
+                'bx_grid_action_data' => $iId,
+            ],
+            'value' => $iId,
+            'checked' => (int)$mixedValue != 0,
+        ];
+        return parent::_getCellDefault($oForm->genInput($aInput), $sKey, $aField, $aRow);
     }
 
     public function performActionActivate()

@@ -34,6 +34,14 @@ define('BX_NTFS_DTYPE_EMAIL', 'email');
 define('BX_NTFS_DTYPE_PUSH', 'push');
 
 /**
+ * DIGEST - how often a member gets notification emails (email digests).
+ */
+define('BX_NTFS_DIGEST_INSTANT', 'instant');
+define('BX_NTFS_DIGEST_HOURLY', 'hourly');
+define('BX_NTFS_DIGEST_DAILY', 'daily');
+define('BX_NTFS_DIGEST_NEVER', 'never');
+
+/**
  * SLTMODE - Silent mode:
  * It is needed for alert sending module to tell that the alert should be ignored 
  * with Notifications module completely or partially. Available values: 
@@ -139,7 +147,74 @@ class BxNtfsModule extends BxBaseModNotificationsModule
             'MarkAsRead' => '',
             'EnableSetting' => '',
             'ChangeSetting' => '',
+            'SetDigest' => '',
         ];
+    }
+
+    /**
+     * Values of the default email frequency option in Studio.
+     */
+    public function serviceGetDigestFrequencies()
+    {
+        $aResult = [];
+        foreach($this->_oConfig->getDigestFrequencies() as $sFrequency)
+            $aResult[$sFrequency] = _t('_bx_ntfs_digest_frequency_' . $sFrequency);
+
+        return $aResult;
+    }
+
+    /**
+     * Values of the daily email hour option in Studio and the member's settings.
+     */
+    public function serviceGetDigestHours()
+    {
+        $aResult = [];
+        for($i = 0; $i < 24; $i++)
+            $aResult[$i] = sprintf('%02d:00', $i);
+
+        return $aResult;
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_notifications Notifications
+     * @subsection bx_notifications-other Other
+     * @subsubsection bx_notifications-set_digest set_digest
+     *
+     * @code bx_srv('bx_notifications', 'set_digest', [['frequency' => 'daily', 'daily_hour' => 9]]); @endcode
+     * @code {{{~bx_notifications:set_digest[{"delivery":"push","frequency":"hourly"}]~}}} @endcode
+     *
+     * Save how often the logged in member gets notification emails or push notifications. Every parameter is optional.
+     * @param $mixedParams array or JSON: delivery (email, the default, or push), frequency (instant, hourly, daily,
+     * never), daily_hour (0-23)
+     * @return the member's digest settings as the apps show them, @see getDigestApi, or false
+     *
+     * @see BxNtfsModule::serviceSetDigest
+     */
+    /**
+     * @ref bx_notifications-set_digest "set_digest"
+     */
+    public function serviceSetDigest($mixedParams)
+    {
+        $iProfileId = (int)bx_get_logged_profile_id();
+        if(!$iProfileId)
+            return false;
+
+        if(!is_array($mixedParams))
+            $mixedParams = json_decode($mixedParams, true);
+
+        if(!is_array($mixedParams))
+            return false;
+
+        $sDelivery = $mixedParams['delivery'] ?? BX_NTFS_DTYPE_EMAIL;
+        if(!in_array($sDelivery, $this->_oConfig->getDigestDeliveries(), true))
+            return false;
+
+        $aSet = $this->_getDigestSet($mixedParams);
+        if(empty($aSet) || !$this->_setDigest($iProfileId, $aSet, $sDelivery))
+            return false;
+
+        return $this->getDigestApi($iProfileId, $sDelivery);
     }
 
     /**
@@ -178,6 +253,35 @@ class BxNtfsModule extends BxBaseModNotificationsModule
      * 
      * @see BxNtfsModule::serviceGetBlockSettings
      */
+    /**
+     * @page service Service Calls
+     * @section bx_notifications Notifications
+     * @subsection bx_notifications-page_blocks Page Blocks
+     * @subsubsection bx_notifications-get_block_digest get_block_digest
+     *
+     * @code bx_srv('bx_notifications', 'get_block_digest', ['push']); @endcode
+     * @code {{{~bx_notifications:get_block_digest["push"]~}}} @endcode
+     *
+     * The logged in member's frequency of emails or push notifications, on that tab of the notification settings.
+     * The apps get it with the settings block.
+     * @param $sDelivery email or push
+     *
+     * @see BxNtfsModule::serviceGetBlockDigest
+     */
+    /**
+     * @ref bx_notifications-get_block_digest "get_block_digest"
+     */
+    public function serviceGetBlockDigest($sDelivery = BX_NTFS_DTYPE_EMAIL)
+    {
+        $iProfileId = (int)bx_get_logged_profile_id();
+        if(!$iProfileId || bx_is_api() || !in_array($sDelivery, $this->_oConfig->getDigestDeliveries(), true) || bx_get('delivery') !== $sDelivery)
+            return '';
+
+        return [
+            'content' => $this->getDigestForm($iProfileId, $sDelivery),
+        ];
+    }
+
     /** 
      * @ref bx_notifications-get_block_settings "get_block_settings"
      */
@@ -608,6 +712,162 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         return $this->_oTemplate->getSettingsBlock($sDeliveryType, $aParams);
     }
 
+    /**
+     * The member's frequency of emails or push notifications as the apps show it: the values, the choices and their words.
+     */
+    public function getDigestApi($iProfileId, $sDelivery = BX_NTFS_DTYPE_EMAIL)
+    {
+        $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
+
+        $aFrequencies = [];
+        foreach($this->_oConfig->getDigestFrequencies() as $sFrequency)
+            $aFrequencies[] = [
+                'value' => $sFrequency,
+                'title' => _t('_bx_ntfs_digest_frequency_' . $sFrequency),
+                'info' => _t($this->_getDigestKey('frequency_' . $sFrequency . '_inf', $sDelivery), $this->_oConfig->getDigestWindow())
+            ];
+
+        $aHours = [];
+        foreach($this->serviceGetDigestHours() as $iHour => $sHour)
+            $aHours[] = ['value' => $iHour, 'title' => $sHour];
+
+        return [
+            'frequency' => $aSettings['frequency'],
+            'daily_hour' => $aSettings['daily_hour'],
+            'frequencies' => $aFrequencies,
+            'hours' => $aHours,
+            'titles' => [
+                'frequency' => _t($this->_getDigestKey('form_frequency', $sDelivery)),
+                'daily_hour' => _t($this->_getDigestKey('form_hour', $sDelivery)),
+            ],
+            'delivery' => $sDelivery,
+            'request_url' => '/api.php?r=' . $this->_oConfig->getName() . '/set_digest/&params[]='
+        ];
+    }
+
+    /**
+     * A digest's language key: emails have _bx_ntfs_digest_*, push notifications _bx_ntfs_digest_push_*.
+     */
+    protected function _getDigestKey($sKey, $sDelivery)
+    {
+        return '_bx_ntfs_digest_' . ($sDelivery == BX_NTFS_DTYPE_PUSH ? 'push_' : '') . $sKey;
+    }
+
+    /**
+     * The member's frequency of emails or push notifications on the site: a form above those notification settings,
+     * saved when it is submitted.
+     */
+    public function getDigestForm($iProfileId, $sDelivery = BX_NTFS_DTYPE_EMAIL)
+    {
+        $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
+
+        $aFrequencies = [];
+        foreach($this->_oConfig->getDigestFrequencies() as $sFrequency)
+            $aFrequencies[$sFrequency] = $this->_oTemplate->parseHtmlByName('digest_frequency.html', [
+                'title' => bx_process_output(_t('_bx_ntfs_digest_frequency_' . $sFrequency)),
+                'info' => bx_process_output(_t($this->_getDigestKey('frequency_' . $sFrequency . '_inf', $sDelivery), $this->_oConfig->getDigestWindow())),
+            ]);
+
+        $sName = 'bx_notifications_digest_' . $sDelivery;
+        $aForm = [
+            'form_attrs' => [
+                'id' => $sName,
+                'name' => $sName,
+                'action' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=notifications-settings&delivery=' . $sDelivery)),
+                'method' => 'post',
+            ],
+            'params' => [
+                'db' => [
+                    'submit_name' => 'do_digest_' . $sDelivery
+                ],
+            ],
+            'inputs' => [
+                'frequency' => [
+                    'type' => 'radio_set',
+                    'name' => 'frequency',
+                    'caption' => _t($this->_getDigestKey('form_frequency', $sDelivery)),
+                    'values' => $aFrequencies,
+                    'label_as_html' => true,
+                    'value' => $aSettings['frequency'],
+                ],
+                'daily_hour' => [
+                    'type' => 'select',
+                    'name' => 'daily_hour',
+                    'caption' => _t($this->_getDigestKey('form_hour', $sDelivery)),
+                    'values' => $this->serviceGetDigestHours(),
+                    'value' => $aSettings['daily_hour'],
+                ],
+                'do_digest' => [
+                    'type' => 'submit',
+                    'name' => 'do_digest_' . $sDelivery,
+                    'value' => _t('_bx_ntfs_digest_form_submit'),
+                ],
+            ],
+        ];
+
+        $sMessage = '';
+        $oForm = new BxTemplFormView($aForm, $this->_oTemplate);
+        $oForm->initChecker();
+        if($oForm->isSubmittedAndValid()) {
+            $aSet = $this->_getDigestSet([
+                'frequency' => $oForm->getCleanValue('frequency'),
+                'daily_hour' => $oForm->getCleanValue('daily_hour'),
+            ]);
+
+            if(!empty($aSet) && $this->_setDigest($iProfileId, $aSet, $sDelivery))
+                $sMessage = MsgBox(_t('_bx_ntfs_digest_form_saved'), 3);
+        }
+
+        return $sMessage . $oForm->getCode();
+    }
+
+    /**
+     * Save the member's digest settings. When the schedule changes, what waits in the digest moves to the new one:
+     * it would come at the old one's time otherwise. With Never it is dropped.
+     */
+    protected function _setDigest($iProfileId, $aSet, $sDelivery)
+    {
+        $fGetSchedule = function() use ($iProfileId, $sDelivery) {
+            $aSettings = $this->_oConfig->getDigestSettings($this->_oDb->digestGetSettings($iProfileId, $sDelivery), $sDelivery);
+            return [$aSettings, $aSettings['frequency'] . ($aSettings['frequency'] == BX_NTFS_DIGEST_DAILY ? '_' . $aSettings['daily_hour'] : '')];
+        };
+
+        list(, $sScheduleBefore) = $fGetSchedule();
+        if(!$this->_oDb->digestSetSettings($iProfileId, $aSet, $sDelivery))
+            return false;
+
+        list($aSettings, $sSchedule) = $fGetSchedule();
+        if($sSchedule !== $sScheduleBefore)
+            $this->_oDb->digestReschedule($iProfileId, $this->_oConfig->getDigestSendAt($aSettings, time()), $sDelivery);
+
+        return true;
+    }
+
+    /**
+     * The member's digest settings which can be saved, or an empty array when a value is wrong.
+     */
+    protected function _getDigestSet($aParams)
+    {
+        $aSet = [];
+
+        if(isset($aParams['frequency'])) {
+            if(!in_array($aParams['frequency'], $this->_oConfig->getDigestFrequencies(), true))
+                return [];
+
+            $aSet['frequency'] = $aParams['frequency'];
+        }
+
+        if(isset($aParams['daily_hour']) && $aParams['daily_hour'] !== '') {
+            $iHour = (int)$aParams['daily_hour'];
+            if($iHour < 0 || $iHour > 23)
+                return [];
+
+            $aSet['daily_hour'] = $iHour;
+        }
+
+        return $aSet;
+    }
+
     public function setSubmenu($sSelected)
     {
     	$oSubmenuSystem = BxDolMenu::getObjectInstance('sys_site_submenu');
@@ -890,6 +1150,11 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         return $this->_oDb->markAsRead($iOwnerId, $aEvent['id']) !== false;
     }
 
+    /**
+     * Turn a notification on or off. A member changes their own setting (the id of their row in
+     * bx_notifications_settings2users); with 'admin' an admin turns it on or off for the whole site
+     * (the id of the setting). A guest changes nothing.
+     */
     public function serviceEnableSetting($mixedParams)
     {
         if(!is_array($mixedParams))
@@ -902,16 +1167,33 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         $iValue = (int)$mixedParams['value'];
         $bAdministration = isset($mixedParams['admin']) && $mixedParams['admin'];
 
-        if(!$this->_oConfig->isSettingsGrouped())
-            $mixedResult = $this->_oDb->updateSetting(['active' => $iValue], ['id' => $iId]);
-        else 
+        if($bAdministration ? !isAdmin() : !isLogged())
+            return false;
+
+        if($this->_oConfig->isSettingsGrouped())
             $mixedResult = $this->enableSettingsLike($iId, $iValue, $bAdministration);
+        else if($bAdministration)
+            $mixedResult = $this->_oDb->updateSetting(['active' => $iValue], ['id' => $iId]);
+        else {
+            $aSetting = $this->_oDb->getSetting(['by' => 'tsu_id', 'id' => $iId]);
+            if(empty($aSetting) || !is_array($aSetting))
+                return false;
+
+            // the member's own row only: the id could be another member's
+            $mixedResult = $this->_oDb->activateSettingByIdUser($iValue, bx_get_logged_profile_id(), (int)$aSetting['id']);
+        }
 
         return $mixedResult !== false;
     }
-            
+
+    /**
+     * Change whether a notification is on for members by default, for the whole site: admins only.
+     */
     public function serviceChangeSetting($mixedParams)
     {
+        if(!isAdmin())
+            return false;
+
         if(!is_array($mixedParams))
             $mixedParams = json_decode($mixedParams, true);
 

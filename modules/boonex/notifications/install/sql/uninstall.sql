@@ -3,7 +3,7 @@ SET @sName = 'bx_notifications';
 
 DROP TABLE IF EXISTS `bx_notifications_events`, `bx_notifications_events2users`, `bx_notifications_read`;
 DROP TABLE IF EXISTS `bx_notifications_handlers`, `bx_notifications_settings`, `bx_notifications_settings2users`;
-DROP TABLE IF EXISTS `bx_notifications_queue`, `bx_notifications_etemplates`;
+DROP TABLE IF EXISTS `bx_notifications_queue`, `bx_notifications_etemplates`, `bx_notifications_aggregator`, `bx_notifications_digest`;
 
 
 -- FORMS
