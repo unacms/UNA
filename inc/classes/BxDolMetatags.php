@@ -538,9 +538,9 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
      * @return modified string where all \#keywords are transformed to links with rel="tag" attribute
      */
     public function keywordsParse($iId, $s) 
-    {   
+    {
         $a = $this->keywordsGet($iId);
-        if (empty($a))
+        if (empty($a) || empty($s))
             return $s;
 
         /**
