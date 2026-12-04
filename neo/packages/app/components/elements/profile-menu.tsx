@@ -154,7 +154,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className="profile-menu gap-0.5 -mx-2">
+            <View className="profile-menu gap-0.5 -mx-2 -my-2">
                 {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
                 {shown.map((item, index) => (
                     <MenuItemSidebarWithWrapper
