@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Notifications: email digests, the member's email frequency and important notifications. -->
+<resources name="ru" flag="ru" title="Russian" category="Notifications">
+    <string_add name="_bx_ntfs_option_digest_frequency"><![CDATA[Частота писем по умолчанию]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_push_frequency"><![CDATA[Частота пуш-уведомлений по умолчанию]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_push_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window"><![CDATA[«Сразу»: сколько ждать следующие уведомления, в минутах]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window_inf"><![CDATA[Первое уведомление отправляется сразу. Следующие ждут это время и приходят одним письмом.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour"><![CDATA[Час ежедневного дайджеста]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour_inf"><![CDATA[По часовому поясу сайта. Для участников, которые не выбрали свой.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen"><![CDATA[Не отправлять уведомления, которые уже видели на сайте]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen_inf"><![CDATA[Если ничего не осталось, ничего не отправляется.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects"><![CDATA[Сколько объектов показывать в одном письме]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects_inf"><![CDATA[Записи, обсуждения, задачи и другой контент. Остальные считаются под ссылкой на все уведомления.]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant"><![CDATA[Сразу]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним письмом]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly"><![CDATA[Раз в час]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly_inf"><![CDATA[Одно письмо в час со всем новым]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily"><![CDATA[Раз в день]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily_inf"><![CDATA[Одно письмо в день в выбранный час]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never"><![CDATA[Никогда]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_form_frequency"><![CDATA[Присылать пуш-уведомления]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_form_hour"><![CDATA[Время ежедневного уведомления]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним уведомлением]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_hourly_inf"><![CDATA[Одно уведомление в час со всем новым]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_daily_inf"><![CDATA[Одно уведомление в день в выбранный час]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string_add>
+    <string_add name="_bx_ntfs_push_digest_subject"><![CDATA[Новые уведомления: {0}]]></string_add>
+    <string_add name="_bx_ntfs_page_block_title_digest"><![CDATA[Частота писем]]></string_add>
+    <string_add name="_bx_ntfs_page_block_title_digest_push"><![CDATA[Частота пуш-уведомлений]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_frequency"><![CDATA[Присылать письма]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_hour"><![CDATA[Время ежедневного письма]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_submit"><![CDATA[Сохранить]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_saved"><![CDATA[Сохранено]]></string_add>
+    <string_add name="_bx_ntfs_grid_column_title_important"><![CDATA[Важное]]></string_add>
+    <string_add name="_bx_ntfs_digest_subject"><![CDATA[Новые уведомления на {1}: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_title"><![CDATA[Новых уведомлений: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_text"><![CDATA[Вот что произошло с прошлого письма.]]></string_add>
+    <string_add name="_bx_ntfs_digest_more"><![CDATA[И ещё {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string_add>
+    <string_add name="_bx_ntfs_digest_footer"><![CDATA[Изменить, как часто приходят эти письма, можно в <a href="{0}">настройках уведомлений</a>.]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_replies"><![CDATA[Ответы: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Реакции: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_posts"><![CDATA[Новые записи: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Упоминания: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[Новые друзья: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Заявки в друзья: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Заявки на вступление: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Приглашения: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[Новые участники: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Напоминания: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_other"><![CDATA[Другое: {0}]]></string_add>
+</resources>

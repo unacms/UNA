@@ -391,13 +391,14 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
         if(!$aIds || !is_array($aIds))
             return echoJson([]);
 
-        if(($mixedCheck = $this->_oModule->checkAllowedManage()) !== CHECK_ACTION_RESULT_ALLOWED)
-            return echoJson(['msg' => $mixedCheck]);
-
         $iId = array_shift($aIds);
         $oAccount = BxDolAccount::getInstance($iId);
         if(!$oAccount)
             return echoJson([]);
+
+        $aAccount = $oAccount->getInfo();
+        if(($mixedCheck = $this->_oModule->checkAllowedResetPassword($aAccount)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return echoJson(['msg' => $mixedCheck]);
 
         $aRes = [];
         $sPwd = genRndPwd();

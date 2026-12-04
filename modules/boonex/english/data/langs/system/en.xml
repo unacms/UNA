@@ -4677,6 +4677,7 @@
     <string name="_sys_menu_title_public_con_submenu"><![CDATA[Connections]]></string>
     <string name="_sys_menu_set_title_con_submenu"><![CDATA[Connections]]></string>
     <string name="_sys_menu_item_title_con_friends"><![CDATA[All friends]]></string>
+    <string name="_sys_menu_item_title_con_network"><![CDATA[Overview]]></string>
     <string name="_sys_menu_item_title_con_friend_requests"><![CDATA[Friend requests]]></string>
     <string name="_sys_menu_item_title_con_friend_requested"><![CDATA[Sent requests]]></string>
     <string name="_sys_menu_item_title_con_following"><![CDATA[Following]]></string>
@@ -5036,7 +5037,9 @@
     <string name="_sys_page_title_sys_wiki_page_contents"><![CDATA[Wiki: Table of Contents (for current page)]]></string>
     <string name="_sys_page_title_wiki_page_contents"><![CDATA[Table of contents]]></string>
     <string name="_sys_page_title_system_con_friends"><![CDATA[Connections - friends]]></string>
+    <string name="_sys_page_title_system_con_network"><![CDATA[Connections overview]]></string>
     <string name="_sys_page_title_con_friends"><![CDATA[Friends]]></string>
+    <string name="_sys_page_title_con_network"><![CDATA[Connections]]></string>
     <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Connections - friend requests]]></string>
     <string name="_sys_page_title_con_friend_requests"><![CDATA[Friend requests]]></string>
     <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Connections - sent friend requests]]></string>

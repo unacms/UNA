@@ -247,6 +247,127 @@ class BxNtfsConfig extends BxBaseModNotificationsConfig
         return $this->_bClickedIndicator;
     }
 
+    /**
+     * Email digests: how often a member gets notification emails.
+     */
+    public function getDigestFrequencies()
+    {
+        return [BX_NTFS_DIGEST_INSTANT, BX_NTFS_DIGEST_HOURLY, BX_NTFS_DIGEST_DAILY, BX_NTFS_DIGEST_NEVER];
+    }
+
+    /**
+     * Deliveries which have digests: emails and push notifications.
+     */
+    public function getDigestDeliveries()
+    {
+        return [BX_BASE_MOD_NTFS_DTYPE_EMAIL, BX_BASE_MOD_NTFS_DTYPE_PUSH];
+    }
+
+    /**
+     * The site's defaults, used for a member who hasn't chosen their own.
+     * Emails and push notifications have their own default frequency, the rest is common.
+     */
+    public function getDigestDefaults($sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        $sPrefix = $this->getPrefix('option');
+
+        $bPush = $sDelivery == BX_BASE_MOD_NTFS_DTYPE_PUSH;
+        $sFrequency = getParam($sPrefix . ($bPush ? 'digest_push_frequency' : 'digest_frequency'));
+        if(!in_array($sFrequency, $this->getDigestFrequencies()))
+            $sFrequency = $bPush ? BX_NTFS_DIGEST_INSTANT : BX_NTFS_DIGEST_HOURLY;
+
+        return [
+            'frequency' => $sFrequency,
+            'daily_hour' => max(0, min(23, (int)getParam($sPrefix . 'digest_hour'))),
+            'skip_seen' => getParam($sPrefix . 'digest_skip_seen') == 'on' ? 1 : 0,
+        ];
+    }
+
+    /**
+     * The member's settings with the site's defaults in place of the ones they haven't chosen.
+     * @param $aRow a row of bx_notifications_digest or an empty array
+     * @param $sDelivery email or push
+     */
+    public function getDigestSettings($aRow, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+    {
+        $aDefaults = $this->getDigestDefaults($sDelivery);
+        if(empty($aRow) || !is_array($aRow))
+            return array_merge($aDefaults, ['last_sent' => 0]);
+
+        return [
+            'frequency' => in_array($aRow['frequency'], $this->getDigestFrequencies()) ? $aRow['frequency'] : $aDefaults['frequency'],
+            'daily_hour' => (int)$aRow['daily_hour'] >= 0 && (int)$aRow['daily_hour'] <= 23 ? (int)$aRow['daily_hour'] : $aDefaults['daily_hour'],
+            'skip_seen' => $aDefaults['skip_seen'],
+            'last_sent' => (int)$aRow['last_sent'],
+        ];
+    }
+
+    /**
+     * Minutes an "As it happens" email or push notification waits for the next notifications after one was sent.
+     */
+    public function getDigestWindow()
+    {
+        return max(0, (int)getParam($this->getPrefix('option') . 'digest_window'));
+    }
+
+    /**
+     * Most comments, replies, mentions and posts listed for one content in a digest email.
+     */
+    public function getDigestMaxItems()
+    {
+        return 10;
+    }
+
+    public function getDigestMaxObjects()
+    {
+        $iResult = (int)getParam($this->getPrefix('option') . 'digest_max_objects');
+        return $iResult > 0 ? $iResult : 10;
+    }
+
+    /**
+     * Groups of notification settings which are important by default: their emails are sent at once.
+     * A group name maps to the setting types it is important for, an empty array means every type.
+     */
+    public function getDigestImportantGroups()
+    {
+        return [
+            'action_required' => [],
+            'invite' => [],
+            'join' => [BX_NTFS_STYPE_PERSONAL],
+        ];
+    }
+
+    /**
+     * When a digest item is sent.
+     * As it happens: the first notification goes at once, the next ones wait until the window after the last email ends.
+     * Hourly: an hour after it came; the member's first item that is due takes everything their digest holds, so
+     * one email comes an hour after the first notification with all that came in that hour.
+     * Daily: at the member's hour, the next time it comes.
+     *
+     * @param $aSettings the member's settings, @see getDigestSettings
+     * @param $iNow the current time
+     * @return false when the member gets no emails, a time otherwise (never earlier than $iNow)
+     */
+    public function getDigestSendAt($aSettings, $iNow)
+    {
+        switch($aSettings['frequency']) {
+            case BX_NTFS_DIGEST_NEVER:
+                return false;
+
+            case BX_NTFS_DIGEST_DAILY:
+                $iHour = (int)$aSettings['daily_hour'];
+                $iSendAt = mktime($iHour, 0, 0, (int)date('n', $iNow), (int)date('j', $iNow), (int)date('Y', $iNow));
+                if($iSendAt <= $iNow)
+                    $iSendAt = mktime($iHour, 0, 0, (int)date('n', $iNow), (int)date('j', $iNow) + 1, (int)date('Y', $iNow));
+                return $iSendAt;
+
+            case BX_NTFS_DIGEST_HOURLY:
+                return $iNow + 3600;
+        }
+
+        return max($iNow, (int)$aSettings['last_sent'] + 60 * $this->getDigestWindow());
+    }
+
     public function getProcessedEvent()
     {
         return (int)getParam($this->CNF['PARAM_PROCESSED_EVENT'], false);

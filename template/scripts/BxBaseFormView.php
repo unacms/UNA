@@ -2829,7 +2829,7 @@ BLAH;
             $sOptions = $this->oTemplate->parseHtmlByName('form_checkbox_set_toggle.html', [
                 'txt_all' => _t('_Select_all'),
                 'txt_none' => _t('_sys_form_txt_unselect_all'),
-            ]) . $sOptions;
+            ]) . $sDivider . $sOptions;
 
         // generate element
         $sCode = <<<BLAH

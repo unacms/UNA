@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS `bx_notifications_settings` (
   `value` tinyint(4) NOT NULL default '1',
   `active` tinyint(4) NOT NULL default '1',
   `order` int(11) NOT NULL default '0',
+  `important` tinyint(4) NOT NULL default '0',
   PRIMARY KEY (`id`),
   UNIQUE `setting` (`handler_id`, `type`, `delivery`)
 );
@@ -212,13 +213,27 @@ INSERT INTO `bx_notifications_settings`(`group`, `handler_id`, `delivery`, `type
 ('action_required', @iHandlerId, 'email', 'personal', '_bx_ntfs_alert_action_reported_content_personal', 8),
 ('action_required', @iHandlerId, 'push', 'personal', '_bx_ntfs_alert_action_reported_content_personal', 8);
 
+-- Important emails go at once, outside the member's digest. Settings that modules add later get it in BxNtfsDb::insertData.
+UPDATE `bx_notifications_settings` SET `important`=1 WHERE `delivery`='email' AND `group`='action_required';
+
 CREATE TABLE IF NOT EXISTS `bx_notifications_aggregator` (
   `id` int(11) NOT NULL auto_increment,
   `profile_id` int(11) NOT NULL DEFAULT '0',
   `event_id` int(11) NOT NULL DEFAULT '0',
   `delivery` varchar(64) NOT NULL default '',
+  `send_at` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `item` (`profile_id`, `event_id`, `delivery`(16))
+  UNIQUE KEY `item` (`profile_id`, `event_id`, `delivery`(16)),
+  KEY `send_at` (`send_at`)
+);
+
+CREATE TABLE IF NOT EXISTS `bx_notifications_digest` (
+  `profile_id` int(11) NOT NULL default '0',
+  `delivery` varchar(16) NOT NULL default 'email',
+  `frequency` varchar(16) NOT NULL default '',
+  `daily_hour` tinyint(4) NOT NULL default '-1',
+  `last_sent` int(11) NOT NULL default '0',
+  PRIMARY KEY (`profile_id`, `delivery`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_notifications_queue` (

@@ -7,6 +7,7 @@ import { NeoButton } from 'app/design/controls'
 import { firstLetterCap } from 'app/lib/util';
 import { useTranslation } from 'react-i18next';
 import { BlockWrapper } from 'app/components/block-wrapper'
+import NotificationsDigest from 'app/components/elements/notifications-digest'
 
 export default function (props, blockWrapperProps) {
     const [activeIndex, setActiveIndex] = useState(0);
@@ -25,6 +26,9 @@ export default function (props, blockWrapperProps) {
         aData.push({ title: item.delivery, items: aItems })
     })
     const [data, setData] = useState(aData);
+    // the member's frequencies, kept here so a tab that comes back shows what was saved
+    const [digest, setDigest] = useState(props.digest);
+    const [digestPush, setDigestPush] = useState(props.digest_push);
 
     const toggleSwitch = (id, value) => {
         fetcher(props.request_url + JSON.stringify({ id, value }));
@@ -52,6 +56,13 @@ export default function (props, blockWrapperProps) {
                 })
             }
         </Row>
+        {
+            // the member's frequency of emails or push notifications, from a UNA with digests
+            data[activeIndex].title === 'email' && digest ? <NotificationsDigest key="email" digest={digest} onChange={setDigest} /> : null
+        }
+        {
+            data[activeIndex].title === 'push' && digestPush ? <NotificationsDigest key="push" digest={digestPush} onChange={setDigestPush} /> : null
+        }
         {
             data[activeIndex].items.map((item, index) => {
                 if (item.type == 'header') {

@@ -184,7 +184,7 @@ export default function () {
 function tabBadgeText({ rootUrl, badge, notifCount, messengerCount, iFrCounter }) {
     const isNotifications = rootUrl === appSetting('notifications', 'url') || badge == 'notifications'; //to remove in 11.25 link === appSetting('notifications', 'url')
     const isMessenger = rootUrl === appSetting('messenger', 'url') || badge == 'messenger';
-    const isFriends = rootUrl === '/friends' || badge == 'friends';
+    const isFriends = rootUrl === '/network' || rootUrl === '/friends' || badge == 'friends';
     if (isNotifications && notifCount > 0) return notifCount;
     if (isMessenger && messengerCount > 0) return messengerCount;
     if (isFriends && iFrCounter > 0) return iFrCounter;

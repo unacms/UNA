@@ -54,11 +54,12 @@ class SearchPageLayoutParityTest extends BxDolTestCase
     public function testNeoFormColumnIsAPlainBlock(): void
     {
         $s = self::read('neo/packages/app/ui/molecules/sections/conductor/web-ui.js');
-        $this->assertStringContainsString("const isPlain = layoutName != 'profile' && !isSectionSidebar && !hasMenuBlocks", $s, 'No repeated section title, icon or Add button without a section nav or menus.');
+        $this->assertStringContainsString("const isPlain = isPlainLeftColumn(layoutName, menu)", $s, 'No repeated section title, icon or Add button unless the section has its nav in the sidebar.');
+        $this->assertStringContainsString("layoutName != 'profile' && !(layoutName == 'navigator' && getMenuSectionNav(menu) === 'sidebar')", $s, 'Only a profile or a sidebar section gets the panel; a section on tabs has them in the bar above, menu blocks or not.');
         $this->assertStringContainsString('mt-0.5 sm:mt-0 sm:-me-4 sm:p-4 ${appSetting(\'conductor\', \'sidebar_container\')}', $s, 'The blocks alone, placed as the right column\'s.');
 
         $sIndex = self::read('neo/packages/app/ui/molecules/sections/conductor/index.web.js');
-        $this->assertStringContainsString('hasMenuBlocks={leftColumnMenuBlocks.length > 0}', $sIndex);
+        $this->assertStringContainsString("menuItemsClassName={isPlainLeftColumn(layoutName, menu) ? undefined : '-mx-1'}", $sIndex, 'Menu blocks line up with the panel only inside it.');
     }
 
     public function testNeoFormStaysAboveTheListBelowLg(): void
