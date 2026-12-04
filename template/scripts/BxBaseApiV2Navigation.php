@@ -621,8 +621,8 @@ class BxBaseApiV2Navigation
     }
 
     /**
-     * The site's own pages the apps have sections for: Home, Explore, Connections (the friend
-     * suggestions page, the system's Connections item) and one's own friends, friend requests
+     * The site's own pages the apps have sections for: Home, Explore, Connections (its overview, the
+     * system's Connections item, or the friend suggestions page) and one's own friends, friend requests
      * and following pages of a profile module. Other modules' items are their own classes'.
      */
     public function apiV2NavigationTarget(array $aItem, array $aPage)
@@ -632,7 +632,7 @@ class BxBaseApiV2Navigation
             return ['kind' => self::TARGET_SECTION, 'section' => 'home'];
         if ($sUri === 'explore')
             return ['kind' => self::TARGET_SECTION, 'section' => 'explore'];
-        if ($sUri === 'friend-suggestions')
+        if ($sUri === 'network' || $sUri === 'friend-suggestions')
             return ['kind' => self::TARGET_SECTION, 'section' => 'connections'];
 
         // a profile module's page of one's own connections (`profile_id` the viewer)
