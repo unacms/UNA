@@ -175,7 +175,7 @@ class FoldTest extends TestCase
         $aGroups = foldStrings($aRu);
         $this->assertSame(['_gone', '_readded', '_kept'], array_keys($aGroups['ru|']['add']), 'alone, nothing deletes them');
 
-        $aGroups = foldStrings($aRu, array_merge($aRu, [$sDeleting]));
+        $aGroups = foldStrings($aRu, foldDeletions(array_merge($aRu, [$sDeleting])));
         $this->assertSame(['_kept' => 'Ru', '_readded' => 'Ru2'], $aGroups['ru|']['add']);
         $this->assertSame([], $aGroups['ru|']['upd']);
         $this->assertSame([], $aGroups['ru|']['old']);
@@ -189,9 +189,9 @@ class FoldTest extends TestCase
         $this->assertSame(['_en'], array_keys($aGroups['en|']['del']));
 
         // The same id is not later.
-        $aGroups = foldStrings([$this->_xml('2026110700_g_ru.xml', 'ru', '<string_add name="_same">Ru</string_add>')], [
+        $aGroups = foldStrings([$this->_xml('2026110700_g_ru.xml', 'ru', '<string_add name="_same">Ru</string_add>')], foldDeletions([
             $this->_xml('2026110700_h_en.xml', 'en', '<string_del name="_same"/>'),
-        ]);
+        ]));
         $this->assertSame(['_same' => 'Ru'], $aGroups['ru|']['add']);
     }
 

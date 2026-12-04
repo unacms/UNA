@@ -825,19 +825,20 @@ class Fold
  * Deletions go to English.
  *
  * Deleting a key removes it in every language, whichever folder or language file does it, so an add or an update
- * of a key is dropped when a file with a later id deletes the key. $aAllPaths are the files of all folders, the
- * ones that can delete (a folder's own files when empty): a language module's folder is folded apart from the
- * folder of the English file that deletes its strings. The baselines of the folders run one after the other, not
+ * of a key is dropped when a file with a later id deletes the key. $aLastDeletion is foldDeletions() of the files
+ * of all folders (of the folder's own files when null): a language module's folder is folded apart from the
+ * folder of the English file that deletes its strings, and the caller reads the files once for all folders.
+ * The baselines of the folders run one after the other, not
  * in the order of the files, so with $bDeletions false the deletions are not written here: foldAllStrings() writes
  * them once, ahead of every add.
  *
  * @param list<string> $aPaths .xml files in id order
- * @param list<string> $aAllPaths .xml files of every folder, in any order
+ * @param array<string, string>|null $aLastDeletion
  * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
-function foldStrings(array $aPaths, array $aAllPaths = [], bool $bDeletions = true): array
+function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletions = true): array
 {
-    $aLastDeletion = foldDeletions($aAllPaths ?: $aPaths);
+    $aLastDeletion = $aLastDeletion ?? foldDeletions($aPaths);
 
     $aResult = [];
     foreach ($aPaths as $sPath) {
@@ -935,18 +936,22 @@ function foldDeletions(array $aPaths): array
  */
 function foldAllStrings(array $aXmlByFolder): array
 {
-    $aAll = $aXmlByFolder ? array_merge(...array_values($aXmlByFolder)) : [];
+    // The files are read once for all folders.
+    $aDel = foldDeletions($aXmlByFolder ? array_merge(...array_values($aXmlByFolder)) : []);
     $aResult = [];
     foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        if (!$aPaths) {
+            $aResult[$sFolder] = [];
+            continue;
+        }
         try {
-            $aResult[$sFolder] = foldStrings($aPaths, $aAll, false);
+            $aResult[$sFolder] = foldStrings($aPaths, $aDel, false);
         }
         catch (RuntimeException $e) {
             throw new RuntimeException("$sFolder: " . $e->getMessage(), 0, $e);
         }
     }
 
-    $aDel = foldDeletions($aAll);
     if ($aDel) {
         $aFolders = array_keys(array_filter($aXmlByFolder));
         $sTarget = in_array('migrations', $aFolders, true) ? 'migrations' : $aFolders[0];
