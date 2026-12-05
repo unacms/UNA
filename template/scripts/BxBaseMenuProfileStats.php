@@ -139,12 +139,31 @@ class BxBaseMenuProfileStats extends BxTemplMenuAccountNotifications
 
     protected function _getMenuItem($a)
     {
+        $sRawLink = isset($a['link']) ? (string)$a['link'] : '';
         $mixedResult = parent::_getMenuItem($a);
 
-        if($mixedResult !== false && !empty($mixedResult['link']) && strpos($mixedResult['link'], 'javascript:') === false)
+        if($mixedResult !== false && !empty($mixedResult['link']) && bx_mb_strpos($mixedResult['link'], 'javascript:') === false && (static::hasProfileIdParam($sRawLink) || static::hasProfileIdParam($mixedResult['link'])))
             $mixedResult['link'] = static::appendOwnerParam($mixedResult['link']);
 
         return $mixedResult;
+    }
+
+    /**
+     * Whether a link carries a `profile_id` query parameter (such as `page.php?i=posts-author&profile_id={member_id}`).
+     * Checked against the raw link as well as the resolved one, because SEO permalinks absorb `profile_id` into the
+     * path before `parent::_getMenuItem()` returns.
+     */
+    public static function hasProfileIdParam($sLink)
+    {
+        if(!is_string($sLink) || $sLink === '')
+            return false;
+
+        $sQuery = parse_url($sLink, PHP_URL_QUERY);
+        if(!is_string($sQuery) || $sQuery === '')
+            return false;
+
+        parse_str($sQuery, $aParams);
+        return isset($aParams['profile_id']) && is_string($aParams['profile_id']) && $aParams['profile_id'] !== '';
     }
 
     /**
