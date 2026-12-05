@@ -2716,6 +2716,34 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         return $aResult;
     }
 
+    /**
+     * Whether a profile whose full view was refused by privacy alone may still be represented
+     * in API lists as a partially visible profile (e.g. a closed group or a friends-only person),
+     * matching classic site templates (BxBaseModProfileTemplate::isProfilePublic) and API v2
+     * (BxDolApiV2Search::profileVisible). Never bypasses ACL 'view entry' or custom hook refusals.
+     */
+    protected function _isPartiallyVisibleForAPI($aData, $mixedCheckResult)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if ($mixedCheckResult !== _t('_sys_access_denied_to_private_content')) {
+            return false;
+        }
+
+        if (!$this->_isModerator(false)) {
+            $aCheck = checkActionModule($this->_iProfileId, 'view entry', $this->getName(), false);
+            if (($aCheck[CHECK_ACTION_RESULT] ?? null) !== CHECK_ACTION_RESULT_ALLOWED) {
+                return false;
+            }
+        }
+
+        $oPrivacy = !empty($CNF['OBJECT_PRIVACY_VIEW']) && !empty($CNF['FIELD_ALLOW_VIEW_TO']) && isset($aData[$CNF['FIELD_ALLOW_VIEW_TO']])
+            ? BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW'])
+            : false;
+
+        return $oPrivacy && method_exists($oPrivacy, 'isPartiallyVisible') && $oPrivacy->isPartiallyVisible($aData[$CNF['FIELD_ALLOW_VIEW_TO']]);
+    }
+
     public function decodeDataAPI($aData, $aParams = [])
     {
         $CNF = $this->_oConfig->CNF;
@@ -2723,13 +2751,15 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         $sModule = $this->getName();
         $iId = (int)$aData[$CNF['FIELD_ID']];
 
-        if(($mixedCheckResult = $this->serviceCheckAllowedViewForProfile($aData)) !== CHECK_ACTION_RESULT_ALLOWED)
+        $bAllowedView = ($mixedCheckResult = $this->serviceCheckAllowedViewForProfile($aData)) === CHECK_ACTION_RESULT_ALLOWED;
+        if (!$bAllowedView && !$this->_isPartiallyVisibleForAPI($aData, $mixedCheckResult)) {
             return [
                 'id' => $iId, 
                 'module' => 'sys_private',
                 'module_src' => $sModule,
                 'title' => _t('_sys_private_content'),
             ];
+        }
 
         $oProfile = BxDolProfile::getInstanceByContentAndType($iId, $sModule);
 
@@ -2751,8 +2781,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         if(isset($aParams['template']) && $aParams['template'] == 'unit_wo_info')
             return $aResult;
 
-        if(isset($aParams['extended']) && $aParams['extended'] === true)
+        if ($bAllowedView && isset($aParams['extended']) && $aParams['extended'] === true) {
             $aResult['text'] = $aData[$CNF['FIELD_TEXT']];
+        }
 
         if(getParam('sys_api_conn_in_prof_units') == 'on' && $oProfile !== false) {
             $iProfileId = $oProfile->id();
@@ -2787,7 +2818,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             $aResult['meta'] = $oMetaMenu->getCodeAPI();
         }
 
-        $this->decodeDataAPICommonFields($aResult, $aData, $aParams);
+        if ($bAllowedView) {
+            $this->decodeDataAPICommonFields($aResult, $aData, $aParams);
+        }
 
         return $aResult;
     }

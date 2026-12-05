@@ -788,6 +788,101 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         ]) !== false;
     }
 
+    /**
+     * Build a WHERE SQL fragment restricting group/context browse queries to entries the current
+     * viewer is allowed to see (public, members, partially visible like closed groups, matching
+     * membership-level privacy, or entries where the viewer is author, member/fan, invited, or
+     * moderator/admin). Keeps pagination and total counts accurate in SQL without emitting
+     * placeholder cards for unauthorized private/secret groups.
+     */
+    public function getViewVisibilityAsSQLPart($aParams)
+    {
+        $sTable = $aParams['table'] ?? '';
+        $sFieldId = $aParams['field_id'] ?? '';
+        $sFieldAuthor = $aParams['field_author'] ?? '';
+        $sFieldPrivacy = $aParams['field_privacy'] ?? '';
+        $sProfileTable = $aParams['profile_table'] ?? '';
+
+        $bValidIdentifiers = $this->isValidFieldName($sTable, true)
+            && $this->isValidFieldName($sFieldId, true)
+            && $this->isValidFieldName($sFieldPrivacy, true);
+        if (!$bValidIdentifiers || !empty($aParams['is_moderator'])) {
+            return '';
+        }
+
+        $bAllowedViewAcl = !empty($aParams['allowed_view_acl']);
+        if (!empty($aParams['is_admin']) && $bAllowedViewAcl) {
+            return " AND `{$sTable}`.`{$sFieldPrivacy}` <> " . $this->escape((string)BX_DOL_PG_HIDDEN);
+        }
+
+        $aOr = [];
+        $iViewerId = (int)($aParams['viewer_id'] ?? 0);
+        if ($iViewerId > 0) {
+            $aOr = array_merge($aOr, $this->_getViewerDirectAccessClauses($aParams, $sTable, $sFieldAuthor, $sProfileTable, $iViewerId));
+        }
+        if ($bAllowedViewAcl) {
+            $aOr = array_merge($aOr, $this->_getViewerAclPrivacyClauses($aParams, $sTable, $sFieldId, $sFieldAuthor, $sFieldPrivacy));
+        }
+
+        return $aOr ? ' AND (' . implode(' OR ', $aOr) . ')' : ' AND 0';
+    }
+
+    protected function _getViewerDirectAccessClauses($aParams, $sTable, $sFieldAuthor, $sProfileTable, $iViewerId)
+    {
+        $aClauses = [];
+        $bValidProfileTable = $sProfileTable !== '' && $this->isValidFieldName($sProfileTable, true);
+
+        if ($bValidProfileTable) {
+            $aClauses[] = "`{$sProfileTable}`.`id` = {$iViewerId}";
+        }
+
+        if ($sFieldAuthor !== '' && $this->isValidFieldName($sFieldAuthor, true)) {
+            $aClauses[] = "(`{$sTable}`.`{$sFieldAuthor}` = {$iViewerId} OR `{$sTable}`.`{$sFieldAuthor}` = -" . $iViewerId . ")";
+        }
+
+        $sTableFans = $aParams['table_fans'] ?? '';
+        if ($bValidProfileTable && $sTableFans !== '' && $this->isValidFieldName($sTableFans, true)) {
+            $aClauses[] = "EXISTS (SELECT 1 FROM `{$sTableFans}` AS `bx_vis_fans` WHERE `bx_vis_fans`.`initiator` = {$iViewerId} AND `bx_vis_fans`.`content` = `{$sProfileTable}`.`id` AND `bx_vis_fans`.`mutual` = 1)";
+        }
+
+        $sTableInvites = $aParams['table_invites'] ?? '';
+        if ($bValidProfileTable && $sTableInvites !== '' && $this->isValidFieldName($sTableInvites, true)) {
+            $aClauses[] = "EXISTS (SELECT 1 FROM `{$sTableInvites}` AS `bx_vis_inv` WHERE `bx_vis_inv`.`group_profile_id` = `{$sProfileTable}`.`id` AND `bx_vis_inv`.`invited_profile_id` = {$iViewerId})";
+        }
+
+        return $aClauses;
+    }
+
+    protected function _getViewerAclPrivacyClauses($aParams, $sTable, $sFieldId, $sFieldAuthor, $sFieldPrivacy)
+    {
+        $aClauses = [];
+
+        $aPublicGroups = array_values(array_unique(array_filter(
+            array_map('strval', (array)($aParams['public_groups'] ?? [])),
+            static function ($sVal) {
+                return $sVal !== '';
+            }
+        )));
+
+        if ($aPublicGroups) {
+            $aEscaped = array_map([$this, 'escape'], $aPublicGroups);
+            $aClauses[] = "`{$sTable}`.`{$sFieldPrivacy}` IN (" . implode(', ', $aEscaped) . ")";
+        }
+
+        $iViewerLevelId = (int)($aParams['viewer_level_id'] ?? 0);
+        $sPrivacyObject = (string)($aParams['privacy_object'] ?? '');
+        $bMembershipsSelectedActive = !array_key_exists('memberships_selected_active', $aParams) || !empty($aParams['memberships_selected_active']);
+        if ($bMembershipsSelectedActive && $iViewerLevelId > 0 && $sPrivacyObject !== '' && $sFieldAuthor !== '' && $this->isValidFieldName($sFieldAuthor, true)) {
+            $sEscPrivacyObject = $this->escape($sPrivacyObject);
+            $sEscSelectedMemberships = $this->escape((string)BX_DOL_PG_MEMBERSHIPS_SELECTED);
+            $iSelectedMemberships = (int)BX_DOL_PG_MEMBERSHIPS_SELECTED;
+
+            $aClauses[] = "(`{$sTable}`.`{$sFieldPrivacy}` = {$sEscSelectedMemberships} AND EXISTS (SELECT 1 FROM `sys_privacy_groups_custom` AS `bx_vis_pgc` INNER JOIN `sys_privacy_groups_custom_memberships` AS `bx_vis_pgcm` ON `bx_vis_pgcm`.`group_id` = `bx_vis_pgc`.`id` WHERE `bx_vis_pgc`.`object` = {$sEscPrivacyObject} AND `bx_vis_pgc`.`group_id` = {$iSelectedMemberships} AND `bx_vis_pgc`.`profile_id` = `{$sTable}`.`{$sFieldAuthor}` AND (`bx_vis_pgc`.`content_id` = `{$sTable}`.`{$sFieldId}` OR `bx_vis_pgc`.`content_id` = 0) AND `bx_vis_pgcm`.`membership_id` = {$iViewerLevelId}))";
+        }
+
+        return $aClauses;
+    }
+
     protected function _getEntriesBySearchIds($aParams, &$aMethod, &$sSelectClause, &$sJoinClause, &$sWhereClause, &$sOrderClause, &$sLimitClause)
     {
         $CNF = &$this->_oConfig->CNF;

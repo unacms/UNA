@@ -165,9 +165,10 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         // A context without members (Channels) has no connection object.
         if(getParam('sys_api_conn_in_prof_units') == 'on' && !empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
             $oProfile = BxDolProfile::getInstanceByContentAndType($aData[$CNF['FIELD_ID']], $this->_aModule['name']);
-
-            $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), false);
-            $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+            if ($oProfile !== false) {
+                $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), false);
+                $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+            }
         }
 
         return array_merge($aResult, [
@@ -1098,14 +1099,17 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
     {
         $CNF = &$this->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if ($this->_bIsApi) {
             $aParams = bx_api_get_browse_params($aParams, true);
+        }
 
         // recommendations are the viewer's own: on the API a client can't name another profile
-        if(!$iProfileId || $this->_bIsApi)
+        if (!$iProfileId || $this->_bIsApi) {
             $iProfileId = bx_get_logged_profile_id();
-        if(!$iProfileId)
+        }
+        if (!$iProfileId) {
             return '';
+        }
 
         $aParams = array_merge([
             'empty_message' => false,
@@ -1113,32 +1117,51 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'per_page' => 0
         ], $aParams);
 
-        if(($iStartGet = bx_get('start')) !== false)
+        if (($iStartGet = bx_get('start')) !== false) {
             $aParams['start'] = (int)$iStartGet;
-
-        if(($iPerPageGet = bx_get('per_page')) !== false)
-            $aParams['per_page'] = (int)$iPerPageGet;
-
-        $oRecommendation = BxDolRecommendation::getObjectInstance($CNF['OBJECT_RECOMMENDATIONS_FANS']);
-        if(!$oRecommendation)
-            return false;
-
-        if($this->_bIsApi) {
-            $aData = $oRecommendation->getCodeAPI($iProfileId, $aParams);
-            $aData = array_merge($aData, [
-                'module' => 'system',
-                'unit' => 'mixed', 
-                'request_url' => '/api.php?r=' . $this->getName() .'/browse_recommendations_fans&params[]=' . $iProfileId . '&params[]='
-            ]);
-
-            return [bx_api_get_block('browse', $aData)];
         }
 
-        $sCode = $oRecommendation->getCode($iProfileId, $aParams);
-        if(!$sCode && $aParams['empty_message'])
-            $sCode = MsgBox(_t(!empty($aParams['empty_message_text']) ? $aParams['empty_message_text'] : '_Empty'));
+        if (($iPerPageGet = bx_get('per_page')) !== false) {
+            $aParams['per_page'] = (int)$iPerPageGet;
+        }
 
-        return $sCode;
+        $oRecommendation = BxDolRecommendation::getObjectInstance($CNF['OBJECT_RECOMMENDATIONS_FANS']);
+        if (!$oRecommendation) {
+            return false;
+        }
+
+        if ($this->_bIsApi) {
+            $mixedResult = $this->_getBrowseRecommendationsFansAPI($oRecommendation, $iProfileId, $aParams);
+        } else {
+            $mixedResult = $oRecommendation->getCode($iProfileId, $aParams);
+            if (!$mixedResult && $aParams['empty_message']) {
+                $mixedResult = MsgBox(_t(!empty($aParams['empty_message_text']) ? $aParams['empty_message_text'] : '_Empty'));
+            }
+        }
+
+        return $mixedResult;
+    }
+
+    protected function _getBrowseRecommendationsFansAPI($oRecommendation, $iProfileId, $aParams)
+    {
+        $aBlock = BxDolPage::getBlockProcessing();
+        $aConfigApi = $aBlock['config_api'] ?? false;
+        $sContentType = is_array($aConfigApi) && !empty($aConfigApi['content_type']) ? $aConfigApi['content_type'] : 'browse';
+
+        $bBrowseSimple = $sContentType == 'browse_simple';
+        $aData = $oRecommendation->getCodeAPI($iProfileId, array_merge($aParams, ['force_get_data' => $bBrowseSimple]));
+        if ($bBrowseSimple && empty($aData['data'])) {
+            return [];
+        }
+
+        $aData = array_merge($aData, [
+            'module' => 'system',
+            'unit' => 'mixed',
+            'hide_empty_msg' => !(bool)$aParams['empty_message'],
+            'request_url' => '/api.php?r=' . $this->getName() . '/browse_recommendations_fans&params[]=' . $iProfileId . '&params[]='
+        ]);
+
+        return [bx_api_get_block($sContentType, $aData)];
     }
 
     public function serviceBrowseMembers ($iProfileId = 0, $aParams = [])
