@@ -21,7 +21,7 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
             'object_metatags' => 'bx_forum',
             'title' => _t('_bx_forum_page_title_browse'),
             'table' => 'bx_forum_discussions',
-            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added', 'comments', 'lr_timestamp', 'lr_profile_id', 'lr_comment_id', 'cat', 'stick', 'lock', 'resolved', 'resolvable', 'votes', 'rvotes', 'score'),
+            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added', 'comments', 'lr_timestamp', 'lr_profile_id', 'lr_comment_id', 'cat', 'stick', 'lock', 'resolved', 'resolvable', 'votes', 'rvotes', 'score', 'allow_view_to'),
             'searchFields' => array(),
             'restriction' => array(
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),

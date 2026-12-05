@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 class DiscussionsOverviewTest extends BxDolIntegrationTestCase
 {
     private const BLOCKS = [
-        'bx_forum_categories' => [2, 'menu', 'bx_forum_categories', 2147483647, 13, '3'],
-        'bx_forum_categories_hor' => [3, 'menu', 'bx_forum_categories_hor', 2147483647, 13, '4'],
+        'bx_forum_categories' => [2, 'menu', 'bx_forum_categories', 2147483647, 13, '1'],
+        'bx_forum_categories_hor' => [3, 'menu', 'bx_forum_categories_hor', 2147483647, 13, '6'],
         '_bx_forum_page_block_title_featured_entries' => [3, 'service', 'browse_featured', 2147483647, 11, ''],
         '_bx_forum_page_block_title_my_discussions' => [3, 'service', 'browse_my', 2147483646, 11, ''],
         '_bx_forum_page_block_title_recently_updated_entries' => [3, 'service', 'browse_updated', 2147483647, 11, ''],
@@ -264,13 +264,13 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         foreach (['bx_forum_home', 'bx_forum_category'] as $sPageObj) {
             $aVert = $oDb->getRow("SELECT `designbox_id`, `hidden_on`, `config_api` FROM `sys_pages_blocks` WHERE `object` = :obj AND `type` = 'menu' AND `content` = 'bx_forum_categories'", ['obj' => $sPageObj]);
             $this->assertSame(13, (int)($aVert['designbox_id'] ?? 0), $sPageObj . ' vertical categories has no title chrome.');
-            $this->assertSame('3', (string)($aVert['hidden_on'] ?? ''), $sPageObj . ' vertical categories is desktop-only.');
+            $this->assertSame('1', (string)($aVert['hidden_on'] ?? ''), $sPageObj . ' vertical categories is hidden on phone only.');
             $aVertCfg = json_decode((string)($aVert['config_api'] ?? ''), true);
             $this->assertEmpty($aVertCfg['use_as_menu'] ?? false, $sPageObj . ' vertical categories does not set use_as_menu.');
 
             $aHor = $oDb->getRow("SELECT `designbox_id`, `hidden_on`, `active`, `active_api` FROM `sys_pages_blocks` WHERE `object` = :obj AND `type` = 'menu' AND `content` = 'bx_forum_categories_hor'", ['obj' => $sPageObj]);
             $this->assertSame(13, (int)($aHor['designbox_id'] ?? 0), $sPageObj . ' horizontal categories.');
-            $this->assertSame('4', (string)($aHor['hidden_on'] ?? ''), $sPageObj . ' horizontal categories is hidden on desktop.');
+            $this->assertSame('6', (string)($aHor['hidden_on'] ?? ''), $sPageObj . ' horizontal categories is hidden on tablet and desktop.');
             $this->assertSame(1, (int)($aHor['active'] ?? 0), $sPageObj . ' horizontal categories active.');
             $this->assertSame(1, (int)($aHor['active_api'] ?? 0), $sPageObj . ' horizontal categories active_api.');
         }

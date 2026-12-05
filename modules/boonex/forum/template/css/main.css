@@ -731,7 +731,7 @@
     margin-left: 0.375rem;
 }
 
-/*-- Horizontal categories bar (phone / tablet) --*/
+/*-- Horizontal categories bar (phone) --*/
 ul.bx-menu-object-bx_forum_categories_hor {
     display: flex;
     flex-wrap: nowrap;
@@ -740,14 +740,17 @@ ul.bx-menu-object-bx_forum_categories_hor {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    list-style: none;
     margin: 0;
     padding: 0.125rem 0;
+    padding-left: 0;
 }
 ul.bx-menu-object-bx_forum_categories_hor::-webkit-scrollbar {
     display: none;
 }
 ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item {
     flex: 0 0 auto;
+    list-style: none;
     margin: 0 !important;
     padding: 0 !important;
     border-radius: 9999px;

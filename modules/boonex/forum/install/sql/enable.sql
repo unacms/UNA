@@ -80,8 +80,8 @@ INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module
 ('bx_forum_category', 'discussions-category', '_bx_forum_page_title_sys_entries_by_category', '_bx_forum_page_title_entries_by_category', @sName, 1, 2147483647, 1, 'page.php?i=discussions-category', '', '', '', 0, 1, 0, 'BxForumPageBrowse', 'modules/boonex/forum/classes/BxForumPageBrowse.php');
 
 INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `hidden_on`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `active`, `order`) VALUES 
-('bx_forum_category', 1, @sName, '', '_bx_forum_page_block_title_cats', 13, '3', 2147483647, 'menu', 'bx_forum_categories', 0, 0, 1, 1),
-('bx_forum_category', 2, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, '4', 2147483647, 'menu', 'bx_forum_categories_hor', 0, 1, 1, 0),
+('bx_forum_category', 1, @sName, '', '_bx_forum_page_block_title_cats', 13, '1', 2147483647, 'menu', 'bx_forum_categories', 0, 0, 1, 1),
+('bx_forum_category', 2, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, '6', 2147483647, 'menu', 'bx_forum_categories_hor', 0, 1, 1, 0),
 ('bx_forum_category', 2, @sName, '_bx_forum_page_block_title_sys_entries_by_category', '_bx_forum_page_block_title_entries_by_category', 11, '', 2147483647, 'service', 'a:3:{s:6:"module";s:8:"bx_forum";s:6:"method";s:15:"browse_category";s:6:"params";a:1:{i:0;s:5:"table";}}', 0, 0, 1, 1);
 
 -- PAGE: entries by keyword
@@ -125,8 +125,8 @@ INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module
 ('bx_forum_overview', 'discussions', '_bx_forum_page_title_sys_overview', '_bx_forum_page_title_overview', @sName, NULL, NULL, 1, 6, '', 2147483647, 1, 'page.php?i=discussions', '', '', '', 0, 1, '', '', 0, 0, 'BxForumPageBrowse', 'modules/boonex/forum/classes/BxForumPageBrowse.php');
 
 INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `async`, `cache_lifetime`, `submenu`, `tabs`, `hidden_on`, `visible_for_levels`, `type`, `content`, `help`, `deletable`, `copyable`, `active`, `order`) VALUES 
-('bx_forum_overview', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '3', 2147483647, 'menu', 'bx_forum_categories', NULL, 0, 1, 1, 0),
-('bx_forum_overview', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '4', 2147483647, 'menu', 'bx_forum_categories_hor', NULL, 0, 1, 1, 0),
+('bx_forum_overview', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories', NULL, 0, 1, 1, 0),
+('bx_forum_overview', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor', NULL, 0, 1, 1, 0),
 ('bx_forum_overview', 3, @sName, '', '_bx_forum_page_block_title_featured_entries', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:3:{s:6:"module";s:8:"bx_forum";s:6:"method";s:15:"browse_featured";s:6:"params";a:5:{i:0;s:8:"showcase";i:1;b:0;i:2;b:0;i:3;b:0;i:4;a:1:{s:8:"per_page";i:6;}}}', NULL, 0, 1, 1, 1),
 ('bx_forum_overview', 3, @sName, '', '_bx_forum_page_block_title_my_discussions', 11, 0, NULL, '', 1, '', 2147483646, 'service', 'a:3:{s:6:"module";s:8:"bx_forum";s:6:"method";s:9:"browse_my";s:6:"params";a:1:{i:0;a:1:{s:8:"per_page";i:6;}}}', NULL, 0, 1, 1, 2),
 ('bx_forum_overview', 3, @sName, '', '_bx_forum_page_block_title_recently_updated_entries', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:3:{s:6:"module";s:8:"bx_forum";s:6:"method";s:14:"browse_updated";s:6:"params";a:5:{i:0;s:8:"extended";i:1;b:1;i:2;b:0;i:3;b:0;i:4;a:1:{s:8:"per_page";i:6;}}}', NULL, 0, 1, 1, 3);
@@ -137,9 +137,9 @@ INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module
 
 INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `async`, `cache_lifetime`, `submenu`, `tabs`, `hidden_on`, `visible_for_levels`, `type`, `content`, `help`, `deletable`, `copyable`, `active`, `order`) VALUES 
 ('bx_forum_home', 1, @sName, '_bx_forum_page_block_title_sys_featured_entries_view_showcase', '_bx_forum_page_block_title_featured_entries_view_showcase', 0, 0, NULL, '', 0, '', 2147483647, 'service', 'a:3:{s:6:\"module\";s:8:\"bx_forum\";s:6:\"method\";s:15:\"browse_featured\";s:6:\"params\";a:3:{s:9:\"unit_view\";s:8:\"showcase\";s:13:\"empty_message\";b:0;s:13:\"ajax_paginate\";b:0;}}', NULL, 0, 1, 1, 0),
-('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '3', 2147483647, 'menu', 'bx_forum_categories', NULL, 0, 1, 1, 0),
+('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories', NULL, 0, 1, 1, 0),
 ('bx_forum_home', 2, @sName, '_bx_forum_page_block_title_sys_multicats', '_bx_forum_page_block_title_multicats', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:2:{s:6:\"module\";s:8:\"bx_forum\";s:6:\"method\";s:21:\"categories_multi_list\";}', NULL, 0, 1, 0, 1),
-('bx_forum_home', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '4', 2147483647, 'menu', 'bx_forum_categories_hor', NULL, 0, 1, 1, 0),
+('bx_forum_home', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor', NULL, 0, 1, 1, 0),
 ('bx_forum_home', 3, @sName, '', '_bx_forum_page_block_title_home', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:3:{s:6:\"module\";s:8:\"bx_forum\";s:6:\"method\";s:13:\"browse_latest\";s:6:\"params\";a:3:{i:0;s:5:\"table\";i:1;b:1;i:2;b:0;}}', NULL, 0, 1, 1, 1),
 ('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_browse_labels', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:3:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:13:\"browse_labels\";s:5:\"class\";s:20:\"TemplServiceMetatags\";}', NULL, 0, 1, 0, 2),
 ('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_popular_keywords', 11, 0, NULL, '', 0, '', 2147483647, 'service', 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:14:\"keywords_cloud\";s:6:\"params\";a:3:{i:0;s:8:\"bx_forum\";i:1;s:8:\"bx_forum\";i:2;a:1:{s:9:\"menu_view\";b:1;}}s:5:\"class\";s:20:\"TemplServiceMetatags\";}', NULL, 0, 1, 1, 3),

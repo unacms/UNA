@@ -51,6 +51,18 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString("('bx_forum_submenu', @sName, 'discussions-overview',", $sSql);
         $this->assertStringContainsString("('bx_forum_categories_hor', '_bx_forum_menu_title_categories_hor', '', 'bx_forum', 3, 0, 1, 'BxForumMenuCategories', 'modules/boonex/forum/classes/BxForumMenuCategories.php')", $sSql);
 
+        // Vertical Categories is hidden on phone only ('1'); horizontal Categories is hidden on tablet & desktop ('6').
+        $this->assertStringContainsString("('bx_forum_category', 1, @sName, '', '_bx_forum_page_block_title_cats', 13, '1', 2147483647, 'menu', 'bx_forum_categories',", $sSql);
+        $this->assertStringContainsString("('bx_forum_category', 2, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, '6', 2147483647, 'menu', 'bx_forum_categories_hor',", $sSql);
+        $this->assertStringContainsString("('bx_forum_overview', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories',", $sSql);
+        $this->assertStringContainsString("('bx_forum_overview', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor',", $sSql);
+        $this->assertStringContainsString("('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories',", $sSql);
+        $this->assertStringContainsString("('bx_forum_home', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor',", $sSql);
+
+        $sBreakpointsMigration = self::read('modules/boonex/forum/migrations/2026120611_enable_discussions_categories_breakpoints.sql');
+        $this->assertStringContainsString("SET `hidden_on` = '1'", $sBreakpointsMigration);
+        $this->assertStringContainsString("SET `hidden_on` = '6'", $sBreakpointsMigration);
+
         $sAppSql = self::read('modules/boonex/forum/install/sql/enable-app.sql');
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `config_api`='{\"view\":\"horizontal\"}' WHERE `object`='bx_forum_categories_hor';", $sAppSql);
         $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions';", $sAppSql);
