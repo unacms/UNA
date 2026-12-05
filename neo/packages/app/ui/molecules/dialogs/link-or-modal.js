@@ -12,6 +12,8 @@ export default function LinkModal({
     onClick,
     onPressIn,
     onPointerDown,
+    alt,
+    accessibilityLabel,
     ...rest
 }) {
     const openModalByUrl = useOpenModalByUrl();
@@ -25,6 +27,8 @@ export default function LinkModal({
                 className={className}
                 onPress={onPress}
                 onClick={onClick}
+                {...(alt !== undefined ? { alt } : null)}
+                {...(accessibilityLabel !== undefined ? { accessibilityLabel } : null)}
                 {...(onPressIn ? { onPressIn } : null)}
                 {...(onPointerDown ? { onPointerDown } : null)}
                 {...rest}
@@ -34,12 +38,15 @@ export default function LinkModal({
         );
     }
 
+    const modalLabel = alt || accessibilityLabel;
+
     return (
         <Pressable
             href={href}
             className={className}
             onPressIn={onPressIn}
             onPointerDown={onPointerDown}
+            {...(modalLabel ? { accessibilityLabel: modalLabel } : null)}
             onPress={(e) => {
                 onPress?.(e);
                 if (Platform.OS === "web") e.preventDefault();

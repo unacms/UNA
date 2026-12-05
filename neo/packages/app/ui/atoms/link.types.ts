@@ -1,5 +1,6 @@
 // Props shared by link.tsx (native) and link.web.tsx.
 import type { ReactNode } from 'react';
+import type { WebAccessibilityState } from 'app/design/web-accessibility';
 
 export type LinkProps = {
     href?: string;
@@ -18,9 +19,15 @@ export type LinkProps = {
     /** Extra touch/click area around the link. */
     hitarea?: boolean;
     hitSlop?: number | { top?: number; bottom?: number; left?: number; right?: number };
+    'aria-label'?: string;
     'aria-current'?: boolean | 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false';
-    /** Accessible label (becomes `aria-label` on web). */
+    /** Accessible label (becomes `aria-label` on web and `accessibilityLabel` on native). */
     alt?: string;
+    /** React Native accessible label; folded into `aria-label` on web so it never leaks onto `<a>`. */
+    accessibilityLabel?: string;
+    accessibilityRole?: string;
+    accessibilityState?: WebAccessibilityState;
+    accessibilityHint?: string;
     /** Native: haptic feedback preset on press. */
     haptics?: string;
     /** Web: disable Next prefetch. */

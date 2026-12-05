@@ -29,8 +29,10 @@ export default function ElementLink({
     hitSlop,
     hitarea = true,
     alt,
+    accessibilityLabel,
+    'aria-label': ariaLabel,
     emulate: _emulate,
-    ...rest 
+    ...rest
 }: LinkProps) {
 
     const currentTabPath = useCurrentTabPath();
@@ -96,7 +98,9 @@ export default function ElementLink({
         return false;
     };
 
-    const accessibleLabel = decodeTextNode(alt || (typeof children === 'string' ? children : undefined));
+    const accessibleLabel = decodeTextNode(
+        alt || ariaLabel || accessibilityLabel || (typeof children === 'string' ? children : undefined)
+    );
     const isTextMode = mode === 'text';
     const isPlainMode = mode === 'plain';
     const isExternal = isExternalUrl(finalHref) || asExternal === true;

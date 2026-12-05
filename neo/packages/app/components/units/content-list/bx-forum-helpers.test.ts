@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { settingsLayout } from '../../../settings/layout.js';
 import {
     buildDiscussionMoreItems,
     computeOptimisticReactionCounts,
@@ -190,4 +191,21 @@ test('extractResponseReactions handles array, single reaction, and empty respons
     assert.deepEqual(extractResponseReactions({ reactions: ['like', 'love'] }), ['like', 'love']);
     assert.deepEqual(extractResponseReactions({ is_voted: true, reaction: 'like' }), ['like']);
     assert.deepEqual(extractResponseReactions({ is_voted: false, reaction: 'like' }), []);
+});
+
+test('discussions layouts sync left-column breakpoint to md and keep panel sizes balanced', () => {
+    const overview = settingsLayout.layouts.discussions;
+    assert.equal(overview.cells.left.breakpoint, 'md');
+    assert.equal(overview.cells.left.defaultSize + overview.cells.center.defaultSize, 100);
+
+    for (const uri of ['discussions-home', 'discussions-category'] as const) {
+        const layout = settingsLayout.layouts[uri];
+        assert.equal(layout.cells.left.breakpoint, 'md', `${uri} left breakpoint should be md`);
+        assert.equal(layout.cells.right.breakpoint, 'xl', `${uri} right breakpoint should be xl`);
+        assert.equal(
+            layout.cells.left.defaultSize + layout.cells.center.defaultSize + layout.cells.right.defaultSize,
+            100,
+            `${uri} panel sizes should sum to 100`,
+        );
+    }
 });
