@@ -90,6 +90,102 @@ function html2txt($content, $tags = "")
 }
 
 /**
+ * Convert an HTML email body into clean, readable plain text.
+ * Strips non-rendered blocks (<style>, <script>, <noscript>, <head>, <title>, comments),
+ * preserves http(s)/mailto link URLs, converts block tags and breaks into newlines,
+ * strips remaining tags, decodes HTML entities, normalizes NBSP, and collapses blank lines.
+ */
+function bx_html_to_plain_text($sHtml)
+{
+    if (!is_string($sHtml) || $sHtml === '')
+        return '';
+
+    $sText = str_replace(["\r\n", "\r"], "\n", $sHtml);
+
+    $sReplaced = preg_replace([
+        '#<style\b[^>]*>.*?</style\s*>#is',
+        '#<script\b[^>]*>.*?</script\s*>#is',
+        '#<noscript\b[^>]*>.*?</noscript\s*>#is',
+        '#<head\b[^>]*>.*?</head\s*>#is',
+        '#<title\b[^>]*>.*?</title\s*>#is',
+        '/<!--.*?-->/s',
+        '/<!DOCTYPE[^>]*>/i',
+    ], '', $sText);
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    $sReplaced = preg_replace_callback(
+        '#<a\b([^>]*)>(.*?)</a\s*>#is',
+        function ($aMatch) {
+            $sAttrs = $aMatch[1];
+            $sInner = $aMatch[2];
+            if (!preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'<>`]+))/i', $sAttrs, $aHref))
+                return $sInner;
+
+            $sRawHref = $aHref[1] !== '' ? $aHref[1] : (($aHref[2] ?? '') !== '' ? $aHref[2] : ($aHref[3] ?? ''));
+            $sHref = trim(html_entity_decode($sRawHref, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if ($sHref === '' || !preg_match('#^(?:https?://|mailto:)#i', $sHref))
+                return $sInner;
+
+            $sLabel = html_entity_decode(strip_tags($sInner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $sLabel = trim((string)preg_replace('/\s+/', ' ', str_replace("\xC2\xA0", ' ', $sLabel)));
+            if ($sLabel === '')
+                return '';
+
+            $sCompareHref = (string)preg_replace('/^mailto:/i', '', $sHref);
+            $sLabelLower = mb_strtolower($sLabel, 'UTF-8');
+            if ($sLabelLower === mb_strtolower($sHref, 'UTF-8') || $sLabelLower === mb_strtolower($sCompareHref, 'UTF-8'))
+                return $sInner;
+
+            return $sInner . ' (' . htmlspecialchars($sHref, ENT_QUOTES, 'UTF-8') . ')';
+        },
+        $sText
+    );
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    $sReplaced = preg_replace([
+        '#<br\b[^>]*>#i',
+        '#<hr\b[^>]*>#i',
+        '#</li\s*>\s*<li\b[^>]*>#i',
+        '#<li\b[^>]*>#i',
+        '#</li\s*>#i',
+        '#</?(?:p|h[1-6]|blockquote|pre)\b[^>]*>#i',
+        '#</?(?:div|tr|table|thead|tbody|tfoot|section|article|header|footer|ul|ol)\b[^>]*>#i',
+        '#</(?:td|th)\s*>#i',
+    ], [
+        "\n",
+        "\n",
+        "\n- ",
+        "\n- ",
+        "\n",
+        "\n\n",
+        "\n",
+        ' ',
+    ], $sText);
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    $sText = html2txt($sText);
+    $sText = html_entity_decode($sText, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $sText = str_replace("\xC2\xA0", ' ', $sText);
+
+    $sReplaced = preg_replace('/[ \t]+/', ' ', $sText);
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    $sReplaced = preg_replace('/^[ \t]+|[ \t]+$/m', '', $sText);
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    $sReplaced = preg_replace("/\n{3,}/", "\n\n", $sText);
+    if ($sReplaced !== null)
+        $sText = $sReplaced;
+
+    return trim($sText);
+}
+
+/**
  * Functions to process user input.
  * DON'T use to process data before passing to SQL query - use db prepare instead @see BxDolDb::prepare.
  * It is ok to use bx_process_input and then db prepare.
@@ -573,7 +669,7 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
         $sMailHeader = "Content-type: text/html; charset=UTF-8\r\n" . $sMailHeader;
     else {
         $sMailHeader = "Content-type: text/plain; charset=UTF-8\r\n" . $sMailHeader;
-        $sMailBody = html2txt($sMailBody);
+        $sMailBody = bx_html_to_plain_text($sMailBody);
     }
 
     // encode subject
