@@ -18,6 +18,7 @@ import { useTabList } from 'app/lib/navigation/tab-bar-menu'
 import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
 import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarSearchTrigger, withToolbarLook } from 'app/lib/header-toolbar'
 import { menuViewerKey } from 'app/lib/menu-remember'
+import { isEmailConfirmationLocked, isToolbarItemAllowedWhileConfirmLocked } from 'app/lib/confirm-email'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
 const SLOT = { shown: 'shown', loading: 'loading', hidden: 'hidden' }
@@ -141,8 +142,9 @@ export default function HeaderElement({ url, uri, pageData = null }) {
         if (guestToolbarLoading) return isWeb ? SLOT.loading : SLOT.hidden
         return inGuestToolbar(name) ? SLOT.shown : SLOT.hidden
     }
-    const addMenu = useMenuAddItems(has('add'))
-    const launcherMenu = useMenuLauncherItems(has('launcher'))
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'))
+    const addMenu = useMenuAddItems(has('add') && !lockUnconfirmed)
+    const launcherMenu = useMenuLauncherItems(has('launcher') && !lockUnconfirmed)
     const menuSlot = (menu) => {
         if (menu.loading) return isWeb ? SLOT.loading : SLOT.shown
         return menu.empty ? SLOT.hidden : SLOT.shown
@@ -155,6 +157,9 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // the slot up only when the data says it is empty. Native is as it was: a menu's button shows while its menu
     // loads, a visitor's tools once their toolbar has.
     const slotOf = (item) => {
+        if (lockUnconfirmed && !isToolbarItemAllowedWhileConfirmLocked(item.component)) {
+            return SLOT.hidden
+        }
         switch (item.component) {
             case "search":
                 if (!bSearch) return SLOT.hidden
