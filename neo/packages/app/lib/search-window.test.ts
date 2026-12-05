@@ -5,6 +5,11 @@ import {
     searchQueryFromScope,
     hasSearchQuery,
     searchResultsHref,
+    resolveSearchSubmitAction,
+    pageHasSearchWindow,
+    shouldActivateExploreSearch,
+    exploreSearchFallbackQuery,
+    withExploreSearchFallback,
     withSearchValue,
     withSearchFilter,
     searchFilters,
@@ -102,4 +107,92 @@ test('a chip\'s remove button clears only its own filter', () => {
     assert.deepEqual(withoutChip(query, dateChip), { keyword: 'a', section: 'bx_posts', author: '5', title_only: '1' });
     assert.deepEqual(withoutChip(query, toggleChip), { keyword: 'a', section: 'bx_posts', author: '5', date_from: '2026-01-01', date_to: '2026-02-01' });
     assert.deepEqual(withoutChip(query, scopeChip), { keyword: 'a', author: '5', date_from: '2026-01-01', date_to: '2026-02-01', title_only: '1' });
+});
+
+test('Enter in modal navigates to /search-keyword even when search_window failed or has not loaded', () => {
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: {}, keyword: '  una  ', hasScope: false, hasError: true }),
+        { type: 'results', href: '/search-keyword?keyword=una' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: { section: 'bx_posts' }, keyword: 'news', hasScope: true, resultsUrl: '/search-keyword' }),
+        { type: 'results', href: '/search-keyword?keyword=news&section=bx_posts' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: {}, keyword: '   ', hasScope: false }),
+        { type: 'none' },
+    );
+});
+
+test('Enter opens active hit first, runs AI once on new words, and falls back to results in explore/page on error', () => {
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: { keyword: 'una' }, keyword: 'una', activeUrl: '/view-post/1', hasScope: true }),
+        { type: 'open', href: '/view-post/1' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: {}, keyword: 'events this week', aiEnabled: true, lastAiKeyword: '', hasScope: true }),
+        { type: 'ai', words: 'events this week' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'modal', query: { keyword: 'events' }, keyword: 'events', aiEnabled: true, lastAiKeyword: 'events', hasScope: true }),
+        { type: 'results', href: '/search-keyword?keyword=events' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'explore', query: { keyword: 'una' }, keyword: 'una', hasScope: true, hasError: false }),
+        { type: 'none' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'explore', query: {}, keyword: 'una', hasScope: false, hasError: true }),
+        { type: 'results', href: '/search-keyword?keyword=una' },
+    );
+    assert.deepEqual(
+        resolveSearchSubmitAction({ mode: 'page', query: { keyword: 'old' }, keyword: 'new', hasScope: false, hasError: true }),
+        { type: 'results', href: '/search-keyword?keyword=new' },
+    );
+});
+
+test('pageHasSearchWindow detects search_window blocks across array and object cell formats', () => {
+    assert.equal(pageHasSearchWindow(null), false);
+    assert.equal(pageHasSearchWindow({ elements: { cell_1: { b1: { content: [{ type: 'browse', data: {} }] } } } }), false);
+    assert.equal(
+        pageHasSearchWindow({ elements: { cell_1: { b1: { content: [{ type: 'static', data: { element: 'search_window' } }] } } } }),
+        true,
+    );
+    assert.equal(
+        pageHasSearchWindow({ elements: { cell_1: { b1: { content: { 0: { type: 'static', data: { element: 'search_window' } } } } } } }),
+        true,
+    );
+});
+
+test('shouldActivateExploreSearch never hides blocks when page lacks search_window or search_window failed', () => {
+    assert.equal(shouldActivateExploreSearch({ hasSearchWindow: false, hasQuery: true, hasScope: true, hasError: false }), false);
+    assert.equal(shouldActivateExploreSearch({ hasSearchWindow: true, hasQuery: false, hasScope: true, hasError: false }), false);
+    assert.equal(shouldActivateExploreSearch({ hasSearchWindow: true, hasQuery: true, hasScope: false, hasError: true }), false);
+    assert.equal(shouldActivateExploreSearch({ hasSearchWindow: true, hasQuery: true, hasScope: true, hasError: false }), true);
+});
+
+test('withExploreSearchFallback injects a search_window block only on /explore?search=1 when UNA omitted one', () => {
+    const basePage = { uri: 'explore', url: 'explore?search=1', elements: { cell_1: { b1: { id: 1, content: [{ type: 'browse' }] } } } };
+    assert.deepEqual(exploreSearchFallbackQuery(basePage), { query: {}, focus: true });
+    const patched = withExploreSearchFallback(basePage);
+    assert.equal(pageHasSearchWindow(patched), true);
+    assert.ok(patched.elements.cell_1.b1, 'existing explore blocks are preserved');
+
+    // UNA already has a search_window block: left untouched
+    assert.equal(withExploreSearchFallback(patched), patched);
+
+    // /explore without search=1 or keyword: left untouched
+    const plainExplore = { uri: 'explore', url: 'explore', elements: { cell_1: {} } };
+    assert.equal(exploreSearchFallbackQuery(plainExplore), null);
+    assert.equal(withExploreSearchFallback(plainExplore), plainExplore);
+
+    // /explore?search=1 with empty elements still gets a fallback block so <main> is not blank
+    const emptyExplore = { uri: 'explore', url: 'explore?search=1', elements: {} };
+    assert.equal(pageHasSearchWindow(withExploreSearchFallback(emptyExplore)), true);
+
+    // malformed percent-encoding does not throw
+    assert.deepEqual(
+        exploreSearchFallbackQuery({ uri: 'explore', url: 'explore?keyword=%E0%A4%A', elements: {} }),
+        { query: { keyword: '%E0%A4%A' }, focus: false },
+    );
 });

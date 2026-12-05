@@ -79,6 +79,184 @@ export function searchResultsHref(query: SearchQuery, base = '/search-keyword'):
     return params.length ? base + '?' + params.join('&') : base;
 }
 
+export type SearchSubmitAction =
+    | { type: 'open'; href: string }
+    | { type: 'ai'; words: string }
+    | { type: 'results'; href: string }
+    | { type: 'none' };
+
+/**
+ * What pressing Enter / submitting in SearchWindow should do:
+ * 1. Open the keyboard-selected hit when one is active.
+ * 2. Run the AI parser once for new words when AI search is enabled.
+ * 3. Navigate to the full results page (`/search-keyword`) in modal mode, or in explore/page mode when
+ *    live `search_window` hasn't loaded or failed, as UNA's site search window does.
+ */
+export function resolveSearchSubmitAction(input: {
+    mode: 'modal' | 'page' | 'explore';
+    query: SearchQuery;
+    keyword: string;
+    activeUrl?: string | null;
+    aiEnabled?: boolean;
+    lastAiKeyword?: string;
+    hasScope?: boolean;
+    hasError?: boolean;
+    resultsUrl?: string | null;
+}): SearchSubmitAction {
+    if (input.activeUrl) return { type: 'open', href: input.activeUrl };
+
+    const words = input.keyword.trim();
+    if (input.aiEnabled && words && words !== (input.lastAiKeyword ?? '')) {
+        return { type: 'ai', words };
+    }
+
+    const submitted = withSearchValue(input.query, 'keyword', words);
+    if (!hasSearchQuery(submitted)) return { type: 'none' };
+
+    const base = input.resultsUrl || '/search-keyword';
+    if (input.mode === 'modal' || !input.hasScope || input.hasError) {
+        return { type: 'results', href: searchResultsHref(submitted, base) };
+    }
+    return { type: 'none' };
+}
+
+/** Content items of a UNA page block (mirrors `blockContentItems` in components/block.tsx without app imports). */
+function rawBlockItems(data: unknown): Array<Record<string, any>> {
+    if (Array.isArray(data)) return data as Array<Record<string, any>>;
+    if (data && typeof data === 'object') {
+        const obj = data as Record<string, any>;
+        if (!obj.type && !obj.content_type) {
+            const keys = Object.keys(obj).filter((key) => /^\d+$/.test(key));
+            if (keys.length) return keys.sort((a, b) => Number(a) - Number(b)).map((key) => obj[key]);
+        }
+        return [obj];
+    }
+    return [];
+}
+
+/** Whether a UNA page JSON includes a `search_window` block (`system:get_block_search_window`). */
+export function pageHasSearchWindow(data: { elements?: unknown } | null | undefined): boolean {
+    const elements = data?.elements;
+    if (!elements || typeof elements !== 'object') return false;
+    for (const cell of Object.values(elements as Record<string, unknown>)) {
+        if (!cell || typeof cell !== 'object') continue;
+        for (const block of Object.values(cell as Record<string, any>)) {
+            if (rawBlockItems(block?.content).some((item) => item?.data?.element === 'search_window')) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Whether Explore's search block should hide the page's other blocks: only when the page actually has a
+ * `search_window` block, a query is active, and `search_window` has not failed before loading its scope.
+ */
+export function shouldActivateExploreSearch(input: {
+    hasSearchWindow: boolean;
+    hasQuery: boolean;
+    hasScope: boolean;
+    hasError: boolean;
+}): boolean {
+    if (!input.hasSearchWindow || !input.hasQuery) return false;
+    if (input.hasError && !input.hasScope) return false;
+    return true;
+}
+
+function safeDecodeQueryPart(raw: string): string {
+    const plusAsSpace = raw.replace(/\+/g, ' ');
+    try {
+        return decodeURIComponent(plusAsSpace);
+    } catch {
+        return plusAsSpace;
+    }
+}
+
+/** Parse query params from a URL or path string without external dependencies. */
+function queryParamsFromUrl(url: string | null | undefined): Record<string, string> {
+    if (!url) return {};
+    const qIndex = url.indexOf('?');
+    if (qIndex < 0) return {};
+    const raw = url.slice(qIndex + 1).split('#')[0] ?? '';
+    const out: Record<string, string> = {};
+    for (const part of raw.split('&')) {
+        if (!part) continue;
+        const eq = part.indexOf('=');
+        const key = safeDecodeQueryPart(eq >= 0 ? part.slice(0, eq) : part);
+        const value = eq >= 0 ? safeDecodeQueryPart(part.slice(eq + 1)) : '';
+        if (key) out[key] = value;
+    }
+    return out;
+}
+
+/**
+ * Fallback Explore search state when visiting `/explore?search=1` (or `/explore?keyword=...`) on a UNA
+ * backend that has no `search_window` block on `sys_explore`. Returns null on other pages or when UNA
+ * already supplied a `search_window` block.
+ */
+export function exploreSearchFallbackQuery(
+    data: { uri?: unknown; url?: unknown; elements?: unknown } | null | undefined,
+    path?: string | null,
+): { query: SearchQuery; focus: boolean } | null {
+    if (!data || String(data.uri ?? '') !== 'explore' || pageHasSearchWindow(data)) return null;
+    const params = {
+        ...queryParamsFromUrl(typeof path === 'string' ? path : ''),
+        ...queryParamsFromUrl(typeof data.url === 'string' ? data.url : ''),
+    };
+    const query = normalizeSearchQuery(params);
+    const focus = Boolean(params.search && params.search !== '0' && params.search !== 'false');
+    if (!focus && !hasSearchQuery(query)) return null;
+    return { query, focus };
+}
+
+/**
+ * When `/explore?search=1` (or `/explore?keyword=...`) arrives without a UNA `search_window` block,
+ * prepends a synthetic `search_window` static block to the first cell so `<main>` never renders blank
+ * and the mobile Search button always lands on a working search field.
+ */
+export function withExploreSearchFallback<T extends { uri?: unknown; url?: unknown; elements?: Record<string, any> } | null | undefined>(
+    data: T,
+    path?: string | null,
+): T {
+    const fallback = exploreSearchFallbackQuery(data, path);
+    if (!fallback || !data) return data;
+
+    const elements = data.elements && typeof data.elements === 'object' ? data.elements : {};
+    const firstCellKey = Object.keys(elements)[0] ?? 'cell_1';
+    const existingCell = elements[firstCellKey];
+    const syntheticBlock = {
+        id: 'neo_explore_search_fallback',
+        type: 'service',
+        title: '',
+        designbox_id: 13,
+        content: [
+            {
+                id: 'neo_explore_search_fallback_item',
+                type: 'static',
+                data: {
+                    element: 'search_window',
+                    mode: 'explore',
+                    query: fallback.query,
+                    focus: fallback.focus ? 1 : 0,
+                },
+            },
+        ],
+    };
+
+    const nextCell = Array.isArray(existingCell)
+        ? [syntheticBlock, ...existingCell]
+        : { neo_explore_search_fallback: syntheticBlock, ...(existingCell && typeof existingCell === 'object' ? existingCell : {}) };
+
+    return {
+        ...data,
+        elements: {
+            ...elements,
+            [firstCellKey]: nextCell,
+        },
+    };
+}
+
 /** The query with one key set, or removed for an empty value; a new scope starts the results over. */
 export function withSearchValue(query: SearchQuery, key: keyof SearchQuery, value: string | null | undefined): SearchQuery {
     const out: SearchQuery = { ...query };

@@ -26,6 +26,7 @@ import { coerceVersion, isBelowRange, isAboveRange } from 'app/lib/server-versio
 import { FormModalHost } from 'app/ui/molecules/dialogs/form-modal';
 import SearchWindowHost from 'app/ui/molecules/search-window/search-window-host';
 import { ExploreSearchProvider } from 'app/context/explore-search';
+import { pageHasSearchWindow, withExploreSearchFallback } from 'app/lib/search-window';
 import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-confirm-host';
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
@@ -60,12 +61,16 @@ export default function Layouts({ path, data }) {
     const pageData = useMemo(() => {
         if (!data) return data;
         const raw = data.config;
-        if (typeof raw !== 'string') {
-            return data;
-        }
-        const parsed = strToObj(raw);
-        return parsed ? { ...data, config: parsed } : data;
-    }, [data]);
+        const normalized = typeof raw === 'string'
+            ? (() => {
+                const parsed = strToObj(raw);
+                return parsed ? { ...data, config: parsed } : data;
+            })()
+            : data;
+        return withExploreSearchFallback(normalized, path);
+    }, [data, path]);
+    const hasSearchWindow = pageHasSearchWindow(pageData);
+    const explorePageKey = pageData?.url || pageData?.uri || '';
 
     // When connections change, refetch the current page and pass JSON to listeners.
     useEffect(() => {
@@ -108,7 +113,7 @@ export default function Layouts({ path, data }) {
             <PageAccentStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
-                    <ExploreSearchProvider>
+                    <ExploreSearchProvider hasSearchWindow={hasSearchWindow} pageKey={explorePageKey}>
                         <PageLayoutContent layout={layout} path={path} data={pageData} />
                     </ExploreSearchProvider>
                 </SiteAuthsProvider>
