@@ -35,18 +35,6 @@ class BxTemplMenu extends BxBaseMenu
         $this->_aOptionalParams['popup'] = '';
     }
 
-    protected function _getTemplateVars()
-    {
-        return array_merge(parent::_getTemplateVars(), array(
-            'html_id' => '',
-            'bx_if:show_more_auto_class' => array(
-                'condition' => false,
-                'content' => array()
-            ),
-            'js_code' => ''
-        ));
-    }
-
     protected function _getMenuItem ($a)
     {
         $aResult = parent::_getMenuItem($a);

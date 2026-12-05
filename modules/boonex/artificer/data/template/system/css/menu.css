@@ -108,7 +108,8 @@ li.bx-mi-hidden {
  * width is remembered from an earlier page). Until then the row stays invisible, so a first guess never shows.
  * If the script never runs, the animation reveals the row after 1.5s.
  */
-#bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready) {
+#bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready),
+.bx-menu-main-submenu.bx-menu-more-auto:not(.bx-mma-ready) {
     opacity: 0;
     animation: bx-mma-reveal 0s linear 1.5s forwards;
 }
@@ -162,10 +163,27 @@ li.bx-mi-hidden {
 }
 
 /*--- Page Submenu ---*/
+.bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a {
+    color: rgb(var(--bx-accent-700, 29 78 216));
+}
+html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a {
+    color: rgb(var(--bx-accent-300, 147 197 253));
+}
+.bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a > .bx-mi-underline {
+    background-color: rgb(var(--bx-accent-500, 59 130 246));
+}
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     width: 100%;
-    padding: 0.5rem 1.0rem; 
-    text-align: left;
+    padding: 0.5rem 1.0rem;
+    text-align: start;
+}
+.bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-menu-addon {
+    margin-inline-start: auto;
+    flex: none;
 }
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-mi-underline,
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-mi-pill {

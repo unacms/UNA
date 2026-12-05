@@ -9,6 +9,9 @@
 
 require_once(BX_DIRECTORY_PATH_INC . "design.inc.php");
 
+if(!defined('BX_DEF_MENU_ITEM_MORE_AUTO'))
+    define('BX_DEF_MENU_ITEM_MORE_AUTO', 'more-auto');
+
 /**
  * Menu representation.
  * @see BxDolMenu
@@ -20,10 +23,28 @@ class BxBaseMenu extends BxDolMenu
 
     protected $_oTemplate;
     protected $_iPageType; 
-    protected $_aOptionalParams = array('target' => '', 'onclick' => '');
+    protected $_aOptionalParams = array('target' => '', 'onclick' => '', 'popup' => '');
     protected $_bDisplayAddons = false;
 
     protected $_aSelected; // Selected menu item.
+
+    protected static $_sTmplContentItemMore;
+    protected static $_sTmplContentItemMorePopup;
+
+    protected $_sTmplNameItemMore = 'menu_item_more.html';
+    protected $_sTmplNameItemMorePopup = 'menu_item_more_popup.html';
+
+    protected $_bMoreAuto = null;
+    protected $_iMoreAutoItemsStatic = 0;
+    protected $_bMoreAutoItemsStaticOnly = false;
+
+    protected $_sJsClassMoreAuto = 'BxDolMenuMoreAuto';
+    protected $_sJsObjectMoreAuto = '';
+    protected $_sJsCallMoreAuto = "var {js_object} = new {js_class}({js_params}); {js_object}.init();";
+
+    protected $_aHtmlIds = [];
+
+    protected $_bInApiCall = false;
 
     /**
      * Menus drawn as tabs, by template or by a menu's own flag: picking one of their items plays Cuelume's select
@@ -57,6 +78,20 @@ class BxBaseMenu extends BxDolMenu
 
         $this->_iPageType = false;
         $this->_aSelected = [];
+
+        $this->_iMoreAutoItemsStatic = isset($aObject['persistent']) ? (int)$aObject['persistent'] : 0;
+
+        /*
+         * Not guarded by 'if(!{js_object})': content loaded dynamically (htmx) brings a new menu element under the same
+         * object name, and init() itself skips an element that is already set up.
+         */
+        $this->_sJsObjectMoreAuto = 'oMenuMoreAuto' . bx_gen_method_name($this->_sObject);
+
+        $sPrefix = str_replace('_', '-', $this->_sObject);
+        $this->_aHtmlIds = [
+            'main' => $sPrefix,
+            'more_auto_popup' => $sPrefix . '-ma-popup',
+        ];
     }
 
     public function getDisplayAddons()
@@ -187,9 +222,68 @@ class BxBaseMenu extends BxDolMenu
                 bx_content_cache_set($sCacheKey, $sRet);
         }
 
+        if ($this->_isMoreAuto()) {
+            $this->_oTemplate->addJs(['BxDolMenuMoreAuto.js']);
+
+            if (!empty($sRet))
+                $sRet = $this->_oTemplate->parseHtmlByName('menu_more_auto.html', [
+                    'menu' => $sRet
+                ]);
+        }
+
         if (isset($GLOBALS['bx_profiler'])) $GLOBALS['bx_profiler']->endMenu($sMenuTitle, $this->_aObject['cache'] ?? 'undefined', $bCacheUsed);
         
         return $sRet;
+    }
+
+    public function isMoreAuto()
+    {
+        return $this->_isMoreAuto();
+    }
+
+    /**
+     * Horizontal page submenus (menu_main_submenu.html / menu_main_submenu_more_auto.html) always collapse
+     * overflowing tabs into a More dropdown on the site, even when no explicit more-auto row exists in the DB.
+     */
+    protected function _isSubmenuMoreAuto()
+    {
+        if ($this->_bIsApi || $this->_bInApiCall)
+            return false;
+
+        if ($this instanceof BxBaseMenuCustom)
+            return false;
+
+        $sTemplate = $this->_aObject['template'] ?? '';
+        return in_array($sTemplate, ['menu_main_submenu.html', 'menu_main_submenu_more_auto.html'], true);
+    }
+
+    protected function _isMoreAuto()
+    {
+        if ($this->_bIsApi || $this->_bInApiCall)
+            return false;
+
+        return $this->_isSubmenuMoreAuto();
+    }
+
+    protected function _getMoreAutoItem()
+    {
+        return [
+            'id' => BX_DEF_MENU_ITEM_MORE_AUTO,
+            'module' => 'system',
+            'name' => BX_DEF_MENU_ITEM_MORE_AUTO,
+            'title_system' => '_sys_menu_item_title_system_va_more_auto',
+            'title' => '_sys_menu_item_title_va_more_auto',
+            'link' => 'javascript:void(0)',
+            'onclick' => '',
+            'target' => '',
+            'icon' => '',
+            'addon' => '',
+            'markers' => '',
+            'visible_for_levels' => BX_DOL_INT_MAX,
+            'visibility_custom' => '',
+            'active' => 1,
+            'active_api' => 0,
+        ];
     }
 
     /**
@@ -200,7 +294,14 @@ class BxBaseMenu extends BxDolMenu
     {
         $aItems = [];
 
-        $aVars = $this->_getTemplateVars();
+        $bPrevInApiCall = $this->_bInApiCall;
+        $this->_bInApiCall = true;
+        try {
+            $aVars = $this->_getTemplateVars();
+        }
+        finally {
+            $this->_bInApiCall = $bPrevInApiCall;
+        }
         if(!empty($aVars['bx_repeat:menu_items']))
             $aItems = $aVars['bx_repeat:menu_items'];
 
@@ -378,11 +479,69 @@ class BxBaseMenu extends BxDolMenu
         $aMenuItems = $this->getMenuItems();
         $sMenuItemSelected = _t($aMenuItems && $this->_aSelected && !empty($this->_aSelected['title']) ? $this->_aSelected['title'] : '_Contents');
 
+        $bMoreAuto = $this->_isMoreAuto();
+
         return [
             'object' => $this->_sObject,
             'menu_item_selected' => $sMenuItemSelected,
             'bx_repeat:menu_items' => $aMenuItems,
+            'html_id' => $this->_getHtmlIdMain(),
+            'bx_if:show_more_auto_class' => [
+                'condition' => $bMoreAuto,
+                'content' => []
+            ],
+            'js_code' => $bMoreAuto ? $this->_getJsCodeMoreAuto() : '',
         ];
+    }
+
+    protected function _getJsCodeMoreAuto()
+    {
+        return $this->_oTemplate->_wrapInTagJsCode(bx_replace_markers($this->_sJsCallMoreAuto, [
+            'js_class' => $this->_getJsClassMoreAuto(),
+            'js_object' => $this->_getJsObjectMoreAuto(),
+            'js_params' => json_encode([
+                'sObject' => $this->_sObject,
+                'iItemsStatic' => $this->_iMoreAutoItemsStatic,
+                'bItemsStaticOnly' => $this->_bMoreAutoItemsStaticOnly ? 1 : 0,
+                'aHtmlIds' => $this->_getHtmlIds()
+            ])
+        ]));
+    }
+
+    protected function _getHtmlIds()
+    {
+        return $this->_aHtmlIds;
+    }
+
+    protected function _getHtmlIdMain()
+    {
+        return $this->_aHtmlIds['main'];
+    }
+
+    protected function _getJsClassMoreAuto()
+    {
+        return $this->_sJsClassMoreAuto;
+    }
+
+    protected function _getJsObjectMoreAuto()
+    {
+        return $this->_sJsObjectMoreAuto;
+    }
+
+    protected function _getTmplContentItemMore()
+    {
+        if(empty(self::$_sTmplContentItemMore))
+            self::$_sTmplContentItemMore = $this->_oTemplate->getHtml($this->_sTmplNameItemMore);
+
+        return self::$_sTmplContentItemMore;
+    }
+
+    protected function _getTmplContentItemMorePopup()
+    {
+        if(empty(self::$_sTmplContentItemMorePopup))
+            self::$_sTmplContentItemMorePopup = $this->_oTemplate->getHtml($this->_sTmplNameItemMorePopup);
+
+        return self::$_sTmplContentItemMorePopup;
     }
 
     /**
@@ -395,10 +554,20 @@ class BxBaseMenu extends BxDolMenu
             $this->_aObject['menu_items'] = $this->getMenuItemsRaw ();
 
         $aItems = array();
+        $bHasMoreAuto = false;
         foreach ($this->_getMenuItemsShown($this->_aObject['menu_items']) as $aItem) {
             $aItem = $this->_getMenuItem ($aItem);
-            if($aItem !== false)
+            if($aItem !== false) {
+                if (($aItem['name'] ?? '') == BX_DEF_MENU_ITEM_MORE_AUTO)
+                    $bHasMoreAuto = true;
                 $aItems[] = $aItem;
+            }
+        }
+
+        if (!$bHasMoreAuto && !empty($aItems) && $this->_isSubmenuMoreAuto()) {
+            $aMoreItem = $this->_getMenuItem($this->_getMoreAutoItem());
+            if ($aMoreItem !== false)
+                $aItems[] = $aMoreItem;
         }
 
         return $aItems;
@@ -599,6 +768,14 @@ class BxBaseMenu extends BxDolMenu
 
         if ($this->_bIsApi)
             return $this->_getMenuItemAPI ($a);
+
+        $a['popup'] = '';
+        if ($this->_isMoreAuto() && isset($a['name']) && $a['name'] == BX_DEF_MENU_ITEM_MORE_AUTO) {
+            $a['onclick'] = $this->_getJsObjectMoreAuto() . '.more(this);';
+            $a['popup'] = BxTemplFunctions::getInstance()->transBox($this->_aHtmlIds['more_auto_popup'], $this->_oTemplate->parseHtmlByContent($this->_getTmplContentItemMorePopup(), [
+                'content' => ''
+            ]), true);
+        }
 
         $bIsSelected = $this->_isSelected($a);
         if($bIsSelected)
@@ -980,6 +1157,13 @@ class BxBaseMenu extends BxDolMenu
 
         if($sAreaLabel)
             $sAttrs .= ' aria-label="' . $sAreaLabel . '"';
+
+        /**
+         * The 'more' trigger opens a popup that is rendered next to it (the __popup__ marker), so it is a disclosure
+         * for a dialog, not a plain link.
+         */
+        if($this->_isMoreAuto() && !empty($aMenuItem['name']) && $aMenuItem['name'] == BX_DEF_MENU_ITEM_MORE_AUTO)
+            $sAttrs .= ' aria-haspopup="dialog" aria-expanded="false" aria-controls="' . bx_html_attribute($this->_aHtmlIds['more_auto_popup']) . '"';
 
         return $sAttrs;
     }
