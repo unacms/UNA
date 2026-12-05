@@ -1,6 +1,6 @@
-<ul id="bx-menu-main-submenu" class="bx-menu-main-submenu bx-menu-object-__object__ bx-clearfix">
+<ul id="__html_id__" class="bx-menu-main-submenu<bx_if:show_more_auto_class> bx-menu-more-auto</bx_if:show_more_auto_class> bx-menu-object-__object__ bx-clearfix">
     <bx_repeat:menu_items>
-        <li class="bx-def-padding-sec-right bx-def-padding-sec-left bx-def-color-bg-hl-hover __class_add__" __attrs_wrp__>
+        <li class="bx-menu-item bx-menu-item-__name__ bx-def-padding-sec-right bx-def-padding-sec-left bx-def-color-bg-hl-hover __class_add__" __attrs_wrp__>
             <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
                 <bx_if:title>
                     <span class="bx-menu-item-title">__title__</span>
@@ -10,7 +10,8 @@
                         <span class="bx-menu-addon-cnt bx-def-label menu py-1">__addon__</span>
                     </span>
                 </bx_if:addon>
-            </a>
+            </a>__popup__
         </li>
     </bx_repeat:menu_items>
 </ul>
+__js_code__

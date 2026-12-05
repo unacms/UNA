@@ -126,7 +126,7 @@ class BxBaseMenuSubmenu extends BxTemplMenu
      */
     public function getClass ()
     {
-        return $this->isVisible() && $this->_oObjectSubmenu->getTemplateId() == BX_MENU_TEMPLATE_SUBMENU_MORE_AUTO ? 'bx-menu-more-auto' : '';
+        return $this->isVisible() && ($this->_oObjectSubmenu->getTemplateId() == BX_MENU_TEMPLATE_SUBMENU_MORE_AUTO || $this->_oObjectSubmenu->isMoreAuto()) ? 'bx-menu-more-auto' : '';
     }
 
     /**
