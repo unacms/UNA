@@ -13,7 +13,7 @@ import { useRouter } from 'app/lib/hooks/router'
 import { opensInThisTab } from 'app/lib/navigation/same-tab-click'
 import { sanitazeUrl, isExternalUrl } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter'
-import { preprocessHtml, sanitizeHtml, flattenNestedAnchors, normalizeRenderedHref } from 'app/lib/html-helpers'
+import { preprocessHtml, sanitizeHtml, flattenNestedAnchors, normalizeRenderedHref, wrapTablesForScroll } from 'app/lib/html-helpers'
 
 /**
  * `target="_blank" rel="noopener noreferrer"` on every anchor that does not set a
@@ -37,7 +37,7 @@ export default function ElementHtml({ customClassName, data, className = '', inn
 
     const html = useMemo(() => {
         if (!data) return ''
-        const clean = codeBlocksToDivs(sanitizeHtml(flattenNestedAnchors(preprocess ? preprocessHtml(data) : data)))
+        const clean = wrapTablesForScroll(codeBlocksToDivs(sanitizeHtml(flattenNestedAnchors(preprocess ? preprocessHtml(data) : data))))
         return linksInNewTab ? openAnchorsInNewTab(clean) : clean
     }, [data, linksInNewTab, preprocess])
 

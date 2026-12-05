@@ -201,3 +201,5 @@ export function sanitizeHtml(html: string) {
         // Neutralize javascript:/vbscript: in href/src attributes.
         .replace(/\b(href|src)\s*=\s*("|')\s*(javascript|vbscript):[^"']*\2/gi, '$1=$2#$2')
 }
+
+export { wrapTablesForScroll } from 'app/lib/table-html'
