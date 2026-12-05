@@ -284,6 +284,9 @@ export default function Browse(props) {
         ListFooterComponent: ((hasNextPage && isFetchingNextPage)) ? Preload : null,
     }
 
+    if (!dataItems.length && data?.hide_empty_msg && !formProps && !props.exProps?.headerBlocks)
+        return null;
+
     return (
         <BlockWrapper {...props.blockWrapperProps}><View className='w-full' style={styles}>
             {formProps && <View className=" w-full">

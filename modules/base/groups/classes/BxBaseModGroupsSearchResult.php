@@ -11,6 +11,8 @@
 
 class BxBaseModGroupsSearchResult extends BxBaseModProfileSearchResult
 {    
+    protected $_bViewerVisibilityConditionAdded = false;
+
     public function __construct($sMode = '', $aParams = array())
     {
         if (!isset($aParams['unit_views'])) {
@@ -74,16 +76,123 @@ class BxBaseModGroupsSearchResult extends BxBaseModProfileSearchResult
         return $aResult;
     }
 
+    public function setConditionParams()
+    {
+        if (!$this->isError && !$this->_bViewerVisibilityConditionAdded && !empty($this->oModule)) {
+            $this->addConditionsForPrivateContent($this->oModule->_oConfig->CNF, null);
+        }
+
+        parent::setConditionParams();
+    }
+
     protected function addConditionsForPrivateContent($CNF, $oProfile, $aCustomGroup = array()) 
     {
-        if(empty($CNF['OBJECT_PRIVACY_VIEW']))
+        $bCanApply = !$this->_bViewerVisibilityConditionAdded
+            && !empty($CNF['OBJECT_PRIVACY_VIEW'])
+            && !empty($CNF['TABLE_ENTRIES'])
+            && !empty($CNF['FIELD_ALLOW_VIEW_TO']);
+        $oPrivacy = $bCanApply ? BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']) : false;
+        if (!$oPrivacy) {
             return;
+        }
 
-        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']);
-        if(!$oPrivacy)
-            return;
+        $iViewerId = (int)bx_get_logged_profile_id();
+        $bIsModerator = $iViewerId > 0 && $this->oModule->_isModeratorForProfile(false, $iViewerId);
+        $bAllowedViewAcl = $bIsModerator || $this->_isViewerAllowedViewEntry($iViewerId);
 
-        parent::addConditionsForPrivateContent($CNF, $oProfile, array_merge($aCustomGroup, $oPrivacy->getPartiallyVisiblePrivacyGroups()));
+        $aMembershipInfo = BxDolAcl::getInstance()->getMemberMembershipInfo($iViewerId);
+        $iViewerLevelId = (int)($aMembershipInfo['id'] ?? 0);
+
+        $aPublicGroups = $this->_collectAllowedPublicPrivacyGroups($oPrivacy, $oProfile, $aCustomGroup, $iViewerId, $iViewerLevelId);
+
+        $sTableFans = '';
+        if (!empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
+            $sTableFans = (string)$oConnection->getTable();
+        }
+
+        $sSqlPart = $this->oModule->_oDb->getViewVisibilityAsSQLPart([
+            'table' => $CNF['TABLE_ENTRIES'],
+            'field_id' => $CNF['FIELD_ID'] ?? 'id',
+            'field_author' => $CNF['FIELD_AUTHOR'] ?? '',
+            'field_privacy' => $CNF['FIELD_ALLOW_VIEW_TO'],
+            'profile_table' => ($this->aCurrent['table'] ?? '') === 'sys_profiles' ? 'sys_profiles' : '',
+            'viewer_id' => $iViewerId,
+            'is_moderator' => $bIsModerator,
+            'is_admin' => $iViewerId > 0 && isAdmin(),
+            'allowed_view_acl' => $bAllowedViewAcl,
+            'privacy_object' => $CNF['OBJECT_PRIVACY_VIEW'],
+            'public_groups' => $aPublicGroups,
+            'viewer_level_id' => $iViewerLevelId,
+            'memberships_selected_active' => $this->_isPrivacyGroupActive($oPrivacy, BX_DOL_PG_MEMBERSHIPS_SELECTED),
+            'table_fans' => $sTableFans,
+            'table_invites' => $CNF['TABLE_INVITES'] ?? '',
+        ]);
+
+        if ($sSqlPart !== '') {
+            $this->aCurrent['restriction_sql'] = ($this->aCurrent['restriction_sql'] ?? '') . $sSqlPart;
+        }
+
+        $this->_bViewerVisibilityConditionAdded = true;
+        $this->setProcessPrivateContent(false);
+    }
+
+    protected function _isViewerAllowedViewEntry($iViewerId)
+    {
+        $aCheck = checkActionModule($iViewerId, 'view entry', $this->oModule->getName(), false);
+        return ($aCheck[CHECK_ACTION_RESULT] ?? null) === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    protected function _isPrivacyGroupActive($oPrivacy, $iGroupId)
+    {
+        $aGroup = $oPrivacy->getGroupsBy(['type' => 'id', 'id' => $iGroupId]);
+        return !empty($aGroup) && is_array($aGroup) && (int)$aGroup['active'] === 1;
+    }
+
+    protected function _collectAllowedPublicPrivacyGroups($oPrivacy, $oProfile, $aCustomGroup, $iViewerId, $iViewerLevelId)
+    {
+        $aPublicGroups = array_merge(
+            $this->_isPrivacyGroupActive($oPrivacy, BX_DOL_PG_ALL) ? [BX_DOL_PG_ALL] : [],
+            $oPrivacy->getPartiallyVisiblePrivacyGroups(),
+            (array)$aCustomGroup
+        );
+
+        if ($iViewerId > 0 && $this->_isPrivacyGroupActive($oPrivacy, BX_DOL_PG_MEMBERS)) {
+            $aPublicGroups[] = BX_DOL_PG_MEMBERS;
+        }
+
+        if ($iViewerId > 0 && $oProfile && $this->_isPrivacyGroupActive($oPrivacy, BX_DOL_PG_FRIENDS) && $oPrivacy->checkFriends($oProfile->id(), $iViewerId)) {
+            $aPublicGroups[] = BX_DOL_PG_FRIENDS;
+        }
+
+        if ($iViewerLevelId > 0) {
+            $aPublicGroups[] = 'ml' . $iViewerLevelId;
+        }
+
+        $sContextPrivacy = $this->_getVisibleContextPrivacyValue($iViewerId);
+        if ($sContextPrivacy !== '') {
+            $aPublicGroups[] = $sContextPrivacy;
+        }
+
+        return $aPublicGroups;
+    }
+
+    protected function _getVisibleContextPrivacyValue($iViewerId)
+    {
+        if (empty($this->aCurrent['restriction']['context']['value'])) {
+            return '';
+        }
+
+        $iContextVal = (int)$this->aCurrent['restriction']['context']['value'];
+        $oContextProfile = $iContextVal < 0 ? BxDolProfile::getInstance(-$iContextVal) : false;
+        if (!$oContextProfile) {
+            return '';
+        }
+
+        $sContextModule = $oContextProfile->getModule();
+        $bAllowed = BxDolRequest::serviceExists($sContextModule, 'check_space_privacy_for_profile')
+            && bx_srv($sContextModule, 'check_space_privacy_for_profile', [$oContextProfile->getContentId(), $iViewerId]) === CHECK_ACTION_RESULT_ALLOWED;
+
+        return $bAllowed ? (string)$iContextVal : '';
     }
 
     protected function addConditionsForAuthorStatus($CNF)

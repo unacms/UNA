@@ -456,7 +456,10 @@ export default function Browse(props) {
     }
 
     if (!dataItems.length && listReady && isShowTitleInside)
-        return;
+        return null;
+
+    if (!dataItems.length && data?.hide_empty_msg && !filterElement && !props.exProps?.headerBlocks)
+        return null;
 
     return (
         <BlockWrapper {...props.blockWrapperProps}>
