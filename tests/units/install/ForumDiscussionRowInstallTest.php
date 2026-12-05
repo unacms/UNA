@@ -56,7 +56,7 @@ class ForumDiscussionRowInstallTest extends PHPUnit\Framework\TestCase
     public function testSearchResultSelectsLastReplyStatusAndVoteFields(): void
     {
         $sSource = self::read('modules/boonex/forum/classes/BxForumSearchResult.php');
-        foreach (['lr_timestamp', 'lr_profile_id', 'lr_comment_id', 'stick', 'lock', 'resolved', 'resolvable', 'votes', 'rvotes', 'score'] as $sField)
+        foreach (['lr_timestamp', 'lr_profile_id', 'lr_comment_id', 'stick', 'lock', 'resolved', 'resolvable', 'votes', 'rvotes', 'score', 'allow_view_to'] as $sField)
             $this->assertStringContainsString("'" . $sField . "'", $sSource, 'BxForumSearchResult ownFields includes ' . $sField);
     }
 
