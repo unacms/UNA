@@ -467,8 +467,8 @@ class BxDolConnection extends BxDolFactory implements iBxDolFactoryObject
             $oSockets->sendEvent(self::SOCKET_NAME, $iContent , 'changed', $sMessage);
         }
 
-        $bMutual = false;
-        if($this->_aObject['type'] == BX_CONNECTIONS_TYPE_ONE_WAY || ($bMutual = ($this->_aObject['type'] == BX_CONNECTIONS_TYPE_MUTUAL && $iMutual))) {
+        $bMutual = $this->_aObject['type'] == BX_CONNECTIONS_TYPE_MUTUAL;
+        if($this->_aObject['type'] == BX_CONNECTIONS_TYPE_ONE_WAY || $bMutual) {
             $oProfileQuery = BxDolProfileQuery::getInstance();
 
             /**
@@ -476,13 +476,13 @@ class BxDolConnection extends BxDolFactory implements iBxDolFactoryObject
              */
             if($this->_aObject['profile_initiator']) {
                 $aInitiator = $oProfileQuery->getInfoById($iInitiator);
-                if(bx_srv($aInitiator['type'], 'act_as_profile'))
+                if(!empty($aInitiator['type']) && bx_srv($aInitiator['type'], 'act_as_profile'))
                     BxDolRecommendation::updateData($iInitiator);
             }
 
             if($bMutual && $this->_aObject['profile_content']) {
                 $aContent = $oProfileQuery->getInfoById($iContent);
-                if(bx_srv($aContent['type'], 'act_as_profile'))
+                if(!empty($aContent['type']) && bx_srv($aContent['type'], 'act_as_profile'))
                     BxDolRecommendation::updateData($iContent);
             }
         }

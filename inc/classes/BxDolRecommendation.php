@@ -175,7 +175,7 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
          * the recomended item. Isn't removed completely because friend request 
          * can be rejected.
          */
-        $iReducer = (int)$aItem['item_reducer'] + $this->_iReducerAdd;
+        $iReducer = (int)($aItem['item_reducer'] ?? 0) + $this->_iReducerAdd;
 
         return $this->_oDb->update($iProfileId, $this->_iObject, $iItemId, ['item_reducer' => $iReducer]);
     }
@@ -197,6 +197,10 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
     public function processCriteria($iProfileId, $iLimit = 100)
     {
         if(!$iProfileId)
+            return 0;
+
+        $oProfile = BxDolProfile::getInstance($iProfileId);
+        if(!$oProfile)
             return 0;
 
         $aWeights = array_map(function($fValue) use ($iLimit) { return $fValue * $iLimit; } , $this->_aObject['weights']);
@@ -247,20 +251,24 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
 
         $this->_oDb->clean($iProfileId, $this->_iObject);
 
-        $oProfile = BxDolProfile::getInstance($iProfileId);
         $oConnection = BxDolConnection::getObjectInstance($this->getConnection());
-        $bConnectionMutual = $oConnection->getType() == BX_CONNECTIONS_TYPE_MUTUAL;
+        $bConnectionMutual = $oConnection && $oConnection->getType() == BX_CONNECTIONS_TYPE_MUTUAL;
 
         $aItems = $this->_oDb->getBy(['type' => 'profile_object_ids', 'profile_id' => $iProfileId, 'object_id' => $this->_iObject]);
+
+        $aCheckIds = array_unique(array_merge(array_column($aItems, 'item_id'), array_keys($aResults)));
+        if($oConnection && !empty($aCheckIds))
+            $oConnection->primeConnections($iProfileId, $aCheckIds);
+
         foreach($aItems as $aItem)
-            if(!$oProfile->isActive($aItem['item_id']) || $oConnection->isConnected($iProfileId, $aItem['item_id'], $bConnectionMutual))
+            if(!$oProfile->isActive($aItem['item_id']) || ($oConnection && $oConnection->isConnected($iProfileId, $aItem['item_id'], $bConnectionMutual)))
                 $this->_oDb->delete($iProfileId, $this->_iObject, $aItem['item_id']);
 
         $aItemItt = $this->getItemsTypes(array_keys($aResults));
 
         $iResult = 0;
         foreach($aResults as $iId => $iValue) {
-            if(!$oProfile->isActive($iId))
+            if((int)$iId === (int)$iProfileId || !$oProfile->isActive($iId) || $this->_isConnected($oConnection, $iProfileId, $iId))
                 continue;
 
             if($this->_oDb->add($iProfileId, $this->_iObject, $iId, (isset($aItemItt[$iId]) ? $aItemItt[$iId] : ''), $iValue))
@@ -268,6 +276,17 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
         }
 
         return $iResult;
+    }
+
+    protected function _isConnected($oConnection, $iProfileId, $iItemId)
+    {
+        if(!$oConnection)
+            return false;
+
+        if($oConnection->isConnected($iProfileId, $iItemId))
+            return true;
+
+        return $oConnection->getType() == BX_CONNECTIONS_TYPE_MUTUAL && $oConnection->isConnected($iItemId, $iProfileId);
     }
 
     public function outputActionResult ($mixed, $sFormat = 'json')
