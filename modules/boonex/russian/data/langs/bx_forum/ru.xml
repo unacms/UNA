@@ -217,6 +217,7 @@
     <string name="_bx_forum_page_block_title_manage"><![CDATA[Управление]]></string>
     <string name="_bx_forum_page_block_title_popular_keywords"><![CDATA[Популярные хэштеги]]></string>
     <string name="_bx_forum_page_block_title_cats"><![CDATA[Категории]]></string>
+    <string name="_bx_forum_page_block_title_sys_cats_hor"><![CDATA[Категории (горизонтальные)]]></string>
     <string name="_bx_forum_page_block_title_browse_labels"><![CDATA[Просмотр этикеток]]></string>
     <string name="_bx_forum_page_block_title_sys_multicats"><![CDATA[Категории обсуждений(Мульти)]]></string>
     <string name="_bx_forum_page_block_title_multicats"><![CDATA[Категории обсуждений]]></string>
@@ -357,6 +358,7 @@
     <string name="_bx_forum_menu_item_title_system_sm_badges"><![CDATA[Бейджи]]></string>
     <string name="_bx_forum_menu_item_title_sm_badges"><![CDATA[Бейджи]]></string>
     <string name="_bx_forum_menu_title_categories"><![CDATA[Категории]]></string>
+    <string name="_bx_forum_menu_title_categories_hor"><![CDATA[Категории (горизонтальные)]]></string>
     
 
     <string name="_bx_forum_grid_filter_item_title_adm_select_one_filter1"><![CDATA[Все статусы]]></string>

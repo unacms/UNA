@@ -4,9 +4,11 @@ import { components } from 'app/components/registry';
 import { appSetting, getMenuHub, getMenuSectionListItems, getMenuView } from 'app/lib/util';
 import MenuGrid from './menu-grid';
 import MenuCards from './menu-cards';
+import MenuHorizontal from './menu-horizontal';
 import { useState } from 'react';
 import SettingsMenu from './settings-menu';
 import { hasMenuSections } from 'app/lib/menu-sections';
+import { normalizeConductorLink } from 'app/lib/conductor-route-match';
 
 const conductorTheme = appSetting('theme', 'conductor');
 
@@ -15,7 +17,7 @@ const conductorTheme = appSetting('theme', 'conductor');
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
     const currentPath = String(url || '');
-    const currentPathComparable = currentPath.replace(/^\/+/, '');
+    const currentPathComparable = normalizeConductorLink(currentPath);
     const depthClassNameMap = {
         0: '',
         1: conductorTheme.menu_categ_indent,
@@ -31,7 +33,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     const hasActiveDescendant = (item) => {
         const itemPath = String(item?.url || item?.link || '');
         if (itemPath && itemPath !== 'javascript:void(0)') {
-            const itemPathComparable = itemPath.replace(/^\/+/, '');
+            const itemPathComparable = normalizeConductorLink(itemPath);
             if (itemPathComparable && itemPathComparable === currentPathComparable) return true;
         }
         const children = item?.subitems || [];
@@ -67,7 +69,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                 if (!p || p === 'javascript:void(0)') return '';
                 return p.startsWith('/') ? p : `/${p}`;
               })();
-            const itemPathComparable = itemPath.replace(/^\/+/, '');
+            const itemPathComparable = normalizeConductorLink(itemPath);
             const isActive = Boolean(itemPathComparable && itemPathComparable === currentPathComparable);
             const children = item?.subitems || [];
             const hasChildren = children.length > 0;
@@ -75,6 +77,12 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
             const title = item?.title || item?.name;
             const icon = item?.icon || 'Circle';
             const canNavigate = hasItemPath(item);
+            const rawAddon = item?.addon != null && String(item.addon).trim() !== ''
+                ? item.addon
+                : (item?.num != null && String(item.num).trim() !== '' ? String(item.num) : undefined);
+            const addon = rawAddon != null && typeof rawAddon === 'object'
+                ? rawAddon
+                : (rawAddon != null ? { text: String(rawAddon), variant: 'neutral' } : undefined);
 
             return (
                 <View key={`lmenu-${itemId}`} className="w-full gap-0.5">
@@ -86,6 +94,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                         icon={icon}
                         iconEnd={!canNavigate && hasChildren ? (isExpanded ? 'ChevronDown' : 'ChevronRight') : undefined}
                         isActive={isActive}
+                        addon={addon}
                         onPress={!canNavigate && hasChildren ? () => toggleExpanded(itemId) : undefined}
                     />
                     </View>
@@ -130,6 +139,15 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
         return (
             <BlockWrapper {...blockWrapperProps}>
                 <MenuCards items={topLevelItems} />
+            </BlockWrapper>
+        );
+    }
+
+    // A menu UNA draws as a horizontal pill bar (`"view": "horizontal"`, e.g. Discussions categories on small screens).
+    if (getMenuView(data?.content) === 'horizontal') {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <MenuHorizontal items={topLevelItems} currentUrl={currentPath} />
             </BlockWrapper>
         );
     }

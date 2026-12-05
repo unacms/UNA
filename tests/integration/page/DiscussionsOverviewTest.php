@@ -11,10 +11,11 @@ use PHPUnit\Framework\Attributes\Group;
 class DiscussionsOverviewTest extends BxDolIntegrationTestCase
 {
     private const BLOCKS = [
-        '_bx_forum_page_block_title_featured_entries' => ['service', 'browse_featured', 2147483647],
-        '_bx_forum_page_block_title_my_discussions' => ['service', 'browse_my', 2147483646],
-        '_bx_forum_page_block_title_cats' => ['menu', 'bx_forum_categories', 2147483647],
-        '_bx_forum_page_block_title_recently_updated_entries' => ['service', 'browse_updated', 2147483647],
+        'bx_forum_categories' => [2, 'menu', 'bx_forum_categories', 2147483647, 13, '3'],
+        'bx_forum_categories_hor' => [3, 'menu', 'bx_forum_categories_hor', 2147483647, 13, '4'],
+        '_bx_forum_page_block_title_featured_entries' => [3, 'service', 'browse_featured', 2147483647, 11, ''],
+        '_bx_forum_page_block_title_my_discussions' => [3, 'service', 'browse_my', 2147483646, 11, ''],
+        '_bx_forum_page_block_title_recently_updated_entries' => [3, 'service', 'browse_updated', 2147483647, 11, ''],
     ];
 
     private $_aGetBackup;
@@ -38,8 +39,10 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
             $GLOBALS['bxDolClasses']['BxDolMenu!sys_site_submenu'],
             $GLOBALS['bxDolClasses']['BxDolMenu!bx_forum_submenu'],
             $GLOBALS['bxDolClasses']['BxDolMenu!bx_forum_categories'],
+            $GLOBALS['bxDolClasses']['BxDolMenu!bx_forum_categories_hor'],
             $GLOBALS['bxDolClasses']['BxDolCategory!bx_forum_cats']
         );
+        BxDolMenu::setSelectedGlobal('', '');
         $_GET = $this->_aGetBackup ?? [];
         parent::tearDown();
     }
@@ -155,25 +158,30 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $aPage = $this->page();
         $this->assertSame('discussions', $aPage['uri']);
         $this->assertSame('BxForumPageBrowse', $aPage['override_class_name']);
-        $this->assertSame(5, (int)$aPage['layout_id']);
+        $this->assertSame(6, (int)$aPage['layout_id'], 'Discussions overview uses the 2-column top_area_bar_left layout.');
         $this->assertSame(2147483647, (int)$aPage['visible_for_levels'], 'Guests can browse Discussions overview.');
 
-        $aBlocks = BxDolDb::getInstance()->getAll("SELECT `title`, `type`, `content`, `tabs`, `visible_for_levels`, `active` FROM `sys_pages_blocks` WHERE `object` = 'bx_forum_overview' ORDER BY `order`");
-        $this->assertSame(array_keys(self::BLOCKS), array_column($aBlocks, 'title'), 'Featured, My discussions, Categories, Recently updated.');
+        $aBlocks = BxDolDb::getInstance()->getAll("SELECT `cell_id`, `title`, `designbox_id`, `hidden_on`, `type`, `content`, `tabs`, `visible_for_levels`, `active` FROM `sys_pages_blocks` WHERE `object` = 'bx_forum_overview' ORDER BY `cell_id`, `order`");
+        $aKeys = array_map(static fn (array $a): string => $a['type'] === 'menu' ? $a['content'] : $a['title'], $aBlocks);
+        $this->assertSame(array_keys(self::BLOCKS), $aKeys, 'Cell 2 Categories; Cell 3 Horizontal Categories, Featured, My discussions, Recently updated.');
 
         foreach ($aBlocks as $a) {
-            [$sType, $sExpectedTarget, $iLevels] = self::BLOCKS[$a['title']];
-            $this->assertSame($sType, $a['type'], $a['title']);
-            $this->assertSame($iLevels, (int)$a['visible_for_levels'], $a['title']);
-            $this->assertSame(1, (int)$a['active'], $a['title']);
+            $sKey = $a['type'] === 'menu' ? $a['content'] : $a['title'];
+            [$iCell, $sType, $sExpectedTarget, $iLevels, $iDesignbox, $sHiddenOn] = self::BLOCKS[$sKey];
+            $this->assertSame($iCell, (int)$a['cell_id'], $sKey);
+            $this->assertSame($sType, $a['type'], $sKey);
+            $this->assertSame($iLevels, (int)$a['visible_for_levels'], $sKey);
+            $this->assertSame($iDesignbox, (int)$a['designbox_id'], $sKey);
+            $this->assertSame($sHiddenOn, (string)$a['hidden_on'], $sKey);
+            $this->assertSame(1, (int)$a['active'], $sKey);
 
             if ($sType === 'service') {
                 $aContent = unserialize($a['content']);
-                $this->assertSame('bx_forum', $aContent['module'], $a['title']);
-                $this->assertSame($sExpectedTarget, $aContent['method'], $a['title']);
+                $this->assertSame('bx_forum', $aContent['module'], $sKey);
+                $this->assertSame($sExpectedTarget, $aContent['method'], $sKey);
             }
             else {
-                $this->assertSame($sExpectedTarget, $a['content'], $a['title']);
+                $this->assertSame($sExpectedTarget, $a['content'], $sKey);
             }
 
             if ($a['title'] === '_bx_forum_page_block_title_my_discussions')
@@ -187,7 +195,20 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $oDb = BxDolDb::getInstance();
 
         $aFirst = $oDb->getRow("SELECT `name`, `link` FROM `sys_menu_items` WHERE `set_name` = 'bx_forum_submenu' AND `active` = 1 ORDER BY `order` LIMIT 1");
-        $this->assertSame(['name' => 'discussions-overview', 'link' => 'page.php?i=discussions'], $aFirst, 'Overview opens bx_forum_submenu.');
+        $this->assertSame(['name' => 'discussions', 'link' => 'page.php?i=discussions'], $aFirst, 'Overview opens bx_forum_submenu with name matching page URI.');
+
+        // Selecting ('bx_forum', 'discussions') as BxBasePage does highlights Overview as active.
+        BxDolMenu::setSelectedGlobal('bx_forum', 'discussions');
+        $oSubmenu = BxDolMenu::getObjectInstance('bx_forum_submenu');
+        $this->assertNotFalse($oSubmenu);
+        $aSubmenuItems = $oSubmenu->getMenuItems();
+        $aOverviewItem = null;
+        foreach ($aSubmenuItems as $aItem) {
+            if (($aItem['name'] ?? '') === 'discussions')
+                $aOverviewItem = $aItem;
+        }
+        $this->assertNotNull($aOverviewItem, 'Overview item is rendered in bx_forum_submenu.');
+        $this->assertStringContainsString('bx-menu-tab-active', (string)($aOverviewItem['class_add'] ?? ''), 'Overview tab is highlighted on /discussions.');
 
         $sHomeTab = $oDb->getOne("SELECT `link` FROM `sys_menu_items` WHERE `set_name` = 'bx_forum_submenu' AND `name` = 'discussions-home'");
         $this->assertSame('page.php?i=discussions-home', $sHomeTab, 'Full list tab stays on discussions-home.');
@@ -207,12 +228,17 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->page();
         $oDb = BxDolDb::getInstance();
 
-        $this->assertSame(1, (int)$oDb->getOne("SELECT `active_api` FROM `sys_menu_items` WHERE `set_name` = 'bx_forum_submenu' AND `name` = 'discussions-overview'"));
+        $this->assertSame(1, (int)$oDb->getOne("SELECT `active_api` FROM `sys_menu_items` WHERE `set_name` = 'bx_forum_submenu' AND `name` = 'discussions'"));
+        $this->assertSame('{"view":"horizontal"}', (string)$oDb->getOne("SELECT `config_api` FROM `sys_objects_menu` WHERE `object` = 'bx_forum_categories_hor'"));
 
-        $aBlocks = $oDb->getAllWithKey("SELECT `title`, `active_api`, `config_api` FROM `sys_pages_blocks` WHERE `object` = 'bx_forum_overview'", 'title');
-        foreach (array_keys(self::BLOCKS) as $sTitle) {
-            $this->assertArrayHasKey($sTitle, $aBlocks);
-            $this->assertSame(1, (int)$aBlocks[$sTitle]['active_api'], $sTitle);
+        $aRawBlocks = $oDb->getAll("SELECT `title`, `type`, `content`, `active_api`, `config_api` FROM `sys_pages_blocks` WHERE `object` = 'bx_forum_overview'");
+        $aBlocks = [];
+        foreach ($aRawBlocks as $aRow)
+            $aBlocks[$aRow['type'] === 'menu' ? $aRow['content'] : $aRow['title']] = $aRow;
+
+        foreach (array_keys(self::BLOCKS) as $sKey) {
+            $this->assertArrayHasKey($sKey, $aBlocks);
+            $this->assertSame(1, (int)$aBlocks[$sKey]['active_api'], $sKey);
         }
 
         $aFeaturedCfg = json_decode($aBlocks['_bx_forum_page_block_title_featured_entries']['config_api'], true);
@@ -224,8 +250,8 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->assertSame('browse_simple', $aMyCfg['content_type'] ?? null);
         $this->assertSame(6, $aMyCfg['per_page'] ?? null);
 
-        $aCatsCfg = json_decode((string)$aBlocks['_bx_forum_page_block_title_cats']['config_api'], true);
-        $this->assertEmpty($aCatsCfg['use_as_menu'] ?? false, 'Overview categories render inline, not hidden in a dropdown.');
+        $aCatsCfg = json_decode((string)$aBlocks['bx_forum_categories']['config_api'], true);
+        $this->assertEmpty($aCatsCfg['use_as_menu'] ?? false, 'Overview categories do not use a tab-row dropdown.');
 
         $aUpdatedCfg = json_decode($aBlocks['_bx_forum_page_block_title_recently_updated_entries']['config_api'], true);
         $this->assertSame('browse_simple', $aUpdatedCfg['content_type'] ?? null);
@@ -233,6 +259,73 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->assertSame(6, $aUpdatedCfg['per_page'] ?? null);
         $this->assertTrue($aUpdatedCfg['empty_state'] ?? false);
         $this->assertNotFalse($oDb->getOne("SELECT `id` FROM `sys_objects_page` WHERE `uri` = 'discussions-home'"), 'See all target page exists.');
+
+        // bx_forum_home and bx_forum_category share the responsive desktop/mobile categories setup without use_as_menu.
+        foreach (['bx_forum_home', 'bx_forum_category'] as $sPageObj) {
+            $aVert = $oDb->getRow("SELECT `designbox_id`, `hidden_on`, `config_api` FROM `sys_pages_blocks` WHERE `object` = :obj AND `type` = 'menu' AND `content` = 'bx_forum_categories'", ['obj' => $sPageObj]);
+            $this->assertSame(13, (int)($aVert['designbox_id'] ?? 0), $sPageObj . ' vertical categories has no title chrome.');
+            $this->assertSame('3', (string)($aVert['hidden_on'] ?? ''), $sPageObj . ' vertical categories is desktop-only.');
+            $aVertCfg = json_decode((string)($aVert['config_api'] ?? ''), true);
+            $this->assertEmpty($aVertCfg['use_as_menu'] ?? false, $sPageObj . ' vertical categories does not set use_as_menu.');
+
+            $aHor = $oDb->getRow("SELECT `designbox_id`, `hidden_on`, `active`, `active_api` FROM `sys_pages_blocks` WHERE `object` = :obj AND `type` = 'menu' AND `content` = 'bx_forum_categories_hor'", ['obj' => $sPageObj]);
+            $this->assertSame(13, (int)($aHor['designbox_id'] ?? 0), $sPageObj . ' horizontal categories.');
+            $this->assertSame('4', (string)($aHor['hidden_on'] ?? ''), $sPageObj . ' horizontal categories is hidden on desktop.');
+            $this->assertSame(1, (int)($aHor['active'] ?? 0), $sPageObj . ' horizontal categories active.');
+            $this->assertSame(1, (int)($aHor['active_api'] ?? 0), $sPageObj . ' horizontal categories active_api.');
+        }
+    }
+
+    public function testHorizontalCategoriesMenuListsAllInlineAndReturnsStructuredApiItems(): void
+    {
+        $this->page();
+        $this->bxLoginAsAdmin();
+        $iAdminProfile = (int)bx_get_logged_profile_id();
+        if (!$iAdminProfile)
+            $this->markTestSkipped('The admin account has no profile.');
+
+        $aCreatedIds = [];
+        try {
+            $aCreatedIds[] = $this->insertDiscussion($iAdminProfile, 'Category menu fixture');
+
+            // Site mode on /discussions: "All categories" is NOT marked active, and no show-more toggle is added.
+            $_GET['api'] = 0;
+            $_GET['i'] = 'discussions';
+            unset($_GET['category']);
+            unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_forum_categories_hor'], $GLOBALS['bxDolClasses']['BxDolCategory!bx_forum_cats']);
+            $oHorMenu = BxDolMenu::getObjectInstance('bx_forum_categories_hor');
+            $this->assertNotFalse($oHorMenu);
+            $aSiteItems = $oHorMenu->getMenuItems();
+            $this->assertNotEmpty($aSiteItems);
+            $this->assertSame('show-0', $aSiteItems[0]['name']);
+            $this->assertStringNotContainsString('bx-menu-item-active', $aSiteItems[0]['class_add'], 'All categories is not highlighted on /discussions overview.');
+            $this->assertNotContains('show-more', array_column($aSiteItems, 'name'), 'Horizontal categories never injects a vertical More toggle.');
+
+            // Site mode on /discussions-home: "All categories" IS marked active.
+            $_GET['i'] = 'discussions-home';
+            $aHomeItems = $oHorMenu->getMenuItems();
+            $this->assertStringContainsString('bx-menu-item-active', $aHomeItems[0]['class_add'], 'All categories is highlighted on /discussions-home.');
+
+            // API mode: returns "All categories" first with swatch-book icon & total count, followed by category items with icon/addon.
+            $_GET['api'] = 1;
+            unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_forum_categories_hor'], $GLOBALS['bxDolClasses']['BxDolCategory!bx_forum_cats']);
+            $oApiMenu = BxDolMenu::getObjectInstance('bx_forum_categories_hor');
+            $aApiCode = $oApiMenu->getCodeAPI();
+            $this->assertSame('{"view":"horizontal"}', $aApiCode['config']);
+            $aApiItems = $aApiCode['items'];
+            $this->assertGreaterThanOrEqual(2, count($aApiItems));
+            $this->assertSame('show-0', $aApiItems[0]['name']);
+            $this->assertSame('swatch-book', $aApiItems[0]['icon']);
+            $this->assertNotEmpty($aApiItems[0]['addon']);
+            $this->assertStringContainsString('discussions-home', $aApiItems[0]['link']);
+            $this->assertStringStartsWith('show-', $aApiItems[1]['name']);
+            $this->assertNotEmpty($aApiItems[1]['icon']);
+            $this->assertNotEmpty($aApiItems[1]['addon']);
+            $this->assertStringContainsString('discussions-category', $aApiItems[1]['link']);
+        }
+        finally {
+            $this->cleanupFixtures($aCreatedIds, [], []);
+        }
     }
 
     public function testGuestVisitingOverviewGetsValidApiPageWithoutMyDiscussions(): void

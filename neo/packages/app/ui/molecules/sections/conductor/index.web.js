@@ -319,6 +319,8 @@ export function Conductor({
         leftColumnContent,
         layoutName,
         isDesktop: isLeftColumnShown,
+        tier,
+        isApp: false,
     })
     // /tasks-home only: pin the shell to the leftover viewport and scroll the
     // list inside it so the site header + task toolbar stay put.

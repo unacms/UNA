@@ -15,6 +15,7 @@ import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from '
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
 import { layoutForList, paddingForList } from 'app/customization/functions'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
+import { useScreenTier } from 'app/context/measure'
 import {
     getAddon,
     getDropdownItemsFromLeftColumnBlock,
@@ -596,11 +597,15 @@ export function useListScene({
     )
 
     const feedType = route?.endpoint?.params?.type
+    const tier = useScreenTier()
 
     const mobileLeftColumnItems = useMemo(() => {
         if (!showMobileLeftColumn) return []
-        return getMobileLeftColumnItems(route?.leftbar?.content, leftColumnExcludedFromMainIds)
-    }, [showMobileLeftColumn, route?.leftbar?.content, leftColumnExcludedFromMainIds])
+        return getMobileLeftColumnItems(route?.leftbar?.content, leftColumnExcludedFromMainIds, {
+            tier,
+            isApp: !isWeb,
+        })
+    }, [showMobileLeftColumn, route?.leftbar?.content, leftColumnExcludedFromMainIds, tier])
 
     // A list of cards lays its rows out as a grid (w-1/2, w-1/3...): the page's own blocks above
     // it (a search form) would each take one card's width there, so they go above the grid, full width.

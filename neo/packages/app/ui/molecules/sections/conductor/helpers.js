@@ -24,6 +24,10 @@ import {
     findConductorRouteIndex,
     findConductorRouteIndexOrZero,
 } from 'app/lib/conductor-route-match'
+import {
+    filterMobileLeftColumnItems,
+    filterVisibleLeftColumnItems,
+} from 'app/lib/conductor-left-column'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
 import { components } from 'app/components/registry'
@@ -997,12 +1001,11 @@ export function getDropdownItemsFromLeftColumnBlock(blockItem) {
         .filter((item) => item.title)
 }
 
-/** Left-column blocks visible on phone (not hidden_on phone / not excluded). */
-export function getMobileLeftColumnItems(leftColumnContent = [], excludedIds = null) {
-    return leftColumnContent.filter((item) => {
-        if (item.data?.hidden_on?.includes?.('phone')) return false
-        if (excludedIds?.has?.(item?.id)) return false
-        return true
+/** Left-column blocks visible at the current screen tier (not hidden_on / not excluded). */
+export function getMobileLeftColumnItems(leftColumnContent = [], excludedIds = null, visibility = {}) {
+    return filterMobileLeftColumnItems(leftColumnContent, excludedIds, {
+        tier: visibility?.tier ?? 'phone',
+        isApp: Boolean(visibility?.isApp),
     })
 }
 
@@ -1015,16 +1018,17 @@ export const isLeftColumnFilterForm = (item) => !!item?.data?.config_api?.use_as
 
 /**
  * Split left column into top-menu dropdowns vs filter-sheet blocks. Filter forms are neither: they
- * stay in the list (see isLeftColumnFilterForm).
+ * stay in the list (see isLeftColumnFilterForm). Blocks hidden on the current screen tier are dropped.
  */
-export function partitionLeftColumn(leftColumnContent = [], layoutName) {
-    const menuBlocks = leftColumnContent.filter(
+export function partitionLeftColumn(leftColumnContent = [], layoutName, visibility = {}) {
+    const visibleItems = filterVisibleLeftColumnItems(leftColumnContent, visibility)
+    const menuBlocks = visibleItems.filter(
         (item) =>
             !isLeftColumnFilterForm(item) &&
             !!item?.data?.config_api?.use_as_menu &&
             getDropdownItemsFromLeftColumnBlock(item).length > 0
     )
-    const filterBlocks = leftColumnContent.filter((item) => {
+    const filterBlocks = visibleItems.filter((item) => {
         if (isLeftColumnFilterForm(item)) return false
         if (layoutName !== 'navigator') return false
         if (!item?.data?.config_api?.use_as_menu) return true

@@ -387,6 +387,8 @@ export function Conductor({
     } = useLeftColumn({
         leftColumnContent,
         layoutName,
+        tier,
+        isApp: true,
     })
 
     const showFiltersBtn =
