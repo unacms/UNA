@@ -199,14 +199,16 @@ export async function proxy(request) {
         // A normal page. The page reads the viewer's cookies from its own request
         // (`headers()`), so they are never copied into the URL.
         if (!request.nextUrl.pathname.includes('.icon')) {
-            // Map root URL `/` to `/home` for downstream routing.
-            const pathname = request.nextUrl.pathname == '/' ? '/home' : request.nextUrl.pathname;
-            const url = request.nextUrl.origin + pathname + request.nextUrl.search;
-
             const { headers, setCookies } = await withSessionTouch(request, tenant, routeRequestHeaders(request));
-            const response = NextResponse.rewrite(new URL(url), {
-                request: { headers },
-            });
+            // Only root `/` rewrites to `/home`; rewriting every page URL causes Next.js
+            // to tag RSC requests (`?_rsc=...`) with a spurious middleware query rewrite.
+            const response = request.nextUrl.pathname === '/'
+                ? NextResponse.rewrite(new URL('/home' + request.nextUrl.search, request.nextUrl.origin), {
+                    request: { headers },
+                })
+                : NextResponse.next({
+                    request: { headers },
+                });
             for (const cookie of setCookies) response.headers.append('set-cookie', cookie);
             if (request.cookies.getAll().length === 0) {
                 // Guests see the same page: let the CDN cache it.

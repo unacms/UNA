@@ -581,14 +581,18 @@ export function useListScene({
     )
 
     const layout = layoutForList(route?.endpoint)
+    // Unit skeletons need an endpoint unit (`Unit` returns null without one); while a tab's
+    // page JSON is still loading (`!isInited`), fall back to the skeleton registry instead of
+    // rendering empty wrappers.
+    const skeletonRenderItem = endpointUnit ? renderItem : undefined
 
     const Preload = useMemo(
-        () => getSkeletonForList(skeletonKey, skeletonCount, true, layout, renderItem, paddings),
-        [skeletonKey, skeletonCount, layout, renderItem, paddings]
+        () => getSkeletonForList(skeletonKey, skeletonCount, true, layout, skeletonRenderItem, paddings),
+        [skeletonKey, skeletonCount, layout, skeletonRenderItem, paddings]
     )
     const skeletonPreview = useMemo(
-        () => getSkeletonPreview(skeletonKey, skeletonCount, layout, renderItem, paddings),
-        [skeletonKey, skeletonCount, layout, renderItem, paddings]
+        () => getSkeletonPreview(skeletonKey, skeletonCount, layout, skeletonRenderItem, paddings),
+        [skeletonKey, skeletonCount, layout, skeletonRenderItem, paddings]
     )
 
     const feedType = route?.endpoint?.params?.type

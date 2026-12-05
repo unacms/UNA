@@ -18,6 +18,12 @@ import {
 } from 'app/lib/util'
 import { isSectionRootPage, withSectionListBlock } from 'app/lib/section-list'
 import { buildConductorRouteAddon, resolveConductorAddon } from 'app/lib/conductor-addon'
+import {
+    normalizeConductorLink,
+    conductorHref,
+    findConductorRouteIndex,
+    findConductorRouteIndexOrZero,
+} from 'app/lib/conductor-route-match'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
 import { components } from 'app/components/registry'
@@ -63,17 +69,11 @@ export function registeredComponent(type, name) {
 // Route matching: URL ⇄ tab index
 // ---------------------------------------------------------------------------
 
-/** Strip page/ prefix and leading slashes from a conductor link. */
-export function normalizeConductorLink(link) {
-    const raw = String(link || '').trim()
-    if (!raw || raw === 'javascript:void(0)') return ''
-    return raw.replace(/^page\//, '').replace(/^\/+/, '')
-}
-
-/** Absolute path href from a conductor link, or undefined if empty. */
-export function conductorHref(link) {
-    const normalized = normalizeConductorLink(link)
-    return normalized ? `/${normalized}` : undefined
+export {
+    normalizeConductorLink,
+    conductorHref,
+    findConductorRouteIndex,
+    findConductorRouteIndexOrZero,
 }
 
 /**
@@ -105,62 +105,6 @@ export function firstShownConductorRoute(routes) {
  */
 export function isConductorRouteLeft(route, showsSectionList) {
     return !!route?.hiddenOnTier || (!!route?.sectionRoot && !showsSectionList)
-}
-
-/** Match URL to a tab index; supports nested paths. Returns -1 if none. */
-export function findConductorRouteIndex(tabRoutes, url, useSectionAsMenu) {
-    if (!tabRoutes?.length || url == null || url === '') return -1
-
-    if (useSectionAsMenu) {
-        for (let i = 0; i < tabRoutes.length; i++) {
-            if (url === tabRoutes[i].key) return i
-        }
-        return -1
-    }
-
-    const pageLink = normalizeConductorLink(url)
-    if (!pageLink) return -1
-
-    // Pass 1: exact match, query string included.
-    for (let i = 0; i < tabRoutes.length; i++) {
-        const item = tabRoutes[i]
-        if (item?.canNavigate === false) continue
-        const itemLink = normalizeConductorLink(item.key || item.link)
-        if (itemLink && pageLink === itemLink) return i
-    }
-
-    // A URL with a query that matched nothing exactly is a different page
-    // (e.g. a filtered view) — do not fuzzy-match it onto a tab.
-    if (pageLink.includes('?')) return -1
-
-    // Pass 2: nested path — `groups/123/members` belongs to tab `groups/123`.
-    // Longest matching tab wins so a parent never shadows a more specific child.
-    const cleanUrl = pageLink.split('?')[0]
-    let bestIndex = -1
-    let bestLen = -1
-    for (let i = 0; i < tabRoutes.length; i++) {
-        const item = tabRoutes[i]
-        if (item?.canNavigate === false) continue
-        const itemLink = normalizeConductorLink(item.key || item.link)
-        if (!itemLink || itemLink.includes('?')) continue
-        const itemKey = itemLink.split('?')[0]
-        if (!itemKey) continue
-        const matches =
-            cleanUrl === itemKey ||
-            cleanUrl.startsWith(`${itemKey}/`) ||
-            `/${cleanUrl}`.includes(`/${itemKey}`)
-        if (matches && itemKey.length > bestLen) {
-            bestIndex = i
-            bestLen = itemKey.length
-        }
-    }
-    return bestIndex
-}
-
-/** Like findConductorRouteIndex, but defaults to 0 when no match. */
-export function findConductorRouteIndexOrZero(tabRoutes, url, useSectionAsMenu) {
-    const index = findConductorRouteIndex(tabRoutes, url, useSectionAsMenu)
-    return index !== -1 ? index : 0
 }
 
 // ---------------------------------------------------------------------------
