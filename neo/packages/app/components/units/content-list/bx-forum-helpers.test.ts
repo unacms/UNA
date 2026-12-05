@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildDiscussionMoreItems,
+    computeOptimisticReactionCounts,
     discussionRowSurfaceClass,
+    extractResponseReactions,
     resolveDiscussionActivity,
     resolveDiscussionRowMetrics,
     sumReactionCounterItems,
@@ -165,4 +167,27 @@ test('discussionRowSurfaceClass handles compact list wrapper vs stacked virtuali
     const single = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 1 });
     assert.match(single, /rounded-t-xl/);
     assert.match(single, /rounded-b-xl/);
+});
+
+test('computeOptimisticReactionCounts increments, decrements, and replaces prior reactions', () => {
+    const added = computeOptimisticReactionCounts([{ name: 'like', count: 2 }], null, [], 'like', false);
+    assert.deepEqual(added, { count_like: 3 });
+
+    const undone = computeOptimisticReactionCounts([{ name: 'like', count: 2 }], null, ['like'], 'like', true);
+    assert.deepEqual(undone, { count_like: 1 });
+
+    const replaced = computeOptimisticReactionCounts(
+        [{ name: 'love', count: 1 }],
+        { count_love: 1, count_like: 3 },
+        ['love'],
+        'like',
+        false
+    );
+    assert.deepEqual(replaced, { count_love: 0, count_like: 4 });
+});
+
+test('extractResponseReactions handles array, single reaction, and empty responses', () => {
+    assert.deepEqual(extractResponseReactions({ reactions: ['like', 'love'] }), ['like', 'love']);
+    assert.deepEqual(extractResponseReactions({ is_voted: true, reaction: 'like' }), ['like']);
+    assert.deepEqual(extractResponseReactions({ is_voted: false, reaction: 'like' }), []);
 });

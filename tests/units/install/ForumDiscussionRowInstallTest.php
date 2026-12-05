@@ -68,10 +68,11 @@ class ForumDiscussionRowInstallTest extends PHPUnit\Framework\TestCase
 
         $sRow = self::read('modules/boonex/forum/template/discussion-row.html');
         $this->assertStringContainsString('bx-forum-row', $sRow);
+        $this->assertStringContainsString('bx-forum-row-main bx-lnk-cnt', $sRow);
         $this->assertStringContainsString('sys-icon corner-down-right', $sRow);
         $this->assertStringContainsString('sys-icon message-circle', $sRow);
         $this->assertStringContainsString('sys-icon ellipsis', $sRow);
-        $this->assertStringContainsString('event.stopPropagation()', $sRow);
+        $this->assertDoesNotMatchRegularExpression('/<div[^>]+onclick=/i', $sRow, 'No onclick handler on non-interactive div.');
 
         $sMore = self::read('modules/boonex/forum/template/discussion-row-more.html');
         $this->assertStringContainsString('_bx_forum_txt_copy_link', $sMore);

@@ -32,9 +32,14 @@ import {
 } from 'app/components/units/helpers';
 import {
     buildDiscussionMoreItems,
+    computeOptimisticReactionCounts,
     discussionRowSurfaceClass,
+    extractResponseReactions,
+    isDiscussionReactionDisabled,
     resolveDiscussionActivity,
     resolveDiscussionRowMetrics,
+    resolveTargetReaction,
+    resolveViewerReactions,
     sumReactionCounterItems,
 } from './bx-forum-helpers';
 import { useTranslation } from 'react-i18next';
@@ -105,15 +110,19 @@ function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
 
     const isVoted = live.is_voted ?? action?.is_voted === true;
     const canUndo = action?.is_undo !== false;
-    const isDisabled = !reaction || !currentUser || ((live.is_disabled ?? action?.is_disabled === true) && !(isVoted && canUndo));
+    const isDisabled = isDiscussionReactionDisabled({
+        reaction,
+        currentUser,
+        liveDisabled: live.is_disabled,
+        actionDisabled: action?.is_disabled,
+        isVoted,
+        canUndo,
+    });
 
-    const mine = useMemo(() => {
-        if (!isVoted) return [];
-        if (Array.isArray(live.reactions)) return live.reactions;
-        if (Array.isArray(action?.reactions)) return action.reactions;
-        const single = live.reaction || action?.reaction;
-        return single ? [single] : [];
-    }, [isVoted, live.reactions, live.reaction, action?.reactions, action?.reaction]);
+    const mine = useMemo(
+        () => resolveViewerReactions(isVoted, live, action),
+        [isVoted, live, action]
+    );
 
     const defaultReaction = action?.default || reaction?.options?.default || 'like';
     const shownReaction = mine[mine.length - 1] || '';
@@ -122,63 +131,47 @@ function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
         ? sumReactionCounterItems(counter?.items, live.counter)
         : fallbackCount;
 
+    const revertLive = useCallback(
+        (before, change, sync) => {
+            if (changesRef.current !== change) return;
+            setLive((prev) => ({
+                ...prev,
+                is_voted: before.is_voted,
+                reactions: before.reactions,
+                reaction: before.reaction,
+                counter: syncsRef.current === sync ? before.counter : prev.counter,
+            }));
+        },
+        [setLive]
+    );
+
     const handlePress = useCallback(
         (event) => {
             event?.stopPropagation?.();
             if (isWeb) event?.preventDefault?.();
             if (isDisabled || !resolvedId) return;
 
-            const targetReaction = isVoted && canUndo && shownReaction ? shownReaction : defaultReaction;
+            const targetReaction = resolveTargetReaction(isVoted, canUndo, shownReaction, defaultReaction);
             const had = mine.includes(targetReaction);
 
             FeedbackHaptics();
             playCue('toggle', { direction: had ? 'back' : 'forward', group: 'reactions' });
 
             const nextMine = had ? mine.filter((name) => name !== targetReaction) : [targetReaction];
-            const nextCounts = {};
             const baseItems = Array.isArray(counter?.items) ? counter.items : [];
-            for (const item of baseItems) {
-                if (!item?.name || item.name === 'default') continue;
-                const current = Number(live.counter ? live.counter['count_' + item.name] : item.count) || 0;
-                nextCounts['count_' + item.name] = current;
-            }
-            if (live.counter) {
-                for (const [k, v] of Object.entries(live.counter)) {
-                    if (k.startsWith('count_') && k !== 'count_default') {
-                        nextCounts[k] = Number(v) || 0;
-                    }
-                }
-            }
-            const bump = (name, by) => {
-                nextCounts['count_' + name] = Math.max(0, (nextCounts['count_' + name] ?? 0) + by);
-            };
-            bump(targetReaction, had ? -1 : 1);
-            if (!had) {
-                for (const prevName of mine) {
-                    if (prevName !== targetReaction) bump(prevName, -1);
-                }
-            }
+            const nextCounts = computeOptimisticReactionCounts(baseItems, live.counter, mine, targetReaction, had);
 
             const before = live;
             const change = ++changesRef.current;
             const sync = syncsRef.current;
-            const undo = () => {
-                if (changesRef.current !== change) return;
-                setLive((prev) => ({
-                    ...prev,
-                    is_voted: before.is_voted,
-                    reactions: before.reactions,
-                    reaction: before.reaction,
-                    counter: syncsRef.current === sync ? before.counter : prev.counter,
-                }));
-            };
+            const undo = () => revertLive(before, change, sync);
 
             setLive((prev) => ({
                 ...prev,
                 is_voted: nextMine.length > 0,
                 reactions: nextMine,
                 reaction: nextMine[nextMine.length - 1] ?? 'default',
-                counter: { ...(prev.counter ?? {}), ...nextCounts },
+                counter: { ...prev.counter, ...nextCounts },
             }));
 
             objectRequest(
@@ -190,18 +183,11 @@ function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
                         undo();
                         return;
                     }
-                    const nextReactions = Array.isArray(responseData.reactions)
-                        ? responseData.reactions
-                        : responseData.is_voted && responseData.reaction
-                          ? [responseData.reaction]
-                          : [];
-                    applyUpdate({ ...responseData, reactions: nextReactions });
+                    applyUpdate({ ...responseData, reactions: extractResponseReactions(responseData) });
                 }
-            ).catch(() => {
-                undo();
-            });
+            ).catch(undo);
         },
-        [isDisabled, resolvedId, isVoted, canUndo, shownReaction, defaultReaction, mine, counter, live, system, setLive, applyUpdate]
+        [isDisabled, resolvedId, isVoted, canUndo, shownReaction, defaultReaction, mine, counter, live, system, setLive, applyUpdate, revertLive]
     );
 
     const toneClass = isVoted ? 'text-primary' : 'text-muted-foreground';
@@ -282,6 +268,51 @@ Units.Small = function Small({ data }) {
     );
 };
 
+function DiscussionRowTitle({ title, isPinned, isLocked, isResolved }) {
+    return (
+        <Row className="items-center gap-1.5 min-w-0">
+            {isPinned ? <Icon icon="Pin" size={14} className="shrink-0 text-primary" /> : null}
+            {isLocked ? <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground" /> : null}
+            {isResolved ? (
+                <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : null}
+            <Text
+                numberOfLines={1}
+                className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-foreground truncate"
+            >
+                {title}
+            </Text>
+        </Row>
+    );
+}
+
+function DiscussionRowSubtitle({ activity, categoryName, actionVerb }) {
+    const numericTs = activity.ts !== null ? Number(activity.ts) : Number.NaN;
+    const hasNumericTs = Number.isFinite(numericTs) && numericTs > 0;
+
+    return (
+        <Row className="items-center gap-1 min-w-0 overflow-hidden">
+            {activity.kind === 'reply' ? (
+                <Icon icon="CornerDownRight" size={13} className="shrink-0 text-muted-foreground" />
+            ) : null}
+            <Text
+                numberOfLines={1}
+                className="flex-1 min-w-0 text-xs leading-4 text-muted-foreground truncate"
+            >
+                {activity.actorName ? `${activity.actorName} ` : ''}
+                {actionVerb}
+                {hasNumericTs ? (
+                    <>
+                        {' '}
+                        <Time stylesName="text-xs leading-4 text-muted-foreground" ts={numericTs} />
+                    </>
+                ) : null}
+                {categoryName ? ` · ${categoryName}` : ''}
+            </Text>
+        </Row>
+    );
+}
+
 Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }) {
     const { t } = useTranslation();
     const router = useRouter();
@@ -339,8 +370,6 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
     }
 
     const showInModal = getShowInModal(module ?? data?.module);
-    const numericTs = activity.ts !== null ? Number(activity.ts) : NaN;
-    const hasNumericTs = Number.isFinite(numericTs) && numericTs > 0;
     const actionVerb = activity.kind === 'reply' ? t('replied') : t('posted');
 
     return (
@@ -361,50 +390,17 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     </View>
 
                     <View className="flex-1 min-w-0 gap-0.5">
-                        <Row className="items-center gap-1.5 min-w-0">
-                            {metrics.isPinned ? (
-                                <Icon icon="Pin" size={14} className="shrink-0 text-primary" />
-                            ) : null}
-                            {metrics.isLocked ? (
-                                <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground" />
-                            ) : null}
-                            {metrics.isResolved ? (
-                                <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            ) : null}
-                            <Text
-                                numberOfLines={1}
-                                className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-foreground truncate"
-                            >
-                                {data?.title}
-                            </Text>
-                        </Row>
-
-                        <Row className="items-center gap-1 min-w-0 overflow-hidden">
-                            {activity.kind === 'reply' ? (
-                                <Icon
-                                    icon="CornerDownRight"
-                                    size={13}
-                                    className="shrink-0 text-muted-foreground"
-                                />
-                            ) : null}
-                            <Text
-                                numberOfLines={1}
-                                className="flex-1 min-w-0 text-xs leading-4 text-muted-foreground truncate"
-                            >
-                                {activity.actorName ? `${activity.actorName} ` : ''}
-                                {actionVerb}
-                                {hasNumericTs ? (
-                                    <>
-                                        {' '}
-                                        <Time
-                                            stylesName="text-xs leading-4 text-muted-foreground"
-                                            ts={numericTs}
-                                        />
-                                    </>
-                                ) : null}
-                                {metrics.categoryName ? ` · ${metrics.categoryName}` : ''}
-                            </Text>
-                        </Row>
+                        <DiscussionRowTitle
+                            title={data?.title}
+                            isPinned={metrics.isPinned}
+                            isLocked={metrics.isLocked}
+                            isResolved={metrics.isResolved}
+                        />
+                        <DiscussionRowSubtitle
+                            activity={activity}
+                            categoryName={metrics.categoryName}
+                            actionVerb={actionVerb}
+                        />
                     </View>
                 </LinkOrModal>
 

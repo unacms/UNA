@@ -122,27 +122,131 @@ function readActorName(author?: DiscussionAuthorData | null): string {
     return typeof name === 'string' ? name.trim() : '';
 }
 
+function toPositiveCount(value: unknown): number {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function sumLiveCounter(liveCounter: Record<string, number | string>): number {
+    let total = 0;
+    for (const [key, value] of Object.entries(liveCounter)) {
+        if (key.startsWith('count_') && key !== 'count_default') {
+            total += toPositiveCount(value);
+        }
+    }
+    return total;
+}
+
+function sumCounterItems(items: DiscussionReactionCounterItem[]): number {
+    let total = 0;
+    for (const item of items) {
+        if (item && item.name !== 'default') {
+            total += toPositiveCount(item.count);
+        }
+    }
+    return total;
+}
+
 export function sumReactionCounterItems(
     items?: DiscussionReactionCounterItem[] | null,
     liveCounter?: Record<string, number | string> | null
 ): number {
     if (liveCounter && typeof liveCounter === 'object') {
-        let total = 0;
-        for (const [key, value] of Object.entries(liveCounter)) {
-            if (!key.startsWith('count_') || key === 'count_default') continue;
-            const n = Number(value);
-            if (Number.isFinite(n) && n > 0) total += n;
+        return sumLiveCounter(liveCounter);
+    }
+    if (!Array.isArray(items)) {
+        return 0;
+    }
+    return sumCounterItems(items);
+}
+
+function seedReactionCounts(
+    baseItems: DiscussionReactionCounterItem[],
+    liveCounter?: Record<string, number | string> | null
+): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const item of baseItems) {
+        if (!item?.name || item.name === 'default') continue;
+        const raw = liveCounter ? liveCounter['count_' + item.name] : item.count;
+        counts['count_' + item.name] = toPositiveCount(raw);
+    }
+    if (!liveCounter) return counts;
+    for (const [k, v] of Object.entries(liveCounter)) {
+        if (k.startsWith('count_') && k !== 'count_default') {
+            counts[k] = toPositiveCount(v);
         }
-        return total;
     }
-    if (!Array.isArray(items)) return 0;
-    let total = 0;
-    for (const item of items) {
-        if (!item || item.name === 'default') continue;
-        const n = Number(item.count);
-        if (Number.isFinite(n) && n > 0) total += n;
+    return counts;
+}
+
+export function computeOptimisticReactionCounts(
+    baseItems: DiscussionReactionCounterItem[],
+    liveCounter: Record<string, number | string> | null | undefined,
+    mine: string[],
+    targetReaction: string,
+    had: boolean
+): Record<string, number> {
+    const counts = seedReactionCounts(baseItems, liveCounter);
+    const bump = (name: string, delta: number) => {
+        counts['count_' + name] = Math.max(0, (counts['count_' + name] ?? 0) + delta);
+    };
+    bump(targetReaction, had ? -1 : 1);
+    if (!had) {
+        for (const prevName of mine) {
+            if (prevName !== targetReaction) {
+                bump(prevName, -1);
+            }
+        }
     }
-    return total;
+    return counts;
+}
+
+export function extractResponseReactions(responseData: {
+    reactions?: unknown;
+    is_voted?: boolean;
+    reaction?: string;
+}): string[] {
+    if (Array.isArray(responseData.reactions)) {
+        return responseData.reactions as string[];
+    }
+    if (responseData.is_voted && responseData.reaction) {
+        return [responseData.reaction];
+    }
+    return [];
+}
+
+export function resolveViewerReactions(
+    isVoted: boolean,
+    live: { reactions?: unknown; reaction?: string } | null | undefined,
+    action: { reactions?: unknown; reaction?: string } | null | undefined
+): string[] {
+    if (!isVoted) return [];
+    if (Array.isArray(live?.reactions)) return live.reactions as string[];
+    if (Array.isArray(action?.reactions)) return action.reactions as string[];
+    const single = live?.reaction || action?.reaction;
+    return single ? [single] : [];
+}
+
+export function isDiscussionReactionDisabled(opts: {
+    reaction: unknown;
+    currentUser: unknown;
+    liveDisabled?: boolean;
+    actionDisabled?: boolean;
+    isVoted: boolean;
+    canUndo: boolean;
+}): boolean {
+    if (!opts.reaction || !opts.currentUser) return true;
+    const disabled = opts.liveDisabled ?? opts.actionDisabled === true;
+    return disabled && !(opts.isVoted && opts.canUndo);
+}
+
+export function resolveTargetReaction(
+    isVoted: boolean,
+    canUndo: boolean,
+    shownReaction: string,
+    defaultReaction: string
+): string {
+    return isVoted && canUndo && shownReaction ? shownReaction : defaultReaction;
 }
 
 export function resolveDiscussionActivity(data?: DiscussionUnitData | null): DiscussionActivity {

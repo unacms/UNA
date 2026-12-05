@@ -124,21 +124,27 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         ) : unitElement;
     });
 
-    const content =
-        hasTabs && !sourceItems.length ? (
+    let content;
+    if (hasTabs && !sourceItems.length) {
+        content = (
             <EmptyState
                 state={normalizedData.empty_state}
                 fallbackTitle={t('Nothing here yet')}
                 fill={false}
             />
-        ) : (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) ? (
-            <Galery autoscroll={autoscroll} items={items} />
-        ) : effectiveView === BrowseSimpleView.Row ? (
-            <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>
-        ) : isForumList ? (
-            <View className="w-full rounded-xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{items}</View>
-        ) : (
-            <View className="w-full gap-0.5">{items}</View>
         );
+    } else if (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) {
+        content = <Galery autoscroll={autoscroll} items={items} />;
+    } else if (effectiveView === BrowseSimpleView.Row) {
+        content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
+    } else if (isForumList) {
+        content = (
+            <View className="w-full rounded-xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">
+                {items}
+            </View>
+        );
+    } else {
+        content = <View className="w-full gap-0.5">{items}</View>;
+    }
     return <BlockWrapper {...wrapperProps}>{content}</BlockWrapper>;
 }

@@ -51,18 +51,17 @@ function sameBrowseItem(prev: BrowseItemProps, next: BrowseItemProps): boolean {
         && shallowEqualObjects(prev.props, next.props);
 }
 
+function resolveBrowseItemWrapperClass(numColumns: number, isForumList: boolean, unit?: string): string {
+    if (numColumns > 1) return 'w-full pb-2 ';
+    if (isForumList) return 'w-full';
+    if (unit === 'notifications') return 'w-full mb-1';
+    if (unit != 'feed') return 'w-full mb-0.5';
+    return '';
+}
+
 export const BrowseItem = memo(function BrowseItem({ item, index, listCount, numColumns, data, unitMode, props }: BrowseItemProps) {
     const isForumList = (data?.module === 'bx_forum' || item?.module === 'bx_forum') && numColumns <= 1 && unitMode !== 'search';
-    const wrapperClass =
-        numColumns > 1
-            ? 'w-full pb-2 '
-            : isForumList
-                ? 'w-full'
-                : data.unit === 'notifications'
-                    ? 'w-full mb-1'
-                    : data.unit != 'feed'
-                        ? 'w-full mb-0.5'
-                        : '';
+    const wrapperClass = resolveBrowseItemWrapperClass(numColumns, isForumList, data?.unit);
 
     return (
         <View className={wrapperClass}>

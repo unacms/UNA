@@ -135,8 +135,9 @@ class BxForumTemplate extends BxBaseModTextTemplate
 
     function getEntryPreview($aRow, $aParams = [])
     {
-        if($this->_oModule->checkAllowedView($aRow) !== CHECK_ACTION_RESULT_ALLOWED)
+        if($this->_oModule->checkAllowedView($aRow) !== CHECK_ACTION_RESULT_ALLOWED) {
             return $this->parseHtmlByName('entry-preview-private.html', []);
+        }
 
         return $this->parseHtmlByName('entry-preview.html', [
             'discussion_row' => $this->getDiscussionRow($aRow),
@@ -146,6 +147,97 @@ class BxForumTemplate extends BxBaseModTextTemplate
     public function getDiscussionRow($aRow)
     {
         return $this->parseHtmlByName('discussion-row.html', $this->_getDiscussionRowVars($aRow));
+    }
+
+    protected function _getDiscussionRowActivity($aRow, $oProfileAuthor)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iLastReplyCommentId = (int)($aRow[$CNF['FIELD_LR_COMMENT_ID']] ?? 0);
+        $iLastReplyAuthor = (int)($aRow[$CNF['FIELD_LR_AUTHOR']] ?? 0);
+        $bHasReply = $iLastReplyCommentId > 0 && $iLastReplyAuthor !== 0;
+
+        if($bHasReply) {
+            $oActor = BxDolProfile::getInstanceMagic($iLastReplyAuthor);
+            $iActivityTs = (int)($aRow[$CNF['FIELD_LR_ADDED']] ?? 0);
+            $sLangKey = '_bx_forum_txt_replied_ago';
+        }
+        else {
+            $oActor = $oProfileAuthor;
+            $iActivityTs = (int)($aRow[$CNF['FIELD_ADDED']] ?? 0);
+            $sLangKey = '_bx_forum_txt_posted_ago';
+        }
+
+        $sActorName = bx_process_output($oActor->getDisplayName());
+        $sTimeHtml = $iActivityTs > 0 ? bx_time_js($iActivityTs, BX_FORMAT_DATE) : '';
+
+        return [
+            'has_reply' => $bHasReply,
+            'text' => _t($sLangKey, $sActorName, $sTimeHtml),
+        ];
+    }
+
+    protected function _getDiscussionRowCategory($aRow)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iCategory = (int)($aRow[$CNF['FIELD_CATEGORY']] ?? 0);
+        if(!$iCategory || empty($CNF['OBJECT_CATEGORY'])) {
+            return '';
+        }
+
+        $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
+        return $oCategory ? bx_process_output((string)$oCategory->getCategoryTitle($iCategory)) : '';
+    }
+
+    protected function _getDiscussionRowReactionsHtml($iId)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(empty($CNF['OBJECT_REACTIONS'])) {
+            return '';
+        }
+
+        $oReaction = BxDolVote::getObjectInstance($CNF['OBJECT_REACTIONS'], $iId);
+        if(!$oReaction || !$oReaction->isEnabled() || !$oReaction->isAllowedVote()) {
+            return '';
+        }
+
+        return $oReaction->getElementInline([
+            'show_do_vote_as_button' => false,
+            'show_do_vote_as_button_small' => false,
+            'show_do_vote_icon' => true,
+            'show_do_vote_label' => false,
+            'show_counter' => true,
+            'show_counter_empty' => true,
+            'show_counter_style' => 'simple',
+            'show_counter_active' => false,
+            'dynamic_mode' => true,
+        ]);
+    }
+
+    protected function _getDiscussionRowMorePopup($aRow, $iId, $sUrl, $sPopupId)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $oPermalinks = BxDolPermalinks::getInstance();
+
+        $bCanEdit = ($this->_oModule->checkAllowedEdit($aRow) === CHECK_ACTION_RESULT_ALLOWED);
+        $bCanDelete = ($this->_oModule->checkAllowedDelete($aRow) === CHECK_ACTION_RESULT_ALLOWED);
+
+        $sEditUrl = $bCanEdit ? bx_absolute_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_EDIT_ENTRY'] . '&id=' . $iId)) : '';
+        $sDeleteUrl = $bCanDelete ? bx_absolute_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_DELETE_ENTRY'] . '&id=' . $iId)) : '';
+
+        $sMoreMenu = $this->parseHtmlByName('discussion-row-more.html', [
+            'popup_id' => $sPopupId,
+            'url_js' => bx_html_attribute(bx_js_string($sUrl)),
+            'bx_if:can_edit' => [
+                'condition' => $bCanEdit,
+                'content' => ['edit_url' => $sEditUrl],
+            ],
+            'bx_if:can_delete' => [
+                'condition' => $bCanDelete,
+                'content' => ['delete_url' => $sDeleteUrl],
+            ],
+        ]);
+
+        return BxTemplFunctions::getInstance()->popupBox($sPopupId, '', $sMoreMenu, true);
     }
 
     protected function _getDiscussionRowVars($aRow)
@@ -165,79 +257,29 @@ class BxForumTemplate extends BxBaseModTextTemplate
         $sAuthorAvatar = $oProfileAuthor->getUnit(0, ['template' => ['name' => 'unit_wo_info', 'size' => 'thumb']]);
 
         $sRawTitle = (string)($aRow[$CNF['FIELD_TITLE']] ?? '');
+        $sTitleText = $sRawTitle !== '' ? $sRawTitle : _t('_Empty');
         $sTitle = $sRawTitle !== '' ? bx_process_output($sRawTitle) : _t('_Empty');
 
-        $iLastReplyCommentId = (int)($aRow[$CNF['FIELD_LR_COMMENT_ID']] ?? 0);
-        $iLastReplyAuthor = (int)($aRow[$CNF['FIELD_LR_AUTHOR']] ?? 0);
-        $bHasReply = $iLastReplyCommentId > 0 && $iLastReplyAuthor !== 0;
-
-        if($bHasReply) {
-            $oProfileLast = BxDolProfile::getInstanceMagic($iLastReplyAuthor);
-            $sActorName = bx_process_output($oProfileLast->getDisplayName());
-            $iActivityTs = (int)($aRow[$CNF['FIELD_LR_ADDED']] ?? 0);
-            $sTimeHtml = $iActivityTs > 0 ? bx_time_js($iActivityTs, BX_FORMAT_DATE) : '';
-            $sActivityText = _t('_bx_forum_txt_replied_ago', $sActorName, $sTimeHtml);
-        }
-        else {
-            $sActorName = bx_process_output($oProfileAuthor->getDisplayName());
-            $iActivityTs = (int)($aRow[$CNF['FIELD_ADDED']] ?? 0);
-            $sTimeHtml = $iActivityTs > 0 ? bx_time_js($iActivityTs, BX_FORMAT_DATE) : '';
-            $sActivityText = _t('_bx_forum_txt_posted_ago', $sActorName, $sTimeHtml);
-        }
-
-        $iCategory = (int)($aRow[$CNF['FIELD_CATEGORY']] ?? 0);
-        $oCategory = $iCategory && !empty($CNF['OBJECT_CATEGORY']) ? BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']) : false;
-        $sCategory = $oCategory ? bx_process_output((string)$oCategory->getCategoryTitle($iCategory)) : '';
-
-        $sReactionsHtml = '';
-        $oReaction = !empty($CNF['OBJECT_REACTIONS']) ? BxDolVote::getObjectInstance($CNF['OBJECT_REACTIONS'], $iId) : false;
-        if($oReaction && $oReaction->isEnabled() && $oReaction->isAllowedVote()) {
-            $sReactionsHtml = $oReaction->getElementInline([
-                'show_do_vote_as_button' => false,
-                'show_do_vote_as_button_small' => false,
-                'show_do_vote_icon' => true,
-                'show_do_vote_label' => false,
-                'show_counter' => true,
-                'show_counter_empty' => true,
-                'show_counter_style' => 'simple',
-                'show_counter_active' => false,
-                'dynamic_mode' => true,
-            ]);
-        }
-
+        $aActivity = $this->_getDiscussionRowActivity($aRow, $oProfileAuthor);
+        $sCategory = $this->_getDiscussionRowCategory($aRow);
+        $sReactionsHtml = $this->_getDiscussionRowReactionsHtml($iId);
         $iLikesCount = (int)($aRow['rvotes'] ?? ($aRow[$CNF['FIELD_VOTES']] ?? 0));
         $iCommentsCount = (int)($aRow[$CNF['FIELD_COMMENTS']] ?? 0);
 
         $sPopupId = 'bx-forum-row-more-' . $iId . '-' . (++$iRowSeq);
-        $bCanEdit = ($this->_oModule->checkAllowedEdit($aRow) === CHECK_ACTION_RESULT_ALLOWED);
-        $bCanDelete = ($this->_oModule->checkAllowedDelete($aRow) === CHECK_ACTION_RESULT_ALLOWED);
+        $sMorePopup = $this->_getDiscussionRowMorePopup($aRow, $iId, $sUrl, $sPopupId);
 
-        $sEditUrl = $bCanEdit ? bx_absolute_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_EDIT_ENTRY'] . '&id=' . $iId)) : '';
-        $sDeleteUrl = $bCanDelete ? bx_absolute_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_DELETE_ENTRY'] . '&id=' . $iId)) : '';
-
-        $sMoreMenu = $this->parseHtmlByName('discussion-row-more.html', [
-            'popup_id' => $sPopupId,
-            'url_js' => bx_html_attribute(bx_js_string($sUrl)),
-            'bx_if:can_edit' => [
-                'condition' => $bCanEdit,
-                'content' => ['edit_url' => $sEditUrl],
-            ],
-            'bx_if:can_delete' => [
-                'condition' => $bCanDelete,
-                'content' => ['delete_url' => $sDeleteUrl],
-            ],
-        ]);
-        $sMorePopup = BxTemplFunctions::getInstance()->popupBox($sPopupId, '', $sMoreMenu, true);
+        $bIsResolved = (int)($aRow[$CNF['FIELD_RESOLVABLE']] ?? 0) === 1 && (int)($aRow[$CNF['FIELD_RESOLVE']] ?? 0) === 1;
 
         return [
             'author_avatar' => $sAuthorAvatar,
             'url' => $sUrl,
             'comments_url' => $sCommentsUrl,
             'title' => $sTitle,
-            'title_attr' => bx_html_attribute($sRawTitle !== '' ? $sRawTitle : _t('_Empty')),
-            'activity_text' => $sActivityText,
+            'title_attr' => bx_html_attribute($sTitleText),
+            'activity_text' => $aActivity['text'],
             'bx_if:has_reply' => [
-                'condition' => $bHasReply,
+                'condition' => $aActivity['has_reply'],
                 'content' => [],
             ],
             'bx_if:has_category' => [
@@ -253,7 +295,7 @@ class BxForumTemplate extends BxBaseModTextTemplate
                 'content' => ['lock_title' => bx_html_attribute(_t('_bx_forum_txt_entry_locked'))],
             ],
             'bx_if:show_resolved' => [
-                'condition' => (int)($aRow[$CNF['FIELD_RESOLVABLE']] ?? 0) === 1 && (int)($aRow[$CNF['FIELD_RESOLVE']] ?? 0) === 1,
+                'condition' => $bIsResolved,
                 'content' => ['resolved_title' => bx_html_attribute(_t('_bx_forum_grid_filter_resolved_resolved'))],
             ],
             'bx_if:reactions_interactive' => [
@@ -318,8 +360,9 @@ class BxForumTemplate extends BxBaseModTextTemplate
         $aTmplVars['bx_if:no_thumb']['content']['summary_attr'] = $aTmplVars['bx_if:thumb']['content']['summary_attr'];
 
         $sTemplateName = $aParams['template_name'] ?? 'unit.html';
-        if($sTemplateName === 'unit.html')
+        if($sTemplateName === 'unit.html') {
             $aTmplVars['discussion_row'] = $this->getDiscussionRow($aData);
+        }
 
         return $aTmplVars;
     }

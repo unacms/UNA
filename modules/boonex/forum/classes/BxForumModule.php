@@ -21,8 +21,9 @@ class BxForumModule extends BxBaseModTextModule
         $CNF = $this->_oConfig->CNF;
 
         $aResult = parent::decodeDataApi($aData, $bExtended);
-        if(($aResult['module'] ?? '') === 'sys_private')
+        if(($aResult['module'] ?? '') === 'sys_private') {
             return $aResult;
+        }
 
         $iId = (int)($aData[$CNF['FIELD_ID']] ?? 0);
 
@@ -35,8 +36,9 @@ class BxForumModule extends BxBaseModTextModule
              */
             $aCategoryData = $this->_oDb->getCategories(['type' => 'by_category', 'category' => $iCategory]);
             $sIcon = !empty($aCategoryData['icon']) ? $aCategoryData['icon'] : 'folder';
-            if(is_numeric($sIcon))
+            if(is_numeric($sIcon)) {
                 $sIcon = (string)BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES)->getFileUrlById((int)$sIcon);
+            }
 
             $aResult['category'] = [
                 'name' => $oCategory->getCategoryTitle($iCategory),
@@ -63,16 +65,18 @@ class BxForumModule extends BxBaseModTextModule
         $aResult['resolvable'] = (int)($aData[$CNF['FIELD_RESOLVABLE']] ?? 0);
 
         $aActions = $this->_getDiscussionRowActionsApi($aData, $iId);
-        if(!empty($aActions))
+        if(!empty($aActions)) {
             $aResult['actions'] = $aActions;
+        }
 
         return $aResult;
     }
 
     protected function _getDiscussionRowActionsApi($aData, $iId)
     {
-        if($iId <= 0)
+        if($iId <= 0) {
             return [];
+        }
 
         $CNF = $this->_oConfig->CNF;
         $oPermalinks = BxDolPermalinks::getInstance();
