@@ -11,6 +11,7 @@ import {
     takeVitalsHit,
 } from './health';
 import { cleanUrl } from './privacy';
+import { buildCollectFetchOptions, COLLECT_URL, REQUEST_TIMEOUT_MS } from './collect-options';
 import type { AnalyticsHit, AnalyticsPayload, AnalyticsProps, TrackerConfig, TrackErrorOptions, TrackEventOptions } from './analytics.types';
 
 /**
@@ -28,7 +29,6 @@ import type { AnalyticsHit, AnalyticsPayload, AnalyticsProps, TrackerConfig, Tra
  */
 
 const CONFIG_URL = '/api.php?r=bx_analytics/get_tracker_config';
-const COLLECT_URL = '/api.php?r=bx_analytics/collect';
 /** BxAnalyticsConfig MAX_HITS_PER_REQUEST */
 const MAX_HITS = 20;
 /** BxAnalyticsConfig MAX_ERRORS_PER_REQUEST and MAX_VITALS_PER_REQUEST: UNA drops the rest. */
@@ -37,7 +37,6 @@ const MAX_PER_REQUEST: Partial<Record<AnalyticsHit['type'], number>> = { error: 
 const MAX_AGE_MS = 3600 * 1000;
 /** After a network failure, wait this long before asking for the settings again. */
 const CONFIG_RETRY_MS = 60 * 1000;
-const REQUEST_TIMEOUT_MS = 10 * 1000;
 const VISITOR_ID_KEY = 'analytics_vid';
 /** The tracker's own requests: their failures aren't reported, or a broken collector would report itself. */
 const OWN_REQUEST = /[?&]r=bx_analytics\/(?:collect|get_tracker_config)\b/;
@@ -182,11 +181,11 @@ function splitForCollect(hits: AnalyticsHit[]): AnalyticsHit[][] {
 async function postInTurn(batches: AnalyticsHit[][]): Promise<void> {
     for (const batch of batches) {
         if (state === 'off') return;
-        await post(batch, false);
+        await post(batch, true);
     }
 }
 
-async function post(hits: AnalyticsHit[], keepalive: boolean): Promise<void> {
+async function post(hits: AnalyticsHit[], keepalive = true): Promise<void> {
     const payload: AnalyticsPayload = { ...getClient(), hits: hits.slice(-MAX_HITS) };
     if (referrer) payload.referrer = referrer;
     if (visitorId) payload.vid = visitorId;
@@ -197,7 +196,7 @@ async function post(hits: AnalyticsHit[], keepalive: boolean): Promise<void> {
         const response = await fetcher(
             [COLLECT_URL, null, JSON.stringify(payload)],
             false,
-            { silent: true, maxAttempts: 1, timeoutMs: REQUEST_TIMEOUT_MS, keepalive },
+            buildCollectFetchOptions(keepalive),
         );
         if (response?.status !== 200) turnOff();
     } catch {
@@ -205,7 +204,7 @@ async function post(hits: AnalyticsHit[], keepalive: boolean): Promise<void> {
     }
 }
 
-function submit(hits: AnalyticsHit[], keepalive = false): void {
+function submit(hits: AnalyticsHit[], keepalive = true): void {
     if (!hits.length || state === 'off' || !isClientAvailable()) return;
 
     if (state === 'on') {

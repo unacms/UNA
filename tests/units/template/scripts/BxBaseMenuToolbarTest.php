@@ -158,7 +158,10 @@ class BxBaseMenuToolbarTest extends BxDolTestCase
         // A guest's Log In and Sign Up take their slot from the guest toolbar (guestSlot: a placeholder while it loads on the web).
         $sHeader = self::readFile('neo/packages/app/ui/molecules/header/header-element.js');
         $this->assertStringContainsString("if (item.una && !currentUser) return guestSlot(item.una)", $sHeader);
-        $this->assertStringContainsString("return inGuestToolbar(name) ? SLOT.shown : SLOT.hidden", $sHeader);
+        $this->assertStringContainsString("const guestSlot = (name) => resolveGuestToolbarSlot(", $sHeader);
+        $sHeaderToolbar = self::readFile('neo/packages/app/lib/header-toolbar.ts');
+        $this->assertStringContainsString("export function resolveGuestToolbarSlot(", $sHeaderToolbar);
+        $this->assertStringContainsString(".some((item) => item?.name === input.name) ? 'shown' : 'hidden'", $sHeaderToolbar);
 
         $oMenu = $this->getToolbar('sys_toolbar_member');
         $aRows = $this->getToolbarRows($oMenu);
