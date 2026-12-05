@@ -4019,10 +4019,13 @@ class BxBaseModGeneralModule extends BxDolModule
             $aBlock = BxDolPage::getBlockProcessing();
 
             $sContentType = 'browse';
-            if(($aConfigApi = $aBlock['config_api'] ?? false) && is_array($aConfigApi))
-                $sContentType = $aConfigApi['content_type'] ?? $sContentType;
+            $aConfigApi = is_array($aBlock) && is_array($aBlock['config_api'] ?? null) ? $aBlock['config_api'] : [];
+            if(!empty($aConfigApi['content_type']))
+                $sContentType = $aConfigApi['content_type'];
 
             $bBrowseSimple = $sContentType == 'browse_simple';
+            if($bBrowseSimple && isset($aConfigApi['per_page']) && ($iPerPage = bx_api_get_per_page($aConfigApi['per_page'], 0)))
+                $o->aCurrent['paginate']['perPage'] = $iPerPage;
 
             $a = $o->processingAPI($bBrowseSimple);
             if($a && is_array($a)) {
@@ -4033,7 +4036,14 @@ class BxBaseModGeneralModule extends BxDolModule
                 }
             }
 
-            return !$bBrowseSimple || $a['data'] ? [bx_api_get_block($sContentType, $a)] : [];
+            if($bBrowseSimple && empty($a['data'])) {
+                if(!empty($aConfigApi['empty_state']) && !empty($a['empty_state']))
+                    return [bx_api_get_msg('', ['ext' => ['empty_state' => $a['empty_state']]])];
+
+                return [];
+            }
+
+            return [bx_api_get_block($sContentType, $a)];
         }
         else
             return ($s = $o->processing()) ? $s : '';

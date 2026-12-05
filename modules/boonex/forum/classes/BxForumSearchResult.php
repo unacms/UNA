@@ -147,7 +147,13 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 break;
 
             case 'partaken':
-                $this->aCurrent['restriction']['cmt_author']['value'] = (int)$aParams['author'];
+                $oProfilePartaken = !empty($aParams['author']) ? BxDolProfile::getInstance((int)$aParams['author']) : false;
+                if (!$oProfilePartaken) {
+                    $this->isError = true;
+                    break;
+                }
+
+                $this->aCurrent['restriction']['cmt_author']['value'] = $oProfilePartaken->id();
 
                 if(!isset($this->aCurrent['join']))
                     $this->aCurrent['join'] = array();
@@ -179,6 +185,9 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 $sMode = '';
                 $this->isError = true;
         }
+
+        if(!empty($aParams['per_page']) && isset($this->aCurrent['paginate']))
+            $this->aCurrent['paginate']['perPage'] = is_numeric($aParams['per_page']) ? (int)$aParams['per_page'] : (int)getParam($aParams['per_page']);
 
         $this->processReplaceableMarkers($oProfileAuthor);
 

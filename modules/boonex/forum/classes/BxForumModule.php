@@ -123,6 +123,7 @@ class BxForumModule extends BxBaseModTextModule
             'BrowsePopular' => '',
             'BrowseUpdated' => '',
             'BrowsePartaken' => '',
+            'BrowseMy' => '',
             'BrowseIndex' => '',
             'Search' => '',
         ));
@@ -210,8 +211,8 @@ class BxForumModule extends BxBaseModTextModule
     {
     	$sType = 'new';
 
-    	if($sUnitView != 'table')   
-        	return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+    	if($this->_bIsApi || $sUnitView != 'table')   
+        	return $this->_serviceBrowse($sType, $sUnitView && $sUnitView != 'table' ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
 
         return $this->_serviceBrowseTable(array(
             'type' => $sType,
@@ -245,8 +246,8 @@ class BxForumModule extends BxBaseModTextModule
     {
         $sType = 'latest';
 
-        if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        if($this->_bIsApi || $sUnitView != 'table')
+            return $this->_serviceBrowse($sType, $sUnitView && $sUnitView != 'table' ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
 
         return $this->_serviceBrowseTable(array(
             'type' => $sType,
@@ -276,20 +277,25 @@ class BxForumModule extends BxBaseModTextModule
     /** 
      * @ref bx_forum-browse_featured "browse_featured"
      */
-    public function serviceBrowseFeatured($sUnitView = false, $bEmptyMessage = false, $bAjaxPaginate = true, $bShowHeader = false)
+    public function serviceBrowseFeatured($sUnitView = false, $bEmptyMessage = false, $bAjaxPaginate = true, $bShowHeader = false, $aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
 
     	$sType = 'featured';
 
-    	if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+    	if($this->_bIsApi || $sUnitView != 'table') {
+            $aBrowseParams = is_array($aParams) ? $aParams : [];
+            if($sUnitView && $sUnitView != 'table')
+                $aBrowseParams['unit_view'] = $sUnitView;
 
-        return $this->_serviceBrowseTable(array(
+            return $this->_serviceBrowse($sType, !empty($aBrowseParams) ? $aBrowseParams : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        }
+
+        return $this->_serviceBrowseTable(array_merge(is_array($aParams) ? $aParams : [], array(
             'type' => $sType, 
             'empty_message' => $bEmptyMessage,
             'ajax_paginate' => $bAjaxPaginate
-        ), $bShowHeader);
+        )), $bShowHeader);
     }
 
     /**
@@ -316,8 +322,8 @@ class BxForumModule extends BxBaseModTextModule
     {
         $sType = 'top';
 
-        if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        if($this->_bIsApi || $sUnitView != 'table')
+            return $this->_serviceBrowse($sType, $sUnitView && $sUnitView != 'table' ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
 
         return $this->_serviceBrowseTable(array(
             'type' => $sType,
@@ -350,8 +356,8 @@ class BxForumModule extends BxBaseModTextModule
     {
         $sType = 'popular';
 
-        if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        if($this->_bIsApi || $sUnitView != 'table')
+            return $this->_serviceBrowse($sType, $sUnitView && $sUnitView != 'table' ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
 
         return $this->_serviceBrowseTable(array(
             'type' => $sType,
@@ -380,18 +386,23 @@ class BxForumModule extends BxBaseModTextModule
     /** 
      * @ref bx_forum-browse_updated "browse_updated"
      */
-    public function serviceBrowseUpdated ($sUnitView = false, $bEmptyMessage = true, $bAjaxPaginate = true, $bShowHeader = false)
+    public function serviceBrowseUpdated ($sUnitView = false, $bEmptyMessage = true, $bAjaxPaginate = true, $bShowHeader = false, $aParams = [])
     {
         $sType = 'updated';
 
-        if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        if($this->_bIsApi || $sUnitView != 'table') {
+            $aBrowseParams = is_array($aParams) ? $aParams : [];
+            if($sUnitView && $sUnitView != 'table')
+                $aBrowseParams['unit_view'] = $sUnitView;
 
-        return $this->_serviceBrowseTable(array(
+            return $this->_serviceBrowse($sType, !empty($aBrowseParams) ? $aBrowseParams : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        }
+
+        return $this->_serviceBrowseTable(array_merge(is_array($aParams) ? $aParams : [], array(
             'type' => $sType,
             'empty_message' => $bEmptyMessage,
             'ajax_paginate' => $bAjaxPaginate
-        ), $bShowHeader);
+        )), $bShowHeader);
     }
 
         /**
@@ -422,6 +433,8 @@ class BxForumModule extends BxBaseModTextModule
             $iProfileId = bx_process_input(bx_get('profile_id'), BX_DATA_INT);
         if(!$iProfileId)
             $iProfileId = bx_get_logged_profile_id();
+        if(!$iProfileId)
+            return $this->_bIsApi ? [] : '';
 
         $bEmptyMessage = true;
         if(isset($aParams['empty_message'])) {
@@ -441,8 +454,12 @@ class BxForumModule extends BxBaseModTextModule
             unset($aParams['show_header']);
         }
 
-        if(isset($aParams['unit_view']) && $aParams['unit_view'] != 'table')
+        if($this->_bIsApi || (isset($aParams['unit_view']) && $aParams['unit_view'] != 'table')) {
+            if(isset($aParams['unit_view']) && $aParams['unit_view'] == 'table')
+                unset($aParams['unit_view']);
+
             return $this->_serviceBrowse($sType, array_merge(['author' => $iProfileId], $aParams), BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        }
 
         return $this->_serviceBrowseTable([
             'type' => $sType,
@@ -451,6 +468,150 @@ class BxForumModule extends BxBaseModTextModule
             'empty_message' => $bEmptyMessage,
             'ajax_paginate' => $bAjaxPaginate
         ], $bShowHeader);
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_forum Discussions
+     * @subsection bx_forum-page_blocks Page Blocks
+     * @subsubsection bx_forum-browse_my browse_my
+     *
+     * @code bx_srv('bx_forum', 'browse_my', [...]); @endcode
+     *
+     * Get the overview's "My discussions" preview block with a Created / Commented switcher
+     * for the signed-in member. Omitted for guests and for members who have neither created
+     * nor commented on any discussion.
+     *
+     * @param $aParams (optional) array with `per_page` (default 6) and `tab` ('created' | 'commented').
+     * @return array|string block payload for the site or apps, or empty when nothing to show.
+     *
+     * @see BxForumModule::serviceBrowseMy
+     */
+    /**
+     * @ref bx_forum-browse_my "browse_my"
+     */
+    public function serviceBrowseMy ($aParams = [])
+    {
+        if(!is_array($aParams))
+            $aParams = [];
+
+        $iProfileId = (int)bx_get_logged_profile_id();
+        if(!$iProfileId)
+            return $this->_bIsApi ? [] : '';
+
+        if(CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedBrowse())
+            return $this->_bIsApi ? [] : '';
+
+        $iPerPage = isset($aParams['per_page']) ? (int)$aParams['per_page'] : 6;
+        if($iPerPage <= 0)
+            $iPerPage = 6;
+
+        $sRequestedTab = '';
+        $sTabParam = isset($aParams['tab']) ? (string)$aParams['tab'] : (string)bx_process_input(bx_get('my_tab'));
+        if(in_array($sTabParam, ['created', 'commented'], true))
+            $sRequestedTab = $sTabParam;
+
+        if($this->_bIsApi) {
+            $aBlock = BxDolPage::getBlockProcessing();
+            $aConfigApi = is_array($aBlock) && is_array($aBlock['config_api'] ?? null) ? $aBlock['config_api'] : [];
+            if(isset($aConfigApi['per_page']) && ($iApiPerPage = bx_api_get_per_page($aConfigApi['per_page'], 0)))
+                $iPerPage = $iApiPerPage;
+            else
+                $iPerPage = bx_api_get_per_page($iPerPage, 6);
+
+            $aCreated = $this->_getBrowseMyTabApi('author', $iProfileId, $iPerPage);
+            $aCommented = $this->_getBrowseMyTabApi('partaken', $iProfileId, $iPerPage);
+
+            if(empty($aCreated['data']) && empty($aCommented['data']))
+                return [];
+
+            $sActiveTab = $sRequestedTab !== '' ? $sRequestedTab : (!empty($aCreated['data']) ? 'created' : 'commented');
+            $aActiveData = $sActiveTab === 'commented' ? $aCommented : $aCreated;
+
+            return [bx_api_get_block('browse_simple', array_merge($aActiveData, [
+                'active_tab' => $sActiveTab,
+                'tabs' => [
+                    ['name' => 'created', 'title' => _t('_bx_forum_tab_my_created'), 'data' => $aCreated],
+                    ['name' => 'commented', 'title' => _t('_bx_forum_tab_my_commented'), 'data' => $aCommented],
+                ],
+            ]))];
+        }
+
+        $aModes = ['created' => 'author', 'commented' => 'partaken'];
+        if($sRequestedTab !== '') {
+            $sActiveTab = $sRequestedTab;
+            $sContent = $this->_getBrowseMyTabSite($aModes[$sActiveTab], $iProfileId, $iPerPage, true);
+        }
+        else {
+            $sActiveTab = 'created';
+            $sContent = $this->_getBrowseMyTabSite('author', $iProfileId, $iPerPage, false);
+
+            if($sContent === '') {
+                $sContent = $this->_getBrowseMyTabSite('partaken', $iProfileId, $iPerPage, false);
+                if($sContent === '')
+                    return '';
+
+                $sActiveTab = 'commented';
+            }
+        }
+
+        $sBaseUrl = BxDolPermalinks::getInstance()->permalink('page.php?i=discussions');
+        $aMenuItems = [];
+        foreach(['created' => '_bx_forum_tab_my_created', 'commented' => '_bx_forum_tab_my_commented'] as $sTabKey => $sTitleKey) {
+            $sTabUrl = bx_append_url_params($sBaseUrl, ['my_tab' => $sTabKey]);
+            $aMenuItems[] = [
+                'id' => 'bx-forum-my-' . $sTabKey,
+                'name' => 'my-' . $sTabKey,
+                'class' => '',
+                'link' => $sTabUrl,
+                'onclick' => "return !loadDynamicBlockAuto(this, '" . bx_js_string($sTabUrl) . "');",
+                'target' => '_self',
+                'title' => _t($sTitleKey),
+                'active' => 1,
+            ];
+        }
+
+        $oMenu = new BxTemplMenu([
+            'template' => 'menu_block_submenu_hor.html',
+            'menu_id' => 'bx-forum-my-tabs',
+            'menu_items' => $aMenuItems,
+        ], $this->_oTemplate);
+        $oMenu->setSelected('', 'my-' . $sActiveTab);
+
+        return [
+            'content' => $sContent,
+            'menu' => $oMenu,
+            'buttons' => true,
+        ];
+    }
+
+    protected function _getBrowseMyTabSite ($sMode, $iProfileId, $iPerPage, $bDisplayEmptyMsg)
+    {
+        $mResult = $this->_serviceBrowse($sMode, [
+            'author' => $iProfileId,
+            'unit_view' => 'extended',
+            'per_page' => $iPerPage,
+        ], BX_DB_PADDING_DEF, $bDisplayEmptyMsg, false);
+
+        if(is_array($mResult))
+            return isset($mResult['content']) && is_string($mResult['content']) ? $mResult['content'] : '';
+
+        return is_string($mResult) ? $mResult : '';
+    }
+
+    protected function _getBrowseMyTabApi ($sMode, $iProfileId, $iPerPage)
+    {
+        $o = $this->getObjectBrowse($sMode, ['author' => $iProfileId, 'per_page' => $iPerPage]);
+        $o->setDesignBoxTemplateId(BX_DB_PADDING_DEF);
+        $o->setDisplayEmptyMsg(true);
+        $o->setAjaxPaginate(false);
+        $o->setUnitParams(['context' => $sMode]);
+
+        if($o->isError)
+            return ['data' => []];
+
+        $a = $o->processingAPI(true);
+        return is_array($a) ? $a : ['data' => []];
     }
 
     /**
@@ -478,8 +639,8 @@ class BxForumModule extends BxBaseModTextModule
     {
     	$sType = 'index';
 
-    	if($sUnitView != 'table')
-            return $this->_serviceBrowse($sType, $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+    	if($this->_bIsApi || $sUnitView != 'table')
+            return $this->_serviceBrowse($sType, $sUnitView && $sUnitView != 'table' ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
 
         return $this->_serviceBrowseTable(array(
             'type' => $sType,
