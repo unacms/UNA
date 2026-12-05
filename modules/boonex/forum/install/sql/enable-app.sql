@@ -34,6 +34,10 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_favorites'
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_favorites' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_favorites_entries_info';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_favorites' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_favorites_entries_actions';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_context' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_entries_in_context' AND `title`='_bx_forum_page_block_title_entries_in_context';
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","view":"row","per_page":6}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_featured_entries';
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","per_page":6}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_my_discussions';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_cats';
+UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","header_more_url":"/discussions-home","per_page":6,"empty_state":true}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_recently_updated_entries';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_search' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entries_search_form';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_search' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entries_search_results';
@@ -75,6 +79,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_more'
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_actions' AND `module`='bx_forum' AND `name`='edit-discussion';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_actions' AND `module`='bx_forum' AND `name`='delete-discussion';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_my' AND `module`='bx_forum' AND `name`='create-discussion';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-overview';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-home';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-manage';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_snippet_meta_main' AND `module`='bx_forum' AND `name`='comments';

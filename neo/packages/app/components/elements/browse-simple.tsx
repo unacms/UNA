@@ -13,11 +13,20 @@
  *   subscribe to realtime updates.
  */
 // @ts-nocheck
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Unit from 'app/components/unit'
 import Galery from 'app/ui/molecules/content/gallery'
+import EmptyState from 'app/ui/molecules/misc/empty-state'
 import { View, Row } from 'app/design/view'
 import { layoutForList } from 'app/customization/functions'
 import { BlockWrapper } from 'app/components/block-wrapper'
+import {
+    hasAnyBrowseSimpleItems,
+    normalizeBrowseSimpleTabs,
+    pickBrowseSimpleTab,
+    withTabHeaderMenu,
+} from './browse-simple-tabs'
 
 export const BrowseSimpleView = {
     Row: 'row',
@@ -36,6 +45,9 @@ interface BrowseProps {
         object_id?: string | number;
         view?: string;
         data: any[];
+        active_tab?: string;
+        tabs?: Array<{ name: string; title: string; data: any }>;
+        empty_state?: any;
     };
     limit_by?: number;
     view?: BrowseSimpleViewType;
@@ -46,7 +58,16 @@ interface BrowseProps {
 }
 
 export default function Browse({ unitMode, data, limit_by, view, autoscroll, blockWrapperProps, getItemKey }: BrowseProps) {
-    const normalizedData = data && typeof data === 'object' ? data : {};
+    const { t } = useTranslation();
+    const rawData = data && typeof data === 'object' ? data : {};
+    const tabs = normalizeBrowseSimpleTabs(rawData.tabs);
+    const hasTabs = tabs.length > 1;
+    const [selectedTab, setSelectedTab] = useState<string | undefined>(() =>
+        pickBrowseSimpleTab(tabs, rawData.active_tab)?.name
+    );
+
+    const activeTab = hasTabs ? pickBrowseSimpleTab(tabs, selectedTab) : undefined;
+    const normalizedData = activeTab ? activeTab.data : rawData;
     const sourceItems = Array.isArray(normalizedData.data) ? normalizedData.data : [];
     const normalizedLimit = typeof limit_by === 'number' && limit_by > 0 ? limit_by : undefined;
     const unitType = normalizedData.unit === 'mixed' ? 'general-profile-list' : (normalizedData.unit || '');
@@ -54,10 +75,24 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
     const limitedData = normalizedLimit ? sourceItems.slice(0, normalizedLimit) : sourceItems;
 
     // A page block with nothing to list ("Who to follow" with no one to suggest) is left out, as UNA's site leaves
-    // out a block without content; its title alone would read as still loading.
-    if (!sourceItems.length && blockWrapperProps)
+    // out a block without content; its title alone would read as still loading. For a tabbed preview, keep the block
+    // while at least one tab has items so switching to an empty tab shows an empty state inside the block.
+    if (hasTabs) {
+        if (!hasAnyBrowseSimpleItems(tabs) && blockWrapperProps)
+            return null;
+    } else if (!sourceItems.length && blockWrapperProps) {
         return null;
+    }
 
+    const wrapperProps =
+        hasTabs && activeTab && blockWrapperProps
+            ? {
+                  ...blockWrapperProps,
+                  block: withTabHeaderMenu(blockWrapperProps.block, tabs, activeTab.name, setSelectedTab),
+              }
+            : blockWrapperProps;
+
+    const effectiveView = view || normalizedData?.params?.view;
     const items = limitedData.map((item, index) => {
         const unitProps = {
             unit: unitType,
@@ -71,25 +106,26 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         const itemKey = getItemKey?.(item) ?? index;
         const unitElement = <Unit key={`item${itemKey}`} {...unitProps} />;
 
-        return view === BrowseSimpleView.Row ? (
+        return effectiveView === BrowseSimpleView.Row ? (
             <View key={`wrapper${itemKey}`} className={layout || 'w-full'}>
                 {unitElement}
             </View>
         ) : unitElement;
-    })
+    });
 
-     if (!view && normalizedData?.params?.view){
-        view = normalizedData?.params?.view;
-
-    }
     const content =
-        (view === BrowseSimpleView.Galery || view === BrowseSimpleView.Gallery) ? (
+        hasTabs && !sourceItems.length ? (
+            <EmptyState
+                state={normalizedData.empty_state}
+                fallbackTitle={t('Nothing here yet')}
+                fill={false}
+            />
+        ) : (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) ? (
             <Galery autoscroll={autoscroll} items={items} />
-        ) : view === BrowseSimpleView.Row ? (
+        ) : effectiveView === BrowseSimpleView.Row ? (
             <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>
         ) : (
             <View className="w-full gap-0.5">{items}</View>
-        )
-    return <BlockWrapper {...blockWrapperProps}>{content}</BlockWrapper>
-
+        );
+    return <BlockWrapper {...wrapperProps}>{content}</BlockWrapper>;
 }

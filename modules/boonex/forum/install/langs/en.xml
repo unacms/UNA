@@ -138,6 +138,8 @@
     <string name="_bx_forum_page_title_browse_popular"><![CDATA[Popular discussions]]></string>
     <string name="_bx_forum_page_title_browse_updated"><![CDATA[Updated discussions]]></string>
     <string name="_bx_forum_page_title_browse_partaken"><![CDATA[Discussions you take part in]]></string>
+    <string name="_bx_forum_page_title_sys_overview"><![CDATA[Discussions overview]]></string>
+    <string name="_bx_forum_page_title_overview"><![CDATA[Discussions]]></string>
     <string name="_bx_forum_page_title_sys_home"><![CDATA[Discussions home]]></string>
     <string name="_bx_forum_page_title_home"><![CDATA[Discussions]]></string>
     <string name="_bx_forum_page_block_title_featured_entries"><![CDATA[Featured discussions]]></string>
@@ -172,6 +174,10 @@
     <string name="_bx_forum_page_block_title_popular_entries_view_showcase"><![CDATA[Popular discussions (showcase view)]]></string>
     <string name="_bx_forum_page_block_title_popular_entries_view_gallery"><![CDATA[Popular discussions (gallery view)]]></string>
     <string name="_bx_forum_page_block_title_updated_entries"><![CDATA[Updated discussions]]></string>
+    <string name="_bx_forum_page_block_title_recently_updated_entries"><![CDATA[Recently updated discussions]]></string>
+    <string name="_bx_forum_page_block_title_my_discussions"><![CDATA[My discussions]]></string>
+    <string name="_bx_forum_tab_my_created"><![CDATA[Created]]></string>
+    <string name="_bx_forum_tab_my_commented"><![CDATA[Commented]]></string>
     <string name="_bx_forum_page_block_title_sys_favorites_entries"><![CDATA[Favorite List]]></string>
     <string name="_bx_forum_page_block_title_favorites_entries"><![CDATA[{title} list]]></string>
     <string name="_bx_forum_page_block_title_favorites_entries_info"><![CDATA[Info]]></string>
@@ -300,6 +306,8 @@
     <string name="_bx_forum_menu_item_title_entries_home"><![CDATA[Discussions]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_partaken"><![CDATA[Participating]]></string>
     <string name="_bx_forum_menu_item_title_entries_partaken"><![CDATA[Participating]]></string>
+    <string name="_bx_forum_menu_item_title_system_entries_overview"><![CDATA[Overview]]></string>
+    <string name="_bx_forum_menu_item_title_entries_overview"><![CDATA[Overview]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_public"><![CDATA[Home]]></string>
     <string name="_bx_forum_menu_item_title_entries_public"><![CDATA[Home]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_manage"><![CDATA[Manage]]></string>

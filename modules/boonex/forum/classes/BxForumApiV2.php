@@ -48,6 +48,17 @@ class BxForumApiV2 extends BxBaseModTextApiV2
         parent::__construct('bx_forum');
     }
 
+    /**
+     * API v2 navigation: the Discussions overview page (`/discussions`) opens the Discussions section.
+     */
+    public function apiV2NavigationTarget(array $aItem, array $aPage)
+    {
+        if (($aPage['uri'] ?? '') === 'discussions')
+            return ['kind' => BxBaseApiV2Navigation::TARGET_SECTION, 'section' => static::API_TAG];
+
+        return null;
+    }
+
     #[BxDolApiV2Operation(method: 'GET', path: '/discussions', id: 'listDiscussions', tag: 'discussions', paged: true,
         summary: 'Discussions the viewer may see, the most recently replied to first',
         description: 'As the site\'s browse pages list them: active discussions, with the module\'s privacy, so a page can have fewer items than `limit` and still a `next_cursor`. `sort` `latest` (the default) orders by the last reply (a discussion without replies by when it started), `new` by when it started, `featured` keeps the featured ones, the last featured first (the site\'s Featured Discussions). `category` keeps one category (GET /discussions/categories), `context_id` the discussions in a group (or another context) the viewer may see; a context the viewer may not see is 403.',
