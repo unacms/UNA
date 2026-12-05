@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Login form: clear required-field errors when email or password is submitted empty. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_form_login_input_email_error_empty"><![CDATA[Укажите email.]]></string_add>
+    <string_add name="_sys_form_login_input_password_error_empty"><![CDATA[Укажите пароль.]]></string_add>
+</resources>

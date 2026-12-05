@@ -938,7 +938,8 @@ class BxBaseServiceAccount extends BxDol
                 ];
         }
 
-        if (bx_get('key') !== false)
+        $sResetKey = bx_get('key');
+        if (is_string($sResetKey) && trim($sResetKey) !== '')
             return $this->resetPassword();
 
         $oForm = BxDolForm::getObjectInstance('sys_forgot_password', 'sys_forgot_password');

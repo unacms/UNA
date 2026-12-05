@@ -40,11 +40,12 @@ class BxInvResponse extends BxDolAlertsResponse
     {
         // The apps post the key with the form (see _processAccountAddForm): keep it in this request's session,
         // so that 'account added' attaches the invitation and 'profile add' processes its action (invite to context).
-        if(bx_is_api() && bx_get($this->_oModule->_oConfig->getKeyCode()) !== false)
+        $sRequestKey = bx_get($this->_oModule->_oConfig->getKeyCode());
+        if(bx_is_api() && is_string($sRequestKey) && trim($sRequestKey) !== '')
             $this->_oModule->serviceAccountAddFormCheck();
 
         $sKey = $this->_oModule->_oConfig->getKey();
-        if($sKey === false)
+        if($sKey === false || trim((string)$sKey) === '')
             return;
 
         $aInvite = $this->_oModule->_oDb->getInvites(['type' => 'by_key', 'key' => $sKey]);
