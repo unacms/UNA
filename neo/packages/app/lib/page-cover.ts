@@ -61,3 +61,27 @@ export function isPageTitleHiddenOn(page: PageTitleSettings, tier: string, isApp
 export function isPageTitleOn(page: PageTitleSettings, isMember: boolean, tier: string, isApp: boolean): boolean {
     return isPageTitleShown(page, isMember) && !isPageTitleHiddenOn(page, tier, isApp);
 }
+
+export type PageTitleMode = 'visible' | 'sr-only' | 'none';
+
+/**
+ * How `<PageTitle>` should render its `<h1>` on web:
+ * - `'none'` when the page has no title or is an error status page (403/404 render their own `<h1>`).
+ * - `'visible'` when the page's title is enabled on desktop (visible from `lg`, `sr-only` below so mobile still has a semantic `<h1>`).
+ * - `'sr-only'` when the visible title is off in Studio (e.g. `/contact` with `cover=0`) and the page does not render its own `<h1>`.
+ * - `'none'` when the visible title is off and the page renders its own `<h1>` (`isOwnHeading`).
+ */
+export function resolvePageTitleMode(
+    page: (PageTitleSettings & { name?: unknown; cover_title?: unknown; page_status?: unknown }) | null | undefined,
+    isMember: boolean,
+    isOwnHeading: boolean,
+): PageTitleMode {
+    const rawTitle = page?.cover_title || page?.name;
+    if (!rawTitle || typeof rawTitle !== 'string' || !rawTitle.trim() || page?.page_status) {
+        return 'none';
+    }
+    if (isPageTitleOn(page, isMember, 'desktop', false)) {
+        return 'visible';
+    }
+    return isOwnHeading ? 'none' : 'sr-only';
+}

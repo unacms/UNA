@@ -163,8 +163,10 @@ export type FormatDateOptions = {
     showDate?: boolean;
     /** 12-hour clock with AM/PM. */
     hour12?: boolean;
-    /** Accepted for API compatibility; not used. */
+    /** Use `'UTC'` for deterministic SSR/pre-hydration formatting; omitted uses local time. */
     timeZone?: string;
+    /** Reference timestamp for relative formatting / current-year checks (defaults to `new Date()`). */
+    now?: Date | number;
     yearPolicy?: 'auto' | 'always' | 'never';
 };
 
@@ -179,26 +181,32 @@ export const formatDate = (
         showTime = false,
         showDate = true,
         hour12,                     // true/false | undefined (keeps locale default behavior)
-        timeZone,                   // e.g. 'UTC' (not used for universality)
+        timeZone,                   // 'UTC' for deterministic SSR formatting; local time when omitted
+        now: nowInput,
         yearPolicy = 'auto',        // 'auto' | 'always' | 'never'
     } = {} as FormatDateOptions
 ): string => {
     const date = input instanceof Date ? input : new Date(input);
     const localeTag = resolveLocaleTag(locale);
     if (Number.isNaN(date.getTime())) return '';
-    const nowYear = new Date().getFullYear();
+    const useUtc = timeZone?.toUpperCase() === 'UTC';
+    const nowDate = nowInput instanceof Date ? nowInput : nowInput !== undefined ? new Date(nowInput) : new Date();
+    const nowYear = useUtc ? nowDate.getUTCFullYear() : nowDate.getFullYear();
 
     let rel = '';
     if (inFuture && showDate) {
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
-        const dDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const today = useUtc
+            ? new Date(Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate()))
+            : new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+        const tomorrow = new Date(today.getTime() + 86400 * 1000);
+        const dDay = useUtc
+            ? new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+            : new Date(date.getFullYear(), date.getMonth(), date.getDate());
         rel = dDay.getTime() === today.getTime() ? t('Today ') : dDay.getTime() === tomorrow.getTime() ? t('Tomorrow ') : '';
     }
 
     if (inPast) {
-        const now = new Date();
-        const diffMs = date.getTime() - now.getTime();
+        const diffMs = date.getTime() - nowDate.getTime();
         const sec = Math.round(diffMs / 1000);
         const absSec = Math.abs(sec);
         if (absSec < 60)
@@ -231,7 +239,8 @@ export const formatDate = (
         nowYear,
         hour12,
         rel,
-        localeTag
+        localeTag,
+        useUtc,
     });
 };
 
@@ -239,13 +248,14 @@ export const formatDate = (
  * Numeric: "05.10.2026" / "10/05/2026" / "2026/10/05", year dropped → "05.10".
  * Named: "5 окт. 2026" / "Oct 5, 2026" / "2026 Oct 5", year dropped → "5 окт.".
  */
-function formatDatePart(date: Date, t: TFunction, spec: DateFormatSpec, month: FormatDateOptions['month'], withYear: boolean): string {
-    const monthIndex = date.getMonth();
-    const year = String(date.getFullYear());
+function formatDatePart(date: Date, t: TFunction, spec: DateFormatSpec, month: FormatDateOptions['month'], withYear: boolean, useUtc: boolean): string {
+    const monthIndex = useUtc ? date.getUTCMonth() : date.getMonth();
+    const year = String(useUtc ? date.getUTCFullYear() : date.getFullYear());
+    const dayNum = useUtc ? date.getUTCDate() : date.getDate();
 
     if (month === 'numeric' || month === '2-digit') {
         const pad = month === '2-digit';
-        const d = pad ? String(date.getDate()).padStart(2, '0') : String(date.getDate());
+        const d = pad ? String(dayNum).padStart(2, '0') : String(dayNum);
         const m = pad ? String(monthIndex + 1).padStart(2, '0') : String(monthIndex + 1);
         const ordered = spec.order === 'MDY' ? [m, d, year]
             : spec.order === 'YMD' ? [year, m, d]
@@ -254,7 +264,7 @@ function formatDatePart(date: Date, t: TFunction, spec: DateFormatSpec, month: F
     }
 
     const name = getMonthName(t, monthIndex, month === 'long' ? 'long' : 'short');
-    const day = String(date.getDate()) + spec.dayMark;
+    const day = String(dayNum) + spec.dayMark;
     if (spec.order === 'MDY')
         return withYear ? `${name} ${day}, ${year}` : `${name} ${day}`;
     if (spec.order === 'YMD')
@@ -272,6 +282,7 @@ function formatDateUniversal(date: Date, t: TFunction, {
     hour12,
     rel,
     localeTag,
+    useUtc,
 }: {
     showDate: boolean;
     showTime: boolean;
@@ -281,19 +292,21 @@ function formatDateUniversal(date: Date, t: TFunction, {
     hour12?: boolean;
     rel: string;
     localeTag: string;
+    useUtc: boolean;
 }) {
     const parts: string[] = [];
 
     // --- DATE ---
     if (showDate && !rel) {
-        const needYear = (yearPolicy === 'always') || (yearPolicy === 'auto' && date.getFullYear() !== nowYear);
-        parts.push(formatDatePart(date, t, getDateFormatSpec(localeTag), month, needYear));
+        const dateYear = useUtc ? date.getUTCFullYear() : date.getFullYear();
+        const needYear = (yearPolicy === 'always') || (yearPolicy === 'auto' && dateYear !== nowYear);
+        parts.push(formatDatePart(date, t, getDateFormatSpec(localeTag), month, needYear, useUtc));
     }
 
     // --- TIME ---
     if (showTime) {
-        let hours = date.getHours();
-        const minutes = date.getMinutes();
+        let hours = useUtc ? date.getUTCHours() : date.getHours();
+        const minutes = useUtc ? date.getUTCMinutes() : date.getMinutes();
 
         if (hour12) {
             const period = hours >= 12 ? 'PM' : 'AM';

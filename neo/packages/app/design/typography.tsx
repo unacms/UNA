@@ -2,6 +2,7 @@ import { Text as NativeText, Platform, StyleSheet, type TextProps as RNTextProps
 import type { ReactNode } from 'react'
 import { decodeTextNode } from 'app/lib/util'
 import { appSetting } from 'app/lib/util'
+import { applyAccessibilityState } from './web-accessibility'
 const isWeb = Platform.OS === 'web'
 // Use DOM element on web so Tailwind classes apply without NativeWind babel
 const Text_: any = isWeb ? 'span' : NativeText
@@ -14,6 +15,7 @@ type WebTextExtras = {
     title?: string
     htmlFor?: string
     tabIndex?: number
+    suppressHydrationWarning?: boolean
 }
 
 export type TextProps = RNTextProps & WebTextExtras & {
@@ -93,9 +95,10 @@ function sanitizeWebTextProps(props: Record<string, any>) {
     for (const key of Object.keys(props)) {
         if (!NATIVE_ONLY_TEXT_PROPS.has(key)) domProps[key] = props[key];
     }
-    const { accessibilityRole, accessibilityLabel, nativeID, onPress, disabled, testID, pointerEvents } = props;
+    const { accessibilityRole, accessibilityLabel, accessibilityState, nativeID, onPress, disabled, testID, pointerEvents } = props;
     if (accessibilityRole && !domProps.role) domProps.role = accessibilityRole;
     if (accessibilityLabel && !domProps['aria-label']) domProps['aria-label'] = accessibilityLabel;
+    applyAccessibilityState(domProps, accessibilityState);
     if (nativeID && !domProps.id) domProps.id = nativeID;
     // A disabled Text ignores presses on native too
     if (onPress && !disabled && !domProps.onClick) domProps.onClick = onPress;

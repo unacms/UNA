@@ -146,7 +146,8 @@ export const settingsLayout = {
             // which holds the logo with the page title or a context switcher (their own gap-3 is not changed).
             content: ' items-center justify-between gap-4 lg:gap-2 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
             /** Optional. When set (non-blank), applied to header content only while scrollY > 0. If unset, legacy `content_pinned_fixed` behavior is unchanged. */
-            content_scrolled: ' lg:backdrop-blur-lg ',
+            // On web below `lg`, give the floating header the card fill, hairline border and blur once scrolled so pages with `band={false}` do not overlap scrolled body text.
+            content_scrolled: ' web:bg-card/80 lg:bg-card/60 web:shadow-border-b web:dark:shadow-border-b-deep web:backdrop-blur-lg ',
             content_pinned_fixed: '  ',
             // Shrinks (the page title truncates) so the actions on the right keep their room.
             content_left: 'min-w-0 shrink ps-4 lg:pe-4 gap-3',

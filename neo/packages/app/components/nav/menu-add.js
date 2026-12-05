@@ -1,11 +1,12 @@
 import { useCurrentUser } from 'app/context/user'
-import { menuItemsByName, appSetting, menuItemsByNameNew, getHeaderToolbarNeoButtonDefaults, flattenMenuItemsForDropdown, hasDropdownActions } from 'app/lib/util'
+import { menuItemsByName, appSetting, menuItemsByNameNew, getHeaderToolbarNeoButtonDefaults, flattenMenuItemsForDropdown, hasDropdownActions, normalizeMenuItemHref } from 'app/lib/util'
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { useState } from 'react';
 import FormModal, { handleFormModal } from 'app/ui/molecules/dialogs/form-modal';
 import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
+import { useRouter } from 'app/lib/hooks/router';
 
 /**
  * The add menu's items, whether it has nothing to show (off in the settings, or no item for this viewer), when the
@@ -40,6 +41,7 @@ export default function MenuAdd({ buttonProps, children }) {
     const { items: menu_add_items, empty } = useMenuAddItems();
     const [pageData, setPageData] = useState(false);
     const isDesktop = useIsDesktop();
+    const router = useRouter();
 
     if (empty)
         return <></>;
@@ -55,10 +57,18 @@ export default function MenuAdd({ buttonProps, children }) {
 
     return (
         <>
-            <FormModal pageData={pageData} setPageData={setPageData} url={pageData?.url} />
+            <FormModal pageData={pageData} setPageData={setPageData} url={pageData && pageData !== 'loading' ? pageData.url : undefined} />
             <DropdownMenu
                 align="auto"
-                onSelect={(oItem, event) => { setPageData('loading'); handleFormModal(oItem, event, setPageData) }}
+                onSelect={(oItem, event) => {
+                    setPageData('loading');
+                    void handleFormModal(oItem, event, setPageData, undefined, {
+                        onEmptyNavigate: (link) => {
+                            const href = normalizeMenuItemHref(link);
+                            if (href) router.push(href);
+                        },
+                    });
+                }}
                 items={flattenMenuItemsForDropdown(menu_add_items).map((item, index) => {
                     if (item.type === 'group_header') {
                         return {
