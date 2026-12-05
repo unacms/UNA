@@ -669,6 +669,8 @@ class BxBaseCmtsServices extends BxDol
             // list only view
             $bIsList = true;                  
             $aParams['insert'] = 'before';
+            if ($aParams['is_form'] && bx_get_logged_profile_id() && !empty($oForm['data']) && is_string($oForm['data']))
+                $aRv['form_msg'] = trim(strip_tags($oForm['data']));
         }
         if ($bIsList)
             $aRv['browse'] = $this->serviceGetCommentsApi($oCmts, $aParams);
@@ -748,10 +750,12 @@ class BxBaseCmtsServices extends BxDol
 
             if(($aKeys = array_keys($aCmts)) && ($sKey = array_shift($aKeys)) && $aCmts[$sKey]['data']['cmt_parent_id'] > 0) {
                 $aParent = $oCmts->getCommentSimple((int)$aCmts[$sKey]['data']['cmt_parent_id']);
-                $aCmts[$sKey]['data']['cmt_parent'] = [
-                    'data' => $aParent,
-                    'author_data' => BxDolProfile::getData($aParent['cmt_author_id'])
-                ];
+                if(!empty($aParent) && is_array($aParent)) {
+                    $aCmts[$sKey]['data']['cmt_parent'] = [
+                        'data' => $aParent,
+                        'author_data' => BxDolProfile::getData((int)($aParent['cmt_author_id'] ?? 0))
+                    ];
+                }
             }
 
             $aCmtsRv[] = $aCmts;

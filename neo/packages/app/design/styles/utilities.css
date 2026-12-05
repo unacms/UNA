@@ -148,10 +148,29 @@
         @apply mb-1.5;
     }
 
-    /* Tables (editor table blocks, see InlineTable); the wrapper scrolls wide ones. */
+    /* Tables (editor table blocks via InlineTable, and raw UNA HTML wrapped in .u-table-wrap).
+     * Reset .u-vanilla-html's `overflow-wrap: anywhere` / `word-break: break-word` inside cells
+     * (and links within cells): `anywhere` shrinks a column's min-content width to one character,
+     * splitting words like "Attachments" / "Discovery" mid-word instead of letting the wrapper scroll. */
+    .u-vanilla-html .u-table-wrap,
+    .u-vanilla-html-small .u-table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .u-vanilla-html table,
     .u-vanilla-html-small table {
         @apply w-full border-collapse text-sm;
+    }
+
+    .u-vanilla-html :is(th, td),
+    .u-vanilla-html-small :is(th, td),
+    .u-vanilla-html :is(th, td) :is(a, .link),
+    .u-vanilla-html-small :is(th, td) :is(a, .link) {
+        overflow-wrap: normal;
+        word-break: normal;
+        word-wrap: normal;
     }
 
     .u-vanilla-html :is(th, td),

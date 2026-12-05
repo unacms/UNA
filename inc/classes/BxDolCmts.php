@@ -1397,18 +1397,22 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         
         $aContentInfo = BxDolRequest::serviceExists($this->_aSystem['module'], 'get_all') ? BxDolService::call($this->_aSystem['module'], 'get_all', array(array('type' => 'id', 'id' => $this->getId()))) : array();
         $oModule = BxDolModule::getInstance($this->_aSystem['module']);
+        if (empty($aContentInfo) || !is_array($aContentInfo) || !$oModule)
+            return false;
+
         $CNF = $oModule->_oConfig->CNF;
         
-        if (isset($CNF['FIELD_AUTHOR']) && $aContentInfo[$CNF['FIELD_AUTHOR']] == $this->_getAuthorId() && $this->checkAction('comments remove in own content', $isPerformAction)){
+        if (isset($CNF['FIELD_AUTHOR'], $aContentInfo[$CNF['FIELD_AUTHOR']]) && $aContentInfo[$CNF['FIELD_AUTHOR']] == $this->_getAuthorId() && $this->checkAction('comments remove in own content', $isPerformAction)){
             return true;
         }
         
-        if (isset($CNF['FIELD_ALLOW_VIEW_TO']) &&  $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] < 0){
+        if (isset($CNF['FIELD_ALLOW_VIEW_TO'], $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']]) && $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] < 0){
             $iGroupProfileId = -(int)$aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']];
             $oProfileContext = BxDolProfile::getInstance($iGroupProfileId);
-            $oModule = BxDolModule::getInstance($oProfileContext->getModule()); 
-            if ($oModule->_oConfig->isRoles() && $oModule->getRole($iGroupProfileId, $this->_getAuthorId()) === BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR && $this->checkAction('comments remove in group context', $isPerformAction)){
-                return true;
+            if ($oProfileContext && ($oModule = BxDolModule::getInstance($oProfileContext->getModule())) !== null) {
+                if ($oModule->_oConfig->isRoles() && $oModule->getRole($iGroupProfileId, $this->_getAuthorId()) === BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR && $this->checkAction('comments remove in group context', $isPerformAction)){
+                    return true;
+                }
             }
         }
         
@@ -2774,10 +2778,11 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function getDataAPI($aData, $aParams = [])
     {
+        $iAuthorId = (int)($aData['cmt_author_id'] ?? 0);
         $aDataApi = array_merge($aData, [
             'cmt_url' => bx_api_get_relative_url($this->getItemUrlApi($aData['cmt_id'])),
-            'author_data' => BxDolProfile::getData($aData['cmt_author_id']),
-            'author_badges' => BxDolProfile::getInstance($aData['cmt_author_id'])->getBadges()
+            'author_data' => BxDolProfile::getData($iAuthorId),
+            'author_badges' => BxDolProfile::getInstanceMagic($iAuthorId)->getBadges()
         ]);
 
         $sModule = $this->_aSystem['module'];

@@ -65,8 +65,9 @@ const JoinTextComponent = (props) => {
  */
 export const JoinTextBuiltIn = JoinTextComponent
 
-const ComponentsCommentsEmpty = () => {
+const ComponentsCommentsEmpty = ({ canPost = true, formMsg } = {}) => {
     const { t } = useTranslation()
+    const subtitle = canPost ? t('Be the first to share what you think') : (formMsg || null)
     return (
         <>
             {/* Quiet on purpose: a hint under the post, not a card competing with it. */}
@@ -77,9 +78,11 @@ const ComponentsCommentsEmpty = () => {
                 <Text className="text-sm text-secondary-foreground font-medium text-center">
                     {t('No comments yet')}
                 </Text>
-                <Text className="text-sm text-muted-foreground text-center">
-                    {t('Be the first to share what you think')}
-                </Text>
+                {subtitle ? (
+                    <Text className="text-sm text-muted-foreground text-center">
+                        {subtitle}
+                    </Text>
+                ) : null}
             </View>
         </>
     )

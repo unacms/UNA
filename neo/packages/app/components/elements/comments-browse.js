@@ -77,6 +77,8 @@ export function CommentsBrowse({
     embedded = false,
     // The list sits inside a padded container (a page block): rows add no side padding of their own.
     flush = false,
+    canPost = true,
+    formMsg,
 }) {
     const UnitComments = components['unit']['comments'];
     const { t } = useTranslation();
@@ -536,7 +538,7 @@ export function CommentsBrowse({
             <View>
                 {(browseParams.object_id && hasNextPage && isFetchingNextPage) ? (
                     <View className=''><Loading /></View>
-                ) : (browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty') : null)}
+                ) : (browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty', { canPost, formMsg }) : null)}
                 {/* Spacer so last comments clear sticky composer (+ keyboard on native). */}
                 {marginBottom > 0 ? <View style={{ height: marginBottom }} collapsable={false} /> : null}
             </View>
@@ -547,6 +549,8 @@ export function CommentsBrowse({
         isFetchingNextPage,
         refetchState.visibleItems.length,
         isLoaded,
+        canPost,
+        formMsg,
         marginBottom,
         dismissComposerIfIdle,
     ]);

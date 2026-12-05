@@ -836,6 +836,11 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
             case 'switcher':
                 return <ReadonlyValue label={a.value == 1 ? 'Yes' : 'No'} />
 
+            case 'files':
+            case 'file':
+            case 'hidden':
+                return false
+
             case 'price': {
                 const label = formatPriceLabel(a.value, a.value_currency)
                 return label ? <ReadonlyValue label={label} /> : false
@@ -1002,6 +1007,7 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
 
     const inputs = fields.map(function (a: InfoField) {
         if (isUnchanged(a)) return null
+        if (a.type === 'files' || a.type === 'file' || a.type === 'hidden') return null
         const v = a.type === 'checkbox_set'
             ? checkboxSetSelected(a.value).length
             : a.values ? a.values[a.value] : a.value

@@ -34,6 +34,17 @@ class BxMarketCmts extends BxTemplCmts
 
         return parent::isPostAllowed($isPerformAction);
     }
+
+    public function msgErrPostAllowed ()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_COMMENT']);
+        if($oPrivacy && !$oPrivacy->check($this->_iId))
+            return _t('_bx_market_err_access_denied');
+
+        return parent::msgErrPostAllowed();
+    }
 }
 
 /** @} */

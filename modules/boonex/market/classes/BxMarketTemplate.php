@@ -162,15 +162,17 @@ class BxMarketTemplate extends BxBaseModTextTemplate
     
     public function getAuthorAddon ($aData, $oProfile)
     {
-        $aAccount = $oProfile->getAccountObject()->getInfo();
+        $sContent = '';
+        if($oProfile instanceof BxDolProfile && ($oAccount = $oProfile->getAccountObject()) !== false) {
+            $aAccount = $oAccount->getInfo();
+            $sContent = $this->parseHtmlByName('entry-author.html', array(
+                'joined' => bx_time_js($aAccount['added']),
+                'last_active' => bx_time_js($aAccount['logged']),
+                'installs' => '?',
+            ));
+        }
 
-        $sContent = $this->parseHtmlByName('entry-author.html', array(
-    		'joined' => bx_time_js($aAccount['added']),
-	    	'last_active' => bx_time_js($aAccount['logged']),
-	    	'installs' => '?',
-    	));
-
-    	return $sContent . parent::getAuthorAddon ($aData, $oProfile);
+        return $sContent . parent::getAuthorAddon ($aData, $oProfile);
     }
 
     public function getGhostTemplateFileOptions($sField, $aFile, $aVersions)

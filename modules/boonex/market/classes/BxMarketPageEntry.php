@@ -38,6 +38,9 @@ class BxMarketPageEntry extends BxBaseModTextPageEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $iProfile = bx_get_logged_profile_id();
+        if(!$iProfile || empty($this->_aContentInfo[$CNF['FIELD_ID']]))
+            return false;
+
         if($this->_oModule->_oDb->hasLicense($iProfile, $this->_aContentInfo[$CNF['FIELD_ID']]))
             return true;
 

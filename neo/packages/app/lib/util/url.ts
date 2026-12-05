@@ -70,25 +70,7 @@ export function absoluteApiUrl(url_name: string): string {
     return appSetting("config", "una_url") + appSetting("urls", url_name);
 }
 
-export function isUrl(str: unknown): boolean {
-    if (typeof str !== 'string' || !str.trim()) return false;
-
-    const value = str.trim();
-
-    // 1. Try as-is first
-    try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:';
-    } catch (e) {
-        // 2. If no protocol — try adding https://
-        try {
-            const url = new URL('https://' + value);
-            return url.hostname.includes('.');
-        } catch (e2) {
-            return false;
-        }
-    }
-}
+export { isUrl } from './url-check';
 
 export function parseUrl(url: string): { path: string; queryString: string | undefined } {
     let withoutProtocol = url;

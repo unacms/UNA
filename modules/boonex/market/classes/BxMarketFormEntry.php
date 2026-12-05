@@ -113,8 +113,21 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
 
         $this->_aImageFieldsApi = [];
         $this->_aContentInfoApi = [];
-        if($this->_bIsApi && $this->_oModule->checkAllowedSetCover() === CHECK_ACTION_RESULT_ALLOWED)
+        if($this->_shouldAddImageFieldsApi())
             $this->_addImageFieldsApi();
+    }
+
+    /**
+     * Header Image and Icon fields belong only on API add/edit forms, never on
+     * view displays (`entity_info`) or delete confirmation forms.
+     */
+    protected function _shouldAddImageFieldsApi()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        return $this->_bIsApi
+            && in_array($this->aParams['display'] ?? '', [$CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT']], true)
+            && $this->_oModule->checkAllowedSetCover() === CHECK_ACTION_RESULT_ALLOWED;
     }
 
     protected function _addImageFieldsApi()
