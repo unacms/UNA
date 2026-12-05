@@ -8,6 +8,28 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class SubmenuMoreAutoIntegrationTest extends BxDolIntegrationTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->bxResetSubmenuSingletons();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->bxResetSubmenuSingletons();
+
+        parent::tearDown();
+    }
+
+    protected function bxResetSubmenuSingletons(): void
+    {
+        unset(
+            $GLOBALS['bxDolClasses']['BxDolMenu!sys_site_submenu'],
+            $GLOBALS['bxDolClasses']['BxDolMenu!sys_con_submenu']
+        );
+    }
+
     public function testConnectionsSubmenuUsesMoreAutoOnSiteAndStaysCleanInApi(): void
     {
         $this->bxLoginAsAdmin();
@@ -18,7 +40,7 @@ class SubmenuMoreAutoIntegrationTest extends BxDolIntegrationTestCase
 
         $oSiteSubmenu = BxDolMenu::getObjectInstance('sys_site_submenu');
         $this->assertInstanceOf(BxBaseMenuSubmenu::class, $oSiteSubmenu);
-        $oSiteSubmenu->setObjectSubmenu('sys_con_submenu');
+        $oSiteSubmenu->setObjectSubmenu('sys_con_submenu', ['title' => 'Network', 'link' => '', 'icon' => '']);
         $this->assertSame('bx-menu-more-auto', $oSiteSubmenu->getClass());
 
         $sHtml = $oSiteSubmenu->getCode();

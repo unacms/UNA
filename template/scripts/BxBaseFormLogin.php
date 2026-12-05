@@ -132,18 +132,21 @@ class BxBaseFormLogin extends BxTemplFormView
         if (!isset($this->aInputs['ID']))
             return true;
         
-        $sId = trim($this->getCleanValue('ID'));
-        $sPassword = trim($this->getCleanValue('Password'));
-        
-        if ($sId != ''){
-            $sErrorString = bx_check_password($sId, $sPassword, $this->getRole());
-            $this->_setCustomError ($sErrorString);
-            return $sErrorString ? false : true;
-        }
-        else {
-            $this->_setCustomError (_t('_sys_txt_error_occured'));
+        $sId = trim((string)$this->getCleanValue('ID'));
+        $sPassword = trim((string)$this->getCleanValue('Password'));
+        $bHasPassword = isset($this->aInputs['Password']);
+
+        if ($sId === '' || ($bHasPassword && $sPassword === '')) {
+            if ($sId === '')
+                $this->_setCustomError(_t('_sys_form_login_input_email_error_empty'));
+            if ($bHasPassword && $sPassword === '')
+                $this->aInputs['Password']['error'] = _t('_sys_form_login_input_password_error_empty');
             return false;
         }
+
+        $sErrorString = bx_check_password($sId, $sPassword, $this->getRole());
+        $this->_setCustomError ($sErrorString);
+        return $sErrorString ? false : true;
     }
 
     protected function genCustomInputSubmitText ($aInput)
@@ -168,7 +171,11 @@ class BxBaseFormLogin extends BxTemplFormView
 
     public function getLoginError ()
     {
-        return isset($this->aInputs['ID']['error']) ? $this->aInputs['ID']['error'] : '';
+        if (!empty($this->aInputs['ID']['error']))
+            return $this->aInputs['ID']['error'];
+        if (!empty($this->aInputs['Password']['error']))
+            return $this->aInputs['Password']['error'];
+        return '';
     }
 
     protected function _setCustomError ($s)

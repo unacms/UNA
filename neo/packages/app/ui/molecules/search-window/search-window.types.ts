@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SearchQuery } from 'app/lib/search-window';
 
 /** A chip of UNA's scope descriptor (BxDolSearchUnified::getScope). */
@@ -61,6 +62,12 @@ export type SearchWindowData = {
 
 export type SearchWindowMode = 'modal' | 'page' | 'explore';
 
+export type SearchWindowStatus = {
+    hasScope: boolean;
+    error: boolean;
+    loading: boolean;
+};
+
 export type SearchWindowProps = {
     /** The query it opens with (a scope, the results page's URL params). */
     initialQuery?: SearchQuery;
@@ -70,4 +77,8 @@ export type SearchWindowProps = {
     onClose?: () => void;
     /** The query as it changes (the results page keeps its address in step). */
     onQueryChange?: (query: SearchQuery) => void;
+    /** Server-rendered fallback results (e.g. `system:search_keyword_result`) when `search_window` is unavailable. */
+    fallbackContent?: ReactNode;
+    /** Reports whether UNA's `search_window` service succeeded or failed. */
+    onStatusChange?: (status: SearchWindowStatus) => void;
 };

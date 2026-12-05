@@ -26,11 +26,13 @@ import { coerceVersion, isBelowRange, isAboveRange } from 'app/lib/server-versio
 import { FormModalHost } from 'app/ui/molecules/dialogs/form-modal';
 import SearchWindowHost from 'app/ui/molecules/search-window/search-window-host';
 import { ExploreSearchProvider } from 'app/context/explore-search';
+import { pageHasSearchWindow, withExploreSearchFallback } from 'app/lib/search-window';
 import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-confirm-host';
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 function WindowSizeSync() {
     const { width, height } = useWindowDimensions();
@@ -59,12 +61,16 @@ export default function Layouts({ path, data }) {
     const pageData = useMemo(() => {
         if (!data) return data;
         const raw = data.config;
-        if (typeof raw !== 'string') {
-            return data;
-        }
-        const parsed = strToObj(raw);
-        return parsed ? { ...data, config: parsed } : data;
-    }, [data]);
+        const normalized = typeof raw === 'string'
+            ? (() => {
+                const parsed = strToObj(raw);
+                return parsed ? { ...data, config: parsed } : data;
+            })()
+            : data;
+        return withExploreSearchFallback(normalized, path);
+    }, [data, path]);
+    const hasSearchWindow = pageHasSearchWindow(pageData);
+    const explorePageKey = pageData?.url || pageData?.uri || '';
 
     // When connections change, refetch the current page and pass JSON to listeners.
     useEffect(() => {
@@ -107,7 +113,7 @@ export default function Layouts({ path, data }) {
             <PageAccentStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
-                    <ExploreSearchProvider>
+                    <ExploreSearchProvider hasSearchWindow={hasSearchWindow} pageKey={explorePageKey}>
                         <PageLayoutContent layout={layout} path={path} data={pageData} />
                     </ExploreSearchProvider>
                 </SiteAuthsProvider>
@@ -206,7 +212,7 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
 
     const ConfirmEmail = components['molecule']['confirm_email']
     // confirm_pending: email just confirmed, page data not refetched yet (sockets may already report a confirmed user)
-    if (currentUser && (!currentUser.confirmed || currentUser.confirm_pending) && appSetting('layout', 'lock_unconfirmed')) {
+    if (isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'))) {
         return <ConfirmEmail url={data.url} data={data} />;
     }
 

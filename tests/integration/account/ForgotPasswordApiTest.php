@@ -44,6 +44,21 @@ class ForgotPasswordApiTest extends BxDolIntegrationTestCase
         $this->assertSame('form', $aResult[0]['type'] ?? null, 'A form posted to its request url reads the blocks as before.');
     }
 
+    public function testEmptyResetKeyShowsForgotPasswordForm(): void
+    {
+        foreach (['', '   '] as $sEmptyKey) {
+            $_GET['key'] = $sEmptyKey;
+            BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password');
+
+            $aResult = (new BxTemplServiceAccount())->serviceForgotPassword();
+
+            $this->assertIsArray($aResult);
+            $this->assertSame('form', $aResult[0]['type'] ?? null);
+            $this->assertSame('sys_forgot_password', $aResult[0]['data']['params']['display'] ?? null);
+        }
+        unset($_GET['key']);
+    }
+
     /**
      * The same choice the service makes from the email and phone confirmation settings.
      */

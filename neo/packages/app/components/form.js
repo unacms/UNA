@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, useMemo, useCallback, useId, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { getFormFieldByData, isFormResponseComplete, normalizeFormResponseData, updateFormDirtyState, isFormUnsavedCloseGuardSkipped, formHasPendingUploads, clearFormPendingUploads, formResponseHasFieldErrors, FILES_FIELD_MIRRORS } from 'app/lib/form/form-helpers'
+import { dispatchFormSubmit, finishFormResponseEffect } from 'app/lib/form/submit-lifecycle'
 import { getDefaultPasteStorageKey } from 'app/components/form-fields/media-attachments'
 import { markFormBaseline } from 'app/lib/form/use-form-field'
 import { getFormInitialValues } from 'app/lib/form/form-initial-values'
@@ -167,15 +168,15 @@ function FormContent({
         return () => clearFormPendingUploads(name, formInstanceId);
     }, [name, formInstanceId]);
 
-    const { data: dynamicData, error: submitError } = useFetchForm(request?.url, postData);
+    const { data: dynamicData, error: submitError, outcome: submitOutcome } = useFetchForm(request?.url, postData);
     // A submit whose result makes no sound: the `isSubmit` auto-submit.
     const quietResultRef = useRef(false);
 
     useEffect(() => {
-        if (submitError) {
+        if (submitOutcome?.kind === 'error' || submitOutcome?.kind === 'aborted') {
             emitter.emit(EVENTS.form(name), { action: 'received', formInstanceId });
         }
-    }, [submitError, name, formInstanceId]);
+    }, [submitOutcome, name, formInstanceId]);
 
     // The result of a submit: subtle success once UNA takes it, error when it
     // rejects it (field errors, or a message with a non-zero code). A message
@@ -226,70 +227,74 @@ function FormContent({
 
         const rawData = dynamicData.data;
 
-        if (isFormResponseComplete(rawData)) {
-            setFormBundle(prev => ({
-                ...prev,
-                form: { ...prev.form, completed: Date.now() },
-                extra: null,
-                response: null,
-            }));
-            emitter.emit(EVENTS.form(name), { action: 'received', formInstanceId, data: rawData });
-            return;
-        }
+        finishFormResponseEffect({
+            rawData,
+            formInstanceId,
+            emit: (payload) => emitter.emit(EVENTS.form(name), payload),
+            run: () => {
+                if (isFormResponseComplete(rawData)) {
+                    setFormBundle(prev => ({
+                        ...prev,
+                        form: { ...prev.form, completed: Date.now() },
+                        extra: null,
+                        response: null,
+                    }));
+                    return;
+                }
 
-        const items = normalizeFormResponseData(rawData);
+                const items = normalizeFormResponseData(rawData);
 
-        if (!items.length) return;
+                if (!items.length) return;
 
-        const formItem = items.find(item => item?.type === 'form');
-        const redirectItem = items.find(item => item?.type === 'redirect');
-        // Prefer non-redirect extras for Element rendering; redirect is handled below
-        // (formOnly modals close before ElementRedirect can run its effect).
-        const otherItem = items.find(
-            item => item?.type && item?.type !== 'form' && item?.type !== 'redirect'
-        );
-        // hide_on_msg: replace form only when response is msg-only (success).
-        // If UNA also returns a form (validation errors), keep the form and drop the msg.
-        const hideOnMsg = !!(appSetting('forms', name) || {}).hide_on_msg;
+                const formItem = items.find(item => item?.type === 'form');
+                const redirectItem = items.find(item => item?.type === 'redirect');
+                // Prefer non-redirect extras for Element rendering; redirect is handled below
+                // (formOnly modals close before ElementRedirect can run its effect).
+                const otherItem = items.find(
+                    item => item?.type && item?.type !== 'form' && item?.type !== 'redirect'
+                );
+                // hide_on_msg: replace form only when response is msg-only (success).
+                // If UNA also returns a form (validation errors), keep the form and drop the msg.
+                const hideOnMsg = !!(appSetting('forms', name) || {}).hide_on_msg;
 
-        if (redirectItem) {
-            const uri = resolveRedirectUri(redirectItem);
-            if (redirectedUriRef.current !== uri) {
-                redirectedUriRef.current = uri;
-                redirectTo(router, uri, getTabKeyFromPathname(pathname));
-            }
-        }
+                if (redirectItem) {
+                    const uri = resolveRedirectUri(redirectItem);
+                    if (redirectedUriRef.current !== uri) {
+                        redirectedUriRef.current = uri;
+                        redirectTo(router, uri, getTabKeyFromPathname(pathname));
+                    }
+                }
 
-        setFormBundle(prev => {
-            const nextForm = formItem?.data
-                ? { ...formItem.data, updated: Date.now() }
-                : { ...prev.form, updated: Date.now() };
+                setFormBundle(prev => {
+                    const nextForm = formItem?.data
+                        ? { ...formItem.data, updated: Date.now() }
+                        : { ...prev.form, updated: Date.now() };
 
-            const nextResponse = formItem?.response ?? prev.response;
-            // Redirect is navigated above — do not mount ElementRedirect (double nav /
-            // formOnly unmount race). Keep msg and other extras as usual.
-            const nextExtra = hideOnMsg && formItem && formResponseHasFieldErrors(rawData)
-                ? null
-                : (otherItem ?? (redirectItem ? null : prev.extra));
+                    const nextResponse = formItem?.response ?? prev.response;
+                    // Redirect is navigated above — do not mount ElementRedirect (double nav /
+                    // formOnly unmount race). Keep msg and other extras as usual.
+                    const nextExtra = hideOnMsg && formItem && formResponseHasFieldErrors(rawData)
+                        ? null
+                        : (otherItem ?? (redirectItem ? null : prev.extra));
 
-            // Optional: skip setState when nothing actually changed
-            const isSameForm = isObjectsEqual(prev.form, nextForm);
-            const isSameExtra = isObjectsEqual(prev.extra, nextExtra);
-            const isSameResponse = prev.response === nextResponse;
+                    // Optional: skip setState when nothing actually changed
+                    const isSameForm = isObjectsEqual(prev.form, nextForm);
+                    const isSameExtra = isObjectsEqual(prev.extra, nextExtra);
+                    const isSameResponse = prev.response === nextResponse;
 
-            if (isSameForm && isSameExtra && isSameResponse) {
-                return prev;
-            }
+                    if (isSameForm && isSameExtra && isSameResponse) {
+                        return prev;
+                    }
 
-            return {
-                ...prev,
-                form: nextForm,
-                extra: nextExtra,
-                response: nextResponse,
-            };
+                    return {
+                        ...prev,
+                        form: nextForm,
+                        extra: nextExtra,
+                        response: nextResponse,
+                    };
+                });
+            },
         });
-
-        emitter.emit(EVENTS.form(name), { action: 'received', formInstanceId, data: rawData });
     }, [dynamicData, initedData, formInstanceId, name, router, pathname]);
 
     useEffect(() => {
@@ -495,23 +500,23 @@ function FormContent({
         }
     }, [methods.formState, methods.submittedData, methods.reset]);
 
+    const requestUrl = request?.url;
     const _handleSubmit = useMemo(
         () =>
             methods.handleSubmit(
-                (data) => {
-                    if (formHasPendingUploads(name, formInstanceId)) {
-                        return;
-                    }
-                    // awaitsResponse: the form posts to UNA itself and emits 'received' with the reply.
-                    emitter.emit(EVENTS.form(name), { action: 'submited', formInstanceId, awaitsResponse: !onFormSubmitInternal });
-                    onSubmit(data);
-                    if (onFormSubmitInternal) {
-                        emitter.emit(EVENTS.form(name), { action: 'received', formInstanceId });
-                    }
+                async (data) => {
+                    await dispatchFormSubmit({
+                        hasPendingUploads: formHasPendingUploads(name, formInstanceId),
+                        hasCustomHandler: !!onFormSubmitInternal,
+                        hasRequestUrl: !!requestUrl,
+                        formInstanceId,
+                        emit: (payload) => emitter.emit(EVENTS.form(name), payload),
+                        submit: () => onSubmit(data),
+                    });
                 },
                 onError
             ),
-        [methods, name, formInstanceId, onSubmit, onError, onFormSubmitInternal]
+        [methods, name, formInstanceId, onSubmit, onError, onFormSubmitInternal, requestUrl]
     );
 
     const handleKeyUp = useCallback((event) => {

@@ -98,7 +98,7 @@ class BxSMTPModule extends BxDolModule
 
                 if ($isHtml) {
                     $mail->Body = $sMailBody;
-                    $mail->AltBody = $isHtml ? strip_tags($sMailBody) : $sMailBody;
+                    $mail->AltBody = bx_html_to_plain_text($sMailBody);
                 } else {
                     $mail->Body = $sMailBody;
                 }
