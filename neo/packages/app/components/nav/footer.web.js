@@ -14,6 +14,7 @@ import { cueAttributes } from 'app/lib/sound';
 import { isTabBarLabelsEnabled } from 'app/lib/util';
 import DropdownMenu, { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
 import { cn } from 'app/lib/util';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 import {
     TAB_BAR_VISIBLE_LIMIT,
     avatarTabPredicate,
@@ -97,7 +98,7 @@ export default function () {
 
     const hideForGuest = !currentUser && !appSetting('layout', 'show_tabbar_on_mobile_non_logged');
     const isFooterEnabled = Boolean(footer);
-    const lockUnconfirmed = appSetting('layout', 'lock_unconfirmed') && !currentUser?.confirmed;
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     const shouldHide = lockUnconfirmed || hideForGuest || !isFooterEnabled;
     const sessionKey = currentUser?.id ? `${currentUser.id}-${currentUser.confirmed}` : 'guest';
     const sessionRef = useRef(sessionKey);

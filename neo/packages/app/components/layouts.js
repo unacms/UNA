@@ -31,6 +31,7 @@ import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/ver
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 function WindowSizeSync() {
     const { width, height } = useWindowDimensions();
@@ -206,7 +207,7 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
 
     const ConfirmEmail = components['molecule']['confirm_email']
     // confirm_pending: email just confirmed, page data not refetched yet (sockets may already report a confirmed user)
-    if (currentUser && (!currentUser.confirmed || currentUser.confirm_pending) && appSetting('layout', 'lock_unconfirmed')) {
+    if (isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'))) {
         return <ConfirmEmail url={data.url} data={data} />;
     }
 
