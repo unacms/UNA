@@ -271,6 +271,33 @@ class InvitesRegistrationApiTest extends BxDolIntegrationTestCase
         $this->assertSame('sys_account_create', $aItems[0]['data']['params']['display'] ?? null);
     }
 
+    public function testEmptyInviteKeyWithOpenRegistrationShowsTheForm(): void
+    {
+        foreach (['', '   '] as $sEmptyKey) {
+            $oModule = $this->bxInvites(false, true);
+            $_GET[$oModule->_oConfig->getKeyCode()] = $sEmptyKey;
+
+            $aItems = $this->bxCreateAccountFormApi();
+
+            $this->assertCount(1, $aItems);
+            $this->assertSame('form', $aItems[0]['type']);
+            $this->assertSame('sys_account_create', $aItems[0]['data']['params']['display'] ?? null);
+        }
+    }
+
+    public function testEmptyInviteKeyWithInvitationOnlyDoesNotShowUsedError(): void
+    {
+        $oModule = $this->bxInvites(true, true);
+        $_GET[$oModule->_oConfig->getKeyCode()] = '';
+
+        $aItems = $this->bxCreateAccountFormApi();
+
+        $this->assertCount(2, $aItems);
+        $this->assertSame('msg', $aItems[0]['type']);
+        $this->assertSame(_t('_bx_invites_txt_request_block_text'), $aItems[0]['data']);
+        $this->bxAssertRequestForm($aItems[1]);
+    }
+
     public function testRequestFormFollowsApiModeAfterTheModuleWasBuilt(): void
     {
         // The module is created once per process. An earlier site call builds it, then the home page

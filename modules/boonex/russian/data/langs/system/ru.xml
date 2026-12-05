@@ -3773,7 +3773,9 @@
 	<string name="_sys_form_login_input_code"><![CDATA[Код из SMS]]></string>
 	<string name="_sys_form_login_input_back"><![CDATA[Вы не получили SMS? <a href="{0}">Отправить SMS ещё раз</a>]]></string>
 	<string name="_sys_form_login_input_email"><![CDATA[Email]]></string>
+	<string name="_sys_form_login_input_email_error_empty"><![CDATA[Укажите email.]]></string>
 	<string name="_sys_form_login_input_password"><![CDATA[Пароль]]></string>
+	<string name="_sys_form_login_input_password_error_empty"><![CDATA[Укажите пароль.]]></string>
 	<string name="_sys_form_login_input_phone"><![CDATA[Телефон]]></string>
         <string name="_sys_form_login_input_phone_info"><![CDATA[Введите телефон с кодом страны]]></string>
 	<string name="_sys_form_login_input_remember_me"><![CDATA[Запомнить меня]]></string>
