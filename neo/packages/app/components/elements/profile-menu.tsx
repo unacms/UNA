@@ -68,8 +68,8 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
             contentInsets={{ x: 8 }}
             className="group"
         >
-            <Row className="w-full items-center">
-                <View className="relative">
+            <Row className="w-full min-w-0 items-center">
+                <View className="relative shrink-0">
                     <Profile
                         {...profile}
                         displayType="unit_wo_info"
@@ -88,10 +88,11 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                         {profile.display_name}
                     </Text>
                     {profile.membership_name ? (
-                        <Row>
+                        <Row className="min-w-0 max-w-full overflow-hidden">
                             <Badge
                                 size="inline"
                                 variant="muted"
+                                truncate
                                 data={{
                                     text: profile.membership_name,
                                     icon: icon && !isImageUrl(icon) ? icon : '',

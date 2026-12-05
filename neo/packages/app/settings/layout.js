@@ -261,6 +261,9 @@ export const settingsLayout = {
         copilot: {
             layout: 'chat',
         },
+        // Matches UNA's layout_top_area_bar_content_bar.html:
+        // < md: 1 column (center 100%); md: 2 columns (left 25%, center 75%, right drops);
+        // >= lg: 3 columns (left 25%, center 50%, right 25%).
         home: {
             adjustable: false,
             sizable: false,
@@ -269,8 +272,18 @@ export const settingsLayout = {
                     defaultSize: 0,
                     minSize: 0,
                     maxSize: 25,
-                    breakpoint: 'xl',
+                    breakpoint: 'md',
                     responsive: {
+                        md: {
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
+                        },
+                        lg: {
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
+                        },
                         xl: {
                             defaultSize: 25,
                             minSize: 25,
@@ -288,10 +301,15 @@ export const settingsLayout = {
                     minSize: 50,
                     maxSize: 100,
                     responsive: {
+                        md: {
+                            defaultSize: 75,
+                            minSize: 75,
+                            maxSize: 75,
+                        },
                         lg: {
-                            defaultSize: 65,
-                            minSize: 65,
-                            maxSize: 65,
+                            defaultSize: 50,
+                            minSize: 50,
+                            maxSize: 50,
                         },
                         xl: {
                             defaultSize: 50,
@@ -308,13 +326,13 @@ export const settingsLayout = {
                 right: {
                     defaultSize: 0,
                     minSize: 0,
-                    maxSize: 35,
+                    maxSize: 25,
                     breakpoint: 'lg',
                     responsive: {
                         lg: {
-                            defaultSize: 35,
-                            minSize: 35,
-                            maxSize: 35,
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
                         },
                         xl: {
                             defaultSize: 25,

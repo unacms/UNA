@@ -15,10 +15,10 @@ export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd,
     const restClassName = danger ? 'text-destructive' : 'text-secondary-foreground web:group-hover:text-foreground'
     const iconClassName = isActive ? 'text-primary-foreground' : restClassName
     return (
-        <Row className="w-full items-center min-h-8">
+        <Row className="w-full min-w-0 items-center min-h-8">
 
             {/* An item without an icon (UNA's module submenus ship none) gets no chip, not a placeholder. */}
-            {!!icon && <View className={`h-8 w-8 items-center justify-center flex rounded-full ${isActive
+            {!!icon && <View className={`h-8 w-8 shrink-0 items-center justify-center flex rounded-full ${isActive
                     ? 'bg-primary text-primary-foreground'
                     : `bg-muted/50 web:group-hover:bg-muted web:duration-100 ${restClassName}`
                 }`}>
@@ -31,8 +31,8 @@ export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd,
                 )}
             </View>}
 
-            <Text numberOfLines={2} className={`flex-1 px-2 text-sm leading-4 font-semibold line-clamp-2 ${isActive && !danger ? 'text-foreground' : restClassName}`}>{title}</Text>
-            {!!iconEnd && <View className={`ml-auto h-8 w-8 items-center justify-center flex rounded-full ${isActive
+            <Text numberOfLines={2} className={`flex-1 min-w-0 px-2 text-sm leading-4 font-semibold line-clamp-2 ${isActive && !danger ? 'text-foreground' : restClassName}`}>{title}</Text>
+            {!!iconEnd && <View className={`ml-auto h-8 w-8 shrink-0 items-center justify-center flex rounded-full ${isActive
                     ? ' text-primary-foreground'
                     : 'text-secondary-foreground '
                 }`}>

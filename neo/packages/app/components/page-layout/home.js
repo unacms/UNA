@@ -1,6 +1,6 @@
 import { View, Row, ScrollView } from 'app/design/view'
 import { BlockByName } from 'app/components/block'
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useMemo, useRef, useLayoutEffect, useCallback } from 'react'
 import { appSetting } from 'app/lib/util'
 import { usePref, setPref } from 'app/context/prefs'
 import { useCurrentUser } from 'app/context/user'
@@ -109,7 +109,7 @@ const topBlocksClassName = (inColumn) => inColumn
     ? 'w-full gap-4 pb-4'
     : `${appSetting('layout', 'page_content_width_default')} mx-auto gap-4 px-0 pt-0 sm:px-4 sm:pt-4`
 
-export default function ({ data, blocks }) {
+export default function PageCustomHome({ data, blocks }) {
 /*
 return <View className='bg-blue-500 w-full h-full pt-24'>
  <Link
@@ -211,11 +211,13 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
 
     const handleSideBarLayout = useCallback(({ nativeEvent: { layout } }) => {
         const nextWidth = layout?.width;
+        if (!nextWidth) return;
         setSideBarWidth(prevWidth => (prevWidth === nextWidth ? prevWidth : nextWidth));
     }, []);
 
     const handleAsideLayout = useCallback(({ nativeEvent: { layout } }) => {
         const nextWidth = layout?.width;
+        if (!nextWidth) return;
         setAsideWidth(prevWidth => (prevWidth === nextWidth ? prevWidth : nextWidth));
     }, []);
 
@@ -341,7 +343,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                 height: `calc(100vh - ${columnsTop}px)`,
                 width: sideBarWidth,
             }}
-            className="flex-auto p-4 gap-0.5 fixed overflow-scroll "
+            className="flex-auto min-w-0 p-4 pb-20 lg:pb-4 gap-0.5 fixed overflow-scroll"
         >
             
                 {/* A guest's home without the splash (Studio > Designer > Splash off) has no profile to show, and UNA's left
@@ -361,17 +363,19 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                             contentInsets={{ x: 8 }}
                             className="group"
                         >
-                            <Row className="w-full items-center">
-                                <Profile
-                                    {...currentUser}
-                                    url_avatar={currentUser.avatar}
-                                    color={currentUser.color}
-                                    displayType="unit_wo_info"
-                                    displaySize="sm"
-                                    showLinks={false}
-                                />
-                                <Row className="flex-auto items-center gap-1">
-                                    <Row className="items-center gap-1 flex-auto">
+                            <Row className="w-full min-w-0 items-center">
+                                <View className="shrink-0">
+                                    <Profile
+                                        {...currentUser}
+                                        url_avatar={currentUser.avatar}
+                                        color={currentUser.color}
+                                        displayType="unit_wo_info"
+                                        displaySize="sm"
+                                        showLinks={false}
+                                    />
+                                </View>
+                                <Row className="flex-auto min-w-0 items-center gap-1">
+                                    <Row className="items-center gap-1 flex-auto min-w-0">
                                         <Text className="px-2 text-sm leading-tighter font-semibold truncate text-card-foreground web:group-hover:text-foreground">
                                             {currentUser.display_name}
                                         </Text>
@@ -436,7 +440,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                 height: `calc(100vh - ${columnsTop}px)`,
                 width: asideWidth,
             }}
-            className="fixed overflow-scroll p-4 gap-4"
+            className="fixed min-w-0 overflow-scroll p-4 gap-4"
         >
            
             {AsideContent}
@@ -453,7 +457,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
 
     // LEFT
     const {
-        breakpoint: leftBreakpoint,
+        breakpoint: leftBreakpoint = 'md',
         responsive: leftResponsive,
         ...leftBase
     } = cells.left ?? {};
@@ -470,23 +474,36 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
 
     // RIGHT
     const {
-        breakpoint: rightBreakpoint,
+        breakpoint: rightBreakpoint = 'lg',
         responsive: rightResponsive,
         ...rightBase
     } = cells.right ?? {};
     const rightPanelProps = resolvePanelProps(rightBase, rightResponsive, currentBreakpointName);
 
-    const onLayout = (sizes) => {
+    const onLayout = useCallback((_sizes) => {
         if (isWeb) {
             setTimeout(() => window.dispatchEvent(new Event('resize_panel')), 100);
         }
-    };
+    }, [isWeb]);
 
-    useEffect(() => {
+    // Before paint: until hydration the panels take their size from CSS (`sizes`), and the
+    // group's own layout still has the server breakpoint's sizes; one painted frame of those
+    // would shift the columns.
+    useLayoutEffect(() => {
         if (isWeb) {
-            groupRef.current?.setLayout([leftPanelProps.defaultSize, centerPanelProps.defaultSize, rightPanelProps.defaultSize]);
+            groupRef.current?.setLayout([
+                leftPanelProps.defaultSize,
+                centerPanelProps.defaultSize,
+                rightPanelProps.defaultSize,
+            ]);
         }
-    }, [currentBreakpointName]);
+    }, [
+        isWeb,
+        currentBreakpointName,
+        leftPanelProps.defaultSize,
+        centerPanelProps.defaultSize,
+        rightPanelProps.defaultSize,
+    ]);
 
     const content = (
         <>
@@ -505,8 +522,12 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
             >
                 {isWeb && (
                     <>
-                        <Panel className={`hidden ${leftBreakpoint}:block sm:w-full `} {...leftPanelProps}>
-                            <View onLayout={handleSideBarLayout} className="flex-auto h-full w-full">
+                        <Panel
+                            className={`hidden ${leftBreakpoint}:block w-full`}
+                            sizes={{ base: leftBase, responsive: leftResponsive }}
+                            {...leftPanelProps}
+                        >
+                            <View onLayout={handleSideBarLayout} layoutBeforePaint className="flex-auto h-full w-full">
                                 {SideBarContent}
                             </View>
                         </Panel>
@@ -517,7 +538,11 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                         />
                     </>
                 )}
-                <Panel className="w-full min-w-0 native:w-full" {...centerPanelProps}>
+                <Panel
+                    className="w-full min-w-0 native:w-full"
+                    sizes={{ base: centerBase, responsive: centerResponsive }}
+                    {...centerPanelProps}
+                >
                     <View className={`${appSetting('layout', 'feed_container')}`}>
                         {hasSideColumns ? BlocksCenter : null}
                         {FeedContent}
@@ -531,8 +556,12 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                             sizable={cellsCustomConfig.sizable}
                             panelLine={cellsCustomConfig['panel-line']}
                         />
-                        <Panel className={`hidden ${rightBreakpoint}:block ${currentBreakpointName}:w-full`} {...rightPanelProps}>
-                            <View onLayout={handleAsideLayout} className="flex-auto h-full w-full">
+                        <Panel
+                            className={`hidden ${rightBreakpoint}:block w-full`}
+                            sizes={{ base: rightBase, responsive: rightResponsive }}
+                            {...rightPanelProps}
+                        >
+                            <View onLayout={handleAsideLayout} layoutBeforePaint className="flex-auto h-full w-full">
                                 {AsidePanelContent}
                             </View>
                         </Panel>
