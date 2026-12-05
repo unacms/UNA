@@ -261,6 +261,11 @@ export const settingsLayout = {
         copilot: {
             layout: 'chat',
         },
+        // Default layout for `/search-keyword` when UNA's `sys_search_keyword` has no `config_api`
+        // (keeps the search input box visible on the results page).
+        'search-keyword': {
+            layout: 'navigator_search',
+        },
         // Matches UNA's layout_top_area_bar_content_bar.html:
         // < md: 1 column (center 100%); md: 2 columns (left 25%, center 75%, right drops);
         // >= lg: 3 columns (left 25%, center 50%, right 25%).
