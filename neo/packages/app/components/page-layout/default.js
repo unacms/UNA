@@ -4,9 +4,12 @@ import Page from 'app/ui/molecules/page/page';
 import { PageTitle } from 'app/ui/molecules/page/page-title';
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
 import { PageChromeProvider } from 'app/ui/molecules/page/page-chrome';
+import { shouldRenderDefaultPageBody } from 'app/lib/page-recovery';
 
 export default function PageLayout({ children, data, pageClasses }) {
     const { width, contentWidth, padding, paddingTiers, gap } = pageClasses ?? {};
+    const staticOverride = data?.uri ? appStatic('components_' + data?.uri, data) : null;
+    const showBody = shouldRenderDefaultPageBody(data, Boolean(staticOverride));
 
     return (
         <Page data={data}>
@@ -15,13 +18,15 @@ export default function PageLayout({ children, data, pageClasses }) {
             {/* Page override slot: the static component `components_<uri>` renders above the
                 UNA blocks when the registry has one (see appStatic). UNA shows nothing about it,
                 and only layouts mapped to this component get it (page-layout/_map.js). */}
-            {data?.uri ? appStatic('components_' + data?.uri, data) : null}
-            <View className={width}>
-                <View className={`${contentWidth} ${padding} ${gap} mx-auto`}>
-                    <PageTitle data={data} />
-                    <PageChromeProvider inset={paddingTiers}>{children}</PageChromeProvider>
+            {staticOverride}
+            {showBody ? (
+                <View className={width}>
+                    <View className={`${contentWidth} ${padding} ${gap} mx-auto`}>
+                        <PageTitle data={data} />
+                        <PageChromeProvider inset={paddingTiers}>{children}</PageChromeProvider>
+                    </View>
                 </View>
-            </View>
+            ) : null}
             {appStatic('components_footer')}
         </Page>
     );

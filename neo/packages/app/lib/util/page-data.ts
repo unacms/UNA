@@ -1,4 +1,5 @@
 import { fetcher } from 'app/lib/fetcher';
+import { normalizePageRequestUrl } from 'app/lib/form-modal-helpers';
 import { appSetting } from './settings';
 import { parseUrl } from './url';
 
@@ -75,7 +76,7 @@ export const updateRouteDataForConnection = (
  * renders no block, for the page's own data (title, description, cover) alone.
  */
 export async function getPageData(url: string, codeOnly = false, fetchOptions: Record<string, any> = {}, blocks = ''): Promise<any> {
-    const pagePath = parseUrl(url);
+    const pagePath = parseUrl(normalizePageRequestUrl(url));
     let sAdd = "";
 
     if (pagePath.queryString) {
