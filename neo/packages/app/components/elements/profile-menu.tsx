@@ -88,10 +88,11 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                         {profile.display_name}
                     </Text>
                     {profile.membership_name ? (
-                        <Row>
+                        <Row className="min-w-0 max-w-full overflow-hidden">
                             <Badge
                                 size="inline"
                                 variant="muted"
+                                truncate
                                 data={{
                                     text: profile.membership_name,
                                     icon: icon && !isImageUrl(icon) ? icon : '',

@@ -196,8 +196,6 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     const columnsTop = headerHeight + useInformerStripVisibleHeight();
     const [sideBarWidth, setSideBarWidth] = useState(undefined);
     const [asideWidth, setAsideWidth] = useState(undefined);
-    const sideBarContainerRef = useRef(null);
-    const asideContainerRef = useRef(null);
 
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
@@ -221,17 +219,6 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
         const nextWidth = layout?.width;
         if (!nextWidth) return;
         setAsideWidth(prevWidth => (prevWidth === nextWidth ? prevWidth : nextWidth));
-    }, []);
-
-    const syncSideWidths = useCallback(() => {
-        const nextSideBarWidth = sideBarContainerRef.current?.getBoundingClientRect?.().width;
-        if (nextSideBarWidth > 0) {
-            setSideBarWidth(prevWidth => (prevWidth === nextSideBarWidth ? prevWidth : nextSideBarWidth));
-        }
-        const nextAsideWidth = asideContainerRef.current?.getBoundingClientRect?.().width;
-        if (nextAsideWidth > 0) {
-            setAsideWidth(prevWidth => (prevWidth === nextAsideWidth ? prevWidth : nextAsideWidth));
-        }
     }, []);
 
     const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks, timelineBlocks } = defineCells(blocks, data);
@@ -495,10 +482,9 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
 
     const onLayout = useCallback((_sizes) => {
         if (isWeb) {
-            syncSideWidths();
             setTimeout(() => window.dispatchEvent(new Event('resize_panel')), 100);
         }
-    }, [isWeb, syncSideWidths]);
+    }, [isWeb]);
 
     // Before paint: until hydration the panels take their size from CSS (`sizes`), and the
     // group's own layout still has the server breakpoint's sizes; one painted frame of those
@@ -541,7 +527,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                             sizes={{ base: leftBase, responsive: leftResponsive }}
                             {...leftPanelProps}
                         >
-                            <View ref={sideBarContainerRef} onLayout={handleSideBarLayout} layoutBeforePaint className="flex-auto h-full w-full">
+                            <View onLayout={handleSideBarLayout} layoutBeforePaint className="flex-auto h-full w-full">
                                 {SideBarContent}
                             </View>
                         </Panel>
@@ -575,7 +561,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                             sizes={{ base: rightBase, responsive: rightResponsive }}
                             {...rightPanelProps}
                         >
-                            <View ref={asideContainerRef} onLayout={handleAsideLayout} layoutBeforePaint className="flex-auto h-full w-full">
+                            <View onLayout={handleAsideLayout} layoutBeforePaint className="flex-auto h-full w-full">
                                 {AsidePanelContent}
                             </View>
                         </Panel>
