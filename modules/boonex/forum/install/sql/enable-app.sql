@@ -11,8 +11,6 @@ UPDATE `sys_objects_page` SET `config_api`='{\r\n    layout: \'navigator\',\r\n 
 
 
 -- PAGES: blocks config_api
--- Categories on the forum home: a dropdown next to the tabs while NEO's left panel is off screen.
-UPDATE `sys_pages_blocks` SET `config_api`='{"use_as_menu": true}' WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
 
 
 -- PAGES: active_api
@@ -27,7 +25,8 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_view_entry
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_view_entry' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entry_comments';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_categories' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entries_categories';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_category' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_entries_by_category' AND `title`='_bx_forum_page_block_title_entries_by_category';
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_category' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_category' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_category' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories_hor';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_keyword' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_entries_by_keyword' AND `title`='_bx_forum_page_block_title_entries_by_keyword';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_author' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_entries_of_author' AND `title`='_bx_forum_page_block_title_entries_of_author';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_favorites' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_favorites_entries' AND `title`='_bx_forum_page_block_title_favorites_entries';
@@ -36,9 +35,11 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_favorites'
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_context' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_sys_entries_in_context' AND `title`='_bx_forum_page_block_title_entries_in_context';
 UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","view":"row","per_page":6}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_featured_entries';
 UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","per_page":6}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_my_discussions';
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_cats';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories_hor';
 UPDATE `sys_pages_blocks` SET `active_api`=1, `config_api`='{"content_type":"browse_simple","header_more_url":"/discussions-home","per_page":6,"empty_state":true}' WHERE `object`='bx_forum_overview' AND `module`='bx_forum' AND `title`='_bx_forum_page_block_title_recently_updated_entries';
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_cats';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_home' AND `module`='bx_forum' AND `type`='menu' AND `content`='bx_forum_categories_hor';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_search' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entries_search_form';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_search' AND `module`='bx_forum' AND `title_system`='' AND `title`='_bx_forum_page_block_title_entries_search_results';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_manage' AND `module`='bx_forum' AND `title_system`='_bx_forum_page_block_title_system_manage' AND `title`='_bx_forum_page_block_title_manage';
@@ -48,6 +49,7 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_forum_administra
 -- MENUS:
 
 -- MENUS: config_api
+UPDATE `sys_objects_menu` SET `config_api`='{"view":"horizontal"}' WHERE `object`='bx_forum_categories_hor';
 
 -- MENUS: active_api
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='bx_forum' AND `name`='discussions-home';
@@ -79,7 +81,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_more'
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_actions' AND `module`='bx_forum' AND `name`='edit-discussion';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_view_actions' AND `module`='bx_forum' AND `name`='delete-discussion';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_my' AND `module`='bx_forum' AND `name`='create-discussion';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-overview';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-home';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions-manage';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_snippet_meta_main' AND `module`='bx_forum' AND `name`='comments';

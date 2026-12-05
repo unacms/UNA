@@ -22,6 +22,11 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         '_bx_forum_tab_my_commented' => 'Commented',
     ];
 
+    private const HOR_CATS_KEYS = [
+        '_bx_forum_page_block_title_sys_cats_hor' => 'Categories (horizontal)',
+        '_bx_forum_menu_title_categories_hor' => 'Categories (horizontal)',
+    ];
+
     private static function read(string $sPath): string
     {
         $s = file_get_contents(self::ROOT . $sPath);
@@ -42,7 +47,14 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         $sSql = self::read('modules/boonex/forum/install/sql/enable.sql');
         $this->assertStringNotContainsString('active_api', $sSql, 'enable.sql must never set active_api.');
         $this->assertStringContainsString("('bx_forum_overview', 'discussions',", $sSql);
-        $this->assertStringContainsString("('bx_forum_submenu', @sName, 'discussions-overview',", $sSql);
+        $this->assertStringContainsString("('bx_forum_submenu', @sName, 'discussions',", $sSql);
+        $this->assertStringNotContainsString("('bx_forum_submenu', @sName, 'discussions-overview',", $sSql);
+        $this->assertStringContainsString("('bx_forum_categories_hor', '_bx_forum_menu_title_categories_hor', '', 'bx_forum', 3, 0, 1, 'BxForumMenuCategories', 'modules/boonex/forum/classes/BxForumMenuCategories.php')", $sSql);
+
+        $sAppSql = self::read('modules/boonex/forum/install/sql/enable-app.sql');
+        $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `config_api`='{\"view\":\"horizontal\"}' WHERE `object`='bx_forum_categories_hor';", $sAppSql);
+        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions';", $sAppSql);
+        $this->assertStringNotContainsString('"use_as_menu": true', $sAppSql);
 
         preg_match_all("/'bx_forum_overview'.*?'service', '([^']+)'/", $sSql, $aMatches);
         $this->assertCount(3, $aMatches[1], 'Three service blocks on bx_forum_overview.');
@@ -71,6 +83,21 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
             $this->assertSame($sExpectedEn, $aMigEn['add'][$sKey] ?? null, $sKey . ' in EN migration');
             $this->assertNotEmpty($aRu[$sKey] ?? '', $sKey . ' in ru.xml');
             $this->assertSame($aRu[$sKey], $aMigRu['add'][$sKey] ?? null, $sKey . ' in RU migration');
+        }
+
+        $aHorEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120603_install_categories_hor_en.xml'));
+        $aHorRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120603_install_categories_hor_ru.xml'));
+        $this->assertSame('en', $aHorEn['name']);
+        $this->assertSame('ru', $aHorRu['name']);
+        $this->assertSame('Discussions', $aHorRu['category']);
+        $this->assertSame(array_keys(self::HOR_CATS_KEYS), array_keys($aHorEn['add']));
+        $this->assertSame(array_keys(self::HOR_CATS_KEYS), array_keys($aHorRu['add']));
+
+        foreach (self::HOR_CATS_KEYS as $sKey => $sExpectedEn) {
+            $this->assertSame($sExpectedEn, $aEn[$sKey] ?? null, $sKey . ' in en.xml');
+            $this->assertSame($sExpectedEn, $aHorEn['add'][$sKey] ?? null, $sKey . ' in hor EN migration');
+            $this->assertNotEmpty($aRu[$sKey] ?? '', $sKey . ' in ru.xml');
+            $this->assertSame($aRu[$sKey], $aHorRu['add'][$sKey] ?? null, $sKey . ' in hor RU migration');
         }
     }
 }
