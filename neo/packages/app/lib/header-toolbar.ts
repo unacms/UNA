@@ -179,3 +179,51 @@ export function toolbarSearchTrigger(item: ToolbarConfigItem, desktop: boolean):
 function desktopSize(look: { controlSize?: string }): { desktopSize?: string } {
     return look.controlSize ? { desktopSize: look.controlSize } : {};
 }
+
+/** Whether the bottom tab bar is rendered for this viewer and platform. */
+export function hasMobileTabBar(input: {
+    isWeb: boolean;
+    signedIn: boolean;
+    webGuestTabBar: boolean;
+    nativeGuestTabBar: boolean;
+}): boolean {
+    if (input.signedIn) return true;
+    return input.isWeb ? input.webGuestTabBar : input.nativeGuestTabBar;
+}
+
+/**
+ * Slot visibility for a guest toolbar item (`search`, `login`, `create-account`):
+ * - While loading: placeholder on web, hidden on native.
+ * - Once fetched without a menu items array (older UNA or transient failure): shown (mirrors member `inUnaToolbar` fallback).
+ * - With a menu items array: shown iff the menu includes `name`.
+ */
+export function resolveGuestToolbarSlot(input: {
+    loading: boolean;
+    isWeb: boolean;
+    menuItems: unknown;
+    name: string;
+}): 'shown' | 'loading' | 'hidden' {
+    if (input.loading) return input.isWeb ? 'loading' : 'hidden';
+    if (!Array.isArray(input.menuItems)) return 'shown';
+    return (input.menuItems as Array<{ name?: unknown }>).some((item) => item?.name === input.name) ? 'shown' : 'hidden';
+}
+
+/**
+ * Whether the mobile guest menu (`MenuHeaderNavigation`) should include a Search entry:
+ * when Search is enabled for guests on the site (present in the unfiltered toolbar menu or toolbar unavailable),
+ * there is no Explore tab, and the header itself does not show Search (e.g. `hidden_on: ['phone']` in Studio).
+ */
+export function shouldShowMenuSearch(input: {
+    signedIn: boolean;
+    searchEnabled: boolean;
+    hasExploreTab: boolean;
+    headerShowsSearch: boolean;
+    rawToolbarItems: unknown;
+    guestToolbarLoading: boolean;
+}): boolean {
+    if (input.signedIn || !input.searchEnabled || input.hasExploreTab || input.headerShowsSearch || input.guestToolbarLoading) {
+        return false;
+    }
+    if (!Array.isArray(input.rawToolbarItems)) return true;
+    return (input.rawToolbarItems as Array<{ name?: unknown }>).some((item) => item?.name === 'search');
+}

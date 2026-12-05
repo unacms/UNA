@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import SearchWindow from './search-window';
 import { useSetExploreSearchActive } from 'app/context/explore-search';
-import { hasSearchQuery, normalizeSearchQuery, type SearchQuery } from 'app/lib/search-window';
+import { hasSearchQuery, normalizeSearchQuery, shouldActivateExploreSearch, type SearchQuery } from 'app/lib/search-window';
+import type { SearchWindowStatus } from './search-window.types';
 
 type ExploreSearchProps = {
     /** UNA's `static` item (system:get_block_search_window): the page's query, and `focus` from the header's Search. */
@@ -15,7 +16,15 @@ type ExploreSearchProps = {
 export default function ExploreSearch({ data }: ExploreSearchProps) {
     const setActive = useSetExploreSearchActive();
     const [initialQuery] = useState<SearchQuery>(() => normalizeSearchQuery(data?.query ?? {}));
-    const [active, setLocalActive] = useState(() => hasSearchQuery(initialQuery));
+    const [hasQuery, setHasQuery] = useState(() => hasSearchQuery(initialQuery));
+    const [status, setStatus] = useState<SearchWindowStatus>({ hasScope: false, error: false, loading: true });
+
+    const active = shouldActivateExploreSearch({
+        hasSearchWindow: true,
+        hasQuery,
+        hasScope: status.hasScope,
+        hasError: status.error,
+    });
 
     useEffect(() => {
         setActive(active);
@@ -27,7 +36,8 @@ export default function ExploreSearch({ data }: ExploreSearchProps) {
             initialQuery={initialQuery}
             mode="explore"
             autoFocus={!!data?.focus}
-            onQueryChange={(query) => setLocalActive(hasSearchQuery(query))}
+            onQueryChange={(query) => setHasQuery(hasSearchQuery(query))}
+            onStatusChange={setStatus}
         />
     );
 }

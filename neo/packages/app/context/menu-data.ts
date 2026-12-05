@@ -174,8 +174,9 @@ export const useMenuData = (object: MenuObject | null | undefined, options: Menu
         if (object) fetchMenu(object, true);
     }, [object, fetchMenu]);
 
-    // Items UNA hides on this screen tier never reach the menus.
+    // Items UNA hides on this screen tier never reach the menus; `rawItems` preserves the unfiltered list.
+    const rawItems = Array.isArray(data?.items) ? data.items : null;
     const menuData = data?.items ? { ...data, items: filterHiddenOn(data.items, tier) } : data;
 
-    return { menuData, isFetched, isLoading, refetch };
+    return { menuData, rawItems, isFetched, isLoading, refetch };
 };
