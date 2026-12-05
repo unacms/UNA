@@ -247,7 +247,9 @@ Hidden.displayName = 'Hidden';
 /** Same surface tokens as `Input` (size includes radius) so selects match text fields and superellipse. */
 const getPickerSurfaceClass = (size?: keyof typeof InputSize) => {
     const sizeClass = inputSettings.size[size ?? DEFAULT_SIZE] ?? inputSettings.size.regular;
-    return cn(inputSettings.select, sizeClass);
+    // `sizeClass` sets horizontal `px-*`; `inputSettings.select` comes second so its `pr-9.75`
+    // room for the trailing chevron is preserved by tailwind-merge.
+    return cn(sizeClass, inputSettings.select);
 };
 
 const optionFromChild = (child: any, index: number) => {
@@ -290,7 +292,7 @@ export const PickerStyledRef = forwardRef<any, PickerProps>(
             >
                 {Array.isArray(children) ? children.map(optionFromChild) : optionFromChild(children, 0)}
             </select>
-            <View className={`absolute ${decoratorInset(size).end} pointer-events-none`}>
+            <View className={`absolute inset-y-0 ${decoratorInset(size).end} items-center justify-center pointer-events-none`}>
                 <Icon icon="ChevronDown" size={20} className="text-muted-foreground" />
             </View>
         </View>

@@ -1,5 +1,8 @@
 import i18n from 'i18next';
 import { UNA_URL, APP_URL } from 'app/config';
+import { stripTags } from 'app/lib/strip-tags';
+
+export { stripTags };
 
 // Named entities: all of HTML 4 (what UNA and editors emit) plus &apos;. The
 // full HTML5 table (2000+ names, the `html-entities` package) cost ~13 KB gz on
@@ -280,13 +283,6 @@ export function linkify(text: string, attrs = '', htmlSpecialChars = false): str
 export function isEmoji(s: string): boolean {
     const emojiRegex = /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})/u;
     return !!s.match(emojiRegex);
-}
-
-export function stripTags(s: any): any {
-    if (s)
-        return String(s).replace(/(<([^>]+)>)/ig, '').replace(/\s+/g, ' ');
-
-    return s;
 }
 
 export function looksLikeHtml(s: unknown): boolean {

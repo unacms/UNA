@@ -775,15 +775,26 @@ const TabMenu = function TabMenu({
         onChangeRoute?.(item)
     }, [setIndex, onChangeRoute])
 
+    const scrollerRef = useRef(null)
     const menuContext = useMemo(
         () => ({ selectedIndex, onSelect }),
         [selectedIndex, onSelect]
     )
 
+    // Keep the active pill visible on narrow viewports (e.g. deep-linking to /friends, /followers).
+    useEffect(() => {
+        const scroller = scrollerRef.current
+        if (!scroller || typeof scroller.querySelector !== 'function') return
+        const activeEl = scroller.querySelector('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]')
+        if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+            activeEl.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' })
+        }
+    }, [selectedIndex, routes])
+
     return (
         <TabMenuContext.Provider value={menuContext}>
             {!conductorTheme.menu_is_dynamic ? (
-                <View className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
                     <View className={menuClasses}>
                         <TabList
                             routes={routes}

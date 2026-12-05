@@ -700,7 +700,7 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         $sSummary = '';
         if(!empty($CNF['PARAM_CHARS_SUMMARY_PLAIN'])) {
             $sSummary = $this->_oTemplate->getText($aData);
-            $sSummary = BxTemplFunctions::getInstance()->getStringWithLimitedLength(strip_tags($sSummary), (int)getParam($CNF['PARAM_CHARS_SUMMARY_PLAIN']));
+            $sSummary = BxTemplFunctions::getInstance()->getStringWithLimitedLength(bx_strip_tags_with_spaces($sSummary), (int)getParam($CNF['PARAM_CHARS_SUMMARY_PLAIN']));
         }
 
         // A negative author id marks an anonymous post, its absolute value is the real author.

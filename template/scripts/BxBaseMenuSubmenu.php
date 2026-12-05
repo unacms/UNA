@@ -162,6 +162,9 @@ class BxBaseMenuSubmenu extends BxTemplMenu
         if (!$aMenuItemSelected)
             return '';
 
+        if (isset($aMenuItemSelected['set_name']) && $aMenuItemSelected['set_name'] == 'sys_site' && $aMenuItemSelected['name'] == 'home')
+            return '';
+
         $oMenuActions = BxDolMenu::getObjectInstance($this->_sObjectActionsMenu);
 
         $bImageInline = strpos($aMenuItemSelected['icon'], '&lt;svg') !== false || strpos($aMenuItemSelected['icon'], '<svg') !== false;

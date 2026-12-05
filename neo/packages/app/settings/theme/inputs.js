@@ -96,7 +96,7 @@ export const settingsInputs = {
         // A read only / disabled input: no focus, and it shows it, with no ring (`ring` isn't added).
         locked: 'bg-muted text-muted-foreground web:cursor-not-allowed web:focus-visible:inset-ring-1 web:focus-visible:inset-ring-ring web:focus-visible:outline-3! web:focus-visible:outline-solid! web:focus-visible:outline-offset-0! web:focus-visible:outline-ring/25!',
         // Height/padding come from `size` (same as Input) so select stays in sync.
-        select: ' pr-9.75 bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:outline-3! web:focus:outline-solid! web:focus:outline-offset-0! web:focus:outline-ring/25! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
+        select: ' web:appearance-none pr-9.75 bg-card web:border web:border-transparent web:bg-clip-padding shadow-input-outline dark:shadow-input-outline-deep web:transition-[box-shadow] web:duration-150 web:focus:inset-ring-1 web:focus:inset-ring-ring web:focus:outline-3! web:focus:outline-solid! web:focus:outline-offset-0! web:focus:outline-ring/25! flex-auto text-base leading-6 overflow-hidden placeholder:text-muted-foreground text-card-foreground ',
 
         // Adaptive / floating eyebrow labels (`forms.adaptive_labels`)
         // Chip owns height; web `[&_label]` kills the inherited line-height strut

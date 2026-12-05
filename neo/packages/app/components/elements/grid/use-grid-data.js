@@ -78,7 +78,7 @@ export function useGridData(data) {
             searchValue
         }),
         getNextPageParam: (lastPage) => {
-            if (lastPage?.data.length > 0) {
+            if (Array.isArray(lastPage?.data) && lastPage.data.length > 0) {
                 return {
                     start: lastPage.params.start + lastPage.params.per_page
                 };
