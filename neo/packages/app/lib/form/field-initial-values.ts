@@ -1,4 +1,7 @@
 import { strToObj } from 'app/lib/util/object';
+import { datetimeInitialValue } from './datetime-initial-value';
+
+export { datetimeInitialValue };
 
 /**
  * Initial (untouched) RHF value of each core form field type, built from the
@@ -52,29 +55,6 @@ export function selectorInitialValue(value: any) {
 export function doubleRangeInitialValue(input: Input) {
     const { value, attrs } = input;
     return typeof value === 'string' && value !== '' ? value : `${attrs?.min}-${attrs?.max}`;
-}
-
-export function datetimeInitialValue(input: Input) {
-    const withTime = input.type === 'datetime';
-    let value = input.value ?? '';
-    // value may come as a unix timestamp - convert it to the 'YYYY-MM-DD HH:MM:SSZ' string the picker expects
-    if (typeof value === 'number' || /^\d+$/.test(String(value))) {
-        const ts = Number(value);
-        if (ts > 0) {
-            const date = new Date(ts * 1000);
-            date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-            value = date.toISOString().replace('T', ' ').substring(0, 19) + 'Z';
-        } else {
-            value = '';
-        }
-    }
-    if ((value == '0000-00-00 00:00:00Z' || value == '') && input.required == true) {
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-        value = date.toISOString().replace('T', ' ').substring(0, 19) + 'Z';
-    }
-    return withTime ? value : String(value).substring(0, 10);
 }
 
 /** `list` rows: saved non-empty rows, or one empty row of `params.fields`. */

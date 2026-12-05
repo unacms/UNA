@@ -1,5 +1,6 @@
 import { Modal } from 'app/design/controls'
-import { getPageData, getLayoutName, BlockDataByType } from 'app/lib/util';
+import { getPageData, getLayoutName, BlockDataByType, decodeTextNode } from 'app/lib/util';
+import { resolveContentPageModalTitle } from 'app/lib/form-modal-title';
 import { BlockByDataInt as BlockByData } from 'app/components/block';
 import { View } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -136,13 +137,19 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
 
         const layoutBlocks1 = pageData == 'loading' ? layoutBlocks : (layoutBlocks || appSetting('layouts', pageData?.uri)?.blocks);
 
+        const modalTitle = resolveContentPageModalTitle(
+            getModalPostTitle(authorData, t),
+            pageData,
+            decodeTextNode
+        );
+
         return (
             <Modal
                 onClose={handleClose}
                 onVisible={!!pageData}
-                title={getModalPostTitle(authorData, t)}
+                title={modalTitle}
                 // Named while the title is still empty (loading), and by the page's title.
-                accessibilityLabel={pageData?.title || undefined}
+                accessibilityLabel={pageData?.title || (modalTitle.trim() || undefined)}
                 padding=""
                 outerClickClose={isWeb}
                 usePadding={true}

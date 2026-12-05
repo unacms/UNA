@@ -187,8 +187,8 @@ interface PickerStyledRefProps extends PickerProps {
 
 const getPickerSurfaceClass = (size?: keyof typeof InputSize) => {
     const sizeClass = inputSettings.size[size ?? DEFAULT_SIZE] ?? inputSettings.size.regular;
-    // Radius comes from size.* (small/regular/large); no separate rounded.default.
-    return cn(inputSettings.select, sizeClass);
+    // Radius comes from size.* (small/regular/large); keep select second so its trailing `pr-9.75` wins over `px-*`.
+    return cn(sizeClass, inputSettings.select);
 };
 const Picker = PickerDef as any;
 
@@ -217,7 +217,7 @@ export const PickerStyledRef = forwardRef<any, PickerStyledRefProps>(
                 {...(disabled !== undefined ? { enabled: !disabled } : {})}
             />
             {isWeb && (
-                <View className={`absolute ${decoratorInset(size).end} pointer-events-none`}>
+                <View className={`absolute inset-y-0 ${decoratorInset(size).end} items-center justify-center pointer-events-none`}>
                     <Icon icon="ChevronDown" size={20} className="text-muted-foreground" />
                 </View>
             )}

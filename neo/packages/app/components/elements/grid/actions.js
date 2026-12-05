@@ -33,10 +33,10 @@ export const fetchGridData = async ({ pageParam, settings, selectedFilters, numb
     const fetchedData = await fetcher(sUrl + url);
 
     return {
-        data: fetchedData.data?.data || [],
+        data: Array.isArray(fetchedData?.data?.data) ? fetchedData.data.data : [],
         params: {
             start: start,
-            per_page: fetchedData.data?.settings?.per_page || settings.per_page
+            per_page: fetchedData?.data?.settings?.per_page || settings.per_page
         }
     };
 };

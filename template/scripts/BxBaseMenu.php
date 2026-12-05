@@ -956,6 +956,7 @@ class BxBaseMenu extends BxDolMenu
             'config' => isset($a['config_api']) ? $a['config_api'] : '',
             'primary' => isset($a['primary']) ? $a['primary'] : 0,
             'persistent' => isset($a['persistent']) ? $a['persistent'] : 0,
+            'selected' => $this->_isSelected($a),
             // Studio's "Icon only": the apps show the item's title next to its icon unless it is on, as the site does;
             // off for an item without an icon, which shows its title anyway.
             'icon_only' => $this->_isMenuItemIconOnly($a, $sIcon || $sIconUrl || $sIconHtml) ? 1 : 0,

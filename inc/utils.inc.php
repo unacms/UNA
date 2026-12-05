@@ -90,6 +90,30 @@ function html2txt($content, $tags = "")
 }
 
 /**
+ * Strip HTML tags into single-line plain text while inserting spaces at block and line-break
+ * boundaries so adjacent headings/paragraphs/list items don't concatenate into one word.
+ */
+function bx_strip_tags_with_spaces($sHtml)
+{
+    if (!is_string($sHtml) || $sHtml === '') {
+        return '';
+    }
+
+    $sSpaced = preg_replace(
+        '#</?(?:p|div|br|hr|h[1-6]|li|ul|ol|blockquote|pre|tr|td|th|section|article|header|footer|aside|table|thead|tbody|tfoot|dd|dt|dl|figure|figcaption)\b[^>]*>#i',
+        ' ',
+        $sHtml
+    );
+    if ($sSpaced === null) {
+        $sSpaced = $sHtml;
+    }
+
+    $sPlain = strip_tags($sSpaced);
+    $sCollapsed = preg_replace('/\s+/u', ' ', $sPlain);
+    return trim($sCollapsed !== null ? $sCollapsed : $sPlain);
+}
+
+/**
  * Convert an HTML email body into clean, readable plain text.
  * Strips non-rendered blocks (<style>, <script>, <noscript>, <head>, <title>, comments),
  * preserves http(s)/mailto link URLs, converts block tags and breaks into newlines,
