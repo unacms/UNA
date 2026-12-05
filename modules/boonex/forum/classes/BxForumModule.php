@@ -19,29 +19,88 @@ class BxForumModule extends BxBaseModTextModule
     public function decodeDataApi ($aData, $bExtended = false)
     {
         $CNF = $this->_oConfig->CNF;
-        
+
         $aResult = parent::decodeDataApi($aData, $bExtended);
+        if(($aResult['module'] ?? '') === 'sys_private') {
+            return $aResult;
+        }
+
+        $iId = (int)($aData[$CNF['FIELD_ID']] ?? 0);
 
         $iCategory = (int)($aData[$CNF['FIELD_CATEGORY']] ?? 0);
-        $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
-        if(!$iCategory || !$oCategory)
-            return $aResult;
+        $oCategory = $iCategory ? BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']) : false;
+        if($iCategory && $oCategory) {
+            /*
+             * A category has a row in the categories table only after its icon is set in Studio,
+             * so fall back to the icon the site's meta uses. An uploaded icon is a storage id.
+             */
+            $aCategoryData = $this->_oDb->getCategories(['type' => 'by_category', 'category' => $iCategory]);
+            $sIcon = !empty($aCategoryData['icon']) ? $aCategoryData['icon'] : 'folder';
+            if(is_numeric($sIcon)) {
+                $sIcon = (string)BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES)->getFileUrlById((int)$sIcon);
+            }
 
-        /*
-         * A category has a row in the categories table only after its icon is set in Studio,
-         * so fall back to the icon the site's meta uses. An uploaded icon is a storage id.
-         */
-        $aCategoryData = $this->_oDb->getCategories(['type' => 'by_category', 'category' => $iCategory]);
-        $sIcon = !empty($aCategoryData['icon']) ? $aCategoryData['icon'] : 'folder';
-        if(is_numeric($sIcon))
-            $sIcon = (string)BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES)->getFileUrlById((int)$sIcon);
+            $aResult['category'] = [
+                'name' => $oCategory->getCategoryTitle($iCategory),
+                'icon' => $sIcon
+            ];
+        }
 
-        $aResult['category'] = [
-            'name' => $oCategory->getCategoryTitle($iCategory),
-            'icon' => $sIcon
-        ];
+        $iLastReplyCommentId = (int)($aData[$CNF['FIELD_LR_COMMENT_ID']] ?? 0);
+        $iLastReplyAuthor = (int)($aData[$CNF['FIELD_LR_AUTHOR']] ?? 0);
+        if($iLastReplyCommentId > 0 && $iLastReplyAuthor !== 0) {
+            $aResult['last_reply'] = [
+                'author_data' => BxDolProfile::getData($iLastReplyAuthor),
+                'ts' => (int)($aData[$CNF['FIELD_LR_ADDED']] ?? 0),
+            ];
+        }
+        else {
+            $aResult['last_reply'] = null;
+        }
+
+        $aResult['comments_count'] = (int)($aData[$CNF['FIELD_COMMENTS']] ?? 0);
+        $aResult['stick'] = (int)($aData[$CNF['FIELD_STICK']] ?? 0);
+        $aResult['lock'] = (int)($aData[$CNF['FIELD_LOCK']] ?? 0);
+        $aResult['resolved'] = (int)($aData[$CNF['FIELD_RESOLVE']] ?? 0);
+        $aResult['resolvable'] = (int)($aData[$CNF['FIELD_RESOLVABLE']] ?? 0);
+
+        $aActions = $this->_getDiscussionRowActionsApi($aData, $iId);
+        if(!empty($aActions)) {
+            $aResult['actions'] = $aActions;
+        }
 
         return $aResult;
+    }
+
+    protected function _getDiscussionRowActionsApi($aData, $iId)
+    {
+        if($iId <= 0) {
+            return [];
+        }
+
+        $CNF = $this->_oConfig->CNF;
+        $oPermalinks = BxDolPermalinks::getInstance();
+        $aActions = [];
+
+        if($this->checkAllowedEdit($aData) === CHECK_ACTION_RESULT_ALLOWED) {
+            $aActions[] = [
+                'name' => 'edit-discussion',
+                'title' => _t('_bx_forum_menu_item_title_edit_entry'),
+                'icon' => 'pencil-line',
+                'link' => bx_api_get_relative_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_EDIT_ENTRY'] . '&id=' . $iId)),
+            ];
+        }
+
+        if($this->checkAllowedDelete($aData) === CHECK_ACTION_RESULT_ALLOWED) {
+            $aActions[] = [
+                'name' => 'delete-discussion',
+                'title' => _t('_bx_forum_menu_item_title_delete_entry'),
+                'icon' => 'trash-2',
+                'link' => bx_api_get_relative_url($oPermalinks->permalink('page.php?i=' . $CNF['URI_DELETE_ENTRY'] . '&id=' . $iId)),
+            ];
+        }
+
+        return $aActions;
     }
     
     public function sortParticipants ($aParticipants, $iProfileIdLastComment, $iProfileIdAuthor, $iProfileIdCurrent = 0)

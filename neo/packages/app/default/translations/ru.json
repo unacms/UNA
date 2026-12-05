@@ -630,5 +630,7 @@
     "optional": "необязательно",
     "Upload a picture": "Загрузить изображение",
     "Change picture": "Заменить изображение",
-    "Remove preview": "Убрать превью"
+    "Remove preview": "Убрать превью",
+    "replied": "ответил(а)",
+    "posted": "опубликовал(а)"
 }

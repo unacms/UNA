@@ -1,47 +1,245 @@
-import { Text } from "app/design/typography";
-import { View, Row } from "app/design/view";
-import Menu from "app/components/menu";
-import Time from "app/ui/atoms/time";
-import { Skeleton } from 'app/ui/atoms/skeleton'
-import { Icon } from 'app/ui/atoms/icon'
-import Image from 'app/ui/atoms/image'
-import { isEmoji } from 'app/lib/util'
-import Profile from 'app/ui/molecules/profile/profile'
+import { useCallback, useMemo, useRef } from 'react';
+import { Platform } from 'react-native';
+import { Text } from 'app/design/typography';
+import { View, Row, Pressable } from 'app/design/view';
+import Time from 'app/ui/atoms/time';
+import { Skeleton } from 'app/ui/atoms/skeleton';
+import { Icon } from 'app/ui/atoms/icon';
+import CountText from 'app/ui/atoms/count-text';
+import DropdownMenu from 'app/ui/atoms/dropdown-menu';
+import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal';
+import Profile from 'app/ui/molecules/profile/profile';
+import { useCurrentUser } from 'app/context/user';
+import { useObjectState } from 'app/lib/object-state';
+import {
+    objectKey,
+    mergeState,
+    objectRequest,
+    votedChannel,
+    useVotedSubscription,
+} from 'app/ui/molecules/objects/helpers';
+import { appSetting, cn, FeedbackHaptics, sanitazeUrl, setClipboard } from 'app/lib/util';
+import { playCue } from 'app/lib/sound';
+import { useRouter } from 'app/lib/hooks/router';
 import {
     UnitAuthor,
     UnitImage,
     UnitText,
     UnitTitle,
     UnitWrapper,
-    getPostedTs,
-    resolveUnitVariant,
+    getShowInModal,
     UnitContentCard,
-} from 'app/components/units/helpers'
-import { useTranslation } from 'react-i18next'
+} from 'app/components/units/helpers';
+import {
+    buildDiscussionMoreItems,
+    computeOptimisticReactionCounts,
+    discussionRowSurfaceClass,
+    extractResponseReactions,
+    isDiscussionReactionDisabled,
+    resolveDiscussionActivity,
+    resolveDiscussionRowMetrics,
+    resolveTargetReaction,
+    resolveViewerReactions,
+    sumReactionCounterItems,
+} from './bx-forum-helpers';
+import { useTranslation } from 'react-i18next';
 
 const Units = {};
+const isWeb = Platform.OS === 'web';
 
-// A Studio category icon is an emoji, an icon name, SVG markup or an uploaded image URL.
-function CategoryIcon({ icon }) {
-    if (!icon || typeof icon !== 'string')
-        return null
-    if (/^https?:\/\//.test(icon))
-        return <Image src={icon} alt="" width={16} height={16} contentFit="contain" nobg />
-    if (isEmoji(icon))
-        return <Text className="text-sm leading-none">{icon}</Text>
-    return <Icon icon={icon} size={16} className="text-muted-foreground" />
+const reactionsStateFromProps = (props) => ({
+    action: props.action,
+    counter: props.counter,
+    live: props.ts !== undefined ? { ts: props.ts } : {},
+    ts: props.ts,
+});
+
+function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
+    const { t } = useTranslation();
+    const { currentUser } = useCurrentUser();
+    const system = reaction?.system || 'bx_forum_reactions';
+    const resolvedId = reaction?.object_id ?? objectId ?? 0;
+    const key = objectKey(reaction?.type || 'reactions', system, resolvedId);
+    const channel = votedChannel(system, reaction?.type || 'reactions', resolvedId);
+
+    const reactionProps = useMemo(
+        () => ({
+            action: reaction?.action,
+            counter: reaction?.counter,
+            ts: reaction?.ts,
+        }),
+        [reaction]
+    );
+
+    const [objectState, setObjectState] = useObjectState(key, reactionProps, reactionsStateFromProps);
+    const action = objectState?.action;
+    const counter = objectState?.counter;
+    const live = useMemo(() => objectState?.live || {}, [objectState?.live]);
+
+    const changesRef = useRef(0);
+    const syncsRef = useRef(0);
+
+    const setLive = useCallback(
+        (updater) => {
+            setObjectState((prev) => ({
+                ...prev,
+                live: typeof updater === 'function' ? updater(prev.live || {}) : updater,
+            }));
+        },
+        [setObjectState]
+    );
+
+    const applyUpdate = useCallback(
+        (next) => {
+            if (next?.reactions !== undefined || next?.reaction !== undefined || next?.is_voted !== undefined) {
+                changesRef.current += 1;
+            }
+            if (next?.counter !== undefined) {
+                syncsRef.current += 1;
+            }
+            setLive((prev) => mergeState(prev, next));
+        },
+        [setLive]
+    );
+
+    useVotedSubscription({
+        channel,
+        currentUserId: currentUser ? currentUser.id : 0,
+        onUpdate: applyUpdate,
+    });
+
+    const isVoted = live.is_voted ?? action?.is_voted === true;
+    const canUndo = action?.is_undo !== false;
+    const isDisabled = isDiscussionReactionDisabled({
+        reaction,
+        currentUser,
+        liveDisabled: live.is_disabled,
+        actionDisabled: action?.is_disabled,
+        isVoted,
+        canUndo,
+    });
+
+    const mine = useMemo(
+        () => resolveViewerReactions(isVoted, live, action),
+        [isVoted, live, action]
+    );
+
+    const defaultReaction = action?.default || reaction?.options?.default || 'like';
+    const shownReaction = mine[mine.length - 1] || '';
+
+    const totalCount = reaction
+        ? sumReactionCounterItems(counter?.items, live.counter)
+        : fallbackCount;
+
+    const revertLive = useCallback(
+        (before, change, sync) => {
+            if (changesRef.current !== change) return;
+            setLive((prev) => ({
+                ...prev,
+                is_voted: before.is_voted,
+                reactions: before.reactions,
+                reaction: before.reaction,
+                counter: syncsRef.current === sync ? before.counter : prev.counter,
+            }));
+        },
+        [setLive]
+    );
+
+    const handlePress = useCallback(
+        (event) => {
+            event?.stopPropagation?.();
+            if (isWeb) event?.preventDefault?.();
+            if (isDisabled || !resolvedId) return;
+
+            const targetReaction = resolveTargetReaction(isVoted, canUndo, shownReaction, defaultReaction);
+            const had = mine.includes(targetReaction);
+
+            FeedbackHaptics();
+            playCue('toggle', { direction: had ? 'back' : 'forward', group: 'reactions' });
+
+            const nextMine = had ? mine.filter((name) => name !== targetReaction) : [targetReaction];
+            const baseItems = Array.isArray(counter?.items) ? counter.items : [];
+            const nextCounts = computeOptimisticReactionCounts(baseItems, live.counter, mine, targetReaction, had);
+
+            const before = live;
+            const change = ++changesRef.current;
+            const sync = syncsRef.current;
+            const undo = () => revertLive(before, change, sync);
+
+            setLive((prev) => ({
+                ...prev,
+                is_voted: nextMine.length > 0,
+                reactions: nextMine,
+                reaction: nextMine[nextMine.length - 1] ?? 'default',
+                counter: { ...prev.counter, ...nextCounts },
+            }));
+
+            objectRequest(
+                { service: 'TemplVoteServices', system, objectId: resolvedId },
+                'do',
+                { value: 1, reaction: targetReaction },
+                (responseData) => {
+                    if (!responseData || responseData.code) {
+                        undo();
+                        return;
+                    }
+                    applyUpdate({ ...responseData, reactions: extractResponseReactions(responseData) });
+                }
+            ).catch(undo);
+        },
+        [isDisabled, resolvedId, isVoted, canUndo, shownReaction, defaultReaction, mine, counter, live, system, setLive, applyUpdate, revertLive]
+    );
+
+    const toneClass = isVoted ? 'text-primary' : 'text-muted-foreground';
+    const label = `${t('Like')}: ${totalCount}`;
+
+    if (isDisabled) {
+        return (
+            <Row className="items-center gap-1.5 py-1 px-1" accessibilityLabel={label}>
+                <Icon
+                    icon="ThumbsUp"
+                    size={16}
+                    fill={isVoted ? 'currentColor' : undefined}
+                    className={toneClass}
+                />
+                <Text className={cn('text-sm font-medium tabular-nums', toneClass)}>
+                    {totalCount}
+                </Text>
+            </Row>
+        );
+    }
+
+    return (
+        <Pressable
+            onPress={handlePress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: isVoted }}
+            className="flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors web:cursor-pointer"
+        >
+            <Icon
+                icon="ThumbsUp"
+                size={16}
+                fill={isVoted ? 'currentColor' : undefined}
+                className={toneClass}
+            />
+            <Text className={cn('text-sm font-medium tabular-nums', toneClass)}>
+                <CountText text={String(totalCount)} value={totalCount} owner={resolvedId} />
+            </Text>
+        </Pressable>
+    );
 }
 
 // A discussion's card in search results: UnitContentCard, as the other content cards.
 Units.Search = function Search({ data, listIndex }) {
-    return <UnitContentCard data={data} module="bx_forum" listIndex={listIndex} />
-}
+    return <UnitContentCard data={data} module="bx_forum" listIndex={listIndex} />;
+};
 
 Units.Small = function Small({ data }) {
-    const isSkeleton = data?.skeleton
+    const isSkeleton = data?.skeleton;
     return (
         <UnitWrapper data={data} as="list" padding="p-2">
-            <View className="  aspect-video flex-none rounded-xl overflow-hidden mb-auto w-full bg-muted   ">
+            <View className="aspect-video flex-none rounded-xl overflow-hidden mb-auto w-full bg-muted">
                 <UnitImage
                     image={data.image}
                     alt={data.title}
@@ -62,126 +260,201 @@ Units.Small = function Small({ data }) {
                     skeleton={isSkeleton}
                     numberOfLines={3}
                     skeletonClassName="h-16 w-full mt-2"
-                    className="text-muted-foreground  mt-2 mb-auto text-xs "
+                    className="text-muted-foreground mt-2 mb-auto text-xs"
                 />
                 <UnitAuthor authorData={data.author_data} skeleton={isSkeleton} className="mt-2" />
             </View>
         </UnitWrapper>
-    )
+    );
+};
+
+function DiscussionRowTitle({ title, isPinned, isLocked, isResolved }) {
+    return (
+        <Row className="items-center gap-1.5 min-w-0">
+            {isPinned ? <Icon icon="Pin" size={14} className="shrink-0 text-primary" /> : null}
+            {isLocked ? <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground" /> : null}
+            {isResolved ? (
+                <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : null}
+            <Text
+                numberOfLines={1}
+                className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-foreground truncate"
+            >
+                {title}
+            </Text>
+        </Row>
+    );
 }
 
-Units.Base = function Base({ data }) {
-    const { t } = useTranslation()
-    const isSkeleton = data?.skeleton
-    const categoryName = data.category?.name
-    const categoryIcon = data.category?.icon
-    const postedTs = getPostedTs(data)
+function DiscussionRowSubtitle({ activity, categoryName, actionVerb }) {
+    const numericTs = activity.ts !== null ? Number(activity.ts) : Number.NaN;
+    const hasNumericTs = Number.isFinite(numericTs) && numericTs > 0;
 
     return (
-        <UnitWrapper data={data} as="list" className="flex-row gap-x-3 px-4">
-            <View className="flex-none pt-0.5">
-                <Skeleton className="h-11 w-11" rounded="rounded-full" visible={isSkeleton}>
-                    <Profile {...data.author_data} displayType="unit_wo_info" displaySize="base" emulate />
-                </Skeleton>
-            </View>
-
-            <View className="gap-y-2 flex-auto min-w-0">
-                <Skeleton preset="author" visible={isSkeleton}>
-                    <Profile
-                        {...data.author_data}
-                        displayType="unit_wo_image"
-                        displaySize="sm"
-                        showInfo={false}
-                        showInfo2={
-                            // Full-width row above the title + thumbnail pair so the category badge
-                            // never collides with the thumbnail on narrow mobile screens.
-                            <Row className="flex-1 min-w-0 items-center gap-1 overflow-hidden">
-                                {postedTs ? (
-                                    <>
-                                        <Text className="flex-none text-sm text-muted-foreground">·</Text>
-                                        <Time
-                                            stylesName="flex-none text-sm text-muted-foreground"
-                                            ts={postedTs}
-                                        />
-                                    </>
-                                ) : null}
-                                {categoryName ? (
-                                    <>
-                                        <Text className="flex-none text-sm text-muted-foreground">·</Text>
-                                        <Text className="flex-none text-sm text-muted-foreground">{t('in')}</Text>
-                                        <View className="flex-none">
-                                            <CategoryIcon icon={categoryIcon} />
-                                        </View>
-                                        <Text numberOfLines={1} className="flex-1 min-w-0 text-sm font-semibold text-foreground">
-                                            {categoryName}
-                                        </Text>
-                                    </>
-                                ) : null}
-                            </Row>
-                        }
-                        emulate
-                    />
-                </Skeleton>
-
-                <View className="flex-row gap-x-3">
-                    <View className="gap-y-1 flex-auto min-w-0">
-                        <UnitTitle
-                            title={data.title}
-                            skeleton={isSkeleton}
-                        />
-
-                        {(data.summary_plain || isSkeleton) ? (
-                            <UnitText
-                                text={data.summary_plain}
-                                skeleton={isSkeleton}
-                                skeletonClassName="h-9 w-full"
-                                className="text-muted-foreground text-sm leading-snug"
-                            />
-                        ) : null}
-                    </View>
-
-                    {(data.image || isSkeleton) && (
-                        <View
-                            className={
-                                (!data.image ? 'hidden sm:block ' : '')
-                                + 'aspect-square sm:aspect-video self-start flex-none rounded-xl overflow-hidden w-20 sm:w-auto sm:h-20'
-                            }
-                        >
-                            <UnitImage
-                                image={data.image}
-                                alt={data.title}
-                                skeleton={isSkeleton}
-                                view="cover"
-                                skeletonClassName="h-full w-full"
-                                rounded="rounded-xl"
-                            />
-                        </View>
-                    )}
-                </View>
-
-                <View className="flex-row justify-between gap-x-2 mt-auto items-center">
-                    <Skeleton className="h-8 w-12 flex-none" rounded="rounded-lg" visible={isSkeleton}>
-                        <Menu
-                            {...data.meta}
-                            displayType="button"
-                            displaySize
-                            params={{
-                                show_action: true,
-                                show_counter: true,
-                                show_combined: true,
-                                button_style: 'borderless',
-                                button_size: 'small',
-                            }}
-                        />
-                    </Skeleton>
-                </View>
-            </View>
-        </UnitWrapper>
-    )
+        <Row className="items-center gap-1 min-w-0 overflow-hidden">
+            {activity.kind === 'reply' ? (
+                <Icon icon="CornerDownRight" size={13} className="shrink-0 text-muted-foreground" />
+            ) : null}
+            <Text
+                numberOfLines={1}
+                className="flex-1 min-w-0 text-xs leading-4 text-muted-foreground truncate"
+            >
+                {activity.actorName ? `${activity.actorName} ` : ''}
+                {actionVerb}
+                {hasNumericTs ? (
+                    <>
+                        {' '}
+                        <Time stylesName="text-xs leading-4 text-muted-foreground" ts={numericTs} />
+                    </>
+                ) : null}
+                {categoryName ? ` · ${categoryName}` : ''}
+            </Text>
+        </Row>
+    );
 }
 
-export default function BxForum({ data, module, unitType, mode }) {
-    const Component = resolveUnitVariant(Units, { module, unitType, mode });
+Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }) {
+    const { t } = useTranslation();
+    const router = useRouter();
+    const isSkeleton = Boolean(data?.skeleton);
 
-    return <Component data={data} />;
+    const activity = useMemo(() => resolveDiscussionActivity(data), [data]);
+    const metrics = useMemo(() => resolveDiscussionRowMetrics(data), [data]);
+    const moreItems = useMemo(
+        () => buildDiscussionMoreItems(data, t('Copy link')),
+        [data, t]
+    );
+
+    const surfaceClass = discussionRowSurfaceClass({
+        inCompactList: Boolean(inCompactList),
+        listIndex,
+        listCount,
+    });
+
+    const handleMoreSelect = useCallback(
+        (item) => {
+            if (!item) return;
+            if (item.name === 'copy-link') {
+                const relativeUrl = sanitazeUrl(data?.url || '');
+                if (!relativeUrl) return;
+                const fullUrl =
+                    isWeb && typeof window !== 'undefined'
+                        ? new URL(relativeUrl, window.location.origin).toString()
+                        : `${appSetting('config', 'app_url') || ''}${relativeUrl}`;
+                void setClipboard(fullUrl).catch(() => {});
+                return;
+            }
+            if (item.link) {
+                router.push(sanitazeUrl(item.link));
+            }
+        },
+        [data?.url, router]
+    );
+
+    if (isSkeleton) {
+        return (
+            <View className={cn('w-full', surfaceClass)}>
+                <Row className="w-full items-center gap-3 px-4 py-3.5 min-h-[68px]">
+                    <Skeleton className="h-9 w-9 shrink-0" rounded="rounded-full" visible />
+                    <View className="flex-1 min-w-0 gap-1.5">
+                        <Skeleton className="h-4 w-3/4" rounded="rounded-md" visible />
+                        <Skeleton className="h-3 w-1/2" rounded="rounded-md" visible />
+                    </View>
+                    <Row className="items-center gap-3 shrink-0">
+                        <Skeleton className="h-4 w-9" rounded="rounded-md" visible />
+                        <Skeleton className="h-4 w-9" rounded="rounded-md" visible />
+                    </Row>
+                </Row>
+            </View>
+        );
+    }
+
+    const showInModal = getShowInModal(module ?? data?.module);
+    const actionVerb = activity.kind === 'reply' ? t('replied') : t('posted');
+
+    return (
+        <View className={cn('w-full', surfaceClass)}>
+            <Row className="w-full items-center gap-3 px-4 py-3.5 min-h-[68px] web:hover:bg-muted/40 web:transition-colors">
+                <LinkOrModal
+                    href={data?.url}
+                    showInModal={showInModal}
+                    className="flex-1 min-w-0 flex-row items-center gap-3"
+                >
+                    <View className="shrink-0">
+                        <Profile
+                            {...data?.author_data}
+                            displayType="unit_wo_info"
+                            displaySize="md"
+                            emulate
+                        />
+                    </View>
+
+                    <View className="flex-1 min-w-0 gap-0.5">
+                        <DiscussionRowTitle
+                            title={data?.title}
+                            isPinned={metrics.isPinned}
+                            isLocked={metrics.isLocked}
+                            isResolved={metrics.isResolved}
+                        />
+                        <DiscussionRowSubtitle
+                            activity={activity}
+                            categoryName={metrics.categoryName}
+                            actionVerb={actionVerb}
+                        />
+                    </View>
+                </LinkOrModal>
+
+                <Row className="shrink-0 items-center gap-2 sm:gap-3">
+                    <DiscussionLikeButton
+                        reaction={metrics.reactions}
+                        fallbackCount={metrics.likesCount}
+                        objectId={data?.id}
+                    />
+
+                    <LinkOrModal
+                        href={metrics.commentsUrl}
+                        showInModal={showInModal}
+                        className="flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors"
+                        accessibilityLabel={`${t('Comments')}: ${metrics.commentsCount}`}
+                    >
+                        <Icon icon="MessageCircle" size={16} className="text-muted-foreground" />
+                        <Text className="text-sm font-medium tabular-nums text-muted-foreground">
+                            {metrics.commentsCount}
+                        </Text>
+                    </LinkOrModal>
+
+                    {moreItems.length > 0 ? (
+                        <DropdownMenu
+                            mode="popup"
+                            align="right"
+                            items={moreItems}
+                            onSelect={handleMoreSelect}
+                            buttonProps={{
+                                image: 'Ellipsis',
+                                style: 'borderless',
+                                borderShape: 'circle',
+                                controlSize: 'mini',
+                                accessibilityLabel: t('More options'),
+                            }}
+                        />
+                    ) : null}
+                </Row>
+            </Row>
+        </View>
+    );
+};
+
+export default function BxForum({ data, module, unitType, mode, listIndex, listCount, inCompactList }) {
+    const variantProps = { data, module, listIndex, listCount, inCompactList };
+    if (mode === 'search') return <Units.Search {...variantProps} />;
+
+    const map =
+        appSetting('browse', 'unit_by_mode_' + module) ||
+        appSetting('browse', 'unit_by_mode_default') ||
+        {};
+    const variant = map[unitType] || 'Base';
+
+    if (variant === 'Small') return <Units.Small {...variantProps} />;
+    if (variant === 'Search') return <Units.Search {...variantProps} />;
+    return <Units.Base {...variantProps} />;
 }

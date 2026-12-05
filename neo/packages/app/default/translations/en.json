@@ -231,5 +231,7 @@
     "Resend in {{seconds}}s": "Resend in {{seconds}}s",
     "New verification code emailed": "New verification code emailed",
     "Could not resend verification email. Please try again.": "Could not resend verification email. Please try again.",
-    "optional": "optional"
+    "optional": "optional",
+    "replied": "replied",
+    "posted": "posted"
 }

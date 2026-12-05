@@ -458,6 +458,9 @@
 
     <string name="_bx_forum_txt_all_entries_in"><![CDATA[<a href="{0}">All Discussions in {1} ({2})</a>]]></string>
     <string name="_bx_forum_txt_empty_title"><![CDATA[No discussions yet]]></string>
+    <string name="_bx_forum_txt_replied_ago"><![CDATA[{0} replied {1}]]></string>
+    <string name="_bx_forum_txt_posted_ago"><![CDATA[{0} posted {1}]]></string>
+    <string name="_bx_forum_txt_copy_link"><![CDATA[Copy link]]></string>
     <string name="_bx_forum_email_new_reply"><![CDATA[New reply]]></string>
     <string name="_bx_forum_email_new_reply_subject"><![CDATA[New reply in "{PageTitle}" discussion]]></string>
     <string name="_bx_forum_email_new_reply_body"><![CDATA[{email_header}

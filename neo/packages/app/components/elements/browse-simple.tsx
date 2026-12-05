@@ -93,6 +93,15 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             : blockWrapperProps;
 
     const effectiveView = view || normalizedData?.params?.view;
+    const isForumList =
+        normalizedData.module === 'bx_forum' &&
+        effectiveView !== BrowseSimpleView.Row &&
+        effectiveView !== BrowseSimpleView.Galery &&
+        effectiveView !== BrowseSimpleView.Gallery;
+    const isForumRow =
+        normalizedData.module === 'bx_forum' &&
+        effectiveView === BrowseSimpleView.Row;
+
     const items = limitedData.map((item, index) => {
         const unitProps = {
             unit: unitType,
@@ -100,6 +109,8 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             module: normalizedData.module || '',
             object_id: normalizedData.object_id || '',
             view: normalizedData.view || '',
+            ...(isForumRow ? { unitType: 'small' } : null),
+            ...(isForumList ? { inCompactList: true, listIndex: index, listCount: limitedData.length } : null),
             data: item
         };
 
@@ -107,25 +118,33 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         const unitElement = <Unit key={`item${itemKey}`} {...unitProps} />;
 
         return effectiveView === BrowseSimpleView.Row ? (
-            <View key={`wrapper${itemKey}`} className={layout || 'w-full'}>
+            <View key={`wrapper${itemKey}`} className={isForumRow ? 'w-72 sm:w-80 shrink-0 p-2' : (layout || 'w-full')}>
                 {unitElement}
             </View>
         ) : unitElement;
     });
 
-    const content =
-        hasTabs && !sourceItems.length ? (
+    let content;
+    if (hasTabs && !sourceItems.length) {
+        content = (
             <EmptyState
                 state={normalizedData.empty_state}
                 fallbackTitle={t('Nothing here yet')}
                 fill={false}
             />
-        ) : (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) ? (
-            <Galery autoscroll={autoscroll} items={items} />
-        ) : effectiveView === BrowseSimpleView.Row ? (
-            <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>
-        ) : (
-            <View className="w-full gap-0.5">{items}</View>
         );
+    } else if (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) {
+        content = <Galery autoscroll={autoscroll} items={items} />;
+    } else if (effectiveView === BrowseSimpleView.Row) {
+        content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
+    } else if (isForumList) {
+        content = (
+            <View className="w-full rounded-xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">
+                {items}
+            </View>
+        );
+    } else {
+        content = <View className="w-full gap-0.5">{items}</View>;
+    }
     return <BlockWrapper {...wrapperProps}>{content}</BlockWrapper>;
 }

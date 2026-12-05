@@ -26,7 +26,7 @@ export function getBackButtonWeb() {
     }
 }
 
-type BrowseItemProps = { item: any; index: any; numColumns: any; data: any; unitMode: any; props: any };
+type BrowseItemProps = { item: any; index: any; listCount?: number; numColumns: any; data: any; unitMode: any; props: any };
 
 function shallowEqualObjects(a: Record<string, any> | null | undefined, b: Record<string, any> | null | undefined): boolean {
     if (a === b) return true;
@@ -44,34 +44,39 @@ function shallowEqualObjects(a: Record<string, any> | null | undefined, b: Recor
 function sameBrowseItem(prev: BrowseItemProps, next: BrowseItemProps): boolean {
     return prev.item === next.item
         && prev.index === next.index
+        && prev.listCount === next.listCount
         && prev.numColumns === next.numColumns
         && prev.data === next.data
         && prev.unitMode === next.unitMode
         && shallowEqualObjects(prev.props, next.props);
 }
 
-export const BrowseItem = memo(({ item, index, numColumns, data, unitMode, props }: BrowseItemProps) => (
-    <View
-        className={
-            numColumns > 1
-                ? 'w-full pb-2 '
-                : data.unit === 'notifications'
-                    ? 'w-full mb-1'
-                    : data.unit != 'feed'
-                        ? 'w-full mb-0.5'
-                        : ''
-        }
-    >
-        <Unit
-            unit={data.unit ? data.unit : ''}
-            mode={unitMode}
-            module={data.module ? data.module : ''}
-            sidebar={props.sidebar}
-            object_id={data.object_id ? data.object_id : ''}
-            view={data.view ? data.view : ''}
-            listIndex={index}
-            {...props}
-            data={item}
-        />
-    </View>
-), sameBrowseItem)
+function resolveBrowseItemWrapperClass(numColumns: number, isForumList: boolean, unit?: string): string {
+    if (numColumns > 1) return 'w-full pb-2 ';
+    if (isForumList) return 'w-full';
+    if (unit === 'notifications') return 'w-full mb-1';
+    if (unit != 'feed') return 'w-full mb-0.5';
+    return '';
+}
+
+export const BrowseItem = memo(function BrowseItem({ item, index, listCount, numColumns, data, unitMode, props }: BrowseItemProps) {
+    const isForumList = (data?.module === 'bx_forum' || item?.module === 'bx_forum') && numColumns <= 1 && unitMode !== 'search';
+    const wrapperClass = resolveBrowseItemWrapperClass(numColumns, isForumList, data?.unit);
+
+    return (
+        <View className={wrapperClass}>
+            <Unit
+                unit={data.unit ? data.unit : ''}
+                mode={unitMode}
+                module={data.module ? data.module : ''}
+                sidebar={props.sidebar}
+                object_id={data.object_id ? data.object_id : ''}
+                view={data.view ? data.view : ''}
+                listIndex={index}
+                listCount={listCount}
+                {...props}
+                data={item}
+            />
+        </View>
+    );
+}, sameBrowseItem)
