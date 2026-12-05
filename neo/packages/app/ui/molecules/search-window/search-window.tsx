@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text } from 'app/design/typography';
 import { View, Row, ScrollView } from 'app/design/view';
 import { InputWithIcons, ModalHeaderBar, NeoButton, NeoButtonLink, TextInputClear } from 'app/design/controls';
@@ -6,7 +7,7 @@ import { Icon } from 'app/ui/atoms/icon';
 import EmptyState from 'app/ui/molecules/misc/empty-state';
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import Redirect, { type RedirectHandle } from 'app/ui/atoms/redirect';
-import { hasSearchQuery, searchResultsHref, withSearchValue, type SearchQuery } from 'app/lib/search-window';
+import { hasSearchQuery, resolveSearchSubmitAction, searchResultsHref, withSearchValue, type SearchQuery } from 'app/lib/search-window';
 import { useSearchWindowData, fetchSearchWindow } from './use-search-window';
 import SearchChips from './search-chips';
 import SearchHit from './search-hit';
@@ -40,7 +41,16 @@ const INSET = { modal: 'px-4', page: '', explore: '' } as const;
  */
 const LIST = { modal: 'px-2', page: '-mx-2', explore: '-mx-2' } as const;
 
-export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFocus = true, onClose, onQueryChange }: SearchWindowProps) {
+export default function SearchWindow({
+    initialQuery = {},
+    mode = 'modal',
+    autoFocus = true,
+    onClose,
+    onQueryChange,
+    fallbackContent,
+    onStatusChange,
+}: SearchWindowProps) {
+    const { t } = useTranslation();
     const [query, setQuery] = useState<SearchQuery>(initialQuery);
     const [keyword, setKeyword] = useState<string>(initialQuery.keyword ?? '');
     const [aiToken, setAiToken] = useState(0);
@@ -48,6 +58,7 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
     const aiKeyword = useRef('');
     const inputRef = useRef<any>(null);
     const redirectRef = useRef<RedirectHandle | null>(null);
+    const onStatusChangeRef = useRef(onStatusChange);
     const { data, loading, error, allGroups } = useSearchWindowData(query, aiToken, (next) => {
         setQuery(next);
         setKeyword(next.keyword ?? '');
@@ -58,18 +69,44 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
     const [extraLoading, setExtraLoading] = useState(false);
     const queryKey = JSON.stringify(query);
 
+    useEffect(() => {
+        onStatusChangeRef.current = onStatusChange;
+    });
 
     useEffect(() => {
         onQueryChange?.(query);
     }, [queryKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const strings = (data as any)?.strings ?? {};
+    const rawStrings = (data as any)?.strings ?? {};
+    const strings = {
+        ...rawStrings,
+        title: rawStrings.title || t('Search'),
+        placeholder: rawStrings.placeholder || t('Search') + '…',
+        hint: rawStrings.hint || t('Type to search everything you can see.'),
+        error: rawStrings.error || t('Search didn’t work. Please try again.'),
+        full: rawStrings.full || t('Open full results'),
+        more: rawStrings.more || t('Show more'),
+        no_results: rawStrings.no_results || t('Nothing found'),
+        no_results_for: rawStrings.no_results_for || t('No results for “{0}”'),
+        open: rawStrings.open || t('Open'),
+        sort: rawStrings.sort || t('Sort by'),
+        sort_best: rawStrings.sort_best || t('Best matches'),
+        sort_new: rawStrings.sort_new || t('Newest first'),
+        tab_all: rawStrings.tab_all || t('All'),
+    };
     const scope = data?.scope;
+    const hasScope = !!scope;
     const results = data?.results;
+    const resultsUrl = scope?.results_url || '/search-keyword';
+
+    useEffect(() => {
+        onStatusChangeRef.current?.({ hasScope, error, loading });
+    }, [hasScope, error, loading]);
+
     const hasQuery = hasSearchQuery(query);
     // words or a filter: the scope the window opened with (a context, a module, a person's author) is not a search yet
     const tried = !!(query.keyword || query.date_from || query.date_to || query.filters || query.title_only);
-    const noResults = query.keyword ? fillString(strings.no_results_for, query.keyword) : (strings.no_results || '');
+    const noResults = query.keyword ? fillString(strings.no_results_for, query.keyword) : strings.no_results;
     const oneGroup = results && 'group' in results && results.group ? results.group : null;
     const groups: SearchGroupData[] = oneGroup
         // a page with no row the viewer may see can still have more after it (UNA checks a capped number per request)
@@ -92,16 +129,28 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
         change(withSearchValue(query, 'keyword', value.trim()));
     };
 
-    const onSubmit = () => {
+    const onSubmit = (event?: any) => {
         const chosen = flat[active];
-        if (chosen?.item.url) {
+        const action = resolveSearchSubmitAction({
+            mode,
+            query,
+            keyword,
+            activeUrl: chosen?.item.url ? String(chosen.item.url) : null,
+            aiEnabled: !!scope?.ai,
+            lastAiKeyword: aiKeyword.current,
+            hasScope,
+            hasError: error,
+            resultsUrl,
+        });
+        if (action.type === 'open' || action.type === 'results') {
+            event?.preventDefault?.();
+            redirectRef.current?.redirect(action.href);
             onClose?.();
             return;
         }
-        // with AI on, the first Enter on new words lets it read them (a module, dates)
-        const words = keyword.trim();
-        if (scope?.ai && words && words !== aiKeyword.current) {
-            aiKeyword.current = words;
+        if (action.type === 'ai') {
+            event?.preventDefault?.();
+            aiKeyword.current = action.words;
             setAiToken((n) => n + 1);
         }
     };
@@ -113,12 +162,6 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
         if (key === 'ArrowDown' || key === 'ArrowUp') {
             event.preventDefault?.();
             setActive((i) => Math.max(0, Math.min(flat.length - 1, i + (key === 'ArrowDown' ? 1 : -1))));
-        }
-        else if (key === 'Enter' && flat[active]?.item.url) {
-            // the chosen row opens
-            event.preventDefault?.();
-            redirectRef.current?.redirect(String(flat[active]?.item.url));
-            onClose?.();
         }
     };
 
@@ -137,13 +180,12 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
     };
 
     const focusedRef = useRef(false);
-    const hasField = mode === 'modal' || !!scope;
     useEffect(() => {
-        if (!autoFocus || !hasField || focusedRef.current) return;
+        if (!autoFocus || focusedRef.current) return;
         focusedRef.current = true;
         const id = setTimeout(() => inputRef.current?.focus?.(), 50);
         return () => clearTimeout(id);
-    }, [autoFocus, hasField]);
+    }, [autoFocus]);
 
     // a tab per module only where there is more than one: "All" counts them all, so no count row of its own
     const tabs = scope && scope.scope !== 'module' && allGroups.length > 1 ? allGroups : null;
@@ -210,7 +252,7 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
             )}
 
             {/* the chips, and the sort at the end of their row once there is something to sort */}
-            {scope && (
+            {scope ? (
                 <SearchChips
                     field={mode === 'modal' ? undefined : blockField}
                     inset={INSET[mode]}
@@ -239,16 +281,30 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
                                         </DropdownMenu>
                     ) : null}
                 />
-            )}
+            ) : mode !== 'modal' ? (
+                // keep the search input visible in page / explore blocks while scope loads or when search_window is unavailable
+                <Row className={'items-center gap-2 ' + INSET[mode]}>
+                    {blockField}
+                    {error && (
+                        <NeoButton
+                            label={strings.title}
+                            style="borderedProminent"
+                            onPress={() => onSubmit()}
+                        />
+                    )}
+                </Row>
+            ) : null}
 
             <View className={'pb-2 ' + LIST[mode]}>
                     {/* the result count for screen readers (the tabs show it): one region, mounted before its text changes */}
                     <Text className="sr-only" role="status" aria-live="polite">{hasQuery && results ? (tried && !groups.length ? noResults : fillString(strings.count, total)) : ''}</Text>
-                    {!hasQuery ? (mode === 'explore' ? null : (
-                        <View className={STATE_LINE}><Text className="text-sm text-muted-foreground">{strings.hint || ''}</Text></View>
-                    )) : error && !results ? (
-                        <View className={STATE_LINE}><Text className="text-sm text-destructive">{strings.error || ''}</Text></View>
-                    ) : !results ? (
+                    {error && !results && fallbackContent ? (
+                        <View className="pt-3">{fallbackContent}</View>
+                    ) : error && !results && (hasQuery || mode !== 'explore') ? (
+                        <View className={STATE_LINE}><Text className="text-sm text-destructive" role="alert">{strings.error}</Text></View>
+                    ) : !hasQuery ? (mode === 'explore' ? null : (
+                        <View className={STATE_LINE}><Text className="text-sm text-muted-foreground">{strings.hint}</Text></View>
+                    )) : !results ? (
                         // the first answer for the words: the box the hint had, so nothing moves while it loads
                         <View className={STATE_LINE + ' h-11'} aria-busy />
                     ) : results ? (
@@ -329,7 +385,7 @@ export default function SearchWindow({ initialQuery = {}, mode = 'modal', autoFo
             {mode !== 'page' && hasQuery && (
                 <Row className={'items-center justify-end border-t border-border py-2 ' + INSET[mode]}>
                     <NeoButtonLink
-                        href={searchResultsHref(query)}
+                        href={searchResultsHref(query, resultsUrl)}
                         label={strings.full}
                         controlSize="small"
                         image="ArrowRight"
