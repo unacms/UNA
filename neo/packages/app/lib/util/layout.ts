@@ -222,7 +222,7 @@ export function getLayoutName(data: any, uri: string): LayoutNameResult {
 
     const checks: Array<{ cond: boolean; name: string; blocks?: any; custom?: boolean; columnLayout?: string }> = [
         {
-            cond: uri === 'login',
+            cond: uri === 'login' || (uri === 'forgot-password' && !customLayout),
             name: 'login',
             blocks: customBlocks,
             custom: true,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn } from './page-cover.ts';
+import { isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -59,4 +59,12 @@ test('an older UNA: the title follows the cover', () => {
     assert.equal(isPageTitleHiddenOn({ cover_hidden_on: ['tablet'] }, 'tablet', false), true);
     assert.equal(isPageTitleOn({ cover: 1, cover_hidden_on: ['desktop'] }, true, 'desktop', false), false);
     assert.equal(isPageTitleOn({ cover: 1, title_show: 1, title_hidden_on: [] , cover_hidden_on: ['desktop'] }, true, 'desktop', false), true);
+});
+
+test('resolvePageTitleMode keeps semantic sr-only h1 when cover/title is off without own heading', () => {
+    assert.equal(resolvePageTitleMode({ name: 'Contact', cover: 0 }, false, false), 'sr-only');
+    assert.equal(resolvePageTitleMode({ name: 'Contact', cover: 1 }, false, false), 'visible');
+    assert.equal(resolvePageTitleMode({ name: 'Sign up', cover: 0 }, false, true), 'none');
+    assert.equal(resolvePageTitleMode({ name: 'Missing', cover: 1, page_status: 404 }, false, false), 'none');
+    assert.equal(resolvePageTitleMode({ name: '', cover: 1 }, false, false), 'none');
 });

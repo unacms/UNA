@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, type ComponentType, type CSSProperties, type ForwardRefRenderFunction, type MouseEvent as ReactMouseEvent, type Ref } from 'react'
 import { cn } from 'app/lib/util'
+import { applyAccessibilityState } from './web-accessibility'
 import type {
     DesignMotionViewProps,
     DesignPressableProps,
@@ -203,6 +204,7 @@ const sanitizeWebProps = (props: Record<string, any>): Record<string, any> => {
 
     if (accessibilityRole && !domProps.role) domProps.role = accessibilityRole
     if (accessibilityLabel && !domProps['aria-label']) domProps['aria-label'] = accessibilityLabel
+    applyAccessibilityState(domProps, accessibilityState)
     if (onPress) {
         if (!domProps.onClick && !disabled) domProps.onClick = onPress
         if (!domProps.role) domProps.role = 'button'
