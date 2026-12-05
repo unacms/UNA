@@ -17,7 +17,7 @@ import Redirect from 'app/ui/atoms/redirect'
 import Page from 'app/ui/molecules/page/page'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { View } from 'app/design/view'
-import { useRef, useEffect, useMemo, useState } from 'react';
+import { Suspense, useRef, useEffect, useMemo, useState } from 'react';
 import PageByUrl from 'app/ui/molecules/page/page-by-url'
 import { registerAll } from 'app/components/registry-init';
 import { useWindowDimensions, Platform } from 'react-native';
@@ -162,7 +162,13 @@ function NoProfilePage({ uri }) {
     }, [uri]);
     const layout = useMemo(() => (page ? getLayoutName(page, page.uri?.toString()) : null), [page]);
     if (!page || !layout) return null;
-    return <PageLayoutContent layout={layout} data={page} skipProfileLock />;
+    // Loaded asynchronously after mount (outside a router transition), so catch its
+    // layout chunk here instead of suspending past the outer Layout chrome.
+    return (
+        <Suspense fallback={null}>
+            <PageLayoutContent layout={layout} data={page} skipProfileLock />
+        </Suspense>
+    );
 }
 
 function PageLayoutContent({ layout, data, skipProfileLock = false }) {

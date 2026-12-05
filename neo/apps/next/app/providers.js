@@ -8,7 +8,7 @@ import { Provider as JotaiProvider } from 'jotai'
 import i18n from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import * as WebBrowser from 'expo-web-browser'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Subscriber from 'app/ui/molecules/system/subscriber'
 import InterfaceSounds from 'app/ui/molecules/system/interface-sounds'
 import { useLayoutSettings } from 'app/context/layout-settings'
@@ -117,7 +117,12 @@ export function Providers({ children, initialLang = 'en', initialResources, init
                     {onVercel ? <Analytics /> : null}
                     {onVercel ? <SpeedInsights /> : null}
                     <InitialMenusContext.Provider value={menus}>
-                        {children}
+                        {/* Stays mounted across client-side navigations: when a target route's lazy page-layout chunk
+                            suspends inside Next's route transition, React keeps the previous page visible until it loads
+                            instead of committing a blank body; on signed-in direct loads it catches the post-seed mount. */}
+                        <Suspense fallback={null}>
+                            {children}
+                        </Suspense>
                     </InitialMenusContext.Provider>
                     <Subscriber />
                     <AnalyticsTracker />
