@@ -109,26 +109,29 @@ class BxDolRecommendationQuery extends BxDolDb
 
         $aMethod = ['name' => 'getPairs', 'params' => [0 => 'query', 1 => 'id', 2 => 'value']];
 
-        $sSelectClause = "`item_id` AS `id`, (`item_value` - `item_reducer`) AS `value`";
+        $sSelectClause = "`d`.`item_id` AS `id`, (`d`.`item_value` - `d`.`item_reducer`) AS `value`";
 
         $sWhereClause = "";
         if(!empty($aParams['type']))
-            $sWhereClause .= " AND `item_type` IN (" . $this->implode_escape(is_array($aParams['type']) ? $aParams['type'] : [$aParams['type']]) . ")";
+            $sWhereClause .= " AND `d`.`item_type` IN (" . $this->implode_escape(is_array($aParams['type']) ? $aParams['type'] : [$aParams['type']]) . ")";
+
+        $sWhereClause .= $this->_getConnectedExclusionWhere();
 
         $sOrderClause = "ORDER BY `value` DESC";
 
         $sLimitClause = "";
         if(isset($aParams['start']) && !empty($aParams['per_page']))
-            $sLimitClause = " LIMIT " . $aParams['start'] . ", " . $aParams['per_page'];
+            $sLimitClause = " LIMIT " . max(0, (int)$aParams['start']) . ", " . max(1, (int)$aParams['per_page']);
 
         if(isset($aParams['count_only']) && $aParams['count_only'] === true) {
             $aMethod = ['name' => 'getOne', 'params' => [0 => 'query']];
 
-            $sSelectClause = "COUNT(`id`)";
+            $sSelectClause = "COUNT(`d`.`id`)";
             $sOrderClause = "";
+            $sLimitClause = "";
         }
 
-        $aMethod['params'][0] = "SELECT " . $sSelectClause . " FROM `" . self::$sTableData . "` WHERE `profile_id` = :profile_id AND `object_id` = :object_id AND (`item_value` - `item_reducer`) >= :threshold" . $sWhereClause . " " . $sOrderClause . " " . $sLimitClause;
+        $aMethod['params'][0] = "SELECT " . $sSelectClause . " FROM `" . self::$sTableData . "` AS `d` WHERE `d`.`profile_id` = :profile_id AND `d`.`object_id` = :object_id AND `d`.`item_id` <> `d`.`profile_id` AND (`d`.`item_value` - `d`.`item_reducer`) >= :threshold" . $sWhereClause . " " . $sOrderClause . " " . $sLimitClause;
         $aMethod['params'][] = [
             'profile_id' => $iProfileId,
             'object_id' => $iObjectId,
@@ -136,6 +139,51 @@ class BxDolRecommendationQuery extends BxDolDb
         ];
 
         return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
+    }
+
+    protected function _getConnectedExclusionWhere()
+    {
+        if(empty($this->_aObject['connection']))
+            return '';
+
+        $aConnection = BxDolConnectionQuery::getConnectionObject($this->_aObject['connection']);
+        if(empty($aConnection) || empty($aConnection['table']) || !preg_match('/^[a-zA-Z0-9_]+$/', $aConnection['table']))
+            return '';
+
+        $sTable = $aConnection['table'];
+        $sWhere = " AND NOT EXISTS (SELECT 1 FROM `{$sTable}` AS `co` WHERE `co`.`initiator` = `d`.`profile_id` AND `co`.`content` = `d`.`item_id`)";
+        if(isset($aConnection['type']) && $aConnection['type'] === 'mutual')
+            $sWhere .= " AND NOT EXISTS (SELECT 1 FROM `{$sTable}` AS `ci` WHERE `ci`.`initiator` = `d`.`item_id` AND `ci`.`content` = `d`.`profile_id`)";
+
+        return $sWhere;
+    }
+
+    public function getFriendRecommendationsBySharedContext($iProfileId, $sConnectionTable, $iPoints)
+    {
+        $iProfileId = (int)$iProfileId;
+        $iPoints = (int)$iPoints;
+        if(!$iProfileId || empty($sConnectionTable) || !preg_match('/^[a-zA-Z0-9_]+$/', $sConnectionTable))
+            return [];
+
+        $sQuery = "SELECT `tm`.`initiator` AS `id`, COUNT(*) * :points AS `value`
+            FROM `{$sConnectionTable}` AS `tg`
+            INNER JOIN `{$sConnectionTable}` AS `tm`
+                ON `tg`.`content` = `tm`.`content`
+                AND `tm`.`initiator` <> :profile_id1
+                AND `tm`.`initiator` NOT IN (SELECT `content` FROM `sys_profiles_conn_friends` WHERE `initiator` = :profile_id2)
+                AND `tm`.`initiator` NOT IN (SELECT `initiator` FROM `sys_profiles_conn_friends` WHERE `content` = :profile_id3)
+                AND `tm`.`mutual` = '1'
+            WHERE `tg`.`initiator` = :profile_id4 AND `tg`.`mutual` = '1'
+            GROUP BY `id`
+            ORDER BY `value` DESC";
+
+        return $this->getPairs($sQuery, 'id', 'value', [
+            'points' => $iPoints,
+            'profile_id1' => $iProfileId,
+            'profile_id2' => $iProfileId,
+            'profile_id3' => $iProfileId,
+            'profile_id4' => $iProfileId,
+        ]);
     }
 
     public function getBy($aParams)

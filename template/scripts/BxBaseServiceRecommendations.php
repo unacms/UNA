@@ -86,14 +86,7 @@ class BxBaseServiceRecommendations extends BxDol
         if(!$oConnection)
             return [];
 
-        $sQuery = "SELECT `tm`.`initiator`AS `id`, SUM({points}) AS `value` FROM `{connection}` AS `tg` INNER JOIN `{connection}` AS `tm` ON `tg`.`content`=`tm`.`content` AND `tm`.`initiator`<>{profile_id} AND `tm`.`initiator` NOT IN (SELECT `content` FROM `sys_profiles_conn_friends` WHERE `initiator`={profile_id} AND `mutual`='1') AND `tm`.`mutual`='1' WHERE `tg`.`initiator`={profile_id} AND `tg`.`mutual`='1' GROUP BY `id`";
-        $sQuery = bx_replace_markers($sQuery, [
-            'profile_id' => $iProfileId,
-            'connection' => $oConnection->getTable(),
-            'points' => $iPoints
-        ]);
-
-        return BxDolDb::getInstance()->getPairs($sQuery, 'id', 'value');
+        return (new BxDolRecommendationQuery())->getFriendRecommendationsBySharedContext($iProfileId, $oConnection->getTable(), $iPoints);
     }
 
     public function serviceGetFriendRecommendationsBySharedLocation($iProfileId, $iRadius, $iPoints)
@@ -114,13 +107,18 @@ class BxBaseServiceRecommendations extends BxDol
             return [];
 
         /**
-         * Exclude friends and oneself
+         * Exclude friends, pending friend requests (both directions) and oneself
          */
-        $aIdsExclude = BxDolConnection::getObjectInstance('sys_profiles_friends')->getConnectedContent($iProfileId);
-        $aIdsExclude[] = $iProfileId;
+        $aIds = array_diff($aIds, [$iProfileId]);
+        $oConnection = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        if($oConnection && !empty($aIds)) {
+            $oConnection->primeConnections($iProfileId, $aIds);
+            $aIds = array_filter($aIds, function($iId) use ($oConnection, $iProfileId) {
+                return !$oConnection->isConnected($iProfileId, $iId) && !$oConnection->isConnected($iId, $iProfileId);
+            });
+        }
 
-        $aIds = array_diff($aIds, $aIdsExclude);
-        return array_combine($aIds, array_fill(0, count($aIds), $iPoints));
+        return $aIds ? array_combine($aIds, array_fill(0, count($aIds), $iPoints)) : [];
     }
 
     public function serviceGetSubscriptionRecommendationsBySharedContext($iProfileId, $sConnection, $iPoints)
