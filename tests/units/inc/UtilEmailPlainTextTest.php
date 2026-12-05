@@ -218,8 +218,9 @@ HTML;
         $this->assertNotFalse($oXml, "Failed to parse XML: $sPath");
 
         $aStrings = [];
-        foreach ($oXml->string as $oString)
+        foreach ($oXml->string as $oString) {
             $aStrings[(string)$oString['name']] = (string)$oString;
+        }
 
         return $aStrings;
     }

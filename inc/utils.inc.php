@@ -97,12 +97,13 @@ function html2txt($content, $tags = "")
  */
 function bx_html_to_plain_text($sHtml)
 {
-    if (!is_string($sHtml) || $sHtml === '')
+    if (!is_string($sHtml) || $sHtml === '') {
         return '';
+    }
 
     $sText = str_replace(["\r\n", "\r"], "\n", $sHtml);
 
-    $sReplaced = preg_replace([
+    $sText = _bx_html_to_plain_text_replace([
         '#<style\b[^>]*>.*?</style\s*>#is',
         '#<script\b[^>]*>.*?</script\s*>#is',
         '#<noscript\b[^>]*>.*?</noscript\s*>#is',
@@ -111,40 +112,13 @@ function bx_html_to_plain_text($sHtml)
         '/<!--.*?-->/s',
         '/<!DOCTYPE[^>]*>/i',
     ], '', $sText);
-    if ($sReplaced !== null)
+
+    $sReplaced = preg_replace_callback('#<a\b([^>]*)>(.*?)</a\s*>#is', '_bx_html_to_plain_text_link', $sText);
+    if ($sReplaced !== null) {
         $sText = $sReplaced;
+    }
 
-    $sReplaced = preg_replace_callback(
-        '#<a\b([^>]*)>(.*?)</a\s*>#is',
-        function ($aMatch) {
-            $sAttrs = $aMatch[1];
-            $sInner = $aMatch[2];
-            if (!preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'<>`]+))/i', $sAttrs, $aHref))
-                return $sInner;
-
-            $sRawHref = $aHref[1] !== '' ? $aHref[1] : (($aHref[2] ?? '') !== '' ? $aHref[2] : ($aHref[3] ?? ''));
-            $sHref = trim(html_entity_decode($sRawHref, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            if ($sHref === '' || !preg_match('#^(?:https?://|mailto:)#i', $sHref))
-                return $sInner;
-
-            $sLabel = html_entity_decode(strip_tags($sInner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $sLabel = trim((string)preg_replace('/\s+/', ' ', str_replace("\xC2\xA0", ' ', $sLabel)));
-            if ($sLabel === '')
-                return '';
-
-            $sCompareHref = (string)preg_replace('/^mailto:/i', '', $sHref);
-            $sLabelLower = mb_strtolower($sLabel, 'UTF-8');
-            if ($sLabelLower === mb_strtolower($sHref, 'UTF-8') || $sLabelLower === mb_strtolower($sCompareHref, 'UTF-8'))
-                return $sInner;
-
-            return $sInner . ' (' . htmlspecialchars($sHref, ENT_QUOTES, 'UTF-8') . ')';
-        },
-        $sText
-    );
-    if ($sReplaced !== null)
-        $sText = $sReplaced;
-
-    $sReplaced = preg_replace([
+    $sText = _bx_html_to_plain_text_replace([
         '#<br\b[^>]*>#i',
         '#<hr\b[^>]*>#i',
         '#</li\s*>\s*<li\b[^>]*>#i',
@@ -163,26 +137,75 @@ function bx_html_to_plain_text($sHtml)
         "\n",
         ' ',
     ], $sText);
-    if ($sReplaced !== null)
-        $sText = $sReplaced;
 
     $sText = html2txt($sText);
     $sText = html_entity_decode($sText, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $sText = str_replace("\xC2\xA0", ' ', $sText);
 
-    $sReplaced = preg_replace('/[ \t]+/', ' ', $sText);
-    if ($sReplaced !== null)
-        $sText = $sReplaced;
-
-    $sReplaced = preg_replace('/^[ \t]+|[ \t]+$/m', '', $sText);
-    if ($sReplaced !== null)
-        $sText = $sReplaced;
-
-    $sReplaced = preg_replace("/\n{3,}/", "\n\n", $sText);
-    if ($sReplaced !== null)
-        $sText = $sReplaced;
+    $sText = _bx_html_to_plain_text_replace([
+        '/[ \t]+/',
+        '/^[ \t]+/m',
+        '/[ \t]+$/m',
+        "/\n{3,}/",
+    ], [
+        ' ',
+        '',
+        '',
+        "\n\n",
+    ], $sText);
 
     return trim($sText);
+}
+
+function _bx_html_to_plain_text_replace($mPattern, $mReplacement, $sText)
+{
+    $sReplaced = preg_replace($mPattern, $mReplacement, $sText);
+    return $sReplaced !== null ? $sReplaced : $sText;
+}
+
+function _bx_html_to_plain_text_extract_href($sAttrs)
+{
+    if (!preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'<>`]+))/i', $sAttrs, $aHref)) {
+        return '';
+    }
+
+    $sRawHref = '';
+    for ($i = 1; $i <= 3; $i++) {
+        if (isset($aHref[$i]) && $aHref[$i] !== '') {
+            $sRawHref = $aHref[$i];
+            break;
+        }
+    }
+
+    $sHref = trim(html_entity_decode($sRawHref, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($sHref === '' || !preg_match('#^(?:https?://|mailto:)#i', $sHref)) {
+        return '';
+    }
+
+    return $sHref;
+}
+
+function _bx_html_to_plain_text_link($aMatch)
+{
+    $sInner = $aMatch[2];
+    $sHref = _bx_html_to_plain_text_extract_href($aMatch[1]);
+    if ($sHref === '') {
+        return $sInner;
+    }
+
+    $sLabel = html_entity_decode(strip_tags($sInner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $sLabel = trim((string)preg_replace('/\s+/', ' ', str_replace("\xC2\xA0", ' ', $sLabel)));
+    if ($sLabel === '') {
+        return '';
+    }
+
+    $sCompareHref = (string)preg_replace('/^mailto:/i', '', $sHref);
+    $sLabelLower = mb_strtolower($sLabel, 'UTF-8');
+    if ($sLabelLower !== mb_strtolower($sHref, 'UTF-8') && $sLabelLower !== mb_strtolower($sCompareHref, 'UTF-8')) {
+        $sInner .= ' (' . htmlspecialchars($sHref, ENT_QUOTES, 'UTF-8') . ')';
+    }
+
+    return $sInner;
 }
 
 /**
