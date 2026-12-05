@@ -237,18 +237,21 @@ Units.Search = function Search({ data, listIndex }) {
 
 Units.Small = function Small({ data }) {
     const isSkeleton = data?.skeleton;
+    const showImage = Boolean(data?.image || isSkeleton);
     return (
         <UnitWrapper data={data} as="list" padding="p-2">
-            <View className="aspect-video flex-none rounded-xl overflow-hidden mb-auto w-full bg-muted">
-                <UnitImage
-                    image={data.image}
-                    alt={data.title}
-                    skeleton={isSkeleton}
-                    view="cover"
-                    skeletonClassName="h-full w-full"
-                    rounded="rounded-xl"
-                />
-            </View>
+            {showImage ? (
+                <View className="aspect-video flex-none rounded-xl overflow-hidden mb-auto w-full bg-muted">
+                    <UnitImage
+                        image={data.image}
+                        alt={data.title}
+                        skeleton={isSkeleton}
+                        view="cover"
+                        skeletonClassName="h-full w-full"
+                        rounded="rounded-xl"
+                    />
+                </View>
+            ) : null}
             <View className="flex-auto sm:h-40 flex-col p-2">
                 <UnitTitle
                     title={data.title}
@@ -378,7 +381,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                 <LinkOrModal
                     href={data?.url}
                     showInModal={showInModal}
-                    className="flex-1 min-w-0 flex-row items-center gap-3"
+                    className="flex flex-1 min-w-0 flex-row items-center gap-3"
                 >
                     <View className="shrink-0">
                         <Profile
@@ -414,8 +417,8 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     <LinkOrModal
                         href={metrics.commentsUrl}
                         showInModal={showInModal}
-                        className="flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors"
-                        accessibilityLabel={`${t('Comments')}: ${metrics.commentsCount}`}
+                        className="flex flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors"
+                        alt={`${t('Comments')}: ${metrics.commentsCount}`}
                     >
                         <Icon icon="MessageCircle" size={16} className="text-muted-foreground" />
                         <Text className="text-sm font-medium tabular-nums text-muted-foreground">

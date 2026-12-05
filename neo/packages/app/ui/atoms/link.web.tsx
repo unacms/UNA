@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Pressable } from 'app/design/view'
+import { extractWebAccessibilityProps } from 'app/design/web-accessibility'
 import { useRouter } from 'app/lib/hooks/router'
 import { useCallback, type CSSProperties } from 'react';
 import { appSetting, cn, sanitazeUrl, isExternalUrl, decodeTextNode } from 'app/lib/util'
@@ -35,6 +36,8 @@ export default function ElementLink({
     children,
     className = '',
     hitarea = true,
+    hitSlop: _hitSlop,
+    haptics: _haptics,
     asExternal,
     noprefetch,
     onClick,
@@ -51,8 +54,12 @@ export default function ElementLink({
     const resolvedTarget = target ?? (isExternal ? '_blank' : undefined);
     const rel = resolvedTarget === '_blank' ? 'noopener noreferrer' : undefined;
 
-    // Convert alt to aria-label (alt is not valid for <a> elements)
-    const accessibleLabel = decodeTextNode(alt || (typeof children === 'string' ? children : undefined));
+    // Convert alt and RN accessibility props to web ARIA attributes so none leak onto <a>
+    const { domProps, accessibleLabel: rawAccessibleLabel } = extractWebAccessibilityProps(rest, {
+        alt,
+        childrenText: typeof children === 'string' ? children : undefined,
+    });
+    const accessibleLabel = decodeTextNode(rawAccessibleLabel);
 
     const handlePress = useCallback((event?: { preventDefault?: () => void }) => {
         emitter.emit(EVENTS.link, { action: 'pressed', href });
@@ -120,13 +127,12 @@ export default function ElementLink({
             <Pressable
                 // It opens a page, so it is a link to assistive technology too, not a button.
                 role={href ? 'link' : undefined}
-                {...rest}
+                {...domProps}
                 className={mode === 'plain' ? className : composedClassName}
                 onPress={handlePress}
                 onPressIn={onPressIn}
                 onPointerDown={onPointerDown}
                 aria-label={accessibleLabel}
-                accessibilityLabel={accessibleLabel}
             >
                 {children}
             </Pressable>
@@ -142,12 +148,12 @@ export default function ElementLink({
                 href={href}
                 className={className}
                 // Inline style (NeoButtonLink: `--neo-hit-*` hit-area insets).
-                style={rest.style as CSSProperties | undefined}
+                style={domProps.style as CSSProperties | undefined}
                 prefetch={isPrefetch}
                 onClick={handleLinkClick}
                 onPointerDown={onPointerDown}
                 aria-label={accessibleLabel}
-                aria-current={rest['aria-current']}
+                aria-current={domProps['aria-current'] as LinkProps['aria-current']}
             >
                 {children}
             </Link>
@@ -158,7 +164,7 @@ export default function ElementLink({
             target={resolvedTarget}
             rel={rel}
             href={href}
-            {...rest}
+            {...domProps}
             className={composedClassName}
             prefetch={isPrefetch}
             onClick={handleLinkClick}

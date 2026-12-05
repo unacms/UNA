@@ -480,6 +480,60 @@ export const settingsLayout = {
                 center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
             },
         },
+        // Discussions pages match UNA's layout_top_area_bar_left (left column from md / 768px),
+        // keeping Categories in sync with bx_forum_categories (hidden on phone) and
+        // bx_forum_categories_hor (hidden on tablet/desktop).
+        discussions: {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 33.33,
+                    minSize: 15,
+                    maxSize: 40,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
+            },
+        },
+        'discussions-home': {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
+                right: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'xl',
+                },
+            },
+        },
+        'discussions-category': {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
+                right: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'xl',
+                },
+            },
+        },
         'cols-c-r': {
             adjustable: true,
             sizable: true,
