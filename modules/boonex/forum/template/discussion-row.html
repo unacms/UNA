@@ -1,0 +1,38 @@
+<div class="bx-forum-row bx-lnk-cnt group flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-700/20 transition-colors">
+    <div class="bx-forum-row-avatar shrink-0">__author_avatar__</div>
+    <div class="bx-forum-row-body flex-1 min-w-0">
+        <div class="bx-forum-row-title-line flex items-center gap-1.5 min-w-0">
+            <bx_if:show_stick><span class="bx-forum-row-badge shrink-0 text-blue-600 dark:text-blue-400" title="__stick_title__"><i class="sys-icon pin"></i></span></bx_if:show_stick>
+            <bx_if:show_lock><span class="bx-forum-row-badge shrink-0 text-gray-400 dark:text-gray-500" title="__lock_title__"><i class="sys-icon lock"></i></span></bx_if:show_lock>
+            <bx_if:show_resolved><span class="bx-forum-row-badge shrink-0 text-green-600 dark:text-green-400" title="__resolved_title__"><i class="sys-icon circle-check"></i></span></bx_if:show_resolved>
+            <a href="__url__" class="bx-lnk-src bx-forum-row-title truncate text-[15px] font-semibold text-gray-900 dark:text-gray-100 hover:text-gray-900 dark:hover:text-white" title="__title_attr__">__title__</a>
+        </div>
+        <div class="bx-forum-row-subtitle flex items-center gap-1 min-w-0 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <bx_if:has_reply><span class="bx-forum-row-reply-icon shrink-0"><i class="sys-icon corner-down-right"></i></span></bx_if:has_reply>
+            <span class="bx-forum-row-activity truncate">__activity_text__</span>
+            <bx_if:has_category>
+                <span class="shrink-0" aria-hidden="true">&middot;</span>
+                <span class="bx-forum-row-category truncate">__category__</span>
+            </bx_if:has_category>
+        </div>
+    </div>
+    <div class="bx-forum-row-actions shrink-0 flex items-center gap-3 sm:gap-4" onclick="event.stopPropagation();">
+        <bx_if:reactions_interactive>
+            <div class="bx-forum-row-reactions inline-flex items-center">__reactions__</div>
+        </bx_if:reactions_interactive>
+        <bx_if:reactions_readonly>
+            <span class="bx-forum-row-stat inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+                <i class="sys-icon thumbs-up"></i>
+                <span>__likes_count__</span>
+            </span>
+        </bx_if:reactions_readonly>
+        <a href="__comments_url__" class="bx-forum-row-comments inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" title="__comments_title__">
+            <i class="sys-icon message-circle"></i>
+            <span>__comments_count__</span>
+        </a>
+        <button type="button" class="bx-forum-row-more inline-flex items-center justify-center w-7 h-7 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-700 dark:hover:text-gray-200" title="__more_title__" aria-label="__more_title__" onclick="event.stopPropagation(); $('#__more_popup_id__').dolPopup({pointer:{el:$(this)}});">
+            <i class="sys-icon ellipsis"></i>
+        </button>
+        __more_popup__
+    </div>
+</div>

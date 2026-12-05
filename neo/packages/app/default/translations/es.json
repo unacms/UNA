@@ -622,5 +622,7 @@
     "optional": "opcional",
     "Upload a picture": "Subir una imagen",
     "Change picture": "Cambiar imagen",
-    "Remove preview": "Quitar vista previa"
+    "Remove preview": "Quitar vista previa",
+    "replied": "respondió",
+    "posted": "publicó"
 }

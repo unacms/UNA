@@ -93,6 +93,15 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             : blockWrapperProps;
 
     const effectiveView = view || normalizedData?.params?.view;
+    const isForumList =
+        normalizedData.module === 'bx_forum' &&
+        effectiveView !== BrowseSimpleView.Row &&
+        effectiveView !== BrowseSimpleView.Galery &&
+        effectiveView !== BrowseSimpleView.Gallery;
+    const isForumRow =
+        normalizedData.module === 'bx_forum' &&
+        effectiveView === BrowseSimpleView.Row;
+
     const items = limitedData.map((item, index) => {
         const unitProps = {
             unit: unitType,
@@ -100,6 +109,8 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             module: normalizedData.module || '',
             object_id: normalizedData.object_id || '',
             view: normalizedData.view || '',
+            ...(isForumRow ? { unitType: 'small' } : null),
+            ...(isForumList ? { inCompactList: true, listIndex: index, listCount: limitedData.length } : null),
             data: item
         };
 
@@ -107,7 +118,7 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         const unitElement = <Unit key={`item${itemKey}`} {...unitProps} />;
 
         return effectiveView === BrowseSimpleView.Row ? (
-            <View key={`wrapper${itemKey}`} className={layout || 'w-full'}>
+            <View key={`wrapper${itemKey}`} className={isForumRow ? 'w-72 sm:w-80 shrink-0 p-2' : (layout || 'w-full')}>
                 {unitElement}
             </View>
         ) : unitElement;
@@ -124,6 +135,8 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             <Galery autoscroll={autoscroll} items={items} />
         ) : effectiveView === BrowseSimpleView.Row ? (
             <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>
+        ) : isForumList ? (
+            <View className="w-full rounded-xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">{items}</View>
         ) : (
             <View className="w-full gap-0.5">{items}</View>
         );

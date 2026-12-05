@@ -202,4 +202,96 @@ class ForumApiTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $aElement['counter']['count']);
         $this->assertContains((int)$this->_aContent['author'], array_map('intval', array_column($aElement['counter']['authors'], 'id')));
     }
+
+    public function testDecodeDataApiIncludesLastReplyCountsStatusAndActions(): void
+    {
+        $iAuthor = (int)$this->_aContent['author'];
+        $iReplyTs = time() - 3600;
+
+        // Without replies, last_reply is null and status/count fields are normalized integers.
+        $this->bxBecomeGuest();
+        unset($GLOBALS['bxDolClasses']['bx_forum'], $GLOBALS['bxDolClasses']['BxForumModule']);
+        $aNoReply = $this->decode(array_merge($this->_aContent, [
+            'lr_comment_id' => 0,
+            'lr_profile_id' => $iAuthor,
+            'comments' => 0,
+            'stick' => 1,
+            'lock' => 0,
+            'resolvable' => 1,
+            'resolved' => 1,
+        ]));
+
+        $this->assertNull($aNoReply['last_reply']);
+        $this->assertSame(0, $aNoReply['comments_count']);
+        $this->assertSame(1, $aNoReply['stick']);
+        $this->assertSame(0, $aNoReply['lock']);
+        $this->assertSame(1, $aNoReply['resolvable']);
+        $this->assertSame(1, $aNoReply['resolved']);
+        $this->assertArrayNotHasKey('actions', $aNoReply, 'Guests do not receive edit/delete actions.');
+
+        // With a reply and author viewer, last_reply and edit/delete actions are returned.
+        $this->bxLoginAsAdmin();
+        $iViewer = (int)bx_get_logged_profile_id();
+        unset($GLOBALS['bxDolClasses']['bx_forum'], $GLOBALS['bxDolClasses']['BxForumModule']);
+        $aWithReply = $this->decode(array_merge($this->_aContent, [
+            'author' => $iViewer ?: $iAuthor,
+            'lr_comment_id' => 999,
+            'lr_profile_id' => $iAuthor,
+            'lr_timestamp' => $iReplyTs,
+            'comments' => 4,
+            'stick' => 0,
+            'lock' => 1,
+            'resolvable' => 1,
+            'resolved' => 0,
+        ]));
+
+        $this->assertIsArray($aWithReply['last_reply']);
+        $this->assertSame($iReplyTs, $aWithReply['last_reply']['ts']);
+        $this->assertIsArray($aWithReply['last_reply']['author_data']);
+        $this->assertSame($iAuthor, (int)$aWithReply['last_reply']['author_data']['id']);
+        $this->assertSame(4, $aWithReply['comments_count']);
+        $this->assertSame(1, $aWithReply['lock']);
+        $this->assertSame(0, $aWithReply['resolved']);
+        $this->assertNotEmpty($aWithReply['actions']);
+        $aActionNames = array_column($aWithReply['actions'], 'name');
+        $this->assertContains('edit-discussion', $aActionNames);
+        $this->assertContains('delete-discussion', $aActionNames);
+    }
+
+    public function testTemplateDiscussionRowRendersPostedAndRepliedVariants(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_forum');
+
+        $sPostedHtml = $oModule->_oTemplate->getEntryPreview(array_merge($this->_aContent, [
+            'lr_comment_id' => 0,
+            'comments' => 0,
+            'rvotes' => 2,
+            'stick' => 0,
+            'lock' => 0,
+            'resolvable' => 0,
+            'resolved' => 0,
+        ]));
+        $this->assertStringContainsString('bx-forum-row', $sPostedHtml);
+        $this->assertStringContainsString('ForumApiTest discussion', $sPostedHtml);
+        $this->assertStringNotContainsString('corner-down-right', $sPostedHtml);
+        $this->assertStringContainsString('message-circle', $sPostedHtml);
+        $this->assertStringContainsString('ellipsis', $sPostedHtml);
+
+        $sRepliedHtml = $oModule->_oTemplate->getEntryPreview(array_merge($this->_aContent, [
+            'lr_comment_id' => 123,
+            'lr_profile_id' => (int)$this->_aContent['author'],
+            'lr_timestamp' => time() - 120,
+            'comments' => 3,
+            'rvotes' => 5,
+            'stick' => 1,
+            'lock' => 1,
+            'resolvable' => 1,
+            'resolved' => 1,
+        ]));
+        $this->assertStringContainsString('corner-down-right', $sRepliedHtml);
+        $this->assertStringContainsString('sys-icon pin', $sRepliedHtml);
+        $this->assertStringContainsString('sys-icon lock', $sRepliedHtml);
+        $this->assertStringContainsString('sys-icon circle-check', $sRepliedHtml);
+    }
 }

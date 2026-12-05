@@ -1,0 +1,18 @@
+<div class="bx-forum-row-more-menu flex flex-col min-w-[160px] py-1">
+    <button type="button" class="bx-forum-row-more-item flex items-center gap-2.5 w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-md" onclick="bx_copy_to_clipboard('__url_js__'); $('#__popup_id__').dolPopupHide();">
+        <i class="sys-icon link"></i>
+        <span><bx_text:_bx_forum_txt_copy_link /></span>
+    </button>
+    <bx_if:can_edit>
+        <a href="__edit_url__" class="bx-forum-row-more-item flex items-center gap-2.5 w-full px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-md">
+            <i class="sys-icon pencil-line"></i>
+            <span><bx_text:_bx_forum_menu_item_title_edit_entry /></span>
+        </a>
+    </bx_if:can_edit>
+    <bx_if:can_delete>
+        <a href="__delete_url__" class="bx-forum-row-more-item bx-forum-row-more-danger flex items-center gap-2.5 w-full px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md">
+            <i class="sys-icon trash-2"></i>
+            <span><bx_text:_bx_forum_menu_item_title_delete_entry /></span>
+        </a>
+    </bx_if:can_delete>
+</div>

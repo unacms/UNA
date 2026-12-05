@@ -622,5 +622,7 @@
     "optional": "optional",
     "Upload a picture": "Ein Bild hochladen",
     "Change picture": "Bild ändern",
-    "Remove preview": "Vorschau entfernen"
+    "Remove preview": "Vorschau entfernen",
+    "replied": "hat geantwortet",
+    "posted": "hat gepostet"
 }
