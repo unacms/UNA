@@ -288,8 +288,9 @@ export function LeftColumnMenuDropdown({ blockItem, t }) {
 export function Addon({ item }) {
     const addon = getAddon(item?.addon)
     if (!addon) return null
-    const isPrimary = addon.variant === 'primary'
-    const addonText = isPrimary ? addon.text : addon
+    const isObj = typeof addon === 'object'
+    const isPrimary = isObj && addon.variant === 'primary'
+    const addonText = isObj ? addon.text : addon
     if (!addonText) return null
     return (
         <Text className={`${isPrimary ? 'bg-destructive' : 'bg-secondary'} rounded-full px-2 py-0.5  text-center items-center text-white text-xs font-semibold`}>

@@ -17,6 +17,7 @@ import {
     getMenuSectionListItems,
 } from 'app/lib/util'
 import { isSectionRootPage, withSectionListBlock } from 'app/lib/section-list'
+import { buildConductorRouteAddon, resolveConductorAddon } from 'app/lib/conductor-addon'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
 import { components } from 'app/components/registry'
@@ -298,10 +299,7 @@ function isCurrentMenuItem(item, data, useSectionAsMenu, link) {
 /** Create one conductor route object from a menu item. */
 function createConductorRoute(item, index, depth, parentIndex, link, canNavigate, hasChildren) {
     const routeLink = canNavigate ? link : ''
-    let addon = item.addon
-    if (routeLink == 'friend-requests') {
-        addon = { text: item.addon || '', variant: 'primary' }
-    }
+    const addon = buildConductorRouteAddon(item.addon, routeLink)
     return {
         key: canNavigate ? link : (item.name || `menu-${index}`),
         title: decodeText(item.title || item.name || ''),
@@ -943,10 +941,7 @@ export function processUrl(data, blocks) {
 
 /** Nav counter payload from addon count + conductor show_nav_counters setting. */
 export function getAddon(addon) {
-    const show = appSetting('conductor', 'show_nav_counters');
-    if (show == 'primary' && addon > 0 )
-        return {variant: 'primary', text: addon}
-    return !!show && addon > 0 ? addon : null
+    return resolveConductorAddon(addon, appSetting('conductor', 'show_nav_counters'));
 }
 
 /** First non-sidebar block unitType on the current route. */
