@@ -17,6 +17,8 @@ import Logo from 'app/ui/atoms/logo'
 import Illustration from 'app/ui/molecules/content/illustration'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { landingText } from 'app/lib/landing-text'
+import { useCurrentUser } from 'app/context/user'
+import { getNotAllowedActions } from 'app/lib/page-recovery'
 const isWeb = Platform.OS === 'web'
 
 // Illustration, title and text: one stack with gap-6, no margins or padding of their own
@@ -134,9 +136,9 @@ const PageNotFound = () => {
                         <Icon icon="Binoculars" width={32} height={32} />
                     </View>
                     {/* The same words as UNA's 404 (_sys_request_page_not_found_cpt / _text). */}
-                    <Text className="text-center text-lg text-foreground lg:text-xl font-semibold ">
+                    <H1 isfirst islast className="text-center text-lg lg:text-xl font-semibold">
                         {t('Page not found')}
-                    </Text>
+                    </H1>
                     <Text className="text-center text-base text-muted-foreground ">
                         {t('The page may have moved, or the link is wrong.')}
                     </Text>
@@ -194,20 +196,32 @@ const BootstrapOffline = ({ onRetry }) => {
 
 const PageNotAllowed = () => {
     const { t } = useTranslation()
+    const { currentUser } = useCurrentUser()
+    const actions = getNotAllowedActions(!currentUser)
     return (
         <>
             <View className="p-8 mx-auto">
-                <View className="gap-y-2 items-center opacity-80 justify-center  mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl  bg-muted-foreground/10 ">
-                    <View className="mx-auto m-4 text-secondary-foreground  ">
+                <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
+                    <View className="mx-auto m-4 text-secondary-foreground">
                         <Icon icon="Binoculars" width={32} height={32} />
                     </View>
-                    <Text className="text-center text-lg text-card-foreground lg:text-xl font-semibold  ">
+                    <H1 isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
                         {t('403 - not allowed')}
-                    </Text>
-                    <Text className="text-center text-base text-muted-foreground ">
+                    </H1>
+                    <Text className="text-center text-base text-muted-foreground">
                         {t('Page not allowed, sorry.')}
                     </Text>
-                    <NeoButtonLink href="/" style="bordered" controlSize="regular" label={t('Go to the home page')} classNames={{ root: 'self-center mt-2' }} />
+                    <Row className="flex-wrap items-center justify-center gap-2 mt-2">
+                        {actions.map((action) => (
+                            <NeoButtonLink
+                                key={action.id}
+                                href={action.href}
+                                style={action.style}
+                                controlSize="regular"
+                                label={t(action.labelKey)}
+                            />
+                        ))}
+                    </Row>
                 </View>
             </View>
         </>
