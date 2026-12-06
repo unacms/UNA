@@ -4034,6 +4034,7 @@
             $('#bx-messenger-menu-block a').removeClass('active');
             $('[data-talks-type="threads"]').closest('li').addClass('bx-menu-tab-active');
             $('[data-talks-type="threads"]').closest('a').addClass('active');
+            $('#bx-messenger-menu-block .bx-menu-highlight-list').removeClass('bx-menu-highlight-on');
             _oMessenger.loadTalksListByParam({ group: sType }, () => {
                 _oMessenger.loadTalk(iLotId, iJotId);
             });

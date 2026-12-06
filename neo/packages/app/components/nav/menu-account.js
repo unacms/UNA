@@ -193,7 +193,7 @@ export default function MenuAccount({ buttonProps, children }) {
                                     key={index}
                                     className={`items-center justify-between gap-2 w-full min-h-11 ps-2 pe-3 py-1.5 rounded-xl group web:transition-colors web:duration-150 web:ease-out ${
                                         isCurrentOwnProfile
-                                            ? 'bg-accent'
+                                            ? 'bg-accent-200/60 dark:bg-accent-900/60'
                                             : 'web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14]'
                                     }`}
                                 >

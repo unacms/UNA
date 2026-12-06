@@ -26,7 +26,7 @@ import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-leve
 import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y'
 
 const DASHBOARD_GRID =
-    'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4'
+    'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 web:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]'
 const DASHBOARD_FALLBACK_ICONS = {
     friends: 'UsersRound',
     followers: 'UserPlus',

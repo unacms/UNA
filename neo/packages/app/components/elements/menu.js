@@ -58,6 +58,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
         return Boolean(path && path !== 'javascript:void(0)');
     };
     const hasActiveDescendant = (item) => {
+        if (Boolean(item?.selected || item?.active)) return true;
         const itemPath = String(item?.url || item?.link || '');
         if (itemPath && itemPath !== 'javascript:void(0)') {
             if (isMenuItemActive(itemPath, currentPath)) return true;
@@ -96,7 +97,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                 if (/^https?:/.test(p) || p.startsWith('/')) return p;
                 return `/${p}`;
               })();
-            const isActive = isMenuItemActive(itemPath, currentPath);
+            const isActive = Boolean(item?.selected || item?.active) || isMenuItemActive(itemPath, currentPath);
             const children = item?.subitems || [];
             const hasChildren = children.length > 0;
             const isExpanded = Boolean(expandedMap[itemId]);

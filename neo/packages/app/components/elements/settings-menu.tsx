@@ -32,7 +32,7 @@ function SettingsRow({ item, danger, isActive }: Readonly<{ item: SettingsMenuIt
     const title = item?.title || item?.name || ''
     const icon = item?.icon || ''
     const rowTone = isActive && !danger
-        ? 'bg-accent'
+        ? 'bg-accent-200/60 dark:bg-accent-900/60'
         : danger
             ? 'web:hover:bg-destructive/10 active:bg-destructive/15'
             : 'web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14]'

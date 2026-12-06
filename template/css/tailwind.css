@@ -4497,9 +4497,13 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mit {
     @apply text-gray-950 dark:text-gray-50;
 }
-/* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active. */
-.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon {
+/* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active.
+ * Use [class~="hidden"] (not .hidden) so Tailwind v3 does not register this rule as a custom candidate for @apply hidden. */
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon:not(.hidden) {
     @apply ms-auto shrink-0 flex items-center bg-transparent dark:bg-transparent p-0 rounded-none;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon[class~="hidden"] {
+    display: none;
 }
 .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon-cnt {
     @apply inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;

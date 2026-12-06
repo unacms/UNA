@@ -77,6 +77,8 @@ class Wave45LiveVerificationTest extends \PHPUnit\Framework\TestCase
             'bx-menu-highlight-list',
             'sys-profile-switch-row',
             'bx-def-color-bg-active',
+            'bx-menu-addon:not(.hidden)',
+            '.bx-menu-addon[class~=hidden]{display:none}',
         ], true);
 
         $sTail = '';
@@ -161,9 +163,29 @@ class Wave45LiveVerificationTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('.neo-menu-highlight .neo-btn.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active)', $sWebCss);
         $this->assertStringContainsString(':is(.dark, [data-theme="dark"]) .neo-menu-current:not(.bg-accent):is(:hover, :active)', $sWebCss);
         $this->assertStringContainsString('.neo-menu-current.bg-accent:is(:hover, :active)', $sWebCss);
-        $this->assertStringContainsString('neo-menu-current bg-accent web:hover:bg-accent', $sElementsTheme);
+        $this->assertStringContainsString('neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 web:hover:bg-accent-200/60', $sElementsTheme);
 
         $this->assertStringContainsString('<ScrollView', $sChatHeaders);
-        $this->assertStringContainsString('p-1 -m-1', $sChatHeaders);
+        $this->assertStringContainsString('p-1 -m-1 shrink-0', $sChatHeaders);
+        $this->assertStringContainsString('flex-nowrap shrink-0', $sChatHeaders);
+        $this->assertStringContainsString("classNames={{ root: 'shrink-0' }}", $sChatHeaders);
+
+        // Wave 4.6: Messenger active highlight reset, NEO soft dark-mode active accents, explicit item.selected/active, and container-adaptive dashboard grid.
+        $sMessengerJs = self::read('modules/boonex/messenger/js/messenger.js');
+        $sSettingsMenu = self::read('neo/packages/app/components/elements/settings-menu.tsx');
+        $sConvoItem = self::read('neo/packages/app/components/elements/chat/parts/convos-list-item.tsx');
+        $sMenuAccount = self::read('neo/packages/app/components/nav/menu-account.js');
+        $sSidebarRows = self::read('neo/packages/app/ui/molecules/sidebar/app-sidebar-rows.tsx');
+        $sDashboard = self::read('neo/packages/app/components/elements/dashboard-stat.js');
+
+        $this->assertStringContainsString("$('#bx-messenger-menu-block .bx-menu-highlight-list').removeClass('bx-menu-highlight-on');", $sMessengerJs);
+        $this->assertStringContainsString("bg-accent-200/60 dark:bg-accent-900/60", $sSettingsMenu);
+        $this->assertStringContainsString("bg-accent-200/60 dark:bg-accent-900/60 neo-menu-current", $sConvoItem);
+        $this->assertStringContainsString("neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 text-accent-foreground border-primary/35", $sMenuHor);
+        $this->assertStringContainsString("bg-accent-200/60 dark:bg-accent-900/60", $sMenuAccount);
+        $this->assertStringContainsString("bg-accent-200/60 dark:bg-accent-900/60 neo-menu-current", $sSidebarRows);
+        $this->assertStringContainsString('Boolean(item?.selected || item?.active)', $sMenu);
+        $this->assertStringContainsString('Boolean(item?.selected || item?.active)', $sMenuHor);
+        $this->assertStringContainsString('web:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]', $sDashboard);
     }
 }

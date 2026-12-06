@@ -93,10 +93,11 @@ export const settingsElements = {
         item_text: `${MENU_TEXT_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         /** The glyph in an item's icon circle (`item_icon`): the label's colour, so both brighten on hover as one. */
         item_icon_glyph: 'text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out',
-        /** Selected item (current tab / page, picked option): the toggled look — `bg-accent` + `text-accent-foreground`.
+        /** Selected item (current tab / page, picked option): the toggled look — soft accent wash
+            (`bg-accent-200/60 dark:bg-accent-900/60`) + `text-accent-foreground`, matching UNA and block menus.
             Its icon circle is the solid primary (`item_icon_active`) with a primary-foreground glyph, so the circle
             still reads on the accent row. */
-        item_selected: ' neo-menu-current bg-accent web:hover:bg-accent web:dark:hover:bg-accent web:active:bg-accent web:dark:active:bg-accent active:bg-accent dark:active:bg-accent ',
+        item_selected: ' neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 web:hover:bg-accent-200/60 web:dark:hover:bg-accent-900/60 web:active:bg-accent-200/60 web:dark:active:bg-accent-900/60 active:bg-accent-200/60 dark:active:bg-accent-900/60 ',
         item_text_selected: `${MENU_TEXT_SELECTED_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         item_icon_selected: 'text-primary-foreground',
         /** Destructive item (Sign out, Delete): soft red wash, red text, red icon circle stepping up on hover and press. */

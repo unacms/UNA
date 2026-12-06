@@ -57,7 +57,7 @@ export default function ConvosListItem({
     const [pressed, setPressed] = useState(false);
     const pressProps = isWeb ? null : { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
     const rowTone = selected
-        ? 'bg-accent neo-menu-current'
+        ? 'bg-accent-200/60 dark:bg-accent-900/60 neo-menu-current'
         : pressed
             ? 'bg-neutral-950/[0.11] dark:bg-neutral-50/[0.14]'
             : 'bg-card sm:bg-transparent web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14]';
