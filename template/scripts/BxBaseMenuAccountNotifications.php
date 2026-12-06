@@ -29,9 +29,11 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
         ];
 
         if(($oProfile = BxDolProfile::getInstance()) !== false && ($sModule = $oProfile->getModule()) != 'system') {
-            $oModule = BxDolModule::getInstance($sModule);
-            if($oModule !== null && isset($oModule->_oConfig->CNF['URI_VIEW_ENTRY']))
-                $aMarkers['own_profile_url'] = 'page.php?i=' . $oModule->_oConfig->CNF['URI_VIEW_ENTRY'];
+            if(BxDolModuleQuery::getInstance()->isEnabledByName($sModule)) {
+                $oModule = BxDolModule::getInstance($sModule);
+                if($oModule !== null && isset($oModule->_oConfig->CNF['URI_VIEW_ENTRY']))
+                    $aMarkers['own_profile_url'] = 'page.php?i=' . $oModule->_oConfig->CNF['URI_VIEW_ENTRY'];
+            }
         }
 
         $this->addMarkers($aMarkers);        
@@ -94,6 +96,114 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
         return $this->_oTemplate->parseHtmlByName('menu_account_switch_profile.html', [
             'content' => $aSwitcher['content'],
         ]);
+    }
+
+    /**
+     * Whether the current page is the logged-in member's own profile view (not another member's profile).
+     */
+    public static function isViewingOwnProfile ($oProfile = null, $sSelModule = '', $sSelName = '')
+    {
+        if(!$oProfile)
+            $oProfile = BxDolProfile::getInstance();
+        if(!$oProfile || ($sModule = $oProfile->getModule()) == 'system')
+            return false;
+
+        $sActiveModule = $sSelModule !== '' ? $sSelModule : self::$SEL_MODULE;
+        $sActiveName = $sSelName !== '' ? $sSelName : self::$SEL_NAME;
+
+        if($sActiveModule !== $sModule)
+            return false;
+
+        if(!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+            return false;
+
+        $oModule = BxDolModule::getInstance($sModule);
+        if(!$oModule || empty($oModule->_oConfig->CNF['URI_VIEW_ENTRY']))
+            return false;
+
+        if($sActiveName !== $oModule->_oConfig->CNF['URI_VIEW_ENTRY'])
+            return false;
+
+        $iId = bx_get('id');
+        if($iId !== false && (int)$iId > 0)
+            return (int)$iId === (int)$oProfile->getContentId();
+
+        $iProfileId = bx_get('profile_id');
+        if($iProfileId !== false && (int)$iProfileId > 0)
+            return (int)$iProfileId === (int)$oProfile->id();
+
+        return true;
+    }
+
+    /**
+     * Preserve `link` in the cached selectable-items list so `_isSelected()` can match account menu items
+     * whose item name differs from their target page URI (e.g. `account-settings` -> `settings`,
+     * `notifications-friend-requests` -> `persons-profile-friends`, `profile` -> `{own_profile_url}`).
+     */
+    protected function _getSelectableItems ($aItems)
+    {
+        $aResult = [];
+        if (!is_array($aItems)) {
+            return $aResult;
+        }
+
+        foreach ($aItems as $a) {
+            if (!is_array($a) || !isset($a['name'])) {
+                continue;
+            }
+
+            $aResult[] = [
+                'module' => $a['module'] ?? '',
+                'name' => $a['name'],
+                'link' => $a['link'] ?? '',
+                'submenu_object' => $a['submenu_object'] ?? '',
+            ];
+            if (!empty($a['subitems'])) {
+                $aResult = array_merge($aResult, $this->_getSelectableItems($a['subitems']));
+            }
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * Match account menu rows against the active page URI in addition to module/name so Dashboard, Profile,
+     * Settings, Friends, and module notification pages highlight cleanly when open.
+     */
+    protected function _isSelected ($a)
+    {
+        if(parent::_isSelected($a))
+            return true;
+
+        $sSelName = $this->_sSelName ?: self::$SEL_NAME;
+        if(!$sSelName)
+            return false;
+
+        $sName = $a['name'] ?? '';
+        if($sName == 'profile')
+            return self::isViewingOwnProfile(null, $this->_sSelModule, $this->_sSelName);
+
+        if($sName == 'account-settings' && ($sSelName === 'settings' || str_starts_with($sSelName, 'account-settings')))
+            return true;
+
+        $sLink = isset($a['link']) ? (string)$this->_replaceMarkers($a['link']) : '';
+        if($sLink === '' || str_starts_with($sLink, 'javascript:') || str_starts_with($sLink, '{'))
+            return false;
+
+        $sQuery = (string)parse_url($sLink, PHP_URL_QUERY);
+        if($sQuery !== '') {
+            parse_str($sQuery, $aQuery);
+            if(!empty($aQuery['i']) && (string)$aQuery['i'] === $sSelName) {
+                $oProfile = BxDolProfile::getInstance();
+                $iProfileId = bx_get('profile_id');
+                if($oProfile && $iProfileId !== false && (int)$iProfileId > 0)
+                    return (int)$iProfileId === (int)$oProfile->id();
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function getMenuItemsRaw ()

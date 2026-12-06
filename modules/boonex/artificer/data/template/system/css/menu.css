@@ -223,12 +223,21 @@ html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a 
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-active .bx-def-unit {
-    margin: 0 1rem 0.5rem 1rem;
+#bx-sliding-menu-account .bx-menu-account-popup hr.bx-def-hr {
+    margin: 0;
+}
+#bx-sliding-menu-account .bx-map-profile-notifications-cnt {
+    margin-top: 0;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+}
+#bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .sys-profile-switch-row {
+    padding: 0.25rem 0.5rem;
+    min-height: 2.75rem;
+    border-radius: var(--bx-radius-xl);
 }
 #bx-sliding-menu-account .bx-menu-account-popup .bx-menu-item-addon.bx-def-unit-alert {
     position: relative;
-    padding: 0 0.25rem;
 }
 #bx-sliding-menu-account .bx-menu-account-popup-profile-create {
     display: -webkit-flex;

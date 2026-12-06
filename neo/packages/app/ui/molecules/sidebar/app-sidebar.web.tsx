@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ComponentType } from 'react';
+import { useContext, useEffect, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -18,6 +18,7 @@ import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
 import Search from 'app/ui/molecules/sections/search';
 import MenuAdd, { useMenuAddItems } from 'app/components/nav/menu-add';
 import MenuAccount from 'app/components/nav/menu-account';
+import { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
 import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-sidebar-entries';
 
@@ -174,6 +175,37 @@ function SidebarHead() {
     );
 }
 
+function SidebarAccountTrigger({ name, avatar }: Readonly<{ name: string; avatar?: string }>) {
+    const isOpen = useContext(DropdownMenuOpenContext) ?? false;
+
+    return (
+        <Row
+            className={`neo-app-sidebar-account w-full items-center rounded-xl p-2 web:cursor-pointer ${
+                isOpen ? 'neo-app-sidebar-account-open bg-accent-200/60 dark:bg-accent-900/60' : ''
+            }`}
+        >
+            <View className="h-8 w-8 flex-none overflow-hidden rounded-full bg-muted">
+                {!!avatar && <Image src={avatar} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />}
+            </View>
+            <Text
+                numberOfLines={1}
+                className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm leading-5 font-medium ${
+                    isOpen ? 'text-accent-foreground' : 'text-foreground'
+                }`}
+            >
+                {name}
+            </Text>
+            <View className="neo-app-sidebar-label flex-none">
+                <Icon
+                    icon="ChevronsUpDown"
+                    size="16"
+                    className={isOpen ? 'text-accent-foreground' : 'text-muted-foreground'}
+                />
+            </View>
+        </Row>
+    );
+}
+
 /** The foot: the member's picture and name, opening the account menu (with the profile switcher), upwards. */
 function SidebarAccount() {
     const { currentUser } = useCurrentUser();
@@ -183,15 +215,7 @@ function SidebarAccount() {
     return (
         <View className="neo-app-sidebar-foot flex-none p-2">
             <MenuAccount buttonProps={undefined}>
-                <Row className="neo-app-sidebar-account w-full items-center rounded-xl p-2 web:cursor-pointer">
-                    <View className="h-8 w-8 flex-none overflow-hidden rounded-full bg-muted">
-                        {!!currentUser.avatar && <Image src={currentUser.avatar} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />}
-                    </View>
-                    <Text numberOfLines={1} className="neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm leading-5 font-medium text-foreground">{name}</Text>
-                    <View className="neo-app-sidebar-label flex-none">
-                        <Icon icon="ChevronsUpDown" size="16" className="text-muted-foreground" />
-                    </View>
-                </Row>
+                <SidebarAccountTrigger name={name} avatar={currentUser.avatar} />
             </MenuAccount>
         </View>
     );

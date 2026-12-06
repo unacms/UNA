@@ -7,6 +7,7 @@ import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
 import { useRouter } from 'app/lib/hooks/router';
+import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 
 /**
  * The add menu's items, whether it has nothing to show (off in the settings, or no item for this viewer), when the
@@ -42,6 +43,7 @@ export default function MenuAdd({ buttonProps, children }) {
     const [pageData, setPageData] = useState(false);
     const isDesktop = useIsDesktop();
     const router = useRouter();
+    const pagePath = useScreenPagePath();
 
     if (empty)
         return <></>;
@@ -78,12 +80,15 @@ export default function MenuAdd({ buttonProps, children }) {
                             first: item.first,
                         };
                     }
+                    const href = normalizeMenuItemHref(item.link);
+                    const targetPath = href ? href.split(/[?#]/)[0] : '';
                     return {
                         id: item.id ?? 'menu-' + index,
                         link: item.link,
                         title: item.title,
                         icon: item.icon,
                         description: item.description,
+                        current: !!pagePath && !!targetPath && pagePath === targetPath,
                     };
                 })}
                 buttonProps={children ? undefined : buttonProps}

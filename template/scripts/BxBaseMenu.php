@@ -1040,6 +1040,16 @@ class BxBaseMenu extends BxDolMenu
     }
 
     /**
+     * Whether the menu item renders a visible text label. Labeled items omit the native HTML `title` attribute so
+     * hovering them (especially inside popup menus) does not trigger a redundant OS tooltip that repeats the visible
+     * label. Icon-only items keep `title` and `aria-label`.
+     */
+    protected function _isMenuTitleVisible($aMenuItem)
+    {
+        return !empty($aMenuItem['title']) && trim(strip_tags((string)$aMenuItem['title'])) !== '' && empty($aMenuItem['icon_only']);
+    }
+
+    /**
      * True when the visible content of the menu item link already carries its accessible name AND that content is
      * richer than the title alone (an addon counter is rendered next to it). In that case an aria-label repeating
      * only the title would hide the counter from the accessible name and break WCAG 2.5.3 Label in Name, so it is
@@ -1122,7 +1132,7 @@ class BxBaseMenu extends BxDolMenu
         $sAttrs = '';
 
         $sTitleAttr = $this->_getMenuTitle($aMenuItem);
-        if($sTitleAttr)
+        if($sTitleAttr && !$this->_isMenuTitleVisible($aMenuItem))
             $sAttrs .= ' title="' . $sTitleAttr . '"';
 
         if(!empty($aMenuItem['target']))

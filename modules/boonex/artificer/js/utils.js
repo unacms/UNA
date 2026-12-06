@@ -190,13 +190,9 @@ BxArtificerUtils.prototype.onColorSchemeChange = function(iCode)
             glOnColorSchemeChange[i](iCode);
 };
 
-BxArtificerUtils.prototype.getColorSchemeMenu = function() {
-    $('#bx-sb-theme-switcher-menu').dolPopup({
-        pointer: {
-            el: $('.bx-sb-theme-switcher')
-        },
-        moveToDocRoot: true,
-        cssClass: 'bx-popup-menu'
+BxArtificerUtils.prototype.getColorSchemeMenu = function(oTrigger) {
+    bx_menu_popup_inline('#bx-sb-theme-switcher-menu', oTrigger || $('.bx-sb-theme-current').get(0), {
+        moveToDocRoot: true
     });
 };
 

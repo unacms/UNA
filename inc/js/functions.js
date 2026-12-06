@@ -3558,7 +3558,7 @@ function bx_menu_highlight(oContext)
 {
     $(oContext).not('.bx-std *').find('.bx-popup ul').filter(function() {
         var oList = $(this);
-        return !oList.is('.bx-menu-hor, .bx-menu-custom-hor, .bx-menu-floating-blocks-wide, .bx-menu-list-desc-cards, .bx-menu-highlight-list') && oList.children('li').find('a').length > 1;
+        return !oList.is('.bx-menu-hor, .bx-menu-custom-hor, .bx-menu-list-desc-cards, .bx-menu-highlight-list') && oList.children('li').find('a').length > 1;
     }).each(function(iIndex, eList) {
         bx_menu_highlight_list(eList);
     });
@@ -3662,7 +3662,10 @@ function bx_menu_highlight_list(eList)
             return null;
 
         var oItem = $(eTarget).closest(oList.children('li'));
-        return oItem.length && oItem.is(':visible') && oItem.find('a').length ? oItem.get(0) : null;
+        if(!oItem.length || !oItem.is(':visible') || oItem.is('.bx-menu-item-switch-profile, .bx-menu-item-logout') || !oItem.find('a').length)
+            return null;
+
+        return oItem.get(0);
     };
 
     var fMove = function(eItem) {
@@ -3696,7 +3699,7 @@ function bx_menu_highlight_list(eList)
         var eItem = fItem(oEvent.target);
         if(eItem)
             fMove(eItem);
-        else if(fHanging(oEvent.target))
+        else if(fHanging(oEvent.target) || $(oEvent.target).closest(oList.children('li')).is('.bx-menu-item-switch-profile, .bx-menu-item-logout'))
             oList.removeClass('bx-menu-highlight-on');
     }).on('pointerleave', function() {
         oList.removeClass('bx-menu-highlight-on');
