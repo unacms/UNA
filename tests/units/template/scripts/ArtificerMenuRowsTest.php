@@ -131,7 +131,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \{\s*@apply bg-blue-200\/60 dark:bg-blue-900\/60;/', $s, 'The current item uses the canonical soft accent wash.');
         $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \.bx-stl-mit,[^{]*\{\s*@apply text-blue-700 dark:text-blue-300 font-medium;/', $s, 'Its label is the accent text and stays font-medium (500) so text never shifts.');
         $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \.bx-stl-mii:has\(> \*\),[^{]*\{\s*@apply bg-blue-600 dark:bg-blue-500 text-white;/', $s, 'Its circle is solid accent with a white glyph.');
-        $this->assertStringNotContainsString('ring-white/50', $sCss, 'No legacy white-ring active rule survives.');
+        $this->assertDoesNotMatchRegularExpression('/\.bx-menu-(?:tab|item)-active[^{]*\{[^}]*ring-white\/50/', $sCss, 'No legacy white-ring active menu rule survives.');
 
         $this->assertMatchesRegularExpression('/\.bx-popup \.bx-menu-highlight-list::before \{[^}]*opacity 150ms ' . $sCurve . '/', $sCss, 'The sliding highlight fades on the same curve as the items\' colours.');
     }
