@@ -429,7 +429,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     {moreItems.length > 0 ? (
                         <DropdownMenu
                             mode="popup"
-                            align="right"
+                            align="end"
                             items={moreItems}
                             onSelect={handleMoreSelect}
                             buttonProps={{

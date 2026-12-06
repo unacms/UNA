@@ -1085,36 +1085,50 @@
     .bx-def-color-bg-box-overflow {
         @apply bg-gradient-to-b from-transparent to-[#fbfbfb] dark:to-[#1b1b1e];
     }
-    /* A block's edge is Studio's (.bx-std-block, smooth-shadow-sm): a light hairline inside the surface (white/50, white/2.5 in dark)
-       and a soft six-layer drop under it, never a border; NEO's shadow-block-outline has the same values. */
+    /* Shadow-only block edge (border: 0): crisp 1px inset highlight + tight diffused drop; NEO's shadow-block-outline matches. */
     .bx-def-border-block {
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
+        border: 0;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px rgb(0 0 0 / 0.045), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 3px 8px -2px rgb(0 0 0 / 0.05);
     }
     .bx-def-border-block:is(.dark *) {
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
+        border: 0;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.075), 0 1px 2px 0 rgb(0 0 0 / 0.40), 0 4px 12px -2px rgb(0 0 0 / 0.35);
     }
-    /* Boxes are NEO's cards (shadow-card-outline): a lighter line inside and a faint one outside, which a shadow colour can tint. */
+    /* Boxes are NEO's cards (shadow-card-outline): crisp 1px inset highlight + tight diffused drop (shadow colour tints the light outer hairline). */
     .bx-def-color-bg-box:where(:not(.bx-std *)),
     .bx-def-box:where(:not(.bx-std *)) {
-        @apply shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5),0_1px_8px_-1px_rgb(0_0_0/0.1),0_0_0_1px_var(--tw-shadow-color,rgb(0_0_0/0.025))] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05),0_1px_8px_-1px_rgb(0_0_0/0.5),0_0_0_1px_var(--tw-shadow-color,rgb(0_0_0/0.25))];
+        border: 0;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px var(--tw-shadow-color, rgb(0 0 0 / 0.06)), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04);
+    }
+    .bx-def-color-bg-box:where(:not(.bx-std *)):is(.dark *),
+    .bx-def-box:where(:not(.bx-std *)):is(.dark *) {
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.085), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
     }
     .bx-std .bx-def-box,
     .bx-popup-border {
         @apply ring-1 ring-gray-300/50 dark:ring-gray-600/50;
     }
-    /* Increase contrast gives blocks, boxes and popups a visible 1px edge (gray-300, gray-700 in dark), a step lighter
+    /* Increase contrast gives blocks, boxes, popups and modals a crisp 1px edge (gray-300, gray-700 in dark), a step lighter
        than dividers so a page doesn't turn into frames: NEO's --surface-edge-more (palette-schemes.css, global.web.css). */
+    html[data-contrast="more"]:not(.dark) {
+        --smooth-shadow-popover: 0 0 0 1px rgb(212 212 216), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.10);
+        --smooth-shadow-modal: 0 0 0 1px rgb(212 212 216), 0 8px 16px -4px rgb(0 0 0 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.22);
+    }
+    html.dark[data-contrast="more"] {
+        --smooth-shadow-popover: inset 0 0 0 1px rgb(63 63 70), 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 12px 24px -4px rgb(0 0 0 / 0.55);
+        --smooth-shadow-modal: inset 0 0 0 1px rgb(63 63 70), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
+    }
     html[data-contrast="more"]:not(.dark) .bx-def-border-block {
-        box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        box-shadow: 0 0 0 1px rgb(212 212 216), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 3px 8px -2px rgb(0 0 0 / 0.05);
     }
     html.dark[data-contrast="more"] .bx-def-border-block {
-        box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+        box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 2px 0 rgb(0 0 0 / 0.40), 0 4px 12px -2px rgb(0 0 0 / 0.35);
     }
     html[data-contrast="more"]:not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
         --tw-shadow-color: rgb(212 212 216);
     }
-    html.dark[data-contrast="more"] :is(.bx-def-color-bg-box, .bx-def-box) {
-        --tw-shadow-color: rgb(63 63 70);
+    html.dark[data-contrast="more"] :is(.bx-def-color-bg-box, .bx-def-box):where(:not(.bx-std *)) {
+        box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
     }
     html[data-contrast="more"]:not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
         --tw-ring-color: rgb(212 212 216);
@@ -1123,23 +1137,41 @@
         --tw-ring-color: rgb(63 63 70);
     }
     @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]):not(.dark) {
+            --smooth-shadow-popover: 0 0 0 1px rgb(212 212 216), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.10);
+            --smooth-shadow-modal: 0 0 0 1px rgb(212 212 216), 0 8px 16px -4px rgb(0 0 0 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.22);
+        }
+        html.dark:not([data-contrast="less"]) {
+            --smooth-shadow-popover: inset 0 0 0 1px rgb(63 63 70), 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 12px 24px -4px rgb(0 0 0 / 0.55);
+            --smooth-shadow-modal: inset 0 0 0 1px rgb(63 63 70), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
+        }
         html:not([data-contrast="less"]):not(.dark) .bx-def-border-block {
-            box-shadow: 0 0 0 1px rgb(212 212 216), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+            box-shadow: 0 0 0 1px rgb(212 212 216), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 3px 8px -2px rgb(0 0 0 / 0.05);
         }
         html.dark:not([data-contrast="less"]) .bx-def-border-block {
-            box-shadow: 0 0 0 1px rgb(63 63 70), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02);
+            box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 2px 0 rgb(0 0 0 / 0.40), 0 4px 12px -2px rgb(0 0 0 / 0.35);
         }
         html:not([data-contrast="less"]):not(.dark) :is(.bx-def-color-bg-box, .bx-def-box) {
             --tw-shadow-color: rgb(212 212 216);
         }
-        html.dark:not([data-contrast="less"]) :is(.bx-def-color-bg-box, .bx-def-box) {
-            --tw-shadow-color: rgb(63 63 70);
+        html.dark:not([data-contrast="less"]) :is(.bx-def-color-bg-box, .bx-def-box):where(:not(.bx-std *)) {
+            box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
         }
         html:not([data-contrast="less"]):not(.dark) :is(.bx-std .bx-def-box, .bx-popup-border) {
             --tw-ring-color: rgb(212 212 216);
         }
         html.dark:not([data-contrast="less"]) :is(.bx-std .bx-def-box, .bx-popup-border) {
             --tw-ring-color: rgb(63 63 70);
+        }
+    }
+    @media (forced-colors: active) {
+        .bx-def-border-block,
+        .bx-def-color-bg-box:where(:not(.bx-std *)),
+        .bx-def-box:where(:not(.bx-std *)),
+        .bx-artificer .bx-popup-border,
+        .bx-artificer .bx-popup-box,
+        .bx-search-window-dropdown {
+            outline: 1px solid CanvasText;
         }
     }
     /* Blocks have Studio's 22px corners (--bx-radius-3xl, NEO's rounded-block); cards keep the menu popups' 20px: a row or tile with
@@ -1409,7 +1441,8 @@
         @apply relative z-10;
     }
     .bx-search-window-dropdown {
-        @apply absolute start-4 top-full z-20 mt-1 w-72 max-w-[calc(100%-2rem)] max-h-[min(20rem,calc(100dvh-13rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-gray-800 p-2 smooth-shadow-popover;
+        @apply absolute start-4 top-full z-20 mt-1 w-72 max-w-[calc(100%-2rem)] max-h-[min(20rem,calc(100dvh-13rem))] overflow-y-auto overscroll-contain bg-white dark:bg-gray-800 p-2 smooth-shadow-popover;
+        border-radius: calc(1.25rem * var(--bx-radius-scale));
     }
     /* The window scrolls its own results within its own height (.bx-search-window-popup), so the popup's content doesn't clip: a dropdown
        taller than the window (only the hint showing) reaches past its bottom edge instead of being cut off by the shared popup scroller
@@ -2108,10 +2141,15 @@
     }
 
     /* ...and never narrow: at least 20rem wide from tablets up (phones show them full width). Alerts, confirms and
-       prompts set their own height and padding (popup_trans_*_cnt.html). On the dimmed backdrop a modal needs
-       no edge, only its surface and the drop shadow. */
+       prompts set their own height and padding (popup_trans_*_cnt.html). Centered modals use 24px scaled corners
+       (matching NEO rounded-3xl) and smooth-shadow-modal (crisp edge/inner hairline + deep drop). */
     .bx-artificer .bx-popup-trans-wrapper:not(.bx-popup-with-pointer):not(.bx-popup-full-screen):not(.bx-popup-menu):not(.bx-popup-image-wrapper) .bx-popup {
         @apply md:min-w-[20rem] smooth-shadow-modal;
+        border-radius: calc(1.5rem * var(--bx-radius-scale));
+    }
+    .bx-artificer .bx-popup-box-wrapper:not(.bx-popup-with-pointer):not(.bx-popup-full-screen):not(.bx-popup-menu):not(.bx-popup-image-wrapper) .bx-popup {
+        @apply smooth-shadow-modal;
+        border-radius: calc(1.5rem * var(--bx-radius-scale));
     }
 
     /* Alerts, confirms and prompts have their own buttons: no phone close row above their padding. */
@@ -2123,9 +2161,10 @@
         @apply bg-white dark:bg-gray-800 shadow;
     }
 
-    /* Popups: a shadow edge and a soft lift (see tailwind.smooth-shadow.js), not a gray ring on top of a shadow. */
+    /* Popups: shadow-only crisp edge and lift (see tailwind.smooth-shadow.js), 20px scaled corners (NEO's rounded-popover). */
     .bx-artificer .bx-popup-border {
-        @apply m-px ring-0 smooth-shadow-popover rounded-2xl;
+        @apply border-0 ring-0 smooth-shadow-popover;
+        border-radius: calc(1.25rem * var(--bx-radius-scale));
     }
     /* Menu popups: their rows' 12px corners plus the 8px around them, so the corners are concentric (NEO's rounded-popover). */
     .bx-artificer .bx-popup-menu .bx-popup-border {
@@ -2145,10 +2184,15 @@
         @apply w-full md:w-full;
     }
 
-    /* The backdrop dims the page: in dark mode a light gray would lift the page above the popup, which then reads
-       darker than the blocks it shares a colour with. */
+    /* Dimmed translucent scrim with subtle blur, matching NEO's modal fog. */
     .bx-artificer .bx-popup-fog {
-        @apply bg-gray-600 opacity-75 dark:bg-gray-950;
+        @apply opacity-100 bg-black/45 dark:bg-black/[0.72] backdrop-blur-[2px];
+    }
+    @media (prefers-reduced-transparency: reduce) {
+        .bx-artificer .bx-popup-fog {
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
     }
 
 

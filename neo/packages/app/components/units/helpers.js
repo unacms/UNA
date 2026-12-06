@@ -907,7 +907,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
 
 export function UnitProfileRow({
     data,
-    displaySize = 'sm',
+    displaySize = 'md',
     className,
     titleClassName,
     linkProps,

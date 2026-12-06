@@ -5,21 +5,21 @@
         </div>
     </bx_if:show_cover_raw>
     <bx_if:show_cover>
-        <div class="bx-base-text-unit-cover flex-shrink-0 m-1">
-            <img class="h-48 w-full object-cover rounded" src="__cover_url__" alt="">
+        <div class="bx-base-text-unit-cover flex-shrink-0 m-2">
+            <img class="h-48 w-full object-cover rounded-xl" src="__cover_url__" alt="">
         </div>
     </bx_if:show_cover>
     <div class="bx-base-text-unit-text p-3 md:p-4 lg:p-6 pt-2 md:pt-3 lg:pt-5 box-border">
         <div class="bx-market-unit-info flex items-center">
             <bx_if:show_icon>
-                <div class="bx-market-unit-icon bx-def-thumb-size bx-def-round-corners">
+                <div class="bx-market-unit-icon bx-def-thumb-size rounded-xl">
                     <a href="__content_url__">
-                        <img class="bx-market-unit-icon bx-def-thumb-size bx-def-round-corners" src="__icon_url__" />
+                        <img class="bx-market-unit-icon bx-def-thumb-size rounded-xl object-cover" src="__icon_url__" />
                     </a>
                 </div>
             </bx_if:show_icon>
             <bx_if:show_icon_empty>
-                <div class="bx-market-unit-icon-empty bx-def-thumb-size flex justify-center items-center bg-gray-100 dark:bg-gray-700 rounded-md">
+                <div class="bx-market-unit-icon-empty bx-def-thumb-size flex justify-center items-center bg-gray-100 dark:bg-gray-700 rounded-xl">
                     <a href="__content_url__">
                         <i class="sys-icon __icon__"></i>
                     </a>

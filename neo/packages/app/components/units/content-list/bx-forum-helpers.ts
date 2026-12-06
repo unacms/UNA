@@ -355,12 +355,16 @@ export function discussionRowSurfaceClass(opts: {
 }): string {
     if (opts.inCompactList) return '';
 
-    const classes = ['bg-card', 'border-x', 'border-border/70', 'border-b', 'border-b-border/60'];
-    if (opts.listIndex === 0) {
-        classes.push('border-t', 'rounded-t-xl');
+    const isFirst = opts.listIndex === 0;
+    const isLast = typeof opts.listCount === 'number' && opts.listCount > 0 && opts.listIndex === opts.listCount - 1;
+    const classes = ['bg-card/60', 'overflow-hidden'];
+    if (isFirst) {
+        classes.push('rounded-t-card');
     }
-    if (typeof opts.listCount === 'number' && opts.listCount > 0 && opts.listIndex === opts.listCount - 1) {
-        classes.push('rounded-b-xl');
+    if (isLast) {
+        classes.push('rounded-b-card');
+    } else {
+        classes.push('border-b', 'border-b-border/60');
     }
     return classes.join(' ');
 }

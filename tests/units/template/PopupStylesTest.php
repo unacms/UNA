@@ -29,15 +29,20 @@ class PopupStylesTest extends \PHPUnit\Framework\TestCase
 
     public function testDarkBackdropDimsThePage(): void
     {
-        // A light gray backdrop in dark mode lifts the page above the popup, which then reads darker than blocks.
-        $this->assertStringContainsString('dark:bg-gray-950', self::rule('.bx-artificer .bx-popup-fog'));
+        // Dimmed translucent scrim with subtle blur, matching NEO's modal fog.
+        $sFog = self::rule('.bx-artificer .bx-popup-fog');
+        $this->assertStringContainsString('opacity-100', $sFog);
+        $this->assertStringContainsString('bg-black/45', $sFog);
+        $this->assertStringContainsString('dark:bg-black/[0.72]', $sFog);
+        $this->assertStringContainsString('backdrop-blur-[2px]', $sFog);
     }
 
     public function testCenteredPopupIsNeverNarrow(): void
     {
         $sPopup = self::rule(self::CENTERED . ' .bx-popup');
         $this->assertStringContainsString('md:min-w-[20rem]', $sPopup, 'Phones show these popups full width.');
-        $this->assertStringContainsString('smooth-shadow-modal', $sPopup, 'Surface and drop shadow only: no edge on the dimmed backdrop.');
+        $this->assertStringContainsString('smooth-shadow-modal', $sPopup, 'Modal shadow with crisp edge/inner hairline and deep drop.');
+        $this->assertStringContainsString('border-radius: calc(1.5rem * var(--bx-radius-scale));', $sPopup, 'Centered modals use 24px scaled corners.');
     }
 
     public function testDialogsAreCompactWithActionsAtTheEnd(): void

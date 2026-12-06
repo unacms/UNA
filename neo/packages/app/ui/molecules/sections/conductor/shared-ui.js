@@ -294,7 +294,7 @@ export function Addon({ item }) {
     const addonText = isObj ? addon.text : addon
     if (!addonText) return null
     return (
-        <Text className={`${isPrimary ? 'bg-destructive' : 'bg-secondary'} rounded-full px-2 py-0.5  text-center items-center text-white text-xs font-semibold`}>
+        <Text className={`${isPrimary ? 'bg-destructive text-white' : 'bg-secondary text-secondary-foreground'} rounded-full px-2 py-0.5 text-center items-center text-xs font-semibold tabular-nums`}>
             {addonText}
         </Text>
     )

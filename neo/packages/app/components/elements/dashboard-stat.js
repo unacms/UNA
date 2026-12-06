@@ -31,8 +31,8 @@ const DASHBOARD_FALLBACK_ICONS = {
     friends: 'UsersRound',
     followers: 'UserPlus',
 }
-// The feed's card surface, so the dashboard's cards match the cards and blocks elsewhere.
-const DASHBOARD_CARD = cn(appSetting('theme', 'cards')['u-card-base'], 'p-1 relative z-0 w-full min-w-0')
+// The feed's card surface (20px outer radius + 8px padding = 12px concentric inner rows).
+const DASHBOARD_CARD = cn(appSetting('theme', 'cards')['u-card-base'], 'p-2 relative z-0 w-full min-w-0')
 const menuSettings = appSetting('theme', 'dropdown_menu')
 const STAT_ICON_SIZE = menuSettings.icon_size || 20
 
@@ -167,7 +167,7 @@ export function DashboardStatHeader({ switcher = true }) {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
 
-    // A card like the stat tiles below it, with their 12px inset (the card's p-1 plus p-2).
+    // A card like the stat tiles below it, with 16px total inset (the card's p-2 plus p-2).
     return (
         <View className={DASHBOARD_CARD}>
             <BlockHeader className="items-center p-2">

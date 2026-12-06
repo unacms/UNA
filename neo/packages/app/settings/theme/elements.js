@@ -153,13 +153,13 @@ export const settingsElements = {
         icon_size_grid: 24,
     },
     modal: {
-        fog: ' bg-background/95 ',
+        fog: ' bg-black/45 dark:bg-black/72 web:backdrop-blur-[2px] ',
         container:
         ' bg-popover overflow-hidden ',
-        // A dialog over the page (desktop, or a small centred one): on the near-opaque fog it needs its
-        // edge too, the popover edge and drop, as menus. A modal that fills the screen has no edge or corners.
-        dialog: ' shadow-popover dark:shadow-popover-deep rounded-3xl ',
-        dialog_native: ' shadow-popover dark:shadow-popover-deep rounded-2xl ',
+        // A dialog over the dimmed scrim: crisp 1px edge (inset hairline in dark) + deep modal drop and 24px corners,
+        // matching UNA's smooth-shadow-modal. A modal that fills the screen has no edge or corners.
+        dialog: ' shadow-modal dark:shadow-modal-deep rounded-3xl ',
+        dialog_native: ' shadow-modal dark:shadow-modal-deep rounded-3xl ',
         // Native full screen: behind the status bar and the home indicator, the panel's own colour.
         fullscreen_bg: ' bg-popover ',
         content: '',

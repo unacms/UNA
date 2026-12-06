@@ -1,30 +1,19 @@
-<div class="__class__ bx-base-text-unit bx-lnk-cnt bx-forum-unit bx-base-text-unit-gallery bx-def-gal-unit-size flex flex-col w-full p-2 box-border relative inline-block cursor-pointer">
-    <div class="bg-white dark:bg-gray-800 shadow ring-1 ring-gray-300 dark:ring-gray-700 rounded-md xl:mx-auto h-full">
-        <div class="h-full space-y-4 p-1 pb-4 flex flex-col justify-between">
-            <bx_if:thumb>
-                <a href="__content_url__" title="__summary_attr__">
-                    <img class="flex grow-0 w-full aspect-video overflow-y-auto align-top  object-cover rounded" src="__gallery_url__" alt="">
-                </a>  
-            </bx_if:thumb>
-            <div class="bx-base-text-unit-title grow-none px-3 mt-4 leading-tight">
-                <a href="__content_url__" title="__summary_attr__" class="leading-tight bx-lnk-src">__title__</a>
-            </div>               
-            <bx_if:no_thumb>  
-                <div class="grow relative rounded w-full max-w-full sm:aspect-video overflow-hidden font-normal text-sm  text-gray-600 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300">
-                    <div class="absolute top-auto bottom-0  w-full h-1/4 bg-gradient-to-b from-white/0 to-white dark:from-gray-900/0 dark:to-gray-800"></div>
-                    <div class=" px-3">__summary_plain__</div>
-                </div>
-            </bx_if:no_thumb>
-            <div class="px-3">
-                __badges__
+<div id="__html_id__" class="__class__ bx-base-text-unit bx-forum-unit bx-base-text-unit-gallery bx-base-content-card bx-def-gal-unit-size flex flex-col w-full p-2 box-border">
+    <div class="bx-base-text-unit-cnt bx-base-content-card-cnt bx-def-box bx-def-color-bg-box">
+        <div class="bx-base-text-unit-content-before">__unit_content_before__</div>
+        <bx_if:thumb>
+            <a class="bx-base-content-card-media" href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> aria-hidden="true" tabindex="-1">
+                <span class="bx-base-content-card-img" style="background-image:url(__gallery_url__); __image_settings__"></span>
+            </a>
+        </bx_if:thumb>
+        <div class="bx-base-text-unit-text bx-base-content-card-info">
+            <div class="bx-base-content-card-name">
+                <a class="bx-base-content-card-title" href="__content_url__" <bx_if:show_onclick>onclick="javascript:__content_onclick__"</bx_if:show_onclick> __content_url_attrs__>__title__</a>
+                <div class="bx-base-text-unit-badges">__badges__</div>
             </div>
-            <bx_if:meta>
-                <div class="bx-base-general-unit-meta flex grow-0 px-3">
-                    <div class="inline-flex flex-wrap text-xs font-medium">
-                        __meta__
-                    </div>
-                </div>
-            </bx_if:meta>
+            <div class="bx-base-content-card-summary">__summary_plain__</div>
+            <bx_if:meta><div class="bx-base-text-unit-info bx-base-content-card-meta"><div class="bx-base-general-unit-meta">__meta__</div></div></bx_if:meta>
         </div>
+        <div class="bx-base-text-unit-content-after">__unit_content_after__</div>
     </div>
 </div>
