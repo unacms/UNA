@@ -941,7 +941,7 @@ function bx_menu_popup_inline (jSel, e, options) {
     if ($(jSel + ':visible').length) 
         $(jSel).dolPopupHide(); 
     else {
-        var options = options || {};
+        var options = (options && typeof options === 'object') ? options : {};
 
         var bElement = e != undefined && $(e).length != 0;
 
@@ -3569,7 +3569,7 @@ function bx_menu_highlight(oContext)
 function bx_menu_highlight_blocks(oContext)
 {
     var oScope = oContext ? $(oContext) : $(document);
-    var sSelector = '#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats, ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt';
+    var sSelector = '#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats, ul.bx-menu-vertical-more-less, ul.bx-menu-object-bx_forum_categories, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt';
     var oMatches = oScope.find(sSelector).add(oScope.filter(sSelector));
 
     oMatches.not('.bx-std *, .bx-popup *, .bx-menu-hor, .bx-menu-custom-hor, .bx-menu-highlight-list').each(function(iIndex, eList) {
@@ -3584,8 +3584,10 @@ $(document).ready(function() {
     bx_menu_highlight_blocks(document);
 
     // Re-attach on dynamic / HTMX page swaps.
-    $(document).on('htmx:afterSettle', function(oEvent) {
-        bx_menu_highlight_blocks(oEvent.target || document);
+    $(document).on('htmx:afterSwap htmx:afterSettle', function(oEvent) {
+        var oOrig = oEvent && oEvent.originalEvent;
+        var oTarget = (oOrig && oOrig.detail && oOrig.detail.target) || (oEvent && oEvent.detail && oEvent.detail.target) || (oEvent && oEvent.target) || document;
+        bx_menu_highlight_blocks(oTarget);
     });
 
     // The header's main menu: the current tab's pill slides to the next current tab (styled in Artificer's general.css).

@@ -1,15 +1,6 @@
 import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router'
+import { buildMenuCurrentUrl } from 'app/lib/conductor-route-match'
 import ElementMenu from './menu'
-
-function buildCurrentUrl(url, pathname, searchParams) {
-    if (url) return String(url)
-    const base = String(pathname || '')
-    const category = searchParams?.category
-    if (category != null && String(category) !== '') {
-        return `${base}?category=${encodeURIComponent(String(category))}`
-    }
-    return base
-}
 
 /**
  * Category lists (`TemplServiceCategory::categories_list`) render through the canonical
@@ -39,7 +30,7 @@ export default function CategoriesList({ data, blockWrapperProps, url, itemsClas
         <ElementMenu
             data={{ content: { items } }}
             blockWrapperProps={blockWrapperProps}
-            url={buildCurrentUrl(url, pathname, searchParams)}
+            url={buildMenuCurrentUrl(url, pathname, searchParams)}
             itemsClassName={itemsClassName}
         />
     )

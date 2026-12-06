@@ -8,7 +8,8 @@ import MenuHorizontal from './menu-horizontal';
 import { useState } from 'react';
 import SettingsMenu from './settings-menu';
 import { hasMenuSections } from 'app/lib/menu-sections';
-import { normalizeConductorLink } from 'app/lib/conductor-route-match';
+import { buildMenuCurrentUrl, isMenuItemActive } from 'app/lib/conductor-route-match';
+import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router';
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 
 const conductorTheme = appSetting('theme', 'conductor');
@@ -41,8 +42,9 @@ export function blockMenuPullClass(blockWrapperProps) {
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
     const highlightRef = useMenuHighlight();
-    const currentPath = String(url || '');
-    const currentPathComparable = normalizeConductorLink(currentPath);
+    const pathname = usePathname();
+    const searchParams = useLocalSearchParams();
+    const currentPath = buildMenuCurrentUrl(url, pathname, searchParams);
     const depthClassNameMap = {
         0: '',
         1: conductorTheme.menu_categ_indent,
@@ -58,8 +60,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     const hasActiveDescendant = (item) => {
         const itemPath = String(item?.url || item?.link || '');
         if (itemPath && itemPath !== 'javascript:void(0)') {
-            const itemPathComparable = normalizeConductorLink(itemPath);
-            if (itemPathComparable && itemPathComparable === currentPathComparable) return true;
+            if (isMenuItemActive(itemPath, currentPath)) return true;
         }
         const children = item?.subitems || [];
         return children.some((child) => hasActiveDescendant(child));
@@ -90,12 +91,12 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
             const indexPath = parentIndexPath ? `${parentIndexPath}-${index}` : String(index);
             const itemId = getItemId(item, indexPath);
             const itemPath = (() => {
-                const p = String(item?.url || item?.link || '');
+                const p = String(item?.url || item?.link || '').trim();
                 if (!p || p === 'javascript:void(0)') return '';
-                return p.startsWith('/') ? p : `/${p}`;
+                if (/^https?:/.test(p) || p.startsWith('/')) return p;
+                return `/${p}`;
               })();
-            const itemPathComparable = normalizeConductorLink(itemPath);
-            const isActive = Boolean(itemPathComparable && itemPathComparable === currentPathComparable);
+            const isActive = isMenuItemActive(itemPath, currentPath);
             const children = item?.subitems || [];
             const hasChildren = children.length > 0;
             const isExpanded = Boolean(expandedMap[itemId]);

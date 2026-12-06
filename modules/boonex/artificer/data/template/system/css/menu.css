@@ -64,6 +64,12 @@ li.bx-mi-hidden {
 .bx-menu-custom-ver li:first-child {
     margin-top: 0px;
 }
+/* Multi-wrapper vertical menus paint active fills on their inner rounded row; keep outer <li> transparent even with .bx-def-color-bg-active. */
+ul.bx-menu-vertical-more-less > li.bx-def-color-bg-active,
+ul.bx-menu-profile-followings > li.bx-def-color-bg-active,
+ul.bx-menu-pf-subitems > li.bx-def-color-bg-active {
+    background-color: transparent;
+}
 
 /*--- Vertical, Vertical lite, Custom Vertical Menus (in Popup) ---*/
 .bx-popup .bx-menu-custom-ver li > span {
@@ -231,6 +237,10 @@ html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a 
     padding-top: 0.25rem;
     padding-bottom: 0.5rem;
 }
+#bx-sliding-menu-account .bx-menu-account-popup-profile-switcher .sys-profile-switch-row {
+    margin: 0 0.5rem;
+}
+#bx-sliding-menu-account .sys-profile-switch-row,
 #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .sys-profile-switch-row {
     padding: 0.25rem 0.5rem;
     min-height: 2.75rem;

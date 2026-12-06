@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Text } from 'app/design/typography';
-import { View, Row } from 'app/design/view';
+import { View, Row, ScrollView } from 'app/design/view';
 import { Input, NeoButton } from 'app/design/controls';
 import { useDebouncedValue } from '@tanstack/react-pacer';
 import { SEARCH_DEBOUNCE_MS } from 'app/lib/search-debounce';
@@ -173,9 +173,16 @@ export function ConvosListHeader({
                 </Row>
             </Row>
             {menuItems && menuItems.length > 1 ? (
-                <Row className="items-center px-4 pb-2 pt-1">
-                    <MenuSwitcher items={menuItems} index={menuIndex} onChange={onMenuChange} />
-                </Row>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    className="w-full scrollbar-hide"
+                    contentContainerClassName="items-center px-4 pt-1 pb-2"
+                >
+                    <View className="p-1 -m-1">
+                        <MenuSwitcher items={menuItems} index={menuIndex} onChange={onMenuChange} />
+                    </View>
+                </ScrollView>
             ) : null}
         </View>
     );

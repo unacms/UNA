@@ -41,15 +41,24 @@ export function useMenuHighlight() {
         if (typeof list.addEventListener !== 'function') return;
         lists.get(list)?.();
 
-        const SKIP_SELECTOR = '.neo-menu-destructive, .neo-menu-current, .bg-accent';
+        const SKIP_SELECTOR = '.neo-menu-destructive, .neo-menu-current, .bg-accent, [aria-current="page"], [aria-checked="true"]';
 
-        // The list's child that holds the target: an item, unless it sits in a nested highlight list,
-        // has nothing to press (a group header), or carries its own active/destructive fill.
+        // The item's interactive row surface inside this list: when a row's `.group` surface sits inside
+        // nested wrappers (e.g. ElementMenu -> View -> depth View -> NeoButtonLink -> PressTransition -> NeoButton),
+        // target that `.group` directly so the glider matches the exact 12px rounded row box instead of a 0px outer View.
         const itemOf = (target: EventTarget | null) => {
-            let el = target instanceof HTMLElement ? target : null;
-            if (!el) return null;
-            const nested = el.closest('.neo-menu-highlight');
+            const start = target instanceof HTMLElement ? target : null;
+            if (!start) return null;
+            const nested = start.closest('.neo-menu-highlight');
             if (nested && nested !== list && list.contains(nested)) return null;
+
+            const group = start.closest<HTMLElement>('.group');
+            if (group && group !== list && list.contains(group) && group.closest('.neo-menu-highlight') === list) {
+                if (group.matches(SKIP_SELECTOR) || group.querySelector(SKIP_SELECTOR)) return null;
+                return group.matches(INTERACTIVE) || group.closest(INTERACTIVE) || group.querySelector(INTERACTIVE) ? group : null;
+            }
+
+            let el: HTMLElement | null = start;
             while (el && el.parentElement !== list) el = el.parentElement;
             if (!el || el.matches(SKIP_SELECTOR) || el.querySelector(SKIP_SELECTOR)) return null;
             return el.matches(INTERACTIVE) || el.querySelector(INTERACTIVE) ? el : null;
@@ -60,10 +69,10 @@ export function useMenuHighlight() {
 
         const move = (item: HTMLElement, inPlace = false) => {
             lit = item;
-            // The item's own surface (a link or depth wrapper holds it) gives the box and the corners.
+            // The item's own surface (a link, depth wrapper, or PressTransition holds it) gives the box and the corners.
             const surface = item.matches('.group')
                 ? item
-                : (item.querySelector<HTMLElement>(':scope > .group, :scope > * > .group') ?? item);
+                : (item.querySelector<HTMLElement>(':scope > .group, :scope > * > .group, .neo-btn.group, .group') ?? item);
             const listBox = list.getBoundingClientRect();
             const box = surface.getBoundingClientRect();
             // The first item it lights fades in where it is (`-jump` transitions only the opacity), later ones slide
@@ -94,7 +103,7 @@ export function useMenuHighlight() {
         // neither the pointer nor the focus moved to say so.
         const follow = () => {
             if (!lit || !list.classList.contains('neo-menu-highlight-on')) return;
-            if (lit.parentElement === list) move(lit, true);
+            if (list.contains(lit)) move(lit, true);
             else hide();
         };
         const rowsObserver = typeof MutationObserver === 'function' ? new MutationObserver(follow) : null;

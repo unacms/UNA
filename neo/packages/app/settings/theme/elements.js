@@ -96,7 +96,7 @@ export const settingsElements = {
         /** Selected item (current tab / page, picked option): the toggled look — `bg-accent` + `text-accent-foreground`.
             Its icon circle is the solid primary (`item_icon_active`) with a primary-foreground glyph, so the circle
             still reads on the accent row. */
-        item_selected: ' bg-accent ',
+        item_selected: ' neo-menu-current bg-accent web:hover:bg-accent web:dark:hover:bg-accent web:active:bg-accent web:dark:active:bg-accent active:bg-accent dark:active:bg-accent ',
         item_text_selected: `${MENU_TEXT_SELECTED_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         item_icon_selected: 'text-primary-foreground',
         /** Destructive item (Sign out, Delete): soft red wash, red text, red icon circle stepping up on hover and press. */

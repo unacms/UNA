@@ -591,13 +591,14 @@ export default function DropdownPopup({
         </View>
     );
     const openTrigger = () => handleToggle(true);
+    const toggleTrigger = () => handleToggle(!isRealOpen);
     const triggerFocusProps = {
         onFocus: openOnFocus && !isWeb ? openTrigger : undefined,
         onFocusCapture: openOnFocus && isWeb ? openTrigger : undefined,
     };
     const triggerMenuProps = {
-        'aria-haspopup': 'true',
-        'aria-expanded': isRealOpen,
+        'aria-haspopup': 'true' as const,
+        'aria-expanded': isWeb ? (isRealOpen ? 'true' : 'false') : isRealOpen,
     };
     // Menus open and close often: subtle (NeoTriggerButton derives the same from aria-expanded).
     const triggerCue = { cue: isRealOpen ? 'close' : 'open', emphasis: 'subtle' } as const;
@@ -618,7 +619,7 @@ export default function DropdownPopup({
                 {...neoButtonProps}
                 collapsable={false}
                 ref={buttonRef}
-                onPress={openTrigger}
+                onPress={toggleTrigger}
                 selected={isRealOpen}
                 {...triggerMenuProps}
                 {...triggerFocusProps}
@@ -637,7 +638,7 @@ export default function DropdownPopup({
             <Pressable
                 collapsable={false}
                 ref={buttonRef}
-                onPress={openTrigger}
+                onPress={toggleTrigger}
                 disabled={triggerDisabled}
                 aria-disabled={triggerDisabled}
                 accessibilityRole="button"
@@ -650,7 +651,7 @@ export default function DropdownPopup({
                     {...neoButtonProps}
                     classNames={{ ...neoButtonProps.classNames, root: undefined }}
                     collapsable={false}
-                    onPress={openTrigger}
+                    onPress={toggleTrigger}
                     selected={isRealOpen}
                     {...triggerMenuProps}
                     {...triggerFocusProps}
@@ -687,7 +688,7 @@ export default function DropdownPopup({
                     <Pressable
                         collapsable={false}
                         ref={buttonRef}
-                        onPress={openTrigger}
+                        onPress={toggleTrigger}
                         {...triggerFocusProps}
                         {...cueAttributes(triggerCue)}
                         accessibilityRole="button"
