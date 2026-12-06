@@ -13,6 +13,7 @@ export default function ({ item, index, changeConvo, selectedIndex }) {
             time={item.date}
             preview={stripTags(item.message)}
             unread={item.unread}
+            muted={item.muted == 1}
             extraCount={participants.length > 1 ? participants.length - 1 : 0}
             selected={selectedIndex == index}
             starred={item.starred == 1}

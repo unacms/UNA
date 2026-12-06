@@ -1724,14 +1724,28 @@
         const { active, talkItemBubble, unreadLot } = window.oMessengerSelectors.TALKS_LIST;
 
         oBlock
-            .addClass(active)
+            .addClass(`${active} bx-menu-item-active`)
             .removeClass(unreadLot)
             .siblings()
-            .removeClass(active)
+            .removeClass(`${active} bx-menu-item-active`)
             .end()
             .find(talkItemBubble)
             .addClass('hidden');
+        oBlock.closest('.bx-menu-highlight-list').removeClass('bx-menu-highlight-on');
+    }
 
+    oMessenger.prototype.initMenuHighlights = function () {
+        if (typeof bx_menu_highlight_list !== 'function')
+            return;
+
+        const { talksList } = window.oMessengerSelectors.TALKS_LIST,
+            { menuColumn } = window.oMessengerSelectors.MENU_AREA;
+
+        $(`${menuColumn} ul.bx-menu-vertical-more-less, ${menuColumn} ul.bx-menu-profile-followings, ${menuColumn} ul.bx-menu-pf-subitems, ${talksList} > ul`)
+            .not('.bx-menu-highlight-list')
+            .each(function (iIndex, eList) {
+                bx_menu_highlight_list(eList);
+            });
     }
 
     /**
@@ -3503,6 +3517,7 @@
             }
 
             $(talksList).initLazyLoading((oObject, bFlag) => _this.loadTalksList(oObject, bFlag));
+            _this.initMenuHighlights();
             if (title && $(inboxAreaTitle).length)
                 $(inboxAreaTitle).text(title);
 
@@ -3580,6 +3595,7 @@
         _this.setPositionOnSelectedJot(fCallback);
 
         $(talksList).initLazyLoading((oObject, bFlag) => _this.loadTalksList(oObject, bFlag));
+        _this.initMenuHighlights();
 
         _this.updatePageIcon();
 
@@ -4014,8 +4030,10 @@
             _oMessenger.jumpToJot(iJumpJotId);
         },
         loadThreadsParent: function (iLotId, sType, iJotId) {
+            $('#bx-messenger-menu-block li').removeClass('bx-menu-tab-active bx-menu-item-active bx-def-color-bg-active');
             $('#bx-messenger-menu-block a').removeClass('active');
-            $('p[data-talks-type="threads"]').closest('a').addClass('active');
+            $('[data-talks-type="threads"]').closest('li').addClass('bx-menu-tab-active');
+            $('[data-talks-type="threads"]').closest('a').addClass('active');
             _oMessenger.loadTalksListByParam({ group: sType }, () => {
                 _oMessenger.loadTalk(iLotId, iJotId);
             });
@@ -4508,6 +4526,16 @@
             _oMessenger.oMenu.toggleMenuPanel();
             _oMessenger.oMenu.toggleAlwaysOnTop(false);
             _oMessenger.sFilterType = group || '';
+
+            if (oMenu) {
+                const { menuColumn } = window.oMessengerSelectors.MENU_AREA;
+                const oMenuLi = $(oMenu).closest('li');
+                if (oMenuLi.length && $(menuColumn).find(oMenuLi).length) {
+                    $(menuColumn).find('li').removeClass('bx-menu-tab-active bx-menu-item-active bx-def-color-bg-active');
+                    oMenuLi.addClass('bx-menu-tab-active');
+                    oMenuLi.closest('.bx-menu-highlight-list').removeClass('bx-menu-highlight-on');
+                }
+            }
 
             if ($(searchInput).is(':visible')) {
                 $(inboxAreaTitle).fadeIn();

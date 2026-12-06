@@ -1,25 +1,19 @@
-<ul class="bx-menu-vertical-more-less bx-menu-ver bx-menu-object-__object__ space-y-2">
+<ul class="bx-menu-vertical-more-less bx-menu-ver bx-menu-object-__object__ flex flex-col gap-1">
     <bx_repeat:menu_items>
-        <li class="bx-menu-item-__name__ __class_add__ rounded-md group">
-            <a class="flex flex-2 items-center truncate" href="__link__" onclick="__onclick__"__attrs__>
-                <div class="bx-menu-item-cnt bx-stl-mil w-full">
-                        <span class="bx-menu-item-icon bx-stl-mii bx-messenger-nav-menu-icon">
-                            <bx_include_auto:menu_icon.html />
-                        </span>
-                        <span class="bx-menu-item-title bx-stl-mit flex-1" sidebar-toggle-item>__title__</span>
-                        <bx_if:addon>
-                            <div class="bx-menu-addon bx-stl-mia __hidden__">
-                                <div class="bx-menu-addon-cnt" data-talks-type="__type__">__addon__</div>
-                            </div>
-                        </bx_if:addon>
-                </div>
-            </a>
+        <li class="bx-menu-item-__name__ __class_add__ rounded-xl">
+            <div class="bx-menu-item-cnt bx-stl-mil-wo-gaps">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__link__" onclick="__onclick__"__attrs__>
+                    <span class="bx-menu-item-icon bx-stl-mii bx-messenger-nav-menu-icon flex-none">
+                        <bx_include_auto:menu_icon.html />
+                    </span>
+                    <span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate" sidebar-toggle-item>__title__</span>
+                    <bx_if:addon>
+                        <div class="bx-menu-addon bx-stl-mia ms-auto flex-none __hidden__" sidebar-toggle-item>
+                            <div class="bx-menu-addon-cnt bx-messenger-unread-badge" data-talks-type="__type__">__addon__</div>
+                        </div>
+                    </bx_if:addon>
+                </a>
+            </div>
         </li>
     </bx_repeat:menu_items>
 </ul>
-<script language="javascript">
-    $(document).ready(function () {
-        // add default class to active menu items
-        $('.bx-menu-ver > li.bx-menu-tab-active').not('.bx-def-color-bg-active').addClass('bx-def-color-bg-active');
-    });
-</script>

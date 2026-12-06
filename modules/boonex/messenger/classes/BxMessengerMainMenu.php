@@ -24,6 +24,7 @@ class BxMessengerMainMenu extends BxTemplMenu
         $this->_oModule = BxDolModule::getInstance($this->_sModule);
         $this->_oTemplate = &$this->_oModule->_oTemplate;
         $this->_aMenuStat = $this->_oModule->_oDb->getUnreadMessagesStat(bx_get_logged_profile_id());
+        $this->setSelected($this->_sModule, 'inbox');
     }
 
     protected function _getMenuItem ($a){

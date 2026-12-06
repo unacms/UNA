@@ -1,19 +1,19 @@
-<ul class="bx-messenger-nav-menu-submenu bx-menu-item-subitems bx-menu-pf-subitems bx-menu-ver space-y-2">
+<ul class="bx-messenger-nav-menu-submenu bx-menu-item-subitems bx-menu-pf-subitems bx-menu-ver flex flex-col gap-1">
     <bx_repeat:menu_items>
-        <li class="bx-menu-subitem bx-menu-subitem-__name__ __class_add__" data-group-id="__group-id__">
-            <a class="flex items-center truncate" href="__link__" onclick="__onclick__" __attrs__>
-                <div class="bx-menu-item-cnt bx-stl-mil w-full relative">
-                    <span class="bx-menu-item-icon bx-stl-mii bx-messenger-nav-menu-icon">
+        <li class="bx-menu-subitem bx-menu-subitem-__name__ __class_add__ rounded-xl" data-group-id="__group-id__">
+            <div class="bx-menu-item-cnt bx-stl-mil-wo-gaps rounded-xl">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__link__" onclick="__onclick__" __attrs__>
+                    <span class="bx-menu-item-icon bx-stl-mii bx-messenger-nav-menu-icon flex-none">
                         <bx_include_auto:menu_icon.html />
                     </span>
-                    <span class="bx-menu-item-title bx-stl-mit" sidebar-toggle-item>__title__</span>
+                    <span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate" sidebar-toggle-item>__title__</span>
                     <bx_if:addon>
-                        <div class="bx-menu-addon bx-stl-mia __hidden__">
-                            <div class="bx-menu-addon-cnt">__addon__</div>
+                        <div class="bx-menu-addon bx-stl-mia ms-auto flex-none __hidden__">
+                            <div class="bx-menu-addon-cnt bx-messenger-unread-badge">__addon__</div>
                         </div>
                     </bx_if:addon>
-                </div>
-            </a>
+                </a>
+            </div>
         </li>
     </bx_repeat:menu_items>
 </ul>

@@ -237,7 +237,7 @@ div.bx-messenger-border.search .star a.active
 	justify-content: center;
 }
 
-.bx-messenger-menu-block .bx-menu-ver li span {
+.bx-messenger-menu-block .bx-menu-ver li .bx-stl-mii:has(> *) {
 	display: flex;
 }
 

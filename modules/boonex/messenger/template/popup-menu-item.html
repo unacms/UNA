@@ -1,11 +1,11 @@
-<ul class="bx-menu-custom bx-menu-custom-ver bx-menu-object-jot relative ring-1 ring-gray-200 dark:ring-gray-700 bg-white dark:bg-gray-800 rounded-md shadow">
+<ul class="bx-menu-custom bx-menu-custom-ver bx-menu-object-jot relative flex flex-col gap-1 p-2 rounded-[1.25rem] bg-white dark:bg-gray-800 shadow-lg">
   <bx_repeat:menu>
-	<li class="bx-menu-item bx-menu-item-item-stick lex justify-between items-center px-1 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-gray-100 rounded-full text-base font-medium __class__">
-		<a class="flex flex-1 items-center py-2" href="javascript:void(0)" title="__title__" onclick="__click__">
-			<div class="bx-menu-floating-blocks-icon flex items-center justify-center h-5 w-5">
-				<i class="sys-icon __icon__ pr-1"></i>
-			</div>
-			<div class="bx-def-margin-sec-left-auto bx-def-unit h-5 flex items-center">__title__</div>
+	<li class="bx-menu-item bx-menu-item-item-stick flex items-center rounded-xl text-sm font-medium __class__">
+		<a class="group flex flex-1 items-center gap-2 min-h-[2.75rem] ps-2 pe-3 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]" href="javascript:void(0)" onclick="__click__">
+			<span class="bx-menu-item-icon bx-stl-mii flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400 group-hover:bg-gray-950/[0.12] dark:group-hover:bg-gray-50/[0.15] group-hover:text-gray-950 dark:group-hover:text-gray-50 group-active:bg-gray-950/[0.18] dark:group-active:bg-gray-50/[0.22] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]">
+				<i class="sys-icon __icon__ w-5 h-5 text-xl"></i>
+			</span>
+			<span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate">__title__</span>
 		</a>
 	</li>
   </bx_repeat:menu>
