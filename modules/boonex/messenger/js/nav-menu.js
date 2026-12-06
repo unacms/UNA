@@ -256,10 +256,10 @@
 
         if (oItem)
             $(talksListItems)
-                .removeClass(active)
+                .removeClass(`${active} bx-menu-item-active`)
                 .end()
                 .find(oItem)
-                .addClass(active);
+                .addClass(`${active} bx-menu-item-active`);
 
         if (sArea && $(`li.bx-menu-item-${sArea}`).hasClass('bx-mi-collapsed'))
             $('a',`li.bx-menu-item-${sArea}`).click();

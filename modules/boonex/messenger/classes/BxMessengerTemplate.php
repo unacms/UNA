@@ -756,6 +756,13 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
 		$sContent = '';
 		$aContent = [];
+		$aLotIds = [];
+		foreach ($aLots as $aLotItem) {
+			if (!empty($aLotItem[$CNF['FIELD_ID']])) {
+				$aLotIds[] = (int)$aLotItem[$CNF['FIELD_ID']];
+			}
+		}
+		$aMutedLotIds = $iProfileId && !empty($aLotIds) ? array_flip($this->_oDb->getMutedLots($iProfileId, $aLotIds)) : [];
 		foreach($aLots as &$aLot) {
           $aVars = [];
 		  $aParticipantsList = $this -> _oDb -> getParticipantsList($aLot[$CNF['FIELD_ID']], true, $iProfileId);
@@ -960,8 +967,16 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 			}
 
 			$iUnreadJotsCount = $this->_oDb->getNewJots($iProfileId, $aLot[$CNF['FIELD_ID']], true);
+			$bIsMuted = isset($aMutedLotIds[(int)$aLot[$CNF['FIELD_ID']]]);
 
-            $aVars['class'] = $iUnreadJotsCount ? 'unread-lot' : '';
+            $aLotClasses = [];
+            if ($iUnreadJotsCount) {
+                $aLotClasses[] = 'unread-lot';
+            }
+            if ($bIsMuted) {
+                $aLotClasses[] = 'muted-lot';
+            }
+            $aVars['class'] = implode(' ', $aLotClasses);
 			$aVars['title_class'] = $iUnreadJotsCount ? 'bx-def-font-extrabold' : '';
 			$aVars['message_class'] = $iUnreadJotsCount ? 'bx-def-font-semibold' : '';
 			$aVars['view_in_chat'] = '';

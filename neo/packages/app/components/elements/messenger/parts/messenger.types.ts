@@ -46,6 +46,7 @@ export type Convo = Loose & {
     date?: number;
     unread?: number;
     starred?: number;
+    muted?: number;
     participants: ProfileData[];
     author_data?: ProfileData;
     menu?: ShortMenu;
@@ -103,6 +104,7 @@ export type ConvoAction = {
     icon: string;
     iconOn?: string;
     value?: boolean;
+    destructive?: boolean;
 };
 
 /** Inbox / direct / ... tab of the conversations list. */

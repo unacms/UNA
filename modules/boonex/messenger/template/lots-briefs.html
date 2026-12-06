@@ -1,6 +1,6 @@
-<li class="bx-messenger-jots-snip __class__" onclick="oMessenger.loadTalk(__id__);" data-lot="__id__">
-	<a href="javascript:void(0);" class="block w-full">
-		<div class="min-w-0 flex w-full gap-3 sm:items-top sm:justify-between align-top p-4">
+<li class="bx-messenger-jots-snip group rounded-xl __class__" onclick="oMessenger.loadTalk(__id__);" data-lot="__id__">
+	<a href="javascript:void(0);" class="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+		<div class="min-w-0 flex w-full gap-3 sm:items-top sm:justify-between align-top p-2">
 			<div class="bx-messenger-jots-snip-avatars">
 				<div class="bx-messenger-jots-snip-avatars-list bx-def-thumb-size">
 					<bx_repeat:avatars>
@@ -19,19 +19,19 @@
 				__status__
 			</div>
 			<div class="flex w-full space-y-1 flex-col items-start align-middle my-auto truncate flex-grow flex-nowrap">
-				<div class="bx-messenger-jots-snip-title flex items-center justify-between w-full">
+				<div class="bx-messenger-jots-snip-title flex items-center justify-between gap-2 w-full">
 					<p class="title">
 						__title__
 					</p>
+					<span class="__bubble_class__ bx-messenger-jots-snip-info-bubble">__count__</span>
 				</div>
 				<div class="bx-messenger-jots-snip-info">
-					<div class="__bubble_class__ inline-block bx-messenger-jots-snip-info-bubble"></div>
 					<bx_if:timer>
 						<div class="ml-0">__time__</div>
 					</bx_if:timer>
 					<bx_if:user>
 						<img class="h-4 w-4 rounded-full" src="__icon__" />
-						<div class="font-semibold">__talk_type__:</div>
+						<div class="font-medium">__talk_type__:</div>
 						<div class="text-ellipsis overflow-hidden">__message__</div>
 					</bx_if:user>
 				</div>

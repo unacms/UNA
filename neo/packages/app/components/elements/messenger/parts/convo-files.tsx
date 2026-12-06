@@ -8,6 +8,8 @@ import Image from 'app/ui/atoms/image';
 import { Icon } from 'app/ui/atoms/icon';
 import { fetcher } from 'app/lib/fetcher';
 import { pickUnaDisplaySrc } from 'app/lib/image-helpers';
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
+import { cn } from 'app/lib/util';
 
 type ConvoFile = {
     id: number;
@@ -31,6 +33,7 @@ export default function ConvoFiles({ lotId }: ConvoFilesProps) {
     const [total, setTotal] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const highlightRef = useMenuHighlight();
 
     // No state is set before the request: the first page loads from an effect.
     const load = useCallback(async (start: number) => {
@@ -80,12 +83,18 @@ export default function ConvoFiles({ lotId }: ConvoFilesProps) {
                 </Row>
             ) : null}
             {others.length > 0 ? (
-                <View className="gap-y-1">
+                <View ref={highlightRef} className={cn('gap-1', MENU_HIGHLIGHT_CLASS)}>
                     {others.map((file) => (
-                        <Pressable key={file.id} onPress={() => openFile(file.url)}>
-                            <Row className="items-center gap-x-3 py-2">
-                                <Icon icon="File" />
-                                <Text className="flex-1 min-w-0 text-popover-foreground text-base" numberOfLines={1}>{file.name}</Text>
+                        <Pressable
+                            key={file.id}
+                            className="group rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]"
+                            onPress={() => openFile(file.url)}
+                        >
+                            <Row className="min-h-11 items-center gap-2 ps-2 pe-3">
+                                <View className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]">
+                                    <Icon icon="File" size={20} className="text-secondary-foreground web:group-hover:text-foreground" />
+                                </View>
+                                <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium" numberOfLines={1}>{file.name}</Text>
                             </Row>
                         </Pressable>
                     ))}

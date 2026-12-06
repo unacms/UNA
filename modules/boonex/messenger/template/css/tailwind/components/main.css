@@ -25,18 +25,20 @@
     overflow:hidden;
 }
 
-ul.bx-menu-object-jot a{
+ul.bx-menu-object-jot a {
     font-size: 0.875rem;
-    line-height: 1rem;
+    line-height: 1.25rem;
+    font-weight: 500;
 }
 
 .info-menu i {
     font-size: 1.3rem;
 }
 
-.info-menu ul.bx-menu-object-jot a{
-    font-size: 1rem;
-    line-height: 1.3rem;
+.info-menu ul.bx-menu-object-jot a {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
 }
 
 .ui.popup.bx-messenger-jots-icons .bx-popup{
@@ -98,6 +100,7 @@ p.bx-base-pofile-unit-thumb.bx-def-thumb-size {
     border:0;
 }
 
-section .bx-db-container {
+.bx-messenger-main-columns-block section .bx-db-container,
+.bx-page-messenger .bx-messenger-block.bx-db-container {
     border-radius: 0;
 }

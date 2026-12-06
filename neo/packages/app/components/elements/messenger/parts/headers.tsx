@@ -26,9 +26,9 @@ const CONVO_ACTIONS: Record<string, ConvoAction> = {
     add_participants: { id: 'edit', title: 'Edit participants list', icon: 'Users' },
     info: { id: 'info', title: 'Info', icon: 'Info' },
     leave: { id: 'leave', title: 'Leave chat', icon: 'LogOut' },
-    delete: { id: 'delete', title: 'Delete chat', icon: 'Trash' },
+    delete: { id: 'delete', title: 'Delete chat', icon: 'Trash', destructive: true },
     media: { id: 'files', title: 'Files', icon: 'Paperclip' },
-    clear: { id: 'clear', title: 'Clear history', icon: 'Eraser' },
+    clear: { id: 'clear', title: 'Clear history', icon: 'Eraser', destructive: true },
     settings: { id: 'settings', title: 'Settings', icon: 'Settings' },
 };
 
@@ -104,6 +104,8 @@ export function ConvoActionsMenu({ menu, onAction, style = 'glass' }: ConvoActio
     if (!items) {
         return gear({
             loading,
+            selected: loading,
+            selectedState: 'pressedToggle',
             onPress: async () => {
                 setLoading(true);
                 try {
