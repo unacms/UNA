@@ -1,13 +1,29 @@
 <div class="bx-ads-categories">
-    <div class="bx-ads-categories-cnt">
+    <div class="bx-ads-categories-cnt flex flex-col gap-1">
+        <bx_if:show_all>
+            <div class="bx-ads-category __selected_class__ bx-stl-mil-wo-gaps rounded-xl">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__url__">
+                    <span class="bx-stl-mit flex-1 min-w-0 truncate">__title__</span>
+                    <bx_if:show_counter>
+                        <span class="bx-menu-addon ms-auto flex-none"><span class="bx-menu-addon-cnt">__items__</span></span>
+                    </bx_if:show_counter>
+                </a>
+            </div>
+        </bx_if:show_all>
         <bx_repeat:categories>
-            <div class="bx-ads-category bx-def-padding-thd-topbottom">
-                <bx_if:show_icon><span class="ltr:pr-2 rtl:pl-2"><i class="sys-icon __icon__"></i></span></bx_if:show_icon>
-                <a href="__url__">__title__</a>
-                <bx_if:show_counter><span class="pl-2">(__items__)</span></bx_if:show_counter>
+            <div class="bx-ads-category __selected_class__ bx-stl-mil-wo-gaps rounded-xl">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__url__">
+                    <bx_if:show_icon>
+                        <span class="bx-stl-mii flex-none"><i class="sys-icon __icon__"></i></span>
+                    </bx_if:show_icon>
+                    <span class="bx-stl-mit flex-1 min-w-0 truncate">__title__</span>
+                    <bx_if:show_counter>
+                        <span class="bx-menu-addon ms-auto flex-none"><span class="bx-menu-addon-cnt">__items__</span></span>
+                    </bx_if:show_counter>
+                </a>
             </div>
             <bx_if:show_subcategories>
-                <div class="bx-ads-subcategories ltr:ml-4 ltr:pl-2 rtl:mr-4 rtl:pr-2">__subcategories__</div>
+                <div class="bx-ads-subcategories ps-4">__subcategories__</div>
             </bx_if:show_subcategories>
         </bx_repeat:categories>
     </div>

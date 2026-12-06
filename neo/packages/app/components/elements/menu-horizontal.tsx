@@ -34,12 +34,14 @@ function resolveAddonText(item: MenuHorizontalItem): string {
     const raw = item?.addon;
     if (raw != null && typeof raw === 'object') {
         const text = raw.text != null ? String(raw.text).trim() : '';
-        if (text) return text;
-    } else if (raw != null && String(raw).trim() !== '') {
-        return String(raw).trim();
+        if (text && text !== '0') return text;
+    } else if (raw != null) {
+        const text = String(raw).trim();
+        if (text && text !== '0') return text;
     }
-    if (item?.num != null && String(item.num).trim() !== '') {
-        return String(item.num).trim();
+    if (item?.num != null) {
+        const text = String(item.num).trim();
+        if (text && text !== '0') return text;
     }
     return '';
 }
@@ -56,7 +58,7 @@ function PillIcon({ icon, isActive }: Readonly<{ icon?: string; isActive: boolea
         <Icon
             icon={findIconFromRemote(icon) || icon}
             size={16}
-            className={isActive ? 'text-primary-foreground shrink-0' : 'text-secondary-foreground shrink-0'}
+            className={isActive ? 'text-accent-foreground shrink-0' : 'text-secondary-foreground web:group-hover:text-foreground shrink-0'}
         />
     );
 }
@@ -78,10 +80,11 @@ export default function MenuHorizontal({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="w-full scrollbar-hide"
+            // 4px breathing room (p-1 -m-1) so 2px focus-visible outline + 2px offset never clips on any edge.
+            className="scrollbar-hide p-1 -m-1"
             contentContainerClassName="items-center"
         >
-            <Row className="items-center gap-2 py-0.5">
+            <Row className="items-center gap-2">
                 {items.map((item, index) => {
                     const title = decodeTextNode(item?.title || item?.name || '');
                     const href = itemHref(item);
@@ -91,18 +94,20 @@ export default function MenuHorizontal({
 
                     const pill = (
                         <Row
-                            className={`items-center gap-1.5 rounded-full border px-3 py-1.5 shrink-0 ${
+                            className={`h-9 items-center gap-1.5 rounded-full border px-3 shrink-0 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isActive
-                                    ? 'bg-primary border-primary'
-                                    : 'bg-muted/60 border-border/60 web:group-hover:bg-muted'
+                                    ? 'bg-accent text-accent-foreground border-primary/35'
+                                    : 'bg-muted/60 border-border/60 web:group-hover:bg-muted group-active:bg-neutral-950/[0.14] dark:group-active:bg-neutral-50/[0.18]'
                             }`}
                         >
                             <PillIcon icon={item?.icon} isActive={isActive} />
                             {title ? (
                                 <Text
                                     numberOfLines={1}
-                                    className={`text-sm font-medium whitespace-nowrap ${
-                                        isActive ? 'text-primary-foreground' : 'text-foreground'
+                                    className={`text-sm font-medium whitespace-nowrap web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                        isActive
+                                            ? 'text-accent-foreground'
+                                            : 'text-secondary-foreground web:group-hover:text-foreground group-active:text-foreground'
                                     }`}
                                 >
                                     {title}
@@ -110,13 +115,17 @@ export default function MenuHorizontal({
                             ) : null}
                             {addonText ? (
                                 <View
-                                    className={`rounded-full px-1.5 py-0.5 ${
-                                        isActive ? 'bg-primary-foreground/20' : 'bg-background/70'
+                                    className={`rounded-full px-2 py-0.5 ms-0.5 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                        isActive
+                                            ? 'bg-accent-foreground/15'
+                                            : 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22]'
                                     }`}
                                 >
                                     <Text
-                                        className={`text-xs font-medium leading-none ${
-                                            isActive ? 'text-primary-foreground' : 'text-muted-foreground'
+                                        className={`text-xs font-medium leading-none tabular-nums web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                            isActive
+                                                ? 'text-accent-foreground'
+                                                : 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground'
                                         }`}
                                     >
                                         {addonText}
@@ -133,7 +142,7 @@ export default function MenuHorizontal({
                                     href={href}
                                     mode="plain"
                                     alt={title || undefined}
-                                    className="group block rounded-full"
+                                    className="group block rounded-full web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-primary"
                                     target={item.target === 'blank' ? '_blank' : item.target}
                                     asExternal={item.target === '_blank' || item.target === 'blank'}
                                     {...cueAttributes('select')}

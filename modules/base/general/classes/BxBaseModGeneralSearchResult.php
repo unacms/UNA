@@ -183,6 +183,74 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
             $this->addConditionsForFilter($CNF, $sMode, $aParams);
 
         $this->addConditionsForSearchFilters($CNF, $aParams);
+
+        $this->addConditionsForCategory($CNF, $sMode, $aParams);
+    }
+
+    /**
+     * Filter standard module browse modes by `?category=<value>` so category links stay inside
+     * the module's home page (keeping the Categories block visible and active state intact) on
+     * both web and NEO API requests.
+     */
+    protected function addConditionsForCategory($CNF, $sMode, $aParams)
+    {
+        if(empty($CNF['OBJECT_CATEGORY']))
+            return;
+
+        if(!in_array($sMode, ['recent', 'public', 'featured', 'top', 'popular', 'updated', 'upcoming', 'past', 'alphabetical', 'new', 'latest', 'recommended'], true))
+            return;
+
+        $mixedCategory = null;
+        if(is_array($aParams) && isset($aParams['category']) && $aParams['category'] !== '' && $aParams['category'] !== false) {
+            $mixedCategory = $aParams['category'];
+        }
+        elseif($this->_isCategoryRequestForModule($CNF)) {
+            $mixedCategory = bx_get('category');
+        }
+
+        if($mixedCategory === null || $mixedCategory === false || $mixedCategory === '')
+            return;
+
+        $sCategory = (string)bx_process_input($mixedCategory);
+        if($sCategory === '')
+            return;
+
+        $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
+        if(!$oCategory)
+            return;
+
+        $oCategory->setSearchCondition($this, $sCategory);
+
+        if(!is_array($this->_aParams))
+            $this->_aParams = [];
+        $this->_aParams['category'] = $sCategory;
+
+        if(!in_array('category', $this->aGetParams, true))
+            $this->aGetParams[] = 'category';
+    }
+
+    protected function _isCategoryRequestForModule($CNF)
+    {
+        $mixedCategory = bx_get('category');
+        if($mixedCategory === false || $mixedCategory === null || $mixedCategory === '')
+            return false;
+
+        $sModule = $this->getModuleName();
+        $aBlock = BxDolPage::getBlockProcessing();
+        if(!empty($aBlock['object'])) {
+            $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
+            if(is_array($aPage) && !empty($aPage['module']))
+                return $aPage['module'] === $sModule;
+        }
+
+        $sPageUri = (string)bx_get('i');
+        if($sPageUri !== '' && !empty($CNF['URL_HOME'])) {
+            parse_str((string)parse_url($CNF['URL_HOME'], PHP_URL_QUERY), $aQuery);
+            if(($aQuery['i'] ?? '') === $sPageUri)
+                return true;
+        }
+
+        return false;
     }
 
     /**

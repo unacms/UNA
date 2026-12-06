@@ -1,20 +1,22 @@
-<ul class="bx-menu-floating-blocks-dash bx-menu-object-__object__ flex flex-wrap -mx-2">
+<ul class="bx-menu-floating-blocks-dash bx-menu-object-__object__ grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 -m-2">
     <bx_repeat:menu_items>
-        <li class="w-full sm:w-1/2 md:w-1/3 lg:w-1/4 mb-4">
-            <div class="bx-menu-floating-blocks-dash-item bx-def-box group bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 p-2 mx-2 rounded-md box-border __class_add__">
-                <a class="group flex items-center" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
-                    <div class="bx-menu-floating-blocks-icon flex items-center justify-center w-10 h-10 ltr:ml-2 ltr:mr-4 rtl:ml-4 rtl:mr-2 my-2 bg-gray-100 group-hover:bg-gray-200 dark:bg-gray-700 dark:group-hover:bg-gray-600 rounded-full text-gray-800 group-hover:text-gray-600 dark:group-hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white">
+        <li>
+            <div class="bx-menu-floating-blocks-dash-item group rounded-xl bg-gray-950/[0.04] hover:bg-gray-950/[0.08] active:bg-gray-950/[0.12] dark:bg-gray-50/[0.05] dark:hover:bg-gray-50/[0.09] dark:active:bg-gray-50/[0.14] transition-colors duration-150 box-border __class_add__">
+                <a class="group flex items-center gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl min-w-0" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
+                    <div class="bx-menu-floating-blocks-icon bx-stl-mii shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-gray-950/[0.06] group-hover:bg-gray-950/[0.12] group-active:bg-gray-950/[0.18] dark:bg-gray-50/[0.08] dark:group-hover:bg-gray-50/[0.15] dark:group-active:bg-gray-50/[0.22] text-gray-600 group-hover:text-gray-950 group-active:text-gray-950 dark:text-gray-400 dark:group-hover:text-gray-50 dark:group-active:text-gray-50 transition-colors duration-150">
                         <bx_include_auto:menu_icon.html />
                     </div>
                     <bx_if:title>
-                        <div class="bx-menu-floating-blocks-dash-title">
-                            <div class="bx-menu-floating-blocks-title text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100">__title__</div>
+                        <div class="bx-menu-floating-blocks-dash-title flex-1 min-w-0">
+                            <div class="bx-menu-floating-blocks-title bx-stl-mit text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 truncate">__title__</div>
                             <bx_if:info>
-                                <div class="bx-menu-floating-blocks-info bx-def-font-small bx-def-font-grayed">__info__</div>
+                                <div class="bx-menu-floating-blocks-info bx-def-font-small bx-def-font-grayed truncate">__info__</div>
                             </bx_if:info>
-                            <bx_if:addon>__addonf__</bx_if:addon>
                         </div>
                     </bx_if:title>
+                    <bx_if:addon>
+                        <div class="bx-menu-addon bx-stl-mia ms-auto flex-none">__addonf__</div>
+                    </bx_if:addon>
                 </a>
             </div>
         </li>

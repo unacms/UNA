@@ -9,13 +9,38 @@ import { useState } from 'react';
 import SettingsMenu from './settings-menu';
 import { hasMenuSections } from 'app/lib/menu-sections';
 import { normalizeConductorLink } from 'app/lib/conductor-route-match';
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 
 const conductorTheme = appSetting('theme', 'conductor');
 
-// `itemsClassName`: classes for the list of links in place of `w-full`, e.g. the Conductor's left
+const NO_TITLE_DESIGNBOXES = new Set([0, 10, 13, 3]);
+const NO_PAD_DESIGNBOXES = new Set([0, 4, 1, 5, 3]);
+
+/** Pull vertical block menus outward by -8px (-m-2, mt-0 when titled) so 12px rows sit 8px from the block edge. */
+export function blockMenuPullClass(blockWrapperProps) {
+    if (!blockWrapperProps || blockWrapperProps.contentOnly || blockWrapperProps.showPadding === false) {
+        return '';
+    }
+    const block = blockWrapperProps.block;
+    if (block?.designbox_id == null) {
+        return '-m-2';
+    }
+    const id = Number(block.designbox_id);
+    const hasPad = blockWrapperProps.showPadding ?? !NO_PAD_DESIGNBOXES.has(id);
+    if (!hasPad) {
+        return '';
+    }
+    const hasTitle = blockWrapperProps.showTitle ?? (
+        !NO_TITLE_DESIGNBOXES.has(id) || Boolean(block?.menu?.items?.length)
+    );
+    return hasTitle ? '-mx-2 -mb-2 mt-0' : '-m-2';
+}
+
+// `itemsClassName`: classes for the list of links in place of the -8px block pull, e.g. the Conductor's left
 // panel lines them up with its own links (`-mx-1`: a fixed `w-full` would cancel the right margin).
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
+    const highlightRef = useMenuHighlight();
     const currentPath = String(url || '');
     const currentPathComparable = normalizeConductorLink(currentPath);
     const depthClassNameMap = {
@@ -75,17 +100,19 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
             const hasChildren = children.length > 0;
             const isExpanded = Boolean(expandedMap[itemId]);
             const title = item?.title || item?.name;
-            const icon = item?.icon || 'Circle';
+            const icon = item?.icon || '';
             const canNavigate = hasItemPath(item);
             const rawAddon = item?.addon != null && String(item.addon).trim() !== ''
                 ? item.addon
                 : (item?.num != null && String(item.num).trim() !== '' ? String(item.num) : undefined);
             const addon = rawAddon != null && typeof rawAddon === 'object'
                 ? rawAddon
-                : (rawAddon != null ? { text: String(rawAddon), variant: 'neutral' } : undefined);
+                : (rawAddon != null && String(rawAddon).trim() !== '0'
+                    ? { text: String(rawAddon).trim(), variant: 'neutral', hideZero: true }
+                    : undefined);
 
             return (
-                <View key={`lmenu-${itemId}`} className="w-full gap-0.5">
+                <View key={`lmenu-${itemId}`} className="w-full gap-1">
                     {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                     <View className={getDepthClassName(depth)}>
                     <MenuItemSidebarWithWrapper
@@ -99,7 +126,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                     />
                     </View>
                     {hasChildren && isExpanded ? (
-                        <View className="gap-0.5">
+                        <View className="gap-1">
                             {renderItems(children, depth + 1, indexPath)}
                         </View>
                     ) : null}
@@ -152,9 +179,11 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
         );
     }
 
+    const pullClassName = itemsClassName || blockMenuPullClass(blockWrapperProps);
+
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className={`gap-0.5 ${itemsClassName || 'w-full'}`}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} gap-1 ${pullClassName}`.trim()}>
                 {renderItems(topLevelItems)}
             </View>
         </BlockWrapper>

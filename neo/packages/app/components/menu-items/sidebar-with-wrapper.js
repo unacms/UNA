@@ -4,7 +4,7 @@ import { NeoButton, NeoButtonLink } from 'app/design/controls'
 export default function MenuItemSidebarWithWrapper({
     link,
     title,
-    icon = 'Circle',
+    icon = '',
     iconEnd,
     userUrl,
     isActive,
@@ -35,10 +35,10 @@ export default function MenuItemSidebarWithWrapper({
         controlSize: 'regular',
         width: 'fill',
         align: 'start',
-        contentInsets: { x: 8 },
+        contentInsets: icon ? { left: 8, right: 12 } : { x: 12 },
         selected: isActive,
-        selectedState: 'pressed',
-        className: `group ${className}`.trim(),
+        selectedState: 'pressedToggle',
+        className: `group ${isActive ? 'neo-menu-current' : ''} ${className}`.trim(),
         onPress,
         ...(expanded === undefined ? {} : { 'aria-expanded': !!expanded }),
     }

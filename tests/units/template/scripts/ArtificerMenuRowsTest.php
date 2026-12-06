@@ -35,8 +35,11 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
     {
         $s = self::read('modules/boonex/artificer/data/template/system/menu_vertical_more_less.html');
 
-        $this->assertStringNotContainsString('space-y-2', $s, 'Rows sit right under each other, as in the More list.');
-        $this->assertStringContainsString('rounded-lg', $s);
+        $this->assertStringNotContainsString('space-y-2', $s, 'Rows use the canonical 4px gap, not 8px space-y-2.');
+        $this->assertStringContainsString('gap-1', $s, 'Vertical block menus use 4px inter-row gap.');
+        $this->assertStringContainsString('rounded-xl', $s, 'Vertical block menu rows use concentric 12px corners.');
+        $this->assertStringContainsString('flex-1 min-w-0 truncate', $s, 'Labels truncate cleanly without colliding with trailing counts.');
+        $this->assertStringContainsString('ms-auto', $s, 'Counter pills sit trailing with clearance from the label.');
     }
 
     public function testMainMenuSidebarAndStatsCardFollow(): void
@@ -120,7 +123,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $s = substr($sCss, $iStart, $iEnd - $iStart);
 
         $sItem = '/:is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \.bx-menu-floating-blocks-wide, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\) > li';
-        $sCurve = 'cubic-bezier\(0, 0, 0\.2, 1\)';
+        $sCurve = 'cubic-bezier\(0\.22, 1, 0\.36, 1\)';
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{\s*@apply shrink-0 w-8 h-8 rounded-full [^;]*bg-gray-950\/\[0\.06\] dark:bg-gray-50\/\[0\.08\] text-gray-600 dark:text-gray-400;\s*transition: color 150ms ' . $sCurve . ', background-color 150ms ' . $sCurve . ';/', $s, 'An icon sits in a 32px circle, in the label\'s colour, and both ease with the highlight.');
         $this->assertMatchesRegularExpression($sItem . ' > a:has\(> \.bx-stl-mii > \*\) \{\s*padding-inline-start: 0\.5rem;/', $s, 'The circle is 8px from the row\'s side (6px above and below in the 44px row).');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > img \{\s*@apply w-8 h-8 rounded-full/', $s, 'A picture fills the 32px circle.');

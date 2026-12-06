@@ -301,15 +301,22 @@ div.bx-popup-menu-main.sys-add-content ul {
     overflow: visible;
 }
 
-/*--- Profile Stats/Followings Menu ---*/
+/*--- Profile Stats/Followings, Vertical & Category Block Menus ---*/
 .bx-db-content .bx-profile-stats .bx-profile-avatar-cnt,
 .bx-db-content .bx-profile-stats .bx-menu-vertical-more-less,
 .bx-db-container:not(.bx-dbc-nopadding) .bx-menu-vertical-more-less,
-.bx-db-container:not(.bx-dbc-nopadding) .bx-menu-profile-followings {
+.bx-db-container:not(.bx-dbc-nopadding) .bx-menu-profile-followings,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-db-content > ul.bx-menu-ver,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-category-list,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-ads-categories {
     margin: -0.5rem; /* rows 8px from the block's edge, like menu rows in popups */
 }
 .bx-db-container:not(.bx-dbc-notitle) .bx-menu-vertical-more-less,
-.bx-db-container:not(.bx-dbc-notitle) .bx-menu-profile-followings {
+.bx-db-container:not(.bx-dbc-notitle) .bx-menu-profile-followings,
+.bx-db-container:not(.bx-dbc-notitle) .bx-db-content > ul.bx-menu-ver,
+.bx-db-container:not(.bx-dbc-notitle) .bx-category-list,
+.bx-db-container:not(.bx-dbc-notitle) .bx-ads-categories,
+.bx-db-container:not(.bx-dbc-notitle) .bx-menu-floating-blocks-dash {
     margin-top: 0;
 }
 

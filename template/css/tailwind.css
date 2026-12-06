@@ -2497,7 +2497,7 @@
         width: var(--bx-menu-highlight-w, 0);
         height: var(--bx-menu-highlight-h, 0);
         transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
-        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1); /* the items' colours below ease the same */
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); /* the items' colours below ease on the same curve */
     }
     .bx-popup .bx-menu-highlight-list.bx-menu-highlight-on::before {
         @apply opacity-100;
@@ -2506,18 +2506,18 @@
         @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
     }
     .bx-popup .bx-menu-highlight-list.bx-menu-highlight-jump::before {
-        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     @media (prefers-reduced-motion: reduce) {
         html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
-            transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
     }
     html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
-        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):hover,
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:hover {
+    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
+    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
         background-color: transparent;
     }
 
@@ -2815,7 +2815,7 @@
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
         @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
         @apply w-5 h-5 m-0 text-xl;
@@ -2826,7 +2826,7 @@
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
         @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):hover {
         @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
@@ -2847,7 +2847,7 @@
     /* Structural count pill inside popup rows steps up on hover and press too so it stays crisp above the row fill. */
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-menu-addon:not(.bx-def-unit-alert) {
         @apply shrink-0 ms-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-menu-addon:not(.bx-def-unit-alert) {
         @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
@@ -3014,18 +3014,263 @@
     #bx-sidebar-site .bx-si-dropdown-icon {
         @apply ms-2 text-gray-400 dark:text-gray-500;
     }
-    /* Side menus (profile stats, categories, tags): the same rows, on the block's own padding. */
+    /* Side menus (profile stats, categories, tags, followings, in-block vertical menus): unified canonical MenuRow on -8px block inset. */
+    .bx-artificer ul.bx-menu-vertical-more-less,
+    .bx-artificer ul.bx-menu-profile-followings,
+    .bx-artificer ul.bx-menu-pf-subitems,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver,
+    .bx-artificer .bx-category-list,
+    .bx-artificer .bx-ads-categories-cnt {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
     .bx-artificer ul.bx-menu-vertical-more-less > li,
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div {
-        border-radius: var(--bx-radius-lg);
+    .bx-artificer ul.bx-menu-profile-followings > li,
+    .bx-artificer ul.bx-menu-pf-subitems > li,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li {
+        margin-top: 0;
         border-width: 0;
     }
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div > a {
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt) > hr {
+        @apply my-0;
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li,
+    .bx-artificer ul.bx-menu-vertical-more-less > li > div,
+    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
+    .bx-artificer ul.bx-menu-pf-subitems > li,
+    .bx-artificer ul.bx-menu-pf-subitems > li > div,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li,
+    .bx-artificer .bx-category-list .bx-category-list-item,
+    .bx-artificer .bx-ads-categories .bx-ads-category {
+        border-radius: var(--bx-radius-xl);
+        border-width: 0;
+    }
+    /* Keep fill on one layer (the inner .bx-stl-mil-wo-gaps) so translucent active/hover tints never double-stack. */
+    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active),
+    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) {
+        @apply bg-transparent dark:bg-transparent ring-0;
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li > div,
+    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
+    .bx-artificer ul.bx-menu-pf-subitems > li > div,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li,
+    .bx-artificer .bx-category-list .bx-category-list-item,
+    .bx-artificer .bx-ads-categories .bx-ads-category {
+        @apply bg-transparent dark:bg-transparent ring-0;
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Cursor-following sliding hover & pressed highlight across all in-block vertical menus and category lists. */
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver).bx-menu-highlight-list > li,
+    .bx-artificer :is(.bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list > :is(.bx-category-list-item, .bx-ads-category) {
+        @apply relative;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+        content: '';
+        @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+        width: var(--bx-menu-highlight-w, 0);
+        height: var(--bx-menu-highlight-h, 0);
+        transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on::before {
+        @apply opacity-100;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on:has(> :not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
+        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-jump::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html:not([data-motion="full"]) .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    }
+    html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
+    .bx-artificer ul.bx-menu-profile-followings > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:hover,
+    .bx-artificer ul.bx-menu-pf-subitems > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
+    .bx-artificer .bx-category-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
+    .bx-artificer .bx-ads-categories .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover {
+        @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
+    .bx-artificer ul.bx-menu-profile-followings > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:active,
+    .bx-artificer ul.bx-menu-pf-subitems > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
+    .bx-artificer .bx-category-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
+    .bx-artificer .bx-ads-categories .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):active {
+        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+    }
+    /* When the sliding highlight owns hover & press, individual resting rows stay transparent so fills never double-stack. */
+    .bx-artificer ul.bx-menu-vertical-more-less.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+    .bx-artificer ul.bx-menu-profile-followings.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:is(:hover, :active),
+    .bx-artificer ul.bx-menu-pf-subitems.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+    .bx-artificer .bx-db-content > ul.bx-menu-ver.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+    .bx-artificer .bx-category-list.bx-menu-highlight-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+    .bx-artificer .bx-ads-categories-cnt.bx-menu-highlight-list .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active) {
+        background-color: transparent;
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li > div > a,
+    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a,
+    .bx-artificer ul.bx-menu-pf-subitems > li > div > a,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li > a,
+    .bx-artificer .bx-category-list .bx-category-list-item > a,
+    .bx-artificer .bx-ads-categories .bx-ads-category > a {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-width: 0;
         min-height: 2.75rem; /* 44px */
         padding-top: 0;
         padding-bottom: 0;
-        padding-inline-start: 0.75rem; /* 12px on the icon side */
-        padding-inline-end: 1rem;
+        padding-inline-start: 0.75rem; /* symmetric 12px when iconless */
+        padding-inline-end: 0.75rem;
+        border-radius: var(--bx-radius-xl);
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 500;
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li > div > a:has(> .bx-stl-mii > *),
+    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a:has(> .bx-stl-mii > *),
+    .bx-artificer ul.bx-menu-pf-subitems > li > div > a:has(> .bx-stl-mii > *),
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li > a:has(> .bx-stl-mii > *),
+    .bx-artificer .bx-category-list .bx-category-list-item > a:has(> .bx-stl-mii > *),
+    .bx-artificer .bx-ads-categories .bx-ads-category > a:has(> .bx-stl-mii > *) {
+        padding-inline-start: 0.5rem; /* 8px start for 32px icon circle */
+        padding-inline-end: 0.75rem;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) a:focus-visible {
+        @apply outline-none ring-2 ring-blue-500;
+        outline-offset: 0;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:not(:has(> *)) {
+        display: none;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:has(> *) {
+        @apply shrink-0 w-8 h-8 m-0 rounded-full flex items-center justify-center bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > * {
+        @apply w-5 h-5 m-0 text-xl;
+        color: inherit;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > img {
+        @apply w-8 h-8 rounded-full object-cover;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mit {
+        @apply flex-1 min-w-0 truncate text-sm leading-5 font-medium text-gray-600 dark:text-gray-400;
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mii:has(> *) {
+        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mii:has(> *) {
+        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mit,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mit {
+        @apply text-gray-950 dark:text-gray-50;
+    }
+    /* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active. */
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon {
+        @apply ms-auto shrink-0 flex items-center;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon-cnt {
+        @apply inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-menu-addon-cnt {
+        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-menu-addon-cnt {
+        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
+    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
+    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:active,
+    .bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link,
+    .bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link:hover,
+    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
+    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active),
+    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
+    .bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active),
+    .bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
+    .bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active),
+    .bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active):hover {
+        @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mit,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mit {
+        @apply text-blue-700 dark:text-blue-300 font-medium;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *),
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mii:has(> *),
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mii:has(> *) {
+        @apply bg-blue-600 dark:bg-blue-500 text-white;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
+        @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+    }
+    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) {
+        @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
+    }
+    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii {
+        @apply bg-blue-600 dark:bg-blue-500 text-white;
+    }
+    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit {
+        @apply text-blue-700 dark:text-blue-300 font-medium;
+    }
+
+    /* Horizontal category chips (bx_forum_categories_hor): 36px rounded-full soft-accent active pills with 4px focus-ring room. */
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor {
+        @apply flex flex-nowrap items-center gap-2 overflow-x-auto p-1 -m-1;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item {
+        @apply h-9 rounded-full border border-gray-500/20 dark:border-gray-400/25 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):hover {
+        @apply bg-gray-950/[0.10] dark:bg-gray-50/[0.13];
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):active {
+        @apply bg-gray-950/[0.14] dark:bg-gray-50/[0.18];
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a {
+        @apply inline-flex items-center gap-1.5 h-full px-3 rounded-full text-sm font-medium whitespace-nowrap text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a:focus-visible {
+        @apply outline-2 outline-offset-2 outline-blue-500;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item .bx-menu-addon-cnt {
+        @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:hover .bx-menu-addon-cnt {
+        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:active .bx-menu-addon-cnt {
+        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) {
+        @apply bg-blue-200/60 dark:bg-blue-900/60 border-blue-500/35 text-blue-700 dark:text-blue-300;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a,
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a .bx-menu-item-icon {
+        @apply text-blue-700 dark:text-blue-300 font-medium;
+    }
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
+    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
+        @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
     }
 
     /* Common elements: Page Submenu */
@@ -3056,9 +3301,6 @@
     }
 
     /* Common elements: Profile Stats menu */
-    .bx-artificer .bx-menu-profile-stats.bx-menu-ver li.bx-menu-tab-active {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 ring-0 text-blue-700 dark:text-blue-300 font-medium;
-    }
     .bx-artificer .bx-menu-profile-stats.bx-menu-ver li.bx-psmi-show-more,
     .bx-artificer .bx-menu-profile-stats.bx-menu-ver li.bx-psmi-show-less {
         @apply text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300
