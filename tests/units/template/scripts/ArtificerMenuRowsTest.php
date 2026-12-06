@@ -15,14 +15,20 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         return str_replace("\r\n", "\n", $s);
     }
 
-    public function testAccountPanelRowsAre44pxWith16pxLabels(): void
+    public function testAccountPanelRowsAre44pxWith14pxLabels(): void
     {
         $s = self::read('modules/boonex/artificer/data/template/system/menu_floating_blocks_wide.html');
+        $sTop = self::read('modules/boonex/artificer/data/template/system/map_profile_active.html');
+        $sCss = self::read('template/css/tailwind.css');
 
-        $this->assertMatchesRegularExpression('/\.bx-artificer ul\.bx-menu-floating-blocks-wide \{\s*padding-left: 0\.5rem;/', self::read('template/css/tailwind.css'), 'The list is inset 8px (a class would lose to Artificer\'s menu.css).');
-        $this->assertMatchesRegularExpression('/<li class="[^"]*\bmin-h-11\b[^"]*\brounded-lg\b[^"]*\btext-base\b/', $s, 'Rows are 44px with 8px corners and 16px labels.');
-        $this->assertStringNotContainsString('text-sm', $s, 'No small labels left.');
-        $this->assertStringNotContainsString('py-2', $s, 'The row sets the height, not the link\'s padding.');
+        $this->assertMatchesRegularExpression('/\.bx-artificer ul\.bx-menu-floating-blocks-wide \{\s*padding-left: 0\.5rem;/', $sCss, 'The list is inset 8px (a class would lose to Artificer\'s menu.css).');
+        $this->assertStringContainsString('bx-stl-mii', $s, 'Account menu icons use the unified 32px icon circle.');
+        $this->assertStringContainsString('bx-stl-mit', $s, 'Account menu labels use the unified 14px medium label.');
+        $this->assertStringContainsString('rounded-xl', $s, 'Account menu rows use concentric 12px corners.');
+        $this->assertStringNotContainsString('rounded-lg', $s, 'No legacy 8px row corners left.');
+        $this->assertStringNotContainsString('text-base', $s, 'No 16px labels left.');
+        $this->assertStringContainsString('w-8 h-8', $sTop, 'Top profile row uses a 32x32 avatar aligned with icon circles.');
+        $this->assertStringNotContainsString('color_scheme_switcher', $sTop, 'Theme switcher lives in the footer, not the account popup header.');
     }
 
     public function testSideMenuRowsHaveNoGaps(): void
@@ -74,21 +80,21 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertNotFalse($iEnd, 'tailwind.css has the side menu rows section after it.');
         $sPopup = substr($sCss, $iStart, $iEnd - $iStart);
 
-        $this->assertStringContainsString('.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, [class*="bx-menu-object-"])', $sPopup, 'One rule styles every vertical menu in a popup (and the search window\'s dropdowns on a page).');
-        $this->assertStringContainsString(':not(.bx-menu-floating-blocks-wide)', $sPopup, 'The account panel pads its own rows, so links there get no second padding.');
-        $this->assertStringContainsString(':not(.bx-menu-floating-blocks-wide):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)', $sPopup, 'The apps grid keeps its tiles and the cards of "Create your profile" their cards in a popup.');
+        $this->assertStringContainsString('.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"])', $sPopup, 'One rule styles every vertical menu in a popup (including the account panel and the search window\'s dropdowns).');
+        $this->assertStringNotContainsString(':not(.bx-menu-floating-blocks-wide)', $sPopup, 'The account panel shares the unified popup menu row styles.');
+        $this->assertStringContainsString(':not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)', $sPopup, 'The apps grid keeps its tiles and the cards of "Create your profile" their cards in a popup.');
         $this->assertMatchesRegularExpression('/min-height: 2\.75rem;/', $sPopup, 'Popup rows are 44px.');
         $this->assertMatchesRegularExpression('/border-radius: var\(--bx-radius-xl\);/', $sPopup, 'Popup rows have 12px corners, as NEO\'s regular menu items.');
         $this->assertMatchesRegularExpression('/min-height: 2\.75rem;[^}]*padding-inline-start: 1rem;\s*padding-inline-end: 1rem;/', $sPopup, 'A label is 16px from either side of its row.');
         $this->assertMatchesRegularExpression('/\.bx-artificer \.bx-popup-menu \.bx-popup-border \{\s*border-radius: calc\(1\.25rem \* var\(--bx-radius-scale\)\);/', $sCss, 'Menu popups have 20px corners, concentric with the rows\' 12px ones in the 8px inset.');
         $this->assertMatchesRegularExpression('/\.bx-popup \.bx-menu-highlight-list::before \{[^}]*\brounded-xl\b/', $sCss, 'The sliding highlight has the rows\' corners.');
 
-        $sList = '\.bx-artificer :is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks-wide\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\)';
+        $sList = '\.bx-artificer :is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \.bx-menu-floating-blocks-wide, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\)';
         $this->assertMatchesRegularExpression('/' . $sList . ' \{[^}]*display: flex;\s*flex-direction: column;\s*gap: 0\.25rem;/', $sPopup, 'Rows are 4px apart, as NEO\'s (gap-1).');
         $this->assertMatchesRegularExpression('/' . $sList . ' > li \{\s*position: relative;\s*margin-top: 0;/', $sPopup, 'Artificer\'s 1px row margins give way to the gap.');
         $this->assertMatchesRegularExpression('/' . $sList . '::after,\s*' . $sList . ':not\(\.bx-menu-highlight-list\)::before \{\s*display: none;/', $sPopup, 'The clearfix boxes take no gap, so the list is inset the same above and below; the highlight\'s ::before stays.');
         $this->assertMatchesRegularExpression('/' . $sList . ' > li:has\(:focus-visible\) \{\s*z-index: 1;/', $sPopup, 'A focused row is above its neighbours, so the current row next to it does not cover its ring.');
-        $this->assertMatchesRegularExpression('/' . $sList . ' > li a:focus-visible \{\s*outline-offset: 0;/', $sPopup, 'The ring is on the row\'s edge, as in NEO.');
+        $this->assertMatchesRegularExpression('/' . $sList . ' > li a:focus-visible \{[^}]*outline-offset: 0;/', $sPopup, 'The ring is on the row\'s edge, as in NEO.');
 
         $sMenuCss = self::read('modules/boonex/artificer/data/template/system/css/menu.css');
         $this->assertDoesNotMatchRegularExpression('/more-auto \.bx-popup \.bx-menu-custom \.bx-menu-item[^{]*\{\s*border-radius: 0;/', $sMenuCss, 'No legacy rule squares the More rows again.');
@@ -113,20 +119,21 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertNotFalse($iEnd, 'tailwind.css has the account panel rule after it.');
         $s = substr($sCss, $iStart, $iEnd - $iStart);
 
-        $sItem = '/:is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks-wide\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\) > li';
+        $sItem = '/:is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \.bx-menu-floating-blocks-wide, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\) > li';
         $sCurve = 'cubic-bezier\(0, 0, 0\.2, 1\)';
-        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{\s*@apply shrink-0 w-8 h-8 rounded-full [^;]*bg-gray-200\/50 dark:bg-gray-700\/50 text-gray-600 dark:text-gray-400;\s*transition: color 150ms ' . $sCurve . ', background-color 150ms ' . $sCurve . ';/', $s, 'An icon sits in a 32px circle, in the label\'s colour, and both ease with the highlight.');
+        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{\s*@apply shrink-0 w-8 h-8 rounded-full [^;]*bg-gray-950\/\[0\.06\] dark:bg-gray-50\/\[0\.08\] text-gray-600 dark:text-gray-400;\s*transition: color 150ms ' . $sCurve . ', background-color 150ms ' . $sCurve . ';/', $s, 'An icon sits in a 32px circle, in the label\'s colour, and both ease with the highlight.');
         $this->assertMatchesRegularExpression($sItem . ' > a:has\(> \.bx-stl-mii > \*\) \{\s*padding-inline-start: 0\.5rem;/', $s, 'The circle is 8px from the row\'s side (6px above and below in the 44px row).');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > img \{\s*@apply w-8 h-8 rounded-full/', $s, 'A picture fills the 32px circle.');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > \* \{\s*@apply w-5 h-5 m-0[^;]*;\s*color: inherit;/', $s, 'The glyph is 20px and takes the circle\'s colour.');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mit \{\s*@apply text-sm font-medium text-gray-600 dark:text-gray-400;[^\n]*\s*transition: color 150ms ' . $sCurve . ';/', $s, 'Labels are 14px medium, as every menu\'s in both apps, a step lighter at rest.');
-        $this->assertMatchesRegularExpression($sItem . ':hover \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-300 dark:bg-gray-700 text-gray-950 dark:text-gray-50;/', $s, 'On hover the circle darkens and the glyph turns to the text colour.');
-        $this->assertMatchesRegularExpression($sItem . ':hover \.bx-stl-mit \{\s*@apply text-gray-950 dark:text-gray-50;/', $s, 'And so does the label.');
-        $this->assertMatchesRegularExpression($sItem . '\.bx-menu-tab-active \{\s*@apply bg-blue-100 dark:bg-blue-900;/', $s, 'The current item is the accent row, a step brighter in dark mode so it shows on the popup.');
-        $this->assertMatchesRegularExpression($sItem . '\.bx-menu-tab-active \.bx-stl-mit \{\s*@apply text-blue-700 dark:text-blue-300;/', $s, 'Its label is the accent text.');
-        $this->assertMatchesRegularExpression($sItem . '\.bx-menu-tab-active \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-blue-600 text-white;/', $s, 'Its circle is solid blue with a white glyph, so it still shows on the blue row.');
+        $this->assertMatchesRegularExpression($sItem . ':hover \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.12\] dark:bg-gray-50\/\[0\.15\] text-gray-950 dark:text-gray-50;/', $s, 'On hover the circle steps darker (light) / lighter (dark) so it stays distinct from the row fill.');
+        $this->assertMatchesRegularExpression($sItem . ':active \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.18\] dark:bg-gray-50\/\[0\.22\] text-gray-950 dark:text-gray-50;/', $s, 'On press the circle steps up further so it never merges into the pressed row fill.');
+        $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \{\s*@apply bg-blue-200\/60 dark:bg-blue-900\/60;/', $s, 'The current item uses the canonical soft accent wash.');
+        $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \.bx-stl-mit,[^{]*\{\s*@apply text-blue-700 dark:text-blue-300 font-medium;/', $s, 'Its label is the accent text and stays font-medium (500) so text never shifts.');
+        $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \.bx-stl-mii:has\(> \*\),[^{]*\{\s*@apply bg-blue-600 dark:bg-blue-500 text-white;/', $s, 'Its circle is solid accent with a white glyph.');
+        $this->assertDoesNotMatchRegularExpression('/\.bx-menu-(?:tab|item)-active[^{]*\{[^}]*ring-white\/50/', $sCss, 'No legacy white-ring active menu rule survives.');
 
-        $this->assertMatchesRegularExpression('/\.bx-popup \.bx-menu-highlight-list::before \{[^}]*opacity 150ms ' . $sCurve . ';/', $sCss, 'The sliding highlight fades on the same curve as the items\' colours.');
+        $this->assertMatchesRegularExpression('/\.bx-popup \.bx-menu-highlight-list::before \{[^}]*opacity 150ms ' . $sCurve . '/', $sCss, 'The sliding highlight fades on the same curve as the items\' colours.');
     }
 
     public function testHeaderTabsAndMoreListMatchNeo(): void

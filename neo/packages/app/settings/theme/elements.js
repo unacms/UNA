@@ -16,11 +16,13 @@ const MENU_ITEM_SIZES = {
 
 // The parts of a row that don't change with its size. `item_ver`, `item_icon`, `item_text` and friends below are
 // these plus the regular size, so code that reads them directly (feed, tasks, dashboard stats) keeps 44px rows.
-const MENU_ITEM_BASE = 'group flex w-full min-w-0 flex-row items-center font-medium web:hover:bg-muted/80 text-card-foreground web:hover:text-foreground web:hover:cursor-pointer';
-const MENU_ICON_BASE = 'flex shrink-0 items-center bg-muted/50 web:group-hover:bg-border rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
+const MENU_ITEM_BASE = 'group flex w-full min-w-0 flex-row items-center font-medium web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] text-card-foreground web:hover:text-foreground web:hover:cursor-pointer web:focus-visible:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring';
+const MENU_ICON_BASE = 'flex shrink-0 items-center bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
 const MENU_ICON_ACTIVE_BASE = 'flex shrink-0 items-center bg-primary rounded-full justify-center';
+const MENU_ICON_DESTRUCTIVE_BASE = 'flex shrink-0 items-center bg-destructive/10 dark:bg-destructive/15 web:group-hover:bg-destructive/20 web:dark:group-hover:bg-destructive/25 group-active:bg-destructive/25 dark:group-active:bg-destructive/30 rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_BASE = 'block w-full font-medium text-secondary-foreground web:group-hover:text-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_SELECTED_BASE = 'block w-full font-medium text-accent-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
+const MENU_TEXT_DESTRUCTIVE_BASE = 'block w-full font-medium text-destructive web:group-hover:text-destructive px-2 web:transition-colors web:duration-150 web:ease-out';
 
 export const settingsElements = {
     conductor: {
@@ -97,6 +99,11 @@ export const settingsElements = {
         item_selected: ' bg-accent ',
         item_text_selected: `${MENU_TEXT_SELECTED_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         item_icon_selected: 'text-primary-foreground',
+        /** Destructive item (Sign out, Delete): soft red wash, red text, red icon circle stepping up on hover and press. */
+        item_destructive: 'neo-menu-destructive web:hover:bg-destructive/10 web:dark:hover:bg-destructive/15 web:active:bg-destructive/15 web:dark:active:bg-destructive/20 active:bg-destructive/15 dark:active:bg-destructive/20 text-destructive web:hover:text-destructive',
+        item_text_destructive: `${MENU_TEXT_DESTRUCTIVE_BASE} ${MENU_ITEM_SIZES.regular.text}`,
+        item_icon_destructive: `${MENU_ICON_DESTRUCTIVE_BASE} ${MENU_ITEM_SIZES.regular.icon}`,
+        item_icon_destructive_glyph: 'text-destructive web:group-hover:text-destructive',
         /** Plain icons (`DropdownMenu plainIcons`, the header's More): a 24px glyph without a circle, 12px from the row's
             side and 8px from the label, as in the header's tabs. The current page's row (`item.current`) is the header's
             current tab: accent-200 at 60% (accent-900 in dark) with an accent-foreground glyph and label, as UNA's. */
@@ -138,8 +145,10 @@ export const settingsElements = {
         item_ver_base: MENU_ITEM_BASE,
         item_icon_base: MENU_ICON_BASE,
         item_icon_active_base: MENU_ICON_ACTIVE_BASE,
+        item_icon_destructive_base: MENU_ICON_DESTRUCTIVE_BASE,
         item_text_base: MENU_TEXT_BASE,
         item_text_selected_base: MENU_TEXT_SELECTED_BASE,
+        item_text_destructive_base: MENU_TEXT_DESTRUCTIVE_BASE,
         item_sizes: MENU_ITEM_SIZES,
         icon_size_grid: 24,
     },

@@ -41,11 +41,13 @@ export function useMenuHighlight() {
         if (typeof list.addEventListener !== 'function') return;
         lists.get(list)?.();
 
-        // The list's child that holds the target: an item, unless it has nothing to press (a group header).
+        // The list's child that holds the target: an item, unless it has nothing to press (a group header)
+        // or carries its own destructive tint (Sign out, Delete).
         const itemOf = (target: EventTarget | null) => {
             let el = target instanceof HTMLElement ? target : null;
             while (el && el.parentElement !== list) el = el.parentElement;
-            return el && (el.matches(INTERACTIVE) || el.querySelector(INTERACTIVE)) ? el : null;
+            if (!el || el.matches('.neo-menu-destructive') || el.querySelector('.neo-menu-destructive')) return null;
+            return el.matches(INTERACTIVE) || el.querySelector(INTERACTIVE) ? el : null;
         };
 
         // The item the highlight is on, to put it back there when the list changes around it.
@@ -97,6 +99,7 @@ export function useMenuHighlight() {
             if (event.pointerType === 'touch') return;
             const item = itemOf(event.target);
             if (item) move(item);
+            else if (event.target instanceof HTMLElement && event.target.closest('.neo-menu-destructive')) hide();
         };
         const onFocusIn = (event: FocusEvent) => {
             const target = event.target as HTMLElement | null;

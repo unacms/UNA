@@ -21,6 +21,7 @@ import MenuFooter from 'app/components/nav/menu-footer'
 import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { appStatic } from 'app/lib/app-static';
+import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 
 export default function MenuAccount({ buttonProps, children }) {
     const redirectdRef = useRef()
@@ -36,6 +37,7 @@ export default function MenuAccount({ buttonProps, children }) {
     const [data, setData] = useState(false)
     const profileFetchRef = useRef(null)
     const isDesktop = useIsDesktop();
+    const pagePath = useScreenPagePath();
 
     const { t } = useTranslation()
 
@@ -134,10 +136,27 @@ export default function MenuAccount({ buttonProps, children }) {
     // The viewer's own profile row (UNA's `profile` item, or a `{profile}` link resolved to the viewer's url)
     // shows the viewer's avatar instead of its icon; a row's image wins over its icon.
     const ownUrl = String(currentUser?.url || '').replace(/^\/+/, '')
+    const normalizePath = (link) => {
+        if (typeof link !== 'string' || !link || link.startsWith('{') || link.startsWith('javascript:')) return ''
+        const clean = link.split(/[?#]/)[0]
+        if (!clean) return ''
+        return clean.startsWith('/') ? clean : '/' + clean
+    }
+    const ownPath = normalizePath(currentUser?.url)
     const isOwnProfileItem = (item) =>
         item.name === 'profile' || (!!ownUrl && String(item.link || '').replace(/^\/+/, '') === ownUrl)
+    const isCurrentItem = (item, resolvedLink) => {
+        if (!pagePath) return false
+        if (isOwnProfileItem(item)) return !!ownPath && pagePath === ownPath
+        if (item.name === 'account-settings') return pagePath === '/settings' || pagePath.startsWith('/account-settings')
+        const targetPath = normalizePath(resolvedLink)
+        return !!targetPath && pagePath === targetPath
+    }
+    const isDestructiveItem = (item, resolvedLink) =>
+        item.name === 'logout' || normalizePath(resolvedLink) === '/logout'
 
     const handleSwitch = async (id) => {
+        setMenuOpen(false)
         if (id != currentUser.id) {
             const result = await fetcher(
                 '/api.php?r=system/switch_profile/TemplServiceAccount&params[]=' +
@@ -157,30 +176,42 @@ export default function MenuAccount({ buttonProps, children }) {
             <Redirect ref={redirectdRef} />
             <DropdownMenu
                 align="auto"
+                open={menuOpen}
                 onOpenChange={setMenuOpen}
                 items={updatedMenu.map((item, index) => {
                     let sTitle = t(item.title)
                     let sType = ''
                     if (item.link == '{switch_profile}') {
+                        const isCurrentOwnProfile = item.id == currentUser.id && !!ownPath && pagePath === ownPath
                         sTitle = (
                             <Pressable
-                                className="w-full"
+                                className="w-full web:focus-visible:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring rounded-xl"
+                                aria-current={isCurrentOwnProfile ? 'page' : undefined}
                                 onPress={() => handleSwitch(item.id)}
                             >
                                 <Row
                                     key={index}
-                                    className="items-center justify-between gap-x-3 w-full px-2 py-1.5 h-12 web:hover:bg-muted/50 rounded-lg group"
+                                    className={`items-center justify-between gap-2 w-full min-h-11 ps-2 pe-3 py-1.5 rounded-xl group web:transition-colors web:duration-150 web:ease-out ${
+                                        isCurrentOwnProfile
+                                            ? 'bg-accent'
+                                            : 'web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14]'
+                                    }`}
                                 >
-                                    <Row className="items-center flex-auto">
-                                        
-                                            <Profile
-                                                {...item}
-                                                url_avatar={item.avatar}
-                                                displayType="unit_wo_info"
-                                                displaySize="sm"
-                                            />
-                                        
-                                        <Text className="text-sm leading-8 px-1.5 font-medium text-secondary-foreground web:group-hover:text-foreground whitespace-nowrap">
+                                    <Row className="items-center gap-2 flex-auto min-w-0">
+                                        <Profile
+                                            {...item}
+                                            url_avatar={item.avatar}
+                                            displayType="unit_wo_info"
+                                            displaySize="sm"
+                                        />
+                                        <Text
+                                            numberOfLines={1}
+                                            className={`flex-1 min-w-0 text-sm leading-5 font-medium truncate web:transition-colors web:duration-150 web:ease-out ${
+                                                isCurrentOwnProfile
+                                                    ? 'text-accent-foreground'
+                                                    : 'text-secondary-foreground web:group-hover:text-foreground'
+                                            }`}
+                                        >
                                             {item.display_name}
                                         </Text>
                                     </Row>
@@ -200,13 +231,13 @@ export default function MenuAccount({ buttonProps, children }) {
                     }
                     if (item.link == '{separator}') {
                         sTitle = (
-                            <Row className="items-center flex-auto my-1 sm:border-t border-border/60"></Row>
+                            <Row className="items-center flex-auto my-0 border-t border-border/60"></Row>
                         )
                         sType = 'separator'
                     }
                     if (item.link == '{switch_profile_selector}') {
                         sTitle = (
-                            <Row className="w-full items-center flex-auto my-1 px-1.5">
+                            <Row className="w-full items-center flex-auto px-1.5">
                                 <ProfileSwitcher className="w-full u-neo-btn-link hit-area-4" hideTitle={true} accessibilityLabel={t('See all profiles')}>
                                     <NeoButton
                                         controlSize="small"
@@ -220,13 +251,16 @@ export default function MenuAccount({ buttonProps, children }) {
                         )
                         sType = 'separator'
                     }
+                    const resolvedLink = item.link?.includes('://')
+                        ? item.link
+                        : item.link?.startsWith('/')
+                            ? item.link
+                            : '/' + item.link
+                    const destructive = !sType && typeof sTitle === 'string' && isDestructiveItem(item, resolvedLink)
+                    const current = !sType && !destructive && typeof sTitle === 'string' && isCurrentItem(item, resolvedLink)
                     return {
                         id: 'menu-' + index,
-                        link: item.link?.includes('://')
-                            ? item.link
-                            : item.link?.startsWith('/')
-                                ? item.link
-                                : '/' + item.link,
+                        link: resolvedLink,
                         title: sTitle,
                         type: sType,
                         target: item.target,
@@ -235,6 +269,8 @@ export default function MenuAccount({ buttonProps, children }) {
                         image: !sType && typeof sTitle === 'string' && currentUser?.avatar && isOwnProfileItem(item)
                             ? currentUser.avatar
                             : undefined,
+                        current,
+                        destructive,
                         className: item.className,
                         description: item.description,
                     }

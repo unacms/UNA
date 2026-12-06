@@ -95,10 +95,11 @@ const FOOTER_SECTION_CLASSES = 'max-w-full flex-row flex-wrap items-center justi
 
 /** UNA's footer item that the Accessibility button stands for (BxBaseMenuFooter::TOOLS). */
 const FOOTER_A11Y_ITEM = 'accessibility';
-// Its menu, as UNA's (menu_accessibility.html): rows of an icon, the setting's name (the menus' label) and its switch.
-const FOOTER_A11Y_LIST_CLASSES = 'py-1 min-w-64';
-const FOOTER_A11Y_ROW_CLASSES = 'items-center gap-2 px-3 py-2';
-const FOOTER_A11Y_TEXT_CLASSES = 'flex-1 min-w-0 text-sm font-medium text-secondary-foreground';
+// Its menu, as UNA's (menu_accessibility.html): canonical 44px rounded-xl rows with 32x32 icon circles and right-aligned switches.
+const FOOTER_A11Y_LIST_CLASSES = 'gap-1 min-w-64';
+const FOOTER_A11Y_ROW_CLASSES = 'group items-center gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-out';
+const FOOTER_A11Y_ICON_CLASSES = 'flex shrink-0 w-8 h-8 items-center justify-center rounded-full bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out';
+const FOOTER_A11Y_TEXT_CLASSES = 'flex-1 min-w-0 text-sm font-medium text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out';
 const FOOTER_LINKS_CLASSES = FOOTER_SECTION_CLASSES;
 // The footer's look: quiet text links, 14px in a 28px control, secondary text that turns foreground on
 // hover (NeoButton style `text`), like the site's footer (#bx-menu-footer in UNA's tailwind.css).
@@ -302,7 +303,9 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
                 <View className={FOOTER_A11Y_LIST_CLASSES}>
                     {rows.map((row) => (
                         <Row key={row.key} className={FOOTER_A11Y_ROW_CLASSES}>
-                            <Icon icon={row.icon} size={20} className="text-secondary-foreground" />
+                            <View className={FOOTER_A11Y_ICON_CLASSES}>
+                                <Icon icon={row.icon} size={20} className="text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out" />
+                            </View>
                             <Text className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</Text>
                             <Switch value={row.on} onValueChange={row.set} size="small" label={row.title} />
                         </Row>
@@ -443,6 +446,7 @@ function footerSubmenuItems(item: FooterMenuItem, t: (key: string) => string): D
 // A parent item: a trigger that looks like the footer's links, with a chevron, and its children in a menu that
 // opens upward (the footer ends the page). Native opens them in a bottom sheet, as the footer's switchers do.
 function FooterSubmenu({ title, items, isCurrent, visualProps }: Readonly<FooterControlProps & { title: string; items: DropdownMenuItemData[]; isCurrent: boolean }>) {
+    const isText = visualProps.style === FOOTER_TEXT_STYLE.style;
     return (
         <DropdownMenu
             items={items}
@@ -453,8 +457,8 @@ function FooterSubmenu({ title, items, isCurrent, visualProps }: Readonly<Footer
                 imagePlacement: 'trailing',
                 style: visualProps.style,
                 controlSize: visualProps.controlSize,
-                contentInsets: visualProps.contentInsets,
-                className: visualProps.className,
+                contentInsets: isText ? { x: 6 } : visualProps.contentInsets,
+                className: cn(visualProps.className, isText && '-mx-1.5 rounded-md'),
                 textClassName: isCurrent ? `${visualProps.textClassName} text-foreground` : visualProps.textClassName,
             }}
         />

@@ -353,17 +353,15 @@ function DashboardA11yButtons() {
                     selected: value === option.id,
                 }))}
                 onSelect={(oItem) => set(oItem.id)}
-            >
-                <NeoButton
-                    label={t(current.labelKey)}
-                    style="bordered"
-                    controlSize="large"
-                    image={current.icon}
-                    width="fill"
-                    align="start"
-                    interactive
-                />
-            </DropdownMenu>
+                buttonProps={{
+                    label: t(current.labelKey),
+                    style: 'bordered',
+                    controlSize: 'large',
+                    image: current.icon,
+                    width: 'fill',
+                    align: 'start',
+                }}
+            />
         </View>
     ))
 }
@@ -412,17 +410,15 @@ export function DashboardSettingsMenu({ settingsLink = true, title = '' }) {
                         onSelect={(oItem) => {
                             updateLayoutSettings({ feed_unit: oItem.id })
                         }}
-                    >
-                        <NeoButton
-                            label={t('feed_unit_' + feedUnit)}
-                            style="bordered"
-                            controlSize="large"
-                            image="Rows2"
-                            width="fill"
-                            align="start"
-                            interactive
-                        />
-                    </DropdownMenu>
+                        buttonProps={{
+                            label: t('feed_unit_' + feedUnit),
+                            style: 'bordered',
+                            controlSize: 'large',
+                            image: 'Rows2',
+                            width: 'fill',
+                            align: 'start',
+                        }}
+                    />
                 </View>
             ) : null}
             <DashboardA11yButtons />
@@ -442,17 +438,15 @@ export function DashboardSettingsMenu({ settingsLink = true, title = '' }) {
                         onSelect={(oItem) => {
                             setSoundLevel(oItem.id)
                         }}
-                    >
-                        <NeoButton
-                            label={t(currentSoundLevel.labelKey)}
-                            style="bordered"
-                            controlSize="large"
-                            image={currentSoundLevel.icon}
-                            width="fill"
-                            align="start"
-                            interactive
-                        />
-                    </DropdownMenu>
+                        buttonProps={{
+                            label: t(currentSoundLevel.labelKey),
+                            style: 'bordered',
+                            controlSize: 'large',
+                            image: currentSoundLevel.icon,
+                            width: 'fill',
+                            align: 'start',
+                        }}
+                    />
                 </View>
             ) : null}
         </View>
@@ -489,17 +483,15 @@ export function DashboardLanguageButton({ label = '' }) {
                 onSelect={(oItem) => {
                     setLang(oItem.id)
                 }}
-            >
-                <NeoButton
-                    label={label || t('lang_' + lang)}
-                    style="bordered"
-                    controlSize="large"
-                    image="Languages"
-                    width="fill"
-                    align="start"
-                    interactive
-                />
-            </DropdownMenu>
+                buttonProps={{
+                    label: label || t('lang_' + lang),
+                    style: 'bordered',
+                    controlSize: 'large',
+                    image: 'Languages',
+                    width: 'fill',
+                    align: 'start',
+                }}
+            />
         </View>
     )
 }
@@ -523,17 +515,15 @@ export function DashboardThemeButton() {
                 onSelect={(oItem) => {
                     setThemeName(oItem.id)
                 }}
-            >
-                <NeoButton
-                    label={t('theme_' + themeName)}
-                    style="bordered"
-                    controlSize="large"
-                    image="Moon"
-                    width="fill"
-                    align="start"
-                    interactive
-                />
-            </DropdownMenu>
+                buttonProps={{
+                    label: t('theme_' + themeName),
+                    style: 'bordered',
+                    controlSize: 'large',
+                    image: 'Moon',
+                    width: 'fill',
+                    align: 'start',
+                }}
+            />
         </View>
     )
 }

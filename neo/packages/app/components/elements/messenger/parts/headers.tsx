@@ -119,9 +119,18 @@ export function ConvoActionsMenu({ menu, onAction, style = 'glass' }: ConvoActio
         return gear({ disabled: true });
 
     return (
-        <DropdownMenu defaultOpen={lazy} onSelect={handleSelect} items={menuItems}>
-            {gear()}
-        </DropdownMenu>
+        <DropdownMenu
+            defaultOpen={lazy}
+            onSelect={handleSelect}
+            items={menuItems}
+            buttonProps={{
+                style,
+                controlSize: 'regular',
+                borderShape: 'circle',
+                image: 'Settings',
+                accessibilityLabel: t('Settings'),
+            }}
+        />
     );
 }
 

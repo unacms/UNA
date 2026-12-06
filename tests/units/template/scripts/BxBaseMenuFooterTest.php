@@ -205,12 +205,12 @@ class BxBaseMenuFooterTest extends BxDolTestCase
 
     public function testEachLinkHasOneTitle(): void
     {
-        // The item's attributes carry its title (BxBaseMenu::_getMenuAttrs); the templates must not add another one.
+        // Labeled menu links omit the redundant native `title` attribute (BxBaseMenu::_getMenuAttrs); templates must not add one either.
         foreach (['template/menu_footer.html', 'modules/boonex/artificer/data/template/system/menu_footer.html'] as $sFile)
             $this->assertStringNotContainsString('title="__title_attr__"', (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . $sFile), $sFile);
 
         $aItems = $this->footerItems();
-        $this->assertSame(1, substr_count($aItems['about']['attrs'], 'title='));
+        $this->assertStringNotContainsString('title=', $aItems['about']['attrs'], 'Labeled links omit redundant browser tooltips.');
 
         $sPoweredBy = bx_html_attribute(_t('_sys_txt_powered_by_una'));
         $this->assertStringNotContainsString('title=', $aItems['powered_by']['attrs'], 'The badge shows its name itself, not as the browser\'s tooltip.');
