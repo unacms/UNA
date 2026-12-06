@@ -23,7 +23,7 @@ export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd,
             {/* An item without an icon (UNA's module submenus and text-only categories ship none) gets no chip, not a placeholder. */}
             {!!icon && <View className={`h-8 w-8 shrink-0 items-center justify-center flex rounded-full ${isActive
                     ? 'bg-primary text-primary-foreground'
-                    : `bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out ${restClassName}`
+                    : `bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${restClassName}`
                 }`}>
                 {isImageSource(icon) ? (
                     <Image src={icon} className="h-8 w-8 rounded-full" view="cover" sizes="auto" />
@@ -34,7 +34,7 @@ export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd,
                 )}
             </View>}
 
-            <Text numberOfLines={2} className={`flex-1 min-w-0 text-sm leading-5 font-medium line-clamp-2 web:transition-colors web:duration-150 web:ease-out ${isActive && !danger ? 'text-accent-foreground' : restClassName}`}>{title}</Text>
+            <Text numberOfLines={2} className={`flex-1 min-w-0 text-sm leading-5 font-medium line-clamp-2 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive && !danger ? 'text-accent-foreground' : restClassName}`}>{title}</Text>
             {!!iconEnd && <View className={`ms-auto h-8 w-8 shrink-0 items-center justify-center flex rounded-full ${isActive
                     ? 'text-accent-foreground'
                     : 'text-secondary-foreground'

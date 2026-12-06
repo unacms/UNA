@@ -118,4 +118,45 @@ class Wave2BlockMenusAndCategoriesTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('p-1 -m-1', $sHor, 'Horizontal scroll container reserves 4px room so focus-visible ring never clips.');
         $this->assertStringContainsString('h-9', $sHor);
     }
+
+    public function testSlidingHighlightAndSynchronizedMotionCurveAcrossUnaAndNeo(): void
+    {
+        $sJs = self::read('inc/js/functions.js');
+        $sTailwind = self::read('template/css/tailwind.css');
+        $sNeoHighlight = self::read('neo/packages/app/ui/atoms/menu-highlight.web.ts');
+        $sNeoWebCss = self::read('neo/packages/app/design/styles/global.web.css');
+        $sNeoMenu = self::read('neo/packages/app/components/elements/menu.js');
+        $sNeoProfile = self::read('neo/packages/app/components/elements/profile-menu.tsx');
+        $sNeoSettings = self::read('neo/packages/app/components/elements/settings-menu.tsx');
+        $sNeoSidebar = self::read('neo/packages/app/components/menu-items/sidebar.js');
+        $sNeoCounter = self::read('neo/packages/app/ui/molecules/misc/counter-indicator.js');
+
+        // UNA JS attaches sliding highlight to all vertical block menus & category lists and re-attaches on HTMX swaps.
+        $this->assertStringContainsString('function bx_menu_highlight_blocks(oContext)', $sJs);
+        $this->assertStringContainsString('.bx-category-list', $sJs);
+        $this->assertStringContainsString('ul.bx-menu-vertical-more-less', $sJs);
+        $this->assertStringContainsString('htmx:afterSettle', $sJs);
+        $this->assertStringContainsString('.bx-menu-tab-active, .bx-menu-item-active', $sJs, 'Sliding highlight hides cleanly over active rows.');
+
+        // UNA CSS covers block menus & uses synchronized 150ms cubic-bezier(0.22, 1, 0.36, 1) + reduced-motion fallback.
+        $this->assertStringContainsString('.bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before', $sTailwind);
+        $this->assertStringContainsString('html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less', $sTailwind);
+        $this->assertStringContainsString('transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);', $sTailwind);
+
+        // NEO attaches useMenuHighlight + MENU_HIGHLIGHT_CLASS across ElementMenu (and CategoriesList), ProfileMenu, and SettingsMenu.
+        $this->assertStringContainsString('useMenuHighlight', $sNeoMenu);
+        $this->assertStringContainsString('MENU_HIGHLIGHT_CLASS', $sNeoMenu);
+        $this->assertStringContainsString('useMenuHighlight', $sNeoProfile);
+        $this->assertStringContainsString('MENU_HIGHLIGHT_CLASS', $sNeoProfile);
+        $this->assertStringContainsString('useMenuHighlight', $sNeoSettings);
+        $this->assertStringContainsString('MENU_HIGHLIGHT_CLASS', $sNeoSettings);
+        $this->assertStringContainsString('.neo-menu-destructive, .neo-menu-current, .bg-accent', $sNeoHighlight);
+
+        // NEO CSS & components synchronize on 150ms cubic-bezier(0.22, 1, 0.36, 1) with reduced-motion fallback.
+        $this->assertStringContainsString('background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),', $sNeoWebCss);
+        $this->assertStringContainsString('opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);', $sNeoWebCss);
+        $this->assertStringContainsString('web:ease-[cubic-bezier(0.22,1,0.36,1)]', $sNeoSidebar);
+        $this->assertStringContainsString('web:ease-[cubic-bezier(0.22,1,0.36,1)]', $sNeoCounter);
+        $this->assertStringContainsString('web:ease-[cubic-bezier(0.22,1,0.36,1)]', $sNeoSettings);
+    }
 }

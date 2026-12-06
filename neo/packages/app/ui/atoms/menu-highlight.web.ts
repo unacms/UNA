@@ -41,12 +41,17 @@ export function useMenuHighlight() {
         if (typeof list.addEventListener !== 'function') return;
         lists.get(list)?.();
 
-        // The list's child that holds the target: an item, unless it has nothing to press (a group header)
-        // or carries its own destructive tint (Sign out, Delete).
+        const SKIP_SELECTOR = '.neo-menu-destructive, .neo-menu-current, .bg-accent';
+
+        // The list's child that holds the target: an item, unless it sits in a nested highlight list,
+        // has nothing to press (a group header), or carries its own active/destructive fill.
         const itemOf = (target: EventTarget | null) => {
             let el = target instanceof HTMLElement ? target : null;
+            if (!el) return null;
+            const nested = el.closest('.neo-menu-highlight');
+            if (nested && nested !== list && list.contains(nested)) return null;
             while (el && el.parentElement !== list) el = el.parentElement;
-            if (!el || el.matches('.neo-menu-destructive') || el.querySelector('.neo-menu-destructive')) return null;
+            if (!el || el.matches(SKIP_SELECTOR) || el.querySelector(SKIP_SELECTOR)) return null;
             return el.matches(INTERACTIVE) || el.querySelector(INTERACTIVE) ? el : null;
         };
 
@@ -55,8 +60,10 @@ export function useMenuHighlight() {
 
         const move = (item: HTMLElement, inPlace = false) => {
             lit = item;
-            // The item's own surface (a link wraps it) gives the box and the corners.
-            const surface = item.matches('.group') ? item : (item.querySelector<HTMLElement>(':scope > .group') ?? item);
+            // The item's own surface (a link or depth wrapper holds it) gives the box and the corners.
+            const surface = item.matches('.group')
+                ? item
+                : (item.querySelector<HTMLElement>(':scope > .group, :scope > * > .group') ?? item);
             const listBox = list.getBoundingClientRect();
             const box = surface.getBoundingClientRect();
             // The first item it lights fades in where it is (`-jump` transitions only the opacity), later ones slide
@@ -99,12 +106,13 @@ export function useMenuHighlight() {
             if (event.pointerType === 'touch') return;
             const item = itemOf(event.target);
             if (item) move(item);
-            else if (event.target instanceof HTMLElement && event.target.closest('.neo-menu-destructive')) hide();
+            else if (event.target instanceof HTMLElement && (event.target.closest(SKIP_SELECTOR) || event.target.closest('.neo-menu-highlight') !== list)) hide();
         };
         const onFocusIn = (event: FocusEvent) => {
             const target = event.target as HTMLElement | null;
             const item = itemOf(target);
             if (item && target?.matches(':focus-visible')) move(item);
+            else if (target?.closest(SKIP_SELECTOR)) hide();
         };
         const onFocusOut = (event: FocusEvent) => {
             if (!(event.relatedTarget instanceof Node) || !list.contains(event.relatedTarget)) hide();

@@ -2497,7 +2497,7 @@
         width: var(--bx-menu-highlight-w, 0);
         height: var(--bx-menu-highlight-h, 0);
         transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
-        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1); /* the items' colours below ease the same */
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); /* the items' colours below ease on the same curve */
     }
     .bx-popup .bx-menu-highlight-list.bx-menu-highlight-on::before {
         @apply opacity-100;
@@ -2506,18 +2506,18 @@
         @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
     }
     .bx-popup .bx-menu-highlight-list.bx-menu-highlight-jump::before {
-        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     @media (prefers-reduced-motion: reduce) {
         html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
-            transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
     }
     html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
-        transition: opacity 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):hover,
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:hover {
+    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
+    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
         background-color: transparent;
     }
 
@@ -2815,7 +2815,7 @@
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
         @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
         @apply w-5 h-5 m-0 text-xl;
@@ -2826,7 +2826,7 @@
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
         @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):hover {
         @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
@@ -2847,7 +2847,7 @@
     /* Structural count pill inside popup rows steps up on hover and press too so it stays crisp above the row fill. */
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-menu-addon:not(.bx-def-unit-alert) {
         @apply shrink-0 ms-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-menu-addon:not(.bx-def-unit-alert) {
         @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
@@ -3058,7 +3058,38 @@
     .bx-artificer .bx-category-list .bx-category-list-item,
     .bx-artificer .bx-ads-categories .bx-ads-category {
         @apply bg-transparent dark:bg-transparent ring-0;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Cursor-following sliding hover & pressed highlight across all in-block vertical menus and category lists. */
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list,
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver).bx-menu-highlight-list > li,
+    .bx-artificer :is(.bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list > :is(.bx-category-list-item, .bx-ads-category) {
+        @apply relative;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+        content: '';
+        @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+        width: var(--bx-menu-highlight-w, 0);
+        height: var(--bx-menu-highlight-h, 0);
+        transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on::before {
+        @apply opacity-100;
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on:has(> :not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
+        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+    }
+    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-jump::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html:not([data-motion="full"]) .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    }
+    html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer ul.bx-menu-vertical-more-less > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
     .bx-artificer ul.bx-menu-profile-followings > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:hover,
@@ -3075,6 +3106,15 @@
     .bx-artificer .bx-category-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
     .bx-artificer .bx-ads-categories .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):active {
         @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+    }
+    /* When the sliding highlight owns hover & press, individual resting rows stay transparent so fills never double-stack. */
+    .bx-artificer ul.bx-menu-vertical-more-less.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+    .bx-artificer ul.bx-menu-profile-followings.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:is(:hover, :active),
+    .bx-artificer ul.bx-menu-pf-subitems.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+    .bx-artificer .bx-db-content > ul.bx-menu-ver.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+    .bx-artificer .bx-category-list.bx-menu-highlight-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+    .bx-artificer .bx-ads-categories-cnt.bx-menu-highlight-list .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active) {
+        background-color: transparent;
     }
     .bx-artificer ul.bx-menu-vertical-more-less > li > div > a,
     .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a,
@@ -3115,7 +3155,7 @@
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:has(> *) {
         @apply shrink-0 w-8 h-8 m-0 rounded-full flex items-center justify-center bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > * {
         @apply w-5 h-5 m-0 text-xl;
@@ -3126,7 +3166,7 @@
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mit {
         @apply flex-1 min-w-0 truncate text-sm leading-5 font-medium text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mii:has(> *) {
         @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
@@ -3144,7 +3184,7 @@
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon-cnt {
         @apply inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-menu-addon-cnt {
         @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;

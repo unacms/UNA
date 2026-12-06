@@ -38,7 +38,7 @@ export default function MenuItemSidebarWithWrapper({
         contentInsets: icon ? { left: 8, right: 12 } : { x: 12 },
         selected: isActive,
         selectedState: 'pressedToggle',
-        className: `group ${className}`.trim(),
+        className: `group ${isActive ? 'neo-menu-current' : ''} ${className}`.trim(),
         onPress,
         ...(expanded === undefined ? {} : { 'aria-expanded': !!expanded }),
     }

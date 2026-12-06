@@ -3562,12 +3562,30 @@ function bx_menu_highlight(oContext)
     }).each(function(iIndex, eList) {
         bx_menu_highlight_list(eList);
     });
+
+    bx_menu_highlight_blocks(oContext);
+}
+
+function bx_menu_highlight_blocks(oContext)
+{
+    var oScope = oContext ? $(oContext) : $(document);
+    var sSelector = '#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats, ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt';
+    var oMatches = oScope.find(sSelector).add(oScope.filter(sSelector));
+
+    oMatches.not('.bx-std *, .bx-popup *, .bx-menu-hor, .bx-menu-custom-hor, .bx-menu-highlight-list').each(function(iIndex, eList) {
+        var sItemSel = eList.tagName === 'UL' ? 'li' : '.bx-category-list-item, .bx-ads-category';
+        if($(eList).children(sItemSel).find('a').length > 1)
+            bx_menu_highlight_list(eList);
+    });
 }
 
 $(document).ready(function() {
-    // The header's main menu, the homepage's apps grid and the profile menu beside the feed (styled in Artificer's general.css).
-    $('#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats').not('.bx-std *, .bx-popup *, .bx-menu-highlight-list').each(function(iIndex, eList) {
-        bx_menu_highlight_list(eList);
+    // The header's main menu, the homepage's apps grid, vertical block menus, and category lists.
+    bx_menu_highlight_blocks(document);
+
+    // Re-attach on dynamic / HTMX page swaps.
+    $(document).on('htmx:afterSettle', function(oEvent) {
+        bx_menu_highlight_blocks(oEvent.target || document);
     });
 
     // The header's main menu: the current tab's pill slides to the next current tab (styled in Artificer's general.css).
@@ -3650,26 +3668,34 @@ function bx_menu_current_pill(eList)
 function bx_menu_highlight_list(eList)
 {
     var oList = $(eList).addClass('bx-menu-highlight-list');
+    var sItemSel = eList.tagName === 'UL' ? 'li' : '.bx-category-list-item, .bx-ads-category';
+    var sSkipSel = '.bx-menu-item-switch-profile, .bx-menu-item-logout, .bx-menu-tab-active, .bx-menu-item-active';
 
-    // Inside a popup that hangs from this list (the row's More item holds its list): not this list's to light.
+    // Inside a popup or nested subitems list that hangs from this list: not this list's to light.
     var fHanging = function(eTarget) {
         var ePopup = $(eTarget).closest('.bx-popup').get(0);
-        return !!ePopup && $.contains(eList, ePopup);
+        if(ePopup && $.contains(eList, ePopup))
+            return true;
+
+        var eNested = $(eTarget).closest('.bx-menu-highlight-list').get(0);
+        return !!eNested && eNested !== eList && $.contains(eList, eNested);
     };
 
     var fItem = function(eTarget) {
         if(fHanging(eTarget))
             return null;
 
-        var oItem = $(eTarget).closest(oList.children('li'));
-        if(!oItem.length || !oItem.is(':visible') || oItem.is('.bx-menu-item-switch-profile, .bx-menu-item-logout') || !oItem.find('a').length)
+        var oItem = $(eTarget).closest(oList.children(sItemSel));
+        if(!oItem.length || !oItem.is(':visible') || oItem.is(sSkipSel) || !oItem.find('a').length)
             return null;
 
         return oItem.get(0);
     };
 
     var fMove = function(eItem) {
-        var oListBox = eList.getBoundingClientRect(), oBox = eItem.getBoundingClientRect();
+        var oItem = $(eItem);
+        var eMeasure = oItem.children('.bx-menu-item-cnt').children('.bx-menu-item-link').get(0) || eItem;
+        var oListBox = eList.getBoundingClientRect(), oBox = eMeasure.getBoundingClientRect();
 
         // the first item it lights fades in where it is (.bx-menu-highlight-jump transitions only the opacity), later
         // ones slide to theirs
@@ -3699,7 +3725,7 @@ function bx_menu_highlight_list(eList)
         var eItem = fItem(oEvent.target);
         if(eItem)
             fMove(eItem);
-        else if(fHanging(oEvent.target) || $(oEvent.target).closest(oList.children('li')).is('.bx-menu-item-switch-profile, .bx-menu-item-logout'))
+        else if(fHanging(oEvent.target) || $(oEvent.target).closest(oList.children(sItemSel)).is(sSkipSel))
             oList.removeClass('bx-menu-highlight-on');
     }).on('pointerleave', function() {
         oList.removeClass('bx-menu-highlight-on');
@@ -3707,6 +3733,8 @@ function bx_menu_highlight_list(eList)
         var eItem = fItem(oEvent.target);
         if(eItem && $(oEvent.target).is(':focus-visible'))
             fMove(eItem);
+        else if($(oEvent.target).closest(oList.children(sItemSel)).is(sSkipSel))
+            oList.removeClass('bx-menu-highlight-on');
     }).on('focusout', function(oEvent) {
         if(!oEvent.relatedTarget || !$.contains(eList, oEvent.relatedTarget))
             oList.removeClass('bx-menu-highlight-on');

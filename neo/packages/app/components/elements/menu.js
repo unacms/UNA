@@ -9,6 +9,7 @@ import { useState } from 'react';
 import SettingsMenu from './settings-menu';
 import { hasMenuSections } from 'app/lib/menu-sections';
 import { normalizeConductorLink } from 'app/lib/conductor-route-match';
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 
 const conductorTheme = appSetting('theme', 'conductor');
 
@@ -39,6 +40,7 @@ export function blockMenuPullClass(blockWrapperProps) {
 // panel lines them up with its own links (`-mx-1`: a fixed `w-full` would cancel the right margin).
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
+    const highlightRef = useMenuHighlight();
     const currentPath = String(url || '');
     const currentPathComparable = normalizeConductorLink(currentPath);
     const depthClassNameMap = {
@@ -181,7 +183,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className={`gap-1 ${pullClassName}`.trim()}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} gap-1 ${pullClassName}`.trim()}>
                 {renderItems(topLevelItems)}
             </View>
         </BlockWrapper>

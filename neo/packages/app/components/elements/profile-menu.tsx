@@ -13,6 +13,7 @@ import Profile from 'app/ui/molecules/profile/profile'
 import Badge from 'app/ui/molecules/profile/badge'
 import { usePathname } from 'app/lib/hooks/router'
 import { normalizeConductorLink } from 'app/lib/conductor-route-match'
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { blockMenuPullClass } from './menu'
 
 /** The member the menu is for, as UNA's Profile stats block sends it (BxBaseServiceProfiles::serviceProfileStats). */
@@ -131,6 +132,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
     const { t } = useTranslation();
     const pathname = usePathname();
     const currentComparable = normalizeConductorLink(pathname);
+    const highlightRef = useMenuHighlight();
     const MenuItemSidebarWithWrapper = (components as Record<string, Record<string, any>>)['menu-item']!['sidebar_with_wrapper'];
     const { currentUser } = useCurrentUser();
     // `false` for a guest, `null` until known.
@@ -162,7 +164,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className={`profile-menu gap-1 ${pullClassName}`.trim()}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} profile-menu gap-1 ${pullClassName}`.trim()}>
                 {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
                 {shown.map((item, index) => {
                     const href = isStatic ? item.link : itemLink(item.link);

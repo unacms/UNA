@@ -19,8 +19,8 @@ export default function CounterIndicator({addon, isTitle}) {
                 sButtonAddonBg = 'bg-accent-foreground/15';
                 sButtonAddonTextColor = 'text-accent-foreground';
             } else {
-                sButtonAddonBg = 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out';
-                sButtonAddonTextColor = 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground web:transition-colors web:duration-150 web:ease-out';
+                sButtonAddonBg = 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]';
+                sButtonAddonTextColor = 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]';
             }
         }
     }

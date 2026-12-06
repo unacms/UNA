@@ -94,7 +94,7 @@ export default function MenuHorizontal({
 
                     const pill = (
                         <Row
-                            className={`h-9 items-center gap-1.5 rounded-full border px-3 shrink-0 web:transition-colors web:duration-150 web:ease-out ${
+                            className={`h-9 items-center gap-1.5 rounded-full border px-3 shrink-0 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isActive
                                     ? 'bg-accent text-accent-foreground border-primary/35'
                                     : 'bg-muted/60 border-border/60 web:group-hover:bg-muted group-active:bg-neutral-950/[0.14] dark:group-active:bg-neutral-50/[0.18]'
@@ -104,7 +104,7 @@ export default function MenuHorizontal({
                             {title ? (
                                 <Text
                                     numberOfLines={1}
-                                    className={`text-sm font-medium whitespace-nowrap ${
+                                    className={`text-sm font-medium whitespace-nowrap web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                         isActive
                                             ? 'text-accent-foreground'
                                             : 'text-secondary-foreground web:group-hover:text-foreground group-active:text-foreground'
@@ -115,14 +115,14 @@ export default function MenuHorizontal({
                             ) : null}
                             {addonText ? (
                                 <View
-                                    className={`rounded-full px-2 py-0.5 ms-0.5 web:transition-colors web:duration-150 web:ease-out ${
+                                    className={`rounded-full px-2 py-0.5 ms-0.5 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                         isActive
                                             ? 'bg-accent-foreground/15'
                                             : 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22]'
                                     }`}
                                 >
                                     <Text
-                                        className={`text-xs font-medium leading-none tabular-nums ${
+                                        className={`text-xs font-medium leading-none tabular-nums web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                             isActive
                                                 ? 'text-accent-foreground'
                                                 : 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground'

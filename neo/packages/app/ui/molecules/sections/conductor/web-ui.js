@@ -38,6 +38,7 @@ import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { getSkeletonForList, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { showsNextPageSkeleton } from 'app/lib/browse-query'
 import { useTranslation } from 'react-i18next'
@@ -844,6 +845,7 @@ const TabMenu = function TabMenu({
  */
 export function SidebarNav({ routes, index, onSelect }) {
     const MenuItemSidebarWithWrapper = registeredComponent('menu-item', 'sidebar_with_wrapper')
+    const highlightRef = useMenuHighlight()
     // Which parents are open, keyed by route index.
     const [expandedMap, setExpandedMap] = useState(() => (
         buildConductorSidebarExpandedMap(routes, index)
@@ -905,7 +907,7 @@ export function SidebarNav({ routes, index, onSelect }) {
     if (!roots.length) return null
 
     return (
-        <View className="w-full gap-1">
+        <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} w-full gap-1`}>
             {roots.map((route) => renderRoute(route))}
         </View>
     )
@@ -946,8 +948,8 @@ function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
             selectedState="pressedToggle"
             className={
                 isStar
-                    ? 'group'
-                    : `group ${item.ident ? conductorTheme.menu_categ_indent : ''}`.trim()
+                    ? `group ${isActive ? 'neo-menu-current' : ''} ${danger ? 'neo-menu-destructive' : ''}`.trim()
+                    : `group ${isActive ? 'neo-menu-current' : ''} ${danger ? 'neo-menu-destructive' : ''} ${item.ident ? conductorTheme.menu_categ_indent : ''}`.trim()
             }
             onPress={
                 isStar

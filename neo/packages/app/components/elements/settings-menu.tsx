@@ -10,6 +10,7 @@ import { appSetting, cn } from 'app/lib/util'
 import { normalizeConductorLink } from 'app/lib/conductor-route-match'
 import { buildMenuSections, type MenuSection, type MenuSectionItem } from 'app/lib/menu-sections'
 import { DashboardSettingsMenu } from 'app/components/elements/dashboard-stat'
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 
 type SettingsMenuItem = MenuSectionItem & {
     id?: string | number
@@ -51,22 +52,28 @@ function SettingsRow({ item, danger, isActive }: Readonly<{ item: SettingsMenuIt
             ? 'text-destructive'
             : 'text-secondary-foreground web:group-hover:text-foreground group-active:text-foreground'
 
+    const linkClass = cn(
+        'group block w-full rounded-xl',
+        isActive && !danger && 'neo-menu-current',
+        danger && 'neo-menu-destructive',
+    )
+
     return (
-        <Link href={itemHref(item)} mode="plain" haptics="Light" alt={title} className="group block w-full rounded-xl">
+        <Link href={itemHref(item)} mode="plain" haptics="Light" alt={title} className={linkClass}>
             {/* A Pressable, not a Row: on native the link hands its press to its child. */}
             <Pressable
                 className={cn(
-                    'min-h-11 w-full flex-row items-center gap-2 rounded-xl web:transition-colors web:duration-150 web:ease-out',
+                    'min-h-11 w-full flex-row items-center gap-2 rounded-xl web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]',
                     icon ? 'ps-2 pe-3' : 'px-3',
                     rowTone,
                 )}
             >
                 {icon ? (
-                    <View className={cn('h-8 w-8 shrink-0 items-center justify-center rounded-full web:transition-colors web:duration-150 web:ease-out', iconChipTone)}>
+                    <View className={cn('h-8 w-8 shrink-0 items-center justify-center rounded-full web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]', iconChipTone)}>
                         <Icon icon={icon} size={20} className={iconGlyphTone} />
                     </View>
                 ) : null}
-                <Text className={cn('min-w-0 flex-1 text-sm leading-5 font-medium web:transition-colors web:duration-150 web:ease-out', textTone)} numberOfLines={1}>{title}</Text>
+                <Text className={cn('min-w-0 flex-1 text-sm leading-5 font-medium web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]', textTone)} numberOfLines={1}>{title}</Text>
                 {danger ? null : <Icon icon="ChevronRight" size={18} className={cn('shrink-0', isActive ? 'text-accent-foreground' : 'text-muted-foreground')} />}
             </Pressable>
         </Link>
@@ -76,6 +83,8 @@ function SettingsRow({ item, danger, isActive }: Readonly<{ item: SettingsMenuIt
 type SettingsSectionData = MenuSection<SettingsMenuItem>
 
 function SettingsSection({ section, currentComparable }: Readonly<{ section: SettingsSectionData; currentComparable: string }>) {
+    const highlightRef = useMenuHighlight()
+
     return (
         <View className="w-full gap-2">
             {section.title ? (
@@ -83,7 +92,7 @@ function SettingsSection({ section, currentComparable }: Readonly<{ section: Set
                     {section.title}
                 </Text>
             ) : null}
-            <View className={CARD}>
+            <View ref={highlightRef} className={cn(CARD, MENU_HIGHLIGHT_CLASS)}>
                 {section.entries.map((item, index) => {
                     const itemComparable = normalizeConductorLink(itemHref(item))
                     const isActive = Boolean(itemComparable && currentComparable && itemComparable === currentComparable)
