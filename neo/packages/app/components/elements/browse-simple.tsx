@@ -139,7 +139,7 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
     } else if (isForumList) {
         content = (
-            <View className="w-full rounded-xl border border-border/70 bg-card overflow-hidden divide-y divide-border/60">
+            <View className="w-full rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep overflow-hidden divide-y divide-border/60">
                 {items}
             </View>
         );

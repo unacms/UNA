@@ -154,20 +154,26 @@ test('discussionRowSurfaceClass handles compact list wrapper vs stacked virtuali
     assert.equal(discussionRowSurfaceClass({ inCompactList: true, listIndex: 0, listCount: 3 }), '');
 
     const first = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 3 });
-    assert.match(first, /border-t/);
-    assert.match(first, /rounded-t-xl/);
-    assert.doesNotMatch(first, /rounded-b-xl/);
+    assert.match(first, /bg-card\/60/);
+    assert.match(first, /rounded-t-card/);
+    assert.match(first, /border-b/);
+    assert.doesNotMatch(first, /rounded-b-card/);
+    assert.doesNotMatch(first, /border-x/);
 
     const middle = discussionRowSurfaceClass({ inCompactList: false, listIndex: 1, listCount: 3 });
-    assert.doesNotMatch(middle, /rounded-t-xl/);
-    assert.doesNotMatch(middle, /rounded-b-xl/);
+    assert.match(middle, /bg-card\/60/);
+    assert.match(middle, /border-b/);
+    assert.doesNotMatch(middle, /rounded-t-card/);
+    assert.doesNotMatch(middle, /rounded-b-card/);
 
     const last = discussionRowSurfaceClass({ inCompactList: false, listIndex: 2, listCount: 3 });
-    assert.match(last, /rounded-b-xl/);
+    assert.match(last, /rounded-b-card/);
+    assert.doesNotMatch(last, /border-b/);
 
     const single = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 1 });
-    assert.match(single, /rounded-t-xl/);
-    assert.match(single, /rounded-b-xl/);
+    assert.match(single, /rounded-t-card/);
+    assert.match(single, /rounded-b-card/);
+    assert.doesNotMatch(single, /border-b/);
 });
 
 test('computeOptimisticReactionCounts increments, decrements, and replaces prior reactions', () => {

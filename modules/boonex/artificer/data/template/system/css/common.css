@@ -533,7 +533,7 @@ html[data-motion="reduce"] .bx-main.bx-pt-application .bx-app-sidebar {
     -ms-flex-wrap: nowrap;
     flex-wrap: nowrap;
 }
-.bx-db-container.bx-dbc-nopadding > .bx-db-header {
+.bx-db-container.bx-dbc-nopadding.bx-dbc-nobg > .bx-db-header {
     padding-left: 0;
     padding-right: 0;
 }
@@ -758,7 +758,7 @@ html[data-motion="reduce"] .bx-popup-transitions.bx-popup-inactive:not(.bx-popup
     flex-direction: column;
     max-height: calc(100vh - 2rem);
     max-height: calc(100dvh - 2rem);
-    border-radius: var(--bx-radius-3xl);
+    border-radius: calc(1.5rem * var(--bx-radius-scale));
 }
 .bx-artificer .bx-popup-box-wrapper:not(.bx-popup-full-screen):not(.bx-popup-with-pointer) > .bx-popup-gap > .bx-popup-box > .bx-popup-content {
     min-height: 0;

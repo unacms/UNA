@@ -13,7 +13,7 @@ import { UNSAVED_FORM_CONFIRM_REQUEST } from 'app/lib/form/form-helpers';
 const POPOVER_WIDTH = 320;
 const POPOVER_GAP = 8;
 const VIEWPORT_EDGE = 16;
-const SURFACE = 'bg-popover/90 backdrop-blur shadow-lg shadow-card-outline dark:shadow-card-outline-deep';
+const SURFACE = 'bg-popover shadow-popover dark:shadow-popover-deep';
 
 /** Below the anchor, right edges aligned, kept inside the viewport. */
 function getPopoverPosition(anchor) {
@@ -157,7 +157,7 @@ export function UnsavedFormConfirmHost() {
                     aria-modal
                     aria-label={message}
                     style={popoverStyle}
-                    className={`gap-y-4 rounded-2xl p-4 web:cursor-default ${SURFACE}`}
+                    className={`gap-y-4 rounded-3xl p-4 web:cursor-default ${SURFACE}`}
                     onPress={(event) => event.stopPropagation()}
                 >
                     {messageText}

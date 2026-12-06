@@ -206,7 +206,7 @@ export const MarketView = memo(({ data, styles, url, isCompact }) => {
             )}
             <View className="flex-auto p-2 my-auto flex-col    ">
                 <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)} className=" ">
-                    <Text className="mr-auto bg-primary/20 rounded-lg font-semibold px-2 py-1 flex-none flex-auto text-white">
+                    <Text className="mr-auto bg-accent text-accent-foreground rounded-lg font-semibold px-2 py-1 flex-none">
                         {(data.content?.price_recurring || 0) > 0
                             ? (data.content?.price_recurring || 0) +
                             '$/' +
