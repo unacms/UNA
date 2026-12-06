@@ -4499,7 +4499,7 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 }
 /* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active.
  * Use [class~="hidden"] (not .hidden) so Tailwind v3 does not register this rule as a custom candidate for @apply hidden. */
-.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon:not(.hidden) {
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon:not([class~="hidden"]) {
     @apply ms-auto shrink-0 flex items-center bg-transparent dark:bg-transparent p-0 rounded-none;
 }
 .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon[class~="hidden"] {
