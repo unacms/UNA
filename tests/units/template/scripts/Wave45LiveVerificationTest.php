@@ -77,7 +77,7 @@ class Wave45LiveVerificationTest extends \PHPUnit\Framework\TestCase
             'bx-menu-highlight-list',
             'sys-profile-switch-row',
             'bx-def-color-bg-active',
-            'bx-menu-addon:not(.hidden)',
+            '.bx-menu-addon:not([class~=hidden])',
             '.bx-menu-addon[class~=hidden]{display:none}',
         ], true);
 
@@ -101,6 +101,11 @@ class Wave45LiveVerificationTest extends \PHPUnit\Framework\TestCase
         }
 
         $this->assertSame([], array_keys($aPending), 'scripts/tailwind.max.css is missing compiled rules for: ' . implode(', ', array_keys($aPending)));
+
+        // Regression guard: Tailwind v3 must not expand `.hidden` inside `:not(...)` into unrelated `@apply hidden` selectors.
+        $sCompiled = self::read('scripts/tailwind.max.css');
+        $this->assertStringNotContainsString('.bx-menu-addon:not(.bx-std', $sCompiled);
+        $this->assertStringNotContainsString('.bx-menu-addon:not(body:not', $sCompiled);
     }
 
     public function testUnaSingleLayerActiveHoverCounterPillsAndAccountSwitcherAlignment(): void
