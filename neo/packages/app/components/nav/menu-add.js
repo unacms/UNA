@@ -8,6 +8,7 @@ import { useMenuData } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
 import { useRouter } from 'app/lib/hooks/router';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
+import { useTranslation } from 'react-i18next';
 
 /**
  * The add menu's items, whether it has nothing to show (off in the settings, or no item for this viewer), when the
@@ -44,15 +45,18 @@ export default function MenuAdd({ buttonProps, children }) {
     const isDesktop = useIsDesktop();
     const router = useRouter();
     const pagePath = useScreenPagePath();
+    const { t } = useTranslation();
 
     if (empty)
         return <></>;
     
+    const createLabel = t('Create');
     const defaultButtonProps = {
         ...getHeaderToolbarNeoButtonDefaults(isDesktop),
         borderShape: 'circle',
         image: 'Plus',
-        tooltip: 'Create',
+        tooltip: createLabel,
+        accessibilityLabel: createLabel,
     }
 
     buttonProps = { ...defaultButtonProps, ...(buttonProps || {}) };

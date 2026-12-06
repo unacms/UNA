@@ -5,7 +5,8 @@ import Image from 'app/ui/atoms/image';
 import Link from 'app/ui/atoms/link';
 import { cueAttributes } from 'app/lib/sound';
 import { decodeTextNode, findIconFromRemote, isEmoji } from 'app/lib/util';
-import { normalizeConductorLink } from 'app/lib/conductor-route-match';
+import { buildMenuCurrentUrl, isMenuItemActive } from 'app/lib/conductor-route-match';
+import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router';
 
 export type MenuHorizontalItem = {
     id?: string | number;
@@ -74,7 +75,9 @@ export default function MenuHorizontal({
     items: MenuHorizontalItem[];
     currentUrl?: string;
 }>) {
-    const currentComparable = normalizeConductorLink(currentUrl);
+    const pathname = usePathname();
+    const searchParams = useLocalSearchParams();
+    const effectiveCurrentUrl = buildMenuCurrentUrl(currentUrl, pathname, searchParams);
 
     return (
         <ScrollView
@@ -88,8 +91,7 @@ export default function MenuHorizontal({
                 {items.map((item, index) => {
                     const title = decodeTextNode(item?.title || item?.name || '');
                     const href = itemHref(item);
-                    const itemComparable = normalizeConductorLink(href);
-                    const isActive = Boolean(itemComparable && currentComparable && itemComparable === currentComparable);
+                    const isActive = isMenuItemActive(href, effectiveCurrentUrl);
                     const addonText = resolveAddonText(item);
 
                     const pill = (

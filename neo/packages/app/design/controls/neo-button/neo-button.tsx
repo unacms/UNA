@@ -667,7 +667,7 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
                 style: resolved.style,
                 haptics: !!resolved.haptics,
                 menuTrigger: isMenuTrigger,
-                expanded: !!rest['aria-expanded'],
+                expanded: rest['aria-expanded'] === true || rest['aria-expanded'] === 'true',
             });
     const soundAttributes = isWeb && isActive && !loading ? cueAttributes(pressCue) : {};
     // A disabled button whose action was taken away (a guest's Comment) is still a

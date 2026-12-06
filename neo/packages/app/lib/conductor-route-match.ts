@@ -94,3 +94,121 @@ export function findConductorRouteIndexOrZero(
     const index = findConductorRouteIndex(tabRoutes, url, useSectionAsMenu);
     return index !== -1 ? index : 0;
 }
+
+export type MenuSearchParamsLike = Record<string, unknown> | null | undefined;
+
+const INTERNAL_ROUTER_PARAM_KEYS = new Set(['url', 'path', 'slug']);
+
+function parseMenuUrlParts(rawUrl: unknown): { path: string; params: URLSearchParams } {
+    const raw = String(rawUrl || '').trim();
+    const empty = { path: '', params: new URLSearchParams() };
+    if (!raw || raw === 'javascript:void(0)' || raw.startsWith('javascript:')) return empty;
+
+    const withoutHash = raw.split('#')[0] ?? '';
+    const withoutOrigin = withoutHash.replace(/^https?:\/\/[^/?#]+/i, '');
+    const qIdx = withoutOrigin.indexOf('?');
+    let pathPart = qIdx === -1 ? withoutOrigin : withoutOrigin.slice(0, qIdx);
+    const queryPart = qIdx === -1 ? '' : withoutOrigin.slice(qIdx + 1);
+    const params = new URLSearchParams(queryPart);
+
+    pathPart = pathPart.replace(/^\/+/, '').replace(/^page\//, '').replace(/\/+$/, '');
+    if (pathPart === 'page.php') {
+        const pageUri = (params.get('i') ?? '').trim().replace(/^\/+/, '').replace(/\/+$/, '');
+        if (pageUri) {
+            pathPart = pageUri;
+            params.delete('i');
+        }
+    }
+
+    return { path: pathPart, params };
+}
+
+/**
+ * Normalize a menu or category link to a comparable path + query string (strips origin, hash,
+ * leading/trailing slashes, `page/` prefix, and legacy `page.php?i=...` wrapper).
+ */
+export function normalizeMenuUrl(link: unknown): string {
+    const { path, params } = parseMenuUrlParts(link);
+    if (!path) return '';
+    const query = params.toString();
+    return query ? `${path}?${query}` : path;
+}
+
+/**
+ * Build the current URL for menu and category blocks by combining the live router `pathname` +
+ * `searchParams` with any server-provided `url` fallback.
+ *
+ * Web `useLocalSearchParams()` returns `{ url: window.location.href }`, while native `expo-router`
+ * returns query parameters directly. Always preferring the live router URL/params ensures query
+ * filters like `?category=1` are never lost when a layout passes a query-less `url` or omits `url`.
+ */
+export function buildMenuCurrentUrl(
+    url?: unknown,
+    pathname?: unknown,
+    searchParams?: MenuSearchParamsLike,
+): string {
+    const liveUrlParam =
+        searchParams && typeof searchParams === 'object' && typeof searchParams.url === 'string'
+            ? searchParams.url.trim()
+            : '';
+
+    const fallback = parseMenuUrlParts(url);
+    const liveFromParam = liveUrlParam ? parseMenuUrlParts(liveUrlParam) : null;
+    const liveFromPathname = parseMenuUrlParts(pathname);
+
+    const basePath = liveFromParam?.path || liveFromPathname.path || fallback.path;
+    if (!basePath) return '';
+
+    const params = new URLSearchParams();
+    if (liveFromParam && liveFromParam.path) {
+        for (const [k, v] of liveFromParam.params.entries()) {
+            params.set(k, v);
+        }
+    } else {
+        if (fallback.path === basePath || !liveFromPathname.path) {
+            for (const [k, v] of fallback.params.entries()) {
+                params.set(k, v);
+            }
+        }
+        for (const [k, v] of liveFromPathname.params.entries()) {
+            params.set(k, v);
+        }
+    }
+
+    if (searchParams && typeof searchParams === 'object') {
+        for (const [key, value] of Object.entries(searchParams)) {
+            if (INTERNAL_ROUTER_PARAM_KEYS.has(key) || value == null) continue;
+            const resolved = Array.isArray(value) ? value[0] : value;
+            if (resolved == null) continue;
+            const text = String(resolved);
+            if (text !== '') {
+                params.set(key, text);
+            }
+        }
+    }
+
+    const query = params.toString();
+    return query ? `/${basePath}?${query}` : `/${basePath}`;
+}
+
+/**
+ * Determine whether a menu or category item URL matches the active page URL.
+ *
+ * - Items carrying query parameters (e.g. `/photos-home?category=1`) match when path and all
+ *   of the item's query parameters match the current URL.
+ * - Query-less items (e.g. "All categories" -> `/photos-home`) match the same path only when no
+ *   `category` filter is active in the current URL.
+ */
+export function isMenuItemActive(itemUrl: unknown, currentUrl: unknown): boolean {
+    const item = parseMenuUrlParts(itemUrl);
+    const current = parseMenuUrlParts(currentUrl);
+    if (!item.path || !current.path || item.path !== current.path) return false;
+
+    const itemEntries = Array.from(item.params.entries());
+    if (itemEntries.length > 0) {
+        return itemEntries.every(([key, value]) => current.params.get(key) === value);
+    }
+
+    const activeCategory = current.params.get('category');
+    return activeCategory == null || activeCategory === '';
+}

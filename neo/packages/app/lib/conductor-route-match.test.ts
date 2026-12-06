@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    buildMenuCurrentUrl,
     conductorHref,
     findConductorRouteIndex,
     findConductorRouteIndexOrZero,
+    isMenuItemActive,
     normalizeConductorLink,
+    normalizeMenuUrl,
 } from './conductor-route-match.ts';
 
 const CONNECTIONS_TABS = [
@@ -56,4 +59,66 @@ test('skips non-navigable tabs and matches section menus by key', () => {
     assert.equal(findConductorRouteIndex(tabs, 'friends?owner=1'), 1);
     assert.equal(findConductorRouteIndex(tabs, 'network', true), 0);
     assert.equal(findConductorRouteIndexOrZero(tabs, 'unknown'), 0);
+});
+
+test('normalizeMenuUrl strips origins, hashes, slashes, and page.php wrappers', () => {
+    assert.equal(normalizeMenuUrl('http://yasko.local:8088/posts-home?category=1#top'), 'posts-home?category=1');
+    assert.equal(normalizeMenuUrl('page.php?i=posts-home&category=1'), 'posts-home?category=1');
+    assert.equal(normalizeMenuUrl('/page/discussions-home/'), 'discussions-home');
+    assert.equal(normalizeMenuUrl('javascript:void(0)'), '');
+});
+
+test('buildMenuCurrentUrl merges web and native search params even when url prop is query-less or empty', () => {
+    // Web: block passes query-less url="photos-home", live href carries ?category=1
+    assert.equal(
+        buildMenuCurrentUrl('photos-home', '/photos-home', { url: 'http://localhost:3000/photos-home?category=1' }),
+        '/photos-home?category=1',
+    );
+    // Web: clearing category back to /photos-home does not resurrect stale query params
+    assert.equal(
+        buildMenuCurrentUrl('/photos-home?category=1', '/photos-home', { url: 'http://localhost:3000/photos-home' }),
+        '/photos-home',
+    );
+    // Web: layout omits url prop completely (e.g. posts-home or mobile discussions-home)
+    assert.equal(
+        buildMenuCurrentUrl(undefined, '/posts-home', { url: 'http://localhost:3000/posts-home' }),
+        '/posts-home',
+    );
+    assert.equal(
+        buildMenuCurrentUrl(undefined, '/discussions-home', { url: 'http://localhost:3000/discussions-home' }),
+        '/discussions-home',
+    );
+    // Native expo-router: searchParams holds category directly plus internal catch-all path
+    assert.equal(
+        buildMenuCurrentUrl('posts-home', '/posts-home', { path: ['posts-home'], category: '1' }),
+        '/posts-home?category=1',
+    );
+    // SSR fallback: searchParams.url is empty, pathname gives base route
+    assert.equal(
+        buildMenuCurrentUrl('', '/discussions-home', { url: '' }),
+        '/discussions-home',
+    );
+});
+
+test('isMenuItemActive matches categories accurately across posts, photos, and discussions', () => {
+    // /photos-home -> All active, category=1 inactive
+    assert.equal(isMenuItemActive('/photos-home', '/photos-home'), true);
+    assert.equal(isMenuItemActive('/photos-home?category=1', '/photos-home'), false);
+
+    // /photos-home?category=1 -> All inactive, category=1 active
+    assert.equal(isMenuItemActive('/photos-home', '/photos-home?category=1'), false);
+    assert.equal(isMenuItemActive('/photos-home?category=1', '/photos-home?category=1'), true);
+    assert.equal(isMenuItemActive('/photos-home?category=7', '/photos-home?category=1'), false);
+
+    // /posts-home and /posts-home?category=1 (including full origin and extra sort param)
+    assert.equal(isMenuItemActive('/posts-home', '/posts-home'), true);
+    assert.equal(isMenuItemActive('/posts-home', '/posts-home?sort=recent'), true);
+    assert.equal(isMenuItemActive('/posts-home', '/posts-home?category=1&sort=recent'), false);
+    assert.equal(isMenuItemActive('http://yasko.local:8088/posts-home?category=1', '/posts-home?category=1&sort=recent'), true);
+
+    // /discussions-home and /discussions-category?category=2 (vertical & horizontal chips)
+    assert.equal(isMenuItemActive('/discussions-home', '/discussions-home'), true);
+    assert.equal(isMenuItemActive('/discussions-category?category=2', '/discussions-home'), false);
+    assert.equal(isMenuItemActive('/discussions-home', '/discussions-category?category=2'), false);
+    assert.equal(isMenuItemActive('/discussions-category?category=2', '/discussions-category?category=2'), true);
 });

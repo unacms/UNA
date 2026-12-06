@@ -999,11 +999,11 @@ webview {
     background-color: color-mix(in oklab, rgb(var(--ink)) 8%, transparent);
 }
 
-.neo-menu-highlight.neo-menu-highlight-on:has(> * > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active, > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active, > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active)::before {
+.neo-menu-highlight.neo-menu-highlight-on:has(.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active)::before {
     background-color: color-mix(in oklab, rgb(var(--ink)) 11%, transparent);
 }
 
-:is(.dark, [data-theme='dark']) .neo-menu-highlight.neo-menu-highlight-on:has(> * > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active, > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active, > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active)::before {
+:is(.dark, [data-theme='dark']) .neo-menu-highlight.neo-menu-highlight-on:has(.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):active)::before {
     background-color: color-mix(in oklab, rgb(var(--ink)) 14%, transparent);
 }
 
@@ -1083,19 +1083,23 @@ webview {
         opacity 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.neo-menu-current:hover {
+.neo-menu-current:not(.bg-accent):is(:hover, :active) {
     background-color: color-mix(in oklab, rgb(var(--accent-200)) 60%, transparent);
 }
 
-[data-theme="dark"] .neo-menu-current:hover {
+:is(.dark, [data-theme="dark"]) .neo-menu-current:not(.bg-accent):is(:hover, :active) {
     background-color: color-mix(in oklab, rgb(var(--accent-900)) 60%, transparent);
+}
+
+.neo-menu-current.bg-accent:is(:hover, :active) {
+    background-color: rgb(var(--accent));
 }
 
 /* The item's own hover & pressed fills (`item_ver`, borderless NeoButton, SettingsRow); selected, current page (`neo-menu-current`), and destructive rows keep their fill. */
 .neo-menu-highlight > :is(:hover, :active):not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive),
 .neo-menu-highlight > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active) > :not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive),
-.neo-menu-highlight > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active),
-.neo-menu-highlight > * > * > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active) {
+.neo-menu-highlight .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active),
+.neo-menu-highlight .neo-btn.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active) {
     background-color: transparent;
 }
 

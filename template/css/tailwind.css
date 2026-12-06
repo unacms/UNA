@@ -988,12 +988,6 @@
         @apply active:bg-gray-950/[0.12] dark:active:bg-gray-50/[0.12];
         @apply before:-inset-x-1 before:-inset-y-2;
     }
-    #bx-menu-footer > ul > li > a[aria-haspopup][aria-expanded="true"],
-    #bx-menu-footer > ul > li > button[aria-haspopup][aria-expanded="true"],
-    .bx-sb-theme-current[aria-expanded="true"] {
-        @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
-        @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
-    }
     /* Text items (the copyright notice) line up with the links but don't react to the pointer. */
     #bx-menu-footer .bx-menu-footer-text {
         @apply inline-flex items-center min-h-7;
@@ -2528,42 +2522,6 @@
         @apply hover:text-gray-950 dark:hover:text-gray-50;
     }
 
-    /* Popup menus: one highlight slides under the items to the one the pointer is on (bx_menu_highlight in
-       functions.js) in the items' hover colour, and the items don't light up on their own. It is the list's ::before
-       (only clearfix used it), 12px round like the rows inside the popup's 8px inset, so its corners follow the popup's. */
-    .bx-popup .bx-menu-highlight-list,
-    .bx-popup .bx-menu-highlight-list > li {
-        @apply relative;
-    }
-    .bx-popup .bx-menu-highlight-list::before {
-        content: '';
-        @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
-        width: var(--bx-menu-highlight-w, 0);
-        height: var(--bx-menu-highlight-h, 0);
-        transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
-        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); /* the items' colours below ease on the same curve */
-    }
-    .bx-popup .bx-menu-highlight-list.bx-menu-highlight-on::before {
-        @apply opacity-100;
-    }
-    .bx-popup .bx-menu-highlight-list.bx-menu-highlight-on:has(> li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
-        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
-    }
-    .bx-popup .bx-menu-highlight-list.bx-menu-highlight-jump::before {
-        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
-            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-    }
-    html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
-        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
-    .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
-        background-color: transparent;
-    }
 
     /* Common elements: Toolbar menu
        The header's buttons (Artificer menu_toolbar.html) are regular buttons, as NEO's header buttons: the ink at 8%, 12% hovered and pressed,
@@ -2581,11 +2539,6 @@
         @apply text-gray-700 hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100;
         @apply transition duration-300 active:opacity-50 active:shadow-none;
         @apply border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-    }
-    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item:has(> a[aria-expanded="true"]),
-    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-tab-active {
-        @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
-        @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
     }
     /* A guest's Log in and Sign up (BxTemplMenuToolbar): labelled capsule buttons, as NEO's header (a 16px medium label 16px from each
        side of the 44px button, no icon). Log in is the regular toolbar button above; Sign up is the primary one (blue-600, blue-700
@@ -2783,217 +2736,6 @@
             animation-range: 0 1.5rem, calc(100% - 1.5rem) 100%;
         }
     }
-    /*
-     * Menus in popups (More, account, add content, item menus, language and design switchers, and the search window's dropdowns, also
-     * on a page) all take the unified popup menu look: 44px rows like the header tabs and NEO's regular menu items, 12px corners,
-     * 4px apart (NEO's gap-1). The list is inset 8px, so each row's 12px corner sits inside the popup's 20px one. Horizontal menus
-     * (share icons and the like), the apps grid (the homepage menu) and the cards of "Create your profile" keep
-     * their own layout.
-     * The rows are matched by structure and styled in plain CSS:
-     * naming the bx-stl-mil* classes here would make Tailwind's @apply of them circular.
-     */
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-        /* A column with a gap rather than Artificer's 1px row margins (menu.css): hidden rows leave no gap, and the
-           sliding highlight (the list's absolute ::before) takes no part in it. */
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)::after,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list)::before {
-        display: none; /* bx-clearfix's table boxes would be flex items, with a gap of their own; the highlight's ::before stays */
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li {
-        position: relative;
-        margin-top: 0;
-        border-width: 0;
-    }
-    /* A focused row draws its ring on its edge, as NEO's do, and above its neighbours, so the current item's accent row
-       next to it doesn't cover the ring. */
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:has(:focus-visible) {
-        z-index: 1;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li a:focus-visible {
-        @apply outline-none ring-2 ring-blue-500;
-        outline-offset: 0;
-    }
-    /* The indent wrapper already gives these popups 8px above and below the list. */
-    .bx-artificer .bx-popup .bx-popup-content-indent ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
-        margin-top: 0;
-        margin-bottom: 0;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
-        border-radius: var(--bx-radius-xl);
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        min-height: 2.75rem; /* 44px */
-        padding-top: 0;
-        padding-bottom: 0;
-        padding-inline-start: 1rem;
-        padding-inline-end: 1rem;
-    }
-    /*
-     * Popup menu items look and behave like NEO's regular menu items (theme.dropdown_menu in NEO's settings): a 20px
-     * glyph in a 32px circle, 8px from the row's side and from the label and 6px from its top and bottom, and a 14px
-     * medium label (500 at rest and when active, so text never shifts). At rest the label and the glyph are both a step
-     * lighter than the text; on hover and press they turn to the full text colour while the circle and neutral counters
-     * step darker (light) / lighter (dark) so they never merge into the row fill, all in the sliding highlight's 150ms
-     * ease-out. The current item is the soft accent row (blue-200/60 / blue-900/60, its label blue-700 / blue-300) with
-     * a solid blue-600 / blue-500 circle and a white glyph. Rows without an icon only take the label.
-     */
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a:has(> .bx-stl-mii > *) {
-        padding-inline-start: 0.5rem; /* the circle sits 8px in from the row's side; 6px above and below in the 44px row */
-        padding-inline-end: 0.75rem;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
-        @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
-        @apply w-5 h-5 m-0 text-xl;
-        color: inherit;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > img {
-        @apply w-8 h-8 rounded-full object-cover; /* a picture fills the circle */
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
-        @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):hover {
-        @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):active {
-        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mii:has(> *) {
-        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-stl-mii:has(> *) {
-        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mit,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-stl-mit {
-        @apply text-gray-950 dark:text-gray-50;
-    }
-    /* Structural count pill inside popup rows steps up on hover and press too so it stays crisp above the row fill. */
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-menu-addon:not(.bx-def-unit-alert) {
-        @apply shrink-0 ms-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-menu-addon:not(.bx-def-unit-alert) {
-        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-menu-addon:not(.bx-def-unit-alert) {
-        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) {
-        @apply bg-blue-200/60 dark:bg-blue-900/60;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mit,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mit {
-        @apply text-blue-700 dark:text-blue-300 font-medium;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *),
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mii:has(> *),
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mii:has(> *) {
-        @apply bg-blue-600 dark:bg-blue-500 text-white;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon:not(.bx-def-unit-alert) {
-        @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
-    }
-    /* Destructive popup row (Sign out): soft red wash, red text, red icon circle stepping up on hover and press. */
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover {
-        @apply bg-red-500/10 dark:bg-red-500/15;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active {
-        @apply bg-red-500/15 dark:bg-red-500/20;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout .bx-stl-mit,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover .bx-stl-mit,
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active .bx-stl-mit {
-        @apply text-red-600 dark:text-red-400;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout .bx-stl-mii:has(> *) {
-        @apply bg-red-500/10 dark:bg-red-400/15 text-red-600 dark:text-red-400;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover .bx-stl-mii:has(> *) {
-        @apply bg-red-500/20 dark:bg-red-400/25 text-red-600 dark:text-red-400;
-    }
-    .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active .bx-stl-mii:has(> *) {
-        @apply bg-red-500/25 dark:bg-red-400/30 text-red-600 dark:text-red-400;
-    }
-    /* Header: the More list's rows are drawn as the main menu's tabs: a 24px icon without its circle, 12px from the row's side and
-       8px from the label, and the current page's row in the current tab's colours (blue-200 at 60% with a blue-700 icon and label;
-       blue-900 at 60% and blue-300 in dark). NEO's More does the same (DropdownMenu plainIcons, components/menu-items/topmenu.tsx). */
-    #bx-toolbar .bx-menu-submenu-more-auto > li > a:has(> .bx-stl-mii > *) {
-        padding-inline-start: calc(0.75rem - 1px); /* the link's 1px border makes it 12px, as in the tabs */
-    }
-    #bx-toolbar .bx-menu-submenu-more-auto > li .bx-stl-mii:has(> *),
-    #bx-toolbar .bx-menu-submenu-more-auto > li:hover .bx-stl-mii:has(> *) {
-        @apply w-6 h-6 bg-transparent dark:bg-transparent;
-    }
-    #bx-toolbar .bx-menu-submenu-more-auto > li .bx-stl-mii > * {
-        @apply w-6 h-6;
-    }
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active {
-        @apply bg-blue-200/60 dark:bg-blue-900/60;
-    }
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active > .bx-stl-mil {
-        @apply bg-transparent dark:bg-transparent ring-0;
-    }
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active .bx-stl-mii:has(> *),
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active .bx-stl-mit,
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active:hover .bx-stl-mii:has(> *),
-    #bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active:hover .bx-stl-mit {
-        @apply text-blue-700 dark:text-blue-300;
-    }
-    /* Account panel: its list is inset 8px like the popups (Artificer's menu.css zeroes list padding, so not a class). */
-    .bx-artificer ul.bx-menu-floating-blocks-wide {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-    }
-    /* Account panel top profile row: matches canonical MenuRow geometry (44px, rounded-xl, 32x32 avatar, 14px medium). */
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row {
-        @apply text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
-    }
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row:hover {
-        @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row:active {
-        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active,
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active:hover,
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active:active {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium;
-    }
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-avatar .bx-def-icon-size,
-    .bx-artificer #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .bx-def-thumb-size,
-    .bx-artificer #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .bx-def-icon-size {
-        @apply w-8 h-8;
-    }
-    .bx-artificer #bx-sliding-menu-account .bx-map-profile-active-avatar .bx-base-pofile-unit-online {
-        @apply hidden;
-    }
-    /* Account popup attention badge (Friends, unread notifications): red everywhere, aligned at row end with 8px gap. */
-    .bx-artificer #bx-sliding-menu-account .bx-menu-account-popup .bx-menu-item-addon.bx-def-unit-alert {
-        @apply inline-flex items-center justify-center shrink-0 ms-2 min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-xs font-semibold tabular-nums text-white ring-0;
-    }
     /* Main menu dropdown (Artificer sidebar_site.html, below `lg`): the main menu as a dropdown under the header's menu button, as NEO's
        header menu: 320px wide, 8px under the menu button (62px from the top) and 16px in from the screen's edge, the menu popups' surface and 20px corners, and the
        rows of the header's More list: a 24px icon without a circle 12px from the row's side and 8px from the label, a 14px medium label,
@@ -3057,264 +2799,6 @@
     }
     #bx-sidebar-site .bx-si-dropdown-icon {
         @apply ms-2 text-gray-400 dark:text-gray-500;
-    }
-    /* Side menus (profile stats, categories, tags, followings, in-block vertical menus): unified canonical MenuRow on -8px block inset. */
-    .bx-artificer ul.bx-menu-vertical-more-less,
-    .bx-artificer ul.bx-menu-profile-followings,
-    .bx-artificer ul.bx-menu-pf-subitems,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver,
-    .bx-artificer .bx-category-list,
-    .bx-artificer .bx-ads-categories-cnt {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li,
-    .bx-artificer ul.bx-menu-profile-followings > li,
-    .bx-artificer ul.bx-menu-pf-subitems > li,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li {
-        margin-top: 0;
-        border-width: 0;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt) > hr {
-        @apply my-0;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li,
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div,
-    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
-    .bx-artificer ul.bx-menu-pf-subitems > li,
-    .bx-artificer ul.bx-menu-pf-subitems > li > div,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li,
-    .bx-artificer .bx-category-list .bx-category-list-item,
-    .bx-artificer .bx-ads-categories .bx-ads-category {
-        border-radius: var(--bx-radius-xl);
-        border-width: 0;
-    }
-    /* Keep fill on one layer (the inner .bx-stl-mil-wo-gaps) so translucent active/hover tints never double-stack. */
-    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active),
-    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) {
-        @apply bg-transparent dark:bg-transparent ring-0;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div,
-    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
-    .bx-artificer ul.bx-menu-pf-subitems > li > div,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li,
-    .bx-artificer .bx-category-list .bx-category-list-item,
-    .bx-artificer .bx-ads-categories .bx-ads-category {
-        @apply bg-transparent dark:bg-transparent ring-0;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    /* Cursor-following sliding hover & pressed highlight across all in-block vertical menus and category lists. */
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver).bx-menu-highlight-list > li,
-    .bx-artificer :is(.bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list > :is(.bx-category-list-item, .bx-ads-category) {
-        @apply relative;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
-        content: '';
-        @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
-        width: var(--bx-menu-highlight-w, 0);
-        height: var(--bx-menu-highlight-h, 0);
-        transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
-        transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on::before {
-        @apply opacity-100;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on:has(> :not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
-        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-jump::before {
-        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        html:not([data-motion="full"]) .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
-            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-    }
-    html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
-        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
-    .bx-artificer ul.bx-menu-profile-followings > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:hover,
-    .bx-artificer ul.bx-menu-pf-subitems > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
-    .bx-artificer .bx-category-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
-    .bx-artificer .bx-ads-categories .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover {
-        @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
-    .bx-artificer ul.bx-menu-profile-followings > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:active,
-    .bx-artificer ul.bx-menu-pf-subitems > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
-    .bx-artificer .bx-category-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
-    .bx-artificer .bx-ads-categories .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):active {
-        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
-    }
-    /* When the sliding highlight owns hover & press, individual resting rows stay transparent so fills never double-stack. */
-    .bx-artificer ul.bx-menu-vertical-more-less.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
-    .bx-artificer ul.bx-menu-profile-followings.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:is(:hover, :active),
-    .bx-artificer ul.bx-menu-pf-subitems.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
-    .bx-artificer .bx-db-content > ul.bx-menu-ver.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
-    .bx-artificer .bx-category-list.bx-menu-highlight-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
-    .bx-artificer .bx-ads-categories-cnt.bx-menu-highlight-list .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active) {
-        background-color: transparent;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div > a,
-    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a,
-    .bx-artificer ul.bx-menu-pf-subitems > li > div > a,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li > a,
-    .bx-artificer .bx-category-list .bx-category-list-item > a,
-    .bx-artificer .bx-ads-categories .bx-ads-category > a {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: 100%;
-        min-width: 0;
-        min-height: 2.75rem; /* 44px */
-        padding-top: 0;
-        padding-bottom: 0;
-        padding-inline-start: 0.75rem; /* symmetric 12px when iconless */
-        padding-inline-end: 0.75rem;
-        border-radius: var(--bx-radius-xl);
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-        font-weight: 500;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li > div > a:has(> .bx-stl-mii > *),
-    .bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a:has(> .bx-stl-mii > *),
-    .bx-artificer ul.bx-menu-pf-subitems > li > div > a:has(> .bx-stl-mii > *),
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li > a:has(> .bx-stl-mii > *),
-    .bx-artificer .bx-category-list .bx-category-list-item > a:has(> .bx-stl-mii > *),
-    .bx-artificer .bx-ads-categories .bx-ads-category > a:has(> .bx-stl-mii > *) {
-        padding-inline-start: 0.5rem; /* 8px start for 32px icon circle */
-        padding-inline-end: 0.75rem;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) a:focus-visible {
-        @apply outline-none ring-2 ring-blue-500;
-        outline-offset: 0;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:not(:has(> *)) {
-        display: none;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:has(> *) {
-        @apply shrink-0 w-8 h-8 m-0 rounded-full flex items-center justify-center bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > * {
-        @apply w-5 h-5 m-0 text-xl;
-        color: inherit;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > img {
-        @apply w-8 h-8 rounded-full object-cover;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mit {
-        @apply flex-1 min-w-0 truncate text-sm leading-5 font-medium text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mii:has(> *) {
-        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mii:has(> *) {
-        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mit,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mit {
-        @apply text-gray-950 dark:text-gray-50;
-    }
-    /* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active. */
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon {
-        @apply ms-auto shrink-0 flex items-center;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon-cnt {
-        @apply inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-menu-addon-cnt {
-        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-menu-addon-cnt {
-        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
-    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
-    .bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:active,
-    .bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link,
-    .bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link:hover,
-    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
-    .bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active),
-    .bx-artificer .bx-db-content > ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
-    .bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active),
-    .bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
-    .bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active),
-    .bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active):hover {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mit,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mit {
-        @apply text-blue-700 dark:text-blue-300 font-medium;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *),
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mii:has(> *),
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mii:has(> *) {
-        @apply bg-blue-600 dark:bg-blue-500 text-white;
-    }
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt,
-    .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
-        @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
-    }
-    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
-    }
-    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii {
-        @apply bg-blue-600 dark:bg-blue-500 text-white;
-    }
-    .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit {
-        @apply text-blue-700 dark:text-blue-300 font-medium;
-    }
-
-    /* Horizontal category chips (bx_forum_categories_hor): 36px rounded-full soft-accent active pills with 4px focus-ring room. */
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor {
-        @apply flex flex-nowrap items-center gap-2 overflow-x-auto p-1 -m-1;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item {
-        @apply h-9 rounded-full border border-gray-500/20 dark:border-gray-400/25 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):hover {
-        @apply bg-gray-950/[0.10] dark:bg-gray-50/[0.13];
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):active {
-        @apply bg-gray-950/[0.14] dark:bg-gray-50/[0.18];
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a {
-        @apply inline-flex items-center gap-1.5 h-full px-3 rounded-full text-sm font-medium whitespace-nowrap text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a:focus-visible {
-        @apply outline-2 outline-offset-2 outline-blue-500;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item .bx-menu-addon-cnt {
-        @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:hover .bx-menu-addon-cnt {
-        @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:active .bx-menu-addon-cnt {
-        @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 border-blue-500/35 text-blue-700 dark:text-blue-300;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a,
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a .bx-menu-item-icon {
-        @apply text-blue-700 dark:text-blue-300 font-medium;
-    }
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
-    .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
-        @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
     }
 
     /* Common elements: Page Submenu */
@@ -4542,6 +4026,578 @@
     .filepond--drop-label label{
         @apply leading-6 text-base font-medium text-gray-700 dark:text-gray-300;
     }
+}
+
+/*
+ * Dynamic menu, popup, category, horizontal chip, and trigger open-state rules live outside @layer components
+ * so Tailwind CSS 3 never purges rules targeting runtime-interpolated classes (e.g. bx-menu-item-logout,
+ * bx-menu-item-switch-profile, bx-menu-object-bx_forum_categories_hor, bx-menu-highlight-list, sys-profile-switch-row).
+ */
+#bx-menu-footer > ul > li > a[aria-haspopup][aria-expanded="true"],
+#bx-menu-footer > ul > li > button[aria-haspopup][aria-expanded="true"],
+.bx-sb-theme-current[aria-expanded="true"] {
+    @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
+    @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
+}
+
+/* Popup menus: one highlight slides under the items to the one the pointer is on (bx_menu_highlight in
+   functions.js) in the items' hover colour, and the items don't light up on their own. It is the list's ::before
+   (only clearfix used it), 12px round like the rows inside the popup's 8px inset, so its corners follow the popup's. */
+.bx-popup .bx-menu-highlight-list,
+.bx-popup .bx-menu-highlight-list > li {
+    @apply relative;
+}
+.bx-popup .bx-menu-highlight-list::before {
+    content: '';
+    @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    width: var(--bx-menu-highlight-w, 0);
+    height: var(--bx-menu-highlight-h, 0);
+    transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); /* the items' colours below ease on the same curve */
+}
+.bx-popup .bx-menu-highlight-list.bx-menu-highlight-on::before {
+    @apply opacity-100;
+}
+.bx-popup .bx-menu-highlight-list.bx-menu-highlight-on:has(> li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+.bx-popup .bx-menu-highlight-list.bx-menu-highlight-jump::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-popup .bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
+.bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
+    background-color: transparent;
+}
+
+.bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item:has(> a[aria-expanded="true"]),
+.bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-tab-active {
+    @apply bg-blue-200/60 hover:bg-blue-200/60 active:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 dark:active:bg-blue-900/60;
+    @apply text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
+}
+.bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item:has(> a[aria-expanded="true"]) > a,
+.bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-tab-active > a {
+    color: inherit;
+}
+
+/*
+ * Menus in popups (More, account, add content, item menus, language and design switchers, and the search window's dropdowns, also
+ * on a page) all take the unified popup menu look: 44px rows like the header tabs and NEO's regular menu items, 12px corners,
+ * 4px apart (NEO's gap-1). The list is inset 8px, so each row's 12px corner sits inside the popup's 20px one. Horizontal menus
+ * (share icons and the like), the apps grid (the homepage menu) and the cards of "Create your profile" keep
+ * their own layout.
+ * The rows are matched by structure and styled in plain CSS:
+ * naming the bx-stl-mil* classes here would make Tailwind's @apply of them circular.
+ */
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    /* A column with a gap rather than Artificer's 1px row margins (menu.css): hidden rows leave no gap, and the
+       sliding highlight (the list's absolute ::before) takes no part in it. */
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)::after,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list)::before {
+    display: none; /* bx-clearfix's table boxes would be flex items, with a gap of their own; the highlight's ::before stays */
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li {
+    position: relative;
+    margin-top: 0;
+    border-width: 0;
+}
+/* A focused row draws its ring on its edge, as NEO's do, and above its neighbours, so the current item's accent row
+   next to it doesn't cover the ring. */
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:has(:focus-visible) {
+    z-index: 1;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li a:focus-visible {
+    @apply outline-none ring-2 ring-blue-500;
+    outline-offset: 0;
+}
+/* The indent wrapper already gives these popups 8px above and below the list. */
+.bx-artificer .bx-popup .bx-popup-content-indent ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
+    border-radius: var(--bx-radius-xl);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > span > a,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .sys-action-element-holder > a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.75rem; /* 44px */
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-inline-start: 1rem;
+    padding-inline-end: 1rem;
+}
+/*
+ * Popup menu items look and behave like NEO's regular menu items (theme.dropdown_menu in NEO's settings): a 20px
+ * glyph in a 32px circle, 8px from the row's side and from the label and 6px from its top and bottom, and a 14px
+ * medium label (500 at rest and when active, so text never shifts). At rest the label and the glyph are both a step
+ * lighter than the text; on hover and press they turn to the full text colour while the circle and neutral counters
+ * step darker (light) / lighter (dark) so they never merge into the row fill, all in the sliding highlight's 150ms
+ * ease-out. The current item is the soft accent row (blue-200/60 / blue-900/60, its label blue-700 / blue-300) with
+ * a solid blue-600 / blue-500 circle and a white glyph. Rows without an icon only take the label.
+ */
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a:has(> .bx-stl-mii > *) {
+    padding-inline-start: 0.5rem; /* the circle sits 8px in from the row's side; 6px above and below in the 44px row */
+    padding-inline-end: 0.75rem;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
+    @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
+    @apply w-5 h-5 m-0 text-xl;
+    color: inherit;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > img {
+    @apply w-8 h-8 rounded-full object-cover; /* a picture fills the circle */
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
+    @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):hover {
+    @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards):not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-switch-profile):not(.bx-menu-item-logout):active {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+/* When the sliding highlight owns hover & press in a popup, rows (including .bx-stl-mil-hover) stay transparent so fills never stack. */
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li.bx-stl-mil-hover:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
+    background-color: transparent;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mii:has(> *) {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-stl-mii:has(> *) {
+    @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mit,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-stl-mit {
+    @apply text-gray-950 dark:text-gray-50;
+}
+/* Structural count pill inside popup rows steps up on hover and press too so it stays crisp above the row fill. */
+.bx-artificer .bx-menu-addon:has(> .bx-menu-addon-cnt) {
+    @apply bg-transparent dark:bg-transparent p-0 rounded-none;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-menu-addon:not(.bx-def-unit-alert):not(:has(> .bx-menu-addon-cnt)),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-menu-addon:not(.bx-def-unit-alert) > .bx-menu-addon-cnt {
+    @apply shrink-0 ms-2 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-menu-addon:not(.bx-def-unit-alert):not(:has(> .bx-menu-addon-cnt)),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-menu-addon:not(.bx-def-unit-alert) > .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-menu-addon:not(.bx-def-unit-alert):not(:has(> .bx-menu-addon-cnt)),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:active .bx-menu-addon:not(.bx-def-unit-alert) > .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) {
+    @apply bg-blue-200/60 dark:bg-blue-900/60;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active, .bx-def-color-bg-active):is(:hover, :active),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-def-color-bg-active {
+    @apply bg-blue-200/60 dark:bg-blue-900/60;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mit,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mit {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mii:has(> *),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mii:has(> *) {
+    @apply bg-blue-600 dark:bg-blue-500 text-white;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon:not(.bx-def-unit-alert):not(:has(> .bx-menu-addon-cnt)),
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon:not(.bx-def-unit-alert) > .bx-menu-addon-cnt {
+    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+}
+/* Destructive popup row (Sign out): soft red wash, red text, red icon circle stepping up on hover and press. */
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover {
+    @apply bg-red-500/10 dark:bg-red-500/15;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active {
+    @apply bg-red-500/15 dark:bg-red-500/20;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout .bx-stl-mit,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover .bx-stl-mit,
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active .bx-stl-mit {
+    @apply text-red-600 dark:text-red-400;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout .bx-stl-mii:has(> *) {
+    @apply bg-red-500/10 dark:bg-red-400/15 text-red-600 dark:text-red-400;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover .bx-stl-mii:has(> *) {
+    @apply bg-red-500/20 dark:bg-red-400/25 text-red-600 dark:text-red-400;
+}
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:active .bx-stl-mii:has(> *) {
+    @apply bg-red-500/25 dark:bg-red-400/30 text-red-600 dark:text-red-400;
+}
+/* Header: the More list's rows are drawn as the main menu's tabs: a 24px icon without its circle, 12px from the row's side and
+   8px from the label, and the current page's row in the current tab's colours (blue-200 at 60% with a blue-700 icon and label;
+   blue-900 at 60% and blue-300 in dark). NEO's More does the same (DropdownMenu plainIcons, components/menu-items/topmenu.tsx). */
+#bx-toolbar .bx-menu-submenu-more-auto > li > a:has(> .bx-stl-mii > *) {
+    padding-inline-start: calc(0.75rem - 1px); /* the link's 1px border makes it 12px, as in the tabs */
+}
+#bx-toolbar .bx-menu-submenu-more-auto > li .bx-stl-mii:has(> *),
+#bx-toolbar .bx-menu-submenu-more-auto > li:hover .bx-stl-mii:has(> *) {
+    @apply w-6 h-6 bg-transparent dark:bg-transparent;
+}
+#bx-toolbar .bx-menu-submenu-more-auto > li .bx-stl-mii > * {
+    @apply w-6 h-6;
+}
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active {
+    @apply bg-blue-200/60 dark:bg-blue-900/60;
+}
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active > .bx-stl-mil {
+    @apply bg-transparent dark:bg-transparent ring-0;
+}
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active .bx-stl-mii:has(> *),
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active .bx-stl-mit,
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active:hover .bx-stl-mii:has(> *),
+#bx-toolbar .bx-menu-submenu-more-auto > li.bx-menu-tab-active:hover .bx-stl-mit {
+    @apply text-blue-700 dark:text-blue-300;
+}
+/* Account panel: its list is inset 8px like the popups (Artificer's menu.css zeroes list padding, so not a class). */
+.bx-artificer ul.bx-menu-floating-blocks-wide {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+}
+/* Account panel top profile row: matches canonical MenuRow geometry (44px, rounded-xl, 32x32 avatar, 14px medium). */
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row {
+    @apply text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0, 0, 0.2, 1), background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row:hover {
+    @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row:active {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active,
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active:hover,
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-row.bx-menu-tab-active:active {
+    @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-avatar .bx-def-icon-size,
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-def-unit-img,
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-def-thumb-size,
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-def-icon-size,
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-base-pofile-unit-thumb,
+.bx-artificer #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .bx-def-thumb-size,
+.bx-artificer #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .bx-def-icon-size {
+    @apply w-8 h-8;
+}
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row p.bx-base-pofile-unit-thumb {
+    @apply text-sm leading-none;
+}
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-def-unit-info {
+    @apply min-h-8 max-h-11 ltr:ml-2 rtl:mr-2;
+}
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-def-unit-info-title {
+    @apply text-sm leading-5 font-medium text-gray-600 dark:text-gray-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-profile-active-avatar .bx-base-pofile-unit-online,
+.bx-artificer #bx-sliding-menu-account .sys-profile-switch-row .bx-base-pofile-unit-online {
+    @apply hidden;
+}
+/* Account popup attention badge (Friends, unread notifications): red everywhere, aligned at row end with 8px gap. */
+.bx-artificer #bx-sliding-menu-account .bx-menu-account-popup .bx-menu-item-addon.bx-def-unit-alert {
+    @apply inline-flex items-center justify-center shrink-0 ms-2 min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-xs font-semibold tabular-nums text-white ring-0;
+}
+
+/* Side menus (profile stats, categories, tags, followings, in-block vertical menus): unified canonical MenuRow on -8px block inset. */
+.bx-artificer ul.bx-menu-vertical-more-less,
+.bx-artificer ul.bx-menu-profile-followings,
+.bx-artificer ul.bx-menu-pf-subitems,
+.bx-artificer .bx-db-content > ul.bx-menu-ver,
+.bx-artificer .bx-category-list,
+.bx-artificer .bx-ads-categories-cnt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li,
+.bx-artificer ul.bx-menu-profile-followings > li,
+.bx-artificer ul.bx-menu-pf-subitems > li,
+.bx-artificer .bx-db-content > ul.bx-menu-ver > li {
+    margin-top: 0;
+    border-width: 0;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt) > hr {
+    @apply my-0;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li,
+.bx-artificer ul.bx-menu-vertical-more-less > li > div,
+.bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
+.bx-artificer ul.bx-menu-pf-subitems > li,
+.bx-artificer ul.bx-menu-pf-subitems > li > div,
+.bx-artificer .bx-db-content > ul.bx-menu-ver > li,
+.bx-artificer .bx-category-list .bx-category-list-item,
+.bx-artificer .bx-ads-categories .bx-ads-category {
+    border-radius: var(--bx-radius-xl);
+    border-width: 0;
+}
+/* Keep fill on one layer (the inner .bx-stl-mil-wo-gaps) so translucent active/hover tints never double-stack. */
+.bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active),
+.bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) {
+    @apply bg-transparent dark:bg-transparent ring-0;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li > div,
+.bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link,
+.bx-artificer ul.bx-menu-pf-subitems > li > div,
+.bx-artificer .bx-db-content > ul.bx-menu-ver > li,
+.bx-artificer .bx-category-list .bx-category-list-item,
+.bx-artificer .bx-ads-categories .bx-ads-category {
+    @apply bg-transparent dark:bg-transparent ring-0;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Cursor-following sliding hover & pressed highlight across all in-block vertical menus and category lists. */
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list,
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver).bx-menu-highlight-list > li,
+.bx-artificer :is(.bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list > :is(.bx-category-list-item, .bx-ads-category) {
+    @apply relative;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+    content: '';
+    @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    width: var(--bx-menu-highlight-w, 0);
+    height: var(--bx-menu-highlight-h, 0);
+    transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on::before {
+    @apply opacity-100;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-on:has(> :not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list.bx-menu-highlight-jump::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt).bx-menu-highlight-list::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer ul.bx-menu-vertical-more-less:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
+.bx-artificer ul.bx-menu-profile-followings:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:hover,
+.bx-artificer ul.bx-menu-pf-subitems:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:hover,
+.bx-artificer .bx-db-content > ul.bx-menu-ver:not(.bx-menu-vertical-more-less):not(.bx-menu-profile-followings):not(.bx-menu-pf-subitems):not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
+.bx-artificer .bx-category-list:not(.bx-menu-highlight-list) .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover,
+.bx-artificer .bx-ads-categories-cnt:not(.bx-menu-highlight-list) .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):hover {
+    @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+}
+.bx-artificer ul.bx-menu-vertical-more-less:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
+.bx-artificer ul.bx-menu-profile-followings:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:active,
+.bx-artificer ul.bx-menu-pf-subitems:not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:active,
+.bx-artificer .bx-db-content > ul.bx-menu-ver:not(.bx-menu-vertical-more-less):not(.bx-menu-profile-followings):not(.bx-menu-pf-subitems):not(.bx-menu-highlight-list) > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
+.bx-artificer .bx-category-list:not(.bx-menu-highlight-list) .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):active,
+.bx-artificer .bx-ads-categories-cnt:not(.bx-menu-highlight-list) .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):active {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+/* When the sliding highlight owns hover & press, individual resting rows stay transparent so fills never double-stack. */
+.bx-artificer ul.bx-menu-vertical-more-less.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+.bx-artificer ul.bx-menu-vertical-more-less.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+.bx-artificer ul.bx-menu-profile-followings.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+.bx-artificer ul.bx-menu-profile-followings.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) .bx-menu-item-link:is(:hover, :active),
+.bx-artificer ul.bx-menu-pf-subitems.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+.bx-artificer ul.bx-menu-pf-subitems.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active) > div:is(:hover, :active),
+.bx-artificer .bx-db-content > ul.bx-menu-ver.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+.bx-artificer .bx-category-list.bx-menu-highlight-list .bx-category-list-item:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active),
+.bx-artificer .bx-ads-categories-cnt.bx-menu-highlight-list .bx-ads-category:not(.bx-menu-tab-active):not(.bx-menu-item-active):is(:hover, :active) {
+    background-color: transparent;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li > div > a,
+.bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a,
+.bx-artificer ul.bx-menu-pf-subitems > li > div > a,
+.bx-artificer .bx-db-content > ul.bx-menu-ver > li > a,
+.bx-artificer .bx-category-list .bx-category-list-item > a,
+.bx-artificer .bx-ads-categories .bx-ads-category > a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem; /* 44px */
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-inline-start: 0.75rem; /* symmetric 12px when iconless */
+    padding-inline-end: 0.75rem;
+    border-radius: var(--bx-radius-xl);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li > div > a:has(> .bx-stl-mii > *),
+.bx-artificer ul.bx-menu-profile-followings > li .bx-menu-item-link > a:has(> .bx-stl-mii > *),
+.bx-artificer ul.bx-menu-pf-subitems > li > div > a:has(> .bx-stl-mii > *),
+.bx-artificer .bx-db-content > ul.bx-menu-ver > li > a:has(> .bx-stl-mii > *),
+.bx-artificer .bx-category-list .bx-category-list-item > a:has(> .bx-stl-mii > *),
+.bx-artificer .bx-ads-categories .bx-ads-category > a:has(> .bx-stl-mii > *) {
+    padding-inline-start: 0.5rem; /* 8px start for 32px icon circle */
+    padding-inline-end: 0.75rem;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) a:focus-visible {
+    @apply outline-none ring-2 ring-blue-500;
+    outline-offset: 0;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:not(:has(> *)) {
+    display: none;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii:has(> *) {
+    @apply shrink-0 w-8 h-8 m-0 rounded-full flex items-center justify-center bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > * {
+    @apply w-5 h-5 m-0 text-xl;
+    color: inherit;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mii > img {
+    @apply w-8 h-8 rounded-full object-cover;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-stl-mit {
+    @apply flex-1 min-w-0 truncate text-sm leading-5 font-medium text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mii:has(> *) {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mii:has(> *) {
+    @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-stl-mit,
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-stl-mit {
+    @apply text-gray-950 dark:text-gray-50;
+}
+/* Trailing structural count pills in vertical block menus: neutral contrast ladder at rest/hover/press, soft accent tint when active. */
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon {
+    @apply ms-auto shrink-0 flex items-center bg-transparent dark:bg-transparent p-0 rounded-none;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories) .bx-menu-addon-cnt {
+    @apply inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):hover .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li > div, ul.bx-menu-profile-followings > li .bx-menu-item-link, ul.bx-menu-pf-subitems > li > div, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):active .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
+.bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
+.bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:active,
+.bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link,
+.bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link:hover,
+.bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
+.bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div:hover,
+.bx-artificer .bx-db-content > ul.bx-menu-ver:not(.bx-menu-vertical-more-less):not(.bx-menu-profile-followings):not(.bx-menu-pf-subitems) > li:is(.bx-menu-tab-active, .bx-menu-item-active),
+.bx-artificer .bx-db-content > ul.bx-menu-ver:not(.bx-menu-vertical-more-less):not(.bx-menu-profile-followings):not(.bx-menu-pf-subitems) > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
+.bx-artificer .bx-db-content > ul.bx-menu-ver:not(.bx-menu-vertical-more-less):not(.bx-menu-profile-followings):not(.bx-menu-pf-subitems) > li.bx-def-color-bg-active,
+.bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active),
+.bx-artificer .bx-category-list .bx-category-list-item:is(.bx-menu-tab-active, .bx-menu-item-active):hover,
+.bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active),
+.bx-artificer .bx-ads-categories .bx-ads-category:is(.bx-menu-tab-active, .bx-menu-item-active):hover {
+    @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
+}
+/* Outer <li> of multi-wrapper vertical menus stays transparent even when jQuery adds .bx-def-color-bg-active, so only the inner rounded row paints the active fill. */
+.bx-artificer ul.bx-menu-vertical-more-less > li:is(.bx-menu-tab-active, .bx-menu-item-active, .bx-def-color-bg-active),
+.bx-artificer ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active, .bx-def-color-bg-active),
+.bx-artificer ul.bx-menu-pf-subitems > li:is(.bx-menu-tab-active, .bx-menu-item-active, .bx-def-color-bg-active) {
+    @apply bg-transparent dark:bg-transparent ring-0;
+    border-radius: var(--bx-radius-xl);
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit,
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mit,
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mit {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *),
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-stl-mii:has(> *),
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-stl-mii:has(> *) {
+    @apply bg-blue-600 dark:bg-blue-500 text-white;
+}
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt,
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt,
+.bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
+    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+}
+.bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) {
+    @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
+}
+.bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii {
+    @apply bg-blue-600 dark:bg-blue-500 text-white;
+}
+.bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+
+/* Horizontal category chips (bx_forum_categories_hor): 36px rounded-full soft-accent active pills with 4px focus-ring room. */
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor {
+    @apply flex flex-nowrap items-center gap-2 overflow-x-auto p-1 -m-1;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item {
+    @apply h-9 rounded-full border border-gray-500/20 dark:border-gray-400/25 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):hover {
+    @apply bg-gray-950/[0.10] dark:bg-gray-50/[0.13];
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:not(.bx-menu-item-active):not(.bx-menu-tab-active):active {
+    @apply bg-gray-950/[0.14] dark:bg-gray-50/[0.18];
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a {
+    @apply inline-flex items-center gap-1.5 h-full px-3 rounded-full text-sm font-medium whitespace-nowrap text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item > a:focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-500;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item .bx-menu-addon-cnt {
+    @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:hover .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:active .bx-menu-addon-cnt {
+    @apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) {
+    @apply bg-blue-200/60 dark:bg-blue-900/60 border-blue-500/35 text-blue-700 dark:text-blue-300;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a,
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) > a .bx-menu-item-icon {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
+.bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
+    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
 }
 
 /* Select2 dark/light styles */
