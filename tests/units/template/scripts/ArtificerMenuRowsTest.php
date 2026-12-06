@@ -35,8 +35,11 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
     {
         $s = self::read('modules/boonex/artificer/data/template/system/menu_vertical_more_less.html');
 
-        $this->assertStringNotContainsString('space-y-2', $s, 'Rows sit right under each other, as in the More list.');
-        $this->assertStringContainsString('rounded-lg', $s);
+        $this->assertStringNotContainsString('space-y-2', $s, 'Rows use the canonical 4px gap, not 8px space-y-2.');
+        $this->assertStringContainsString('gap-1', $s, 'Vertical block menus use 4px inter-row gap.');
+        $this->assertStringContainsString('rounded-xl', $s, 'Vertical block menu rows use concentric 12px corners.');
+        $this->assertStringContainsString('flex-1 min-w-0 truncate', $s, 'Labels truncate cleanly without colliding with trailing counts.');
+        $this->assertStringContainsString('ms-auto', $s, 'Counter pills sit trailing with clearance from the label.');
     }
 
     public function testMainMenuSidebarAndStatsCardFollow(): void

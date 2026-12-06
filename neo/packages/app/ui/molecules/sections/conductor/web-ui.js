@@ -868,7 +868,7 @@ export function SidebarNav({ routes, index, onSelect }) {
         const icon = route.image || route.icon || ''
 
         return (
-            <View key={`lmenu-${route.index}`} className="w-full gap-0.5">
+            <View key={`lmenu-${route.index}`} className="w-full gap-1">
                 {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                 <View className={getConductorDepthClassName(route.depth)}>
                 <MenuItemSidebarWithWrapper
@@ -892,7 +892,7 @@ export function SidebarNav({ routes, index, onSelect }) {
                 />
                 </View>
                 {hasChildren && isExpanded ? (
-                    <View className="gap-0.5">
+                    <View className="gap-1">
                         {children.map((child) => renderRoute(child))}
                     </View>
                 ) : null}
@@ -905,7 +905,7 @@ export function SidebarNav({ routes, index, onSelect }) {
     if (!roots.length) return null
 
     return (
-        <View className="w-full gap-0.5">
+        <View className="w-full gap-1">
             {roots.map((route) => renderRoute(route))}
         </View>
     )
@@ -941,9 +941,9 @@ function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
             controlSize="regular"
             width="fill"
             align="start"
-            contentInsets={{ x: 8 }}
+            contentInsets={item.icon && !isStar ? { left: 8, right: 12 } : { x: 12 }}
             selected={isActive}
-            selectedState="pressed"
+            selectedState="pressedToggle"
             className={
                 isStar
                     ? 'group'

@@ -11,6 +11,9 @@ import { Text } from 'app/design/typography'
 import { NeoButtonLink } from 'app/design/controls'
 import Profile from 'app/ui/molecules/profile/profile'
 import Badge from 'app/ui/molecules/profile/badge'
+import { usePathname } from 'app/lib/hooks/router'
+import { normalizeConductorLink } from 'app/lib/conductor-route-match'
+import { blockMenuPullClass } from './menu'
 
 /** The member the menu is for, as UNA's Profile stats block sends it (BxBaseServiceProfiles::serviceProfileStats). */
 export type ProfileMenuProfile = {
@@ -65,7 +68,7 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
             controlSize="regular"
             width="fill"
             align="start"
-            contentInsets={{ x: 8 }}
+            contentInsets={{ left: 8, right: 12 }}
             className="group"
         >
             <Row className="w-full min-w-0 items-center">
@@ -126,6 +129,8 @@ function itemAddon(addon: unknown): Addon {
  */
 export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly<ProfileMenuProps>) {
     const { t } = useTranslation();
+    const pathname = usePathname();
+    const currentComparable = normalizeConductorLink(pathname);
     const MenuItemSidebarWithWrapper = (components as Record<string, Record<string, any>>)['menu-item']!['sidebar_with_wrapper'];
     const { currentUser } = useCurrentUser();
     // `false` for a guest, `null` until known.
@@ -153,21 +158,32 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
     // UNA's own words for the control (an older UNA sends none: the list then shows every item).
     const toggleTitle = expanded ? data?.less_title : data?.more_title;
 
+    const pullClassName = blockMenuPullClass(blockWrapperProps) || '-m-2';
+
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className="profile-menu gap-0.5 -mx-2 -my-2">
+            <View className={`profile-menu gap-1 ${pullClassName}`.trim()}>
                 {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
-                {shown.map((item, index) => (
-                    <MenuItemSidebarWithWrapper
-                        key={`menu-${item.id ?? item.name ?? index}`}
-                        icon={item.icon}
-                        link={isStatic ? item.link : itemLink(item.link)}
-                        title={t(item.title)}
-                        addon={itemAddon(item.addon)}
-                        index={index}
-                        userUrl={viewer?.url}
-                    />
-                ))}
+                {shown.map((item, index) => {
+                    const href = isStatic ? item.link : itemLink(item.link);
+                    const resolvedHref = typeof href === 'string' && href.includes('{profile}')
+                        ? href.replace('{profile}', viewer?.url || '')
+                        : href;
+                    const itemComparable = normalizeConductorLink(resolvedHref);
+                    const isActive = Boolean(itemComparable && currentComparable && itemComparable === currentComparable);
+                    return (
+                        <MenuItemSidebarWithWrapper
+                            key={`menu-${item.id ?? item.name ?? index}`}
+                            icon={item.icon}
+                            link={href}
+                            title={t(item.title)}
+                            addon={itemAddon(item.addon)}
+                            isActive={isActive}
+                            index={index}
+                            userUrl={viewer?.url}
+                        />
+                    );
+                })}
                 {folds && (
                     <MenuItemSidebarWithWrapper
                         icon={expanded ? 'ChevronUp' : 'ChevronDown'}

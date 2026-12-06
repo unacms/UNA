@@ -341,8 +341,11 @@ class BxAdsTemplate extends BxBaseModTextTemplate
 
     protected function _categoriesList($iParentId, $aParams = array())
     {
+        $CNF = &$this->_oConfig->CNF;
         $aCategories = $this->_oDb->getCategories(array('type' => 'parent_id', 'parent_id' => $iParentId));
+        $iSelectedCategory = (int)bx_get($CNF['GET_PARAM_CATEGORY']);
 
+        $iTotalItems = 0;
         $aTmplVars = array();
         foreach($aCategories as $aCategory) {
             $iItems = (int)$aCategory['items'];
@@ -351,9 +354,12 @@ class BxAdsTemplate extends BxBaseModTextTemplate
             if($iItems == 0 && empty($sSibcategories))
                 continue;
 
+            $iTotalItems += $iItems;
+
             $aTmplVars[] = array(
                 'url' => $aParams['url'] . $aCategory['id'],
                 'title' => _t($aCategory['title']),
+                'selected_class' => ($iSelectedCategory > 0 && $iSelectedCategory === (int)$aCategory['id']) ? 'bx-menu-tab-active' : '',
                 'bx_if:show_icon' => array(
                     'condition' => !empty($aCategory['icon']),
                     'content' => array(
@@ -361,7 +367,7 @@ class BxAdsTemplate extends BxBaseModTextTemplate
                     )
                 ),
                 'bx_if:show_counter' => array(
-                    'condition' => $iItems != 0,
+                    'condition' => $iItems > 0,
                     'content' => array(
                         'items' => $iItems,
                     )
@@ -378,7 +384,27 @@ class BxAdsTemplate extends BxBaseModTextTemplate
         if(empty($aTmplVars))
             return '';
 
+        $bShowAll = $iParentId === 0 && !empty($CNF['URL_HOME']);
+        $aAllContent = [];
+        if($bShowAll) {
+            $aAllContent = [
+                'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_HOME'])),
+                'title' => _t('_all'),
+                'selected_class' => $iSelectedCategory === 0 ? 'bx-menu-tab-active' : '',
+                'bx_if:show_counter' => [
+                    'condition' => $iTotalItems > 0,
+                    'content' => [
+                        'items' => $iTotalItems,
+                    ]
+                ],
+            ];
+        }
+
         return $this->parseHtmlByName('categories.html', array(
+            'bx_if:show_all' => array(
+                'condition' => $bShowAll,
+                'content' => $aAllContent,
+            ),
             'bx_repeat:categories' => $aTmplVars
         ));
     }

@@ -1,12 +1,12 @@
-<ul class="bx-menu-ver bx-menu-object-__object__ bx-clearfix">
+<ul class="bx-menu-ver bx-menu-object-__object__ flex flex-col gap-1">
     <bx_repeat:menu_items>
-        <li class="bx-menu-item __name__ __class_add__ bx-stl-mil-wo-gaps group">
-            <a class="__name__ bx-stl-mil-gaps flex flex-2 items-center truncate" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
-                <span class="bx-menu-item-icon bx-stl-mii">
+        <li class="bx-menu-item __name__ __class_add__ bx-stl-mil-wo-gaps rounded-xl group">
+            <a class="__name__ bx-stl-mil-gaps flex flex-auto items-center gap-2 min-w-0" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
+                <span class="bx-menu-item-icon bx-stl-mii flex-none">
                     <bx_include_auto:menu_icon.html />
                 </span>
                 <bx_if:title>
-                    <span class="bx-menu-item-title bx-stl-mit" sidebar-toggle-item>__title__</span>
+                    <span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate" sidebar-toggle-item>__title__</span>
                 </bx_if:title>
             </a>
         </li>

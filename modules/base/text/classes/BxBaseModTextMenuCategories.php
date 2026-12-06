@@ -64,8 +64,10 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                 list($sIcon, $sIconUrl, $sIconA, $sIconHtml) = BxTemplFunctions::getInstance()->getIcon($sIconSrc);
             }
 
+            $sSelectedCategory = (string)bx_get('category');
+
             $aItems[] = [
-                'class_add' => 'bx-psmi-show-' . $aCategory['value'] . (bx_get('category') == $aCategory['value'] ? ' bx-menu-item-active' : ''),
+                'class_add' => 'bx-psmi-show-' . $aCategory['value'] . ($sSelectedCategory !== '' && $sSelectedCategory === (string)$aCategory['value'] ? ' bx-menu-item-active' : ''),
                 'name' => 'show-' . $aCategory['value'],
                 'title' => $aCategory['name'],
                 'link' => $aCategory['url'],
@@ -98,7 +100,7 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                     'content' => array('icon' => $sIconHtml),
                 ),
                 'bx_if:addon' => [
-                    'condition' => true,
+                    'condition' => $iNum > 0,
                     'content' => ['addon' => $iNum]
                 ]
             ];
@@ -145,7 +147,7 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                 'content' => [],
             ),
             'bx_if:addon' => [
-                'condition' => true,
+                'condition' => $iCount > 0,
                 'content' => ['addon' => $iCount]
             ]
         ];
@@ -187,7 +189,7 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                 'value' => $aCategory['value'],
                 'icon' => $this->_getCategoryIconApi($aCategory, $aCategoryData),
                 'num' => $iNum,
-                'addon' => (string)$iNum,
+                'addon' => $iNum > 0 ? (string)$iNum : '',
             ];
         }
 
@@ -204,7 +206,7 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
             'value' => '0',
             'icon' => $this->_bExtendedMode ? 'swatch-book' : '',
             'num' => $iCount,
-            'addon' => (string)$iCount,
+            'addon' => $iCount > 0 ? (string)$iCount : '',
         ]);
 
         return $aItems;
