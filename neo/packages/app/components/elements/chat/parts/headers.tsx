@@ -83,7 +83,7 @@ export function MenuSwitcher({ items, index, onChange }: {
     const { t } = useTranslation();
     if (!items || items.length < 2) return null;
     return (
-        <Row className="items-center gap-2">
+        <Row className="items-center gap-2 flex-nowrap shrink-0">
             {items.map((item, i) => (
                 <NeoButton
                     key={item.name}
@@ -95,6 +95,7 @@ export function MenuSwitcher({ items, index, onChange }: {
                     borderShape="capsule"
                     haptics="Medium"
                     interactive
+                    classNames={{ root: 'shrink-0' }}
                     onPress={() => onChange(i)}
                 />
             ))}
@@ -179,7 +180,7 @@ export function ConvosListHeader({
                     className="w-full scrollbar-hide"
                     contentContainerClassName="items-center px-4 pt-1 pb-2"
                 >
-                    <View className="p-1 -m-1">
+                    <View className="p-1 -m-1 shrink-0">
                         <MenuSwitcher items={menuItems} index={menuIndex} onChange={onMenuChange} />
                     </View>
                 </ScrollView>

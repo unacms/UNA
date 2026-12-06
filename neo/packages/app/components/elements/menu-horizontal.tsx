@@ -18,6 +18,8 @@ export type MenuHorizontalItem = {
     target?: string;
     addon?: string | number | { text?: string | number };
     num?: string | number;
+    selected?: boolean;
+    active?: boolean;
 };
 
 function isImageSource(value: unknown): value is string {
@@ -91,14 +93,14 @@ export default function MenuHorizontal({
                 {items.map((item, index) => {
                     const title = decodeTextNode(item?.title || item?.name || '');
                     const href = itemHref(item);
-                    const isActive = isMenuItemActive(href, effectiveCurrentUrl);
+                    const isActive = Boolean(item?.selected || item?.active) || isMenuItemActive(href, effectiveCurrentUrl);
                     const addonText = resolveAddonText(item);
 
                     const pill = (
                         <Row
                             className={`h-9 items-center gap-1.5 rounded-full border px-3 shrink-0 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                 isActive
-                                    ? 'bg-accent text-accent-foreground border-primary/35'
+                                    ? 'neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 text-accent-foreground border-primary/35'
                                     : 'bg-muted/60 border-border/60 web:group-hover:bg-muted group-active:bg-neutral-950/[0.14] dark:group-active:bg-neutral-50/[0.18]'
                             }`}
                         >

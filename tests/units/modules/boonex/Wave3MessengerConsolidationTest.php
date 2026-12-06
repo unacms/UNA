@@ -130,7 +130,7 @@ class Wave3MessengerConsolidationTest extends \PHPUnit\Framework\TestCase
 
         // Active conversation shifts title to text-accent-foreground with constant font-medium, and fixes extraCount sm:start-8.
         $this->assertStringContainsString("selected ? 'text-accent-foreground' : 'text-foreground'", $sConvoItem);
-        $this->assertStringContainsString('bg-accent neo-menu-current', $sConvoItem);
+        $this->assertStringContainsString('bg-accent-200/60 dark:bg-accent-900/60 neo-menu-current', $sConvoItem);
         $this->assertStringContainsString('font-medium', $sConvoItem);
         $this->assertStringContainsString('start-10 sm:start-8', $sConvoItem, 'extraCount badge aligns on sm: breakpoint.');
         $this->assertStringContainsString('muted={item.muted == 1}', $sItemConvo);

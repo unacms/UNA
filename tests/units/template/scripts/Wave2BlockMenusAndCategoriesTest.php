@@ -114,7 +114,7 @@ class Wave2BlockMenusAndCategoriesTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('bg-accent-foreground/15', $sCounter);
 
         $this->assertStringNotContainsString('bg-primary border-primary', $sHor, 'Horizontal active chip uses soft accent tint, not solid primary.');
-        $this->assertStringContainsString('bg-accent text-accent-foreground border-primary/35', $sHor);
+        $this->assertStringContainsString('neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 text-accent-foreground border-primary/35', $sHor);
         $this->assertStringContainsString('p-1 -m-1', $sHor, 'Horizontal scroll container reserves 4px room so focus-visible ring never clips.');
         $this->assertStringContainsString('h-9', $sHor);
     }
