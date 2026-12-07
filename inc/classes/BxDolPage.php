@@ -119,6 +119,17 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 {
     protected static $_aBlockProcessing = [];
 
+    /**
+     * Block types an operator can edit in place, on the page itself (sys_page_inplace_edit): text (a language
+     * string), HTML and raw HTML.
+     */
+    const INPLACE_EDIT_TYPES = ['raw', 'html', 'lang'];
+
+    /**
+     * The Studio role action that lets an operator change pages (Studio > Roles): the page builder's.
+     */
+    const INPLACE_EDIT_ROLE_ACTION = 'use structure';
+
     protected $_bIsApi;
 
     protected $_sObject;
@@ -1242,6 +1253,26 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     protected static function _getLangBlocksToReview()
     {
         return array_values(array_filter(array_map('trim', explode(',', (string)getParam('sys_page_lang_blocks_review')))));
+    }
+
+    /**
+     * Whether the viewer may edit text, HTML and raw blocks in place, on the page: the setting is on
+     * (sys_page_inplace_edit), the viewer is an operator and their Studio role lets them change pages.
+     * @return boolean
+     */
+    public static function isInplaceEditAllowed()
+    {
+        return getParam('sys_page_inplace_edit') == 'on' && isAdmin() && BxDolStudioRolesUtils::getInstance()->isActionAllowed(self::INPLACE_EDIT_ROLE_ACTION);
+    }
+
+    /**
+     * Whether a block of this type can be edited in place.
+     * @param string $sType block type
+     * @return boolean
+     */
+    public static function isInplaceEditType($sType)
+    {
+        return in_array($sType, self::INPLACE_EDIT_TYPES, true);
     }
 
     /**

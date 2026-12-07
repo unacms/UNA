@@ -61,6 +61,24 @@ class BxDolMenuQuery extends BxDolDb
         return (string)$oDb->getOne($sQuery);
     }
 
+    /**
+     * A menu item's title or description (`info`), a language key.
+     * @param int $iId menu item id
+     * @param string $sField title or info
+     * @param string $sKey the language key
+     * @return boolean
+     */
+    static public function setMenuItemText($iId, $sField, $sKey)
+    {
+        if(!in_array($sField, ['title', 'info']))
+            return false;
+
+        return BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `" . $sField . "` = :key WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'key' => $sKey,
+        ]) !== false;
+    }
+
     static public function addMenuItemToSet($aMenuItem)
     {
         $oDb = BxDolDb::getInstance();

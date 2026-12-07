@@ -164,6 +164,679 @@ class BxBasePage extends BxDolPage
     }
 
     /**
+     * In place editing of a text, HTML or raw block on the site: GET gives the block's edit form, its POST saves
+     * the block and answers {code: 0}. Only for the operator who may (BxDolPage::isInplaceEditAllowed).
+     */
+    public function performActionInplaceEdit()
+    {
+        if(!self::isInplaceEditAllowed())
+            return echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+
+        $aBlock = $this->getInplaceEditBlock((int)bx_get('b'));
+        if(!$aBlock)
+            return echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+
+        // A text block is edited in one language at a time: `l` when the form is asked for, `language` when it is sent.
+        $iLangId = 0;
+        if($aBlock['type'] == 'lang') {
+            $iLangId = (int)(bx_get('language') !== false ? bx_get('language') : bx_get('l'));
+            if(!isset($this->_getInplaceTextLanguages()[$iLangId]))
+                $iLangId = 0;
+        }
+
+        $oForm = $this->_getInplaceEditForm($aBlock, false, $iLangId);
+        $oForm->initChecker();
+        if($oForm->isSubmittedAndValid()) {
+            if(!$this->saveInplaceEdit($aBlock, (string)$oForm->getCleanValue('content'), $iLangId))
+                return echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+
+            return echoJson(['code' => 0, 'block_id' => (int)$aBlock['id']]);
+        }
+
+        header('Content-type: text/html; charset=utf-8');
+        echo $this->_oTemplate->parseHtmlByName('page_inplace_edit_form.html', [
+            'block_id' => (int)$aBlock['id'],
+            'js_object' => $this->_getInplaceEditJsObject(),
+            'form' => $oForm->getCode(true),
+        ]);
+    }
+
+    /**
+     * In place editing of a caption on the site: the page's heading, a block's title, a menu item's title or a form
+     * field's caption, all of them language strings. GET gives the edit form in a popup; its POST saves the text and
+     * answers {code: 0, text, everywhere}. The target is `t` with `i`: the page, a block of this page and its id, a
+     * menu item and its name (`n` is its menu, `f` its title or its description, `info`), a form field and its id.
+     * The form has the text in every language of the site.
+     */
+    public function performActionInplaceText()
+    {
+        if(!self::isInplaceEditAllowed())
+            return echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+
+        $aTarget = $this->getInplaceTextTarget((string)bx_get('t'), (string)bx_get('i'), (string)bx_get('n'), (string)bx_get('f'));
+        if(!$aTarget)
+            return echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+
+        $oForm = $this->_getInplaceTextForm($aTarget);
+        $oForm->initChecker();
+        if($oForm->isSubmittedAndValid()) {
+            $bEverywhere = $aTarget['uses'] > 1 && (int)$oForm->getCleanValue('everywhere') == 1;
+
+            $aTexts = [];
+            foreach(array_keys($this->_getInplaceTextLanguages()) as $iLangId)
+                $aTexts[$iLangId] = (string)$oForm->getCleanValue('text_' . $iLangId);
+
+            $sText = $this->saveInplaceText($aTarget, $aTexts, $bEverywhere);
+            if($sText === false)
+                return echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+
+            return echoJson(['code' => 0, 'text' => $sText, 'everywhere' => $bEverywhere]);
+        }
+
+        header('Content-type: text/html; charset=utf-8');
+        echo BxTemplFunctions::getInstance()->popupBox('bx-page-inplace-text-popup', _t('_sys_page_inplace_edit_text'), $this->_oTemplate->parseHtmlByName('page_inplace_text_form.html', [
+            'js_object' => $this->_getInplaceEditJsObject(),
+            'form' => $oForm->getCode(true),
+        ]));
+    }
+
+    /**
+     * A caption the operator may edit in place, or false.
+     * @param string $sType page (this page's heading), block (a block of this page), menu (a menu item) or form (a form field)
+     * @param string $sId the block's id, the menu item's name or the form field's id
+     * @param string $sMenu the menu object, for a menu item
+     * @param string $sField the menu item's title or its description (info)
+     * @return array|false type, id (the block's, menu item's or field's id), key (its language key, or its text when
+     *      it has none), uses (how many captions, titles and text blocks share the key) and, for the page and a menu
+     *      item, field (the one shown); fixed when the key itself is always changed (the footer's copyright notice)
+     */
+    public function getInplaceTextTarget($sType, $sId, $sMenu = '', $sField = 'title')
+    {
+        if(!self::isInplaceEditAllowed())
+            return false;
+
+        $aTarget = false;
+        switch($sType) {
+            case 'page':
+                // The page's heading: its custom title where it has one in this language, else its title.
+                $sField = 'title';
+                $sCustom = isset($this->_aObject['cover_title']) ? trim((string)$this->_aObject['cover_title']) : '';
+                if($sCustom !== '' && strcmp(_t($sCustom), $sCustom) != 0)
+                    $sField = 'cover_title';
+
+                $aTarget = ['id' => (int)$this->_aObject['id'], 'key' => $this->_aObject[$sField], 'field' => $sField];
+                break;
+
+            case 'block':
+                $aBlock = $this->_oQuery->getPageBlock((int)$sId);
+                if(!empty($aBlock) && is_array($aBlock) && (int)$aBlock['cell_id'] > 0 && (int)$aBlock['active'])
+                    $aTarget = ['id' => (int)$aBlock['id'], 'key' => $aBlock['title']];
+                break;
+
+            case 'menu':
+                $aMenu = BxDolMenuQuery::getMenuObject($sMenu);
+                if(empty($aMenu))
+                    break;
+
+                if(!in_array($sField, ['title', 'info']))
+                    $sField = 'title';
+
+                $aItems = (new BxDolMenuQuery($aMenu))->getMenuItemsFromSet($aMenu['set_name']);
+                if(empty($aItems[$sId]))
+                    break;
+
+                // The footer's copyright notice shows its own string, not the item's title (BxBaseMenuFooter::getCopyright):
+                // that string is changed, markers and all, as the footer reads no other key.
+                if($sMenu == 'sys_footer' && $aItems[$sId]['name'] == 'copyright') {
+                    $aTarget = ['id' => (int)$aItems[$sId]['id'], 'key' => '_sys_txt_copyright_full', 'field' => 'title', 'fixed' => true];
+                    break;
+                }
+
+                $aTarget = ['id' => (int)$aItems[$sId]['id'], 'key' => $aItems[$sId][$sField], 'field' => $sField];
+                break;
+
+            case 'form':
+                $aInput = BxDolFormQuery::getInputById((int)$sId);
+                if(!empty($aInput) && is_array($aInput))
+                    $aTarget = ['id' => (int)$aInput['id'], 'key' => $aInput['caption']];
+                break;
+        }
+
+        if(!$aTarget || trim((string)$aTarget['key']) === '')
+            return false;
+
+        $aTarget['type'] = $sType;
+        $aTarget['key'] = trim((string)$aTarget['key']);
+        $aTarget['uses'] = $this->_isInplaceTextKey($aTarget['key']) && empty($aTarget['fixed']) ? (int)$this->_oQuery->getLanguageKeyUses($aTarget['key']) : 0;
+
+        return $aTarget;
+    }
+
+    /**
+     * The caption's text in a language, as it is stored, markers and all.
+     * @param array $aTarget the caption (getInplaceTextTarget)
+     * @param int $iLangId the language, the current one when it is 0
+     * @return string
+     */
+    public function getInplaceTextSource($aTarget, $iLangId = 0)
+    {
+        if(!$this->_isInplaceTextKey($aTarget['key']))
+            return $aTarget['key'];
+
+        return $this->_getInplaceString($aTarget['key'], $iLangId);
+    }
+
+    /**
+     * Save a caption edited in place. A key only this caption uses is changed. A key other captions share is changed
+     * for all of them only when the operator says so ($bEverywhere); otherwise the caption gets a key of its own, with
+     * the text of the languages not given as it was. A caption without a key gets one.
+     * @param array $aTarget the caption (getInplaceTextTarget)
+     * @param string|array $mText the new text in the current language, or language id => text; a language left
+     *      empty keeps its text, the current one may not be left empty
+     * @param boolean $bEverywhere change a shared key for every caption that uses it
+     * @return string|false the saved text in the current language
+     */
+    public function saveInplaceText($aTarget, $mText, $bEverywhere = false)
+    {
+        $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+        $oLanguages = BxDolLanguages::getInstance();
+        $iLangId = (int)$oLanguages->getCurrentLangId();
+
+        $aTexts = [];
+        foreach(is_array($mText) ? $mText : [$iLangId => $mText] as $iId => $sText)
+            if(($sText = trim((string)bx_process_input($sText, BX_DATA_HTML))) !== '')
+                $aTexts[(int)$iId] = $sText;
+
+        if(!isset($aTexts[$iLangId]))
+            return false;
+
+        $sText = $aTexts[$iLangId];
+
+        $sKey = $aTarget['key'];
+        $bIsKey = $this->_isInplaceTextKey($sKey);
+        if($bIsKey && ($aTarget['uses'] <= 1 || $bEverywhere)) {
+            foreach($aTexts as $iId => $sString)
+                if($iId == $iLangId || strcmp($sString, $this->_getInplaceString($sKey, $iId)) != 0)
+                    if($oLanguage->updateLanguageString($sKey, $sString, $iId) === false)
+                        return false;
+        }
+        else {
+            $sNewKey = $this->_getInplaceTextNewKey($aTarget);
+
+            $aStrings = [];
+            foreach(array_keys($oLanguages->getLanguages(true)) as $iId) {
+                $sString = isset($aTexts[$iId]) ? $aTexts[$iId] : '';
+                if($sString === '' && $bIsKey) {
+                    $aString = $oLanguage->getLanguageString($sKey, $iId);
+                    $sString = isset($aString['string']) ? (string)$aString['string'] : '';
+                }
+
+                $aStrings[$iId] = $sString !== '' ? $sString : $sText;
+            }
+
+            if($oLanguage->addLanguageString($sNewKey, $aStrings) === false || !$this->_setInplaceTextKey($aTarget, $sNewKey))
+                return false;
+
+            $sKey = $sNewKey;
+        }
+
+        // The strings of this request were read before.
+        $GLOBALS['LANG'][$sKey] = $sText;
+
+        // Menus keep their code with the texts in it, and a string may be shown in any of them.
+        $this->cleanCache(true);
+        bx_content_cache_del_by_prefix('menu_');
+
+        /**
+         * @hooks
+         * @hookdef hook-system-page_inplace_text 'system', 'page_inplace_text' - an operator saved the page's heading, a block's title, a menu item's title or a form field's caption on the page itself
+         * - $unit_name - equals `system`
+         * - $action - equals `page_inplace_text`
+         * - $object_id - the page's, block's, menu item's or form field's id
+         * - $sender_id - not used
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `page_name` - [string] page object name
+         *      - `type` - [string] page, block, menu or form
+         *      - `key_old` - [string] the language key before the change
+         *      - `key` - [string] the language key now: the same one, or the caption's own new key
+         *      - `field` - [string] the menu item's title or info, the page's title or cover_title
+         *      - `text` - [string] the saved text in the current language
+         *      - `texts` - [array] language id => the text given for it
+         * @hook @ref hook-system-page_inplace_text
+         */
+        bx_alert('system', 'page_inplace_text', $aTarget['id'], false, [
+            'page_name' => $this->_sObject,
+            'type' => $aTarget['type'],
+            'field' => isset($aTarget['field']) ? $aTarget['field'] : '',
+            'key_old' => $aTarget['key'],
+            'key' => $sKey,
+            'text' => $sText,
+            'texts' => $aTexts,
+        ]);
+
+        return $sText;
+    }
+
+    protected function _isInplaceTextKey($sKey)
+    {
+        return get_mb_substr($sKey, 0, 1) == '_' && !preg_match('/\s/u', $sKey);
+    }
+
+    /**
+     * A language string as it is stored, in a language (the current one when it is 0).
+     */
+    protected function _getInplaceString($sKey, $iLangId = 0)
+    {
+        $oLanguages = BxDolLanguages::getInstance();
+        $iCurrent = (int)$oLanguages->getCurrentLangId();
+        if(!$iLangId)
+            $iLangId = $iCurrent;
+
+        $aString = BxDolStudioLanguagesUtils::getInstance()->getLanguageString($sKey, $iLangId);
+        if(isset($aString['string']))
+            return (string)$aString['string'];
+
+        return $iLangId == $iCurrent ? _t($sKey) : '';
+    }
+
+    /**
+     * The site's languages, id => title, the current one first.
+     */
+    protected function _getInplaceTextLanguages()
+    {
+        $oLanguages = BxDolLanguages::getInstance();
+        $iCurrent = (int)$oLanguages->getCurrentLangId();
+
+        $aLanguages = $oLanguages->getLanguages(true, true);
+        if(!is_array($aLanguages))
+            $aLanguages = [];
+
+        $aResult = [$iCurrent => isset($aLanguages[$iCurrent]) ? $aLanguages[$iCurrent] : $oLanguages->getLangTitle($iCurrent)];
+        foreach($aLanguages as $iId => $sTitle)
+            if((int)$iId != $iCurrent)
+                $aResult[(int)$iId] = $sTitle;
+
+        return $aResult;
+    }
+
+    /**
+     * A key of the caption's own, as Studio names a block's text key: `_sys_page_cover_title_<id>`, `_sys_bpb_title_<id>`,
+     * `_sys_menu_item_title_<id>`, `_sys_menu_item_info_<id>` or `_sys_form_input_caption_<id>`, with a number after
+     * it when that key is taken.
+     */
+    protected function _getInplaceTextNewKey($aTarget)
+    {
+        $aPrefixes = ['page' => '_sys_page_cover_title_', 'block' => '_sys_bpb_title_', 'menu' => '_sys_menu_item_title_', 'form' => '_sys_form_input_caption_'];
+        if($aTarget['type'] == 'menu' && isset($aTarget['field']) && $aTarget['field'] == 'info')
+            $aPrefixes['menu'] = '_sys_menu_item_info_';
+
+        $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+        $sBase = $aPrefixes[$aTarget['type']] . $aTarget['id'];
+        for($i = 1, $sKey = $sBase; $oLanguage->getLanguageString($sKey); $i++)
+            $sKey = $sBase . '_' . $i;
+
+        return $sKey;
+    }
+
+    protected function _setInplaceTextKey($aTarget, $sKey)
+    {
+        switch($aTarget['type']) {
+            case 'page':
+                return $this->_oQuery->setPageTitle($aTarget['id'], $aTarget['field'], $sKey);
+            case 'block':
+                return $this->_oQuery->setPageBlockTitle($aTarget['id'], $sKey);
+            case 'menu':
+                return BxDolMenuQuery::setMenuItemText($aTarget['id'], $aTarget['field'], $sKey);
+            case 'form':
+                return BxDolFormQuery::setInputCaption($aTarget['id'], $sKey);
+        }
+
+        return false;
+    }
+
+    /**
+     * The popup's form for a caption: its text in every language of the site, the current one first, and, for a key
+     * other captions share, whether to change it for all of them.
+     */
+    protected function _getInplaceTextForm($aTarget)
+    {
+        $aParams = ['o' => $this->_sObject, 'a' => 'inplace_text', 't' => $aTarget['type'], 'i' => (string)bx_get('i')];
+        if($aTarget['type'] == 'menu') {
+            $aParams['n'] = (string)bx_get('n');
+            $aParams['f'] = $aTarget['field'];
+        }
+
+        $aLanguages = $this->_getInplaceTextLanguages();
+        $bLanguages = count($aLanguages) > 1;
+
+        $aInputs = [];
+        $bFirst = true;
+        foreach($aLanguages as $iLangId => $sTitle) {
+            $sName = 'text_' . $iLangId;
+            $aInputs[$sName] = [
+                'type' => 'text',
+                'name' => $sName,
+                'caption' => $bLanguages ? $sTitle : _t('_sys_page_inplace_edit_text_caption'),
+                'value' => $this->getInplaceTextSource($aTarget, $iLangId),
+                'required' => $bFirst,
+                'attrs' => [
+                    'id' => 'bx-page-inplace-text-input-' . $iLangId,
+                    'autocomplete' => 'off',
+                ],
+            ];
+
+            // The current language may not be left empty; another one left empty keeps its text.
+            if($bFirst)
+                $aInputs[$sName]['checker'] = [
+                    'func' => 'Avail',
+                    'error' => _t('_sys_page_inplace_edit_text_err_empty'),
+                ];
+
+            $bFirst = false;
+        }
+
+        if($aTarget['uses'] > 1)
+            $aInputs['everywhere'] = [
+                'type' => 'switcher',
+                'name' => 'everywhere',
+                'caption' => _t('_sys_page_inplace_edit_text_everywhere'),
+                'info' => _t('_sys_page_inplace_edit_text_shared', $aTarget['uses'] - 1),
+                'value' => 1,
+                'checked' => false,
+            ];
+
+        $aInputs['controls'] = [
+            'type' => 'input_set',
+            [
+                'type' => 'submit',
+                'name' => 'do_save',
+                'value' => _t('_sys_page_inplace_edit_save'),
+            ],
+            [
+                'type' => 'reset',
+                'name' => 'do_cancel',
+                'value' => _t('_Cancel'),
+                'attrs' => [
+                    'class' => 'bx-def-margin-sec-left',
+                    'onclick' => "$(this).parents('.bx-popup-applied:first').dolPopupHide(); return false;",
+                ],
+            ],
+        ];
+
+        return new BxTemplFormView([
+            'form_attrs' => [
+                'id' => 'bx-page-inplace-text-form',
+                'name' => 'bx-page-inplace-text-form',
+                'action' => bx_append_url_params(BX_DOL_URL_ROOT . 'page.php', $aParams),
+                'method' => 'post',
+            ],
+            'params' => [
+                'db' => [
+                    'submit_name' => 'do_save',
+                ],
+            ],
+            'inputs' => $aInputs,
+        ]);
+    }
+
+    /**
+     * A block of this page the operator may edit in place, or false.
+     * @param int $iBlockId block id
+     * @param boolean $bIsApi a block of the apps (`active_api`), else of the site (`active`)
+     * @return array|false the block
+     */
+    public function getInplaceEditBlock($iBlockId, $bIsApi = false)
+    {
+        if(!$iBlockId || !self::isInplaceEditAllowed())
+            return false;
+
+        $aBlock = $this->_oQuery->getPageBlock($iBlockId);
+        if(empty($aBlock) || !is_array($aBlock) || (int)$aBlock['cell_id'] <= 0 || !self::isInplaceEditType($aBlock['type']))
+            return false;
+
+        if(!(int)$aBlock[$bIsApi ? 'active_api' : 'active'])
+            return false;
+
+        return $aBlock;
+    }
+
+    /**
+     * What the operator edits: the block's HTML as it is stored, markers and all, or, for a text block, its text in
+     * a language.
+     * @param array $aBlock the block
+     * @param int $iLangId the text block's language, the current one when it is 0
+     * @return string
+     */
+    public function getInplaceEditSource($aBlock, $iLangId = 0)
+    {
+        if($aBlock['type'] != 'lang')
+            return (string)$aBlock['content'];
+
+        $sKey = trim((string)$aBlock['content']);
+        if($sKey === '')
+            return '';
+
+        return $this->_getInplaceString($sKey, $iLangId);
+    }
+
+    /**
+     * Save a block edited in place, as Studio saves it: HTML is cleaned as Studio's form cleans it, a text block
+     * changes its language string in one language, and the page's cached code is dropped.
+     * @param array $aBlock the block
+     * @param string $sContent the new HTML or text
+     * @param int $iLangId the text block's language, the current one when it is 0
+     * @return boolean
+     */
+    public function saveInplaceEdit($aBlock, $sContent, $iLangId = 0)
+    {
+        $sContent = bx_process_input($sContent, BX_DATA_HTML);
+
+        $iBlockId = (int)$aBlock['id'];
+        if($aBlock['type'] == 'lang') {
+            $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+            $iCurrent = (int)BxDolLanguages::getInstance()->getCurrentLangId();
+            if(!$iLangId)
+                $iLangId = $iCurrent;
+
+            $sKey = trim((string)$aBlock['content']);
+            if($sKey === '') {
+                // A text block without text yet gets its key as Studio gives it, with the text in every language.
+                $sKey = '_sys_bpb_content_' . $iBlockId;
+                if($oLanguage->addLanguageString($sKey, $sContent) === false || !$this->_oQuery->setPageBlockContent($iBlockId, $sKey))
+                    return false;
+            }
+            else
+                $oLanguage->updateLanguageString($sKey, $sContent, $iLangId);
+
+            // The strings of this request were read before: the block is drawn again with the new text.
+            if($iLangId == $iCurrent)
+                $GLOBALS['LANG'][$sKey] = $sContent;
+
+            BxDolPage::setLangBlockReviewed($sKey);
+        }
+        else if(!$this->_oQuery->setPageBlockContentWithText($iBlockId, $sContent, trim(strip_tags($sContent))))
+            return false;
+
+        $this->cleanCache(true);
+
+        /**
+         * @hooks
+         * @hookdef hook-system-page_block_inplace_edit 'system', 'page_block_inplace_edit' - an operator saved a text, HTML or raw block on the page itself
+         * - $unit_name - equals `system`
+         * - $action - equals `page_block_inplace_edit`
+         * - $object_id - block id
+         * - $sender_id - not used
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `page_name` - [string] page object name
+         *      - `block` - [array] the block as it was before the change
+         *      - `content` - [string] the saved HTML or text
+         *      - `language` - [int] the language a text block was saved in, 0 for other blocks
+         * @hook @ref hook-system-page_block_inplace_edit
+         */
+        bx_alert('system', 'page_block_inplace_edit', $iBlockId, false, [
+            'page_name' => $this->_sObject,
+            'block' => $aBlock,
+            'content' => $sContent,
+            'language' => $aBlock['type'] == 'lang' ? (int)$iLangId : 0,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * The block's content for the apps after it was edited in place, as the page gives it.
+     * @param int $iBlockId block id
+     * @return array|false
+     */
+    public function getInplaceEditBlockAPI($iBlockId)
+    {
+        $aBlock = $this->getInplaceEditBlock($iBlockId, true);
+        if(!$aBlock)
+            return false;
+
+        return $this->{'_getBlock' . bx_gen_method_name($aBlock['type'])}($aBlock);
+    }
+
+    /**
+     * The edit mode switch and the editable blocks of the page, for the operator who may edit them. Every page has
+     * captions to edit (block titles, menu items, form fields), so the switch is on every page.
+     * Outside the page's cache: the page's code is the same for every viewer.
+     */
+    protected function _getInplaceEditCode()
+    {
+        if(!self::isInplaceEditAllowed())
+            return '';
+
+        $aBlocks = $this->_oQuery->getPageBlocksTypesByTypes(self::INPLACE_EDIT_TYPES);
+
+        $this->_oTemplate->addJs(['jquery.form.min.js', 'BxDolPageInplaceEdit.js']);
+        $this->_oTemplate->addCss('page_inplace_edit.css');
+
+        $sJsObject = $this->_getInplaceEditJsObject();
+        return $this->_oTemplate->parseHtmlByName('page_inplace_edit.html', [
+            'js_object' => $sJsObject,
+            'js_options' => json_encode([
+                'sObjName' => $sJsObject,
+                'sObject' => $this->_sObject,
+                'sActionUrl' => BX_DOL_URL_ROOT . 'page.php',
+                'aBlocks' => (object)array_map('strval', is_array($aBlocks) ? $aBlocks : []),
+                'sTxtEdit' => _t('_sys_page_inplace_edit_block'),
+                'sTxtEditText' => _t('_sys_page_inplace_edit_text'),
+                'sTxtError' => _t('_sys_page_inplace_edit_err_save'),
+                'sTxtLanguageUnsaved' => _t('_sys_page_inplace_edit_language_unsaved'),
+            ]),
+        ]);
+    }
+
+    protected function _getInplaceEditJsObject()
+    {
+        return 'oBxDolPageInplaceEdit';
+    }
+
+    /**
+     * The block's edit form for the apps, which draw it with their own editor and send its content to
+     * set_page_block_source (BxBaseServicePages).
+     * @param array $aBlock the block
+     * @return array
+     */
+    public function getInplaceEditFormAPI($aBlock)
+    {
+        return $this->_getInplaceEditForm($aBlock, true)->getCodeAPI();
+    }
+
+    /**
+     * The form a block is edited with in place: the site's HTML editor for text and HTML blocks, the code editor
+     * for raw ones. A text block on a site with several languages is edited in the one chosen above the editor.
+     */
+    protected function _getInplaceEditForm($aBlock, $bIsApi = false, $iLangId = 0)
+    {
+        $iBlockId = (int)$aBlock['id'];
+
+        $aInputs = [];
+
+        $aLanguages = $aBlock['type'] == 'lang' && !$bIsApi ? $this->_getInplaceTextLanguages() : [];
+        if(count($aLanguages) > 1)
+            $aInputs['language'] = [
+                'type' => 'select',
+                'name' => 'language',
+                'caption' => _t('_sys_page_inplace_edit_language'),
+                'values' => $aLanguages,
+                'value' => $iLangId ? $iLangId : array_key_first($aLanguages),
+                'tr_attrs' => ['class' => 'bx-page-inplace-edit-language'],
+                'attrs' => [
+                    'onchange' => $this->_getInplaceEditJsObject() . '.setLanguage(' . $iBlockId . ', this.value)',
+                ],
+            ];
+
+        $aContent = [
+            'type' => 'textarea',
+            'name' => 'content',
+            'value' => $this->getInplaceEditSource($aBlock, $iLangId),
+            'required' => '0',
+            'attrs' => [
+                'id' => 'bx-page-inplace-edit-content-' . $iBlockId,
+            ],
+        ];
+
+        if($aBlock['type'] == 'raw') {
+            $aContent['code'] = 1;
+            if(!$bIsApi)
+                $aContent['attrs']['class'] = 'bx-form-input-textarea-codemirror';
+        }
+        else {
+            $aContent['html'] = 2;
+            $aContent['html_toggle'] = true;
+        }
+
+        $aForm = [
+            'form_attrs' => [
+                'id' => 'bx-page-inplace-edit-form-' . $iBlockId,
+                'name' => 'bx-page-inplace-edit-form-' . $iBlockId,
+                'action' => bx_append_url_params(BX_DOL_URL_ROOT . 'page.php', ['o' => $this->_sObject, 'a' => 'inplace_edit', 'b' => $iBlockId]),
+                'method' => 'post',
+            ],
+            'params' => [
+                'db' => [
+                    'submit_name' => 'do_save',
+                ],
+            ],
+            'inputs' => $aInputs + [
+                'content' => $aContent,
+                'controls' => [
+                    'type' => 'input_set',
+                    'name' => 'controls',
+                    // they float at the bottom of the window while the block goes on below it
+                    'tr_attrs' => ['class' => 'bx-page-inplace-edit-controls'],
+                    [
+                        'type' => 'submit',
+                        'name' => 'do_save',
+                        'value' => _t('_sys_page_inplace_edit_save'),
+                    ],
+                    [
+                        'type' => 'reset',
+                        'name' => 'do_cancel',
+                        'value' => _t('_Cancel'),
+                        'attrs' => [
+                            'class' => 'bx-def-margin-sec-left',
+                            'onclick' => $this->_getInplaceEditJsObject() . '.cancel(' . $iBlockId . '); return false;',
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        // The apps put their own Cancel next to Save.
+        if($bIsApi)
+            $aForm['inputs']['controls'] = [
+                'type' => 'submit',
+                'name' => 'do_save',
+                'value' => _t('_sys_page_inplace_edit_save'),
+            ];
+
+        return new BxTemplFormView($aForm);
+    }
+
+    /**
      * Very similar to BxBasePage::getCode
      * but adds css and js files which are needed for the corect page display
      */ 
@@ -345,8 +1018,8 @@ class BxBasePage extends BxDolPage
         ]);
 
         if (!$this->_bSubPage)
-            $sPageCode .= $this->getJsScript();
-        
+            $sPageCode .= $this->getJsScript() . $this->_getInplaceEditCode();
+
         return $sPageCode;
     }
     
@@ -1240,6 +1913,9 @@ class BxBasePage extends BxDolPage
 
         $bSourcesOff = !empty($aSourcesOff) && is_array($aSourcesOff);
 
+        // Blocks the operator can edit in place say so: `inplace_edit` is their type, raw, html or lang.
+        $bInplaceEdit = self::isInplaceEditAllowed();
+
         $aCells = $this->_oQuery->getPageBlocks(true, $bSourcesOff);
         foreach($aCells as $sKey => &$aCell) {
             foreach($aCell as $i => &$aBlock) {
@@ -1342,6 +2018,9 @@ class BxBasePage extends BxDolPage
                 foreach(BxDolPageDesignbox::SIZED_PARTS as $sPart) {
                     $aCells[$sKey][$i][$sPart . '_size'] = BxDolPageDesignbox::getSize($aBlock, $sPart);
                 }
+
+                if($bInplaceEdit && self::isInplaceEditType($aBlock['type']))
+                    $aCells[$sKey][$i]['inplace_edit'] = $aBlock['type'];
 
                 $aCells[$sKey][$i] = array_diff_key($aCells[$sKey][$i], array_flip($aFieldsUnset));
             }

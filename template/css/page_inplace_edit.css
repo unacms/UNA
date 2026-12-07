@@ -1,0 +1,168 @@
+/**
+ * Edit mode of a page (BxDolPageInplaceEdit.js): the operator's switch, and the blocks they can edit in place.
+ */
+
+/* The footer's Edit mode switch (BxBaseMenuFooter::getInplaceEditMenu) shows in the accent colour while it is on. */
+.bx-page-inplace-edit-on [data-bx-inplace-edit-switch],
+.bx-page-inplace-edit-on [data-bx-inplace-edit-switch]:hover {
+    color: rgb(var(--bx-accent-600, 37 99 235));
+}
+
+.dark.bx-page-inplace-edit-on [data-bx-inplace-edit-switch] {
+    color: rgb(var(--bx-accent-400, 96 165 250));
+}
+
+.bx-page-inplace-edit-pencil .sys-icon {
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.875rem;
+    line-height: 1;
+}
+
+.bx-page-inplace-edit-pencil:focus-visible {
+    outline: 2px solid rgb(var(--bx-accent-500, 59 130 246));
+    outline-offset: 2px;
+}
+
+/*
+ * What the pointer is at, in edit mode: an outline drawn over the page around the text itself (or a block's content),
+ * that never takes a click. One for the whole page (BxDolPageInplaceEdit.js places it).
+ */
+.bx-page-inplace-edit-outline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5001; /* over the fixed toolbar (5000), under popups and overlays */
+    border: 2px dashed rgb(var(--bx-accent-500, 59 130 246));
+    border-radius: 0.375rem;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+}
+
+.bx-page-inplace-edit-outline.bx-page-inplace-edit-outline-block {
+    border-style: solid;
+    border-radius: 0.5rem;
+}
+
+.bx-page-inplace-edit-outline.bx-page-inplace-edit-outline-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms ease-out;
+}
+
+/* The pencil: what it is at is edited with a click on it. */
+.bx-page-inplace-edit-pencil {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5002;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    background-color: rgb(var(--bx-accent-600, 37 99 235));
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.8);
+    transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms;
+}
+
+.dark .bx-page-inplace-edit-pencil {
+    border-color: #27272a;
+}
+
+.bx-page-inplace-edit-pencil .sys-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    font-size: 0.75rem;
+}
+
+.bx-page-inplace-edit-pencil.bx-page-inplace-edit-pencil-on {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+/* A little more room to hit it than it shows. */
+.bx-page-inplace-edit-pencil::before {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+    border-radius: 9999px;
+}
+
+.bx-page-inplace-edit-pencil:hover {
+    transform: scale(1.1);
+}
+
+/*
+ * The HTML editor's Editor switch hangs 28px above the field, where a form has the field's caption. The block's
+ * form has no caption: room for the switch, so it stays inside the block and off its outline (a text block on a
+ * site with several languages has its Language field there). Padding: the block's
+ * text styles take the margin off its first element.
+ */
+.bx-page-inplace-edit-form:has(.bx-form-input-textarea-switcher):not(:has(.bx-page-inplace-edit-language)) {
+    padding-top: 2.25rem;
+}
+
+/*
+ * Save and Cancel of a block being edited float at the bottom of the window while the block goes on below it, so a
+ * long block is saved without scrolling to its end. At the end (inline-end) side, off the Edit mode bar in the middle.
+ */
+.bx-page-inplace-edit-form .bx-page-inplace-edit-controls {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
+.bx-page-inplace-edit-form .bx-page-inplace-edit-controls > * {
+    padding: 0.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0.875rem;
+    background-color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    pointer-events: auto;
+}
+
+.dark .bx-page-inplace-edit-form .bx-page-inplace-edit-controls > * {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgb(39, 39, 42);
+}
+
+.bx-page-inplace-edit-block.bx-page-inplace-edit-editing {
+    outline: 2px solid rgb(var(--bx-accent-600, 37 99 235));
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+    cursor: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-page-inplace-edit-pencil,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-outline {
+        transition: none;
+    }
+}
+html[data-motion="reduce"] .bx-page-inplace-edit-pencil,
+html[data-motion="reduce"] .bx-page-inplace-edit-outline {
+    transition: none;
+}
+
+@media print {
+    .bx-page-inplace-edit-pencil,
+    .bx-page-inplace-edit-outline {
+        display: none;
+    }
+}

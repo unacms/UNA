@@ -153,6 +153,94 @@ class BxBaseServicePages extends BxDol
         return BxDolPage::setPageBlockData($iBlockId, $iContentId, $sContentModule, $sData);
     }
 
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-get_page_block_source get_page_block_source
+     *
+     * @code bx_srv('system', 'get_page_block_source', [12], 'TemplServicePages'); @endcode
+     *
+     * What the operator edits in place in a text, HTML or raw block of the apps: its HTML as it is stored, or, for
+     * a text block, its text in the current language. Only when they may (BxDolPage::isInplaceEditAllowed).
+     * @param $iBlockId block id
+     * @return array {code: 0, id, type, content, language, language_title, multilingual, form: the edit form}, else {code, msg}
+     */
+    public function serviceGetPageBlockSource($iBlockId)
+    {
+        $iBlockId = (int)$iBlockId;
+        if(!($oPage = $this->_getInplaceEditPage($iBlockId)) || !($aBlock = $oPage->getInplaceEditBlock($iBlockId, true)))
+            return $this->_getInplaceEditError($iBlockId);
+
+        $oLanguages = BxDolLanguages::getInstance();
+        $iLangId = $oLanguages->getCurrentLangId();
+
+        return [
+            'code' => 0,
+            'id' => $iBlockId,
+            'type' => $aBlock['type'],
+            'content' => $oPage->getInplaceEditSource($aBlock),
+            'language' => $oLanguages->getCurrentLanguage(),
+            'language_title' => $oLanguages->getLangTitle($iLangId),
+            'multilingual' => count($oLanguages->getLanguages(false, true)) > 1,
+            'form' => $oPage->getInplaceEditFormAPI($aBlock),
+        ];
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_page_block_source set_page_block_source
+     *
+     * Save a text, HTML or raw block the operator edited in place in the apps. A POST with the JSON {content}.
+     * @param $iBlockId block id
+     * @return array {code: 0, content: the block's content as the page gives it}, else {code, msg}
+     */
+    public function serviceSetPageBlockSource($iBlockId)
+    {
+        $iBlockId = (int)$iBlockId;
+        if(!($oPage = $this->_getInplaceEditPage($iBlockId)) || !($aBlock = $oPage->getInplaceEditBlock($iBlockId, true)))
+            return $this->_getInplaceEditError($iBlockId);
+
+        if(!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        $aData = json_decode((string)@file_get_contents('php://input'), true);
+        if(!is_array($aData) || !isset($aData['content']) || !is_string($aData['content']))
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        if(!$oPage->saveInplaceEdit($aBlock, $aData['content']))
+            return ['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        return [
+            'code' => 0,
+            'id' => $iBlockId,
+            'content' => $oPage->getInplaceEditBlockAPI($iBlockId),
+        ];
+    }
+
+    /**
+     * The page of a block of the apps, when the viewer may edit blocks in place.
+     */
+    protected function _getInplaceEditPage($iBlockId)
+    {
+        if(!$iBlockId || !BxDolPage::isInplaceEditAllowed())
+            return false;
+
+        $aBlock = BxDolPageQuery::getPageBlockApi($iBlockId);
+        if(empty($aBlock['object']))
+            return false;
+
+        $oPage = BxDolPage::getObjectInstance($aBlock['object']);
+        return $oPage && method_exists($oPage, 'getInplaceEditBlock') ? $oPage : false;
+    }
+
+    protected function _getInplaceEditError($iBlockId)
+    {
+        return BxDolPage::isInplaceEditAllowed() ? ['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')] : ['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')];
+    }
+
     public function serviceGetPageBlockImageData($iImageId)
     {
         $iImageId = (int)$iImageId;

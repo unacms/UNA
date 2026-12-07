@@ -18,12 +18,13 @@ class BxBaseMenuFooter extends BxTemplMenu
     public const POPUP_COLOR_SCHEME = 'bx-menu-footer-color-scheme';
     public const POPUP_SOUNDS = 'bx-menu-footer-sounds';
     public const POPUP_ACCESSIBILITY = 'bx-menu-footer-accessibility';
+    public const POPUP_INPLACE_EDIT = 'bx-menu-footer-inplace-edit';
 
     /**
      * The footer's tools. From desktop width they sit on the right, links and text on the left, as in the apps'
      * footer; on smaller screens everything is centred and wraps.
      */
-    public const TOOLS = ['switch_language', 'switch_template', 'color_scheme', 'sounds', 'accessibility', 'powered_by'];
+    public const TOOLS = ['switch_language', 'switch_template', 'color_scheme', 'sounds', 'accessibility', 'edit_mode', 'powered_by'];
 
     public function __construct ($aObject, $oTemplate)
     {
@@ -54,7 +55,35 @@ class BxBaseMenuFooter extends BxTemplMenu
             $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
         }
 
+        if($this->_isItemShown('edit_mode'))
+            $sResult .= $this->getInplaceEditMenu();
+
         return $sResult;
+    }
+
+    /**
+     * The operator's edit mode, on or off, as the Sounds menu: the page's script (BxDolPageInplaceEdit.js) keeps the
+     * choice and marks it.
+     */
+    public function getInplaceEditMenu()
+    {
+        $aItems = [];
+        foreach(['on' => 'pencil', 'off' => 'pencil-off'] as $sMode => $sIcon)
+            $aItems[] = [
+                'id' => self::POPUP_INPLACE_EDIT . '-' . $sMode,
+                'name' => 'inplace-edit-' . $sMode,
+                'class' => '',
+                'link' => 'javascript:void(0)',
+                'onclick' => "if(window.oBxDolPageInplaceEdit) oBxDolPageInplaceEdit.setMode(" . ($sMode == 'on' ? 'true' : 'false') . "); $('#" . self::POPUP_INPLACE_EDIT . "').dolPopupHide();",
+                'target' => '',
+                'icon' => $sIcon,
+                'title' => _t('_sys_page_inplace_edit_' . $sMode),
+                'attrs_add' => 'data-bx-inplace-edit-option="' . $sMode . '"',
+            ];
+
+        $oMenu = new BxTemplMenu(['template' => 'menu_vertical.html', 'menu_id' => self::POPUP_INPLACE_EDIT . '-items', 'menu_items' => $aItems], $this->_oTemplate);
+
+        return BxTemplFunctions::getInstance()->transBox(self::POPUP_INPLACE_EDIT, $oMenu->getCode(), true);
     }
 
     public function getSoundsMenu()
@@ -161,6 +190,10 @@ class BxBaseMenuFooter extends BxTemplMenu
                     $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
                     break;
 
+                case 'edit_mode':
+                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-inplace-edit-switch="1"';
+                    break;
+
                 case 'accessibility':
                     $aItems[$iKey] = $this->_addAccessibilityAttrs($aItems[$iKey]);
                     break;
@@ -181,6 +214,16 @@ class BxBaseMenuFooter extends BxTemplMenu
             }
 
             $aItems[$iKey] = $this->_addTextOrLink($aItems[$iKey]);
+
+            // The edit mode: the tools show something other than their titles, except the design switcher where its
+            // mask shows the title as it is. The copyright notice is edited as its own string (BxBasePage::getInplaceTextTarget).
+            $sClassAdd = str_replace([' bx-menu-item-inplace-info', ' bx-menu-item-inplace'], '', $aItems[$iKey]['class_add'] ?? '');
+            if($aItem['name'] == 'copyright') {
+                if($this->_isInplaceEdit())
+                    $aItems[$iKey]['class_add'] = $sClassAdd . ' bx-menu-item-inplace';
+            }
+            else if(in_array($aItem['name'], self::TOOLS) && !($aItem['name'] == 'switch_template' && $aItems[$iKey]['title'] === $aItem['title']))
+                $aItems[$iKey]['class_add'] = $sClassAdd;
         }
 
         return $aItems;
@@ -382,6 +425,11 @@ class BxBaseMenuFooter extends BxTemplMenu
 
             case 'sounds':
                 $bResult = BxDolSounds::getInstance()->isOn('site');
+                break;
+
+            // The operator's edit mode: the site only, while the setting is on (the menu's cache keeps it apart, '_ie').
+            case 'edit_mode':
+                $bResult = !$this->_bIsApi && BxDolPage::isInplaceEditAllowed();
                 break;
 
             // The apps show the badge and the Accessibility button while the site does: switching the item off in

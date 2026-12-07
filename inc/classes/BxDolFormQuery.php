@@ -253,6 +253,24 @@ class BxDolFormQuery extends BxDolDb
         ));
     }
 
+    static public function getInputById($iId)
+    {
+        return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_inputs` WHERE `id`=:id LIMIT 1", [
+            'id' => (int)$iId
+        ]);
+    }
+
+    /**
+     * A form field's caption, a language key.
+     */
+    static public function setInputCaption($iId, $sCaption)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `sys_form_inputs` SET `caption` = :caption WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'caption' => $sCaption,
+        ]) !== false;
+    }
+
     static public function getInputByName($sObject, $sName)
     {
         return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_inputs` WHERE `object`=:object AND `name`=:name LIMIT 1", array(

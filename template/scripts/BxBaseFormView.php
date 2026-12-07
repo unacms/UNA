@@ -1310,6 +1310,7 @@ BLAH;
             if (!isset($aInput['tr_attrs']) || !is_array($aInput['tr_attrs']))
                 $aInput['tr_attrs'] = [];
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
+            $this->_addInplaceTextAttr($aInput, $sCaption);
         }
 
         /*
@@ -1440,6 +1441,22 @@ BLAH;
     }
 
     /**
+     * A field of a form from Studio whose caption is the one Studio has: in the page's edit mode the operator can
+     * edit the caption in place (BxBasePage::performActionInplaceText), which finds it by the field's id.
+     */
+    protected function _addInplaceTextAttr(&$aInput, $sCaption)
+    {
+        // the form's inputs are kept between renders: a mark from an earlier one goes
+        unset($aInput['tr_attrs']['data-bx-inplace-input']);
+
+        if (!$sCaption || $this->_bGenFormApi || empty($aInput['id']) || empty($aInput['caption_src']) || $aInput['caption'] != _t($aInput['caption_src']))
+            return;
+
+        if (BxDolPage::isInplaceEditAllowed())
+            $aInput['tr_attrs']['data-bx-inplace-input'] = (int)$aInput['id'];
+    }
+
+    /**
      * Whether a row gets a floating label: only one-line text fields, and only in a form whose label style is adaptive.
      */
     public function isLabelAdaptive($aInput)
@@ -1494,6 +1511,7 @@ BLAH;
             if (!isset($aInput['tr_attrs']) || !is_array($aInput['tr_attrs']))
                 $aInput['tr_attrs'] = [];
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
+            $this->_addInplaceTextAttr($aInput, $sCaption);
         }
         $sTrAttrs = bx_convert_array2attrs(empty($aInput['tr_attrs']) ? array() : $aInput['tr_attrs'], "bx-form-element-wrapper bx-def-margin-top");
 

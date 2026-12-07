@@ -94,6 +94,8 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             'GetPageContentByRequest' => 'BxBaseServicePages',
             'GetPageBlockData' => 'BxBaseServicePages',
             'SetPageBlockData' => 'BxBaseServicePages',
+            'GetPageBlockSource' => 'BxBaseServicePages',
+            'SetPageBlockSource' => 'BxBaseServicePages',
             'GetPageBlockImageData' => 'BxBaseServicePages',
             'GetUrlInfo' => 'BxBaseServicePages',
 
