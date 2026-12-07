@@ -371,7 +371,11 @@ For every folder it then writes (`scripts/release/fold.php`):
   `INSERT ... WHERE NOT EXISTS` on the row's key, `UPDATE ... WHERE` the column still has the
   old value (so a site's own value stays), `DELETE` by key. Rows whose key several rows share
   are deleted and inserted again. A reference to another row's id is written as that row's key
-  (`Fold::REFS`). `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
+  (`Fold::REFS`). A column's changed value is not carried when an updated site gains nothing from it (`Fold::isNoise()`): positions (`order`,
+  which the install order hands out and a site sorts itself), install times that differ by seconds between two loads of the
+  same SQL, and "no value" written another way (NULL against `''` or `0`). A new row still comes with its `order`. The
+  tables of `Fold::ORDER_TABLES` are the exception to the positions: a changed `order` there is carried as
+  `UPDATE ... WHERE` the old `order`, so a site that sorted the row itself keeps its own value. `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
   the enable one, `enable-app.sql` and every `active_api` or `config_api` change the app one,
   and table changes always go to the install one;
 - the code of the folder's `.php` migrations added since the previous release, in the baseline

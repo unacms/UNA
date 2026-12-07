@@ -244,8 +244,12 @@ if ($aOpt['write'] && $oFold->aWarnings && !$aOpt['accept-warnings']) {
 }
 
 foreach ($aPlan as [$sFolder, $sName, $s]) {
-    if ($aOpt['write'])
+    if ($aOpt['write']) {
+        // A module that has never had a migration has no migrations/ folder yet.
+        if (!is_dir("$sNew/$sFolder"))
+            mkdir("$sNew/$sFolder", 0777, true);
         file_put_contents("$sNew/$sFolder/$sName", $s);
+    }
     else if ($aOpt['out'] !== '') {
         @mkdir("{$aOpt['out']}/$sFolder", 0777, true);
         file_put_contents("{$aOpt['out']}/$sFolder/$sName", $s);

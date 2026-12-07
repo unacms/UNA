@@ -59,6 +59,43 @@ class Fold
     /** Columns that belong to the apps: a change to them goes to the app baseline. */
     public const APP_COLUMNS = ['active_api', 'config_api'];
 
+    /**
+     * Columns whose changed value is not carried to a site that has the row. Their values are positions the
+     * install order hands out (every module that comes before another shifts the others), and a site sorts
+     * its own menus, blocks and settings. A row that is new still comes with its order. The tables of
+     * ORDER_TABLES are the exception.
+     */
+    public const SKIPPED_COLUMNS = ['order'];
+
+    /**
+     * Tables whose changed `order` is carried to a site that has the row, as an UPDATE guarded by the old
+     * value (so a site's own sorting stays). For every other table SKIPPED_COLUMNS applies.
+     */
+    public const ORDER_TABLES = [
+        'bx_reputation_levels',
+        'bx_reminders_types',
+        'bx_payment_providers_options',
+        'bx_notifications_settings',
+        'sys_std_roles',
+        'sys_preloader',
+        'sys_pages_content_placeholders',
+        'sys_pages_design_boxes',
+        'sys_pages_types',
+        'sys_transcoder_filters',
+        'sys_grid_actions',
+        'sys_grid_fields',
+        'sys_menu_items',
+        'sys_form_pre_values',
+        'sys_form_display_inputs',
+        'sys_privacy_groups',
+        'sys_acl_levels',
+        'sys_options',
+        'sys_objects_file_handlers',
+    ];
+
+    /** Install times of the scratch databases differ by seconds between two loads of the same SQL. */
+    public const TIME_JITTER = 3600;
+
     protected const SCOPES = ['install', 'enable', 'app'];
 
     /**
@@ -452,7 +489,7 @@ class Fold
                     }
                     else {
                         foreach ($aNew[0] as $c => $v) {
-                            if ($v === $aOld[0][$c])
+                            if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
                             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
                             $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
@@ -480,6 +517,36 @@ class Fold
             }
         }
         return $aResult;
+    }
+
+    /**
+     * A change of one column that an updated site gains nothing from: a position (SKIPPED_COLUMNS, except in the
+     * tables of ORDER_TABLES), an install time that differs between two loads of the same SQL, or "no value"
+     * written another way (NULL, '' or 0).
+     */
+    public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
+    {
+        if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
+            return true;
+        if (is_array($vOld) || is_array($vNew))
+            return false;
+        if ($vOld === null || $vNew === null)
+            return in_array((string)($vOld === null ? $vNew : $vOld), ['', '0'], true);
+        if (preg_match('/^(added|changed|date|created|updated|modified|time|\w+_(at|time|date|added|changed))$/', $sColumn)
+            && preg_match('/^\d{9,}$/', (string)$vOld) && preg_match('/^\d{9,}$/', (string)$vNew))
+            return abs((int)$vNew - (int)$vOld) <= self::TIME_JITTER;
+        return false;
+    }
+
+    /** Two versions of the rows under one key that differ in nothing but isNoise() columns. */
+    public static function onlyNoise(string $sTable, array $aA, array $aB): bool
+    {
+        if (count($aA) !== 1 || count($aB) !== 1)
+            return false;
+        foreach ($aA[0] as $c => $v)
+            if ($v !== ($aB[0][$c] ?? null) && !self::isNoise($sTable, $c, $v, $aB[0][$c] ?? null))
+                return false;
+        return true;
     }
 
     /**
@@ -710,7 +777,7 @@ class Fold
             $this->_oPdo->exec("USE `$sDb`");
             $aB = $this->_group($sDb, $t, $this->_rows($t));
             foreach (array_unique(array_merge(array_keys($aA), array_keys($aB))) as $k)
-                if (($aA[$k] ?? null) != ($aB[$k] ?? null))
+                if (($aA[$k] ?? null) != ($aB[$k] ?? null) && !self::onlyNoise($t, $aA[$k] ?? [], $aB[$k] ?? []))
                     $aResult[] = "$t $k: " . (isset($aB[$k]) ? json_encode($aB[$k], JSON_UNESCAPED_UNICODE) : 'missing') . ' instead of ' . (isset($aA[$k]) ? json_encode($aA[$k], JSON_UNESCAPED_UNICODE) : 'none');
         }
         foreach (array_diff_key($this->_aSchema[$sDb], $this->_aSchema['new']) as $t => $x)
