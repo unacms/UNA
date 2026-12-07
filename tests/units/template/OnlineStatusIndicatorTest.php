@@ -10,18 +10,18 @@
  */
 class OnlineStatusIndicatorTest extends BxDolTestCase
 {
-    private static function read(string $sPath): string
+    private static function read(string $sPath, bool $bNormalizeEol = true): string
     {
         $s = file_get_contents(__DIR__ . '/../../../' . $sPath);
         if ($s === false)
             self::fail($sPath . ' is not readable.');
 
-        return str_replace("\r\n", "\n", $s);
+        return $bNormalizeEol ? str_replace("\r\n", "\n", $s) : $s;
     }
 
     public function testCompiledTailwindHasUnifiedOnlineIndicatorLadderAndHidesComposerChrome(): void
     {
-        $sMaxCss = self::read('scripts/tailwind.max.css');
+        $sMaxCss = self::read('scripts/tailwind.max.css', false);
 
         // Base small/regular avatar dot: 12px (0.75rem) border-box with 2px solid cutout ring and no legacy inset box-shadow.
         $this->assertMatchesRegularExpression(
@@ -136,6 +136,45 @@ class OnlineStatusIndicatorTest extends BxDolTestCase
             'w-3.5 h-3.5 rounded-full bg-green border-2 border-card',
             $sConvosItem,
             'NEO Messenger conversation rows keep the 14px (w-3.5 h-3.5) border-2 online dot.'
+        );
+    }
+
+    public function testNeoOnlineIndicatorsCoverPeopleCardsFeedAuthorsAndProfileCover(): void
+    {
+        $sProfile = self::read('neo/packages/app/ui/molecules/profile/profile.js');
+        $this->assertStringContainsString("base: 'w-3 h-3'", $sProfile, 'Profile atom maps small/base avatars to the 12px online dot.');
+        $this->assertStringContainsString("xl: 'w-3.5 h-3.5'", $sProfile, 'Profile atom maps medium/large avatars to the 14px online dot.');
+        $this->assertStringContainsString("'3xl': 'w-4 h-4'", $sProfile, 'Profile atom maps cover avatars to the 16px online dot.');
+        $this->assertStringContainsString(
+            'const showOnlineDot = Boolean(oProps.showOnline && Number(oProps.online))',
+            $sProfile,
+            'Profile atom only draws the online dot when a caller explicitly opts in with showOnline.'
+        );
+
+        $sFeedParts = self::read('neo/packages/app/components/elements/feed-item-parts.js');
+        $this->assertMatchesRegularExpression(
+            '/<Profile\s+\{\.\.\.dataIcon\}\s+displayType="unit"\s+displaySize="base"\s+showOnline/',
+            $sFeedParts,
+            'NEO Feed Author opts in to the 12px online dot on its base avatar.'
+        );
+
+        $sHelpers = self::read('neo/packages/app/components/units/helpers.js');
+        $this->assertStringContainsString(
+            'absolute bottom-0 end-0 sm:bottom-2 sm:end-2 w-3.5 h-3.5 rounded-full bg-green border-2 border-card',
+            $sHelpers,
+            'NEO People cards render the 14px online dot at bottom-0 end-0 (mobile circle) and bottom-2 end-2 (sm+ square).'
+        );
+
+        $sCover = self::read('neo/packages/app/components/elements/covers/cover-elements.js');
+        $this->assertStringContainsString(
+            'showOnline',
+            $sCover,
+            'NEO Profile cover renders the online indicator on the cover avatar.'
+        );
+        $this->assertStringContainsString(
+            "const expandedOnlineDotClassName = allowEdit\n            ? 'bottom-1.5 start-1.5 lg:bottom-4 lg:start-4'\n            : 'bottom-1.5 end-1.5 lg:bottom-4 lg:end-4'",
+            $sCover,
+            'NEO Profile cover avoids colliding with the bottom-end edit camera button on own profiles.'
         );
     }
 }

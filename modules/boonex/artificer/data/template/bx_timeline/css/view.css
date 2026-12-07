@@ -76,6 +76,13 @@ div.bx-tl-view-item div.bx-tl-items {
 .bx-tl-item-meta ul.bx-menu-custom li:first-child .bx-tl-item-meta-div {
     display: none;
 }
+.bx-tl-item-meta .sys-icon {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
 
 /*--- Item Content Style ---*/
 div.bx-tl-item-content form {

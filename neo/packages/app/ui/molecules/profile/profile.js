@@ -66,11 +66,28 @@ function DisplayInfo(oProps) {
     return <></>
 }
 
-function UnitWoInfo({ oProps, sSize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
+const ONLINE_DOT_SIZES = {
+    '3xs': 'w-2 h-2',
+    '2xs': 'w-2.5 h-2.5',
+    xs: 'w-2.5 h-2.5',
+    sm: 'w-3 h-3',
+    md: 'w-3 h-3',
+    base: 'w-3 h-3',
+    lg: 'w-3.5 h-3.5',
+    xl: 'w-3.5 h-3.5',
+    '2xl': 'w-4 h-4',
+    '3xl': 'w-4 h-4',
+    '4xl': 'w-4 h-4',
+};
+
+function UnitWoInfo({ oProps, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
     let name = oProps.display_name ? decodeText(oProps.display_name).substr(0, 1) : ''
     const isLinked = !!(oProps.url && bShowLinks && !hoverCardWrapper)
-    const avatarContent =
-        <View className={cn(`${sSize} relative overflow-hidden bg-muted rounded-full`, oProps.avatarClassName, !isLinked && oProps.className)}>
+    const showOnlineDot = Boolean(oProps.showOnline && Number(oProps.online))
+    const onlineDotSize = ONLINE_DOT_SIZES[sDisplaySize] || 'w-3 h-3'
+    const onlineDotClass = oProps.onlineDotClassName || 'bottom-0 end-0'
+    const avatarCircle =
+        <View className={cn(`${sSize} relative overflow-hidden bg-muted rounded-full`, oProps.avatarClassName, !isLinked && !showOnlineDot && oProps.className)}>
             {/* UNA's colour for the profile (`color`), white letter, as the site draws it; older UNAs send none. */}
             {!oProps.url_avatar && <View
                 className={'h-full items-center justify-center' + (oProps.color ? '' : ' bg-' + (oProps.id? getRandomColor(oProps.id)+'-500': 'primary/50'))}
@@ -94,6 +111,20 @@ function UnitWoInfo({ oProps, sSize, sSizeFontLetter, iSizeWidth, bShowLinks, em
             />
         </View>
         ;
+    const avatarContent = showOnlineDot ? (
+        <View className={cn('relative shrink-0', !isLinked && oProps.className)}>
+            {avatarCircle}
+            <View
+                pointerEvents="none"
+                className={cn(
+                    'absolute rounded-full bg-green border-2 border-card',
+                    onlineDotSize,
+                    onlineDotClass,
+                )}
+                accessibilityLabel="online"
+            />
+        </View>
+    ) : avatarCircle;
 
     // Build the linked avatar
     const linkedAvatar = isLinked
@@ -215,7 +246,7 @@ function AtomProfile_(oProps) {
             return (
                 <Row className="gap-3 items-center flex-1 min-w-0">
                     <View className="flex-none">
-                        <UnitWoInfo oProps={oProps} sSize={sSize} sSizeFontLetter={sSizeFontLetter} emulate={emulate} iSizeWidth={iSizeWidth} bShowLinks={bShowLinks} hoverCardWrapper={hoverCardWrapper} />
+                        <UnitWoInfo oProps={oProps} sSize={sSize} sDisplaySize={sDisplaySize} sSizeFontLetter={sSizeFontLetter} emulate={emulate} iSizeWidth={iSizeWidth} bShowLinks={bShowLinks} hoverCardWrapper={hoverCardWrapper} />
                     </View>
                     <View className="flex-auto min-w-0">
                         <UnitWoImage oProps={oProps} sSizeFont={sSizeFont} bShowLinks={bShowLinks} emulate={emulate} info={sShowInfo} info2={sShowInfo2} actions={oProps.showActions} hoverCardWrapper={hoverCardWrapper} />
@@ -224,7 +255,7 @@ function AtomProfile_(oProps) {
             )
 
         case 'unit_wo_info':
-            return <UnitWoInfo oProps={oProps} sSize={sSize} sSizeFontLetter={sSizeFontLetter} emulate={emulate} iSizeWidth={iSizeWidth} bShowLinks={bShowLinks} hoverCardWrapper={hoverCardWrapper} />
+            return <UnitWoInfo oProps={oProps} sSize={sSize} sDisplaySize={sDisplaySize} sSizeFontLetter={sSizeFontLetter} emulate={emulate} iSizeWidth={iSizeWidth} bShowLinks={bShowLinks} hoverCardWrapper={hoverCardWrapper} />
 
         case 'unit_wo_image':
             return <UnitWoImage oProps={oProps} sSizeFont={sSizeFont} bShowLinks={bShowLinks} emulate={emulate} info={sShowInfo} info2={sShowInfo2} actions={oProps.showActions} hoverCardWrapper={hoverCardWrapper} />

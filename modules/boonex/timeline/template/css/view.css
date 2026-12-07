@@ -445,10 +445,16 @@ div.bx-tl-item div.bx-tl-owner-name .bx-tl-hot .sys-icon {
 :where(.dark) .bx-tl-item-meta .bx-tl-hot .sys-icon {
     color: #a1a1aa;
 }
+.bx-tl-item-meta .sys-icon {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
 .bx-tl-item-meta .bx-tl-pinned .sys-icon,
 .bx-tl-item-meta .bx-tl-sticked .sys-icon,
 .bx-tl-item-meta .bx-tl-hot .sys-icon {
-    display: inline-block;
     cursor: default;
 }
 

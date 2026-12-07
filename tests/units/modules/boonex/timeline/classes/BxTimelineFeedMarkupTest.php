@@ -6,13 +6,13 @@
  */
 class BxTimelineFeedMarkupTest extends BxDolTestCase
 {
-    private static function read(string $sPath): string
+    private static function read(string $sPath, bool $bNormalizeEol = true): string
     {
         $s = file_get_contents(__DIR__ . '/../../../../../../' . $sPath);
         if ($s === false)
             self::fail($sPath . ' is not readable.');
 
-        return str_replace("\r\n", "\n", $s);
+        return $bNormalizeEol ? str_replace("\r\n", "\n", $s) : $s;
     }
 
     public function testPostTitleIsAHeading(): void
@@ -79,5 +79,80 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $this->assertStringNotContainsString('<button', $s, 'Nothing more to load: no button at all.');
         $this->assertStringNotContainsString('bx-btn-disabled', $s);
         $this->assertStringContainsString('display:none', $s);
+    }
+
+    public function testTimelineMetaOmitsActionIconAndSizesRemainingIconsTo14px(): void
+    {
+        foreach ([
+            'modules/boonex/artificer/data/template/bx_timeline/item_timeline.html',
+            'modules/boonex/timeline/template/item_timeline.html',
+        ] as $sPath) {
+            $this->assertStringNotContainsString(
+                '__item_icon__',
+                self::read($sPath),
+                "$sPath omits the redundant action icon to match NEO and item_outline.html."
+            );
+        }
+
+        foreach ([
+            'modules/boonex/timeline/template/css/view.css',
+            'modules/boonex/artificer/data/template/bx_timeline/css/view.css',
+        ] as $sPath) {
+            $this->assertMatchesRegularExpression(
+                '/\.bx-tl-item-meta \.sys-icon \{[^}]*width: 0\.875rem;[^}]*height: 0\.875rem;/',
+                self::read($sPath),
+                "$sPath sizes timeline meta icons to 14x14px (0.875rem)."
+            );
+        }
+
+        $this->assertMatchesRegularExpression(
+            '/\.bx-tl-item-meta i\.sys-icon:empty:not\(\[data-lucide\]\) \{\s*width: 0\.875rem;\s*height: 0\.875rem;\s*\}/',
+            self::read('template/css/icons_lucide.css'),
+            'icons_lucide.css reserves 14x14px for pre-swap timeline meta icons.'
+        );
+    }
+
+    public function testTimelineLikeCounterHoverPaddingMatchesComments(): void
+    {
+        $sTailwind = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString(
+            '.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder',
+            $sTailwind,
+            'tailwind.css resets outer margin and adds inline-end padding on timeline action counters.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.sys-action-element-holder \+ \.sys-action-counter-holder > a,[^}]*padding-block: 0\.5rem;[^}]*padding-inline-end: 0\.5rem;[^}]*margin-inline-start: -0\.125rem;/s',
+            $sTailwind,
+            'tailwind.css aligns Like counter gap (6px) and pill inline-end padding (8px) with Comments.'
+        );
+
+        $sMaxCss = self::read('scripts/tailwind.max.css', false);
+        $this->assertStringContainsString(
+            '.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder+.sys-action-counter-holder{margin-inline-start:0}',
+            $sMaxCss,
+            'Compiled tailwind.max.css resets outer margin on timeline action counters.'
+        );
+        $this->assertStringContainsString(
+            'padding-block:.5rem;padding-inline-end:.5rem;margin-inline-start:-.125rem',
+            $sMaxCss,
+            'Compiled tailwind.max.css includes timeline action counter padding and gap rules.'
+        );
+    }
+
+    public function testNeoTimelineMetaIconsAreVerticallyCentered(): void
+    {
+        $sFeedParts = self::read('neo/packages/app/components/elements/feed-item-parts.js');
+        $this->assertStringNotContainsString(
+            'text-secondary-foreground py-0.5',
+            $sFeedParts,
+            'NEO timeline meta icons omit stray py-0.5 vertical padding that pushed inline SVGs down.'
+        );
+
+        $sIconsWeb = self::read('neo/packages/app/default/icons-svg.web.js');
+        $this->assertStringContainsString(
+            "display: 'inline-flex', alignItems: 'center', justifyContent: 'center'",
+            $sIconsWeb,
+            'NEO web inline Lucide icons center their SVG inside the wrapper span.'
+        );
     }
 }
