@@ -133,6 +133,20 @@ div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu
     margin-top: 0.5rem;
 }
 
+/* Timeline action counter pills (Like / Reactions / Repost): match the Comments pill
+   (8px outer padding on both sides, 6px icon-to-count gap; 36x36 symmetric when 0/hidden).
+   Unlayered so it overrides Tailwind's ltr:ml-2 / rtl:mr-2 / ml-2 utilities on .sys-action-counter-holder. */
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder {
+    margin-left: 0;
+    margin-right: 0;
+    margin-inline-start: -0.125rem;
+    padding-inline-end: 0.5rem;
+}
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder:has(> .bx-vc-hidden),
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder:empty {
+    display: none;
+}
+
 .bx-menu-object-bx_timeline_menu_item_manage .menu-custom-item-ver a,
 .bx-menu-object-bx_timeline_menu_item_manage .bx-report-element-holder a {
     display: block;
