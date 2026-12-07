@@ -480,6 +480,37 @@ class FoldTest extends TestCase
         $this->assertSame([], $o->aWarnings);
     }
 
+    public function testNameInATextIsNoTableToDrop(): void
+    {
+        // "UPDATE existing content" in a description is read as a statement on a table named `existing`.
+        $o = $this->_fold(['bx_gone' => $this->_table(['id' => $this->_col('int(11)')])], []);
+        $this->assertSame(['add' => [], 'drop' => []], $o->schema('existing'));
+        $this->assertSame(["BxDolMigrationsHelper::sql('DROP TABLE IF EXISTS `bx_gone`;');"], $o->schema('bx_gone')['drop']);
+    }
+
+    public function testListedMigrationsRunAfterTheRows(): void
+    {
+        $this->assertTrue(Fold::runsAfterRows('/x/migrations/2026112382_splash_site_description.php'));
+        $this->assertFalse(Fold::runsAfterRows('/x/migrations/2026112381_default_terms_privacy_complete.php'));
+        $this->assertFalse(Fold::runsAfterRows('/x/migrations/2026112382_splash_site_description_more.php'));
+    }
+
+    public function testTablesAreNotTakenFromQuotedTextOrComments(): void
+    {
+        $this->assertSame(['t'], Fold::tables("INSERT INTO `t` (`d`) VALUES ('UPDATE existing content')"));
+        $this->assertSame(['t'], Fold::tables('INSERT INTO t (d) VALUES ("DELETE FROM one")'));
+        // '' and \' do not end the string
+        $this->assertSame(['t'], Fold::tables("INSERT INTO t (d) VALUES ('it''s UPDATE a and \\' UPDATE b')"));
+        // an apostrophe in a comment does not open a string, a comment mark in a string does not open a comment
+        $this->assertSame(['t', 'u'], Fold::tables("-- don't UPDATE x\nINSERT INTO t (d) VALUES ('-- UPDATE y'); /* UPDATE z */ UPDATE u SET a = 1"));
+        // quoted identifiers stay
+        $this->assertSame("UPDATE `it's` SET x = 1", Fold::withoutLiterals("UPDATE `it's` SET x = 1"));
+        $this->assertSame(['t'], Fold::tables('UPDATE `t` SET `x` = 1'));
+        $this->assertSame(['t'], Fold::writes("UPDATE t SET d = 'INSERT INTO actions'"));
+        $this->assertNull(Fold::unsupported("INSERT INTO `a` VALUES ('PREPARE x')"));
+        $this->assertSame('a statement of a kind it does not read', Fold::unsupported("CREATE INDEX i ON a (b) COMMENT 'UPDATE existing content'"));
+    }
+
     public function testRenamedTableIsReported(): void
     {
         $aColumns = ['id' => $this->_col('int(11)'), 'title' => $this->_col('varchar(64)')];

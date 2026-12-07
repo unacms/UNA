@@ -389,7 +389,11 @@ For every folder it then writes (`scripts/release/fold.php`):
   prints a note for every change it leaves out. The template blocks (`object` = '', the block catalog of Studio) follow the common rules;
 - the code of the folder's `.php` migrations added since the previous release, in the baseline
   of their scope (a file without one: install when it changes tables), after new tables and
-  columns and before rows: data moves that install SQL cannot show;
+  columns and before rows: data moves that install SQL cannot show. A migration listed in `Fold::PHP_AFTER_ROWS`
+  goes in a `..._after.php` baseline of its own, the last of the folder. The rows of a baseline are guarded by the
+  value the previous release had, so a migration that rewrites that value first (a `REPLACE` inside a default) leaves
+  them nothing to find; run after them, it finds the new default and changes only what the operator edited. List a
+  migration there when the check finds a default that stays as the migration left it instead of the install SQL's;
 - an `.xml` baseline per language and category with what the folder's `.xml` migrations added
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key

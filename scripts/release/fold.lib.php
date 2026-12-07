@@ -158,6 +158,23 @@ class Fold
     public const KEPT_PAGES = ['sys_home', 'sys_dashboard'];
 
     /**
+     * .php migrations of the release whose code runs in a baseline of its own, after the one with the rows (by id, the
+     * file name without its extension). The rows of a baseline are guarded by the value the previous release had:
+     * a migration that rewrites that value first (a REPLACE inside a default) leaves them nothing to find. Run after the
+     * rows, it finds the new default untouched, and the rewrite changes only what the operator edited. The others run
+     * before the rows, as they did when they were written. Keep what belongs to the release being folded.
+     */
+    public const PHP_AFTER_ROWS = [
+        '2026112382_splash_site_description',
+    ];
+
+    /** Whether the code of a .php migration goes in the baseline that runs after the rows (PHP_AFTER_ROWS). */
+    public static function runsAfterRows(string $sPath): bool
+    {
+        return in_array(pathinfo($sPath, PATHINFO_FILENAME), self::PHP_AFTER_ROWS, true);
+    }
+
+    /**
      * Tables where an updated site has to end up with what the migrations gave it. fold.php --check <db> --against
      * <db of the migrations> compares only these: the settings and the menu templates, where the migrations
      * deliberately differ from install SQL (see KEEP_VALUES, UPGRADE_VALUES, FIXED_IDS).
@@ -253,9 +270,26 @@ class Fold
         return false;
     }
 
+    /**
+     * A statement without its quoted strings and comments: they hold text, not table names
+     * ("UPDATE existing content" in a description is no statement on a table `existing`).
+     * Quoted identifiers stay as they are. One pass, left to right, so an apostrophe in a comment
+     * or a comment mark in a string does not start the wrong one.
+     */
+    public static function withoutLiterals(string $sSql): string
+    {
+        $s = preg_replace(
+            '~`[^`]*`(*SKIP)(*FAIL)|\'(?:[^\'\\\\]|\\\\.|\'\')*\'|"(?:[^"\\\\]|\\\\.|"")*"|/\*.*?\*/|(?:--\s|#)[^\n]*~s',
+            ' ',
+            $sSql
+        );
+        return $s ?? $sSql;
+    }
+
     /** Tables a statement writes to. */
     public static function tables(string $sSql): array
     {
+        $sSql = self::withoutLiterals($sSql);
         preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM|CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|TRUNCATE(?:\s+TABLE)?)\s+`?(\w+)`?/i', $sSql, $m);
         return array_values(array_unique($m[1]));
     }
@@ -264,6 +298,7 @@ class Fold
     public static function writes(string $sSql): array
     {
         // `ON DUPLICATE KEY UPDATE col` is not an UPDATE of a table.
+        $sSql = self::withoutLiterals($sSql);
         preg_match_all('/\b(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|(?<!KEY\s)UPDATE(?:\s+IGNORE)?|DELETE\s+(?:\w+\s+)?FROM)\s+`?(\w+)`?/i', $sSql, $m);
         return array_values(array_unique($m[1]));
     }
@@ -920,6 +955,10 @@ class Fold
         $aNew = $this->_aSchema['new'][$sTable] ?? null;
         $aResult = ['add' => [], 'drop' => []];
         if ($aNew === null) {
+            // A name that the statement scan picked out of a text (UPDATE existing content, in a tool's description)
+            // is no table in either release: there is nothing to drop.
+            if ($aOld === null)
+                return $aResult;
             $aResult['drop'][] = "BxDolMigrationsHelper::sql('DROP TABLE IF EXISTS `$sTable`;');";
             return $aResult;
         }
