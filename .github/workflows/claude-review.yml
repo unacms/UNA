@@ -103,8 +103,6 @@ jobs:
       with:
         anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
         use_sticky_comment: true
-        # Temporary: shows why Claude fails in CI (is_error:true with no message). Turn off once found.
-        show_full_output: true
         prompt: |
           REPO: ${{ github.repository }}
           PR NUMBER: ${{ github.event.pull_request.number }}
