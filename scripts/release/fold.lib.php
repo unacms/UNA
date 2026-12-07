@@ -146,6 +146,18 @@ class Fold
     ];
 
     /**
+     * Pages whose blocks and layout an admin arranges by hand and a baseline never rearranges: the home page and the
+     * dashboard. On an updated site a baseline
+     * - adds a block the release brought (the row is new, `object` is one of these pages) as an INSERT ... WHERE NOT
+     *   EXISTS with `active` 0, so the admin switches it on and places it as it suits the site;
+     * - never changes or deletes a block the site has (no UPDATE, no DELETE, also when its key several rows share
+     *   went and came again), and never changes the page's `layout_id`.
+     * The apps' `active_api` and `config_api` of a block the baseline adds go to the app baseline, as for any row.
+     * The template blocks (`object` = '', the catalog of Studio) are not pages, they follow the common rules.
+     */
+    public const KEPT_PAGES = ['sys_home', 'sys_dashboard'];
+
+    /**
      * Tables where an updated site has to end up with what the migrations gave it. fold.php --check <db> --against
      * <db of the migrations> compares only these: the settings and the menu templates, where the migrations
      * deliberately differ from install SQL (see KEEP_VALUES, UPGRADE_VALUES, FIXED_IDS).
@@ -558,6 +570,10 @@ class Fold
                 $aNew = $aNA[$k] ?? [];
                 if ($aOld == $aNew || self::hasPlaceholder($aOld) || self::hasPlaceholder($aNew))
                     continue;
+                if ($t === 'sys_pages_blocks' && in_array(($aNew[0] ?? $aOld[0])['object'] ?? '', self::KEPT_PAGES, true)) {
+                    $this->_keptBlock($aResult, $sScope, $aKey, $aOld, $aNew, isset($aOA[$k]));
+                    continue;
+                }
                 if ($aKey && count($aOld) <= 1 && count($aNew) <= 1) {
                     $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));
                     if (!$aOld) {
@@ -570,6 +586,11 @@ class Fold
                         foreach ($aNew[0] as $c => $v) {
                             if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
+                            if ($t === 'sys_objects_page' && $c === 'layout_id' && in_array($aNew[0]['object'] ?? '', self::KEPT_PAGES, true)) {
+                                // The page keeps its layout: the blocks the admin placed in its cells stay where they are.
+                                $this->aNotes["sys_objects_page {$aNew[0]['object']}: an updated site keeps its layout (Fold::KEPT_PAGES)"] = true;
+                                continue;
+                            }
                             if (in_array($c, self::KEEP_VALUES[$t][(string)reset($aMatch)] ?? [], true)) {
                                 // Nothing to write, but somebody changed an install default: it is for new sites only.
                                 $this->aNotes["$t.$c of " . json_encode($aMatch, JSON_UNESCAPED_UNICODE) . ' is ' . self::shorten($aOld[0][$c]) . ' in the old release and ' . self::shorten($v) . ' in the new one; an updated site keeps its own value (Fold::KEEP_VALUES)'] = true;
@@ -601,6 +622,69 @@ class Fold
             }
         }
         return $aResult;
+    }
+
+    /**
+     * A block of a page of KEPT_PAGES that the install SQL of this file writes ($aOld and $aNew are its rows under one key
+     * before and after it; $bOnSite is whether the previous release has the block too, which an updated site may have
+     * arranged). Nothing is written for a block that may be on a site: no UPDATE, no DELETE and no new copy of
+     * rows that went and came again. A block the release adds is inserted with `active` 0, and with `active_api` 0 too
+     * unless the app baseline sets it (an `enable-app` file, or the app columns of the later files).
+     */
+    protected function _keptBlock(array &$aResult, string $sScope, array $aKey, array $aOld, array $aNew, bool $bOnSite): void
+    {
+        $t = 'sys_pages_blocks';
+        $aAny = $aNew[0] ?? $aOld[0];
+        $aMatch = array_intersect_key($aAny, array_flip($aKey));
+        $sName = "$t {$aAny['object']} " . (($aAny['title'] ?? '') !== '' ? $aAny['title'] : ($aAny['title_system'] ?? ''));
+
+        if ($bOnSite) {
+            $aColumns = $this->_changedColumns($t, $aOld, $aNew);
+            if ($aColumns || !$aNew)
+                $this->aNotes["$sName: " . ($aNew ? 'the new release changes ' . implode(', ', $aColumns) : 'the new release drops it') . '; an updated site keeps the block as it is (Fold::KEPT_PAGES)'] = true;
+            return;
+        }
+
+        if (!$aNew) {
+            // Added by an earlier file of this release and dropped by this one: no site ever had it.
+            $aResult[$sScope]['delete'][] = $this->_delete($t, $aMatch);
+            return;
+        }
+
+        if (!$aOld) {
+            foreach ($aNew as $aRow) {
+                // Rows under one key are told apart by their other columns, which the admin has not touched yet.
+                $aGuard = count($aNew) > 1 ? array_diff_key($aRow, array_flip(['active', 'active_api', 'order'])) : $aMatch;
+                $aResult[$sScope]['rows'][] = $this->_insert($t, array_replace($aRow, ['active' => '0'] + ($sScope !== 'app' ? ['active_api' => '0'] : [])), $aGuard);
+                if ($sScope !== 'app' && (string)($aRow['active_api'] ?? '0') !== '0')
+                    $aResult['app']['rows'][] = "UPDATE `$t` SET `active_api` = " . $this->_value($aRow['active_api']) . ' WHERE ' . $this->_where($aGuard + ['active_api' => '0']) . ';';
+            }
+            return;
+        }
+
+        if (count($aOld) > 1 || count($aNew) > 1) {
+            $this->aNotes["$sName: rows of one key that a later file changes are inserted as the file before it left them (Fold::KEPT_PAGES)"] = true;
+            return;
+        }
+        // A block of this release that a later file changes: its columns follow, but it stays off.
+        foreach ($aNew[0] as $c => $v) {
+            if ($c === 'active' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
+                continue;
+            $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
+            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
+        }
+    }
+
+    /** The columns in which the rows of one key differ (isNoise() left out); 'the rows' when there are several of them. */
+    protected function _changedColumns(string $sTable, array $aOld, array $aNew): array
+    {
+        if (count($aOld) !== 1 || count($aNew) !== 1)
+            return $aOld == $aNew ? [] : ['the rows of one key'];
+        $a = [];
+        foreach ($aNew[0] as $c => $v)
+            if ($v !== $aOld[0][$c] && !self::isNoise($sTable, $c, $aOld[0][$c], $v))
+                $a[] = $c;
+        return $a;
     }
 
     /**
