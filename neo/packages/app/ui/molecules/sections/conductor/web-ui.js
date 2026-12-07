@@ -1311,10 +1311,10 @@ export const HeaderContainer = ({
     const isStickyTabBar = layoutName === 'navigator' && getMenuSectionNav(menu) === 'tabs'
     return (
         <View
-            className={`z-40${isStickyTabBar ? ' lg:sticky lg:top-[var(--conductor-tab-top)]' : ''}`}
+            className={`z-40${isStickyTabBar ? ' header-fixed lg:sticky lg:top-[var(--conductor-tab-top)]' : ''}`}
             style={isStickyTabBar ? { '--conductor-tab-top': `${stickyTop}px` } : undefined}
         >
-            <View className={`header-fixed w-full `}>
+            <View className="w-full">
                 {tabBarContent}
             </View>
         </View>

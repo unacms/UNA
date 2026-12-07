@@ -342,15 +342,17 @@ class BxDolScore extends BxDolObjectVote
         $iCup = (int)$aScore['count_up'];
         $iCdown = (int)$aScore['count_down'];
 
+        $sOtherType = $sType === BX_DOL_SCORE_DO_UP ? BX_DOL_SCORE_DO_DOWN : BX_DOL_SCORE_DO_UP;
         $aResult = [
             'code' => 0,
             'type' => $sType,
+            'vote_type' => $bVoted ? $sType : '',
             'score' => $aScore['score'],
             'scoref' => $iCup > 0 || $iCdown > 0 ? $this->_getCounterLabel($aScore['score'], $aRequestParamsData) : '',
             'cup' => $iCup,
             'cdown' => $iCdown,
             'counter' => $this->getCounter($aRequestParamsData),
-            'label_icon' => $this->_getIconDo($sType),
+            'label_icon' => $this->_getIconDo($sType, $bVoted),
             'label_title' => _t($this->_getTitleDo($sType)),
             'voted' => $bVoted,
             'disabled' => $bVoted && !$bUndo,
@@ -366,6 +368,12 @@ class BxDolScore extends BxDolObjectVote
                 'is_disabled' => $aResult['disabled'],
                 'icon' => $aResult['label_icon'],
                 'title' => $aResult['label_title'],
+            ],
+            $sOtherType => [
+                'is_voted' => false,
+                'is_disabled' => $aResult['disabled'],
+                'icon' => $this->_getIconDo($sOtherType, false),
+                'title' => _t($this->_getTitleDo($sOtherType)),
             ],
             'counter' => $this->getVote()
         ];
@@ -432,17 +440,17 @@ class BxDolScore extends BxDolObjectVote
     	return $sResult;
     }
 
-    protected function _getIconDo($sType = '')
+    protected function _getIconDo($sType = '', $bVoted = false)
     {
         $sResult = '';
 
         switch($sType) {
             case BX_DOL_SCORE_DO_UP:
-                $sResult = 'arrow-up';
+                $sResult = $bVoted ? 'arrow-big-up sys-icon-filled' : 'arrow-big-up';
                 break;
 
             case BX_DOL_SCORE_DO_DOWN:
-                $sResult = 'arrow-down';
+                $sResult = $bVoted ? 'arrow-big-down sys-icon-filled' : 'arrow-big-down';
                 break;
 
             default:

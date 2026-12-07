@@ -21,6 +21,7 @@ import { useFooter } from 'app/context/jotai/layout';
 import AppSidebar from 'app/ui/molecules/sidebar/app-sidebar';
 import { resolvePageLayout } from 'app/lib/header-layout';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
+import { measureHeaderFixedOffset } from 'app/lib/hooks/use-sticky-header-offset';
 import Script from 'next/script';
 
 // The layout the previous page had: a page whose data has none yet keeps the shell as it is.
@@ -154,20 +155,7 @@ export default function Layout(props) {
 
 
     function getTopOffset() {
-        const fixedEls = document.querySelectorAll('.header-fixed');
-
-        let sum = 0;
-        fixedEls.forEach(el => {
-            const rect = el.getBoundingClientRect();
-            const style = getComputedStyle(el);
-            const height = rect.height
-                + parseFloat(style.marginTop || 0)
-                + parseFloat(style.marginBottom || 0);
-
-            sum += height;
-        });
-
-        return sum;
+        return measureHeaderFixedOffset();
     }
 
     function clearFixedProcess(el) {

@@ -335,34 +335,128 @@ class BxForumTemplate extends BxBaseModTextTemplate
         return '';
     }
     
+    protected function _getDiscussionCardScoreHtml($iId)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if($iId <= 0 || empty($CNF['OBJECT_SCORES'])) {
+            return '';
+        }
+
+        $oScore = BxDolScore::getObjectInstance($CNF['OBJECT_SCORES'], $iId, true, $this);
+        if(!$oScore || !$oScore->isEnabled()) {
+            return '';
+        }
+
+        return $oScore->getElementInline([
+            'show_counter' => true,
+            'show_counter_empty' => true,
+            'dynamic_mode' => true,
+        ]);
+    }
+
     protected function getUnit ($aData, $aParams = array())
     {
         $aTmplVars = parent::getUnit($aData, $aParams);
-        
-        $CNF = $this->_oModule->_oConfig->CNF;
-        
-        $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
-        
-        $sIcon = $this->_oModule->_oTemplate->parseHtmlByName('default_category.html', []);
-        
-        $aCategoryData = $this->_oModule->_oDb->getCategories(array('type' => 'by_category', 'category' => $aData[$CNF['FIELD_CATEGORY']]));
 
-        if(isset($aCategoryData['icon']))
-            $sIcon = $this->getImage($aCategoryData['icon'], array('class' => 'sys-icon'));
-        
-        $oProfile = BxDolProfile::getInstanceMagic($aData[$CNF['FIELD_AUTHOR']]);
+        $CNF = $this->_oModule->_oConfig->CNF;
+        $sTemplateName = $aParams['template_name'] ?? 'unit.html';
+
+        if($sTemplateName === 'unit.html') {
+            $aTmplVars['discussion_row'] = $this->getDiscussionRow($aData);
+            return $aTmplVars;
+        }
+
+        $this->addCss('main.css');
+
+        $iId = (int)($aData[$CNF['FIELD_ID']] ?? 0);
+        $iCategory = (int)($aData[$CNF['FIELD_CATEGORY']] ?? 0);
+        $oCategory = !empty($CNF['OBJECT_CATEGORY']) ? BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']) : false;
+
+        $sCategory = '';
+        $sCategoryUrl = '';
+        $sCategoryIcon = '';
+        if($iCategory && $oCategory) {
+            $sCategory = bx_process_output((string)$oCategory->getCategoryTitle($iCategory));
+            $sCategoryUrl = (string)$oCategory->getCategoryUrl($iCategory);
+
+            $aCategoryData = $this->_oModule->_oDb->getCategories(['type' => 'by_category', 'category' => $iCategory]);
+            if(!empty($aCategoryData['icon'])) {
+                $sCategoryIcon = $this->getImage($aCategoryData['icon'], ['class' => 'sys-icon']);
+            }
+        }
+
+        $oProfile = BxDolProfile::getInstanceMagic((int)($aData[$CNF['FIELD_AUTHOR']] ?? 0));
+        $sAuthorName = bx_process_output((string)$oProfile->getDisplayName());
+        $sAuthorAvatarUnit = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
+
+        $sUrl = $aTmplVars['content_url'] ?? '';
+        $sCommentsUrl = $sUrl !== '' && !empty($CNF['OBJECT_COMMENTS']) ? $sUrl . '#cmts-box-' . $CNF['OBJECT_COMMENTS'] . '-' . $iId : $sUrl;
+        $iCommentsCount = (int)($aData[$CNF['FIELD_COMMENTS']] ?? 0);
+
+        $iAdded = (int)($aData[$CNF['FIELD_ADDED']] ?? 0);
+        $sDate = $iAdded > 0 ? bx_time_js($iAdded, BX_FORMAT_DATE) : '';
+
+        $bStick = (int)($aData[$CNF['FIELD_STICK']] ?? 0) === 1;
+        $bLock = (int)($aData[$CNF['FIELD_LOCK']] ?? 0) === 1;
+        $bResolved = (int)($aData[$CNF['FIELD_RESOLVABLE']] ?? 0) === 1 && (int)($aData[$CNF['FIELD_RESOLVE']] ?? 0) === 1;
+
+        $sSummaryPlain = trim((string)($aTmplVars['summary_plain'] ?? ''));
+        $sScoreHtml = $this->_getDiscussionCardScoreHtml($iId);
+
         $aTmplVars['author'] = $oProfile->getUnit();
-        $aTmplVars['category'] = $oCategory->getCategoryTitle($aData[$CNF['FIELD_CATEGORY']]);
-        $aTmplVars['category_icon'] = $sIcon;
+        $aTmplVars['author_name'] = $sAuthorName;
+        $aTmplVars['author_avatar_unit'] = $sAuthorAvatarUnit;
+        $aTmplVars['category'] = $sCategory;
+        $aTmplVars['category_icon'] = $sCategoryIcon;
+        $aTmplVars['comments_url'] = $sCommentsUrl;
+        $aTmplVars['comments_count'] = $iCommentsCount;
+        $aTmplVars['comments_title'] = bx_html_attribute(_t('_bx_forum_page_block_title_entry_comments', $iCommentsCount));
+        $aTmplVars['bx_if:has_top_meta'] = [
+            'condition' => $sCategory !== '' || $bStick || $bLock || $bResolved || $sDate !== '',
+            'content' => [
+                'bx_if:has_category' => [
+                    'condition' => $sCategory !== '',
+                    'content' => [
+                        'category' => $sCategory,
+                        'category_url' => $sCategoryUrl,
+                        'bx_if:has_category_icon' => [
+                            'condition' => $sCategoryIcon !== '',
+                            'content' => [
+                                'category_icon' => $sCategoryIcon,
+                            ],
+                        ],
+                    ],
+                ],
+                'bx_if:show_stick' => [
+                    'condition' => $bStick,
+                    'content' => ['stick_title' => bx_html_attribute(_t('_bx_forum_txt_entry_sticked'))],
+                ],
+                'bx_if:show_resolved' => [
+                    'condition' => $bResolved,
+                    'content' => ['resolved_title' => bx_html_attribute(_t('_bx_forum_grid_filter_resolved_resolved'))],
+                ],
+                'bx_if:show_lock' => [
+                    'condition' => $bLock,
+                    'content' => ['lock_title' => bx_html_attribute(_t('_bx_forum_txt_entry_locked'))],
+                ],
+                'bx_if:has_date' => [
+                    'condition' => $sDate !== '',
+                    'content' => ['date' => $sDate],
+                ],
+            ],
+        ];
+        $aTmplVars['bx_if:has_summary'] = [
+            'condition' => $sSummaryPlain !== '',
+            'content' => ['summary_plain' => $sSummaryPlain],
+        ];
+        $aTmplVars['bx_if:has_score'] = [
+            'condition' => $sScoreHtml !== '',
+            'content' => ['score' => $sScoreHtml],
+        ];
         $aTmplVars['bx_if:thumb']['content']['badges'] = $aTmplVars['badges'];
         $aTmplVars['bx_if:no_thumb']['content']['badges'] = $aTmplVars['badges'];
         $aTmplVars['bx_if:no_thumb']['content']['title'] = $aTmplVars['title'];
         $aTmplVars['bx_if:no_thumb']['content']['summary_attr'] = $aTmplVars['bx_if:thumb']['content']['summary_attr'];
-
-        $sTemplateName = $aParams['template_name'] ?? 'unit.html';
-        if($sTemplateName === 'unit.html') {
-            $aTmplVars['discussion_row'] = $this->getDiscussionRow($aData);
-        }
 
         return $aTmplVars;
     }

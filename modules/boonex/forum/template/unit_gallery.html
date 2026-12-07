@@ -1,18 +1,53 @@
-<div id="__html_id__" class="__class__ bx-base-text-unit bx-forum-unit bx-base-text-unit-gallery bx-base-content-card bx-def-gal-unit-size flex flex-col w-full p-2 box-border">
-    <div class="bx-base-text-unit-cnt bx-base-content-card-cnt bx-def-box bx-def-color-bg-box">
+<div id="__html_id__" class="__class__ bx-base-text-unit bx-forum-unit bx-forum-unit-gallery bx-base-text-unit-gallery bx-base-content-card bx-def-gal-unit-size flex flex-col w-full box-border">
+    <div class="bx-base-text-unit-cnt bx-forum-card bx-lnk-cnt bx-base-content-card-cnt bx-def-box bx-def-color-bg-box bx-def-box-round-corners flex flex-col flex-1 h-full">
         <div class="bx-base-text-unit-content-before">__unit_content_before__</div>
         <bx_if:thumb>
-            <a class="bx-base-content-card-media" href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> aria-hidden="true" tabindex="-1">
-                <span class="bx-base-content-card-img" style="background-image:url(__gallery_url__); __image_settings__"></span>
-            </a>
-        </bx_if:thumb>
-        <div class="bx-base-text-unit-text bx-base-content-card-info">
-            <div class="bx-base-content-card-name">
-                <a class="bx-base-content-card-title" href="__content_url__" <bx_if:show_onclick>onclick="javascript:__content_onclick__"</bx_if:show_onclick> __content_url_attrs__>__title__</a>
-                <div class="bx-base-text-unit-badges">__badges__</div>
+            <div class="bx-forum-card-media-wrap p-2 pb-0">
+                <a class="bx-forum-card-media block relative w-full aspect-video rounded-xl overflow-hidden bg-gray-950/[0.06] dark:bg-white/[0.08]" href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> aria-hidden="true" tabindex="-1">
+                    <span class="bx-forum-card-img absolute inset-0 block w-full h-full bg-center bg-no-repeat bg-cover" style="background-image:url(__gallery_url__); __image_settings__"></span>
+                </a>
             </div>
-            <div class="bx-base-content-card-summary">__summary_plain__</div>
-            <bx_if:meta><div class="bx-base-text-unit-info bx-base-content-card-meta"><div class="bx-base-general-unit-meta">__meta__</div></div></bx_if:meta>
+        </bx_if:thumb>
+        <div class="bx-forum-card-inner flex flex-col flex-1 gap-2 p-4 min-w-0">
+            <bx_if:has_top_meta>
+                <div class="bx-forum-card-top flex items-center justify-between gap-2 min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <bx_if:has_category>
+                            <a href="__category_url__" class="bx-forum-card-cat inline-flex items-center gap-1.5 max-w-full bg-gray-200/60 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 hover:text-gray-950 dark:hover:text-gray-50 rounded-full px-2 py-0.5 text-xs font-medium leading-4 transition-colors no-underline">
+                                <bx_if:has_category_icon><span class="bx-forum-card-cat-icon shrink-0 inline-flex items-center justify-center">__category_icon__</span></bx_if:has_category_icon>
+                                <span class="truncate">__category__</span>
+                            </a>
+                        </bx_if:has_category>
+                    </div>
+                    <div class="bx-forum-card-status shrink-0 inline-flex items-center gap-1.5 text-xs leading-4 text-gray-500 dark:text-gray-400">
+                        <bx_if:show_stick><span class="bx-forum-card-badge text-blue-600 dark:text-blue-400" title="__stick_title__"><i class="sys-icon pin"></i></span></bx_if:show_stick>
+                        <bx_if:show_resolved><span class="bx-forum-card-badge text-emerald-600 dark:text-emerald-400" title="__resolved_title__"><i class="sys-icon circle-check"></i></span></bx_if:show_resolved>
+                        <bx_if:show_lock><span class="bx-forum-card-badge text-gray-400 dark:text-gray-500" title="__lock_title__"><i class="sys-icon lock"></i></span></bx_if:show_lock>
+                        <bx_if:has_date><span class="bx-forum-card-date whitespace-nowrap">__date__</span></bx_if:has_date>
+                    </div>
+                </div>
+            </bx_if:has_top_meta>
+            <div class="bx-forum-card-body flex flex-col gap-1.5 min-w-0">
+                <div class="bx-base-text-unit-title min-w-0">
+                    <a class="bx-forum-card-title bx-lnk-src text-base leading-6 font-semibold tracking-tight text-gray-950 dark:text-gray-50 line-clamp-2 hover:underline no-underline" href="__content_url__" <bx_if:show_onclick>onclick="javascript:__content_onclick__"</bx_if:show_onclick> __content_url_attrs__>__title__</a>
+                </div>
+                <bx_if:has_summary>
+                    <div class="bx-forum-card-summary text-sm leading-5 text-gray-600 dark:text-gray-400 line-clamp-2">__summary_plain__</div>
+                </bx_if:has_summary>
+            </div>
+            <div class="bx-forum-card-footer mt-auto pt-3 flex items-center justify-between gap-2 min-w-0">
+                <a href="__author_url__" class="bx-forum-card-author inline-flex items-center gap-1.5 min-w-0 flex-1 text-xs font-medium leading-4 text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-100 no-underline">
+                    <span class="bx-forum-card-author-ava shrink-0">__author_avatar_unit__</span>
+                    <span class="truncate">__author_name__</span>
+                </a>
+                <div class="bx-forum-card-metrics shrink-0 flex items-center gap-1.5">
+                    <bx_if:has_score><div class="bx-forum-card-score inline-flex items-center">__score__</div></bx_if:has_score>
+                    <a href="__comments_url__" class="bx-forum-card-replies inline-flex items-center gap-1 px-1.5 h-7 rounded-full text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400 hover:bg-gray-950/[0.06] dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-gray-100 transition-colors no-underline" title="__comments_title__">
+                        <i class="sys-icon message-circle"></i>
+                        <span>__comments_count__</span>
+                    </a>
+                </div>
+            </div>
         </div>
         <div class="bx-base-text-unit-content-after">__unit_content_after__</div>
     </div>

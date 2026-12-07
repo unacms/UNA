@@ -1,19 +1,31 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
+import { computeHeaderFixedOffset, type HeaderFixedCandidate } from './sticky-header-offset'
 
-/** Sum of .header-fixed stacks (page header + cover/tab bar) — same as layout.web.js getTopOffset. */
+export { computeHeaderFixedOffset, type HeaderFixedCandidate }
+
+/** Sum of active `.header-fixed` stacks (page header + sticky cover/tab bar). */
 export function measureHeaderFixedOffset(): number {
     if (typeof document === 'undefined') return 0
-    let sum = 0
+    const candidates: HeaderFixedCandidate[] = []
     document.querySelectorAll('.header-fixed').forEach((el) => {
         const rect = el.getBoundingClientRect()
-        if (rect.height <= 0) return
         const style = getComputedStyle(el)
-        sum += rect.height
-            + parseFloat(style.marginTop || '0')
-            + parseFloat(style.marginBottom || '0')
+        candidates.push({
+            isNested: Boolean(el.parentElement?.closest('.header-fixed')),
+            isAriaHidden: Boolean(el.closest('[aria-hidden="true"]')),
+            position: style.position || '',
+            display: style.display || '',
+            visibility: style.visibility || '',
+            opacity: parseFloat(style.opacity || '1'),
+            top: rect.top,
+            bottom: rect.bottom,
+            height: rect.height,
+            marginTop: parseFloat(style.marginTop || '0') || 0,
+            marginBottom: parseFloat(style.marginBottom || '0') || 0,
+        })
     })
-    return sum
+    return computeHeaderFixedOffset(candidates)
 }
 
 /**
@@ -22,7 +34,8 @@ export function measureHeaderFixedOffset(): number {
  * Web-only listeners: on RN `window` exists as a stub without addEventListener.
  */
 export function useStickyHeaderOffset(fallback: number | string = 0): number {
-    const [offset, setOffset] = useState(() => Number(fallback) || 0)
+    const fallbackNum = Number(fallback) || 0
+    const [measuredOffset, setMeasuredOffset] = useState<number | null>(null)
 
     useEffect(() => {
         if (
@@ -30,26 +43,46 @@ export function useStickyHeaderOffset(fallback: number | string = 0): number {
             typeof window === 'undefined' ||
             typeof window.addEventListener !== 'function'
         ) {
-            setOffset(Number(fallback) || 0)
             return undefined
         }
 
         const update = () => {
             const next = measureHeaderFixedOffset()
-            setOffset(next > 0 ? next : (Number(fallback) || 0))
+            setMeasuredOffset(next > 0 ? next : null)
         }
-        update()
-        window.addEventListener('scroll', update, { passive: true })
-        window.addEventListener('resize', update)
-        window.addEventListener('resize_panel', update)
-        return () => {
-            window.removeEventListener('scroll', update)
-            window.removeEventListener('resize', update)
-            window.removeEventListener('resize_panel', update)
-        }
-    }, [fallback])
 
-    return offset
+        let resizeObserver: ResizeObserver | null = null
+        const observeHeaders = () => {
+            if (typeof ResizeObserver === 'undefined' || typeof document === 'undefined') return
+            resizeObserver?.disconnect()
+            resizeObserver = new ResizeObserver(update)
+            document.querySelectorAll('.header-fixed').forEach((el) => {
+                if (!el.parentElement?.closest('.header-fixed')) {
+                    resizeObserver?.observe(el)
+                }
+            })
+        }
+
+        const onResize = () => {
+            observeHeaders()
+            update()
+        }
+
+        observeHeaders()
+        const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(onResize) : 0
+        window.addEventListener('scroll', update, { passive: true })
+        window.addEventListener('resize', onResize)
+        window.addEventListener('resize_panel', onResize)
+        return () => {
+            if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+            resizeObserver?.disconnect()
+            window.removeEventListener('scroll', update)
+            window.removeEventListener('resize', onResize)
+            window.removeEventListener('resize_panel', onResize)
+        }
+    }, [fallbackNum])
+
+    return Platform.OS === 'web' && measuredOffset !== null ? measuredOffset : fallbackNum
 }
 
 export function stickySidebarStyle(stickyTop: number | string | null | undefined): { top: number; maxHeight: string } {

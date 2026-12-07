@@ -23,6 +23,7 @@ i.sys-icon:empty:not([data-lucide]) {
     height: 1.25rem;
 }
 .cmt-counter .cmt-counter-icon i.sys-icon:empty:not([data-lucide]),
+.bx-score .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
 .bx-base-content-card .bx-base-content-card-meta i.sys-icon:empty:not([data-lucide]),
 #bx-menu-footer > ul > li > a > i.sys-icon:empty:not([data-lucide]),
 .bx-map-footer-cnt .bx-menu-object-sys_footer > ul > li > a > i.sys-icon:empty:not([data-lucide]),
@@ -31,7 +32,18 @@ i.sys-icon:empty:not([data-lucide]) {
     width: 1rem;
     height: 1rem;
 }
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]) {
+    width: 1.125rem;
+    height: 1.125rem;
+}
 .bx-tl-item-meta i.sys-icon:empty:not([data-lucide]) {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+.bx-forum-card .bx-forum-card-top i.sys-icon:empty:not([data-lucide]),
+.bx-forum-card .bx-forum-card-replies i.sys-icon:empty:not([data-lucide]) {
     width: 0.875rem;
     height: 0.875rem;
 }

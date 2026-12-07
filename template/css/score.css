@@ -58,3 +58,171 @@ div.bx-score-by-item .bx-score-bi-vote {
 .bx-base-general-entity-actions .bx-menu-custom-hor.bx-menu-more-auto .bx-score-counter-holder .bx-score-counter-label {
     padding: 0;
 }
+
+/*--- Flat Translucent Score Capsule (28px mini in cards/rows, 36px small on detail action bars) ---*/
+.bx-score .bx-score-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    height: 1.75rem;
+    padding: 0 0.1875rem;
+    border: 0;
+    border-radius: 9999px;
+    box-shadow: none;
+    background-color: rgb(10 10 12 / 0.06);
+    color: rgb(var(--bx-text-gray-600, 82 82 91));
+    font-variant-numeric: tabular-nums;
+    transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1), color 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+:where(.dark) .bx-score .bx-score-capsule {
+    background-color: rgb(255 255 255 / 0.08);
+    color: rgb(var(--bx-text-gray-300, 212 212 216));
+}
+.bx-score.bx-score-button .bx-score-capsule,
+.bx-score.bx-score-button-small .bx-score-capsule,
+.bx-base-general-entity-actions .bx-score .bx-score-capsule {
+    height: 2.25rem;
+    padding: 0 0.25rem;
+}
+.bx-score .bx-score-capsule .bx-score-element-holder,
+.bx-score .bx-score-capsule .bx-score-counter-holder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.bx-score .bx-score-capsule .bx-score-do-vote,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    text-decoration: none;
+    line-height: 1;
+    transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1), color 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-vote,
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-vote,
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-vote {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+}
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-score-disabled,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.bx-score .bx-score-capsule .bx-score-do,
+.bx-score .bx-score-capsule .bx-score-do-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+}
+.bx-score .bx-score-capsule .bx-score-do-icon .sys-icon,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn .sys-icon:not(.sys-colored) {
+    width: 1rem;
+    height: 1rem;
+    font-size: 1rem;
+    display: block;
+    color: inherit;
+}
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-icon .sys-icon,
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-icon .sys-icon,
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-icon .sys-icon,
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-vote.bx-btn .sys-icon:not(.sys-colored),
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-vote.bx-btn .sys-icon:not(.sys-colored),
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-vote.bx-btn .sys-icon:not(.sys-colored) {
+    width: 1.125rem;
+    height: 1.125rem;
+    font-size: 1.125rem;
+}
+@media (hover: hover) {
+    .bx-score .bx-score-capsule .bx-score-do-vote:not(.bx-score-disabled):not(.bx-btn-disabled):hover {
+        background-color: rgb(10 10 12 / 0.08);
+        color: rgb(var(--bx-text-gray-950, 9 9 11));
+    }
+    :where(.dark) .bx-score .bx-score-capsule .bx-score-do-vote:not(.bx-score-disabled):not(.bx-btn-disabled):hover {
+        background-color: rgb(255 255 255 / 0.12);
+        color: rgb(var(--bx-text-gray-50, 250 250 250));
+    }
+    .bx-score.bx-score-voted-up .bx-score-capsule .bx-score-do-vote:not(.bx-score-disabled):not(.bx-btn-disabled):hover,
+    .bx-score.bx-score-voted-down .bx-score-capsule .bx-score-do-vote:not(.bx-score-disabled):not(.bx-btn-disabled):hover {
+        color: inherit;
+    }
+}
+.bx-score .bx-score-capsule .bx-score-do-vote:focus-visible,
+.bx-score .bx-score-capsule .bx-score-counter:focus-visible {
+    outline: 2px solid rgb(var(--bx-accent-500, 59 130 246));
+    outline-offset: -2px;
+    border-radius: 9999px;
+}
+.bx-score .bx-score-capsule .bx-score-counter,
+.bx-score .bx-score-capsule .bx-score-counter-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    line-height: 1;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    text-decoration: none;
+}
+.bx-score .bx-score-capsule .bx-score-counter .bx-score-counter-label .bx-score-counter-text {
+    min-width: 1.25rem;
+    margin: 0;
+    padding: 0 0.125rem;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+}
+.bx-score.bx-score-button .bx-score-capsule .bx-score-counter .bx-score-counter-label .bx-score-counter-text,
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-counter .bx-score-counter-label .bx-score-counter-text,
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-counter .bx-score-counter-label .bx-score-counter-text {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 0 0.25rem;
+}
+.bx-score.bx-score-voted-up .bx-score-capsule {
+    background-color: rgb(var(--bx-accent-200, 191 219 254) / 0.6);
+    color: rgb(var(--bx-accent-700, 29 78 216));
+}
+:where(.dark) .bx-score.bx-score-voted-up .bx-score-capsule {
+    background-color: rgb(var(--bx-accent-900, 30 58 138) / 0.6);
+    color: rgb(var(--bx-accent-300, 147 197 253));
+}
+.bx-score.bx-score-voted-up .bx-score-capsule .bx-score-dv-up .sys-icon {
+    fill: currentColor;
+}
+.bx-score.bx-score-voted-down .bx-score-capsule {
+    background-color: rgb(244 63 94 / 0.15);
+    color: rgb(190 18 60);
+}
+:where(.dark) .bx-score.bx-score-voted-down .bx-score-capsule {
+    background-color: rgb(244 63 94 / 0.20);
+    color: rgb(253 164 175);
+}
+.bx-score.bx-score-voted-down .bx-score-capsule .bx-score-dv-down .sys-icon {
+    fill: currentColor;
+}

@@ -102,6 +102,20 @@ BxDolScore.prototype._onVote = function(oLink, oData, onComplete)
     if(oData && oData.code != 0)
         return;
 
+    var oParent = $(oLink).closest('.' + this._sSP);
+    if(oParent.length && oData && oData.voted !== undefined) {
+        var oActions = this._getActions(oLink);
+        oParent.removeClass(this._sSP + '-voted-up ' + this._sSP + '-voted-down');
+        oActions.removeClass(this._sSP + '-voted');
+        oActions.find('.sys-action-do-icon .sys-icon').removeClass('sys-icon-filled');
+
+        var sVoteType = oData.vote_type !== undefined ? oData.vote_type : (oData.voted ? oData.type : '');
+        if(oData.voted && (sVoteType === 'up' || sVoteType === 'down')) {
+            oParent.addClass(this._sSP + '-voted-' + sVoteType);
+            oParent.find('.' + this._sSP + '-do-vote.' + this._sSP + '-dv-' + sVoteType).addClass(this._sSP + '-voted');
+        }
+    }
+
     if(oData && oData.label_icon)
         bx_set_icon($(oLink).find('.sys-action-do-icon .sys-icon'), oData.label_icon);
 
@@ -118,7 +132,7 @@ BxDolScore.prototype._onVote = function(oLink, oData, onComplete)
         if(oData && oData.counter)
             oCounter.replaceWith(oData.counter);
         else
-            oCounter.html(oData.scoref).parents('.' + $this._sSP + '-counter-holder:first:hidden').bx_anim('show');
+            oCounter.html(oData.scoref).parents('.' + this._sSP + '-counter-holder:first:hidden').bx_anim('show');
     }
 
     if(typeof onComplete == 'function')
