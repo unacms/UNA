@@ -1,0 +1,142 @@
+name: Claude review
+
+# AI review of every PR to master, only once all its other checks have passed, so a PR that
+# fails tests or lint is not reviewed (and paid for) until it is fixed. A new push cancels the
+# waiting run and starts over. Claude posts a summary comment and inline comments on the lines
+# with problems. When the repository variable GREPTILE_ON_GREEN is "true", the same gate also
+# asks Greptile for a review (turn its automatic reviews off in Greptile's settings for that).
+# Advisory only: not a required check, it never approves or blocks a merge. Forks and
+# Dependabot PRs are skipped, because they have no access to secrets. Separate from ci.yml so
+# a skipped or failed review never touches the required checks.
+
+on:
+  pull_request:
+    branches: [ "master" ]
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Other checks passed
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      checks: read
+      statuses: read
+      pull-requests: read
+    outputs:
+      passed: ${{ steps.wait.outputs.passed }}
+    steps:
+    - name: Wait for the PR's other checks
+      id: wait
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        SELF: ${{ github.workflow }}
+      run: |
+        # Give the other workflows time to register their checks.
+        sleep 60
+        deadline=$((SECONDS + 100 * 60))
+        while :; do
+          checks=$(gh pr checks "$PR" --repo "$REPO" --json name,bucket,workflow \
+            --jq "[.[] | select(.workflow != \"$SELF\")]" || true)
+          failed=$(jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' <<<"${checks:-[]}")
+          pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"${checks:-[]}")
+          if [ "$failed" -gt 0 ]; then
+            echo "::notice::Review skipped: a check failed."
+            jq -r '.[] | select(.bucket == "fail" or .bucket == "cancel") | "  \(.workflow) / \(.name)"' <<<"$checks"
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$pending" -eq 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "::notice::Review skipped: checks still running after 100 minutes."
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sleep 60
+        done
+
+  greptile:
+    name: Ask Greptile for a review
+    needs: checks
+    if: needs.checks.outputs.passed == 'true' && vars.GREPTILE_ON_GREEN == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+    - env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body "@greptileai"
+
+  review:
+    name: Claude review
+    needs: checks
+    if: needs.checks.outputs.passed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 1
+
+    - uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+      with:
+        anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+        use_sticky_comment: true
+        prompt: |
+          REPO: ${{ github.repository }}
+          PR NUMBER: ${{ github.event.pull_request.number }}
+
+          Review this pull request. Read AGENTS.md first, and neo/AGENTS.md when the PR changes
+          neo/. Their rules are part of the review: a broken rule is a finding.
+
+          Look for, in this order:
+          1. Bugs: wrong logic, unhandled cases, regressions for code that calls the changed code.
+          2. Security: SQL injection, XSS, missing auth or permission checks, unsafe file or path
+             handling, secrets in code or logs.
+          3. UNA rules from AGENTS.md: byte string functions on text, SQL outside *Db/*Query
+             classes, markup built in PHP, Cyrillic in code, literal module names without an
+             installed check, getParam with an undeclared option, install SQL or language
+             changes without a migration, an edited migration, active_api outside enable-app.
+          4. Performance: queries in loops, unbounded result sets, repeated work per request.
+          5. Tests: new behaviour without a unit or integration test, tests that would pass
+             even if the change were broken.
+
+          Use `gh pr diff` and `gh pr view` to read the change, and read the surrounding code
+          before you report anything. Report only problems you are confident about; no style
+          nits, no praise, no restating the diff.
+
+          For each problem, post an inline comment on the line with
+          mcp__github_inline_comment__create_inline_comment. Start it with a priority:
+          **P1** (breaks something or a security hole, must fix), **P2** (should fix),
+          **P3** (minor). Say what goes wrong and in which case, then how to fix it.
+
+          Then post one summary comment with `gh pr comment`:
+          - **Confidence: N/5** that the PR is safe to merge, and its impact (low/medium/high)
+            with one line on why.
+          - The findings as a numbered list: priority, short title, file:line.
+          - A two or three line summary of what the PR changes.
+          If there are no findings, say so in the summary.
+        claude_args: |
+          --model claude-opus-5-5
+          --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
