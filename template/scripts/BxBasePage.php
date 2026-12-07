@@ -169,12 +169,16 @@ class BxBasePage extends BxDolPage
      */
     public function performActionInplaceEdit()
     {
-        if(!self::isInplaceEditAllowed())
-            return echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+        if(!self::isInplaceEditAllowed()) {
+            echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+            return;
+        }
 
         $aBlock = $this->getInplaceEditBlock((int)bx_get('b'));
-        if(!$aBlock)
-            return echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+        if(!$aBlock) {
+            echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+            return;
+        }
 
         // A text block is edited in one language at a time: `l` when the form is asked for, `language` when it is sent.
         $iLangId = 0;
@@ -187,10 +191,13 @@ class BxBasePage extends BxDolPage
         $oForm = $this->_getInplaceEditForm($aBlock, false, $iLangId);
         $oForm->initChecker();
         if($oForm->isSubmittedAndValid()) {
-            if(!$this->saveInplaceEdit($aBlock, (string)$oForm->getCleanValue('content'), $iLangId))
-                return echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+            if(!$this->saveInplaceEdit($aBlock, (string)$oForm->getCleanValue('content'), $iLangId)) {
+                echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+                return;
+            }
 
-            return echoJson(['code' => 0, 'block_id' => (int)$aBlock['id']]);
+            echoJson(['code' => 0, 'block_id' => (int)$aBlock['id']]);
+            return;
         }
 
         header('Content-type: text/html; charset=utf-8');
@@ -210,12 +217,16 @@ class BxBasePage extends BxDolPage
      */
     public function performActionInplaceText()
     {
-        if(!self::isInplaceEditAllowed())
-            return echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+        if(!self::isInplaceEditAllowed()) {
+            echoJson(['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')]);
+            return;
+        }
 
         $aTarget = $this->getInplaceTextTarget((string)bx_get('t'), (string)bx_get('i'), (string)bx_get('n'), (string)bx_get('f'));
-        if(!$aTarget)
-            return echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+        if(!$aTarget) {
+            echoJson(['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')]);
+            return;
+        }
 
         $oForm = $this->_getInplaceTextForm($aTarget);
         $oForm->initChecker();
@@ -227,10 +238,13 @@ class BxBasePage extends BxDolPage
                 $aTexts[$iLangId] = (string)$oForm->getCleanValue('text_' . $iLangId);
 
             $sText = $this->saveInplaceText($aTarget, $aTexts, $bEverywhere);
-            if($sText === false)
-                return echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+            if($sText === false) {
+                echoJson(['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')]);
+                return;
+            }
 
-            return echoJson(['code' => 0, 'text' => $sText, 'everywhere' => $bEverywhere]);
+            echoJson(['code' => 0, 'text' => $sText, 'everywhere' => $bEverywhere]);
+            return;
         }
 
         header('Content-type: text/html; charset=utf-8');
