@@ -190,8 +190,11 @@ class BxBaseMenuFooter extends BxTemplMenu
                     $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
                     break;
 
+                // The apps draw their own switch (no `attrs` there).
                 case 'edit_mode':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-inplace-edit-switch="1"';
+                    if(!$this->_bIsApi) {
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-inplace-edit-switch="1"';
+                    }
                     break;
 
                 case 'accessibility':
@@ -335,6 +338,11 @@ class BxBaseMenuFooter extends BxTemplMenu
             $aResult['title_attr'] = _t('_sys_menu_item_title_system_accessibility');
         }
 
+        // Icon only too: the apps name their Edit mode switch with the item's system title.
+        if($a['name'] == 'edit_mode') {
+            $aResult['title_attr'] = _t('_sys_page_inplace_edit_mode');
+        }
+
         // The apps show their language switcher with the site's languages only (the item is sent while there are two or more, see _isVisible).
         if($a['name'] == 'switch_language')
             $aResult['languages'] = array_keys(BxDolLanguagesQuery::getInstance()->getLanguages(false, true));
@@ -427,9 +435,9 @@ class BxBaseMenuFooter extends BxTemplMenu
                 $bResult = BxDolSounds::getInstance()->isOn('site');
                 break;
 
-            // The operator's edit mode: the site only, while the setting is on (the menu's cache keeps it apart, '_ie').
+            // The operator's edit mode, on the site and in the apps, while the setting is on (the site's menu cache keeps it apart, '_ie').
             case 'edit_mode':
-                $bResult = !$this->_bIsApi && BxDolPage::isInplaceEditAllowed();
+                $bResult = BxDolPage::isInplaceEditAllowed();
                 break;
 
             // The apps show the badge and the Accessibility button while the site does: switching the item off in

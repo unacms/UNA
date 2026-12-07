@@ -16,6 +16,7 @@ import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from
 import Switch from 'app/ui/atoms/switcher';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 import { usePageFooterWidth } from 'app/ui/molecules/page/page-footer-width';
+import { setInplaceEditMode, useInplaceEditMode } from 'app/context/inplace-edit';
 
 /** A footer item as UNA sends it (BxBaseMenuFooter::_getMenuItemAPI), or as a caller passes it in `menu_items`. */
 type FooterMenuItem = {
@@ -79,7 +80,15 @@ type FooterControlProps = { visualProps: FooterVisualProps };
  * Which switchers the footer shows; `languages` are the language switcher's options. `accessibility` is UNA's footer item
  * of that name (its title names the button), or null without it.
  */
-type FooterSwitcherFlags = { language: boolean; languages: string[]; theme: boolean; sounds: boolean; accessibility: FooterMenuItem | null };
+type FooterSwitcherFlags = {
+    language: boolean;
+    languages: string[];
+    theme: boolean;
+    sounds: boolean;
+    accessibility: FooterMenuItem | null;
+    /** UNA's `edit_mode` item: the operator's Edit mode switch, or null without it. */
+    editMode: FooterMenuItem | null;
+};
 
 /** UNA's Powered by badge: an item whose icon is its SVG. */
 type FooterBadge = FooterMenuItem & { icon: string };
@@ -95,6 +104,12 @@ const FOOTER_SECTION_CLASSES = 'max-w-full flex-row flex-wrap items-center justi
 
 /** UNA's footer item that the Accessibility button stands for (BxBaseMenuFooter::TOOLS). */
 const FOOTER_A11Y_ITEM = 'accessibility';
+/** UNA's footer item that the Edit mode switch stands for: UNA sends it to the operator who may edit in place. */
+const FOOTER_EDIT_MODE_ITEM = 'edit_mode';
+const FOOTER_EDIT_MODE_ITEMS = [
+    { id: 'on', titleKey: 'edit_mode_on', icon: 'Pencil' },
+    { id: 'off', titleKey: 'edit_mode_off', icon: 'PencilOff' },
+];
 // Its menu, as UNA's (menu_accessibility.html): rows of an icon, the setting's name (the menus' label) and its switch.
 const FOOTER_A11Y_LIST_CLASSES = 'py-1 min-w-64';
 const FOOTER_A11Y_ROW_CLASSES = 'items-center gap-2 px-3 py-2';
@@ -323,6 +338,39 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
     );
 }
 
+// The footer's Edit mode item, as on UNA's site (BxBaseMenuFooter::getInplaceEditMenu): an icon-only button that opens
+// On and Off, in the accent colour while the mode is on. The blocks the page marks `inplace_edit` show their Edit button then.
+function FooterEditMode({ item, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem }>) {
+    const { t } = useTranslation();
+    const on = !!useInplaceEditMode();
+    const items: DropdownMenuItemData[] = FOOTER_EDIT_MODE_ITEMS.map((option) => ({
+        key: option.id,
+        id: option.id,
+        name: option.id,
+        title: t(option.titleKey),
+        icon: option.icon,
+        selected: (option.id === 'on') === on,
+    }));
+    const label = t(on ? 'edit_mode_on' : 'edit_mode_off') || item.title_attr || '';
+
+    return (
+        <DropdownMenu
+            items={items}
+            onSelect={(option) => setInplaceEditMode(option.id === 'on')}
+            buttonProps={{
+                image: 'Pencil',
+                accessibilityLabel: label,
+                tooltip: label,
+                style: visualProps.iconStyle,
+                controlSize: visualProps.controlSize,
+                className: cn(visualProps.iconClassName, on && 'text-primary'),
+                textClassName: cn(visualProps.textClassName, on && 'text-primary'),
+                hitSlop: visualProps.iconHitSlop,
+            }}
+        />
+    );
+}
+
 // UNA's Powered by badge: the item's own SVG, the UNA logo (Navigation keeps it editable), 24px tall as on
 // the site, in the links' colour (`currentColor`), foreground on hover. Its name ("Powered by UNA", in the
 // site's language) is its tooltip and accessible name.
@@ -508,12 +556,13 @@ function FooterLinks({ links, visualProps }: Readonly<FooterControlProps & { lin
     );
 }
 
-function FooterSwitchers({ language, languages, theme, sounds, accessibility, visualProps }: Readonly<FooterControlProps & FooterSwitcherFlags>) {
+function FooterSwitchers({ language, languages, theme, sounds, accessibility, editMode, visualProps }: Readonly<FooterControlProps & FooterSwitcherFlags>) {
     return (
         <>
             {language ? <FooterLanguageSwitcher langs={languages} visualProps={visualProps} /> : null}
             {theme ? <FooterThemeSwitcher visualProps={visualProps} /> : null}
             {sounds ? <FooterSoundsLevel visualProps={visualProps} /> : null}
+            {editMode ? <FooterEditMode item={editMode} visualProps={visualProps} /> : null}
             {accessibility ? <FooterAccessibility item={accessibility} visualProps={visualProps} /> : null}
         </>
     );
@@ -521,7 +570,7 @@ function FooterSwitchers({ language, languages, theme, sounds, accessibility, vi
 
 // The switchers, then the badge, as on the site (its `powered_by` item ends the footer's tools).
 function FooterTools({ switchers, badges, visualProps }: Readonly<FooterControlProps & { switchers: FooterSwitcherFlags; badges: FooterBadge[] }>) {
-    if (!switchers.language && !switchers.theme && !switchers.sounds && !switchers.accessibility && !badges.length) return null;
+    if (!switchers.language && !switchers.theme && !switchers.sounds && !switchers.accessibility && !switchers.editMode && !badges.length) return null;
 
     return (
         <View className={FOOTER_SECTION_CLASSES}>
@@ -576,6 +625,7 @@ function MenuFooterComponent({
         sounds: hydrated && soundsAvailable,
         // UNA's footer item: Studio's Navigation turns it on and off for the site and the apps together.
         accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,
+        editMode: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_EDIT_MODE_ITEM)) || null,
     };
 
     const visualProps = useMemo(
@@ -585,7 +635,7 @@ function MenuFooterComponent({
 
     const menu_launcher_items = useMemo((): FooterMenuItem[] => (
         menu_items || (usesRemoteFooter
-            ? remoteItems.filter((item) => item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM)
+            ? remoteItems.filter((item) => item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM && item.name !== FOOTER_EDIT_MODE_ITEM)
             : menuItemsByName('', staticFooter, currentUser))
     ), [menu_items, usesRemoteFooter, remoteItems, currentUser, staticFooter]);
 
@@ -597,7 +647,7 @@ function MenuFooterComponent({
         );
     }
 
-    if (menu_launcher_items.length === 0 && menuData && !switchers.theme && !switchers.language && !switchers.sounds && !switchers.accessibility)
+    if (menu_launcher_items.length === 0 && menuData && !switchers.theme && !switchers.language && !switchers.sounds && !switchers.accessibility && !switchers.editMode)
         return null;
 
     const badges = menu_launcher_items.filter(isSvgBadge);

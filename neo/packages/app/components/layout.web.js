@@ -21,7 +21,6 @@ import { useFooter } from 'app/context/jotai/layout';
 import AppSidebar from 'app/ui/molecules/sidebar/app-sidebar';
 import { resolvePageLayout } from 'app/lib/header-layout';
 import Script from 'next/script';
-import InplaceEditToggle from 'app/components/elements/inplace-edit/inplace-edit-toggle';
 
 // The layout the previous page had: a page whose data has none yet keeps the shell as it is.
 let __lastPageLayout = null;
@@ -244,8 +243,6 @@ const Content = React.memo(({ children, currentUser, layoutName, url, stripInMai
                 {stripInMain && <Informer />}
                 {children}
             </main>
-            {/* The operator's Edit mode switch, while the page has a block to edit in place. */}
-            <InplaceEditToggle />
             {externalScripts.map((script) => {
                 if (!script?.src) return null;
                 const { src, strategy, ...attrs } = script;

@@ -415,12 +415,18 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('data-bx-inplace-edit-option="on"', $sSwitchMenu);
         $this->assertStringContainsString('data-bx-inplace-edit-option="off"', $sSwitchMenu);
 
+        // The apps get it too, named for their icon-only button (NEO's footer).
+        $aApps = array_column($oFooter->getMenuItemsForApps(), null, 'name');
+        $this->assertArrayHasKey('edit_mode', $aApps, 'The apps get the Edit mode switch.');
+        $this->assertSame(_t('_sys_page_inplace_edit_mode'), $aApps['edit_mode']['title_attr'] ?? null);
+
         setParam('sys_page_inplace_edit', '');
         $this->assertNotContains('edit_mode', array_column($oFooter->getMenuItems(), 'name'), 'Not with the setting off.');
         setParam('sys_page_inplace_edit', 'on');
 
         $this->bxLoginAsUser();
         $this->assertNotContains('edit_mode', array_column($oFooter->getMenuItems(), 'name'), 'Not for a member.');
+        $this->assertNotContains('edit_mode', array_column($oFooter->getMenuItemsForApps(), 'name'), 'Not for a member in the apps.');
         $this->assertStringNotContainsString(BxBaseMenuFooter::POPUP_INPLACE_EDIT, $oFooter->getSwitcherPopups());
         $this->bxLoginAsAdmin();
 
