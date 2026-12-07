@@ -4417,7 +4417,7 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: 0.3125rem 0.5625rem;
-    border-radius: 0.5rem;
+    border-radius: var(--bx-radius-lg);
     @apply bg-gray-900 dark:bg-gray-100 text-xs font-medium leading-tight text-white dark:text-gray-900;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
     pointer-events: none;
@@ -4456,7 +4456,7 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
     height: 2.375rem;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: 0.625rem;
+    border-radius: calc(0.625rem * var(--bx-radius-scale));
     font-size: 0.875rem;
     line-height: 1;
     font-weight: 500;
