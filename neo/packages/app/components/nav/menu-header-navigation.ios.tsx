@@ -16,6 +16,7 @@ import Redirect, { type RedirectHandle } from 'app/ui/atoms/redirect';
 import { useCurrentUser } from 'app/context/user';
 import { useWindowWidth } from 'app/context/measure';
 import { useOpenModalByUrl, useOpenModalWithContent } from 'app/context/jotai/modal';
+import { useOpenSearchWindow } from 'app/context/jotai/search-window';
 import { useNeoButtonColorScheme } from 'app/design/controls/neo-button/color-scheme-context';
 import { getNativeIcon } from 'app/design/controls/neo-button/neo-button-expoui';
 import { lucideAssetName } from 'app/lib/platform/lucide-assets';
@@ -50,9 +51,11 @@ export default function MenuHeaderNavigation({
     accessibilityLabel,
     alt = 'Menu',
     auth = false,
+    showSearch = false,
 }: Readonly<MenuHeaderNavigationProps>) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
+    const openSearchWindow = useOpenSearchWindow();
     const width = useWindowWidth();
     const { entries, buttons, pending } = useMenuNavigationEntries();
     // The header band's scheme (`layout.header.band_scheme`), as NeoButton's Host takes it.
@@ -64,7 +67,7 @@ export default function MenuHeaderNavigation({
     const shownButtons = authFallback ? AUTH_BUTTONS : buttons;
 
     // While the site menu loads, keep the button so the header doesn't shift.
-    if (!entries.length && !shownButtons.length && !pending) return null;
+    if (!entries.length && !shownButtons.length && !showSearch && !pending) return null;
     const label = t(accessibilityLabel ?? alt);
 
     return (
@@ -104,6 +107,15 @@ export default function MenuHeaderNavigation({
                                 );
                             })}
                         </ControlGroup>
+                    ) : null}
+                    {showSearch ? (
+                        <Section>
+                            <MenuRow
+                                title={t('Search')}
+                                icon="Search"
+                                onPress={() => openSearchWindow({})}
+                            />
+                        </Section>
                     ) : null}
                     {menuSections(entries).map((section) => (
                         <Section key={section.key} title={section.title}>

@@ -1,10 +1,16 @@
 <script language="javascript">
     $(document).ready(function () {
 		if (aDolOptions.sys_fixed_header !== undefined && aDolOptions.sys_fixed_header != 'on'){
-			// hide toolbar on scrolldown, show - on scroll up
+			// hide toolbar on scrolldown, show - on scroll up (below desktop 1024px)
 			// not in the Application layout (.bx-pt-application): its header stays beside the sidebar, which carries the header's logo
 			var oToolbar = $('#bx-toolbar');
-			if(oToolbar && oToolbar.length > 0 && !oToolbar.closest('.bx-pt-application').length)
+			if(oToolbar && oToolbar.length > 0 && !oToolbar.closest('.bx-pt-application').length) {
+				var oShyMq = window.matchMedia('(max-width: 1023.98px)');
+				var fnSyncSticky = function(bAnimate) {
+					if(typeof window.bx_sync_sticky_sidebar_offset === 'function')
+						window.bx_sync_sticky_sidebar_offset(bAnimate);
+				};
+
 				new Headroom(oToolbar.get(0), {
 					tolerance: {
 						down: 10,
@@ -16,10 +22,28 @@
 						pinned: "bx-toolbar-reset",
 						unpinned: "bx-toolbar-up"
 					},
+					onPin: function() {
+						fnSyncSticky(true);
+					},
 					onUnpin: function() {
-						bx_menu_slide_close_all_opened();
+						if(oShyMq.matches)
+							bx_menu_slide_close_all_opened();
+
+						fnSyncSticky(true);
 					}
 				}).init();
+
+				var fnOnViewportChange = function() {
+					if(!oShyMq.matches)
+						oToolbar.removeClass('bx-toolbar-up').addClass('bx-toolbar-reset');
+
+					fnSyncSticky(false);
+				};
+				if(typeof oShyMq.addEventListener === 'function')
+					oShyMq.addEventListener('change', fnOnViewportChange);
+				else if(typeof oShyMq.addListener === 'function')
+					oShyMq.addListener(fnOnViewportChange);
+			}
 		}
     });
 </script>

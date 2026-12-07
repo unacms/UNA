@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { View } from 'app/design/view';
-import { appSetting } from 'app/lib/util';
+import { appSetting, cn } from 'app/lib/util';
 import {
     NeoButtonColorSchemeContext,
     colorSchemeForBackground,
@@ -243,8 +243,8 @@ export const PageHeader = ({ pageData }) => {
     const flowTransitionClass =
         ` web:transition-[transform,opacity,background-color,border-color] web:duration-300 web:ease-in-out `;
     const flowHeaderContainerClassName = usesFixedOverlayHeader
-        ? `${headerContainerBaseClass} web:relative web:top-auto web:translate-y-0 overflow-visible ${flowTransitionClass}`
-        : `${headerContainerBaseClass} ${fixedHeaderClass} ${isCollapsibleHeader && scrollDirection === 1 ? 'web:-translate-y-full' : ' web:translate-y-0' } overflow-visible ${flowTransitionClass}`;
+        ? cn(headerContainerBaseClass, 'web:relative web:top-auto web:translate-y-0 overflow-visible', flowTransitionClass)
+        : cn(headerContainerBaseClass, fixedHeaderClass, isCollapsibleHeader && scrollDirection === 1 ? 'web:-translate-y-full' : 'web:translate-y-0', 'overflow-visible', flowTransitionClass);
     const fixedHeaderMotionClass =
         isClosing || isEntering
             ? 'web:-translate-y-full web:opacity-0'

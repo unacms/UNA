@@ -138,6 +138,8 @@
     <string name="_bx_forum_page_title_browse_popular"><![CDATA[Популарные обсуждения]]></string>
     <string name="_bx_forum_page_title_browse_updated"><![CDATA[Обновлённые обсуждения]]></string>
     <string name="_bx_forum_page_title_browse_partaken"><![CDATA[Отвеченные обсуждения]]></string>
+    <string name="_bx_forum_page_title_sys_overview"><![CDATA[Обзор обсуждений]]></string>
+    <string name="_bx_forum_page_title_overview"><![CDATA[Обсуждения]]></string>
     <string name="_bx_forum_page_title_sys_home"><![CDATA[Обсуждения - Домой]]></string>
     <string name="_bx_forum_page_title_home"><![CDATA[Обсуждения]]></string>
     <string name="_bx_forum_page_block_title_featured_entries"><![CDATA[Продвинутые обсуждения]]></string>
@@ -172,6 +174,10 @@
     <string name="_bx_forum_page_block_title_popular_entries_view_showcase"><![CDATA[Популярные обсуждения (Витринный просмотр)]]></string>
     <string name="_bx_forum_page_block_title_popular_entries_view_gallery"><![CDATA[Популярные обсуждения (Галерея)]]></string>
     <string name="_bx_forum_page_block_title_updated_entries"><![CDATA[Обновленные обсуждения]]></string>
+    <string name="_bx_forum_page_block_title_recently_updated_entries"><![CDATA[Недавно обновлённые обсуждения]]></string>
+    <string name="_bx_forum_page_block_title_my_discussions"><![CDATA[Мои обсуждения]]></string>
+    <string name="_bx_forum_tab_my_created"><![CDATA[Созданные]]></string>
+    <string name="_bx_forum_tab_my_commented"><![CDATA[Отвеченные]]></string>
     <string name="_bx_forum_page_block_title_sys_favorites_entries"><![CDATA[Избранные списки]]></string>
     <string name="_bx_forum_page_block_title_favorites_entries"><![CDATA["{title}" Список]]></string>
     <string name="_bx_forum_page_block_title_favorites_entries_info"><![CDATA[Информация]]></string>
@@ -211,6 +217,7 @@
     <string name="_bx_forum_page_block_title_manage"><![CDATA[Управление]]></string>
     <string name="_bx_forum_page_block_title_popular_keywords"><![CDATA[Популярные хэштеги]]></string>
     <string name="_bx_forum_page_block_title_cats"><![CDATA[Категории]]></string>
+    <string name="_bx_forum_page_block_title_sys_cats_hor"><![CDATA[Категории (горизонтальные)]]></string>
     <string name="_bx_forum_page_block_title_browse_labels"><![CDATA[Просмотр этикеток]]></string>
     <string name="_bx_forum_page_block_title_sys_multicats"><![CDATA[Категории обсуждений(Мульти)]]></string>
     <string name="_bx_forum_page_block_title_multicats"><![CDATA[Категории обсуждений]]></string>
@@ -299,6 +306,8 @@
     <string name="_bx_forum_menu_item_title_entries_home"><![CDATA[Обсуждения]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_partaken"><![CDATA[Отвеченные]]></string>
     <string name="_bx_forum_menu_item_title_entries_partaken"><![CDATA[Отвеченные]]></string>
+    <string name="_bx_forum_menu_item_title_system_entries_overview"><![CDATA[Обзор]]></string>
+    <string name="_bx_forum_menu_item_title_entries_overview"><![CDATA[Обзор]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_public"><![CDATA[Недавние]]></string>
     <string name="_bx_forum_menu_item_title_entries_public"><![CDATA[Недавние]]></string>
     <string name="_bx_forum_menu_item_title_system_entries_manage"><![CDATA[Управление]]></string>
@@ -349,6 +358,7 @@
     <string name="_bx_forum_menu_item_title_system_sm_badges"><![CDATA[Бейджи]]></string>
     <string name="_bx_forum_menu_item_title_sm_badges"><![CDATA[Бейджи]]></string>
     <string name="_bx_forum_menu_title_categories"><![CDATA[Категории]]></string>
+    <string name="_bx_forum_menu_title_categories_hor"><![CDATA[Категории (горизонтальные)]]></string>
     
 
     <string name="_bx_forum_grid_filter_item_title_adm_select_one_filter1"><![CDATA[Все статусы]]></string>
@@ -449,6 +459,9 @@
 
     <string name="_bx_forum_txt_all_entries_in"><![CDATA[<a href="{0}">Все обсуждения в {1} ({2})</a>]]></string>
     <string name="_bx_forum_txt_empty_title"><![CDATA[Обсуждений пока нет]]></string>
+    <string name="_bx_forum_txt_replied_ago"><![CDATA[{0} ответил(а) {1}]]></string>
+    <string name="_bx_forum_txt_posted_ago"><![CDATA[{0} опубликовал(а) {1}]]></string>
+    <string name="_bx_forum_txt_copy_link"><![CDATA[Копировать ссылку]]></string>
     <string name="_bx_forum_email_new_reply"><![CDATA[Новый ответ]]></string>
     <string name="_bx_forum_email_new_reply_subject"><![CDATA[Новый ответ в "{PageTitle}" дискуссии]]></string>
     <string name="_bx_forum_email_new_reply_body"><![CDATA[{email_header}

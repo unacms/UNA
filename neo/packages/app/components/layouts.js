@@ -17,7 +17,7 @@ import Redirect from 'app/ui/atoms/redirect'
 import Page from 'app/ui/molecules/page/page'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { View } from 'app/design/view'
-import { useRef, useEffect, useMemo, useState } from 'react';
+import { Suspense, useRef, useEffect, useMemo, useState } from 'react';
 import PageByUrl from 'app/ui/molecules/page/page-by-url'
 import { registerAll } from 'app/components/registry-init';
 import { useWindowDimensions, Platform } from 'react-native';
@@ -26,11 +26,13 @@ import { coerceVersion, isBelowRange, isAboveRange } from 'app/lib/server-versio
 import { FormModalHost } from 'app/ui/molecules/dialogs/form-modal';
 import SearchWindowHost from 'app/ui/molecules/search-window/search-window-host';
 import { ExploreSearchProvider } from 'app/context/explore-search';
+import { pageHasSearchWindow, withExploreSearchFallback } from 'app/lib/search-window';
 import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-confirm-host';
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 function WindowSizeSync() {
     const { width, height } = useWindowDimensions();
@@ -59,12 +61,16 @@ export default function Layouts({ path, data }) {
     const pageData = useMemo(() => {
         if (!data) return data;
         const raw = data.config;
-        if (typeof raw !== 'string') {
-            return data;
-        }
-        const parsed = strToObj(raw);
-        return parsed ? { ...data, config: parsed } : data;
-    }, [data]);
+        const normalized = typeof raw === 'string'
+            ? (() => {
+                const parsed = strToObj(raw);
+                return parsed ? { ...data, config: parsed } : data;
+            })()
+            : data;
+        return withExploreSearchFallback(normalized, path);
+    }, [data, path]);
+    const hasSearchWindow = pageHasSearchWindow(pageData);
+    const explorePageKey = pageData?.url || pageData?.uri || '';
 
     // When connections change, refetch the current page and pass JSON to listeners.
     useEffect(() => {
@@ -107,7 +113,7 @@ export default function Layouts({ path, data }) {
             <PageAccentStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
-                    <ExploreSearchProvider>
+                    <ExploreSearchProvider hasSearchWindow={hasSearchWindow} pageKey={explorePageKey}>
                         <PageLayoutContent layout={layout} path={path} data={pageData} />
                     </ExploreSearchProvider>
                 </SiteAuthsProvider>
@@ -162,7 +168,13 @@ function NoProfilePage({ uri }) {
     }, [uri]);
     const layout = useMemo(() => (page ? getLayoutName(page, page.uri?.toString()) : null), [page]);
     if (!page || !layout) return null;
-    return <PageLayoutContent layout={layout} data={page} skipProfileLock />;
+    // Loaded asynchronously after mount (outside a router transition), so catch its
+    // layout chunk here instead of suspending past the outer Layout chrome.
+    return (
+        <Suspense fallback={null}>
+            <PageLayoutContent layout={layout} data={page} skipProfileLock />
+        </Suspense>
+    );
 }
 
 function PageLayoutContent({ layout, data, skipProfileLock = false }) {
@@ -200,7 +212,7 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
 
     const ConfirmEmail = components['molecule']['confirm_email']
     // confirm_pending: email just confirmed, page data not refetched yet (sockets may already report a confirmed user)
-    if (currentUser && (!currentUser.confirmed || currentUser.confirm_pending) && appSetting('layout', 'lock_unconfirmed')) {
+    if (isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'))) {
         return <ConfirmEmail url={data.url} data={data} />;
     }
 

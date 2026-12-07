@@ -205,6 +205,19 @@ export function CoverImage({
     }
 
     if (mode == 'picture') {
+        const isCompact =
+            profileDisplaySize !== '2xl' &&
+            profileDisplaySize !== '3xl' &&
+            profileDisplaySize !== '4xl'
+        // Expanded cover avatar: 16px (w-4 h-4) on the circular rim; collapsed (`base` / 44px):
+        // 12px (w-3 h-3) at bottom-0 end-0. When `allowEdit` renders the camera button in the
+        // bottom-end corner, place the online dot on the mirrored bottom-start rim to avoid overlap.
+        const expandedOnlineDotClassName = allowEdit
+            ? 'bottom-1.5 start-1.5 lg:bottom-4 lg:start-4'
+            : 'bottom-1.5 end-1.5 lg:bottom-4 lg:end-4'
+        const onlineDotClassName = isCompact
+            ? 'bottom-0 end-0'
+            : expandedOnlineDotClassName
         return (
             <>
                 <View className="relative inline-flex">
@@ -213,6 +226,8 @@ export function CoverImage({
                         url_avatar={imageUrl}
                         displayType="unit_wo_info"
                         displaySize={profileDisplaySize}
+                        showOnline
+                        onlineDotClassName={onlineDotClassName}
                         priority={priority}
                         animated={!!animated}
                     />

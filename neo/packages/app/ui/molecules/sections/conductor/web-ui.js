@@ -27,6 +27,9 @@ import {
     registeredComponent,
 } from './helpers'
 import {
+    getNavigatorBlockInset,
+} from './layout-spacing'
+import {
     LeftColumnMenuDropdown,
     Addon,
     TabItem,
@@ -38,6 +41,7 @@ import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { getSkeletonForList, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { showsNextPageSkeleton } from 'app/lib/browse-query'
 import { useTranslation } from 'react-i18next'
@@ -159,7 +163,10 @@ export const TabScene = ({
     layoutName,
 }) => {
     const isDesktop = useIsDesktop()
-    const blockClassName = layoutName === 'navigator' && pageRoute?.endpoint?.request_url ? 'sm:px-4' : ''
+    const { side: blockClassName, top: blockTopClassName } = getNavigatorBlockInset(
+        layoutName,
+        Boolean(pageRoute?.endpoint?.request_url)
+    )
     const showLeftColumnInList = !(isLeftColumnShown ?? isDesktop)
     const showSidebarInList = !(isRightColumnShown ?? isDesktop)
     const uniRef = useRef()
@@ -277,6 +284,7 @@ export const TabScene = ({
             // Same bottom spacing as the list rows below (see item-renderer).
             leftColumnClassName="gap-y-4 mb-0.5 sm:mb-4"
             blockClassName={blockClassName}
+            blockTopClassName={blockTopClassName}
             isInited={isInited}
             listReady={listReady}
             refreshing={isRefetching}
@@ -775,15 +783,26 @@ const TabMenu = function TabMenu({
         onChangeRoute?.(item)
     }, [setIndex, onChangeRoute])
 
+    const scrollerRef = useRef(null)
     const menuContext = useMemo(
         () => ({ selectedIndex, onSelect }),
         [selectedIndex, onSelect]
     )
 
+    // Keep the active pill visible on narrow viewports (e.g. deep-linking to /friends, /followers).
+    useEffect(() => {
+        const scroller = scrollerRef.current
+        if (!scroller || typeof scroller.querySelector !== 'function') return
+        const activeEl = scroller.querySelector('[aria-current="page"], [aria-pressed="true"], [aria-selected="true"]')
+        if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+            activeEl.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' })
+        }
+    }, [selectedIndex, routes])
+
     return (
         <TabMenuContext.Provider value={menuContext}>
             {!conductorTheme.menu_is_dynamic ? (
-                <View className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
                     <View className={menuClasses}>
                         <TabList
                             routes={routes}
@@ -833,6 +852,7 @@ const TabMenu = function TabMenu({
  */
 export function SidebarNav({ routes, index, onSelect }) {
     const MenuItemSidebarWithWrapper = registeredComponent('menu-item', 'sidebar_with_wrapper')
+    const highlightRef = useMenuHighlight()
     // Which parents are open, keyed by route index.
     const [expandedMap, setExpandedMap] = useState(() => (
         buildConductorSidebarExpandedMap(routes, index)
@@ -857,7 +877,7 @@ export function SidebarNav({ routes, index, onSelect }) {
         const icon = route.image || route.icon || ''
 
         return (
-            <View key={`lmenu-${route.index}`} className="w-full gap-0.5">
+            <View key={`lmenu-${route.index}`} className="w-full gap-1">
                 {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                 <View className={getConductorDepthClassName(route.depth)}>
                 <MenuItemSidebarWithWrapper
@@ -881,7 +901,7 @@ export function SidebarNav({ routes, index, onSelect }) {
                 />
                 </View>
                 {hasChildren && isExpanded ? (
-                    <View className="gap-0.5">
+                    <View className="gap-1">
                         {children.map((child) => renderRoute(child))}
                     </View>
                 ) : null}
@@ -894,7 +914,7 @@ export function SidebarNav({ routes, index, onSelect }) {
     if (!roots.length) return null
 
     return (
-        <View className="w-full gap-0.5">
+        <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} w-full gap-1`}>
             {roots.map((route) => renderRoute(route))}
         </View>
     )
@@ -930,13 +950,13 @@ function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
             controlSize="regular"
             width="fill"
             align="start"
-            contentInsets={{ x: 8 }}
+            contentInsets={item.icon && !isStar ? { left: 8, right: 12 } : { x: 12 }}
             selected={isActive}
-            selectedState="pressed"
+            selectedState="pressedToggle"
             className={
                 isStar
-                    ? 'group'
-                    : `group ${item.ident ? conductorTheme.menu_categ_indent : ''}`.trim()
+                    ? `group ${isActive ? 'neo-menu-current' : ''} ${danger ? 'neo-menu-destructive' : ''}`.trim()
+                    : `group ${isActive ? 'neo-menu-current' : ''} ${danger ? 'neo-menu-destructive' : ''} ${item.ident ? conductorTheme.menu_categ_indent : ''}`.trim()
             }
             onPress={
                 isStar

@@ -1,1 +1,15 @@
-<div class="bx-menu-item-switch-profile-cnt">__content__</div>
+<div class="bx-menu-item-switch-profile-cnt">
+    <bx_if:has_profiles>
+        <hr class="bx-map-sep bx-menu-no-highlight" />
+        <div class="bx-map-switch-list">__profiles__</div>
+    </bx_if:has_profiles>
+    <bx_if:manage_profiles>
+        <div class="bx-map-manage-wrap bx-menu-no-highlight">
+            <a class="bx-btn bx-map-manage-btn" href="__url_switch_profile__">
+                <i class="sys-icon circle-user-round"></i>
+                <span><bx_text:_sys_txt_manage_profiles /></span>
+            </a>
+        </div>
+    </bx_if:manage_profiles>
+    <hr class="bx-map-sep bx-menu-no-highlight" />
+</div>

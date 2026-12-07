@@ -11,13 +11,17 @@ export default function CounterIndicator({addon, isTitle}) {
             return null;
         if (addon?.variant == 'primary') {
             sButtonAddonBg = ' bg-destructive ';
-            sButtonAddonTextColor = 'text-destructive-foreground';
+            sButtonAddonTextColor = 'text-white';
         }
-        // A count next to a menu item's title (the member's own menu): the site's quiet capsule, which darkens with
-        // the row's hover.
+        // A count next to a menu item's title (the member's own menu, categories): quiet neutral capsule at rest/hover/press, soft accent tint when active.
         else if (addon?.variant == 'neutral') {
-            sButtonAddonBg = 'bg-muted/50 web:group-hover:bg-muted';
-            sButtonAddonTextColor = 'text-muted-foreground web:group-hover:text-foreground';
+            if (addon?.active) {
+                sButtonAddonBg = 'bg-accent-foreground/15';
+                sButtonAddonTextColor = 'text-accent-foreground';
+            } else {
+                sButtonAddonBg = 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]';
+                sButtonAddonTextColor = 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]';
+            }
         }
     }
     else {
@@ -27,9 +31,9 @@ export default function CounterIndicator({addon, isTitle}) {
     const position = addon?.position == 'bottom' ? 'bottom-0 -right-1' : ' top-[50%] -translate-y-6 translate-x-0.5 start-[50%] ';
 
     if (!isTitle && sButtonAddonText)
-        return <View className={`absolute ${sButtonAddonBg} z-20 border-2 border-cardrounded-full px-1 items-center justify-center ${position}`}><Text className={`${sButtonAddonTextColor} text-xs font-semibold`}>{sButtonAddonText}</Text></View>
+        return <View className={`absolute ${sButtonAddonBg} z-20 border-2 border-card rounded-full px-1 items-center justify-center ${position}`}><Text className={`${sButtonAddonTextColor} text-xs font-semibold tabular-nums`}>{sButtonAddonText}</Text></View>
 
     return sButtonAddonText ? <View className='flex-none items-end '>
         <View className={sButtonAddonBg + ' rounded-full px-2 py-0.5 text-center items-center'}>
-            <Text className={`${sButtonAddonTextColor} text-xs ${addon?.variant == 'neutral' ? 'font-medium' : 'font-semibold'}`}>{sButtonAddonText}</Text></View></View> : null;
+            <Text className={`${sButtonAddonTextColor} text-xs tabular-nums ${addon?.variant == 'neutral' ? 'font-medium' : 'font-semibold'}`}>{sButtonAddonText}</Text></View></View> : null;
 }

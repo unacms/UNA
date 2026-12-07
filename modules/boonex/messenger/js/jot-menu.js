@@ -36,6 +36,9 @@
                                  $(this).hide();
                           });
 
+                     if (typeof bx_menu_highlight === 'function')
+                         bx_menu_highlight(oMenu.get(0));
+
                      oMenu.closest(jotWrapper).on('mouseleave', () => oMenu.hide());
 
                      if (bPlaceAbove && bPlaceBottom)

@@ -371,7 +371,11 @@ For every folder it then writes (`scripts/release/fold.php`):
   `INSERT ... WHERE NOT EXISTS` on the row's key, `UPDATE ... WHERE` the column still has the
   old value (so a site's own value stays), `DELETE` by key. Rows whose key several rows share
   are deleted and inserted again. A reference to another row's id is written as that row's key
-  (`Fold::REFS`). `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
+  (`Fold::REFS`). A column's changed value is not carried when an updated site gains nothing from it (`Fold::isNoise()`): positions (`order`,
+  which the install order hands out and a site sorts itself), install times that differ by seconds between two loads of the
+  same SQL, and "no value" written another way (NULL against `''` or `0`). A new row still comes with its `order`. The
+  tables of `Fold::ORDER_TABLES` are the exception to the positions: a changed `order` there is carried as
+  `UPDATE ... WHERE` the old `order`, so a site that sorted the row itself keeps its own value. `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
   the enable one, `enable-app.sql` and every `active_api` or `config_api` change the app one,
   and table changes always go to the install one;
 - the code of the folder's `.php` migrations added since the previous release, in the baseline
@@ -380,7 +384,12 @@ For every folder it then writes (`scripts/release/fold.php`):
 - an `.xml` baseline per language and category with what the folder's `.xml` migrations added
   since the previous release leave. The last operation on a key wins: a key added and then
   deleted is only deleted, one deleted and added again only added. `string_del` removes a key
-  in every language, so deletions go only in the English baseline. A `string_upd` that names
+  in every language, so a folder's deletions go in an English group of its own baseline that runs
+  first, with the folder's conditions and covered files. Baselines run folder after folder
+  (common first), so a string that a module deletes and another folder then adds or sets (an
+  add, or a `string_upd` without an old text) would be deleted again: the fold stops with an
+  error for that key, to be settled by hand (add it in the module's own folder, or use another
+  key). A deletion of the common folder is not a problem, it runs before every module. A `string_upd` that names
   its old text keeps it as `old_md5`; changes of one key that follow each other fold into one
   that expects every text of the chain and sets the last;
 - a `..._strings.sql` baseline, after the `.xml` ones, with the statements of the folder's `.sql`
@@ -415,10 +424,10 @@ release's install SQL. What remains is listed for review: deliberate differences
 sites (a `.php` migration that keeps a site's old splash, or seeds page sections from the
 site's pages), or a bug in the fold to fix before `--write`. It needs a site with
 `inc/header.inc.php` and a database user that can create the `fold_*` databases; in the dev
-stack:
+stack (the fold needs more memory than the container's default):
 
 ```bash
-FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php" \
+FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e UNA_SKIP_REDIRECT -e UNA_SKIP_INSTALL_FOLDER_CHECK -e UNA_SKIP_MINIMAL_REQUIREMENTS -w /opt/una php php -d memory_limit=-1" \
     scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
 ```
 

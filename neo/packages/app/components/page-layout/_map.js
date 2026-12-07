@@ -1,28 +1,33 @@
 import dynamic from 'next/dynamic';
-import { DynamicFallback } from 'app/lib/dynamic-fallback';
 import { coreLayouts } from 'app/components/registry';
 
 // Each page layout is its own chunk: fetched when a page uses it, and preloaded
 // in the HTML when it was rendered during SSR (see lib/dynamic-fallback.js).
-const PageLayoutDefault = dynamic(() => import('app/components/page-layout/default'), { loading: DynamicFallback });
-const PageCustomPost = dynamic(() => import('app/components/page-layout/post'), { loading: DynamicFallback });
-const PageCustomTask = dynamic(() => import('app/components/page-layout/task'), { loading: DynamicFallback });
-const PageCustomPostWithoutComments = dynamic(() => import('app/components/page-layout/post-without-comments'), { loading: DynamicFallback });
-const PageCustomNavigator = dynamic(() => import('app/components/page-layout/navigator'), { loading: DynamicFallback });
-const PageCustomNavigatorSearch = dynamic(() => import('app/components/page-layout/navigator-search'), { loading: DynamicFallback });
-const PageCustomProfile = dynamic(() => import('app/components/page-layout/profile'), { loading: DynamicFallback });
-const PageCustomHome = dynamic(() => import('app/components/page-layout/home'), { loading: DynamicFallback });
-const PageCustomNotif = dynamic(() => import('app/components/page-layout/notif'), { loading: DynamicFallback });
-const PageCustomCreateAccount = dynamic(() => import('app/components/page-layout/create-account'), { loading: DynamicFallback });
-const PageCustomLogin = dynamic(() => import('app/components/page-layout/login'), { loading: DynamicFallback });
-const PageLayoutSplitCentered = dynamic(() => import('app/components/page-layout/split-centered'), { loading: DynamicFallback });
-const PageUniversal = dynamic(() => import('app/components/page-layout/universal'), { loading: DynamicFallback });
-const PageLayoutPlay = dynamic(() => import('./play'), { loading: DynamicFallback });
-const PageCustomChat = dynamic(() => import('app/components/page-layout/chat'), { loading: DynamicFallback });
-const PageWiki = dynamic(() => import('app/components/page-layout/wiki'), { loading: DynamicFallback });
+//
+// No `loading`, so no per-layout Suspense boundary: a boundary that mounts fresh
+// on client-side navigation makes React commit its null fallback immediately
+// (blanking the body below the header while the layout chunk loads). Without one,
+// the layout suspends to the persistent Suspense boundary in `Providers`, keeping
+// the previous page on screen until the new layout is ready.
+const PageLayoutDefault = dynamic(() => import('app/components/page-layout/default'));
+const PageCustomPost = dynamic(() => import('app/components/page-layout/post'));
+const PageCustomTask = dynamic(() => import('app/components/page-layout/task'));
+const PageCustomPostWithoutComments = dynamic(() => import('app/components/page-layout/post-without-comments'));
+const PageCustomNavigator = dynamic(() => import('app/components/page-layout/navigator'));
+const PageCustomNavigatorSearch = dynamic(() => import('app/components/page-layout/navigator-search'));
+const PageCustomProfile = dynamic(() => import('app/components/page-layout/profile'));
+const PageCustomHome = dynamic(() => import('app/components/page-layout/home'));
+const PageCustomNotif = dynamic(() => import('app/components/page-layout/notif'));
+const PageCustomCreateAccount = dynamic(() => import('app/components/page-layout/create-account'));
+const PageCustomLogin = dynamic(() => import('app/components/page-layout/login'));
+const PageLayoutSplitCentered = dynamic(() => import('app/components/page-layout/split-centered'));
+const PageUniversal = dynamic(() => import('app/components/page-layout/universal'));
+const PageLayoutPlay = dynamic(() => import('./play'));
+const PageCustomChat = dynamic(() => import('app/components/page-layout/chat'));
+const PageWiki = dynamic(() => import('app/components/page-layout/wiki'));
 // Dev-only playgrounds.
-const PagePlayground = dynamic(() => import('app/components/page-layout/_playground/playground'), { loading: DynamicFallback });
-const PagePlaygroundForm = dynamic(() => import('app/components/page-layout/_playground/playground-form-layout'), { loading: DynamicFallback });
+const PagePlayground = dynamic(() => import('app/components/page-layout/_playground/playground'));
+const PagePlaygroundForm = dynamic(() => import('app/components/page-layout/_playground/playground-form-layout'));
 
 // Page layouts by name: UNA `layout`, or a page's `layout` setting (see getLayoutName).
 // Layouts mapped to PageLayoutDefault also get the `components_<uri>` page override slot

@@ -313,6 +313,42 @@ class BxMessengerDb extends BxBaseModGeneralDb
         return $this->getParams($iLotId, $iParticipant, 'star', true);
     }
     /**
+     * Talks from the list that the member muted (notification disabled).
+     *@param int $iProfileId profile id
+     *@param array $aLotIds lots ids
+     *@return array lots ids
+     */
+    public function getMutedLots($iProfileId, $aLotIds)
+    {
+        $aLotIds = array_filter(array_map('intval', (array)$aLotIds));
+        if (!$iProfileId || empty($aLotIds)) {
+            return [];
+        }
+
+        $aRows = $this->getAll(
+            "SELECT `{$this->CNF['FIELD_INFO_LOT_ID']}` AS `lot_id`, `{$this->CNF['FIELD_INFO_PARAMS']}` AS `params`
+                FROM `{$this->CNF['TABLE_USERS_INFO']}`
+                WHERE `{$this->CNF['FIELD_INFO_USER_ID']}` = :profile
+                AND `{$this->CNF['FIELD_INFO_LOT_ID']}` IN (" . implode(',', $aLotIds) . ")
+                AND `{$this->CNF['FIELD_INFO_PARAMS']}` != ''",
+            ['profile' => (int)$iProfileId]
+        );
+
+        $aMuted = [];
+        foreach ((array)$aRows as $aRow) {
+            if (empty($aRow['params'])) {
+                continue;
+            }
+            $aParams = @unserialize($aRow['params'], ['allowed_classes' => false]);
+            if (is_array($aParams) && !empty($aParams['notification'])) {
+                $aMuted[] = (int)$aRow['lot_id'];
+            }
+        }
+
+        return $aMuted;
+    }
+
+    /**
      * Check if the lot is mute for a member
      *@param int $iLotId lot id
      *@param int $iParticipant profile id

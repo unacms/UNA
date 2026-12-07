@@ -33,6 +33,8 @@ export type DropdownRowItem = {
     selected?: boolean;
     /** The current page's row of a navigation menu: the selected look and `aria-current`, not a radio option. */
     current?: boolean;
+    /** Destructive action (Sign out, Delete): red text, soft red hover wash and icon chip. */
+    destructive?: boolean;
     /** First group header of a sectioned menu. */
     first?: boolean;
     /** The cue the row plays when pressed (web); false for none. */
@@ -97,7 +99,9 @@ const getIcon = (oItem: DropdownRowItem, iconSize: number, imageClass = 'h-8 w-8
     // In the item's icon circle the glyph takes the label's colour; the selected one is the circle's foreground.
     // A plain glyph (no circle) takes the label's colour too, and the current row's accent-foreground.
     let glyphClass = menuSettings.item_icon || plain ? menuSettings.item_icon_glyph : null;
-    if (selected)
+    if (oItem.destructive)
+        glyphClass = menuSettings.item_icon_destructive_glyph ?? 'text-destructive';
+    else if (selected)
         glyphClass = plain
             ? (menuSettings.item_plain_current_glyph ?? 'text-accent-foreground')
             : (menuSettings.item_icon_selected ?? 'text-accent-foreground');
@@ -132,8 +136,10 @@ const sizedPresets = (size?: DropdownMenuItemSize): Presets | null => {
         item_ver: `${menuSettings.item_ver_base} ${sz.item}`,
         item_icon: `${menuSettings.item_icon_base} ${sz.icon}`,
         item_icon_active: `${menuSettings.item_icon_active_base} ${sz.icon}`,
+        item_icon_destructive: `${menuSettings.item_icon_destructive_base} ${sz.icon}`,
         item_text: `${menuSettings.item_text_base} ${sz.text}`,
         item_text_selected: `${menuSettings.item_text_selected_base} ${sz.text}`,
+        item_text_destructive: `${menuSettings.item_text_destructive_base} ${sz.text}`,
         item_image: `rounded-full ${sz.icon}`,
         icon_size: sz.icon_size,
     };
@@ -182,9 +188,11 @@ const getPressProps = (item: DropdownRowItem, handleSelect?: SelectHandler, expa
     };
 };
 
-/** Label classes: the variant's text preset (`classes.item_text_key`), its `_selected` twin for the picked item. */
+/** Label classes: the variant's text preset (`classes.item_text_key`), its `_selected` or `_destructive` twin. */
 const getTextClass = (presets: Presets, item: DropdownRowItem, classes?: DropdownRowClasses, plain?: boolean): string => {
     const itemTextKey = classes?.item_text_key || (plain && presets.item_plain_text ? 'item_plain_text' : 'item_text');
+    if (item.destructive && presets[`${itemTextKey}_destructive`])
+        return presets[`${itemTextKey}_destructive`];
     const selectedClass = isOn(item) ? presets[`${itemTextKey}_selected`] : null;
     return selectedClass ?? presets[itemTextKey] ?? presets.item_text;
 };
@@ -220,20 +228,21 @@ const getOnClass = (item: DropdownRowItem, plain?: boolean): string | false => {
     return plain ? (menuSettings.item_plain_current ?? 'bg-accent') : (menuSettings.item_selected ?? 'bg-accent');
 };
 
-/** The row's own classes: the variant's preset, the selected look, the inset of a row inside an open group. */
+/** The row's own classes: the variant's preset, the selected or destructive look, the inset of a row inside an open group. */
 const getRowClass = (presets: Presets, item: DropdownRowItem, classes?: DropdownRowClasses, className?: string, nested?: boolean, plain?: boolean): string =>
     cn(
         'group',
         className,
         presets[classes?.item || 'item_ver'],
-        getOnClass(item, plain),
+        item.destructive ? (presets.item_destructive ?? 'neo-menu-destructive web:hover:bg-destructive/10 text-destructive') : getOnClass(item, plain),
         plain && menuSettings.item_plain_row,
         nested && menuSettings.item_nested
     );
 
-/** The icon circle's classes: the solid one for the selected item. */
+/** The icon circle's classes: the solid one for the selected item, soft red for destructive. */
 const getIconWrapClass = (presets: Presets, item: DropdownRowItem, plain?: boolean): string => {
     if (plain) return presets.item_plain_icon;
+    if (item.destructive) return presets.item_icon_destructive ?? presets.item_icon;
     return isOn(item) ? (presets.item_icon_active ?? presets.item_icon) : presets.item_icon;
 };
 

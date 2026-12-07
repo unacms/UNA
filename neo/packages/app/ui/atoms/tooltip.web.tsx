@@ -45,18 +45,26 @@ export default function Tooltip({ children, content, enabled = true, side = 'bot
     const wrapperRef = useRef<WebViewRef>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    const hideTooltip = () => {
+        if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+            timeoutRef.current = null;
+        }
+        setVisible(false);
+    };
+
     const eventHandlers = {
         onMouseEnter: () => {
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
             timeoutRef.current = setTimeout(() => {
                 setVisible(true);
             }, 600); // 500ms delay
         },
-        onMouseLeave: () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-            setVisible(false);
-        },
+        onMouseLeave: hideTooltip,
+        onPointerDown: hideTooltip,
+        onClick: hideTooltip,
     };
 
     useEffect(() => {

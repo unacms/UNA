@@ -3404,11 +3404,19 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_confirm_email_change"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Hello {name}</h1>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Confirm {new_email} as the email of your account on {site_name} with this link:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{conf_link}">{conf_link}</a></p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">or enter this code:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:4px; color:#14171e;">{conf_code}</span></p>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Until you confirm it, you sign in with {email}. If you didn't ask for this, ignore this email.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Confirm {new_email} as the email of your account on {site_name}:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{conf_link}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Confirm email</a>
+</td></tr></tbody>
+</table>
+<p class="bx-email-text" style="margin:0 auto 12px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Or enter this code:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 24px auto;">
+<tbody><tr><td align="center" class="bx-email-card" bgcolor="#ffffff" style="background-color:#ffffff; border-radius:8px; padding:14px 28px;">
+<span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing:6px; color:#14171e;">{conf_code}</span>
+</td></tr></tbody>
+</table>
+<p class="bx-email-muted" style="margin:0 auto 0 auto; max-width:480px; font:400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:center; word-break:break-word;">Until you confirm it, you sign in with {email}. If you didn't ask for this, ignore this email.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_system_reported"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">New <b>{report_type}</b> report received:</p>
@@ -3421,10 +3429,18 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_confirmation"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Hello {name} ({email})</h1>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Please confirm your email address by clicking the link below:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{conf_link}">{conf_link}</a></p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">or use the code:</p>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:4px; color:#14171e;">{conf_code}</span></p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Please confirm your email address by clicking the button below:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{conf_link}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Confirm email</a>
+</td></tr></tbody>
+</table>
+<p class="bx-email-text" style="margin:0 auto 12px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Or enter this code:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 0 auto;">
+<tbody><tr><td align="center" class="bx-email-card" bgcolor="#ffffff" style="background-color:#ffffff; border-radius:8px; padding:14px 28px;">
+<span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing:6px; color:#14171e;">{conf_code}</span>
+</td></tr></tbody>
+</table>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_welcome"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Welcome, {name}!</h1>
@@ -3788,7 +3804,9 @@
 	<string name="_sys_form_login_input_back"><![CDATA[You didn't receive an SMS? <a href="{0}">Send SMS again</a>.]]></string>
 	<string name="_sys_form_login_input_checkcode"><![CDATA[Submit]]></string>
 	<string name="_sys_form_login_input_email"><![CDATA[Email]]></string>
+	<string name="_sys_form_login_input_email_error_empty"><![CDATA[Email is required.]]></string>
 	<string name="_sys_form_login_input_password"><![CDATA[Password]]></string>
+	<string name="_sys_form_login_input_password_error_empty"><![CDATA[Password is required.]]></string>
 	<string name="_sys_form_login_input_phone"><![CDATA[Phone]]></string>
         <string name="_sys_form_login_input_phone_info"><![CDATA[Enter your phone with country code]]></string>
 	<string name="_sys_form_login_input_remember_me"><![CDATA[Remember me]]></string>
@@ -4256,7 +4274,7 @@
     <string name="_sys_menu_item_title_cmts_item_score"><![CDATA[]]></string>
     <string name="_sys_menu_item_title_cmts_item_vote"><![CDATA[]]></string>
     <string name="_sys_menu_item_title_cmts_item_more"><![CDATA[]]></string>
-    <string name="_sys_menu_item_title_connections"><![CDATA[Connections]]></string>
+    <string name="_sys_menu_item_title_connections"><![CDATA[Network]]></string>
     <string name="_sys_menu_item_title_dashboard"><![CDATA[Dashboard]]></string>
     <string name="_sys_menu_item_title_home"><![CDATA[Home]]></string>
     <string name="_sys_menu_item_title_invoices"><![CDATA[Invoices]]></string>
@@ -4388,7 +4406,7 @@
     <string name="_sys_menu_item_title_system_cmts_item_vote"><![CDATA[Plus]]></string>
     <string name="_sys_menu_item_title_system_cmts_item_more"><![CDATA[More]]></string>
     <string name="_sys_menu_item_title_system_color_scheme"><![CDATA[Theme]]></string>
-    <string name="_sys_menu_item_title_system_connections"><![CDATA[Connections]]></string>
+    <string name="_sys_menu_item_title_system_connections"><![CDATA[Network]]></string>
     <string name="_sys_menu_item_title_system_dashboard"><![CDATA[Dashboard]]></string>
     <string name="_sys_menu_item_title_system_home"><![CDATA[Home]]></string>
     <string name="_sys_menu_item_title_system_invoices"><![CDATA[Invoices]]></string>
@@ -4675,10 +4693,10 @@
     <string name="_sys_menu_item_title_sa_logout"><![CDATA[Sign out]]></string>
     <string name="_sys_menu_item_title_inherited"><![CDATA[Inherited]]></string>
     <string name="_sys_menu_item_title_disabled"><![CDATA[Disabled]]></string>
-    <string name="_sys_menu_title_con_submenu"><![CDATA[Connections]]></string>
-    <string name="_sys_menu_title_public_con_submenu"><![CDATA[Connections]]></string>
-    <string name="_sys_menu_set_title_con_submenu"><![CDATA[Connections]]></string>
-    <string name="_sys_menu_item_title_con_friends"><![CDATA[All friends]]></string>
+    <string name="_sys_menu_title_con_submenu"><![CDATA[Network]]></string>
+    <string name="_sys_menu_title_public_con_submenu"><![CDATA[Network]]></string>
+    <string name="_sys_menu_set_title_con_submenu"><![CDATA[Network]]></string>
+    <string name="_sys_menu_item_title_con_friends"><![CDATA[Friends]]></string>
     <string name="_sys_menu_item_title_con_network"><![CDATA[Overview]]></string>
     <string name="_sys_menu_item_title_con_friend_requests"><![CDATA[Friend requests]]></string>
     <string name="_sys_menu_item_title_con_friend_requested"><![CDATA[Sent requests]]></string>
@@ -5054,17 +5072,17 @@
     <string name="_sys_page_title_with_site"><![CDATA[{0} · {1}]]></string>
     <string name="_sys_page_title_sys_wiki_page_contents"><![CDATA[Wiki: Table of Contents (for current page)]]></string>
     <string name="_sys_page_title_wiki_page_contents"><![CDATA[Table of contents]]></string>
-    <string name="_sys_page_title_system_con_friends"><![CDATA[Connections - friends]]></string>
-    <string name="_sys_page_title_system_con_network"><![CDATA[Connections overview]]></string>
+    <string name="_sys_page_title_system_con_friends"><![CDATA[Network - friends]]></string>
+    <string name="_sys_page_title_system_con_network"><![CDATA[Network overview]]></string>
     <string name="_sys_page_title_con_friends"><![CDATA[Friends]]></string>
-    <string name="_sys_page_title_con_network"><![CDATA[Connections]]></string>
-    <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Connections - friend requests]]></string>
+    <string name="_sys_page_title_con_network"><![CDATA[Network]]></string>
+    <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Network - friend requests]]></string>
     <string name="_sys_page_title_con_friend_requests"><![CDATA[Friend requests]]></string>
-    <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Connections - sent friend requests]]></string>
+    <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Network - sent friend requests]]></string>
     <string name="_sys_page_title_con_friend_requested"><![CDATA[Sent friend requests]]></string>
-    <string name="_sys_page_title_system_con_following"><![CDATA[Connections - following]]></string>
+    <string name="_sys_page_title_system_con_following"><![CDATA[Network - following]]></string>
     <string name="_sys_page_title_con_following"><![CDATA[Following]]></string>
-    <string name="_sys_page_title_system_con_followers"><![CDATA[Connections - followers]]></string>
+    <string name="_sys_page_title_system_con_followers"><![CDATA[Network - followers]]></string>
     <string name="_sys_page_title_con_followers"><![CDATA[Followers]]></string>
     <string name="_sys_page_title_system_recom_friends"><![CDATA[Recommendations - friends]]></string>
     <string name="_sys_page_title_recom_friends"><![CDATA[Friend suggestions]]></string>
@@ -5477,8 +5495,10 @@
     <string name="_sys_txt_followers_counter"><![CDATA[Followers: {0}]]></string>
     <string name="_sys_txt_friends_counter"><![CDATA[Friends: {0}]]></string>
     <string name="_sys_txt_login_invalid_role"><![CDATA[Access denied]]></string>
+    <string name="_sys_txt_manage_profiles"><![CDATA[Manage profiles]]></string>
     <string name="_sys_txt_my_profiles"><![CDATA[Create a new profile]]></string>
     <string name="_sys_txt_switch_profiles"><![CDATA[Switch to]]></string>
+    <string name="_sys_txt_switch_to_profile"><![CDATA[Switch to {0}]]></string>
     <string name="_sys_txt_new_picture"><![CDATA[New picture]]></string>
     <string name="_sys_txt_not_found"><![CDATA[Not found]]></string>
     <string name="_sys_txt_no_picture_uploaded"><![CDATA[No picture uploaded]]></string>

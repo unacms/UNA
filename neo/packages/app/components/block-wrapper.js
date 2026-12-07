@@ -12,15 +12,12 @@ import { useTranslation } from 'react-i18next'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import { Icon } from 'app/ui/atoms/icon'
 import { components } from 'app/components/registry'
-import { usePathname } from 'app/lib/hooks/router'
+import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router'
+import { resolveBlockMenuPressed } from 'app/lib/block-menu'
 import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
 import { blockSizeKey } from 'app/lib/block-size'
 import { usePageChrome } from 'app/ui/molecules/page/page-chrome'
-
-function pathComparable(path) {
-    return String(path || '').replace(/^\/+/, '').split(/[?#]/)[0]
-}
 
 /**
  * Default corners from the page's `inset` (PageChromeProvider): rounded where its padding keeps
@@ -44,21 +41,20 @@ function BlockIconGlyph({ icon, size }) {
     return <Icon icon={icon} size={size} />
 }
 
-function BlockHeaderMenu({ menu, pathname }) {
+function BlockHeaderMenu({ menu, pathname, searchParams }) {
     const MenuItemBlockmenu = components['menu-item']['blockmenu']
-    const current = pathComparable(pathname)
     const items = menu?.items
 
     if (!items?.length || !MenuItemBlockmenu) return null
 
+    const pressedFlags = resolveBlockMenuPressed(items, pathname, searchParams)
+
     return (
         <View className="flex-row items-center gap-2">
-            {items.map((item) => {
+            {items.map((item, index) => {
                 const href = item.link || item.url || ''
                 const onPress = typeof item.onPress === 'function' ? item.onPress : undefined
-                const pressed = typeof item.pressed === 'boolean'
-                    ? item.pressed
-                    : Boolean(pathComparable(href) && pathComparable(href) === current)
+                const pressed = pressedFlags[index]
 
                 return (
                     <MenuItemBlockmenu
@@ -120,6 +116,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const { t } = useTranslation()
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
+    const searchParams = useLocalSearchParams()
     const { inset, designbox: pageDesignbox } = usePageChrome()
 
     const blockMenu = block?.menu?.items?.length ? block.menu : null
@@ -242,7 +239,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
         <>
             {hasHeaderActions && (<BlockActions>
                 {blockMenu ? (
-                    <BlockHeaderMenu menu={blockMenu} pathname={pathname} />
+                    <BlockHeaderMenu menu={blockMenu} pathname={pathname} searchParams={searchParams} />
                 ) : null}
                 {config?.header_more_url ? (
                     <NeoButtonLink

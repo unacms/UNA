@@ -1,16 +1,16 @@
-<ul class="bx-menu-vertical-more-less bx-menu-ver bx-menu-object-__object__">
+<ul class="bx-menu-vertical-more-less bx-menu-ver bx-menu-object-__object__ flex flex-col gap-1">
     <bx_repeat:menu_items>
-        <li class="bx-menu-item-__name__ __class_add__ rounded-lg">
+        <li class="bx-menu-item-__name__ __class_add__ rounded-xl">
             <div class="bx-menu-item-cnt bx-stl-mil-wo-gaps">
-                <a class="bx-stl-mil-gaps group flex flex-auto items-center truncate" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
-                    <span class="bx-menu-item-icon bx-stl-mii flex-none group-hover:text-gray-700 dark:group-hover:text-gray-300">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
+                    <span class="bx-menu-item-icon bx-stl-mii flex-none">
                         <bx_include_auto:menu_icon.html />
                     </span>
                     <bx_if:title>
-                        <span class="bx-menu-item-title bx-stl-mit flex-1" sidebar-toggle-item>__title__</span>
+                        <span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate" sidebar-toggle-item>__title__</span>
                     </bx_if:title>
                     <bx_if:addon>
-                        <div class="bx-menu-addon bx-stl-mia flex-none group-hover:text-gray-800 dark:group-hover:text-gray-100" sidebar-toggle-item>
+                        <div class="bx-menu-addon bx-stl-mia ms-auto flex-none" sidebar-toggle-item>
                             <div class="bx-menu-addon-cnt">__addon__</div>
                         </div>
                     </bx_if:addon>

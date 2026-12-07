@@ -32,7 +32,43 @@
 }
 
 .bx-messenger-items-list ul {
-    @apply p-0 divide-y divide-gray-200/50 dark:divide-gray-800/50;
+    @apply relative flex flex-col gap-1 p-2;
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list,
+.bx-messenger-items-list > ul.bx-menu-highlight-list > li {
+    @apply relative;
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list::before {
+    content: '';
+    @apply block absolute top-0 left-0 rounded-xl pointer-events-none opacity-0 bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    width: var(--bx-menu-highlight-w, 0);
+    height: var(--bx-menu-highlight-h, 0);
+    transform: translate(var(--bx-menu-highlight-x, 0), var(--bx-menu-highlight-y, 0));
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), width 150ms cubic-bezier(0.22, 1, 0.36, 1), height 150ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list.bx-menu-highlight-on::before {
+    @apply opacity-100;
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list.bx-menu-highlight-on:has(> li:not(.active):not(.bx-menu-item-active):not(.bx-menu-tab-active):active)::before {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list.bx-menu-highlight-jump::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-messenger-items-list > ul.bx-menu-highlight-list::before {
+        transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+html[data-motion="reduce"] .bx-messenger-items-list > ul.bx-menu-highlight-list::before {
+    transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bx-messenger-talks-list-header-search-area {

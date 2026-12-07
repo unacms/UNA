@@ -195,6 +195,8 @@
     --shadow-card-outline-deep: var(--neo-shadow-card-outline-deep);
     --shadow-popover: var(--neo-shadow-popover);
     --shadow-popover-deep: var(--neo-shadow-popover-deep);
+    --shadow-modal: var(--neo-shadow-modal);
+    --shadow-modal-deep: var(--neo-shadow-modal-deep);
     --shadow-block-outline: var(--neo-shadow-block-outline);
     --shadow-block-outline-deep: var(--neo-shadow-block-outline-deep);
     --shadow-input-outline: var(--neo-shadow-input-outline);
@@ -246,33 +248,35 @@
         /* Menus and dropdowns (`theme.dropdown.cnt`): their rows' 12px corners (rounded-xl) plus the 8px around
            them (p-2), so the corners are concentric. */
         --neo-radius-popover: 1.25rem;
-        /* Blocks (`rounded-block`): UNA Studio's 22px (--bx-radius-3xl), as UNA's blocks. */
-        --neo-radius-block: 1.375rem;
+        /* Blocks (`rounded-block`): 20px (1.25rem), matching UNA's .bx-def-border-radius-block and concentric with 12px rows + 8px padding. */
+        --neo-radius-block: 1.25rem;
         /* Cards (`rounded-card`): the menus' 20px, set apart so either can change alone. */
         --neo-radius-card: 1.25rem;
         /* Small (36px) controls, `rounded-control-sm`: a small NeoButton and a small input. 10px: 8 (rounded-lg) reads
            square at that height, 12 is the regular control's. */
         --neo-radius-control-sm: 0.625rem;
 
-        /* Cards, and the lower edge of bars (the page header, a cover's or a section's pinned bars): a light line inside,
-           a soft drop and a faint line outside, which `shadow-<colour>` can tint (only that line: these go through a
-           variable, so Tailwind doesn't recolour every layer). UNA's boxes and header use the same values. */
-        --neo-shadow-card-outline:        inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 0 0 1px var(--tw-shadow-color, rgb(0 0 0 / 0.025));
-        --neo-shadow-card-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 0 0 1px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
+        /* Cards, and the lower edge of bars (the page header, a cover's or a section's pinned bars): shadow-only
+           crisp 1px inset highlight + tight diffused drop (shadow-<colour> tints the light outer hairline).
+           UNA's boxes and header use the same values. */
+        --neo-shadow-card-outline:        inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px var(--tw-shadow-color, rgb(0 0 0 / 0.06)), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04);
+        --neo-shadow-card-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.085), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
         --neo-shadow-border-b:           inset 0 -1px 0 0 rgb(255 255 255 / 0.5), 0 1px 8px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 var(--tw-shadow-color, rgb(0 0 0 / 0.025));
         --neo-shadow-border-b-deep:      inset 0 -1px 0 0 rgb(255 255 255 / 0.05), 0 1px 8px -1px rgb(0 0 0 / 0.5), 0 1px 0 0 var(--tw-shadow-color, rgb(0 0 0 / 0.25));
 
-        /* Floating surfaces (menus, dropdowns, modals): a hairline edge and a soft drop, the same as UNA's
-           smooth-shadow-popover. The drop reaches 32px below the box, 20px to the sides. In dark mode the edge
-           is inside the surface: a white ring outside it over the near-black page came out darker than the
-           surface and didn't show; inside, it lightens the surface's own edge on any page. */
-        --neo-shadow-popover:        0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.1);
-        --neo-shadow-popover-deep:   inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 24px -4px rgb(0 0 0 / 0.5);
-        
-        /* Blocks: UNA Studio's (.bx-std-block, smooth-shadow-sm), as UNA's blocks (.bx-def-border-block): a light hairline inside
-           (white/50, white/2.5 in dark) and a soft six-layer drop. */
-        --neo-shadow-block-outline:        inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
-        --neo-shadow-block-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.025), 0 18px 47px rgb(0 0 0 / 0.03), 0 7.5px 19px rgb(0 0 0 / 0.02), 0 4px 10.5px rgb(0 0 0 / 0.02), 0 2.3px 5.8px rgb(0 0 0 / 0.01), 0 1.2px 3.1px rgb(0 0 0 / 0.01), 0 0.5px 1.3px rgb(0 0 0 / 0.01);
+        /* Floating surfaces (menus, dropdowns): crisp 1px edge (inset hairline in dark) + two-layer drop,
+           matching UNA's smooth-shadow-popover. */
+        --neo-shadow-popover:        0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 12px 24px -4px rgb(0 0 0 / 0.10);
+        --neo-shadow-popover-deep:   inset 0 0 0 1px rgb(255 255 255 / 0.10), 0 4px 8px -2px rgb(0 0 0 / 0.45), 0 12px 24px -4px rgb(0 0 0 / 0.55);
+
+        /* Modals / dialogs over a dimmed scrim: crisp 1px edge (inset hairline in dark) + deep drop,
+           matching UNA's smooth-shadow-modal. */
+        --neo-shadow-modal:          0 0 0 1px rgb(0 0 0 / 0.06), 0 8px 16px -4px rgb(0 0 0 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.22);
+        --neo-shadow-modal-deep:     inset 0 0 0 1px rgb(255 255 255 / 0.10), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
+
+        /* Blocks: shadow-only crisp 1px inset highlight + tight diffused drop, matching UNA's .bx-def-border-block. */
+        --neo-shadow-block-outline:        inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px rgb(0 0 0 / 0.045), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 3px 8px -2px rgb(0 0 0 / 0.05);
+        --neo-shadow-block-outline-deep:  inset 0 0 0 1px rgb(255 255 255 / 0.075), 0 1px 2px 0 rgb(0 0 0 / 0.40), 0 4px 12px -2px rgb(0 0 0 / 0.35);
 
 
         /* Inputs, wells and boxes that take input: a 1px ring inside them in the checkboxes' and radios' edge colour,

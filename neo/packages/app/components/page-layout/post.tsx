@@ -24,6 +24,8 @@ import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sti
 import { Loading } from 'app/customization/loading'
 import { useCurrentUser } from 'app/context/user'
 import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu'
+import { resolvePostHeaderTitle } from 'app/lib/post-header-title'
+import { decodeTextNode } from 'app/lib/util/html-text'
 // Keep in sync with TAB_BAR_HEIGHT in app/components/nav/tabs/native-tabs.js —
 // the JS tab bar is in-flow, so the screen (and the composer's coordinate
 // space) ends this far above the window bottom.
@@ -212,6 +214,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const commentsModule = commentsBrowse?.data?.module || commentsData?.module;
     const commentsObjectId = commentsBrowse?.data?.object_id;
     const commentsForm = commentsContent?.form;
+    const commentsFormMsg = commentsContent?.form_msg;
     const commentsRequestUrl = commentsContent?.url;
 
     
@@ -485,7 +488,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const headerOptions = (isModal || embedded) ? null : (
         <PageHeaderOptions
             backButton
-            title={headerTitle || (data.module == 'bx_timeline' ? 'Update' : 'Post')}
+            title={resolvePostHeaderTitle(data, headerTitle, decodeTextNode)}
             mobileOnly
         />
     );
@@ -505,6 +508,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
                             replyId={replyId}
+                            canPost={Boolean(commentsForm)}
+                            formMsg={commentsFormMsg}
                             marginBottom={listBottomInset}
                             // The composer below is pinned only because this column is
                             // height-bounded, so the list has to scroll itself rather
@@ -591,6 +596,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 module={commentsModule}
                                 requestUrl={commentsRequestUrl}
                                 replyId={replyId}
+                                canPost={Boolean(commentsForm)}
+                                formMsg={commentsFormMsg}
                                 marginBottom={listBottomInset + composerBottomGap}
                             />
                         </View>
@@ -636,6 +643,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
                             replyId={replyId}
+                            canPost={Boolean(commentsForm)}
+                            formMsg={commentsFormMsg}
                         />
                     </View>
                     {ownsPageComments && (
@@ -730,6 +739,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
                             replyId={replyId}
+                            canPost={Boolean(commentsForm)}
+                            formMsg={commentsFormMsg}
                         />
                         {ownsPageComments && (
                             <CommentsForm
@@ -754,6 +765,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
                             replyId={replyId}
+                            canPost={Boolean(commentsForm)}
+                            formMsg={commentsFormMsg}
                         />
                     </View>
                     {ownsPageComments && (

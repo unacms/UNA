@@ -126,7 +126,7 @@ class BxBaseMenuSubmenu extends BxTemplMenu
      */
     public function getClass ()
     {
-        return $this->isVisible() && $this->_oObjectSubmenu->getTemplateId() == BX_MENU_TEMPLATE_SUBMENU_MORE_AUTO ? 'bx-menu-more-auto' : '';
+        return $this->isVisible() && ($this->_oObjectSubmenu->getTemplateId() == BX_MENU_TEMPLATE_SUBMENU_MORE_AUTO || $this->_oObjectSubmenu->isMoreAuto()) ? 'bx-menu-more-auto' : '';
     }
 
     /**
@@ -160,6 +160,9 @@ class BxBaseMenuSubmenu extends BxTemplMenu
     {
         $aMenuItemSelected = $this->getSelectedMenuItem ();
         if (!$aMenuItemSelected)
+            return '';
+
+        if (isset($aMenuItemSelected['set_name']) && $aMenuItemSelected['set_name'] == 'sys_site' && $aMenuItemSelected['name'] == 'home')
             return '';
 
         $oMenuActions = BxDolMenu::getObjectInstance($this->_sObjectActionsMenu);

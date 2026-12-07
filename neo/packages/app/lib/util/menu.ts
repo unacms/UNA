@@ -679,13 +679,13 @@ export function getMenuHub(menu?: MenuWithItems | null): string {
 /**
  * How a menu block draws its items, as the menu's `config` (UNA's `sys_objects_menu.config_api`) says: `"view": "grid"`
  * icon tiles (UNA's home menu), `"view": "cards"` cards with descriptions (the profile types of "Create your
- * profile"), otherwise a list.
+ * profile"), `"view": "horizontal"` a scrollable pill bar (Discussions categories on small screens), otherwise a list.
  */
-export function getMenuView(menu?: MenuWithItems | null): 'grid' | 'cards' | 'list' {
+export function getMenuView(menu?: MenuWithItems | null): 'grid' | 'cards' | 'horizontal' | 'list' {
     if (!menu?.object) return 'list';
     const settings = getMenuSettings(menu.object, menu.config, menu);
     const view = settings && !Array.isArray(settings) ? settings.view : undefined;
-    return view === 'grid' || view === 'cards' ? view : 'list';
+    return view === 'grid' || view === 'cards' || view === 'horizontal' ? view : 'list';
 }
 
 /** The title of `menu`'s item that opens page `uri` (UNA sends item links as page uris). */

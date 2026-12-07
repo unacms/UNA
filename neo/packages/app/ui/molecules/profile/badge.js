@@ -76,7 +76,7 @@ function BadgeIcon({ icon, size, textColorClass, rawColor }) {
     return <Icon icon={icon} size={size} className={iconColorClass} color={color} />
 }
 
-export default function Badge({ data, variant = "default", size = 'sm', rounded = false, children, className = '' }) {
+export default function Badge({ data, variant = "default", size = 'sm', rounded = false, truncate = false, children, className = '' }) {
     // Handle case where children are passed instead of data object
     if (children && !data) {
         return <>strange bage</>
@@ -188,13 +188,23 @@ export default function Badge({ data, variant = "default", size = 'sm', rounded 
         }
 
         // Build base classes; default padding/rounding only if size not provided
-        
+        const rawTextClasses = `${badgeTheme['u-badge-text']} ${textColorClass} ${size && badgeSizes[size]?.text || ''}`;
+        const textClasses = truncate
+            ? `${rawTextClasses.replace(/\bflex\b/g, '')} block min-w-0 flex-1 truncate`
+            : rawTextClasses;
+        const truncateContainerClasses = truncate ? 'min-w-0 max-w-full overflow-hidden' : '';
 
         return (
-            <View className={`${containerClasses} ${backgroundClass} ${defaultPadNoSize} ${rounded ? (typeof rounded === 'string' ? rounded : 'rounded-full') : roundedSize} ${className}`}>
-                {hasIcon && <BadgeIcon icon={data.icon} size={sizeSize} textColorClass={textColorClass} rawColor={data.color} />}
+            <View className={`${containerClasses} ${backgroundClass} ${defaultPadNoSize} ${rounded ? (typeof rounded === 'string' ? rounded : 'rounded-full') : roundedSize} ${truncateContainerClasses} ${className}`}>
+                {hasIcon && (truncate ? (
+                    <View className="shrink-0">
+                        <BadgeIcon icon={data.icon} size={sizeSize} textColorClass={textColorClass} rawColor={data.color} />
+                    </View>
+                ) : (
+                    <BadgeIcon icon={data.icon} size={sizeSize} textColorClass={textColorClass} rawColor={data.color} />
+                ))}
                 {hasImage && (
-                    <View className={`${size && badgeSizes[size]?.image_container || ''}`}>
+                    <View className={`${size && badgeSizes[size]?.image_container || ''} ${truncate ? 'shrink-0' : ''}`}>
                         <Image
                             width={sizeSize}
                             height={sizeSize}
@@ -202,7 +212,7 @@ export default function Badge({ data, variant = "default", size = 'sm', rounded 
                         />
                     </View>
                 )}
-                {hasText && <Text className={`${badgeTheme['u-badge-text']} ${textColorClass} ${size && badgeSizes[size]?.text || ''} `} >
+                {hasText && <Text numberOfLines={truncate ? 1 : undefined} className={textClasses} >
                     {data.text}
                 </Text>}
             </View>

@@ -29,6 +29,26 @@
     transform: translateY(-100%)
 }
 
+@media (min-width: 1024px) {
+    #bx-toolbar.bx-toolbar-up {
+        -webkit-transform: translateY(0);
+        -ms-transform: translateY(0);
+        transform: translateY(0);
+    }
+}
+
+.theiaStickySidebar.bx-sticky-syncing {
+    transition: transform .25s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .theiaStickySidebar.bx-sticky-syncing {
+        transition: none;
+    }
+}
+html[data-motion="reduce"] .theiaStickySidebar.bx-sticky-syncing {
+    transition: none;
+}
+
 #bx-toolbar {
     position:fixed;
     width:100%;
@@ -160,14 +180,6 @@
 
 .bx-menu-main-bar {
     text-align: center;
-
-    -webkit-overflow-scrolling: touch;
-}
-.bx-menu-main-bar:not(.bx-menu-more-auto) {
-    overflow-x: auto;
-}
-.bx-menu-main-bar:not(.bx-menu-more-auto) .bx-menu-main-bar-tabs {
-    overflow-x: auto;
 }
 
 .bx-menu-main-bar-cnt {

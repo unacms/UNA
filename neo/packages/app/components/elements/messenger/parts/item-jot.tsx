@@ -162,10 +162,17 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
                     </View>
                     {aManageMenu.length > 0 &&
                         <DropdownMenu items={aManageMenu.map((aItem) => {
+                            const iconByAction: Record<string, string> = {
+                                save: 'Bookmark',
+                                edit: 'Pencil',
+                                remove: 'Trash2',
+                            };
                             return {
                                 id: aItem.id + '-' + aItem.name,
                                 name: aItem.name,
                                 link: aItem.link,
+                                icon: iconByAction[aItem.name] || aItem.icon,
+                                destructive: aItem.name === 'remove',
                                 title: aItem.name === 'save' && saveTitle ? saveTitle : aItem.title
                             };
                         })} onSelect={handleManageMenuSelect}

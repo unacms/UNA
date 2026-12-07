@@ -21,6 +21,7 @@ class BxMessengerServices extends BxDol
     protected $_bAdministrator = null;
     protected $_aLotMenuShort = null;
     protected $_aStarredLots = null;
+    protected $_aMutedLots = null;
 
     public function __construct()
     {
@@ -1124,6 +1125,7 @@ class BxMessengerServices extends BxDol
             'id2' => $aItem[$CNF['FIELD_ID']],
             // Marked with a star (favorite) by the viewer.
             'starred' => $this->_isStarredLot((int)$aItem[$CNF['FIELD_ID']]) ? 1 : 0,
+            'muted' => $this->_isMutedLot((int)$aItem[$CNF['FIELD_ID']]) ? 1 : 0,
             // Conversation actions (gear menu): the app requests the items on demand with system/get_menu.
             'menu' => $this->_getLotMenuShort((int)$aItem[$CNF['FIELD_ID']]),
             'unread' => $aItem['count'],
@@ -1158,6 +1160,7 @@ class BxMessengerServices extends BxDol
         }
 
         $this->_aStarredLots = array_map('intval', $this->_oModule->_oDb->getStarredLots($this->_iProfileId, $aLotIds));
+        $this->_aMutedLots = array_map('intval', $this->_oModule->_oDb->getMutedLots($this->_iProfileId, $aLotIds));
     }
 
     protected function _isStarredLot($iLotId)
@@ -1167,6 +1170,15 @@ class BxMessengerServices extends BxDol
         }
 
         return (bool)$this->_oModule->_oDb->isStarred($iLotId, $this->_iProfileId);
+    }
+
+    protected function _isMutedLot($iLotId)
+    {
+        if($this->_aMutedLots !== null) {
+            return in_array((int)$iLotId, $this->_aMutedLots);
+        }
+
+        return (bool)$this->_oModule->_oDb->isMuted($iLotId, $this->_iProfileId);
     }
 
     /**

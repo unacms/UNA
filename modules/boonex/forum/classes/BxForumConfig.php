@@ -93,6 +93,7 @@ class BxForumConfig extends BxBaseModTextConfig
             'URI_KEYWORD_ENTRIES' => 'discussions-keyword',
             'URI_ADD_ENTRY' => 'create-discussion',
             'URI_EDIT_ENTRY' => 'edit-discussion',
+            'URI_DELETE_ENTRY' => 'delete-discussion',
             'URI_MANAGE_COMMON' => 'discussions-manage',
             'URI_FAVORITES_LIST' => 'discussions-favorites',
 

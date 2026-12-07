@@ -402,12 +402,71 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
     }
 
 	/**
+     * Online status for a set of profile ids read in one query and cached in memory
+     * so subsequent isOnline() calls in the same request cost zero extra queries.
+     * @param  array $aIds profile ids
+     * @return array map of profile id (int) => bool
+     */
+    public function isOnlineBatch(array $aIds): array
+    {
+        $aIds = array_values(array_unique(array_filter(array_map('intval', $aIds), static function ($i) {
+            return $i > 0;
+        })));
+        if (!$aIds) {
+            return [];
+        }
+
+        $aMissing = [];
+        foreach ($aIds as $iId) {
+            if (!array_key_exists('BxDolProfileQuery::isOnline' . $iId, self::$_aDbCacheData)) {
+                $aMissing[] = $iId;
+            }
+        }
+
+        if ($aMissing) {
+            $aOnlineIds = $this->getColumn($this->prepare(
+                "SELECT DISTINCT `tp`.`id`
+                FROM `sys_profiles` AS `tp`
+                INNER JOIN `sys_accounts` AS `ta` ON `tp`.`account_id` = `ta`.`id`
+                INNER JOIN `sys_sessions` AS `ts` ON `tp`.`account_id` = `ts`.`user_id`
+                WHERE
+                    `tp`.`id` IN (" . $this->implode_escape($aMissing) . ") AND
+                    `ta`.`profile_id` = `tp`.`id` AND
+                    `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)",
+                (int)getParam('sys_account_online_time')
+            ));
+
+            $aOnlineMap = array_fill_keys(array_map('intval', (array)$aOnlineIds), true);
+            foreach ($aMissing as $iId) {
+                self::$_aDbCacheData['BxDolProfileQuery::isOnline' . $iId] = isset($aOnlineMap[$iId]);
+            }
+        }
+
+        $aResult = [];
+        foreach ($aIds as $iId) {
+            $aResult[$iId] = (bool)self::$_aDbCacheData['BxDolProfileQuery::isOnline' . $iId];
+        }
+
+        return $aResult;
+    }
+
+	/**
      * Is profile online by id
      * @param  int $iId profile id
-     * @return profile online status
+     * @return bool profile online status
      */
     public function isOnline($iId)
     {
+        $iId = (int)$iId;
+        if ($iId <= 0) {
+            return false;
+        }
+
+        $sKey = 'BxDolProfileQuery::isOnline' . $iId;
+        if (array_key_exists($sKey, self::$_aDbCacheData)) {
+            return (bool)self::$_aDbCacheData[$sKey];
+        }
+
         $sSql = $this->prepare("SELECT 
         		`tp`.`id` 
         	FROM `sys_profiles` AS `tp` 
@@ -418,7 +477,9 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         		`ta`.`profile_id`=`tp`.`id` AND 
         		`ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?) 
         	LIMIT 1", $iId, (int)getParam('sys_account_online_time'));
-        return (int)$this->getOne($sSql) > 0;
+        $bOnline = (int)$this->getOne($sSql) > 0;
+        self::$_aDbCacheData[$sKey] = $bOnline;
+        return $bOnline;
     }
     
     /**

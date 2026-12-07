@@ -35,6 +35,7 @@ import { menuViewerKey } from 'app/lib/menu-remember';
 import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { isPageTitleOn } from 'app/lib/page-cover';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 const DEFAULT_CONTENT_PINNED_FIXED =
     ' bg-card backdrop-blur-xl shadow-sm ';
@@ -282,9 +283,10 @@ export function usePageHeaderBase(pageData) {
         appSetting('native', 'collapsible_header') && !isDesktop;
     const isContextSelector = !!pageData?.context && (appSetting('context_selector', 'show_always') || pageData?.context?.current?.id);
     const isFullContextSelector = appSetting('context_selector', 'show_always');
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     // Guests (and unconfirmed members on a locked site) have no bottom tab bar on phones and
     // tablets, so the logo is their way home there; members see it on Home and on desktop.
-    const hasTabBar = !!currentUser && !(appSetting('layout', 'lock_unconfirmed') && !currentUser?.confirmed);
+    const hasTabBar = !!currentUser && !lockUnconfirmed;
     const isShowLogo = isDesktop || !hasTabBar || isHome;
     // The page title follows the page's title settings for this viewer (Studio → Pages → page → Title); a
     // page that passes `title` always shows it, one that draws its own heading sets
@@ -298,7 +300,7 @@ export function usePageHeaderBase(pageData) {
     // the page it was opened on.
     const titlePage = options.page ?? pageData;
     const isTitleOn = isPageTitleOn(titlePage, Boolean(currentUser), screenTier, !isWeb);
-    const isShowTitle = !isDesktop && !pageData?.page_status
+    const isShowTitle = !isDesktop && !lockUnconfirmed && !pageData?.page_status
         && (options.showTitle ?? (!isOwnHeading && (Boolean(options.title) || isTitleOn)));
     const isBackButton = header.backButton;
     // A section's page (it has a section menu) shows the section's icon before its name, as the desktop section header.
@@ -583,8 +585,9 @@ export const PageHeaderBody = memo(({
         leftElement = Logo;
     }
 
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     const contextSelectorElement =
-        isContextSelector && !isFullContextSelector ? (
+        !lockUnconfirmed && isContextSelector && !isFullContextSelector ? (
             <ContextSelector
                 url={pageData?.url}
                 uri={pageData?.uri}
@@ -622,8 +625,8 @@ export const PageHeaderBody = memo(({
                     <Row className='min-w-0 shrink items-center gap-3'>
                         {/* The start of the header. Native: a member's Menu, which opens the drawer, on a tab's first
                             page; a page pushed over it has Back there. Web: the Application layout's sidebar as a
-                            drawer, below `xl`. */}
-                        {(isWeb || !isPushedScreen) && <AppSidebarOpenButton side="start" />}
+                            drawer, below `xl`. Hidden while the email confirmation gate locks the site. */}
+                        {!lockUnconfirmed && (isWeb || !isPushedScreen) && <AppSidebarOpenButton side="start" />}
                         {canShowBackButton && (
                             <BackButtonElement />
                         )}
@@ -633,13 +636,13 @@ export const PageHeaderBody = memo(({
                     </Row>
                 </View>
                 {/* A 404 borrows the home page's data for its chrome: no tab is the current page there. */}
-                {isWeb && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
+                {isWeb && !lockUnconfirmed && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
                 <View className={`${appSetting('layout', 'header', 'content_right')} ${appSetting('layout', 'header', 'content_right_align')?.[headerLayout.align] ?? ''}`}>
                     {/* Native: a guest's Menu ends the header, after Log In, on every page, as the mobile web's menu does. */}
                     {isWeb ? headerActions : (
                         <Row className="items-center gap-2">
                             {headerActions}
-                            <AppSidebarOpenButton side="end" />
+                            {!lockUnconfirmed && <AppSidebarOpenButton side="end" />}
                         </Row>
                     )}
                 </View>

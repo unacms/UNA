@@ -16,8 +16,9 @@ import { useSectionActions, SectionAddButton, ExploreSearchButton } from './sect
 import { useScreenTier } from 'app/context/measure'
 import { useTabList } from 'app/lib/navigation/tab-bar-menu'
 import { headerToolbarObjects, previousHeaderToolbar, useHeaderMenu } from 'app/context/header-menu'
-import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarSearchTrigger, withToolbarLook } from 'app/lib/header-toolbar'
+import { composeVisitorToolbar, hasMobileTabBar, resolveGuestToolbarSlot, resolveHeaderToolbar, shouldShowMenuSearch, toolbarItemSize, toolbarSearchTrigger, withToolbarLook } from 'app/lib/header-toolbar'
 import { menuViewerKey } from 'app/lib/menu-remember'
+import { isEmailConfirmationLocked, isToolbarItemAllowedWhileConfirmLocked } from 'app/lib/confirm-email'
 
 // A toolbar slot: its button, a placeholder while its data loads, or no slot at all.
 const SLOT = { shown: 'shown', loading: 'loading', hidden: 'hidden' }
@@ -95,7 +96,13 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const isPhone = useScreenTier() === 'phone'
     const sectionActions = useSectionActions(pageData)
     const { tabList } = useTabList(currentUser)
-    const hasExploreTab = (Platform.OS == 'web' ? (!!currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged')) : true)
+    const hasTabBar = hasMobileTabBar({
+        isWeb: Platform.OS == 'web',
+        signedIn: !!currentUser,
+        webGuestTabBar: !!appSetting('layout', 'show_tabbar_on_mobile_non_logged'),
+        nativeGuestTabBar: !!appSetting('native', 'show_tabs_non_logged'),
+    })
+    const hasExploreTab = hasTabBar
         && tabList.some((tab) => /(^|\/)explore(\?|$)/.test(String(tab?.url ?? '')))
     const bSearch = appSetting('layout', 'search') == true;
     const bNotifs = appSetting('notifications', 'url') ? true : false;
@@ -121,7 +128,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const { toolbar: providedToolbar, toolbarLook } = useHeaderMenu()
     const headerToolbar = providedToolbar
         ?? resolveHeaderToolbar(undefined, headerToolbarObjects(), previousHeaderToolbar(menuViewerKey(currentUser)))
-    const { menuData: guestToolbar, isFetched: guestToolbarFetched } = useMenuData(
+    const { menuData: guestToolbar, rawItems: rawGuestToolbarItems, isFetched: guestToolbarFetched } = useMenuData(
         !currentUser && followsGuestToolbar ? headerToolbar : null
     )
     // A visitor's tools are the toolbar's items in its order, at its button size and shape (lib/header-toolbar.ts); a
@@ -134,15 +141,17 @@ export default function HeaderElement({ url, uri, pageData = null }) {
             ? composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
             : withToolbarLook(configuredItems, toolbarLook)
     }
-    const inGuestToolbar = (name) => Array.isArray(guestToolbar?.items) && guestToolbar.items.some((item) => item?.name === name)
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.
     const guestToolbarLoading = !currentUser && followsGuestToolbar && !guestToolbar && !guestToolbarFetched
-    const guestSlot = (name) => {
-        if (guestToolbarLoading) return isWeb ? SLOT.loading : SLOT.hidden
-        return inGuestToolbar(name) ? SLOT.shown : SLOT.hidden
-    }
-    const addMenu = useMenuAddItems(has('add'))
-    const launcherMenu = useMenuLauncherItems(has('launcher'))
+    const guestSlot = (name) => resolveGuestToolbarSlot({
+        loading: guestToolbarLoading,
+        isWeb,
+        menuItems: guestToolbar?.items,
+        name,
+    })
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'))
+    const addMenu = useMenuAddItems(has('add') && !lockUnconfirmed)
+    const launcherMenu = useMenuLauncherItems(has('launcher') && !lockUnconfirmed)
     const menuSlot = (menu) => {
         if (menu.loading) return isWeb ? SLOT.loading : SLOT.shown
         return menu.empty ? SLOT.hidden : SLOT.shown
@@ -155,6 +164,9 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     // the slot up only when the data says it is empty. Native is as it was: a menu's button shows while its menu
     // loads, a visitor's tools once their toolbar has.
     const slotOf = (item) => {
+        if (lockUnconfirmed && !isToolbarItemAllowedWhileConfirmLocked(item.component)) {
+            return SLOT.hidden
+        }
         switch (item.component) {
             case "search":
                 if (!bSearch) return SLOT.hidden
@@ -184,6 +196,15 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     const shownItems = itemsToRender
         .map((item, index) => ({ item, index, slot: isForPlatform(item, isWeb) ? slotOf(item) : SLOT.hidden }))
         .filter(({ slot }) => slot !== SLOT.hidden)
+    const headerShowsSearch = shownItems.some(({ item, slot }) => item.component === 'search' && slot !== SLOT.hidden)
+    const showMenuSearch = shouldShowMenuSearch({
+        signedIn: !!currentUser,
+        searchEnabled: bSearch,
+        hasExploreTab,
+        headerShowsSearch,
+        rawToolbarItems: rawGuestToolbarItems,
+        guestToolbarLoading,
+    })
 
     /** A slot's button (or menu). Style and size per side of `lg` come from `tierButtonProps`. */
     const renderTool = (item) => {
@@ -211,7 +232,7 @@ export default function HeaderElement({ url, uri, pageData = null }) {
                     </Row>
                 )
             case "menu_navigation":
-                return <MenuHeaderNavigation {...(tierButtonProps(item) || {})} url={url} uri={uri} />
+                return <MenuHeaderNavigation {...(tierButtonProps(item) || {})} url={url} uri={uri} showSearch={showMenuSearch} />
             case "link":
                 // Messages, Log In, Sign Up or a project's own link (./toolbar-link.tsx).
                 return <ToolbarLink item={item} uri={uri} />

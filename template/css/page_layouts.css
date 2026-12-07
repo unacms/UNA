@@ -133,3 +133,14 @@
 .bx-media-desktop .bx-db-hide-padding-desktop .bx-db-header {
     padding-inline: 0;
 }
+
+/* Collapse a column whose blocks are all hidden at the current breakpoint so the sibling column fills the row. */
+.bx-media-tablet .bx-layout-row:not(.bx-lr-dump) > .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-tablet-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-tablet-hide))) {
+    display: none;
+}
+.bx-media-tablet .bx-layout-row:not(.bx-lr-dump):has(> .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-tablet-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-tablet-hide)))) > .bx-layout-col {
+    width: 100%;
+}
+.bx-media-phone .bx-layout-row:not(.bx-lr-dump) > .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-phone-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-phone-hide))) {
+    display: none;
+}

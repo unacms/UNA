@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { composeVisitorToolbar, resolveHeaderToolbar, toolbarItemSize, toolbarMenuLook, toolbarSearchTrigger, withToolbarLook } from './header-toolbar.ts';
+import {
+    composeVisitorToolbar,
+    hasMobileTabBar,
+    resolveGuestToolbarSlot,
+    resolveHeaderToolbar,
+    shouldShowMenuSearch,
+    toolbarItemSize,
+    toolbarMenuLook,
+    toolbarSearchTrigger,
+    withToolbarLook,
+} from './header-toolbar.ts';
 
 const TOOLBARS = { member: 'sys_toolbar_member', visitor: 'sys_toolbar_visitor' };
 
@@ -143,4 +153,63 @@ test('without a menu size, a button keeps its own size on every tier, so its pla
     // the menu's size wins on the desktop only
     assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, true), 'small');
     assert.equal(toolbarItemSize({ ...search, desktopSize: 'small' }, false), 'mini');
+});
+
+test('hasMobileTabBar respects native show_tabs_non_logged for guests', () => {
+    assert.equal(hasMobileTabBar({ isWeb: true, signedIn: false, webGuestTabBar: false, nativeGuestTabBar: true }), false);
+    assert.equal(hasMobileTabBar({ isWeb: true, signedIn: false, webGuestTabBar: true, nativeGuestTabBar: false }), true);
+    assert.equal(hasMobileTabBar({ isWeb: false, signedIn: false, webGuestTabBar: false, nativeGuestTabBar: false }), false);
+    assert.equal(hasMobileTabBar({ isWeb: false, signedIn: false, webGuestTabBar: false, nativeGuestTabBar: true }), true);
+    assert.equal(hasMobileTabBar({ isWeb: false, signedIn: true, webGuestTabBar: false, nativeGuestTabBar: false }), true);
+});
+
+test('resolveGuestToolbarSlot falls back to shown when toolbar menu is unavailable', () => {
+    assert.equal(resolveGuestToolbarSlot({ loading: true, isWeb: true, menuItems: undefined, name: 'search' }), 'loading');
+    assert.equal(resolveGuestToolbarSlot({ loading: true, isWeb: false, menuItems: undefined, name: 'search' }), 'hidden');
+    assert.equal(resolveGuestToolbarSlot({ loading: false, isWeb: true, menuItems: undefined, name: 'search' }), 'shown');
+    assert.equal(resolveGuestToolbarSlot({ loading: false, isWeb: true, menuItems: [{ name: 'login' }], name: 'search' }), 'hidden');
+    assert.equal(resolveGuestToolbarSlot({ loading: false, isWeb: true, menuItems: [{ name: 'search' }], name: 'search' }), 'shown');
+});
+
+test('shouldShowMenuSearch adds Search to mobile guest menu when hidden from header on phone but enabled in toolbar', () => {
+    assert.equal(shouldShowMenuSearch({
+        signedIn: false,
+        searchEnabled: true,
+        hasExploreTab: false,
+        headerShowsSearch: false,
+        rawToolbarItems: [{ name: 'search', hidden_on: ['phone'] }, { name: 'login' }],
+        guestToolbarLoading: false,
+    }), true);
+    assert.equal(shouldShowMenuSearch({
+        signedIn: false,
+        searchEnabled: true,
+        hasExploreTab: false,
+        headerShowsSearch: true,
+        rawToolbarItems: [{ name: 'search' }],
+        guestToolbarLoading: false,
+    }), false, 'no duplicate when header already shows Search');
+    assert.equal(shouldShowMenuSearch({
+        signedIn: false,
+        searchEnabled: true,
+        hasExploreTab: false,
+        headerShowsSearch: false,
+        rawToolbarItems: [{ name: 'login' }],
+        guestToolbarLoading: false,
+    }), false, 'respects Studio disabling Search for guests');
+    assert.equal(shouldShowMenuSearch({
+        signedIn: false,
+        searchEnabled: false,
+        hasExploreTab: false,
+        headerShowsSearch: false,
+        rawToolbarItems: [{ name: 'search' }],
+        guestToolbarLoading: false,
+    }), false, 'respects layout.search=false');
+    assert.equal(shouldShowMenuSearch({
+        signedIn: true,
+        searchEnabled: true,
+        hasExploreTab: false,
+        headerShowsSearch: false,
+        rawToolbarItems: [{ name: 'search' }],
+        guestToolbarLoading: false,
+    }), false, 'guests only');
 });

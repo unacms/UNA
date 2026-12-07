@@ -8,6 +8,7 @@ import { appSetting, cn } from 'app/lib/util';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { useFormInstanceId } from 'app/context/form-instance';
 import { useFormUploading } from 'app/lib/form/form-helpers';
+import { createSubmitStateController } from 'app/lib/form/submit-lifecycle';
 import { useFormField } from 'app/lib/form/use-form-field';
 import { useTranslation } from 'react-i18next';
 
@@ -66,7 +67,7 @@ export default function FormFieldSubmit(props) {
     const formContext = useFormContext();
     const formInstanceId = useFormInstanceId();
     const { formState } = formContext;
-    const [isSumbitting, setIsSumbitting] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const isUploading = useFormUploading(form_name);
     // Guards against onPressIn + onPress both firing on the same gesture.
     const pressLockRef = useRef(false);
@@ -74,7 +75,7 @@ export default function FormFieldSubmit(props) {
     const formProps = appSetting('forms', form_name) || {};
 
     const handlePress = useCallback(() => {
-        if (formState.isSubmitting || disabled || readOnly || isUploading || isSumbitting || pressLockRef.current) return;
+        if (formState.isSubmitting || disabled || readOnly || isUploading || isSubmitting || pressLockRef.current) return;
         pressLockRef.current = true;
         if (isNative) Keyboard.dismiss();
         handleSubmit();
@@ -83,7 +84,7 @@ export default function FormFieldSubmit(props) {
         setTimeout(() => {
             pressLockRef.current = false;
         }, 400);
-    }, [disabled, readOnly, handleSubmit, formState.isSubmitting, isUploading, isSumbitting]);
+    }, [disabled, readOnly, handleSubmit, formState.isSubmitting, isUploading, isSubmitting]);
 
     const handleReset = useCallback(() => {
         const values = formContext.getValues();
@@ -111,21 +112,14 @@ export default function FormFieldSubmit(props) {
             : 'roundedRectangle';
 
     useEffect(() => {
-        let timeoutId;
-        const subscription = emitter.addListener(EVENTS.form(form_name), (data) => {
-            if (formInstanceId != null && data.formInstanceId !== formInstanceId) return;
-            if (data.action == 'submited') {
-                setIsSumbitting(true);
-            }
-            if (data.action == 'received') {
-                timeoutId = setTimeout(() => {
-                    setIsSumbitting(false);
-                }, 1000);
-            }
+        const controller = createSubmitStateController({
+            formInstanceId,
+            onChange: setIsSubmitting,
         });
+        const subscription = emitter.addListener(EVENTS.form(form_name), controller.handleEvent);
 
         return () => {
-            if (timeoutId) clearTimeout(timeoutId);
+            controller.cleanup();
             subscription.remove();
         };
     }, [form_name, formInstanceId]);
@@ -139,7 +133,7 @@ export default function FormFieldSubmit(props) {
     const widthClassNames = submitWidthClassNames(!!(props.button_full_width ?? formProps.button_full_width));
     const responsiveButtonClassNames = fullWidth && !icon_only ? widthClassNames : undefined;
 
-    const isBusy = isSumbitting || isUploading;
+    const isBusy = isSubmitting || isUploading;
 
     const submitButton = (
         <NeoButton

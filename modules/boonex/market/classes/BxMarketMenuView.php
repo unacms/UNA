@@ -68,7 +68,7 @@ class BxMarketMenuView extends BxBaseModTextMenuView
                 if((float)$this->_aContentInfo[$CNF['FIELD_PRICE_SINGLE']] == 0) 
                     break;
 
-                if(!BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE'])->check((int)$this->_aContentInfo[$CNF['FIELD_ID']]))
+                if(($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE'])) !== false && !$oPrivacy->check((int)$this->_aContentInfo[$CNF['FIELD_ID']]))
                     break;
 
                 $iAuthorId = (int)$this->_aContentInfo[$CNF['FIELD_AUTHOR']];
@@ -93,7 +93,7 @@ class BxMarketMenuView extends BxBaseModTextMenuView
                 if((float)$this->_aContentInfo[$CNF['FIELD_PRICE_RECURRING']] == 0) 
                     break;
 
-                if(!BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE'])->check((int)$this->_aContentInfo[$CNF['FIELD_ID']]))
+                if(($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE'])) !== false && !$oPrivacy->check((int)$this->_aContentInfo[$CNF['FIELD_ID']]))
                     break;
 
                 /**

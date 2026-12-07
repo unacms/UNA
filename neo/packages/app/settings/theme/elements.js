@@ -16,11 +16,13 @@ const MENU_ITEM_SIZES = {
 
 // The parts of a row that don't change with its size. `item_ver`, `item_icon`, `item_text` and friends below are
 // these plus the regular size, so code that reads them directly (feed, tasks, dashboard stats) keeps 44px rows.
-const MENU_ITEM_BASE = 'group flex w-full min-w-0 flex-row items-center font-medium web:hover:bg-muted/80 text-card-foreground web:hover:text-foreground web:hover:cursor-pointer';
-const MENU_ICON_BASE = 'flex shrink-0 items-center bg-muted/50 web:group-hover:bg-border rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
+const MENU_ITEM_BASE = 'group flex w-full min-w-0 flex-row items-center font-medium web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] text-card-foreground web:hover:text-foreground web:hover:cursor-pointer web:focus-visible:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring';
+const MENU_ICON_BASE = 'flex shrink-0 items-center bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
 const MENU_ICON_ACTIVE_BASE = 'flex shrink-0 items-center bg-primary rounded-full justify-center';
+const MENU_ICON_DESTRUCTIVE_BASE = 'flex shrink-0 items-center bg-destructive/10 dark:bg-destructive/15 web:group-hover:bg-destructive/20 web:dark:group-hover:bg-destructive/25 group-active:bg-destructive/25 dark:group-active:bg-destructive/30 rounded-full justify-center web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_BASE = 'block w-full font-medium text-secondary-foreground web:group-hover:text-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_SELECTED_BASE = 'block w-full font-medium text-accent-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
+const MENU_TEXT_DESTRUCTIVE_BASE = 'block w-full font-medium text-destructive web:group-hover:text-destructive px-2 web:transition-colors web:duration-150 web:ease-out';
 
 export const settingsElements = {
     conductor: {
@@ -91,12 +93,18 @@ export const settingsElements = {
         item_text: `${MENU_TEXT_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         /** The glyph in an item's icon circle (`item_icon`): the label's colour, so both brighten on hover as one. */
         item_icon_glyph: 'text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out',
-        /** Selected item (current tab / page, picked option): the toggled look — `bg-accent` + `text-accent-foreground`.
+        /** Selected item (current tab / page, picked option): the toggled look — soft accent wash
+            (`bg-accent-200/60 dark:bg-accent-900/60`) + `text-accent-foreground`, matching UNA and block menus.
             Its icon circle is the solid primary (`item_icon_active`) with a primary-foreground glyph, so the circle
             still reads on the accent row. */
-        item_selected: ' bg-accent ',
+        item_selected: ' neo-menu-current bg-accent-200/60 dark:bg-accent-900/60 web:hover:bg-accent-200/60 web:dark:hover:bg-accent-900/60 web:active:bg-accent-200/60 web:dark:active:bg-accent-900/60 active:bg-accent-200/60 dark:active:bg-accent-900/60 ',
         item_text_selected: `${MENU_TEXT_SELECTED_BASE} ${MENU_ITEM_SIZES.regular.text}`,
         item_icon_selected: 'text-primary-foreground',
+        /** Destructive item (Sign out, Delete): soft red wash, red text, red icon circle stepping up on hover and press. */
+        item_destructive: 'neo-menu-destructive web:hover:bg-destructive/10 web:dark:hover:bg-destructive/15 web:active:bg-destructive/15 web:dark:active:bg-destructive/20 active:bg-destructive/15 dark:active:bg-destructive/20 text-destructive web:hover:text-destructive',
+        item_text_destructive: `${MENU_TEXT_DESTRUCTIVE_BASE} ${MENU_ITEM_SIZES.regular.text}`,
+        item_icon_destructive: `${MENU_ICON_DESTRUCTIVE_BASE} ${MENU_ITEM_SIZES.regular.icon}`,
+        item_icon_destructive_glyph: 'text-destructive web:group-hover:text-destructive',
         /** Plain icons (`DropdownMenu plainIcons`, the header's More): a 24px glyph without a circle, 12px from the row's
             side and 8px from the label, as in the header's tabs. The current page's row (`item.current`) is the header's
             current tab: accent-200 at 60% (accent-900 in dark) with an accent-foreground glyph and label, as UNA's. */
@@ -138,19 +146,21 @@ export const settingsElements = {
         item_ver_base: MENU_ITEM_BASE,
         item_icon_base: MENU_ICON_BASE,
         item_icon_active_base: MENU_ICON_ACTIVE_BASE,
+        item_icon_destructive_base: MENU_ICON_DESTRUCTIVE_BASE,
         item_text_base: MENU_TEXT_BASE,
         item_text_selected_base: MENU_TEXT_SELECTED_BASE,
+        item_text_destructive_base: MENU_TEXT_DESTRUCTIVE_BASE,
         item_sizes: MENU_ITEM_SIZES,
         icon_size_grid: 24,
     },
     modal: {
-        fog: ' bg-background/95 ',
+        fog: ' bg-black/45 dark:bg-black/72 web:backdrop-blur-[2px] ',
         container:
         ' bg-popover overflow-hidden ',
-        // A dialog over the page (desktop, or a small centred one): on the near-opaque fog it needs its
-        // edge too, the popover edge and drop, as menus. A modal that fills the screen has no edge or corners.
-        dialog: ' shadow-popover dark:shadow-popover-deep rounded-3xl ',
-        dialog_native: ' shadow-popover dark:shadow-popover-deep rounded-2xl ',
+        // A dialog over the dimmed scrim: crisp 1px edge (inset hairline in dark) + deep modal drop and 24px corners,
+        // matching UNA's smooth-shadow-modal. A modal that fills the screen has no edge or corners.
+        dialog: ' shadow-modal dark:shadow-modal-deep rounded-3xl ',
+        dialog_native: ' shadow-modal dark:shadow-modal-deep rounded-3xl ',
         // Native full screen: behind the status bar and the home indicator, the panel's own colour.
         fullscreen_bg: ' bg-popover ',
         content: '',
@@ -167,7 +177,7 @@ export const settingsElements = {
         'u-card-list': ' u-card-list bg-card/60 sm:shadow-card-outline sm:dark:shadow-card-outline-deep sm:rounded-card ',
         'u-card-list-padding': 'p-4 sm:rounded-card',
         // Feed posts sit in the page's column beside blocks (the composer, Get started), so they take the block's surface:
-        // its outline (shadow-block-outline) and 22px corners (rounded-block), as UNA's timeline posts. Edge to edge on mobile.
+        // its outline (shadow-block-outline) and 20px corners (rounded-block), as UNA's timeline posts. Edge to edge on mobile.
         'u-card-feed': ' u-card-list u-card-feed bg-card/60 sm:shadow-block-outline sm:dark:shadow-block-outline-deep sm:rounded-block ',
         'u-card-feed-padding': 'p-4 sm:rounded-block',
         // Profile listings: photo + meta + actions on mobile, card chrome from sm (grid).
@@ -226,7 +236,7 @@ export const settingsElements = {
             ' px-6 ',
         'u-block-gap-large':
             ' gap-6 ',
-        // 22px (`rounded-block`), as UNA's blocks and Studio's.
+        // 20px (`rounded-block`), as UNA's blocks.
         // Blocks take these per breakpoint (lib/responsive-classes.ts), so every prefixed form is named here for
         // Tailwind to find: rounded-block sm:rounded-block lg:rounded-block.
         'u-block-rounded': 'rounded-block',

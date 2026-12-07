@@ -24,7 +24,7 @@ function Row({ row, onNavigate }: Readonly<{ row: SidebarRowEntry; onNavigate: (
             accessibilityRole="link"
             accessibilityLabel={row.title}
             accessibilityState={{ selected: row.current }}
-            className={`min-h-11 w-full flex-row items-center rounded-xl px-2 active:bg-muted ${row.current ? 'bg-accent' : ''}`}
+            className={`min-h-11 w-full flex-row items-center rounded-xl px-2 active:bg-muted ${row.current ? 'bg-accent-200/60 dark:bg-accent-900/60 neo-menu-current' : ''}`}
         >
             {!!row.image && (
                 <View className="h-8 w-8 flex-none items-center justify-center">

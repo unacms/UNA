@@ -31,10 +31,12 @@ export function useLeftColumn({
     leftColumnContent = [],
     layoutName,
     isDesktop = false,
+    tier,
+    isApp = false,
 }) {
     const { menuBlocks, filterBlocks } = useMemo(
-        () => partitionLeftColumn(leftColumnContent, layoutName),
-        [leftColumnContent, layoutName]
+        () => partitionLeftColumn(leftColumnContent, layoutName, { tier, isApp }),
+        [leftColumnContent, layoutName, tier, isApp]
     )
 
     const excludedFromMainIds = useMemo(

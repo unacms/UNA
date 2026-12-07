@@ -1,4 +1,4 @@
-<ul id="bx-menu-main-submenu" class="bx-menu-main-submenu bx-menu-object-__object__ inline-flex items-stretch w-max">
+<ul id="__html_id__" class="bx-menu-main-submenu<bx_if:show_more_auto_class> bx-menu-more-auto</bx_if:show_more_auto_class> bx-menu-object-__object__ flex items-stretch">
     <bx_repeat:menu_items>
         <li class="bx-menu-item bx-menu-item-__name__ __class_add__ flex" __attrs_wrp__>
             <a class="group block relative py-4 px-4 text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 transition-colors duration-150 ease-out whitespace-nowrap text-sm font-medium text-center focus:z-10 box-sizing" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
@@ -12,7 +12,8 @@
                     </span>
                 </bx_if:addon>
                 <span class="bx-mi-underline absolute inset-x-1 bottom-0 h-0.5 rounded-md"></span>
-            </a>
+            </a>__popup__
         </li>
     </bx_repeat:menu_items>
 </ul>
+__js_code__

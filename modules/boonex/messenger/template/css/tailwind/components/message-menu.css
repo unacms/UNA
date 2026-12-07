@@ -31,5 +31,23 @@
    @apply w-fit;
 }
 
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove:hover,
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove:active {
+   @apply bg-red-600/10 dark:bg-red-500/15;
+}
+
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove .bx-stl-mit,
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove:hover .bx-stl-mit {
+   @apply text-red-600 dark:text-red-400;
+}
+
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove .bx-stl-mii:has(> *) {
+   @apply bg-red-600/10 dark:bg-red-500/15 text-red-600 dark:text-red-400;
+}
+
+.bx-messenger-jot-menu ul.bx-menu-custom-ver > li.bx-menu-item-remove:hover .bx-stl-mii:has(> *) {
+   @apply bg-red-600/20 dark:bg-red-500/25 text-red-600 dark:text-red-400;
+}
+
 
 

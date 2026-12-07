@@ -1,10 +1,10 @@
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { forwardRef, memo, useCallback, useMemo, useState, type ForwardedRef, type HTMLAttributes, type ReactNode } from 'react';
 import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Text } from 'app/design/typography';
 import { View } from 'app/design/view';
 import { Icon } from 'app/ui/atoms/icon';
 import UniList from 'app/ui/atoms/unilist';
-import { getBreakpoint } from 'app/lib/util';
+import { cn, getBreakpoint } from 'app/lib/util';
 import type { UniListRenderItem } from 'app/ui/atoms/unilist/shared';
 import {
     ConvosListHeader,
@@ -15,8 +15,33 @@ import {
     type MenuItem,
 } from 'app/components/elements/chat/parts/headers';
 import { EdgeBlurView, edgeBlurConfig } from 'app/ui/atoms/edge-blur';
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 
 const isWeb = Platform.OS === 'web';
+
+type ConvosListContext = {
+    highlightRef?: (node: unknown) => void;
+};
+
+function assignForwardedRef<T>(ref: ForwardedRef<T>, value: T | null) {
+    if (typeof ref === 'function') {
+        ref(value);
+    } else if (ref) {
+        ref.current = value;
+    }
+}
+
+const ConvosVirtuosoList = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { context?: ConvosListContext }>(
+    function ConvosVirtuosoList({ className, context, ...props }, ref) {
+        const highlightRef = context?.highlightRef;
+        const setRefs = useCallback((node: HTMLDivElement | null) => {
+            assignForwardedRef(ref, node);
+            highlightRef?.(node);
+        }, [ref, highlightRef]);
+
+        return <div ref={setRefs} className={cn(MENU_HIGHLIGHT_CLASS, className)} {...props} />;
+    }
+);
 
 /** Fallback until the list chrome (title + tabs) reports its laid-out height. */
 const DEFAULT_CHROME_HEIGHT = 88;
@@ -136,21 +161,29 @@ const ConvosList = memo(function ConvosList({
     const listEdge = getBreakpoint(windowWidth) ? 6 : 0;
     const headerInset = (overlayList ? chromeHeight : 0) + listEdge;
     const bottomInset = footerInset + listEdge;
+    const highlightRef = useMenuHighlight();
+    const listContext = useMemo<ConvosListContext>(() => ({ highlightRef }), [highlightRef]);
     const listOverlayProps = useMemo(() => {
-        if (!headerInset && !bottomInset) return {};
         if (isWeb) {
             return {
+                context: listContext,
                 components: {
-                    Header: () => <ListInset height={headerInset} />,
-                    Footer: () => <ListInset height={bottomInset} />,
+                    List: ConvosVirtuosoList,
+                    ...(headerInset || bottomInset
+                        ? {
+                            Header: () => <ListInset height={headerInset} />,
+                            Footer: () => <ListInset height={bottomInset} />,
+                        }
+                        : {}),
                 },
             };
         }
+        if (!headerInset && !bottomInset) return {};
         return {
             ListHeaderComponent: <ListInset height={headerInset} />,
             ListFooterComponent: <ListInset height={bottomInset} />,
         };
-    }, [headerInset, bottomInset]);
+    }, [headerInset, bottomInset, listContext]);
 
     const list = data && data.length > 0 ? (
         <UniList

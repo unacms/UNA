@@ -675,12 +675,13 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             return;
         }
         playCue('toggle', { emphasis: 'subtle' });
-        if (action === 'star') {
-            // Star badge in the list follows the new state right away.
+        if (action === 'star' || action === 'mute') {
+            // Star / mute badge in the list follows the new state right away.
             const lotId = selectedConvo?.id2;
-            setConvosData(prevConvos => (prevConvos || []).map(convo => convo.id2 == lotId ? { ...convo, starred: sResponse.data.value } : convo));
+            const field = action === 'star' ? 'starred' : 'muted';
+            setConvosData(prevConvos => (prevConvos || []).map(convo => convo.id2 == lotId ? { ...convo, [field]: sResponse.data.value } : convo));
             // Favorites list shows starred talks only: refresh it after a star change.
-            if (selectedMenu === 'favorites') fetchConvos();
+            if (action === 'star' && selectedMenu === 'favorites') fetchConvos();
         }
     }, [selectedConvo?.id2, selectedMenu, fetchConvos]);
 

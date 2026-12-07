@@ -64,6 +64,12 @@ li.bx-mi-hidden {
 .bx-menu-custom-ver li:first-child {
     margin-top: 0px;
 }
+/* Multi-wrapper vertical menus paint active fills on their inner rounded row; keep outer <li> transparent even with .bx-def-color-bg-active. */
+ul.bx-menu-vertical-more-less > li.bx-def-color-bg-active,
+ul.bx-menu-profile-followings > li.bx-def-color-bg-active,
+ul.bx-menu-pf-subitems > li.bx-def-color-bg-active {
+    background-color: transparent;
+}
 
 /*--- Vertical, Vertical lite, Custom Vertical Menus (in Popup) ---*/
 .bx-popup .bx-menu-custom-ver li > span {
@@ -108,7 +114,8 @@ li.bx-mi-hidden {
  * width is remembered from an earlier page). Until then the row stays invisible, so a first guess never shows.
  * If the script never runs, the animation reveals the row after 1.5s.
  */
-#bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready) {
+#bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready),
+.bx-menu-main-submenu.bx-menu-more-auto:not(.bx-mma-ready) {
     opacity: 0;
     animation: bx-mma-reveal 0s linear 1.5s forwards;
 }
@@ -162,10 +169,27 @@ li.bx-mi-hidden {
 }
 
 /*--- Page Submenu ---*/
+.bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a {
+    color: rgb(var(--bx-accent-700, 29 78 216));
+}
+html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a {
+    color: rgb(var(--bx-accent-300, 147 197 253));
+}
+.bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a > .bx-mi-underline {
+    background-color: rgb(var(--bx-accent-500, 59 130 246));
+}
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     width: 100%;
-    padding: 0.5rem 1.0rem; 
-    text-align: left;
+    padding: 0.5rem 1.0rem;
+    text-align: start;
+}
+.bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-menu-addon {
+    margin-inline-start: auto;
+    flex: none;
 }
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-mi-underline,
 .bx-menu-main-submenu .bx-menu-item.bx-menu-item-more-auto .bx-popup .bx-menu-custom .bx-menu-item .bx-mi-pill {
@@ -184,10 +208,10 @@ li.bx-mi-hidden {
 }
 
 /*--- Account Popup: the member's menu, a dropdown under the avatar at the header's end, as in the apps (it was a
-      sidebar). 16rem wide like the apps' menus; taller than the window, its rows scroll and the profile row and the
-      button under them stay. ---*/
+      sidebar). 18rem (288px) wide like the apps' account dropdown; taller than the window, its rows scroll and the
+      profile row and the mini-footer stay. ---*/
 #bx-sliding-menu-account .bx-popup-content {
-    width: 16rem;
+    width: 18rem;
     max-width: calc(100vw - 2rem);
 }
 #bx-sliding-menu-account .bx-menu-account-popup {
@@ -205,25 +229,37 @@ li.bx-mi-hidden {
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-active .bx-def-unit {
-    margin: 0 1rem 0.5rem 1rem;
+#bx-sliding-menu-account .bx-menu-account-popup hr.bx-def-hr {
+    margin: 0;
+}
+#bx-sliding-menu-account .bx-map-profile-notifications-cnt {
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0.25rem;
+}
+#bx-sliding-menu-account .bx-menu-account-popup-profile-switcher .sys-profile-switch-row {
+    margin: 0 0.5rem;
+}
+#bx-sliding-menu-account .sys-profile-switch-row,
+#bx-sliding-menu-account .bx-menu-item-switch-profile-cnt .sys-profile-switch-row {
+    padding: 0.25rem 0.5rem;
+    min-height: 2.75rem;
+    border-radius: var(--bx-radius-xl);
 }
 #bx-sliding-menu-account .bx-menu-account-popup .bx-menu-item-addon.bx-def-unit-alert {
     position: relative;
-    padding: 0 0.25rem;
 }
 #bx-sliding-menu-account .bx-menu-account-popup-profile-create {
-    display: -webkit-flex;
-    display: flex;
-    -webkit-justify-content: center;
-    justify-content: center;
+    display: block;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-profile-create-cnt {
+#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-profile-create-cnt,
+#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-footer-cnt {
     width: 100%;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-btn {
-    justify-content: center;
-    width: 100%;
+#bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-hor > li.bx-menu-item-powered_by .sys-icon-svg {
+    width: auto;
+    height: 1rem;
+    overflow: visible;
 }
 
 /*--- Add Popup ---*/
@@ -274,15 +310,22 @@ div.bx-popup-menu-main.sys-add-content ul {
     overflow: visible;
 }
 
-/*--- Profile Stats/Followings Menu ---*/
+/*--- Profile Stats/Followings, Vertical & Category Block Menus ---*/
 .bx-db-content .bx-profile-stats .bx-profile-avatar-cnt,
 .bx-db-content .bx-profile-stats .bx-menu-vertical-more-less,
 .bx-db-container:not(.bx-dbc-nopadding) .bx-menu-vertical-more-less,
-.bx-db-container:not(.bx-dbc-nopadding) .bx-menu-profile-followings {
+.bx-db-container:not(.bx-dbc-nopadding) .bx-menu-profile-followings,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-db-content > ul.bx-menu-ver,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-category-list,
+.bx-db-container:not(.bx-dbc-nopadding) .bx-ads-categories {
     margin: -0.5rem; /* rows 8px from the block's edge, like menu rows in popups */
 }
 .bx-db-container:not(.bx-dbc-notitle) .bx-menu-vertical-more-less,
-.bx-db-container:not(.bx-dbc-notitle) .bx-menu-profile-followings {
+.bx-db-container:not(.bx-dbc-notitle) .bx-menu-profile-followings,
+.bx-db-container:not(.bx-dbc-notitle) .bx-db-content > ul.bx-menu-ver,
+.bx-db-container:not(.bx-dbc-notitle) .bx-category-list,
+.bx-db-container:not(.bx-dbc-notitle) .bx-ads-categories,
+.bx-db-container:not(.bx-dbc-notitle) .bx-menu-floating-blocks-dash {
     margin-top: 0;
 }
 

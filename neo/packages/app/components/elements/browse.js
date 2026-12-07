@@ -195,6 +195,7 @@ export default function Browse(props) {
 
     if (props.unitType) sSkeleton = [sSkeleton, props.unitType]
 
+    const listCount = listItems.length;
     const renderItem = useCallback(
         ({ item, index }) => {
             return isWeb ? (
@@ -202,6 +203,7 @@ export default function Browse(props) {
                     key={'item' + item.id}
                     item={item}
                     index={index}
+                    listCount={listCount}
                     numColumns={numColumns}
                     data={data}
                     unitMode={unitMode}
@@ -211,6 +213,7 @@ export default function Browse(props) {
                 <BrowseItem
                     item={item}
                     index={index}
+                    listCount={listCount}
                     numColumns={numColumns}
                     data={data}
                     unitMode={unitMode}
@@ -219,7 +222,7 @@ export default function Browse(props) {
             );
 
         },
-        [data, unitMode, numColumns, props]
+        [data, unitMode, numColumns, props, listCount]
     )
 
     const layout = layoutForList(data.module);
@@ -456,7 +459,10 @@ export default function Browse(props) {
     }
 
     if (!dataItems.length && listReady && isShowTitleInside)
-        return;
+        return null;
+
+    if (!dataItems.length && data?.hide_empty_msg && !filterElement && !props.exProps?.headerBlocks)
+        return null;
 
     return (
         <BlockWrapper {...props.blockWrapperProps}>

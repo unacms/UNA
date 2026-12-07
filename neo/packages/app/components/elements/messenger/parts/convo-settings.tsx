@@ -50,12 +50,14 @@ export default function ConvoSettings({ lotId, settings, onSaved, onError }: Con
 
     return (
         <View className="w-full gap-y-4 pb-4">
-            {settings.title ? <Text className="text-muted-foreground text-base">{settings.title}</Text> : null}
-            <View className="gap-y-3">
+            {settings.title ? <Text className="text-muted-foreground text-sm font-medium">{settings.title}</Text> : null}
+            <View className="gap-1">
                 {settings.options.map((option) => (
-                    <Row key={option.key} className="items-center gap-x-3">
-                        <Switch value={values.includes(option.key)} onValueChange={() => toggle(option.key)} label={option.value} />
-                        <Text className="text-popover-foreground text-base">{option.value}</Text>
+                    <Row key={option.key} className="min-h-11 items-center justify-between gap-3 rounded-xl px-3">
+                        <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium">{option.value}</Text>
+                        <View className="shrink-0">
+                            <Switch value={values.includes(option.key)} onValueChange={() => toggle(option.key)} label={option.value} />
+                        </View>
                     </Row>
                 ))}
             </View>

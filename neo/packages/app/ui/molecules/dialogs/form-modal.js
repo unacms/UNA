@@ -1,7 +1,15 @@
 import { Modal } from 'app/design/controls'
-import { getPageData, getLayoutName, BlockDataByType } from 'app/lib/util';
+import { getPageData, getLayoutName, BlockDataByType, decodeTextNode } from 'app/lib/util';
+import { resolveContentPageModalTitle } from 'app/lib/form-modal-title';
 import { BlockByDataInt as BlockByData } from 'app/components/block';
 import { View } from 'app/design/view';
+import { Text } from 'app/design/typography';
+import {
+    getFormModalErrorMessage,
+    hasRenderableModalBlocks,
+    hasTimelineFeedForm,
+    resolveFormModalPage,
+} from 'app/lib/form-modal-helpers';
 import { Keyboard } from 'react-native'
 import { components } from 'app/components/registry';
 import { Platform } from 'react-native'
@@ -129,13 +137,19 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
 
         const layoutBlocks1 = pageData == 'loading' ? layoutBlocks : (layoutBlocks || appSetting('layouts', pageData?.uri)?.blocks);
 
+        const modalTitle = resolveContentPageModalTitle(
+            getModalPostTitle(authorData, t),
+            pageData,
+            decodeTextNode
+        );
+
         return (
             <Modal
                 onClose={handleClose}
                 onVisible={!!pageData}
-                title={getModalPostTitle(authorData, t)}
+                title={modalTitle}
                 // Named while the title is still empty (loading), and by the page's title.
-                accessibilityLabel={pageData?.title || undefined}
+                accessibilityLabel={pageData?.title || (modalTitle.trim() || undefined)}
                 padding=""
                 outerClickClose={isWeb}
                 usePadding={true}
@@ -147,7 +161,16 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         );
     }
 
-    const isShowHeader = pageData.module != "bx_timeline";
+    const isLoading = pageData === 'loading';
+    const hasBlocks = !isLoading && hasRenderableModalBlocks(pageData);
+    const isTimelineComposer = !isLoading && hasTimelineFeedForm(pageData);
+    const isShowHeader = !isTimelineComposer;
+    const modalTitle = isShowHeader
+        ? (pageData.title || (!isLoading && !hasBlocks ? t('We ran into a problem') : null))
+        : null;
+    const fallbackErrorMessage = !isLoading && !hasBlocks
+        ? (getFormModalErrorMessage(pageData) || t('Something didn’t go as planned. Please try again or reload the page.'))
+        : null;
     // Form fields must sit directly inside the aware-scroll modal (no nested ScrollView),
     // otherwise the keyboard shifts layout incorrectly and won't scroll to the input.
     const Container = View;
@@ -166,10 +189,10 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
     return (
         <Modal
             maxWidth={modalWidth}
-            scrollable={pageData?.module == 'bx_timeline' ? false : true}
-            title={isShowHeader ? pageData.title : null}
+            scrollable={isTimelineComposer ? false : true}
+            title={modalTitle}
             // The feed's composer draws its own header and its page's title ("Profile Feed") says nothing about it.
-            accessibilityLabel={pageData.module == 'bx_timeline' ? t('Create post') : (pageData.title || undefined)}
+            accessibilityLabel={isTimelineComposer ? t('Create post') : (modalTitle || pageData.title || undefined)}
             onVisible={!!pageData}
             {...(isShowHeader && { onClose: () => { setPageData(false); handleModalClose() } })}
             //padding={isShowHeader ? " p-0 " : " p-0 "}
@@ -179,11 +202,17 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
 
         >
             <View className='flex-auto'>{/*p-3*/}
-                <Container key={pageData.module + (pageData.ts)} className={`flex-1 ${isShowHeader ? '' : 'overflow-visible'}`}>{/*px-3 sm:px-0*/}
+                <Container key={isLoading ? 'loading' : `${pageData.module || ''}-${pageData.ts || ''}`} className={`flex-1 ${isShowHeader ? '' : 'overflow-visible'}`}>{/*px-3 sm:px-0*/}
                     {
-                        pageData == 'loading' ? <View className="flex-1 items-center justify-center">
+                        isLoading ? <View className="flex-1 items-center justify-center">
                             <Loading />
-                        </View> :
+                        </View> : !hasBlocks ? (
+                            <View className="p-4 items-center justify-center">
+                                <Text className="text-center text-base text-muted-foreground">
+                                    {fallbackErrorMessage}
+                                </Text>
+                            </View>
+                        ) :
                             Object.keys(pageData?.elements || {}).map(key =>
                                 Object.keys(pageData.elements[key] || {}).map(key2 => (
                                     <BlockByData
@@ -258,12 +287,40 @@ export const FormModalHost = () => {
     return modalContent;
 }
 
-export const handleFormModal = async (oItem, event, setPageData, params) => {
-    const sResponse = await getFormModal(oItem, params);
-    setPageData({ ...sResponse.data, ts: Date.now(), url: oItem?.link?.replace(/^\/*/, "") + (params ? `&params[]=&params[]=${JSON.stringify({ params })}` : "") });
+export const handleFormModal = async (oItem, event, setPageData, params, options = {}) => {
+    const rawLink = typeof oItem?.link === 'string' ? oItem.link.replace(/^\/*/, '') : '';
+    const requestUrl = rawLink + (params ? `&params[]=&params[]=${JSON.stringify({ params })}` : '');
+    try {
+        const sResponse = await getFormModal(oItem, params);
+        const data = sResponse?.data && typeof sResponse.data === 'object' ? sResponse.data : {};
+        const hasError = Boolean(data?.error || Number(data?.code) >= 400 || Number(data?.page_status) >= 400);
+        if (!hasRenderableModalBlocks(data) && !hasError && typeof options?.onEmptyNavigate === 'function' && oItem?.link) {
+            setPageData(false);
+            options.onEmptyNavigate(oItem.link);
+            return;
+        }
+        setPageData({
+            ...data,
+            title: data?.title || oItem?.title,
+            ts: Date.now(),
+            url: sResponse?.resolvedUrl || requestUrl,
+        });
+    } catch {
+        setPageData({
+            error: true,
+            title: oItem?.title,
+            ts: Date.now(),
+            url: requestUrl,
+        });
+    }
 }
 
 export const getFormModal = async (oItem, params) => {
-    const url = oItem?.link?.replace(/^\/*/, "") + (params ? `&params[]=&params[]=${JSON.stringify({ params })}` : "");
-    return await getPageData(url, true);
+    const rawLink = typeof oItem?.link === 'string' ? oItem.link.replace(/^\/*/, '') : '';
+    const url = rawLink + (params ? `&params[]=&params[]=${JSON.stringify({ params })}` : '');
+    const { response, resolvedUrl } = await resolveFormModalPage(url, (targetUrl) => getPageData(targetUrl, true));
+    if (response && typeof response === 'object') {
+        return { ...response, resolvedUrl };
+    }
+    return { data: {}, resolvedUrl };
 }

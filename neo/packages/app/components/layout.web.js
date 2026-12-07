@@ -20,6 +20,7 @@ import { HeaderOptionsProvider } from 'app/ui/molecules/header/options';
 import { useFooter } from 'app/context/jotai/layout';
 import AppSidebar from 'app/ui/molecules/sidebar/app-sidebar';
 import { resolvePageLayout } from 'app/lib/header-layout';
+import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 import Script from 'next/script';
 
 // The layout the previous page had: a page whose data has none yet keeps the shell as it is.
@@ -58,8 +59,10 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
     }
 
     // UNA's Application layout: the sidebar is the page's left column, and the header and the content start beside it
-    // (`neo-app-shell`, design/styles/global.web.css). Members only: the sidebar's menus are theirs.
-    const hasSidebar = pageLayout === 'application' && !!currentUser;
+    // (`neo-app-shell`, design/styles/global.web.css). Members only: the sidebar's menus are theirs (and hidden while
+    // the email confirmation gate locks the site).
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
+    const hasSidebar = pageLayout === 'application' && !!currentUser && !lockUnconfirmed;
 
     return (
         <View className={`w-full flex-1 bg-background ${hasSidebar ? 'neo-app-shell' : ''}`}>
@@ -229,8 +232,9 @@ const Content = React.memo(({ children, currentUser, layoutName, url, stripInMai
     const isHideHeader = (appSetting('layout', 'hide_header_for_non_logged') && !currentUser) || appSetting('layout', 'hide_header_for_all');
     // Only reserve bottom space when the tab bar is actually rendered.
     // The tab bar renders for logged-in users (or when show_tabbar_on_mobile_non_logged is set)
-    // and only when the footer atom is truthy. Avoids phantom scroll on auth/guest pages.
-    const showBottomTabBar = footer && (currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged'));
+    // and only when the footer atom is truthy and not hidden by the unconfirmed-email gate. Avoids phantom scroll on auth/guest pages.
+    const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
+    const showBottomTabBar = footer && !lockUnconfirmed && (currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged'));
     const mainClassName = `${(!isChatLayout(layoutName) &&layoutName != 'post' && layoutName != 'task' && !isHideHeader && showBottomTabBar) ? ' pb-16 web:lg:pb-0 lg:pb-0 ' : ''} w-full mx-auto`;
     const contentKey = (layoutName === 'layout_1_column_wiki' || layoutName === 'wiki')
         ? 'wiki'

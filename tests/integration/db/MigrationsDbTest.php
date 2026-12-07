@@ -694,6 +694,88 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertArrayHasKey('late rc6', $this->_rows($sData));
     }
 
+    /**
+     * The .xml baselines that scripts/release/fold.php writes, run by the runner on a database that never ran the
+     * files, leave the strings the files left on a database that did. A module's file deletes strings, and its
+     * baseline keeps the deletions, with the module's conditions: a site where common ran and the module's baseline
+     * has not gets them when it runs, and a site without the module never deletes what only the module deletes.
+     */
+    public function testFoldedStringsGiveWhatTheFilesGave(): void
+    {
+        require_once BX_DIRECTORY_PATH_ROOT . 'scripts/release/fold.lib.php';
+
+        $sGone = $this->_key('gone');
+        $sInstalled = $this->_key('installed');
+        $sKept = $this->_key('kept');
+        $sLater = $this->_key('later');
+        $sPlain = $this->_key('plain');
+        $fRefresh = function () { return ''; };
+        $oLanguages = BxDolStudioLanguagesUtils::getInstance();
+        $iCategory = $oLanguages->getLanguageCategory('System');
+        $fInstalled = function () use ($oLanguages, $sInstalled, $sKept, $iCategory) {
+            // What the previous release's install SQL has.
+            $oLanguages->addLanguageString($sInstalled, 'Old', 0, $iCategory, false);
+            $oLanguages->addLanguageString($sKept, 'Kept', 0, $iCategory, false);
+        };
+        $fStrings = function (string $sName): string {
+            return "<resources name=\"en\" flag=\"gb\" title=\"English\">$sName</resources>";
+        };
+        $fAdd = function (string $sKey, string $sText): string {
+            return "<string_add name=\"$sKey\"><![CDATA[$sText]]></string_add>";
+        };
+        $fDel = function (string $sKey): string {
+            return "<string_del name=\"$sKey\"></string_del>";
+        };
+        $aExpected = ['gone' => [], 'installed' => [], 'kept' => [], 'later' => ['en' => 'Again'], 'plain' => ['en' => 'Plain']];
+        $fCheck = function (string $sMessage, array $aChanged = []) use ($aExpected, $sGone, $sInstalled, $sKept, $sLater, $sPlain) {
+            // English only: a site has the other languages it has, and adds a string to every one of them.
+            $fEnglish = function (string $sKey): array {
+                return array_intersect_key($this->_strings($sKey), ['en' => true]);
+            };
+            $this->assertSame(array_merge($aExpected, $aChanged), ['gone' => $fEnglish($sGone), 'installed' => $fEnglish($sInstalled), 'kept' => $fEnglish($sKept), 'later' => $fEnglish($sLater), 'plain' => $fEnglish($sPlain)], $sMessage);
+        };
+
+        $fInstalled();
+        $this->_write('2026110100_a_en.xml', self::XML_HEAD . $fStrings($fAdd($sGone, 'Gone')));
+        $this->_write('2026110200_b_en.xml', self::XML_HEAD . $fStrings($fDel($sGone) . $fDel($sInstalled) . $fDel($sKept) . $fDel($sLater)), 'module');
+        $this->_write('2026110300_c_en.xml', self::XML_HEAD . $fStrings($fAdd($sPlain, 'Plain')));
+        $this->_write('2026110400_d_en.xml', self::XML_HEAD . $fStrings($fAdd($sLater, 'Again')), 'module');
+        $this->assertSame('', $this->_migrations($aLog, '99.0.0', 'ledger_ran')->run($fRefresh)['failed']);
+        $fCheck('the files');
+
+        // The same site before the files ran, with the files folded into baselines.
+        foreach ([$sGone, $sInstalled, $sKept, $sLater, $sPlain] as $sKey)
+            $oLanguages->deleteLanguageString($sKey, 0, false);
+        $fInstalled();
+        $aGroups = foldAllStrings([
+            'migrations' => [$this->_sDir . '/common/2026110100_a_en.xml', $this->_sDir . '/common/2026110300_c_en.xml'],
+            'modules/boonex/test/migrations' => [$this->_sDir . '/module/2026110200_b_en.xml', $this->_sDir . '/module/2026110400_d_en.xml'],
+        ]);
+        $aFolders = ['migrations' => 'common', 'modules/boonex/test/migrations' => 'module'];
+        foreach ($aFolders as $sFold => $sDir) {
+            $aCovered = array_map(function ($sPath) { return basename($sPath, '.xml'); }, glob($this->_sDir . "/$sDir/*.xml"));
+            array_map('unlink', glob($this->_sDir . "/$sDir/*.xml"));
+            $sCovers = implode(' ', $aCovered);
+            $iNn = 0;
+            foreach ($aGroups[$sFold] as $g)
+                $this->_write(sprintf('20261203%02d_install_baseline_15_0_0_rc5_%s.xml', $iNn++, $g['name']), foldStringFile($g, '15.0.0', $sCovers), $sDir);
+            if (!$aGroups[$sFold])
+                $this->_write('2026120300_install_baseline_15_0_0_rc5.sql', self::SQL_META . "-- UNA-Migration-Scope: install\n-- " . BxDolMigrations::META_COVERS . ": $sCovers\nDO 0;\n", $sDir);
+        }
+        $this->assertCount(1, glob($this->_sDir . '/common/*.xml'), 'the adds, no deletions');
+        $this->assertCount(2, glob($this->_sDir . '/module/*.xml'), 'the deletions, and the add after them');
+        $this->assertStringNotContainsString('string_del', (string)file_get_contents(glob($this->_sDir . '/common/*.xml')[0]));
+
+        // Common ran, the module's baseline has not: nothing is deleted, as without the module's files.
+        $aResult = $this->_migrations($aLog, '99.0.0', 'ledger_new', 'dev', [$this->_source('common')])->run($fRefresh);
+        $this->assertSame('', $aResult['failed'], $aResult['error']);
+        $fCheck('common only', ['installed' => ['en' => 'Old'], 'kept' => ['en' => 'Kept'], 'later' => []]);
+
+        $aResult = $this->_migrations($aLog, '99.0.0', 'ledger_new')->run($fRefresh);
+        $this->assertSame('', $aResult['failed'], $aResult['error']);
+        $fCheck('the baselines');
+    }
+
     public static function providerBadCovers(): array
     {
         $sInstall = "-- UNA-Migration-Min-System-Version: 15.0.0\n-- UNA-Migration-Scope: install\n";

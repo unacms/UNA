@@ -38,6 +38,8 @@ export type DropdownMenuItemData = DropdownGridMenuItem & {
     rows?: DropdownMenuItemData[];
     /** The current page's row of a navigation menu: the selected look and `aria-current`, not a radio option. */
     current?: boolean;
+    /** Destructive action (Sign out, Delete): red text, soft red hover wash and icon chip. */
+    destructive?: boolean;
 };
 
 export type DropdownMenuVariant = 'vertical' | 'horizontal' | 'nopad' | 'grid' | 'tabs-overflow';

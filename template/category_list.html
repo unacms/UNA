@@ -1,21 +1,27 @@
-<div class="bx-category-list space-y-1">
+<div class="bx-category-list flex flex-col gap-1">
     <bx_if:show_all>
-        <div class="bx-category-list-item bx-stl-mil-wo-gaps">
-            <a class="bx-stl-mil-gaps flex items-center" href="__url__">
-                <span class="bx-cli-text bx-stl-mit">__name__</span>
+        <div class="bx-category-list-item __selected_class__ bx-stl-mil-wo-gaps rounded-xl">
+            <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__url__">
+                <span class="bx-cli-text bx-stl-mit flex-1 min-w-0 truncate">__name__</span>
+                <bx_if:show_num>
+                    <span class="bx-cli-count bx-menu-addon ms-auto flex-none"><span class="bx-menu-addon-cnt">__num__</span></span>
+                </bx_if:show_num>
             </a>
         </div>
     </bx_if:show_all>
     <bx_repeat:cats>
-        <div class="bx-category-list-item __selected_class__ bx-stl-mil-wo-gaps">
-            <a class="bx-stl-mil-gaps flex items-center" href="__url__">
+        <div class="bx-category-list-item __selected_class__ bx-stl-mil-wo-gaps rounded-xl">
+            <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__url__">
                 <bx_if:show_icon>
-                    <span class="bx-cli-icon bx-stl-mii">
+                    <span class="bx-cli-icon bx-stl-mii flex-none">
                         <bx_if:show_icon_font><i class="sys-icon __icon_name__"></i></bx_if:show_icon_font>
                         <bx_if:show_icon_html><i class="sys-icon sys-icon-emoji">__icon_code__</i></bx_if:show_icon_html>
                     </span>
                 </bx_if:show_icon>
-                <span class="bx-cli-text bx-stl-mit">__name__ (__num__)</span>
+                <span class="bx-cli-text bx-stl-mit flex-1 min-w-0 truncate">__name__</span>
+                <bx_if:show_num>
+                    <span class="bx-cli-count bx-menu-addon ms-auto flex-none"><span class="bx-menu-addon-cnt">__num__</span></span>
+                </bx_if:show_num>
             </a>
         </div>
     </bx_repeat:cats>

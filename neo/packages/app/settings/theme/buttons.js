@@ -586,7 +586,7 @@ export const settingsButtons = {
                     focused: 'bg-button',
                     pressed: 'bg-button-hover',
                     active: 'bg-muted/50 ',
-                    pressedToggle: 'bg-button-hover',
+                    pressedToggle: 'bg-accent-200/60 dark:bg-accent-900/60',
                     // A cast like or reaction (selectedState="voted" in objects/likes, reactions).
                     voted: 'bg-accent/60',
                     disabled: 'opacity-50',
@@ -663,7 +663,7 @@ export const settingsButtons = {
                     focused: '',
                     pressed: '',
                     active: '',
-                    pressedToggle: '',
+                    pressedToggle: 'bg-accent-200/60 dark:bg-accent-900/60',
                     disabled: 'opacity-50',
                 },
                 text: {
@@ -673,7 +673,7 @@ export const settingsButtons = {
                     focused: 'text-foreground',
                     pressed: 'text-foreground',
                     active: 'text-foreground',
-                    pressedToggle: 'text-foreground',
+                    pressedToggle: 'text-accent-foreground',
                     disabled: 'text-muted-foreground',
                 },
             },

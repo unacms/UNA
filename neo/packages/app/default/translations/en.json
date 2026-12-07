@@ -228,5 +228,12 @@
     "date_weekday_short_5": "Fr",
     "date_weekday_short_6": "Sa",
     "Wrong email? Sign out": "Sign out",
-    "optional": "optional"
+    "Enter the verification code we sent to {{email}}.": "Enter the verification code we sent to {{email}}.",
+    "Verification code": "Verification code",
+    "Resend in {{seconds}}s": "Resend in {{seconds}}s",
+    "New verification code emailed": "New verification code emailed",
+    "Could not resend verification email. Please try again.": "Could not resend verification email. Please try again.",
+    "optional": "optional",
+    "replied": "replied",
+    "posted": "posted"
 }

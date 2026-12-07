@@ -582,7 +582,7 @@ class BxBaseFormView extends BxDolForm
 
                     foreach($aInput['values'] as $aValue) {
                         //--- Selected friends
-                        if(isset($aValue['key']) && (int)$aValue['key'] == BX_DOL_PG_FRIENDS_SELECTED) {
+                        if($oProfile && isset($aValue['key']) && (int)$aValue['key'] == BX_DOL_PG_FRIENDS_SELECTED) {
                             $aIds = BxDolConnection::getObjectInstance('sys_profiles_friends')->getConnectedContent($oProfile->id(), true, 0, 20);
                             if(!empty($aIds) && is_array($aIds)) {
                                 $aInput['values_friends'] = [];
@@ -592,7 +592,7 @@ class BxBaseFormView extends BxDolForm
                         }
 
                         //--- Selected relations
-                        if(isset($aValue['key']) && (int)$aValue['key'] == BX_DOL_PG_RELATIONS_SELECTED) {
+                        if($oProfile && isset($aValue['key']) && (int)$aValue['key'] == BX_DOL_PG_RELATIONS_SELECTED) {
                             $aIds = BxDolConnection::getObjectInstance('sys_profiles_relations')->getConnectedContent($oProfile->id(), true, 0, 20);
                             if(!empty($aIds) && is_array($aIds)) {
                                 $aInput['values_relations'] = [];

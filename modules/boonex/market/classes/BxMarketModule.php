@@ -1574,8 +1574,11 @@ class BxMarketModule extends BxBaseModTextModule
         $CNF = &$this->_oConfig->CNF;
 
         $oMenu = BxTemplMenu::getObjectInstance($CNF['OBJECT_MENU_ACTIONS_VIEW_ENTRY_MORE']);
+        if(!$oMenu)
+            return CHECK_ACTION_RESULT_NOT_ALLOWED;
+
         $oMenu->setContentId($aDataEntry[$CNF['FIELD_ID']]);
-        if(!$oMenu || !$oMenu->isVisible())
+        if(!$oMenu->isVisible())
             return CHECK_ACTION_RESULT_NOT_ALLOWED;
 
         return CHECK_ACTION_RESULT_ALLOWED;

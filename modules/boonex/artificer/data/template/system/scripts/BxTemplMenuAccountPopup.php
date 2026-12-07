@@ -19,9 +19,15 @@ class BxTemplMenuAccountPopup extends BxBaseMenuAccountPopup
 
     protected function _getMenuItemProfileActive ($aItem)
     {
+        $bOwnProfile = BxBaseMenuAccountNotifications::isViewingOwnProfile($this->_oProfile);
+        $sAvatar = $this->_oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
+
         return $this->_oTemplate->parseHtmlByName('map_profile_active.html', [
-            'profile_unit' => $this->_oProfile->getUnit(),
-            'color_scheme_switcher' => BxTemplFunctions::getInstance()->getColorSchemeSwitcher(),
+            'avatar' => $sAvatar,
+            'title' => bx_process_output($this->_oProfile->getDisplayName()),
+            'url' => $this->_oProfile->getUrl(),
+            'class_active' => $bOwnProfile ? ' bx-menu-tab-active' : '',
+            'attrs' => $bOwnProfile ? ' aria-current="page"' : '',
         ]);
     }
 }

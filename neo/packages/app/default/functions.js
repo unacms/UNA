@@ -44,13 +44,9 @@ export function layoutForList(endpoint, unitMode = '') {
     if (!endpoint || requestUrl?.includes('bx_timeline') || paramsRequestUrl?.includes('bx_timeline') || unitName == "notifications")
         return 'w-full';
 
-    // Forum rows: 2px apart on phones; 16px apart in a narrow list on wider screens (a side
-    // column); from 40rem each card pads 8px instead.
+    // Forum rows: stacked as a unified compact list with hairline dividers.
     if (moduleName == 'bx_forum' || requestUrl?.includes('r=bx_forum'))
-         return 'w-full mb-0.5 sm:mb-4 @list-sm/list:p-2 @list-sm/list:m-0';
-
-    if (moduleName == 'bx_groups' || requestUrl?.includes('r=bx_groups'))
-        return 'w-full @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4 p-1.5';
+        return 'w-full';
 
     if (moduleName == 'bx_videos')
         return 'w-full @list-sm/list:w-1/2 @list-lg/list:w-1/3 @list-xl/list:w-1/4 px-3 pt-3 @list-sm/list:p-2  ';
@@ -95,11 +91,7 @@ export function paddingForList(endpoint) {
     // list's edges too (below the subtabs, and inside the card where it shows).
     if (endpoint?.unit == "notifications")
         return ['sm:py-1.5', card].join(' ').trim();
-    // Groups cards pad themselves 6px (12px between them): 10px around the list puts their edges 16px in, in line
-    // with the page header and the section's icon, on every screen size.
-    if (endpoint?.module == 'bx_groups' || endpoint?.request_url?.includes('r=bx_groups'))
-        return ['m-2.5', card].join(' ').trim();
-    // Profile lists run flush rows on mobile: edge-to-edge card rows, each 1px
+    // Profile and context lists run flush rows on mobile: edge-to-edge card rows, each 1px
     // below the one above, like the Notifications and Messages rows. The
     // sm+ grid spaces its cards (`padding_content`: container queries from
     // list-sm, 40rem, so never on a phone).

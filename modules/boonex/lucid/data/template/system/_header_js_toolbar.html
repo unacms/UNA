@@ -3,22 +3,48 @@
 
     $(document).ready(function () {
 		if (aDolOptions.sys_fixed_header !== undefined && aDolOptions.sys_fixed_header != 'on'){
-			// hide toolbar on scrolldown, show - on scroll up
-			new Headroom($('#bx-toolbar').get(0), {
-				tolerance: {
-					down: 10,
-					up: 20
-				},
-				offset: 200,
-				classes: {
-					initial: "bx-toolbar-anim",
-					pinned: "bx-toolbar-reset",
-					unpinned: "bx-toolbar-up"
-				},
-				onUnpin: function() {
-					bx_menu_slide_close_all_opened();
-				}
-			}).init();
+			// hide toolbar on scrolldown, show - on scroll up (below desktop 1024px)
+			var oToolbar = $('#bx-toolbar');
+			if(oToolbar && oToolbar.length > 0) {
+				var oShyMq = window.matchMedia('(max-width: 1023.98px)');
+				var fnSyncSticky = function(bAnimate) {
+					if(typeof window.bx_sync_sticky_sidebar_offset === 'function')
+						window.bx_sync_sticky_sidebar_offset(bAnimate);
+				};
+
+				new Headroom(oToolbar.get(0), {
+					tolerance: {
+						down: 10,
+						up: 20
+					},
+					offset: 200,
+					classes: {
+						initial: "bx-toolbar-anim",
+						pinned: "bx-toolbar-reset",
+						unpinned: "bx-toolbar-up"
+					},
+					onPin: function() {
+						fnSyncSticky(true);
+					},
+					onUnpin: function() {
+						if(oShyMq.matches)
+							bx_menu_slide_close_all_opened();
+
+						fnSyncSticky(true);
+					}
+				}).init();
+
+				var fnOnViewportChange = function() {
+					if(!oShyMq.matches)
+						oToolbar.removeClass('bx-toolbar-up').addClass('bx-toolbar-reset');
+
+					fnSyncSticky(false);
+				};
+				if(typeof oShyMq.addEventListener === 'function')
+					oShyMq.addEventListener('change', fnOnViewportChange);
+				else if(typeof oShyMq.addListener === 'function')
+					oShyMq.addListener(fnOnViewportChange);
+			}
 
 			var mq = bx_check_mq();
 			if(mq == 'mobile') {

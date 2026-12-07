@@ -146,7 +146,8 @@ export const settingsLayout = {
             // which holds the logo with the page title or a context switcher (their own gap-3 is not changed).
             content: ' items-center justify-between gap-4 lg:gap-2 h-16 lg:bg-card/60 lg:shadow-border-b dark:lg:shadow-border-b-deep mx-auto w-full ',
             /** Optional. When set (non-blank), applied to header content only while scrollY > 0. If unset, legacy `content_pinned_fixed` behavior is unchanged. */
-            content_scrolled: ' lg:backdrop-blur-lg ',
+            // On web below `lg`, give the floating header the card fill, hairline border and blur once scrolled so pages with `band={false}` do not overlap scrolled body text.
+            content_scrolled: ' web:bg-card/80 lg:bg-card/60 web:shadow-border-b web:dark:shadow-border-b-deep web:backdrop-blur-lg ',
             content_pinned_fixed: '  ',
             // Shrinks (the page title truncates) so the actions on the right keep their room.
             content_left: 'min-w-0 shrink ps-4 lg:pe-4 gap-3',
@@ -261,6 +262,14 @@ export const settingsLayout = {
         copilot: {
             layout: 'chat',
         },
+        // Default layout for `/search-keyword` when UNA's `sys_search_keyword` has no `config_api`
+        // (keeps the search input box visible on the results page).
+        'search-keyword': {
+            layout: 'navigator_search',
+        },
+        // Matches UNA's layout_top_area_bar_content_bar.html:
+        // < md: 1 column (center 100%); md: 2 columns (left 25%, center 75%, right drops);
+        // >= lg: 3 columns (left 25%, center 50%, right 25%).
         home: {
             adjustable: false,
             sizable: false,
@@ -269,8 +278,18 @@ export const settingsLayout = {
                     defaultSize: 0,
                     minSize: 0,
                     maxSize: 25,
-                    breakpoint: 'xl',
+                    breakpoint: 'md',
                     responsive: {
+                        md: {
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
+                        },
+                        lg: {
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
+                        },
                         xl: {
                             defaultSize: 25,
                             minSize: 25,
@@ -288,10 +307,15 @@ export const settingsLayout = {
                     minSize: 50,
                     maxSize: 100,
                     responsive: {
+                        md: {
+                            defaultSize: 75,
+                            minSize: 75,
+                            maxSize: 75,
+                        },
                         lg: {
-                            defaultSize: 65,
-                            minSize: 65,
-                            maxSize: 65,
+                            defaultSize: 50,
+                            minSize: 50,
+                            maxSize: 50,
                         },
                         xl: {
                             defaultSize: 50,
@@ -308,13 +332,13 @@ export const settingsLayout = {
                 right: {
                     defaultSize: 0,
                     minSize: 0,
-                    maxSize: 35,
+                    maxSize: 25,
                     breakpoint: 'lg',
                     responsive: {
                         lg: {
-                            defaultSize: 35,
-                            minSize: 35,
-                            maxSize: 35,
+                            defaultSize: 25,
+                            minSize: 25,
+                            maxSize: 25,
                         },
                         xl: {
                             defaultSize: 25,
@@ -454,6 +478,60 @@ export const settingsLayout = {
                     breakpoint: 'lg',
                 },
                 center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
+            },
+        },
+        // Discussions pages match UNA's layout_top_area_bar_left (left column from md / 768px),
+        // keeping Categories in sync with bx_forum_categories (hidden on phone) and
+        // bx_forum_categories_hor (hidden on tablet/desktop).
+        discussions: {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 33.33,
+                    minSize: 15,
+                    maxSize: 40,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
+            },
+        },
+        'discussions-home': {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
+                right: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'xl',
+                },
+            },
+        },
+        'discussions-category': {
+            adjustable: true,
+            sizable: true,
+            cells: {
+                left: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'md',
+                },
+                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
+                right: {
+                    defaultSize: 25,
+                    minSize: 20,
+                    maxSize: 30,
+                    breakpoint: 'xl',
+                },
             },
         },
         'cols-c-r': {

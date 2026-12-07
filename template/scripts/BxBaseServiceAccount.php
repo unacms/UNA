@@ -19,6 +19,9 @@ class BxBaseServiceAccount extends BxDol
     /** The last confirmed key was a new email of an account, @see _confirmEmail */
     protected $_bEmailChangeConfirmed = false;
 
+    /** The last confirmation attempt was for a logged-in account whose email is already confirmed, @see _confirmEmail */
+    protected $_bEmailAlreadyConfirmed = false;
+
     public function __construct()
     {
         parent::__construct();
@@ -639,11 +642,8 @@ class BxBaseServiceAccount extends BxDol
     {
         $bApi = bx_is_api();
         // if user is logged in and email is confirmed then just display a message, unless a new email waits for its code
-        if (isLogged() && !bx_get('code')) {
-            $oAccount = BxDolAccount::getInstance();
-            if ($oAccount->isConfirmedEmail() && !$oAccount->getEmailPending())
-                return $bApi ? [bx_api_get_msg(_t("_sys_txt_confirm_email_already_confirmed"))] : MsgBox(_t("_sys_txt_confirm_email_already_confirmed"));
-        }
+        if (!bx_get('code') && $this->_isLoggedAccountEmailAlreadyConfirmed())
+            return $this->_emailAlreadyConfirmedResponse($bApi);
 
         // if confirmation code is provided in the URL - perform email confirmation right away
         if (bx_get('code') !== false)
@@ -806,8 +806,12 @@ class BxBaseServiceAccount extends BxDol
         $bApi = bx_is_api();
         
         $mixedAccountId = $this->_confirmEmail($sKey);
-        if(is_string($mixedAccountId) && !is_numeric($mixedAccountId))
+        if(is_string($mixedAccountId) && !is_numeric($mixedAccountId)) {
+            if ($this->_bEmailAlreadyConfirmed)
+                return $this->_emailAlreadyConfirmedResponse($bApi);
+
             return $bApi ? [bx_api_get_msg($mixedAccountId)] : MsgBox($mixedAccountId);
+        }
 
         // a new email of a confirmed account: back to the email settings, which show it
         if($this->_bEmailChangeConfirmed) {
@@ -861,8 +865,12 @@ class BxBaseServiceAccount extends BxDol
         $bApi = bx_is_api();
         $mixedAccountId = $this->_confirmEmail($sKey);
         
-        if(is_string($mixedAccountId) && !is_numeric($mixedAccountId))
+        if(is_string($mixedAccountId) && !is_numeric($mixedAccountId)) {
+            if ($this->_bEmailAlreadyConfirmed)
+                return $this->_emailAlreadyConfirmedResponse($bApi);
+
             return $bApi ? [bx_api_get_msg($mixedAccountId)] : MsgBox($mixedAccountId);
+        }
             
         if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()){
 			$oSockets->sendEvent('sys_account', $mixedAccountId, 'confirmed', '');
@@ -938,7 +946,8 @@ class BxBaseServiceAccount extends BxDol
                 ];
         }
 
-        if (bx_get('key') !== false)
+        $sResetKey = bx_get('key');
+        if (is_string($sResetKey) && trim($sResetKey) !== '')
             return $this->resetPassword();
 
         $oForm = BxDolForm::getObjectInstance('sys_forgot_password', 'sys_forgot_password');
@@ -1240,12 +1249,39 @@ class BxBaseServiceAccount extends BxDol
         return $sPassword;
     }
 
+    protected function _isLoggedAccountEmailAlreadyConfirmed()
+    {
+        if (!isLogged())
+            return false;
+
+        $oAccount = BxDolAccount::getInstance();
+        return $oAccount && $oAccount->isConfirmedEmail() && !$oAccount->getEmailPending();
+    }
+
+    protected function _emailAlreadyConfirmedResponse($bApi)
+    {
+        $sMsg = _t("_sys_txt_confirm_email_already_confirmed");
+        return $bApi
+            ? [bx_api_get_msg($sMsg, ['ext' => ['msg_type' => 'info', 'already_confirmed' => true]])]
+            : MsgBox($sMsg);
+    }
+
     protected function _confirmEmail($sKey)
     {
+        $this->_bEmailChangeConfirmed = false;
+        $this->_bEmailAlreadyConfirmed = false;
+        $sKey = trim((string)$sKey);
+
         // check if key exists
         $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM);
-        if (!$oKey || !$oKey->isKeyExists($sKey))
+        if (!$oKey || !$oKey->isKeyExists($sKey)) {
+            if ($this->_isLoggedAccountEmailAlreadyConfirmed()) {
+                $this->_bEmailAlreadyConfirmed = true;
+                return _t("_sys_txt_confirm_email_already_confirmed");
+            }
+
             return _t("_sys_txt_confirm_email_error_occured");
+        }
 
         // check if key data exists
         $aData = $oKey->getKeyData($sKey);
@@ -1269,6 +1305,16 @@ class BxBaseServiceAccount extends BxDol
 
         // remove key
         $oKey->removeKey($sKey);
+
+        // key from an earlier confirmation letter for an account that is already confirmed
+        if ($oAccount->isConfirmedEmail()) {
+            if (isLogged() && (int)getLoggedId() === (int)$aData['account_id']) {
+                $this->_bEmailAlreadyConfirmed = true;
+                return _t("_sys_txt_confirm_email_already_confirmed");
+            }
+
+            return _t("_sys_txt_confirm_email_error_occured");
+        }
 
         // confirm email
         if (!$oAccount->updateEmailConfirmed(true))

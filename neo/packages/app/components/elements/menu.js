@@ -4,18 +4,47 @@ import { components } from 'app/components/registry';
 import { appSetting, getMenuHub, getMenuSectionListItems, getMenuView } from 'app/lib/util';
 import MenuGrid from './menu-grid';
 import MenuCards from './menu-cards';
+import MenuHorizontal from './menu-horizontal';
 import { useState } from 'react';
 import SettingsMenu from './settings-menu';
 import { hasMenuSections } from 'app/lib/menu-sections';
+import { buildMenuCurrentUrl, isMenuItemActive } from 'app/lib/conductor-route-match';
+import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router';
+import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 
 const conductorTheme = appSetting('theme', 'conductor');
 
-// `itemsClassName`: classes for the list of links in place of `w-full`, e.g. the Conductor's left
+const NO_TITLE_DESIGNBOXES = new Set([0, 10, 13, 3]);
+const NO_PAD_DESIGNBOXES = new Set([0, 4, 1, 5, 3]);
+
+/** Pull vertical block menus outward by -8px (-m-2, mt-0 when titled) so 12px rows sit 8px from the block edge. */
+export function blockMenuPullClass(blockWrapperProps) {
+    if (!blockWrapperProps || blockWrapperProps.contentOnly || blockWrapperProps.showPadding === false) {
+        return '';
+    }
+    const block = blockWrapperProps.block;
+    if (block?.designbox_id == null) {
+        return '-m-2';
+    }
+    const id = Number(block.designbox_id);
+    const hasPad = blockWrapperProps.showPadding ?? !NO_PAD_DESIGNBOXES.has(id);
+    if (!hasPad) {
+        return '';
+    }
+    const hasTitle = blockWrapperProps.showTitle ?? (
+        !NO_TITLE_DESIGNBOXES.has(id) || Boolean(block?.menu?.items?.length)
+    );
+    return hasTitle ? '-mx-2 -mb-2 mt-0' : '-m-2';
+}
+
+// `itemsClassName`: classes for the list of links in place of the -8px block pull, e.g. the Conductor's left
 // panel lines them up with its own links (`-mx-1`: a fixed `w-full` would cancel the right margin).
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
-    const currentPath = String(url || '');
-    const currentPathComparable = currentPath.replace(/^\/+/, '');
+    const highlightRef = useMenuHighlight();
+    const pathname = usePathname();
+    const searchParams = useLocalSearchParams();
+    const currentPath = buildMenuCurrentUrl(url, pathname, searchParams);
     const depthClassNameMap = {
         0: '',
         1: conductorTheme.menu_categ_indent,
@@ -29,10 +58,10 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
         return Boolean(path && path !== 'javascript:void(0)');
     };
     const hasActiveDescendant = (item) => {
+        if (Boolean(item?.selected || item?.active)) return true;
         const itemPath = String(item?.url || item?.link || '');
         if (itemPath && itemPath !== 'javascript:void(0)') {
-            const itemPathComparable = itemPath.replace(/^\/+/, '');
-            if (itemPathComparable && itemPathComparable === currentPathComparable) return true;
+            if (isMenuItemActive(itemPath, currentPath)) return true;
         }
         const children = item?.subitems || [];
         return children.some((child) => hasActiveDescendant(child));
@@ -63,21 +92,29 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
             const indexPath = parentIndexPath ? `${parentIndexPath}-${index}` : String(index);
             const itemId = getItemId(item, indexPath);
             const itemPath = (() => {
-                const p = String(item?.url || item?.link || '');
+                const p = String(item?.url || item?.link || '').trim();
                 if (!p || p === 'javascript:void(0)') return '';
-                return p.startsWith('/') ? p : `/${p}`;
+                if (/^https?:/.test(p) || p.startsWith('/')) return p;
+                return `/${p}`;
               })();
-            const itemPathComparable = itemPath.replace(/^\/+/, '');
-            const isActive = Boolean(itemPathComparable && itemPathComparable === currentPathComparable);
+            const isActive = Boolean(item?.selected || item?.active) || isMenuItemActive(itemPath, currentPath);
             const children = item?.subitems || [];
             const hasChildren = children.length > 0;
             const isExpanded = Boolean(expandedMap[itemId]);
             const title = item?.title || item?.name;
-            const icon = item?.icon || 'Circle';
+            const icon = item?.icon || '';
             const canNavigate = hasItemPath(item);
+            const rawAddon = item?.addon != null && String(item.addon).trim() !== ''
+                ? item.addon
+                : (item?.num != null && String(item.num).trim() !== '' ? String(item.num) : undefined);
+            const addon = rawAddon != null && typeof rawAddon === 'object'
+                ? rawAddon
+                : (rawAddon != null && String(rawAddon).trim() !== '0'
+                    ? { text: String(rawAddon).trim(), variant: 'neutral', hideZero: true }
+                    : undefined);
 
             return (
-                <View key={`lmenu-${itemId}`} className="w-full gap-0.5">
+                <View key={`lmenu-${itemId}`} className="w-full gap-1">
                     {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                     <View className={getDepthClassName(depth)}>
                     <MenuItemSidebarWithWrapper
@@ -86,11 +123,12 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                         icon={icon}
                         iconEnd={!canNavigate && hasChildren ? (isExpanded ? 'ChevronDown' : 'ChevronRight') : undefined}
                         isActive={isActive}
+                        addon={addon}
                         onPress={!canNavigate && hasChildren ? () => toggleExpanded(itemId) : undefined}
                     />
                     </View>
                     {hasChildren && isExpanded ? (
-                        <View className="gap-0.5">
+                        <View className="gap-1">
                             {renderItems(children, depth + 1, indexPath)}
                         </View>
                     ) : null}
@@ -134,9 +172,20 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
         );
     }
 
+    // A menu UNA draws as a horizontal pill bar (`"view": "horizontal"`, e.g. Discussions categories on small screens).
+    if (getMenuView(data?.content) === 'horizontal') {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <MenuHorizontal items={topLevelItems} currentUrl={currentPath} />
+            </BlockWrapper>
+        );
+    }
+
+    const pullClassName = itemsClassName || blockMenuPullClass(blockWrapperProps);
+
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View className={`gap-0.5 ${itemsClassName || 'w-full'}`}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} gap-1 ${pullClassName}`.trim()}>
                 {renderItems(topLevelItems)}
             </View>
         </BlockWrapper>

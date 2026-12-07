@@ -47,6 +47,7 @@ function BxDolMenuMoreAuto(options)
     this._fShift = 0;
     this._bSettled = false;
     this._oResizeObserver = null;
+    this._oMutationObserver = null;
 }
 
 /**
@@ -151,6 +152,13 @@ BxDolMenuMoreAuto.prototype.init = function()
     else
         this._layout(false);
 
+    if(this._oSubmenu.length && typeof(window.MutationObserver) != 'undefined') {
+        this._oMutationObserver = new MutationObserver(function() {
+            $this._syncActiveMore();
+        });
+        this._oMutationObserver.observe(this._oSubmenu.get(0), {attributes: true, attributeFilter: ['class'], subtree: true});
+    }
+
     if(this._bStaticMode) {
         this._reveal(false);
         return;
@@ -189,11 +197,15 @@ BxDolMenuMoreAuto.prototype._isOnPage = function()
 
 BxDolMenuMoreAuto.prototype._release = function()
 {
-    if(!this._oResizeObserver)
-        return;
+    if(this._oResizeObserver) {
+        this._oResizeObserver.disconnect();
+        this._oResizeObserver = null;
+    }
 
-    this._oResizeObserver.disconnect();
-    this._oResizeObserver = null;
+    if(this._oMutationObserver) {
+        this._oMutationObserver.disconnect();
+        this._oMutationObserver = null;
+    }
 };
 
 /**
@@ -489,7 +501,20 @@ BxDolMenuMoreAuto.prototype._apply = function(sLayout)
     // menu.css), as NEO's bar, which is as wide as all its tabs: the row's own items sit in its middle.
     this._oMenu.toggleClass('bx-mma-more', sLayout.includes('0'));
 
+    this._syncActiveMore();
+
     this._sLayout = sLayout;
+};
+
+/**
+ * Mark the 'more' trigger when the active tab is inside its popup, so the viewer can see where they are.
+ */
+BxDolMenuMoreAuto.prototype._syncActiveMore = function()
+{
+    if(!this._oItemMore || !this._oItemMore.length || !this._oSubmenu || !this._oSubmenu.length)
+        return;
+
+    this._oItemMore.toggleClass('bx-mma-has-active', this._oSubmenu.children(this._sClassItem + '.bx-menu-tab-active').length > 0);
 };
 
 /**

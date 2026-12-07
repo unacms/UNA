@@ -526,7 +526,8 @@ class BxInvModule extends BxDolModule
         $sReturn = '';
 
         $sKey = bx_get($this->_oConfig->getKeyCode());
-        $bKey = $sKey !== false;
+        $sKey = is_string($sKey) ? trim($sKey) : '';
+        $bKey = $sKey !== '';
         if($bKey) {
             $sKey = bx_process_input($sKey);
 
@@ -537,7 +538,8 @@ class BxInvModule extends BxDolModule
                 $this->_oConfig->unsetKey();
         }
 
-        if($this->_oConfig->getKey() !== false)
+        $sSessionKey = $this->_oConfig->getKey();
+        if($sSessionKey !== false && trim((string)$sSessionKey) !== '')
             return $sReturn;
 
         if($this->_bIsApi) {

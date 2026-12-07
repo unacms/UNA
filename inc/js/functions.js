@@ -941,7 +941,7 @@ function bx_menu_popup_inline (jSel, e, options) {
     if ($(jSel + ':visible').length) 
         $(jSel).dolPopupHide(); 
     else {
-        var options = options || {};
+        var options = (options && typeof options === 'object') ? options : {};
 
         var bElement = e != undefined && $(e).length != 0;
 
@@ -3558,16 +3558,36 @@ function bx_menu_highlight(oContext)
 {
     $(oContext).not('.bx-std *').find('.bx-popup ul').filter(function() {
         var oList = $(this);
-        return !oList.is('.bx-menu-hor, .bx-menu-custom-hor, .bx-menu-floating-blocks-wide, .bx-menu-list-desc-cards, .bx-menu-highlight-list') && oList.children('li').find('a').length > 1;
+        return !oList.is('.bx-menu-hor, .bx-menu-custom-hor, .bx-menu-list-desc-cards, .bx-menu-highlight-list') && oList.children('li').find('a').length > 1;
     }).each(function(iIndex, eList) {
         bx_menu_highlight_list(eList);
+    });
+
+    bx_menu_highlight_blocks(oContext);
+}
+
+function bx_menu_highlight_blocks(oContext)
+{
+    var oScope = oContext ? $(oContext) : $(document);
+    var sSelector = '#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats, ul.bx-menu-vertical-more-less, ul.bx-menu-object-bx_forum_categories, ul.bx-menu-profile-followings, ul.bx-menu-pf-subitems, .bx-db-content > ul.bx-menu-ver, .bx-category-list, .bx-ads-categories-cnt';
+    var oMatches = oScope.find(sSelector).add(oScope.filter(sSelector));
+
+    oMatches.not('.bx-std *, .bx-popup *, .bx-menu-hor, .bx-menu-custom-hor, .bx-menu-highlight-list').each(function(iIndex, eList) {
+        var sItemSel = eList.tagName === 'UL' ? 'li' : '.bx-category-list-item, .bx-ads-category';
+        if($(eList).children(sItemSel).find('a').length > 1)
+            bx_menu_highlight_list(eList);
     });
 }
 
 $(document).ready(function() {
-    // The header's main menu, the homepage's apps grid and the profile menu beside the feed (styled in Artificer's general.css).
-    $('#bx-toolbar ul.bx-menu-main, ul.bx-menu-object-sys_homepage, ul.bx-menu-object-sys_profile_stats').not('.bx-std *, .bx-popup *, .bx-menu-highlight-list').each(function(iIndex, eList) {
-        bx_menu_highlight_list(eList);
+    // The header's main menu, the homepage's apps grid, vertical block menus, and category lists.
+    bx_menu_highlight_blocks(document);
+
+    // Re-attach on dynamic / HTMX page swaps.
+    $(document).on('htmx:afterSwap htmx:afterSettle', function(oEvent) {
+        var oOrig = oEvent && oEvent.originalEvent;
+        var oTarget = (oOrig && oOrig.detail && oOrig.detail.target) || (oEvent && oEvent.detail && oEvent.detail.target) || (oEvent && oEvent.target) || document;
+        bx_menu_highlight_blocks(oTarget);
     });
 
     // The header's main menu: the current tab's pill slides to the next current tab (styled in Artificer's general.css).
@@ -3650,23 +3670,38 @@ function bx_menu_current_pill(eList)
 function bx_menu_highlight_list(eList)
 {
     var oList = $(eList).addClass('bx-menu-highlight-list');
+    var sItemSel = eList.tagName === 'UL' ? 'li' : '.bx-category-list-item, .bx-ads-category';
+    var sSkipSel = '.bx-menu-no-highlight, .bx-menu-item-switch-profile, .bx-menu-item-logout, .bx-menu-tab-active, .bx-menu-item-active';
 
-    // Inside a popup that hangs from this list (the row's More item holds its list): not this list's to light.
+    // Inside a popup or nested subitems list that hangs from this list: not this list's to light.
     var fHanging = function(eTarget) {
         var ePopup = $(eTarget).closest('.bx-popup').get(0);
-        return !!ePopup && $.contains(eList, ePopup);
+        if(ePopup && $.contains(eList, ePopup))
+            return true;
+
+        var eNested = $(eTarget).closest('.bx-menu-highlight-list').get(0);
+        return !!eNested && eNested !== eList && $.contains(eList, eNested);
     };
 
     var fItem = function(eTarget) {
-        if(fHanging(eTarget))
+        if(fHanging(eTarget) || $(eTarget).closest('.bx-menu-no-highlight').length)
             return null;
 
-        var oItem = $(eTarget).closest(oList.children('li'));
-        return oItem.length && oItem.is(':visible') && oItem.find('a').length ? oItem.get(0) : null;
+        var oSwitchRow = $(eTarget).closest('.bx-map-switch-row');
+        if(oSwitchRow.length && $.contains(eList, oSwitchRow.get(0)) && oSwitchRow.is(':visible'))
+            return oSwitchRow.get(0);
+
+        var oItem = $(eTarget).closest(oList.children(sItemSel));
+        if(!oItem.length || !oItem.is(':visible') || oItem.is(sSkipSel) || !oItem.find('a').length)
+            return null;
+
+        return oItem.get(0);
     };
 
     var fMove = function(eItem) {
-        var oListBox = eList.getBoundingClientRect(), oBox = eItem.getBoundingClientRect();
+        var oItem = $(eItem);
+        var eMeasure = oItem.children('.bx-menu-item-cnt').children('.bx-menu-item-link').get(0) || eItem;
+        var oListBox = eList.getBoundingClientRect(), oBox = eMeasure.getBoundingClientRect();
 
         // the first item it lights fades in where it is (.bx-menu-highlight-jump transitions only the opacity), later
         // ones slide to theirs
@@ -3693,17 +3728,21 @@ function bx_menu_highlight_list(eList)
         if(oEvent.originalEvent?.pointerType === 'touch')
             return;
 
+        var oTarget = $(oEvent.target);
         var eItem = fItem(oEvent.target);
         if(eItem)
             fMove(eItem);
-        else if(fHanging(oEvent.target))
+        else if(!oTarget.is('.bx-map-switch-list') && (fHanging(oEvent.target) || oTarget.closest('.bx-menu-no-highlight').length || oTarget.closest(oList.children(sItemSel)).is(sSkipSel)))
             oList.removeClass('bx-menu-highlight-on');
     }).on('pointerleave', function() {
         oList.removeClass('bx-menu-highlight-on');
     }).on('focusin', function(oEvent) {
+        var oTarget = $(oEvent.target);
         var eItem = fItem(oEvent.target);
-        if(eItem && $(oEvent.target).is(':focus-visible'))
+        if(eItem && oTarget.is(':focus-visible'))
             fMove(eItem);
+        else if(oTarget.closest('.bx-menu-no-highlight').length || oTarget.closest(oList.children(sItemSel)).is(sSkipSel))
+            oList.removeClass('bx-menu-highlight-on');
     }).on('focusout', function(oEvent) {
         if(!oEvent.relatedTarget || !$.contains(eList, oEvent.relatedTarget))
             oList.removeClass('bx-menu-highlight-on');

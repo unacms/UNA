@@ -111,6 +111,15 @@ class BxBaseMenuToolbar extends BxTemplMenu
         return $a;
     }
     
+    /**
+     * Toolbar buttons hide their text label visually (`sr-only` in `menu_toolbar.html`), so they keep their native
+     * `title` tooltip on hover.
+     */
+    protected function _isMenuTitleVisible ($aMenuItem)
+    {
+        return false;
+    }
+
     protected function _getMenuAttrs ($aMenuItem)
     {
         $sAttrs = parent::_getMenuAttrs($aMenuItem);

@@ -3,7 +3,8 @@ import { forwardRef, memo } from "react";
 import { LAYOUT_BREAKPOINTS } from 'app/lib/util';
 import { useHydrated } from 'app/context/measure';
 import { View } from 'app/design/view';
-import { appSetting} from 'app/lib/util';
+import { appSetting } from 'app/lib/util';
+import { resolvePanelProps } from 'app/lib/panel-layout';
 
 const panelTheme = appSetting('theme', 'panels');
 
@@ -106,7 +107,4 @@ export const isShowColumn = (cond, windowWidth, cell) => {
     return false
 }
 
-export function resolvePanelProps(base, responsive, bpName) {
-    const override = responsive?.[bpName];
-    return override ? { ...base, ...override } : base; 
-}
+export { resolvePanelProps };

@@ -133,6 +133,21 @@ $aFolders = array_unique(array_merge(
 ));
 sort($aFolders);
 
+// The .xml files of all folders that no earlier release has: a deleted string is gone in every language, so the
+// strings are folded together (foldAllStrings()), not folder by folder.
+$aXmlByFolder = [];
+foreach ($aFolders as $sFolder)
+    foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile)
+        if ($aFile['type'] === 'xml' && !(BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers']) && !is_file("$sOld/$sFolder/{$aFile['name']}"))
+            $aXmlByFolder[$sFolder][] = $aFile['path'];
+try {
+    // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
+    $aStringGroups = foldAllStrings($aXmlByFolder);
+}
+catch (RuntimeException $e) {
+    foldFail($e->getMessage());
+}
+
 $iFiles = 0;
 $aWritten = [];
 $aPlan = [];
@@ -140,7 +155,6 @@ $aDelete = [];
 foreach ($aFolders as $sFolder) {
     $aCovered = [];
     $aNewPhp = [];
-    $aNewXml = [];
     $aNewSql = [];
     foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile) {
         if (BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers'])
@@ -152,7 +166,7 @@ foreach ($aFolders as $sFolder) {
             // A file without a scope: install when it changes tables or is common, enable otherwise.
             $aNewPhp[$aFile['kind'] !== '' ? $aFile['kind'] : ($sFolder === 'migrations' || preg_match(BxDolMigrations::TABLE_CHANGE_PATTERN, (string)file_get_contents($aFile['path'])) ? 'install' : 'enable')][] = $aFile['path'];
         else if ($aFile['type'] === 'xml')
-            $aNewXml[] = $aFile['path'];
+            continue; // folded with the strings of all folders, above
         else if ($aFile['type'] === 'sql' && foldCarriesSql((string)file_get_contents($aFile['path'])))
             $aNewSql[] = $aFile['path'];
         else if ($aFile['type'] === 'sql')
@@ -191,20 +205,10 @@ foreach ($aFolders as $sFolder) {
         }
         $aOut[sprintf('%s%02d_%s%s.%s', $aOpt['date'], $iNn++, $sScope, $sTag, $sExt)] = $s;
     }
-    try {
-        $aStrings = foldStrings($aNewXml);
-    }
-    catch (RuntimeException $e) {
-        // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
-        foldFail("$sFolder: " . $e->getMessage());
-    }
-    foreach ($aStrings as $g) {
-        $sLang = $g['name'];
-        $s = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- UNA-Migration-Min-System-Version: {$aOpt['from']} -->\n<!-- UNA-Migration-Scope: install -->\n"
-            . ($sCovers !== '' ? '<!-- ' . BxDolMigrations::META_COVERS . ": $sCovers -->\n" : '') . foldXml($g);
+    foreach ($aStringGroups[$sFolder] ?? [] as $g) {
         $sCat = $g['category'] !== '' ? '_' . strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', $g['category'])) : '';
         // Several categories in one folder: the category's slug before the language keeps names apart.
-        $aOut[sprintf('%s%02d_install%s%s_%s.xml', $aOpt['date'], $iNn++, $sTag, $sCat, $sLang)] = $s;
+        $aOut[sprintf('%s%02d_install%s%s_%s.xml', $aOpt['date'], $iNn++, $sTag, $sCat, $g['name'])] = foldStringFile($g, $aOpt['from'], $sCovers);
     }
     if ($aNewSql) {
         // After the .xml baselines of the folder: the strings these update are there by then.
@@ -240,8 +244,12 @@ if ($aOpt['write'] && $oFold->aWarnings && !$aOpt['accept-warnings']) {
 }
 
 foreach ($aPlan as [$sFolder, $sName, $s]) {
-    if ($aOpt['write'])
+    if ($aOpt['write']) {
+        // A module that has never had a migration has no migrations/ folder yet.
+        if (!is_dir("$sNew/$sFolder"))
+            mkdir("$sNew/$sFolder", 0777, true);
         file_put_contents("$sNew/$sFolder/$sName", $s);
+    }
     else if ($aOpt['out'] !== '') {
         @mkdir("{$aOpt['out']}/$sFolder", 0777, true);
         file_put_contents("{$aOpt['out']}/$sFolder/$sName", $s);

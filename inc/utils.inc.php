@@ -90,6 +90,149 @@ function html2txt($content, $tags = "")
 }
 
 /**
+ * Strip HTML tags into single-line plain text while inserting spaces at block and line-break
+ * boundaries so adjacent headings/paragraphs/list items don't concatenate into one word.
+ */
+function bx_strip_tags_with_spaces($sHtml)
+{
+    if (!is_string($sHtml) || $sHtml === '') {
+        return '';
+    }
+
+    $sSpaced = preg_replace(
+        '#</?(?:p|div|br|hr|h[1-6]|li|ul|ol|blockquote|pre|tr|td|th|section|article|header|footer|aside|table|thead|tbody|tfoot|dd|dt|dl|figure|figcaption)\b[^>]*>#i',
+        ' ',
+        $sHtml
+    );
+    if ($sSpaced === null) {
+        $sSpaced = $sHtml;
+    }
+
+    $sPlain = strip_tags($sSpaced);
+    $sCollapsed = preg_replace('/\s+/u', ' ', $sPlain);
+    return trim($sCollapsed !== null ? $sCollapsed : $sPlain);
+}
+
+/**
+ * Convert an HTML email body into clean, readable plain text.
+ * Strips non-rendered blocks (<style>, <script>, <noscript>, <head>, <title>, comments),
+ * preserves http(s)/mailto link URLs, converts block tags and breaks into newlines,
+ * strips remaining tags, decodes HTML entities, normalizes NBSP, and collapses blank lines.
+ */
+function bx_html_to_plain_text($sHtml)
+{
+    if (!is_string($sHtml) || $sHtml === '') {
+        return '';
+    }
+
+    $sText = str_replace(["\r\n", "\r"], "\n", $sHtml);
+
+    $sText = _bx_html_to_plain_text_replace([
+        '#<style\b[^>]*>.*?</style\s*>#is',
+        '#<script\b[^>]*>.*?</script\s*>#is',
+        '#<noscript\b[^>]*>.*?</noscript\s*>#is',
+        '#<head\b[^>]*>.*?</head\s*>#is',
+        '#<title\b[^>]*>.*?</title\s*>#is',
+        '/<!--.*?-->/s',
+        '/<!DOCTYPE[^>]*>/i',
+    ], '', $sText);
+
+    $sReplaced = preg_replace_callback('#<a\b([^>]*)>(.*?)</a\s*>#is', '_bx_html_to_plain_text_link', $sText);
+    if ($sReplaced !== null) {
+        $sText = $sReplaced;
+    }
+
+    $sText = _bx_html_to_plain_text_replace([
+        '#<br\b[^>]*>#i',
+        '#<hr\b[^>]*>#i',
+        '#</li\s*>\s*<li\b[^>]*>#i',
+        '#<li\b[^>]*>#i',
+        '#</li\s*>#i',
+        '#</?(?:p|h[1-6]|blockquote|pre)\b[^>]*>#i',
+        '#</?(?:div|tr|table|thead|tbody|tfoot|section|article|header|footer|ul|ol)\b[^>]*>#i',
+        '#</(?:td|th)\s*>#i',
+    ], [
+        "\n",
+        "\n",
+        "\n- ",
+        "\n- ",
+        "\n",
+        "\n\n",
+        "\n",
+        ' ',
+    ], $sText);
+
+    $sText = html2txt($sText);
+    $sText = html_entity_decode($sText, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $sText = str_replace("\xC2\xA0", ' ', $sText);
+
+    $sText = _bx_html_to_plain_text_replace([
+        '/[ \t]+/',
+        '/^[ \t]+/m',
+        '/[ \t]+$/m',
+        "/\n{3,}/",
+    ], [
+        ' ',
+        '',
+        '',
+        "\n\n",
+    ], $sText);
+
+    return trim($sText);
+}
+
+function _bx_html_to_plain_text_replace($mPattern, $mReplacement, $sText)
+{
+    $sReplaced = preg_replace($mPattern, $mReplacement, $sText);
+    return $sReplaced !== null ? $sReplaced : $sText;
+}
+
+function _bx_html_to_plain_text_extract_href($sAttrs)
+{
+    if (!preg_match('/\bhref\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'<>`]+))/i', $sAttrs, $aHref)) {
+        return '';
+    }
+
+    $sRawHref = '';
+    for ($i = 1; $i <= 3; $i++) {
+        if (isset($aHref[$i]) && $aHref[$i] !== '') {
+            $sRawHref = $aHref[$i];
+            break;
+        }
+    }
+
+    $sHref = trim(html_entity_decode($sRawHref, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($sHref === '' || !preg_match('#^(?:https?://|mailto:)#i', $sHref)) {
+        return '';
+    }
+
+    return $sHref;
+}
+
+function _bx_html_to_plain_text_link($aMatch)
+{
+    $sInner = $aMatch[2];
+    $sHref = _bx_html_to_plain_text_extract_href($aMatch[1]);
+    if ($sHref === '') {
+        return $sInner;
+    }
+
+    $sLabel = html_entity_decode(strip_tags($sInner), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $sLabel = trim((string)preg_replace('/\s+/', ' ', str_replace("\xC2\xA0", ' ', $sLabel)));
+    if ($sLabel === '') {
+        return '';
+    }
+
+    $sCompareHref = (string)preg_replace('/^mailto:/i', '', $sHref);
+    $sLabelLower = mb_strtolower($sLabel, 'UTF-8');
+    if ($sLabelLower !== mb_strtolower($sHref, 'UTF-8') && $sLabelLower !== mb_strtolower($sCompareHref, 'UTF-8')) {
+        $sInner .= ' (' . htmlspecialchars($sHref, ENT_QUOTES, 'UTF-8') . ')';
+    }
+
+    return $sInner;
+}
+
+/**
  * Functions to process user input.
  * DON'T use to process data before passing to SQL query - use db prepare instead @see BxDolDb::prepare.
  * It is ok to use bx_process_input and then db prepare.
@@ -573,7 +716,7 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
         $sMailHeader = "Content-type: text/html; charset=UTF-8\r\n" . $sMailHeader;
     else {
         $sMailHeader = "Content-type: text/plain; charset=UTF-8\r\n" . $sMailHeader;
-        $sMailBody = html2txt($sMailBody);
+        $sMailBody = bx_html_to_plain_text($sMailBody);
     }
 
     // encode subject

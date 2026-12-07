@@ -20,7 +20,7 @@ Units.Small = function Small({ data, listIndex }) {
     const isSkeleton = data?.skeleton;
     const isLcpCandidate = listIndex === 0;
     return (
-        <UnitWrapper data={data} as="list" padding="p-1">
+        <UnitWrapper data={data} as="list" padding="p-2">
             {(data.image || isSkeleton) && (
                 <View className="aspect-square md:aspect-video flex-none rounded-xl  overflow-hidden h-30 sm:h-36 mb-auto  ">
                     <UnitImage

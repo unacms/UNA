@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import DropdownMenu, { type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
-import { Row } from 'app/design/view'
+import { Row, View } from 'app/design/view'
 import { appSetting, cn, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util'
 import { useCurrentUser } from 'app/context/user'
 import { useTranslation } from 'react-i18next'
 import { useIsDesktop } from 'app/context/measure';
 import { useOpenModalByUrl, useOpenModalWithContent } from 'app/context/jotai/modal'
+import { useOpenSearchWindow } from 'app/context/jotai/search-window'
 import { AUTH_BUTTONS, useMenuNavigationEntries } from 'app/components/nav/menu-header-navigation-entries'
 import type { MenuHeaderNavigationProps } from 'app/components/nav/menu-header-navigation.types'
 
@@ -45,6 +46,7 @@ export default function MenuHeaderNavigation(props: Readonly<MenuHeaderNavigatio
     const [open, setOpen] = useState(false)
     const openModalByUrl = useOpenModalByUrl()
     const openModalWithContent = useOpenModalWithContent()
+    const openSearchWindow = useOpenSearchWindow()
     const { entries, buttons, pending } = useMenuNavigationEntries()
     const describe = (item: DropdownMenuItemData & { info?: string; description?: string }): DropdownMenuItemData =>
         item.description || item.info ? { ...item, description: t(item.description || item.info || '') } : item
@@ -59,15 +61,17 @@ export default function MenuHeaderNavigation(props: Readonly<MenuHeaderNavigatio
     // The `auth` fallback follows the toolbar, which has its own Log In and Sign Up from `sm`.
     const authFallback = !buttons.length && !!props.auth && !currentUser
     const shownButtons = authFallback ? AUTH_BUTTONS : buttons
+    const showSearch = !!props.showSearch
 
     // While the site menu loads, keep the button so the header doesn't shift.
-    if (!items.length && !shownButtons.length && !pending) {
+    if (!items.length && !shownButtons.length && !showSearch && !pending) {
         return null
     }
 
     const {
         neoButton: _neoButton,
         auth: _auth,
+        showSearch: _showSearch,
         url: _url,
         uri: _uri,
         rounded = false,
@@ -82,6 +86,69 @@ export default function MenuHeaderNavigation(props: Readonly<MenuHeaderNavigatio
     } = props
 
     const close = () => setOpen(false)
+    const openSearch = () => {
+        close()
+        openSearchWindow({})
+    }
+
+    const headerContent = shownButtons.length || showSearch ? (
+        <View>
+            {shownButtons.length ? (
+                <Row
+                    className={cn(
+                        'gap-2 px-2 pt-1.5 pb-3 border-border/60',
+                        (items.length || showSearch) && 'mb-1.5 border-b',
+                        authFallback && 'sm:hidden'
+                    )}
+                >
+                    {shownButtons.map(({ key, item, primary }) => {
+                        const title = authFallback ? t(item.title) : item.title
+                        const look = {
+                            label: title,
+                            style: primary ? 'borderedProminent' : 'bordered',
+                            borderShape: 'capsule',
+                            width: 'fill',
+                            classNames: AUTH_BUTTON_CLASSES,
+                        } as const
+                        // As DropdownMenu runs its rows: a `modal` item opens its content (or link) in a
+                        // modal, a `_blank` / `blank` one opens in a new tab, any other its page.
+                        if (item.target === 'modal') {
+                            const openModal = () => {
+                                close()
+                                if (item.content) openModalWithContent({ title, content: item.content })
+                                else openModalByUrl(item.link)
+                            }
+                            return <NeoButton key={key} {...look} onPress={openModal} />
+                        }
+                        const blank = item.target === '_blank' || item.target === 'blank'
+                        return (
+                            <NeoButtonLink
+                                key={key}
+                                {...look}
+                                href={item.link}
+                                target={blank ? '_blank' : undefined}
+                                asExternal={blank}
+                                onPress={close}
+                            />
+                        )
+                    })}
+                </Row>
+            ) : null}
+            {showSearch ? (
+                <View className={cn('px-1 pb-1.5 border-border/60', items.length && 'mb-1.5 border-b')}>
+                    <NeoButton
+                        label={t('Search')}
+                        image="Search"
+                        style="borderless"
+                        controlSize="regular"
+                        width="fill"
+                        align="start"
+                        onPress={openSearch}
+                    />
+                </View>
+            ) : null}
+        </View>
+    ) : null
 
     return (
         <DropdownMenu
@@ -92,49 +159,7 @@ export default function MenuHeaderNavigation(props: Readonly<MenuHeaderNavigatio
             plainIcons
             open={open}
             onOpenChange={setOpen}
-            header={
-                shownButtons.length ? (
-                    <Row
-                        className={cn(
-                            'gap-2 px-2 pt-1.5 pb-3 border-border/60',
-                            items.length && 'mb-1.5 border-b',
-                            authFallback && 'sm:hidden'
-                        )}
-                    >
-                        {shownButtons.map(({ key, item, primary }) => {
-                            const title = authFallback ? t(item.title) : item.title
-                            const look = {
-                                label: title,
-                                style: primary ? 'borderedProminent' : 'bordered',
-                                borderShape: 'capsule',
-                                width: 'fill',
-                                classNames: AUTH_BUTTON_CLASSES,
-                            } as const
-                            // As DropdownMenu runs its rows: a `modal` item opens its content (or link) in a
-                            // modal, a `_blank` / `blank` one opens in a new tab, any other its page.
-                            if (item.target === 'modal') {
-                                const openModal = () => {
-                                    close()
-                                    if (item.content) openModalWithContent({ title, content: item.content })
-                                    else openModalByUrl(item.link)
-                                }
-                                return <NeoButton key={key} {...look} onPress={openModal} />
-                            }
-                            const blank = item.target === '_blank' || item.target === 'blank'
-                            return (
-                                <NeoButtonLink
-                                    key={key}
-                                    {...look}
-                                    href={item.link}
-                                    target={blank ? '_blank' : undefined}
-                                    asExternal={blank}
-                                    onPress={close}
-                                />
-                            )
-                        })}
-                    </Row>
-                ) : null
-            }
+            header={headerContent}
             buttonProps={{
                 ...getHeaderToolbarNeoButtonDefaults(isDesktop),
                 ...neoButtonProps,

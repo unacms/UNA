@@ -21,7 +21,7 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
             'object_metatags' => 'bx_forum',
             'title' => _t('_bx_forum_page_title_browse'),
             'table' => 'bx_forum_discussions',
-            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added', 'comments', 'lr_profile_id', 'cat'),
+            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added', 'comments', 'lr_timestamp', 'lr_profile_id', 'lr_comment_id', 'cat', 'stick', 'lock', 'resolved', 'resolvable', 'votes', 'rvotes', 'score', 'allow_view_to'),
             'searchFields' => array(),
             'restriction' => array(
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),
@@ -147,7 +147,13 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 break;
 
             case 'partaken':
-                $this->aCurrent['restriction']['cmt_author']['value'] = (int)$aParams['author'];
+                $oProfilePartaken = !empty($aParams['author']) ? BxDolProfile::getInstance((int)$aParams['author']) : false;
+                if (!$oProfilePartaken) {
+                    $this->isError = true;
+                    break;
+                }
+
+                $this->aCurrent['restriction']['cmt_author']['value'] = $oProfilePartaken->id();
 
                 if(!isset($this->aCurrent['join']))
                     $this->aCurrent['join'] = array();
@@ -179,6 +185,9 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 $sMode = '';
                 $this->isError = true;
         }
+
+        if(!empty($aParams['per_page']) && isset($this->aCurrent['paginate']))
+            $this->aCurrent['paginate']['perPage'] = is_numeric($aParams['per_page']) ? (int)$aParams['per_page'] : (int)getParam($aParams['per_page']);
 
         $this->processReplaceableMarkers($oProfileAuthor);
 

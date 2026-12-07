@@ -364,25 +364,35 @@ export function UnitProfileImage({
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
     const src = data?.image?.src || data?.cover?.src;
+    const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
         <Skeleton className={skeletonClassName} rounded={rounded} visible={skeleton}>
-            <View className={`${ROW_AVATAR.container} sm:h-auto sm:w-full aspect-square rounded-full sm:rounded-xl overflow-hidden items-center bg-muted justify-center`}>
-                <Image
-                    src={src}
-                    alt={data.title}
-                    view="cover"
-                    className="absolute u-cover rounded-full sm:rounded-xl"
-                    sizes="auto"
-                />
-                {src ? null : (
-                    <Letter
-                        title={data?.fullname || data?.title}
-                        id={data?.author_data?.id}
-                        color={data?.author_data?.color}
-                        className="w-full h-full rounded-full sm:rounded-xl"
-                        textClassName={`${ROW_AVATAR.letter_font} sm:text-6xl xl:text-7xl`}
+            <View className="relative flex-none sm:w-full">
+                <View className={`${ROW_AVATAR.container} sm:h-auto sm:w-full aspect-square rounded-full sm:rounded-xl overflow-hidden items-center bg-muted justify-center`}>
+                    <Image
+                        src={src}
+                        alt={data.title}
+                        view="cover"
+                        className="absolute u-cover rounded-full sm:rounded-xl"
+                        sizes="auto"
                     />
-                )}
+                    {src ? null : (
+                        <Letter
+                            title={data?.fullname || data?.title}
+                            id={data?.author_data?.id}
+                            color={data?.author_data?.color}
+                            className="w-full h-full rounded-full sm:rounded-xl"
+                            textClassName={`${ROW_AVATAR.letter_font} sm:text-6xl xl:text-7xl`}
+                        />
+                    )}
+                </View>
+                {isOnline ? (
+                    <View
+                        pointerEvents="none"
+                        className="absolute bottom-0 end-0 sm:bottom-2 sm:end-2 w-3.5 h-3.5 rounded-full bg-green border-2 border-card"
+                        accessibilityLabel="online"
+                    />
+                ) : null}
             </View>
         </Skeleton>
     );
@@ -907,7 +917,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
 
 export function UnitProfileRow({
     data,
-    displaySize = 'sm',
+    displaySize = 'md',
     className,
     titleClassName,
     linkProps,
@@ -952,6 +962,8 @@ export function UnitProfileRow({
                             displayType="unit_wo_info"
                             displaySize={displaySize}
                             display_name={data.title}
+                            online={data?.online ?? data?.author_data?.online}
+                            showOnline
                             showLinks={false}
                         />
                     </View>

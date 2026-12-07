@@ -32,7 +32,7 @@
     height: 100%;
     padding: 0.5rem;
     box-sizing: border-box;
-    border-radius: 1.25rem;
+    border-radius: calc(1.25rem * var(--bx-radius-scale, 1));
 }
 
 .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
@@ -45,6 +45,11 @@
     border-radius: 9999px;
     overflow: hidden;
     background-color: rgba(127, 127, 127, 0.16);
+    outline: 1px solid rgb(0 0 0 / 0.10);
+    outline-offset: -1px;
+}
+.dark .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
+    outline-color: rgb(255 255 255 / 0.10);
 }
 .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-img {
     display: block;
@@ -266,7 +271,7 @@
     box-sizing: border-box;
     border-width: 1px;
     border-style: dashed;
-    border-radius: 0.625rem;
+    border-radius: calc(0.625rem * var(--bx-radius-scale, 1));
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 600;
@@ -304,7 +309,7 @@
         width: 100%;
         height: auto;
         aspect-ratio: 1 / 1;
-        border-radius: 0.75rem;
+        border-radius: calc(0.75rem * var(--bx-radius-scale, 1));
     }
     .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
         font-size: 3.75rem;

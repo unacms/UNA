@@ -3374,11 +3374,19 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_confirm_email_change"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Здравствуйте, {name}</h1>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Подтвердите {new_email} как email вашего аккаунта на {site_name} по этой ссылке:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{conf_link}">{conf_link}</a></p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">или введите этот код:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:4px; color:#14171e;">{conf_code}</span></p>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Пока вы его не подтвердите, вход по {email}. Если вы этого не просили, просто не отвечайте на это письмо.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Подтвердите {new_email} как email вашего аккаунта на {site_name}:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{conf_link}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Подтвердить email</a>
+</td></tr></tbody>
+</table>
+<p class="bx-email-text" style="margin:0 auto 12px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Или введите этот код:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 24px auto;">
+<tbody><tr><td align="center" class="bx-email-card" bgcolor="#ffffff" style="background-color:#ffffff; border-radius:8px; padding:14px 28px;">
+<span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing:6px; color:#14171e;">{conf_code}</span>
+</td></tr></tbody>
+</table>
+<p class="bx-email-muted" style="margin:0 auto 0 auto; max-width:480px; font:400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:center; word-break:break-word;">Пока вы его не подтвердите, вход по {email}. Если вы этого не просили, просто не отвечайте на это письмо.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_system_reported"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Была получена новая жалоба <b>{report_type}</b>:</p>
@@ -3391,10 +3399,18 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_confirmation"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Привет, {name} ({email})</h1>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Пожалуйста, подтвердите ваш email, нажав по ссылке:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{conf_link}">{conf_link}</a></p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">или используя код:</p>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:4px; color:#14171e;">{conf_code}</span></p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Пожалуйста, подтвердите ваш email, нажав кнопку ниже:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{conf_link}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Подтвердить email</a>
+</td></tr></tbody>
+</table>
+<p class="bx-email-text" style="margin:0 auto 12px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Или введите этот код:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto 0 auto;">
+<tbody><tr><td align="center" class="bx-email-card" bgcolor="#ffffff" style="background-color:#ffffff; border-radius:8px; padding:14px 28px;">
+<span class="bx-email-title" style="display:inline-block; font:600 28px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; letter-spacing:6px; color:#14171e;">{conf_code}</span>
+</td></tr></tbody>
+</table>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_welcome"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Добро пожаловать, {name}!</h1>
@@ -3759,7 +3775,9 @@
 	<string name="_sys_form_login_input_code"><![CDATA[Код из SMS]]></string>
 	<string name="_sys_form_login_input_back"><![CDATA[Вы не получили SMS? <a href="{0}">Отправить SMS ещё раз</a>]]></string>
 	<string name="_sys_form_login_input_email"><![CDATA[Email]]></string>
+	<string name="_sys_form_login_input_email_error_empty"><![CDATA[Укажите email.]]></string>
 	<string name="_sys_form_login_input_password"><![CDATA[Пароль]]></string>
+	<string name="_sys_form_login_input_password_error_empty"><![CDATA[Укажите пароль.]]></string>
 	<string name="_sys_form_login_input_phone"><![CDATA[Телефон]]></string>
         <string name="_sys_form_login_input_phone_info"><![CDATA[Введите телефон с кодом страны]]></string>
 	<string name="_sys_form_login_input_remember_me"><![CDATA[Запомнить меня]]></string>
@@ -4226,7 +4244,7 @@
     <string name="_sys_menu_item_title_cmts_item_score"><![CDATA[]]></string>
     <string name="_sys_menu_item_title_cmts_item_vote"><![CDATA[]]></string>
     <string name="_sys_menu_item_title_cmts_item_more"><![CDATA[]]></string>
-    <string name="_sys_menu_item_title_connections"><![CDATA[Связи]]></string>
+    <string name="_sys_menu_item_title_connections"><![CDATA[Сеть]]></string>
     <string name="_sys_menu_item_title_dashboard"><![CDATA[Панель]]></string>
     <string name="_sys_menu_item_title_home"><![CDATA[Домой]]></string>
     <string name="_sys_menu_item_title_invoices"><![CDATA[Счета]]></string>
@@ -4347,7 +4365,7 @@
     <string name="_sys_menu_item_title_system_cmts_item_vote"><![CDATA[Голосовать (Нравится)]]></string>
     <string name="_sys_menu_item_title_system_cmts_item_more"><![CDATA[Ещё]]></string>
     <string name="_sys_menu_item_title_system_color_scheme"><![CDATA[Тема]]></string>
-    <string name="_sys_menu_item_title_system_connections"><![CDATA[Связи]]></string>
+    <string name="_sys_menu_item_title_system_connections"><![CDATA[Сеть]]></string>
     <string name="_sys_menu_item_title_system_dashboard"><![CDATA[Панель]]></string>
     <string name="_sys_menu_item_title_system_home"><![CDATA[Домой]]></string>
     <string name="_sys_menu_item_title_system_invoices"><![CDATA[Счета]]></string>
@@ -4627,10 +4645,10 @@
     <string name="_sys_menu_item_title_sa_logout"><![CDATA[Выйти]]></string>
     <string name="_sys_menu_item_title_inherited"><![CDATA[Унаследованный]]></string>
     <string name="_sys_menu_item_title_disabled"><![CDATA[Отключенный]]></string>
-    <string name="_sys_menu_title_con_submenu"><![CDATA[Связи]]></string>
-    <string name="_sys_menu_title_public_con_submenu"><![CDATA[Связи]]></string>
-    <string name="_sys_menu_set_title_con_submenu"><![CDATA[Связи]]></string>
-    <string name="_sys_menu_item_title_con_friends"><![CDATA[Все друзья]]></string>
+    <string name="_sys_menu_title_con_submenu"><![CDATA[Сеть]]></string>
+    <string name="_sys_menu_title_public_con_submenu"><![CDATA[Сеть]]></string>
+    <string name="_sys_menu_set_title_con_submenu"><![CDATA[Сеть]]></string>
+    <string name="_sys_menu_item_title_con_friends"><![CDATA[Друзья]]></string>
     <string name="_sys_menu_item_title_con_network"><![CDATA[Обзор]]></string>
     <string name="_sys_menu_item_title_con_friend_requests"><![CDATA[Полученные приглашения]]></string>
     <string name="_sys_menu_item_title_con_friend_requested"><![CDATA[Отправленные приглашения]]></string>
@@ -5004,17 +5022,17 @@
 	<string name="_sys_page_title_with_site"><![CDATA[{0} · {1}]]></string>
 	<string name="_sys_page_title_sys_wiki_page_contents"><![CDATA[Вики: Оглавление (для текущей страницы)]]></string>
         <string name="_sys_page_title_wiki_page_contents"><![CDATA[Оглавление]]></string>
-        <string name="_sys_page_title_system_con_friends"><![CDATA[Связи - Друзья]]></string>
-        <string name="_sys_page_title_system_con_network"><![CDATA[Обзор связей]]></string>
+        <string name="_sys_page_title_system_con_friends"><![CDATA[Сеть - Друзья]]></string>
+        <string name="_sys_page_title_system_con_network"><![CDATA[Обзор сети]]></string>
         <string name="_sys_page_title_con_friends"><![CDATA[Друзья]]></string>
-        <string name="_sys_page_title_con_network"><![CDATA[Связи]]></string>
-        <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Связи - Хотят дружить]]></string>
+        <string name="_sys_page_title_con_network"><![CDATA[Сеть]]></string>
+        <string name="_sys_page_title_system_con_friend_requests"><![CDATA[Сеть - Хотят дружить]]></string>
         <string name="_sys_page_title_con_friend_requests"><![CDATA[Хотят дружить]]></string>
-        <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Связи - Запрошенная дружба]]></string>
+        <string name="_sys_page_title_system_con_friend_requested"><![CDATA[Сеть - Запрошенная дружба]]></string>
         <string name="_sys_page_title_con_friend_requested"><![CDATA[Запрошенная дружба]]></string>
-        <string name="_sys_page_title_system_con_following"><![CDATA[Связи - Подписан на]]></string>
+        <string name="_sys_page_title_system_con_following"><![CDATA[Сеть - Подписан на]]></string>
         <string name="_sys_page_title_con_following"><![CDATA[Подписан на]]></string>
-        <string name="_sys_page_title_system_con_followers"><![CDATA[Связи - Подписчики]]></string>
+        <string name="_sys_page_title_system_con_followers"><![CDATA[Сеть - Подписчики]]></string>
         <string name="_sys_page_title_con_followers"><![CDATA[Подписчики]]></string>
         <string name="_sys_page_title_system_recom_friends"><![CDATA[Рекомендации - Друзья]]></string>
         <string name="_sys_page_title_recom_friends"><![CDATA[Предложения друзей]]></string>
@@ -5395,8 +5413,10 @@
     <string name="_sys_txt_followers_counter"><![CDATA[Подписчики: {0}]]></string>
     <string name="_sys_txt_friends_counter"><![CDATA[Друзья: {0}]]></string>
     <string name="_sys_txt_login_invalid_role"><![CDATA[Доступ запрещён]]></string>
+    <string name="_sys_txt_manage_profiles"><![CDATA[Управление профилями]]></string>
     <string name="_sys_txt_my_profiles"><![CDATA[Создать новый профайл]]></string>
     <string name="_sys_txt_switch_profiles"><![CDATA[Переключиться в]]></string>
+    <string name="_sys_txt_switch_to_profile"><![CDATA[Переключиться на {0}]]></string>
     <string name="_sys_txt_new_picture"><![CDATA[Новая картинка]]></string>
     <string name="_sys_txt_not_found"><![CDATA[Не найдено]]></string>
     <string name="_sys_txt_no_picture_uploaded"><![CDATA[Картинка не загружена]]></string>

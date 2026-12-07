@@ -59,6 +59,43 @@ class Fold
     /** Columns that belong to the apps: a change to them goes to the app baseline. */
     public const APP_COLUMNS = ['active_api', 'config_api'];
 
+    /**
+     * Columns whose changed value is not carried to a site that has the row. Their values are positions the
+     * install order hands out (every module that comes before another shifts the others), and a site sorts
+     * its own menus, blocks and settings. A row that is new still comes with its order. The tables of
+     * ORDER_TABLES are the exception.
+     */
+    public const SKIPPED_COLUMNS = ['order'];
+
+    /**
+     * Tables whose changed `order` is carried to a site that has the row, as an UPDATE guarded by the old
+     * value (so a site's own sorting stays). For every other table SKIPPED_COLUMNS applies.
+     */
+    public const ORDER_TABLES = [
+        'bx_reputation_levels',
+        'bx_reminders_types',
+        'bx_payment_providers_options',
+        'bx_notifications_settings',
+        'sys_std_roles',
+        'sys_preloader',
+        'sys_pages_content_placeholders',
+        'sys_pages_design_boxes',
+        'sys_pages_types',
+        'sys_transcoder_filters',
+        'sys_grid_actions',
+        'sys_grid_fields',
+        'sys_menu_items',
+        'sys_form_pre_values',
+        'sys_form_display_inputs',
+        'sys_privacy_groups',
+        'sys_acl_levels',
+        'sys_options',
+        'sys_objects_file_handlers',
+    ];
+
+    /** Install times of the scratch databases differ by seconds between two loads of the same SQL. */
+    public const TIME_JITTER = 3600;
+
     protected const SCOPES = ['install', 'enable', 'app'];
 
     /**
@@ -452,7 +489,7 @@ class Fold
                     }
                     else {
                         foreach ($aNew[0] as $c => $v) {
-                            if ($v === $aOld[0][$c])
+                            if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
                             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
                             $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
@@ -480,6 +517,36 @@ class Fold
             }
         }
         return $aResult;
+    }
+
+    /**
+     * A change of one column that an updated site gains nothing from: a position (SKIPPED_COLUMNS, except in the
+     * tables of ORDER_TABLES), an install time that differs between two loads of the same SQL, or "no value"
+     * written another way (NULL, '' or 0).
+     */
+    public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
+    {
+        if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
+            return true;
+        if (is_array($vOld) || is_array($vNew))
+            return false;
+        if ($vOld === null || $vNew === null)
+            return in_array((string)($vOld === null ? $vNew : $vOld), ['', '0'], true);
+        if (preg_match('/^(added|changed|date|created|updated|modified|time|\w+_(at|time|date|added|changed))$/', $sColumn)
+            && preg_match('/^\d{9,}$/', (string)$vOld) && preg_match('/^\d{9,}$/', (string)$vNew))
+            return abs((int)$vNew - (int)$vOld) <= self::TIME_JITTER;
+        return false;
+    }
+
+    /** Two versions of the rows under one key that differ in nothing but isNoise() columns. */
+    public static function onlyNoise(string $sTable, array $aA, array $aB): bool
+    {
+        if (count($aA) !== 1 || count($aB) !== 1)
+            return false;
+        foreach ($aA[0] as $c => $v)
+            if ($v !== ($aB[0][$c] ?? null) && !self::isNoise($sTable, $c, $v, $aB[0][$c] ?? null))
+                return false;
+        return true;
     }
 
     /**
@@ -710,7 +777,7 @@ class Fold
             $this->_oPdo->exec("USE `$sDb`");
             $aB = $this->_group($sDb, $t, $this->_rows($t));
             foreach (array_unique(array_merge(array_keys($aA), array_keys($aB))) as $k)
-                if (($aA[$k] ?? null) != ($aB[$k] ?? null))
+                if (($aA[$k] ?? null) != ($aB[$k] ?? null) && !self::onlyNoise($t, $aA[$k] ?? [], $aB[$k] ?? []))
                     $aResult[] = "$t $k: " . (isset($aB[$k]) ? json_encode($aB[$k], JSON_UNESCAPED_UNICODE) : 'missing') . ' instead of ' . (isset($aA[$k]) ? json_encode($aA[$k], JSON_UNESCAPED_UNICODE) : 'none');
         }
         foreach (array_diff_key($this->_aSchema[$sDb], $this->_aSchema['new']) as $t => $x)
@@ -819,17 +886,37 @@ class Fold
 /**
  * The strings the .xml migrations of a folder leave, by language and category, per item 19:
  * in the order of the files, the last operation on a key wins; a key added and then deleted is
- * only deleted, one deleted and added again only added. Deletions go to English.
+ * only deleted, one deleted and added again only added. An add never changes a string that exists,
+ * as running the files does: after an add, or after an unguarded update (which adds the string
+ * too), the first text stays.
+ * Deletions go to English.
+ *
+ * Deleting a key removes it in every language, whichever folder or language file does it, so an add or an update
+ * of a key is dropped when a file with a later id deletes the key. $aLastDeletion is foldDeletions() of the files
+ * of all folders (of the folder's own files when null): a language module's folder is folded apart from the
+ * folder of the English file that deletes its strings, and the caller reads the files once for all folders.
+ * The baselines of the folders run one after the other, not
+ * in the order of the files, so with $bDeletions false the deletions are not written here: foldAllStrings() writes
+ * them once, ahead of every add.
  *
  * @param list<string> $aPaths .xml files in id order
+ * @param array<string, string>|null $aLastDeletion
  * @return array<string, array{name: string, flag: string, title: string, category: string, add: array, upd: array, old: array, del: array}>
  */
-function foldStrings(array $aPaths): array
+function foldStrings(array $aPaths, ?array $aLastDeletion = null, bool $bDeletions = true): array
 {
+    $aLastDeletion = $aLastDeletion ?? foldDeletions($aPaths);
+
     $aResult = [];
     foreach ($aPaths as $sPath) {
         $sXml = (string)file_get_contents($sPath);
         $a = BxDolMigrations::readLanguageFile($sXml);
+        $sId = foldFileId($sPath);
+        // A key a later file deletes is gone from every language by then: what is added or updated now is not left.
+        foreach (['add', 'upd'] as $sPart)
+            foreach (array_keys($a[$sPart]) as $k)
+                if (isset($aLastDeletion[$k]) && $aLastDeletion[$k] > $sId)
+                    unset($a[$sPart][$k], $a['old'][$k]);
         $oXml = simplexml_load_string($sXml);
         $sGroup = $a['name'] . '|' . $a['category'];
         $aResult[$sGroup] = $aResult[$sGroup] ?? ['name' => $a['name'], 'flag' => (string)$oXml['flag'], 'title' => (string)$oXml['title'], 'category' => $a['category'], 'add' => [], 'upd' => [], 'old' => [], 'del' => []];
@@ -839,6 +926,13 @@ function foldStrings(array $aPaths): array
             $g['del'][$k] = true;
         }
         foreach ($a['add'] as $k => $v) {
+            // An add never changes a string that exists. One that an earlier add brought is there, and so is one
+            // that an update applying whatever the text is wrote (it adds a string that is not there): the
+            // text stays, through any number of later adds.
+            if (isset($g['add'][$k]))
+                continue;
+            if (isset($g['upd'][$k]) && !isset($g['old'][$k]))
+                $v = $g['upd'][$k];
             unset($g['del'][$k], $g['upd'][$k], $g['old'][$k]);
             $g['add'][$k] = $v;
         }
@@ -850,6 +944,10 @@ function foldStrings(array $aPaths): array
         }
         unset($g);
     }
+
+    if (!$bDeletions)
+        foreach ($aResult as $sGroup => $g)
+            $aResult[$sGroup]['del'] = [];
 
     $aDel = [];
     foreach ($aResult as $sGroup => $g) {
@@ -872,6 +970,104 @@ function foldStrings(array $aPaths): array
             unset($aResult[$sGroup]);
     ksort($aResult);
     return $aResult;
+}
+
+/**
+ * The keys that the files delete, with the id of the last file that does.
+ *
+ * @param list<string> $aPaths .xml files
+ * @return array<string, string>
+ */
+function foldDeletions(array $aPaths): array
+{
+    $aResult = [];
+    foreach ($aPaths as $sPath) {
+        $sId = foldFileId($sPath);
+        foreach (BxDolMigrations::readLanguageFile((string)file_get_contents($sPath))['del'] as $k)
+            if (!isset($aResult[$k]) || $aResult[$k] < $sId)
+                $aResult[$k] = $sId;
+    }
+    return $aResult;
+}
+
+/**
+ * The strings of every folder, by folder: foldStrings() of each, and for each folder the keys its files delete in an
+ * English group that sorts before the others, so that they are deleted before anything its baseline adds. A
+ * deletion stays in the baseline of the folder that made it, with that folder's conditions (a module that is not
+ * installed does not delete) and covered files (a baseline whose covered files all ran is not run again).
+ *
+ * The baselines run folder after folder, common first, not in the order of the files. A module's deletion that is
+ * followed by an add, or an update that applies whatever the text is (it adds a string that is not there), in another
+ * folder would run after it, and delete what the files left. That is refused, to be settled by hand: the order of
+ * the modules is not known here, and only common runs before every module. A deletion of the common folder is
+ * ahead of everything that comes after it.
+ *
+ * @param array<string, list<string>> $aXmlByFolder .xml files in id order, by folder
+ * @return array<string, array<string, array>> folder => groups of foldStrings(), in the order to write them
+ * @throws RuntimeException
+ */
+function foldAllStrings(array $aXmlByFolder): array
+{
+    // The files are read once for all folders.
+    $aFolderDel = [];
+    $aLastDeletion = [];
+    foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        $aFolderDel[$sFolder] = foldDeletions($aPaths);
+        foreach ($aFolderDel[$sFolder] as $k => $sId)
+            if (!isset($aLastDeletion[$k]) || $aLastDeletion[$k] < $sId)
+                $aLastDeletion[$k] = $sId;
+    }
+
+    $aResult = [];
+    foreach ($aXmlByFolder as $sFolder => $aPaths) {
+        if (!$aPaths) {
+            $aResult[$sFolder] = [];
+            continue;
+        }
+        try {
+            $aResult[$sFolder] = foldStrings($aPaths, $aLastDeletion, false);
+        }
+        catch (RuntimeException $e) {
+            throw new RuntimeException("$sFolder: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        if ($sFolder === 'migrations')
+            continue;
+        foreach (array_keys($aKeys) as $k)
+            foreach ($aResult as $sOther => $aGroups)
+                foreach ($sOther === $sFolder ? [] : $aGroups as $g)
+                    if (isset($g['add'][$k]) || (isset($g['upd'][$k]) && !isset($g['old'][$k])))
+                        throw new RuntimeException("string $k is deleted in $sFolder and added or set again in $sOther ({$g['name']}), whose baseline does not run after the deletion, so a site would lose it. Add it in the same folder as the deletion, or give it another key");
+    }
+
+    foreach ($aFolderDel as $sFolder => $aKeys) {
+        if (!$aKeys)
+            continue;
+        $aNames = array_keys($aKeys);
+        sort($aNames);
+        $aResult[$sFolder][' del'] = ['name' => 'en', 'flag' => 'gb', 'title' => 'English', 'category' => '', 'add' => [], 'upd' => [], 'old' => [], 'del' => array_fill_keys($aNames, true)];
+        ksort($aResult[$sFolder]);
+    }
+    return $aResult;
+}
+
+/**
+ * The text of an .xml baseline of one group of foldStrings().
+ */
+function foldStringFile(array $g, string $sFrom, string $sCovers): string
+{
+    return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- UNA-Migration-Min-System-Version: $sFrom -->\n<!-- UNA-Migration-Scope: install -->\n"
+        . ($sCovers !== '' ? '<!-- ' . BxDolMigrations::META_COVERS . ": $sCovers -->\n" : '') . foldXml($g);
+}
+
+/**
+ * The id of a migration file, the YYYYMMDDNN its name starts with ('' when it has none).
+ */
+function foldFileId(string $sPath): string
+{
+    return preg_match('/^(\d{10})_/', basename($sPath), $m) ? $m[1] : '';
 }
 
 /**

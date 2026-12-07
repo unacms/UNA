@@ -76,6 +76,13 @@ div.bx-tl-view-item div.bx-tl-items {
 .bx-tl-item-meta ul.bx-menu-custom li:first-child .bx-tl-item-meta-div {
     display: none;
 }
+.bx-tl-item-meta .sys-icon {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
 
 /*--- Item Content Style ---*/
 div.bx-tl-item-content form {
@@ -124,6 +131,20 @@ div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu
 div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu-custom-hor li > div,
 div.bx-tl-item div.bx-tl-item-activity.bx-tl-ia-counters .bx-menu-custom.bx-menu-custom-hor li > span {
     margin-top: 0.5rem;
+}
+
+/* Timeline action counter pills (Like / Reactions / Repost): match the Comments pill
+   (8px outer padding on both sides, 6px icon-to-count gap; 36x36 symmetric when 0/hidden).
+   Unlayered so it overrides Tailwind's ltr:ml-2 / rtl:mr-2 / ml-2 utilities on .sys-action-counter-holder. */
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder {
+    margin-left: 0;
+    margin-right: 0;
+    margin-inline-start: -0.125rem;
+    padding-inline-end: 0.5rem;
+}
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder:has(> .bx-vc-hidden),
+.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder:empty {
+    display: none;
 }
 
 .bx-menu-object-bx_timeline_menu_item_manage .menu-custom-item-ver a,

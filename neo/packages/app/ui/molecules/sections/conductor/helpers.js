@@ -17,6 +17,17 @@ import {
     getMenuSectionListItems,
 } from 'app/lib/util'
 import { isSectionRootPage, withSectionListBlock } from 'app/lib/section-list'
+import { buildConductorRouteAddon, resolveConductorAddon } from 'app/lib/conductor-addon'
+import {
+    normalizeConductorLink,
+    conductorHref,
+    findConductorRouteIndex,
+    findConductorRouteIndexOrZero,
+} from 'app/lib/conductor-route-match'
+import {
+    filterMobileLeftColumnItems,
+    filterVisibleLeftColumnItems,
+} from 'app/lib/conductor-left-column'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
 import { components } from 'app/components/registry'
@@ -62,17 +73,11 @@ export function registeredComponent(type, name) {
 // Route matching: URL ⇄ tab index
 // ---------------------------------------------------------------------------
 
-/** Strip page/ prefix and leading slashes from a conductor link. */
-export function normalizeConductorLink(link) {
-    const raw = String(link || '').trim()
-    if (!raw || raw === 'javascript:void(0)') return ''
-    return raw.replace(/^page\//, '').replace(/^\/+/, '')
-}
-
-/** Absolute path href from a conductor link, or undefined if empty. */
-export function conductorHref(link) {
-    const normalized = normalizeConductorLink(link)
-    return normalized ? `/${normalized}` : undefined
+export {
+    normalizeConductorLink,
+    conductorHref,
+    findConductorRouteIndex,
+    findConductorRouteIndexOrZero,
 }
 
 /**
@@ -104,62 +109,6 @@ export function firstShownConductorRoute(routes) {
  */
 export function isConductorRouteLeft(route, showsSectionList) {
     return !!route?.hiddenOnTier || (!!route?.sectionRoot && !showsSectionList)
-}
-
-/** Match URL to a tab index; supports nested paths. Returns -1 if none. */
-export function findConductorRouteIndex(tabRoutes, url, useSectionAsMenu) {
-    if (!tabRoutes?.length || url == null || url === '') return -1
-
-    if (useSectionAsMenu) {
-        for (let i = 0; i < tabRoutes.length; i++) {
-            if (url === tabRoutes[i].key) return i
-        }
-        return -1
-    }
-
-    const pageLink = normalizeConductorLink(url)
-    if (!pageLink) return -1
-
-    // Pass 1: exact match, query string included.
-    for (let i = 0; i < tabRoutes.length; i++) {
-        const item = tabRoutes[i]
-        if (item?.canNavigate === false) continue
-        const itemLink = normalizeConductorLink(item.key || item.link)
-        if (itemLink && pageLink === itemLink) return i
-    }
-
-    // A URL with a query that matched nothing exactly is a different page
-    // (e.g. a filtered view) — do not fuzzy-match it onto a tab.
-    if (pageLink.includes('?')) return -1
-
-    // Pass 2: nested path — `groups/123/members` belongs to tab `groups/123`.
-    // Longest matching tab wins so a parent never shadows a more specific child.
-    const cleanUrl = pageLink.split('?')[0]
-    let bestIndex = -1
-    let bestLen = -1
-    for (let i = 0; i < tabRoutes.length; i++) {
-        const item = tabRoutes[i]
-        if (item?.canNavigate === false) continue
-        const itemLink = normalizeConductorLink(item.key || item.link)
-        if (!itemLink || itemLink.includes('?')) continue
-        const itemKey = itemLink.split('?')[0]
-        if (!itemKey) continue
-        const matches =
-            cleanUrl === itemKey ||
-            cleanUrl.startsWith(`${itemKey}/`) ||
-            `/${cleanUrl}`.includes(`/${itemKey}`)
-        if (matches && itemKey.length > bestLen) {
-            bestIndex = i
-            bestLen = itemKey.length
-        }
-    }
-    return bestIndex
-}
-
-/** Like findConductorRouteIndex, but defaults to 0 when no match. */
-export function findConductorRouteIndexOrZero(tabRoutes, url, useSectionAsMenu) {
-    const index = findConductorRouteIndex(tabRoutes, url, useSectionAsMenu)
-    return index !== -1 ? index : 0
 }
 
 // ---------------------------------------------------------------------------
@@ -298,10 +247,7 @@ function isCurrentMenuItem(item, data, useSectionAsMenu, link) {
 /** Create one conductor route object from a menu item. */
 function createConductorRoute(item, index, depth, parentIndex, link, canNavigate, hasChildren) {
     const routeLink = canNavigate ? link : ''
-    let addon = item.addon
-    if (routeLink == 'friend-requests') {
-        addon = { text: item.addon || '', variant: 'primary' }
-    }
+    const addon = buildConductorRouteAddon(item.addon, routeLink)
     return {
         key: canNavigate ? link : (item.name || `menu-${index}`),
         title: decodeText(item.title || item.name || ''),
@@ -943,10 +889,7 @@ export function processUrl(data, blocks) {
 
 /** Nav counter payload from addon count + conductor show_nav_counters setting. */
 export function getAddon(addon) {
-    const show = appSetting('conductor', 'show_nav_counters');
-    if (show == 'primary' && addon > 0 )
-        return {variant: 'primary', text: addon}
-    return !!show && addon > 0 ? addon : null
+    return resolveConductorAddon(addon, appSetting('conductor', 'show_nav_counters'));
 }
 
 /** First non-sidebar block unitType on the current route. */
@@ -1058,12 +1001,11 @@ export function getDropdownItemsFromLeftColumnBlock(blockItem) {
         .filter((item) => item.title)
 }
 
-/** Left-column blocks visible on phone (not hidden_on phone / not excluded). */
-export function getMobileLeftColumnItems(leftColumnContent = [], excludedIds = null) {
-    return leftColumnContent.filter((item) => {
-        if (item.data?.hidden_on?.includes?.('phone')) return false
-        if (excludedIds?.has?.(item?.id)) return false
-        return true
+/** Left-column blocks visible at the current screen tier (not hidden_on / not excluded). */
+export function getMobileLeftColumnItems(leftColumnContent = [], excludedIds = null, visibility = {}) {
+    return filterMobileLeftColumnItems(leftColumnContent, excludedIds, {
+        tier: visibility?.tier ?? 'phone',
+        isApp: Boolean(visibility?.isApp),
     })
 }
 
@@ -1076,16 +1018,17 @@ export const isLeftColumnFilterForm = (item) => !!item?.data?.config_api?.use_as
 
 /**
  * Split left column into top-menu dropdowns vs filter-sheet blocks. Filter forms are neither: they
- * stay in the list (see isLeftColumnFilterForm).
+ * stay in the list (see isLeftColumnFilterForm). Blocks hidden on the current screen tier are dropped.
  */
-export function partitionLeftColumn(leftColumnContent = [], layoutName) {
-    const menuBlocks = leftColumnContent.filter(
+export function partitionLeftColumn(leftColumnContent = [], layoutName, visibility = {}) {
+    const visibleItems = filterVisibleLeftColumnItems(leftColumnContent, visibility)
+    const menuBlocks = visibleItems.filter(
         (item) =>
             !isLeftColumnFilterForm(item) &&
             !!item?.data?.config_api?.use_as_menu &&
             getDropdownItemsFromLeftColumnBlock(item).length > 0
     )
-    const filterBlocks = leftColumnContent.filter((item) => {
+    const filterBlocks = visibleItems.filter((item) => {
         if (isLeftColumnFilterForm(item)) return false
         if (layoutName !== 'navigator') return false
         if (!item?.data?.config_api?.use_as_menu) return true

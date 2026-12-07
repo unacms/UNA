@@ -3,7 +3,6 @@ import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
 import { cache } from 'react'
 import Root from 'app/root-client'
-import { Suspense } from 'react'
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
@@ -349,20 +348,12 @@ export default async function Page(props: PageProps) {
             blocks: {}
         };
         
-        return (
-            <Suspense fallback={null}>
-                <Root path={'home'} data={fallbackData} uri={'/'} url={'/'} code={200} />
-            </Suspense>
-        );
+        return <Root path={'home'} data={fallbackData} uri={'/'} url={'/'} code={200} />;
     }
     
     if (data?.data?.page_status == 404) {
         notFound()
     }
 
-    return (
-        <Suspense fallback={null}>
-            <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code}></Root>
-        </Suspense>
-    )
+    return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;
 }

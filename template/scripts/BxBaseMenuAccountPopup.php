@@ -39,8 +39,13 @@ class BxBaseMenuAccountPopup extends BxTemplMenuCustom
 
     protected function _getMenuItemProfileNotifications ($aItem)
     {
+        $sMenu = BxDolMenu::getObjectInstance('sys_account_notifications')->getCode();
         return $this->_oTemplate->parseHtmlByName('map_profile_notifications.html', [
-            'menu' => BxDolMenu::getObjectInstance('sys_account_notifications')->getCode()
+            'bx_if:show_separator' => [
+                'condition' => !BxBaseMenuAccountNotifications::hasSwitchProfileItem($sMenu),
+                'content' => [],
+            ],
+            'menu' => $sMenu,
         ]);
     }
 
@@ -52,11 +57,16 @@ class BxBaseMenuAccountPopup extends BxTemplMenuCustom
 
     protected function _getMenuItemProfileCreate ($aItem)
     {
-        if(!BxDolAccount::isAllowedCreateMultiple($this->_oProfile->id()))
+        $oFooter = BxDolMenu::getObjectInstance('sys_footer');
+        if(!$oFooter)
             return '';
 
-        return $this->_oTemplate->parseHtmlByName('map_profile_create.html', [
-            'url_switch_profile' => BxDolPermalinks::getInstance()->permalink('page.php?i=account-profile-switcher')
+        $sFooter = method_exists($oFooter, 'getCodeCompact') ? $oFooter->getCodeCompact() : $oFooter->getCode();
+        if(!$sFooter)
+            return '';
+
+        return $this->_oTemplate->parseHtmlByName('map_profile_footer.html', [
+            'menu' => $sFooter,
         ]);
     }
 }
