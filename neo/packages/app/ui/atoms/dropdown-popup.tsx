@@ -104,6 +104,17 @@ function getBodyChild(node: any): Element | null {
     return el && el.parentElement === document.body ? el : null;
 }
 
+/**
+ * Whether `node` is in a layer opened over the menu: a body child after the menu's own (a modal opened from a
+ * row, such as the account menu's "Manage profiles"). The menu leaves those alone: made inert, they took no
+ * clicks, so a click on their Close reached the menu row under it.
+ */
+function isAboveMenu(node: Node | null | undefined, menuRoot: Element): boolean {
+    const layer = node ? getBodyChild(node) : null;
+    return !!layer && layer !== menuRoot
+        && !!(menuRoot.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 /** Open state for menu triggers (NeoButton `selected` / topmenu chevron). */
 export const DropdownMenuOpenContext = createContext(false);
 
@@ -422,6 +433,10 @@ export default function DropdownPopup({
             const last = focusables[focusables.length - 1]!;
             const active = document.activeElement;
             const inside = root?.contains?.(active);
+            // A dialog opened from one of the menu's rows (a task's Time form) sits over the menu, which
+            // stays open under it: Tab belongs to that dialog, in its own order.
+            const layer = inside ? null : (active as HTMLElement | null)?.closest?.('[aria-modal="true"]');
+            if (layer && !layer.contains(root)) return;
             if (event.shiftKey && (active === first || !inside)) {
                 event.preventDefault();
                 last.focus();
@@ -438,7 +453,8 @@ export default function DropdownPopup({
         if (!isWeb || !isModalVisible || !hasMeasured) return;
         const portalRoot = getBodyChild(contentRef.current);
         if (!portalRoot) return;
-        const siblings = Array.from(document.body.children).filter((el) => el !== portalRoot);
+        // Only what lies under the menu: layers opened over it stay usable.
+        const siblings = Array.from(document.body.children).filter((el) => el !== portalRoot && !isAboveMenu(el, portalRoot));
         const previous = siblings.map((el) => ({
             el,
             inert: el.hasAttribute('inert'),
