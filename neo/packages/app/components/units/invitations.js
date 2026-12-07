@@ -96,7 +96,7 @@ export default function Unit(props) {
                     borderShape="capsule"
                     label={t('Accept')}
                     expoUI={false}
-                    onPress={() => { processInvitation(data.callback_accept) }}
+                    onPress={() => { void processInvitation(data.callback_accept) }}
                 />
             )}
             {!!data.callback_decline && (
@@ -106,7 +106,7 @@ export default function Unit(props) {
                     image="X"
                     accessibilityLabel={t('Decline')}
                     expoUI={false}
-                    onPress={() => { processInvitation(data.callback_decline) }}
+                    onPress={() => { void processInvitation(data.callback_decline) }}
                 />
             )}
             {!!data.redirect_url && (

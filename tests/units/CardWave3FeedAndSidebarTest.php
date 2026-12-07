@@ -90,7 +90,7 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
 
         $sCommonHelpers = self::read('neo/packages/app/lib/common-helpers.tsx');
         $this->assertStringContainsString("if (numColumns > 1) return 'w-full h-full pb-2';", $sCommonHelpers);
-        $this->assertStringContainsString("if (unit != 'feed') return 'w-full mb-0.5';", $sCommonHelpers);
+        $this->assertStringContainsString("if (unit != 'feed') return 'w-full sm:h-full mb-0.5';", $sCommonHelpers);
     }
 
     public function testUnaThinSidebarRecommendationsUseCompactHorizontalSidebarItemRow(): void
@@ -108,6 +108,7 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('width: 0.75rem;', $sUnitCardCss);
         $this->assertStringContainsString('height: 1.75rem;', $sUnitCardCss);
         $this->assertStringContainsString('bx-menu-item-button-dismiss', $sUnitCardCss);
+        $this->assertStringContainsString(':is(i.sys-icon, svg.sys-icon, svg.lucide)', $sUnitCardCss);
         $this->assertStringContainsString('.bx-base-pofile-connections-preview', $sUnitCardCss);
 
         // Must preserve scaled radii invariant (no fixed 1.25rem or 0.75rem border-radius)

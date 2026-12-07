@@ -523,10 +523,10 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     padding: 0;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button, .bx-base-pofile-card-view) {
-    padding-inline-end: 5.75rem;
+    padding-inline-end: 6.25rem;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button + .bx-menu-item-button) {
-    padding-inline-end: 7.5rem;
+    padding-inline-end: 8rem;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-name {
     height: 1.25rem;
@@ -595,7 +595,7 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     justify-content: center;
     width: auto;
     min-width: 0;
-    max-width: 5.5rem;
+    max-width: 6.25rem;
     height: 1.75rem;
     min-height: 1.75rem;
     padding: 0 0.625rem;
@@ -609,9 +609,9 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     min-width: 0;
     gap: 0.25rem;
 }
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(u, .sys-action-do-text) > i.sys-icon,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(u, .sys-action-do-text) > :is(i.sys-icon, svg.sys-icon, svg.lucide),
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(u, .sys-action-do-text) .sys-action-do-icon,
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn:has(u) > i.sys-icon {
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn:has(u) > :is(i.sys-icon, svg.sys-icon, svg.lucide) {
     display: none;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn .sys-action-do-text,
