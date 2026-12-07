@@ -6,8 +6,10 @@
  * Folds the migrations of a release into baselines (see migrations/README.md, "Folding").
  *
  *   php scripts/release/fold.php --release 15.0.0-RC5 --from 15.0.0-RC4 --old <tree> [--new <tree>]
- *       [--date YYYYMMDD] [--out <dir> | --write]
- *   php scripts/release/fold.php --check <database>     how it differs from the new release's install SQL
+ *       [--date YYYYMMDD] [--out <dir> | --write] [--originals <dir>]
+ *   php scripts/release/fold.php --check <database> [--against <database>]
+ *       how it differs from the new release's install SQL, or from another scratch database: with --against, in the
+ *       tables of Fold::SITE_TABLES only (the settings and menu templates an updated site must keep as the migrations left them)
  *   php scripts/release/fold.php --copy <from> <to>      copy a scratch database
  *
  * scripts/release/fold.sh runs these with the check; use it rather than this file.
@@ -58,7 +60,7 @@ function foldFail($sMessage)
     exit(1);
 }
 
-$aOpt = ['dsn' => 'mysql:host=mysql;charset=utf8mb4', 'user' => 'root', 'pass' => 'root', 'new' => '.', 'date' => date('Ymd'), 'write' => false, 'out' => '', 'check' => '', 'accept-warnings' => false];
+$aOpt = ['dsn' => 'mysql:host=mysql;charset=utf8mb4', 'user' => 'root', 'pass' => 'root', 'new' => '.', 'date' => date('Ymd'), 'write' => false, 'out' => '', 'check' => '', 'against' => 'fold_new', 'originals' => '', 'accept-warnings' => false];
 if (($argv[1] ?? '') === '--copy') {
     // --copy <from> <to>: a scratch database copied, for the check to run baselines on.
     $oPdo = new PDO(getenv('FOLD_DSN') ?: $aOpt['dsn'], getenv('FOLD_USER') ?: $aOpt['user'], getenv('FOLD_PASS') ?: $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -81,7 +83,7 @@ for ($i = 1; $i < $argc; $i++) {
         $aOpt['write'] = true;
     else if ($argv[$i] === '--accept-warnings')
         $aOpt['accept-warnings'] = true;
-    else if (preg_match('/^--(dsn|user|pass|old|new|release|from|date|out|check)$/', $argv[$i], $m))
+    else if (preg_match('/^--(dsn|user|pass|old|new|release|from|date|out|check|against|originals)$/', $argv[$i], $m))
         $aOpt[$m[1]] = $argv[++$i] ?? '';
     else
         foldFail("unknown argument {$argv[$i]}");
@@ -117,7 +119,10 @@ if ($sLatest !== '' && $aOpt['date'] <= $sLatest) {
 $oFold = new Fold(new PDO($aOpt['dsn'], $aOpt['user'], $aOpt['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]), $aOpt);
 if ($aOpt['check'] !== '') {
     // --check <db>: how a database differs from a new site of the release, which `load` made.
-    $aDiff = $oFold->diffFinal($aOpt['check']);
+    if (!preg_match('/^fold_\w+$/', $aOpt['against']))
+        foldFail('--against works on fold_* databases only');
+    // Against the migrations only the tables of Fold::SITE_TABLES: install SQL changes that no migration carried make the rest differ on purpose.
+    $aDiff = $oFold->diffFinal($aOpt['check'], $aOpt['against'], $aOpt['against'] === 'fold_new' ? [] : Fold::SITE_TABLES);
     foreach ($aDiff as $sLine)
         echo "$sLine\n";
     fwrite(STDERR, count($aDiff) . " differences\n");
@@ -149,6 +154,7 @@ catch (RuntimeException $e) {
 }
 
 $iFiles = 0;
+$aOriginals = [];
 $aWritten = [];
 $aPlan = [];
 $aDelete = [];
@@ -162,6 +168,7 @@ foreach ($aFolders as $sFolder) {
         $aCovered[$sId] = $aFile;
         if (is_file("$sOld/$sFolder/{$aFile['name']}"))
             continue; // the previous release had it
+        $aOriginals[$sFolder][] = $aFile['path'];
         if ($aFile['type'] === 'php')
             // A file without a scope: install when it changes tables or is common, enable otherwise.
             $aNewPhp[$aFile['kind'] !== '' ? $aFile['kind'] : ($sFolder === 'migrations' || preg_match(BxDolMigrations::TABLE_CHANGE_PATTERN, (string)file_get_contents($aFile['path'])) ? 'install' : 'enable')][] = $aFile['path'];
@@ -231,6 +238,15 @@ foreach ($aFolders as $sFolder) {
         $aDelete[] = $aFile['path'];
     $iFiles += count($aCovered);
 }
+
+// The migrations the baselines replace, as they are now: fold.sh runs them on a copy of the previous release's database
+// and compares it with the baselines on another copy.
+if ($aOpt['originals'] !== '')
+    foreach ($aOriginals as $sFolder => $aPaths) {
+        @mkdir("{$aOpt['originals']}/$sFolder", 0777, true);
+        foreach ($aPaths as $sPath)
+            copy($sPath, "{$aOpt['originals']}/$sFolder/" . basename($sPath));
+    }
 
 // What fold can't decide or generate comes before anything is written: a covered migration is
 // deleted, so a change that no baseline carries would be gone with it.

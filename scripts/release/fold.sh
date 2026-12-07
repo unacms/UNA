@@ -9,7 +9,10 @@
 #   3. checks them on scratch databases: the previous release's install SQL with the baselines run twice,
 #      and this tree's install SQL with them run once, each compared with this tree's install SQL. What
 #      remains is listed: the .php migrations' deliberate differences for updated sites, or a bug to fix
-#   4. with --write: writes them into the tree, deletes the files they cover, runs migration.php --check
+#   4. runs the migrations the baselines replace on a copy of the previous release's database too, and compares
+#      its settings and menu templates (Fold::SITE_TABLES) with the baselines' copy: an updated site must end up
+#      with what the migrations gave it (tmp/fold/check-migrations.txt)
+#   5. with --write: writes them into the tree, deletes the files they cover, runs migration.php --check
 #
 # PHP runs as $FOLD_PHP ("php" by default; "docker compose exec -T -w /opt/una php php" in the dev stack),
 # from the repository root, on a site with inc/header.inc.php. The database server ($FOLD_DSN, $FOLD_USER,
@@ -40,26 +43,34 @@ git rev-parse -q --verify "refs/tags/$from" > /dev/null || die "no tag $from"
 [ -z "$write" ] || [ -z "$(git status --porcelain -- migrations modules)" ] || die "migrations or modules have changes; commit them first"
 
 old=tmp/fold/old-$from
-rm -rf "$old" tmp/fold/out && mkdir -p "$old"
+rm -rf "$old" tmp/fold/out tmp/fold/migrations && mkdir -p "$old"
 git archive "refs/tags/$from" install/sql migrations modules/system/install/sql ':(glob)modules/*/*/install/**' ':(glob)modules/*/*/migrations/**' | tar -x -C "$old"
 
 echo "== Baselines (tmp/fold/out)"
-$php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --out tmp/fold/out
+$php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --out tmp/fold/out --originals tmp/fold/migrations
 
 failed=
+echo "== Check: the previous release's install SQL and the migrations the baselines replace"
+$php scripts/release/fold.php --copy fold_old fold_migrated
+UNA_DB_NAME=fold_migrated UNA_DB_USER=${FOLD_USER:-root} UNA_DB_PWD=${FOLD_PASS:-root} UNA_SKIP_REDIRECT=1 \
+    UNA_SKIP_INSTALL_FOLDER_CHECK=1 UNA_SKIP_MINIMAL_REQUIREMENTS=1 $php scripts/release/fold-apply.php tmp/fold/migrations || failed=1
 for base in old new; do
     echo "== Check: the $base release's install SQL and the baselines"
     $php scripts/release/fold.php --copy "fold_$base" fold_check
     UNA_DB_NAME=fold_check UNA_DB_USER=${FOLD_USER:-root} UNA_DB_PWD=${FOLD_PASS:-root} UNA_SKIP_REDIRECT=1 \
         UNA_SKIP_INSTALL_FOLDER_CHECK=1 UNA_SKIP_MINIMAL_REQUIREMENTS=1 $php scripts/release/fold-apply.php tmp/fold/out || failed=1
     $php scripts/release/fold.php --check fold_check | tee "tmp/fold/check-$base.txt" | cut -c1-300 || true
+    if [ "$base" = old ]; then
+        echo "== Check: the baselines against the migrations (Fold::SITE_TABLES)"
+        $php scripts/release/fold.php --check fold_check --against fold_migrated | tee tmp/fold/check-migrations.txt | cut -c1-300 || true
+    fi
 done
 [ -z "$failed" ] || die "a baseline failed to run; nothing written"
 
 if [ -n "$write" ]; then
     $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --write $accept
     $php periodic/migration.php --check
-    echo "Review the differences above (tmp/fold/check-*.txt), then commit migrations/ and modules/."
+    echo "Review the differences above (tmp/fold/check-*.txt, and check-migrations.txt above all), then commit migrations/ and modules/."
 else
-    echo "Nothing written. Review the differences above (tmp/fold/check-*.txt), then run again with --write."
+    echo "Nothing written. Review the differences above (tmp/fold/check-*.txt, and check-migrations.txt above all), then run again with --write."
 fi

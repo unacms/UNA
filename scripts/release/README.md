@@ -15,7 +15,7 @@ These scripts build a UNA release: version, module update packs, the system upda
 
 ## A release, step by step
 
-1. **Fold, on master.** `scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4`, review what it reports, then the same with `--write`. Open the result as its own pull request and merge it. From here on, master has one baseline per folder and scope for this release, plus whatever migrations are merged later.
+1. **Fold, on master.** `scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4`, review what it reports (above all `tmp/fold/check-migrations.txt`, where the baselines differ from what the migrations gave an updated site: see "The baselines against the migrations" in `migrations/README.md`), then the same with `--write`. Open the result as its own pull request and merge it. From here on, master has one baseline per folder and scope for this release, plus whatever migrations are merged later.
 2. **Cut the release branch** from master: `git switch -c release/15.0.0-RC5 origin/master`. One branch per version.
 3. **Prepare:** `scripts/release/release.sh prepare 15.0.0-RC5 --from 15.0.0-RC4`. It refuses to run while migrations older than `BxDolMigrations::SCOPE_REQUIRED_AFTER` are left, that is, while step 1 was not made. It commits on the branch, and pushes, tags and publishes nothing. `--first-packs` gives modules that never had a pack their first one.
 4. **Check:** with `scripts/release/check/`, upgrade a site of the previous release with the new packs, install a fresh site of the new release, and compare them. Fix what differs on master, then cut the branch again or merge master into it.

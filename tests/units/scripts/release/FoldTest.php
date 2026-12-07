@@ -283,6 +283,65 @@ class FoldTest extends TestCase
             Fold::refOrder(['sys_objects_menu', 'sys_menu_templates']));
     }
 
+    /** A Fold that knows sys_options by the schema a database gives it: the name is its unique key. */
+    private function _foldWithOptions(): Fold
+    {
+        $o = new Fold($this->createStub(PDO::class), []);
+        $oProperty = new ReflectionProperty(Fold::class, '_aSchema');
+        $oProperty->setValue($o, ['new' => ['sys_options' => ['auto' => 'id', 'columns' => [], 'indexes' => ['PRIMARY' => ['NON_UNIQUE' => '0', 'cols' => 'id'], 'name' => ['NON_UNIQUE' => '0', 'cols' => 'name']]]]]);
+        return $o;
+    }
+
+    /** The ids below the limit are fixed: the code and the install SQL name them (BX_MENU_TEMPLATE_TILES is 37). */
+    public function testFixedIdsStayAsNumbers(): void
+    {
+        foreach ([35, 36, 37, 999] as $iId)
+            $this->assertTrue(Fold::isFixedId('sys_menu_templates', $iId), (string)$iId);
+        foreach ([0, 1000, 1234, null] as $iId)
+            $this->assertFalse(Fold::isFixedId('sys_menu_templates', $iId), (string)$iId);
+        $this->assertFalse(Fold::isFixedId('sys_menu_items', 37));
+        $this->assertFalse(Fold::isFixedId('sys_objects_menu', 5));
+    }
+
+    /** A new option row comes with the value an updated site got from the migrations, not the new install default. */
+    public function testNewRowsGetTheirUpgradeValues(): void
+    {
+        $o = $this->_foldWithOptions();
+        $aRow = ['name' => 'sys_header_align_standard_visitor', 'value' => 'start', 'order' => 5];
+        $this->assertSame(['name' => 'sys_header_align_standard_visitor', 'value' => 'center', 'order' => 5], $o->upgraded('sys_options', $aRow));
+        $this->assertSame(['sys_options'], array_keys(Fold::UPGRADE_VALUES));
+        foreach (['sys_header_menu_standard_visitor' => 'main', 'sys_header_toolbar_standard_visitor' => 'member', 'sys_header_toolbar_application_visitor' => 'member'] as $sName => $sValue)
+            $this->assertSame($sValue, $o->upgraded('sys_options', ['name' => $sName, 'value' => 'x'])['value'], $sName);
+
+        // Another row, another table, a column the row has not: untouched.
+        $aOther = ['name' => 'sys_other', 'value' => 'start'];
+        $this->assertSame($aOther, $o->upgraded('sys_options', $aOther));
+        $this->assertSame($aRow, $o->upgraded('sys_menu_items', $aRow));
+        $this->assertSame(['name' => 'sys_header_align_standard_visitor'], $o->upgraded('sys_options', ['name' => 'sys_header_align_standard_visitor']));
+    }
+
+    /** A value the database works out (UNIX_TIMESTAMP() for files that were there before the update) is written as it is, not quoted. */
+    public function testUpgradeValueCanBeAnSqlExpression(): void
+    {
+        $o = $this->_foldWithOptions();
+        $aRow = $o->upgraded('sys_options', ['name' => 'sys_transcoder_unsigned_before', 'value' => '0']);
+        $this->assertSame(['sql' => 'UNIX_TIMESTAMP()'], $aRow['value']);
+        $oMethod = new ReflectionMethod(Fold::class, '_value');
+        $this->assertSame('UNIX_TIMESTAMP()', $oMethod->invoke($o, $aRow['value']));
+    }
+
+    /** The operator's choices are never overwritten by a changed install default; the other options follow the migrations. */
+    public function testChosenValuesAreListed(): void
+    {
+        $this->assertSame(['sys_upgrade_channel', 'sys_site_splash_enabled', 'sys_account_require_profile', 'sys_iconset_default', 'bx_artificer_use_htmx', 'bx_messenger_jitsi_server'], array_keys(Fold::KEEP_VALUES['sys_options']));
+        foreach (Fold::KEEP_VALUES['sys_options'] as $aColumns)
+            $this->assertSame(['value'], $aColumns);
+        // Options whose default a migration changed on updated sites (UPDATE ... WHERE the old value) are not kept.
+        $this->assertArrayNotHasKey('bx_events_time_format', Fold::KEEP_VALUES['sys_options']);
+        // What the check against the migrations compares.
+        $this->assertSame(['sys_options', 'sys_menu_templates'], Fold::SITE_TABLES);
+    }
+
     /** diffFinal() compares indexes by this: the same columns with another uniqueness or type are another index. */
     public function testIndexSignatureTellsUniquenessAndTypeApart(): void
     {
