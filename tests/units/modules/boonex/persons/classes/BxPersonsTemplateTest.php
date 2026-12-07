@@ -15,7 +15,7 @@ class BxPersonsTemplateTest extends BxPersonsTestCase
         $this->assertSame('bx-base-pofile-unit-with-cover bx-base-pofile-card', $this->bxCallProtected($o, '_getUnitClass', $aPerson, 'unit_with_cover.html'));
         $this->assertSame('bx-base-pofile-unit-wo-info', $this->bxCallProtected($o, '_getUnitClass', $aPerson, 'unit_wo_info.html'));
         $this->assertSame(
-            'bx-base-pofile-unit-with-cover bx-base-unit-showcase bx-base-pofile-unit-showcase',
+            'bx-base-pofile-unit-with-cover bx-base-unit-showcase bx-base-pofile-unit-showcase bx-base-pofile-card',
             $this->bxCallProtected($o, '_getUnitClass', $aPerson, 'unit_with_cover_showcase.html')
         );
         $this->assertSame(
@@ -24,7 +24,7 @@ class BxPersonsTemplateTest extends BxPersonsTestCase
         );
 
         $this->assertSame('card', $this->bxCallProtected($o, '_getUnitSize', $aPerson, 'unit_with_cover.html'));
-        $this->assertSame('ava', $this->bxCallProtected($o, '_getUnitSize', $aPerson, 'unit_with_cover_showcase.html'));
+        $this->assertSame('card', $this->bxCallProtected($o, '_getUnitSize', $aPerson, 'unit_with_cover_showcase.html'));
         $this->assertSame('thumb', $this->bxCallProtected($o, '_getUnitSize', $aPerson, 'unit.html'));
         $this->assertTrue($this->bxCallProtected($o, '_isUnitThumb', $aPerson, 'unit.html'));
         $this->assertTrue($this->bxCallProtected($o, '_isTemplateWithMeta', 'unit_with_cover.html'));

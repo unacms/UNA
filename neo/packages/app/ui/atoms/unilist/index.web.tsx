@@ -15,6 +15,7 @@ import {
     type UniListSlot,
 } from './shared'
 import { lazyComponent } from 'app/lib/lazy-component'
+import { shouldTriggerGridRemeasure } from './grid-measure'
 
 // Drag-and-drop (@hello-pangea/dnd) only when a list is actually sortable.
 const SortableList = lazyComponent(() => import('./sortable-list'), { name: 'SortableList' })
@@ -328,18 +329,79 @@ export default function UniList(props: UniListProps) {
     const endReached = useNearEndReached(onEndReached, endRef, isWindowScroll, showContent)
 
     const onGridReadyStateChanged = useCallback((ready: boolean) => {
-        if (ready) setGridReady(true)
+        setGridReady(ready)
     }, [])
+
+    // VirtuosoGrid measures item 0 while the list wrapper is still hidden at
+    // `absolute h-0 overflow-hidden` (and often while item 0's lazy unit chunk
+    // is still an unhydrated `1px` placeholder). Once the grid enters normal
+    // flow — and when item 0 hydrates to its real card height — trigger a
+    // single frame resize so VirtuosoGrid recomputes offsetTop & cell sizes
+    // instead of leaving Column 1 blank until the user resizes the window.
+    useEffect(() => {
+        if (!isGrid || !showContent || rows.length === 0 || typeof window === 'undefined') return undefined
+
+        let rafId: number | null = null
+        const scheduleResize = () => {
+            if (rafId !== null) return
+            rafId = window.requestAnimationFrame(() => {
+                rafId = null
+                window.dispatchEvent(new Event('resize'))
+            })
+        }
+
+        scheduleResize()
+
+        const container = endRef.current?.parentElement
+        if (!container || typeof ResizeObserver !== 'function') {
+            return () => {
+                if (rafId !== null) window.cancelAnimationFrame(rafId)
+            }
+        }
+
+        let observedTarget: Element | null = null
+        let lastHeight = 0
+
+        const findFirstCell = () =>
+            container.querySelector('.virtuoso-grid-list > :first-child, [data-index="0"]')
+
+        const resizeObserver = new ResizeObserver(() => {
+            const firstCell = findFirstCell()
+            if (firstCell && firstCell !== observedTarget) {
+                if (observedTarget) resizeObserver.unobserve(observedTarget)
+                observedTarget = firstCell
+                resizeObserver.observe(firstCell)
+            }
+            const nextHeight = firstCell ? firstCell.getBoundingClientRect().height : 0
+            if (shouldTriggerGridRemeasure(lastHeight, nextHeight)) {
+                lastHeight = nextHeight
+                scheduleResize()
+            }
+        })
+
+        const initialCell = findFirstCell()
+        if (initialCell) {
+            observedTarget = initialCell
+            lastHeight = initialCell.getBoundingClientRect().height
+            resizeObserver.observe(initialCell)
+        }
+        resizeObserver.observe(container)
+
+        return () => {
+            if (rafId !== null) window.cancelAnimationFrame(rafId)
+            resizeObserver.disconnect()
+        }
+    }, [isGrid, showContent, rows.length])
 
     // ------------------------------------------------------------------
     // Virtuoso pieces
     // ------------------------------------------------------------------
 
     const itemContent = useCallback((index: number, item: any) => (
-        <View className="min-h-px">
+        <View className={isGrid ? 'min-h-px h-full' : 'min-h-px'}>
             {renderItem({ item, index })}
         </View>
-    ), [renderItem])
+    ), [renderItem, isGrid])
 
     /** Grid cell: `layout` class sets the column width (w-1/2, w-1/3, …). */
     const GridItemComponent = useMemo(() => {
@@ -355,6 +417,15 @@ export default function UniList(props: UniListProps) {
             ? <ListFooterComponent />
             : (ListFooterComponent as ReactNode)
     }, [ListFooterComponent])
+
+    const virtuosoComponents = useMemo(
+        () => ({
+            ...(isGrid ? { List: GridListComponent, Item: GridItemComponent } : {}),
+            Footer: FooterComponent,
+            ...componentsProp,
+        }),
+        [isGrid, GridItemComponent, FooterComponent, componentsProp]
+    )
 
     // ------------------------------------------------------------------
     // Render
@@ -396,11 +467,7 @@ export default function UniList(props: UniListProps) {
         endReached,
         overscan,
         increaseViewportBy: INCREASE_VIEWPORT_BY,
-        components: {
-            ...(isGrid ? { List: GridListComponent, Item: GridItemComponent } : {}),
-            Footer: FooterComponent,
-            ...componentsProp,
-        },
+        components: virtuosoComponents,
         itemContent,
         computeItemKey,
         ...(scrollToLastItem ? { initialTopMostItemIndex: rows.length } : {}),

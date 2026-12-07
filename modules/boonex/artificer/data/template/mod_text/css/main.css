@@ -32,7 +32,7 @@
     -webkit-flex: 0 0 100%;
     flex: 0 0 100%;
 
-    overflow:hidden;
+    overflow: visible;
 }
 .bx-base-unit-showcase-wrapper .flickity-slider {
     display: -webkit-flex;

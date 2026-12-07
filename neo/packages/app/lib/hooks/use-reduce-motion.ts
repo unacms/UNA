@@ -24,11 +24,21 @@ export function useReduceMotionSetting(): boolean | null {
     return system;
 }
 
-/** The system's setting alone, null until the lookup answers. */
+/** The system's setting alone, synchronous on web and null on native until the lookup answers. */
 function useSystemReduceMotion(): boolean | null {
-    // No lookup on this platform: known (off) from the start.
-    const [reduce, setReduce] = useState<boolean | null>(() => (typeof AccessibilityInfo.isReduceMotionEnabled === 'function' ? null : false));
+    const [reduce, setReduce] = useState<boolean | null>(() => {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+            return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+        return typeof AccessibilityInfo.isReduceMotionEnabled === 'function' ? null : false;
+    });
     useEffect(() => {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+            const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const onChange = (event: MediaQueryListEvent) => setReduce(!!event.matches);
+            mql.addEventListener?.('change', onChange);
+            return () => mql.removeEventListener?.('change', onChange);
+        }
         let alive = true;
         AccessibilityInfo.isReduceMotionEnabled?.()
             .then((value) => { if (alive) setReduce(!!value); })

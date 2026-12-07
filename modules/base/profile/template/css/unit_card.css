@@ -10,14 +10,19 @@
 
 /* ---------- the row (phones) ---------- */
 
-.bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-#sys_search_results .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+.bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+#sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
     display: block;
     -webkit-flex: 0 0 100%;
     flex: 0 0 100%;
     max-width: 100%;
     padding: 0.25rem 0.5rem;
     overflow: visible;
+}
+.bx-base-unit-showcase-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    padding: 0.5rem;
+    overflow: visible;
+    text-align: left;
 }
 
 .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt {
@@ -282,16 +287,16 @@
 
 @media (min-width: 640px) {
     /* 2 cards in a row; 3 from 768px and 4 from 1024px in a full-width column, 3 from 1024px in a wide one */
-    .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-    html .bx-layout-column-wide .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-    html #sys_search_results .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html .bx-layout-column-wide .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
         -webkit-flex: 0 0 50%;
         flex: 0 0 50%;
         max-width: 50%;
         padding: 0.5rem;
     }
-    html .bx-layout-column-thin .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
         -webkit-flex: 0 0 100%;
         flex: 0 0 100%;
         max-width: 100%;
@@ -424,8 +429,8 @@
 }
 
 @media (min-width: 768px) {
-    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-    html #sys_search_results .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
         -webkit-flex: 0 0 33.3333%;
         flex: 0 0 33.3333%;
         max-width: 33.3333%;
@@ -433,13 +438,13 @@
 }
 
 @media (min-width: 1024px) {
-    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
-    html #sys_search_results .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
         -webkit-flex: 0 0 25%;
         flex: 0 0 25%;
         max-width: 25%;
     }
-    html .bx-layout-column-wide .bx-base-pofile-units-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    html .bx-layout-column-wide .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
         -webkit-flex: 0 0 33.3333%;
         flex: 0 0 33.3333%;
         max-width: 33.3333%;

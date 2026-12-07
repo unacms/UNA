@@ -2786,22 +2786,26 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             $aResult['text'] = $aData[$CNF['FIELD_TEXT']];
         }
 
-        if(getParam('sys_api_conn_in_prof_units') == 'on' && $oProfile !== false) {
+        if($oProfile !== false) {
+            $bIncludeConnLists = getParam('sys_api_conn_in_prof_units') == 'on';
             $iProfileId = $oProfile->id();
             $aResult['title'] = $oProfile->getDisplayName();
             if(($oConnection = BxDolConnection::getObjectInstance('sys_profiles_friends')) !== false && isset($CNF['URI_VIEW_FRIENDS'])) {
                 $aResult['friends_count'] = $oConnection->getConnectedContentCount($iProfileId, true);
-                $aResult['friends_list'] = $oConnection->getConnectedListAPI($iProfileId, true, BX_CONNECTIONS_CONTENT_TYPE_CONTENT);
+                if($bIncludeConnLists)
+                    $aResult['friends_list'] = $oConnection->getConnectedListAPI($iProfileId, true, BX_CONNECTIONS_CONTENT_TYPE_CONTENT);
                 if(isLogged()) {
                     $iLoggedId = bx_get_logged_profile_id();
                     $aResult['mutual_friends_count'] = $oConnection->getCommonContentCount($iProfileId, $iLoggedId, true);
-                    $aResult['mutual_friends_list'] = $oConnection->getCommonListAPI($iProfileId, $iLoggedId, true);
+                    if($bIncludeConnLists)
+                        $aResult['mutual_friends_list'] = $oConnection->getCommonListAPI($iProfileId, $iLoggedId, true);
                 }
             }
 
             if(($oConnection = BxDolConnection::getObjectInstance('sys_profiles_subscriptions')) !== false){
                 $aResult['followers_count'] = $oConnection->getConnectedInitiatorsCount($iProfileId);
-                $aResult['followers_list'] = $oConnection->getConnectedListAPI($iProfileId, false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+                if($bIncludeConnLists)
+                    $aResult['followers_list'] = $oConnection->getConnectedListAPI($iProfileId, false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
             }
         }
 

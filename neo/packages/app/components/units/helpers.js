@@ -74,12 +74,16 @@ function UnitSurface({
     flushNavProps,
 }) {
     const Surface = UNIT_SURFACES[as] || Card;
+    const linkClassName = cn(
+        flushOnMobile && 'group',
+        typeof className === 'string' && className.includes('h-full') && 'sm:h-full sm:flex sm:flex-col',
+    ) || undefined;
     return (
         <UnitSurfaceContext.Provider value={flushOnMobile}>
             <LinkOrModal
                 href={data.url}
                 showInModal={getShowInModal(module ?? data.module)}
-                className={flushOnMobile ? 'group' : undefined}
+                className={linkClassName}
                 {...flushNavProps}
             >
                 <Surface

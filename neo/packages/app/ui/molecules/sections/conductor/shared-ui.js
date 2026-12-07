@@ -13,6 +13,7 @@ import { cueAttributes, PressCueContext } from 'app/lib/sound'
 import { useTranslation } from 'react-i18next'
 import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
+import { resolveBrowseEmptyState, shouldShowEmptyState } from 'app/lib/browse-query'
 import { layoutForList, paddingForList } from 'app/customization/functions'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
 import { useScreenTier } from 'app/context/measure'
@@ -736,14 +737,15 @@ export function useListScene({
     // A tab with no list and nothing else either (no blocks, no form, no left-column
     // blocks): Explore for guests on a site without Timeline. Say so instead of a blank page.
     const isBlankTab = !requestUrl && isInited && !rows?.length && !hasForm && !hasLeftColumnItems
-    const showNoContent = !hideEmptyMsg && !!(
-        (requestUrl &&
-            listReady &&
-            hasNextPage === false &&
-            !isPending &&
-            isEmpty) ||
-        isBlankTab
-    )
+    const showNoContent = shouldShowEmptyState({
+        hideEmptyMsg,
+        hasRequestUrl: Boolean(requestUrl),
+        listReady,
+        hasNextPage,
+        isPending,
+        isEmpty,
+        isBlankTab,
+    })
 
     return {
         unitType,
@@ -793,7 +795,7 @@ function ListBody({
     // The latest response's empty state (an empty search's "No results") over the page's, unless
     // the page's comes from the block's Studio override: later requests have no block to ask.
     const pageEmptyState = route?.endpoint?.empty_state
-    const emptyState = pageEmptyState?.custom ? pageEmptyState : (scene.emptyState ?? pageEmptyState)
+    const emptyState = resolveBrowseEmptyState(pageEmptyState, scene.emptyState)
     const { shell, inShell, listEndpoint, listRows, rowsBefore, rowsAfter } = useResultsShell({ route, scene, headerInList, wantsPreload })
     const noContent = NoContent
         ? <NoContent endpoint={route?.endpoint} preview={scene.skeletonPreview} state={emptyState} fromSkeletons={sawSkeletons} fill={!inShell} />

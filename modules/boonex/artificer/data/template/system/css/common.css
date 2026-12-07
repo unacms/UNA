@@ -540,6 +540,46 @@ html[data-motion="reduce"] .bx-main.bx-pt-application .bx-app-sidebar {
 .bx-db-container.bx-dbc-nobg .bx-db-divider {
     display: none;
 }
+/* Canvas-direct browse grids (designbox_id = 0): flush outer card edges with the column and keep empty states on a 20px shadow-only surface. */
+.bx-db-container.bx-dbc-nobg .bx-base-text-unit-gallery-wrapper,
+.bx-db-container.bx-dbc-nobg .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    margin: -0.5rem;
+}
+.bx-db-container.bx-dbc-nobg .bx-paginate {
+    margin-top: 1rem;
+}
+.bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+    padding: 1.5rem 1rem;
+    border-radius: calc(1.25rem * var(--bx-radius-scale, 1));
+    background-color: rgb(255 255 255 / 0.6);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 0 0 1px var(--tw-shadow-color, rgb(0 0 0 / 0.06)), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04);
+}
+html.dark .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+    background-color: rgb(39 39 42 / 0.6);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.085), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
+}
+html[data-contrast="more"]:not(.dark) .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+    --tw-shadow-color: rgb(212 212 216);
+}
+html.dark[data-contrast="more"] .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+    box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
+}
+@media (prefers-contrast: more) {
+    html:not([data-contrast="less"]):not(.dark) .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+        --tw-shadow-color: rgb(212 212 216);
+    }
+    html.dark:not([data-contrast="less"]) .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+        box-shadow: 0 0 0 1px rgb(63 63 70), 0 1px 3px -1px rgb(0 0 0 / 0.50), 0 3px 8px -1px rgb(0 0 0 / 0.38);
+    }
+}
+@media (forced-colors: active) {
+    .bx-db-container.bx-dbc-nobg .bx-search-result-block-empty {
+        outline: 1px solid CanvasText;
+    }
+}
+.bx-db-container.bx-dbc-nobg .bx-search-result-block-empty .bx-msg-box-container {
+    margin: 0;
+}
 .bx-db-title {
     -webkit-flex: 1 1 auto;
     -ms-flex: 1 1 auto;

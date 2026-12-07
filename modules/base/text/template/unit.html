@@ -1,21 +1,21 @@
-<div id="__html_id__" class="bx-base-text-unit bx-base-text-unit-ext bx-def-box bx-def-box-round-corners bx-def-color-bg-box mb-3 md:mb-4 lg:mb-6 text-left">
+<div id="__html_id__" class="bx-base-text-unit bx-base-text-unit-ext bx-def-box bx-def-box-round-corners bx-def-color-bg-box p-2 mb-3 md:mb-4 text-left">
     <div class="bx-base-text-unit-content-before">__unit_content_before__</div>
     <bx_if:thumb>
         <a href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> title="__summary_attr__">
-            <div class="bx-base-text-unit-cover flex-shrink-0 m-1">
-                <img class="bx-base-text-unit-cover bg-cover aspect-video object-cover bx-def-round-corners" alt="__title__" style="background-image:url(__gallery_url__); __image_settings__" src="<bx_icon_url:spacer.gif />" />
+            <div class="bx-base-text-unit-cover flex-shrink-0 rounded-xl overflow-hidden">
+                <img class="bx-base-text-unit-cover bg-cover aspect-video w-full object-cover rounded-xl" alt="__title__" style="background-image:url(__gallery_url__); __image_settings__" src="<bx_icon_url:spacer.gif />" />
             </div>
         </a>
     </bx_if:thumb>
-    <div class="bx-base-text-unit-text p-3 md:p-4 lg:p-6 pt-2 md:pt-3 lg:pt-5 box-border">
-        <div class="bx-base-text-unit-info flex space-x-1 text-sm text-gray-600 dark:text-gray-400 pb-2">
-            <bx_if:meta><div class="bx-base-general-unit-meta">__meta__</div></bx_if:meta>
+    <div class="bx-base-text-unit-text p-2 md:p-3 box-border">
+        <div class="bx-base-text-unit-title flex items-center space-x-2 text-base leading-6 font-semibold">
+            <a class="text-gray-950 dark:text-gray-50" href="__content_url__" <bx_if:show_onclick>onclick="javascript:__content_onclick__"</bx_if:show_onclick> __content_url_attrs__>__title__</a>__badges__
         </div>
-        <div class="bx-base-text-unit-title flex items-center space-x-2">
-            <a href="__content_url__" <bx_if:show_onclick>onclick="javascript:__content_onclick__"</bx_if:show_onclick> __content_url_attrs__>__title__</a>__badges__
-        </div>
-        <div class="bx-base-text-unit-text text-left mt-1 lg:mt-2 font-normal text-sm lg:text-base text-gray-600 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300">
+        <div class="bx-base-text-unit-text text-left mt-1 font-normal text-sm leading-5 text-gray-600 dark:text-gray-400">
         __summary__
+        </div>
+        <div class="bx-base-text-unit-info flex space-x-1 text-sm leading-5 text-gray-600 dark:text-gray-400 pt-2">
+            <bx_if:meta><div class="bx-base-general-unit-meta">__meta__</div></bx_if:meta>
         </div>
     </div>
     <div class="bx-base-text-unit-content-after">__unit_content_after__</div>

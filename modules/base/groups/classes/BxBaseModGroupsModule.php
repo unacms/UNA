@@ -163,11 +163,12 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             return $aResult;
 
         // A context without members (Channels) has no connection object.
-        if(getParam('sys_api_conn_in_prof_units') == 'on' && !empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
+        if(!empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
             $oProfile = BxDolProfile::getInstanceByContentAndType($aData[$CNF['FIELD_ID']], $this->_aModule['name']);
             if ($oProfile !== false) {
                 $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), false);
-                $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+                if(getParam('sys_api_conn_in_prof_units') == 'on')
+                    $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
             }
         }
 

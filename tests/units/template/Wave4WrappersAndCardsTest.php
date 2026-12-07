@@ -150,7 +150,7 @@ class Wave4WrappersAndCardsTest extends BxDolTestCase
         $this->assertStringContainsString("const DASHBOARD_CARD = cn(appSetting('theme', 'cards')['u-card-base'], 'p-2 relative z-0 w-full min-w-0')", $sDashboard);
 
         $sPosts = self::read('neo/packages/app/components/units/content-list/bx-posts.js');
-        $this->assertStringContainsString('<UnitWrapper data={data} as="list" padding="p-2">', $sPosts);
+        $this->assertStringContainsString('Units.Small = Units.Base;', $sPosts);
 
         $sHelpers = self::read('neo/packages/app/components/units/helpers.js');
         $this->assertMatchesRegularExpression('/export function UnitProfileRow\(\{\s*data,\s*displaySize = \'md\',/s', $sHelpers);
