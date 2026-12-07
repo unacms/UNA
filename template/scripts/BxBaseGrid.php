@@ -1534,11 +1534,24 @@ class BxBaseGrid extends BxDolGrid
     }
 
     /**
+     * True only when $sKey is an actual drag-and-drop order column (shares field_order and does not
+     * have its own data cell method such as _getCellAdded or _getCellLogged).
+     */
+    protected function _isOrderColumn ($sKey)
+    {
+        if(empty($this->_aOptions['field_order']) || $this->_aOptions['field_order'] != $sKey) {
+            return false;
+        }
+        $sCustomMethod = '_getCell' . $this->_genMethodName($sKey);
+        return $sCustomMethod === '_getCellOrder' || !method_exists($this, $sCustomMethod);
+    }
+
+    /**
      * A column of controls: the row's checkbox, drag handle, switch and action buttons.
      */
     protected function _isControlsColumn ($sKey)
     {
-        return in_array($sKey, ['checkbox', 'switcher', 'switcher_api', 'actions']) || (!empty($this->_aOptions['field_order']) && $this->_aOptions['field_order'] == $sKey);
+        return in_array($sKey, ['checkbox', 'switcher', 'switcher_api', 'actions']) || $this->_isOrderColumn($sKey);
     }
 
     /**
@@ -1560,8 +1573,8 @@ class BxBaseGrid extends BxDolGrid
         }
 
         $aByName = ['checkbox' => 'checkbox', 'switcher' => 'switcher', 'switcher_api' => 'switcher', 'actions' => 'actions'];
-        if(!empty($this->_aOptions['field_order'])) {
-            $aByName[$this->_aOptions['field_order']] = 'order';
+        if($this->_isOrderColumn($sKey)) {
+            $aByName[$sKey] = 'order';
         }
         if(isset($aByName[$sKey])) {
             return $aByName[$sKey];

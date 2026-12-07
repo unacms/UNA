@@ -932,3 +932,75 @@ html.dark .bx-grid-ag-card-caption,
     box-sizing: border-box;
     margin: 0 12px 8px;
 }
+
+/* Site manage grids (Card Wave 4): leading 36px content thumbs, compact 36px filter selects,
+   and 32px circular ghost row/card action triggers (Studio .bx-std keeps its own toolbar styles). */
+.bx-grid-ag-link-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    max-width: 100%;
+}
+.bx-grid-ag-thumb {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: calc(0.5rem * var(--bx-radius-scale, 1));
+    object-fit: cover;
+    flex: none;
+    background-color: rgba(10, 10, 12, 0.06);
+}
+html.dark .bx-grid-ag-thumb,
+.dark .bx-grid-ag-thumb {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+.bx-grid-ag-link-text {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body:not(.bx-std) .bx-grid-ag-wrap .bx-grid-header-controls-filter select.bx-form-input-select,
+body:not(.bx-std) .bx-grid-ag-wrap .bx-grid-header-controls-filter input.bx-form-input-text {
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+body:not(.bx-std) .bx-grid-ag-actions .bx-btn,
+body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    min-width: 2rem;
+    height: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    border-radius: 9999px;
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+    color: #52525b;
+}
+html.dark body:not(.bx-std) .bx-grid-ag-actions .bx-btn,
+html.dark body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn {
+    color: #a1a1aa;
+}
+body:not(.bx-std) .bx-grid-ag-actions .bx-btn:hover,
+body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn:hover {
+    background-color: rgba(10, 10, 12, 0.06);
+    color: #18181b;
+}
+html.dark body:not(.bx-std) .bx-grid-ag-actions .bx-btn:hover,
+html.dark body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn:hover {
+    background-color: rgba(250, 250, 252, 0.08);
+    color: #fafafa;
+}
+body:not(.bx-std) .bx-grid-ag-card-has-actions .bx-grid-ag-card-fields {
+    padding-right: 4.75rem;
+}

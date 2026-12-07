@@ -176,4 +176,21 @@ class CardWave4ManageGridTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('export function splitRowActions', $sStatusLib);
         $this->assertStringContainsString('export function partitionMobileCardColumns', $sStatusLib);
     }
+
+    public function testAgGridOrderColumnThumbAndCardIconHydration(): void
+    {
+        $sGridPhp = self::read('template/scripts/BxBaseGrid.php');
+        $this->assertStringContainsString('protected function _isOrderColumn ($sKey)', $sGridPhp);
+        $this->assertStringContainsString("return \$sCustomMethod === '_getCellOrder' || !method_exists(\$this, \$sCustomMethod);", $sGridPhp);
+
+        $sGridAgJs = self::read('inc/js/classes/BxDolGridAg.js');
+        $this->assertStringContainsString('BxDolGridAg.prototype._refreshIcons = function ()', $sGridAgJs);
+        $this->assertStringContainsString('window.bx_iconset_init_lucide', $sGridAgJs);
+        $this->assertStringContainsString('bx-grid-ag-thumb', $sGridAgJs);
+
+        $sGridAgCss = self::read('template/css/grid_ag.css');
+        $this->assertStringContainsString('.bx-grid-ag-thumb', $sGridAgCss);
+        $this->assertStringContainsString('body:not(.bx-std) .bx-grid-ag-actions .bx-btn', $sGridAgCss);
+        $this->assertStringContainsString('body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn', $sGridAgCss);
+    }
 }

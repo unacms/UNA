@@ -21,10 +21,10 @@ class BxPollsGridAdministration extends BxBaseModTextGridAdministration
     {
         $sFullTitle = (string)$this->_oModule->_oConfig->getTitle($aRow);
         $sDisplayTitle = get_mb_len($sFullTitle) > 160 ? get_mb_substr($sFullTitle, 0, 160) . '...' : $sFullTitle;
-        $mixedValue = $this->_getEntryLink($sDisplayTitle, $aRow, $sFullTitle, $this->_getEntryThumb($aRow));
+        $sCellValue = $this->_getEntryLink($sDisplayTitle, $aRow, $sFullTitle, $this->_getEntryThumb($aRow));
 
         $this->_sCellClampText = '';
-        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
+        return parent::_getCellDefault($sCellValue, $sKey, $aField, $aRow);
     }
 }
 
