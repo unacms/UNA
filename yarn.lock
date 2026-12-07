@@ -2889,10 +2889,10 @@ lucide-static@^1.87.0:
   resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.87.0.tgz#409912ac057d8e27be7702c444fd8ab02f31841a"
   integrity sha512-PqBn/aXv1MQLE18HqRO9iBzaH7nehke0Yu9B1Js/PFv0penav2j7LcyHr7lf30ssB1cNjW13OkuYmFfOwYGj+g==
 
-lucide@^1.84.0:
-  version "1.84.0"
-  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.84.0.tgz#7de60cc9286bfe52d7d336379733670381419217"
-  integrity sha512-V3+9TKw/0DkvgvdNgm3pYg1utGXFKdnB5edmZ+y4EajFam5MwxHnZfsOsvm3VXVWKeroLISh3R2mFoFHBNfMvQ==
+lucide@^1.87.0:
+  version "1.87.0"
+  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.87.0.tgz#4ac2117144832af73f60676d3534b54ac566cebb"
+  integrity sha512-oHQ4FKk2WvLJIJBPEFCEFl1mDRbCU5PYIEoeoMjCfueq3oIyaDvF0F1uHCvn3AjIGrmydl2XQ5+KJBHyf6x40Q==
 
 magic-string@^0.30.3:
   version "0.30.21"
