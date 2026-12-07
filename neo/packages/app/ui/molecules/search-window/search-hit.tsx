@@ -38,10 +38,10 @@ export default function SearchHit({ data, icon = 'Search', active = false, openL
     return (
         <Link href={data.url} mode="plain" onPress={onOpen} className="block" aria-current={active ? 'true' : undefined}>
             {/* the menu items' hover colour (theme.menu_item), 12px round */}
-            <Row className={'items-center gap-3 rounded-xl p-2 web:hover:bg-muted/80 web:transition-colors web:duration-150 ' + (active ? 'bg-muted/80' : '')}>
-                <View className={'size-10 shrink-0 items-center justify-center overflow-hidden bg-button ' + (data.search_kind === 'profile' ? 'rounded-full' : 'rounded-lg')}>
+            <Row className={'min-h-12 items-center gap-3 rounded-xl p-2 web:hover:bg-muted/80 web:transition-colors web:duration-150 ' + (active ? 'bg-muted/80' : '')}>
+                <View className={'w-10 h-10 shrink-0 items-center justify-center overflow-hidden bg-button ' + (data.search_kind === 'profile' ? 'rounded-full' : 'rounded-[10px]')}>
                     {image ? (
-                        <Image src={image} alt="" view="cover" className="size-10" sizes="40px" />
+                        <Image src={image} alt="" view="cover" className="w-10 h-10" sizes="40px" />
                     ) : data.search_kind === 'profile' ? (
                         <Text className="text-base font-semibold text-secondary-foreground">{letter}</Text>
                     ) : (
@@ -49,8 +49,8 @@ export default function SearchHit({ data, icon = 'Search', active = false, openL
                     )}
                 </View>
                 <View className="min-w-0 flex-1">
-                    <Text className="text-sm font-medium text-foreground" numberOfLines={1}>{title}</Text>
-                    {!!meta && <Text className="text-xs text-muted-foreground" numberOfLines={1}>{meta}</Text>}
+                    <Text className="text-sm leading-5 font-medium text-foreground" numberOfLines={1}>{title}</Text>
+                    {!!meta && <Text className="text-xs leading-4 text-muted-foreground" numberOfLines={1}>{meta}</Text>}
                 </View>
                 {active && !!openLabel && Platform.OS === 'web' && (
                     <Text className="shrink-0 text-xs font-medium text-muted-foreground" aria-hidden>{openLabel + ' ↵'}</Text>

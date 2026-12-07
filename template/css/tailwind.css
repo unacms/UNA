@@ -1463,6 +1463,28 @@
     .bx-search-window-chip > span:empty {
         @apply hidden;
     }
+    .bx-def-unit-live-search > a {
+        @apply min-h-12 rounded-xl;
+    }
+    .bx-def-unit-live-search .bx-def-thumb,
+    .bx-def-unit-live-search .bx-def-thumb-size,
+    .bx-def-unit-live-search .bx-def-unit-img,
+    .bx-def-unit-live-search .bx-base-pofile-unit-thumb {
+        @apply size-10 min-w-10 shrink-0 object-cover;
+    }
+    .bx-def-unit-live-search:not(.bx-base-profile-unit):not(.bx-base-group-unit):not(.bx-base-notifications-unit):not(.bx-comment-live-search) .bx-def-thumb,
+    .bx-def-unit-live-search:not(.bx-base-profile-unit):not(.bx-base-group-unit):not(.bx-base-notifications-unit):not(.bx-comment-live-search) .bx-def-unit-img,
+    .bx-def-unit-live-search:not(.bx-base-profile-unit):not(.bx-base-group-unit):not(.bx-base-notifications-unit):not(.bx-comment-live-search) .bx-def-unit-img-empty {
+        border-radius: calc(0.625rem * var(--bx-radius-scale));
+    }
+    .bx-base-profile-unit.bx-def-unit-live-search .bx-def-unit-img,
+    .bx-base-profile-unit.bx-def-unit-live-search .bx-base-pofile-unit-thumb,
+    .bx-base-group-unit.bx-def-unit-live-search .bx-def-unit-img,
+    .bx-base-group-unit.bx-def-unit-live-search .bx-base-pofile-unit-thumb,
+    .bx-base-notifications-unit.bx-def-unit-live-search .bx-def-thumb,
+    .bx-comment-live-search.bx-def-unit-live-search .bx-def-thumb {
+        @apply rounded-full overflow-hidden;
+    }
     .bx-search-window-items {
         @apply gap-0;
     }
@@ -1470,7 +1492,7 @@
         @apply relative mb-0;
     }
     .bx-search-window-items > .bx-def-unit-live-search > a {
-        @apply rounded-xl bg-transparent p-2 shadow-none ring-0 hover:bg-gray-200/50 dark:bg-transparent dark:hover:bg-gray-700/50 transition-colors duration-150 ease-out;
+        @apply min-h-12 rounded-xl bg-transparent p-2 shadow-none ring-0 hover:bg-gray-200/50 dark:bg-transparent dark:hover:bg-gray-700/50 transition-colors duration-150 ease-out;
     }
     .bx-search-window-items .bx-def-thumb,
     .bx-search-window-items .bx-def-thumb-size {
@@ -1480,11 +1502,11 @@
         @apply min-w-0 flex-1 ps-3;
     }
     .bx-search-window-items .bx-def-ui-title {
-        @apply truncate text-sm font-medium text-gray-900 dark:text-gray-100;
+        @apply truncate text-sm leading-5 font-medium text-gray-900 dark:text-gray-100;
     }
     .bx-search-window-items .bx-def-ui-type,
     .bx-search-window-items .bx-def-font-meta {
-        @apply truncate text-xs text-gray-600 dark:text-gray-400;
+        @apply truncate text-xs leading-4 text-gray-600 dark:text-gray-400;
     }
     .bx-search-window-items > .bx-search-window-item-active > a {
         @apply bg-gray-200/50 dark:bg-gray-700/50;

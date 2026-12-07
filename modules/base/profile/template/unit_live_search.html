@@ -1,16 +1,16 @@
 <div class="bx-base-profile-unit bx-def-unit bx-def-unit-live-search group flex items-center mb-2 last:mb-0" data-ts="__ts__">
-    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative items-center w-full p-2 box-border" href="__content_url__">
-        <div class="bx-def-unit-img bx-def-__size__-size">
+    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative flex items-center min-h-12 w-full p-2 rounded-xl box-border" href="__content_url__">
+        <div class="bx-def-unit-img bx-def-__size__-size w-10 h-10 shrink-0 rounded-full overflow-hidden">
             <bx_if:show_thumb_image>
-                <img alt="" class="bx-base-pofile-unit-thumb bx-def-__size__ bx-def-__size__-size" src="__thumb_url__" />
+                <img alt="" class="bx-base-pofile-unit-thumb bx-def-__size__ bx-def-__size__-size w-10 h-10 rounded-full object-cover" src="__thumb_url__" />
             </bx_if:show_thumb_image>
             <bx_if:show_thumb_letter>
-                <p class="bx-base-pofile-unit-thumb bx-def-__size__ bx-def-__size__-size flex items-center justify-center text-white font-bold rounded-full box-border" style="background-color:rgba(__color__)">__letter__</p>
+                <p class="bx-base-pofile-unit-thumb bx-def-__size__ bx-def-__size__-size w-10 h-10 flex items-center justify-center text-white font-semibold rounded-full box-border" style="background-color:rgba(__color__)">__letter__</p>
             </bx_if:show_thumb_letter>
         </div>
-        <div class="bx-def-unit-info flex flex-col pl-2">
-            <div class="bx-def-ui-title">__title__</div>
-            <div class="bx-def-ui-type text-sm text-gray-600 dark:text-gray-400 leading-4">__module_name__</div>
+        <div class="bx-def-unit-info flex flex-col min-w-0 flex-1 pl-3">
+            <div class="bx-def-ui-title truncate text-sm leading-5 font-medium">__title__</div>
+            <div class="bx-def-ui-type bx-def-font-meta truncate text-xs leading-4 text-gray-600 dark:text-gray-400">__module_name__</div>
         </div>
     </a>
 </div>

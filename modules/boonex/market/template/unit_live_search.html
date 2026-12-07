@@ -1,18 +1,18 @@
 <div class="bx-base-text-unit bx-def-unit bx-def-unit-live-search group flex items-center mb-2 last:mb-0" data-ts="__ts__">
-    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative items-center w-full p-2 box-border" href="__content_url__">
+    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative flex items-center min-h-12 w-full p-2 rounded-xl box-border" href="__content_url__">
         <bx_if:show_icon>
-            <div class="bx-def-unit-img bx-def-thumb-size bx-def-box bg-white dark:bg-gray-700 rounded box-border" style="background-image:url(__icon_url__);"></div>
+            <div class="bx-def-unit-img bx-def-thumb-size w-10 h-10 shrink-0 bx-def-box bg-white dark:bg-gray-700 rounded-lg box-border" style="background-image:url(__icon_url__);"></div>
         </bx_if:show_icon>
         <bx_if:show_icon_empty>
-            <div class="bx-def-unit-img">
-                <div class="bx-def-unit-img-empty bx-def-thumb-size bx-def-box bg-white dark:bg-gray-700 rounded box-border">
+            <div class="bx-def-unit-img shrink-0">
+                <div class="bx-def-unit-img-empty bx-def-thumb-size w-10 h-10 bx-def-box bg-white dark:bg-gray-700 rounded-lg box-border">
                     <i class="sys-icon __icon__"></i>
                 </div>
             </div>
         </bx_if:show_icon_empty>
-        <div class="bx-def-unit-info flex flex-col pl-2">
-            <div class="bx-def-ui-title">__title__</div>
-            <div class="bx-def-ui-type text-sm text-gray-600 dark:text-gray-400 leading-4">__module_name__</div>
+        <div class="bx-def-unit-info flex flex-col min-w-0 flex-1 pl-3">
+            <div class="bx-def-ui-title truncate text-sm leading-5 font-medium">__title__</div>
+            <div class="bx-def-ui-type bx-def-font-meta truncate text-xs leading-4 text-gray-600 dark:text-gray-400">__module_name__</div>
         </div>
     </a>
 </div>

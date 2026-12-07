@@ -1,5 +1,4 @@
 import Link from 'app/ui/atoms/link'
-import Profile from 'app/ui/molecules/profile/profile'
 import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { fetcher } from 'app/lib/fetcher';
@@ -11,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { CardList } from 'app/ui/molecules/page/card'
 import { tp } from 'app/lib/util'
 import { Skeleton } from 'app/ui/atoms/skeleton'
+import { UnitProfileRow } from 'app/components/units/helpers'
 
 export default function Unit(props) {
     const { t } = useTranslation();
@@ -87,37 +87,44 @@ export default function Unit(props) {
         )
     }
 
-    // The row's hover reaches 6px past it (`u-link-hitarea-lg`): rows keep that much room each side, so they sit
-    // apart as the other lists' 44px rows do and their highlights never overlap.
-    return (
-        <View className="py-1.5">
-        <Link variant='ghost' size='lg' href={data.url} emulate={true}>
-            <View
-                className=" flex-row gap-2 items-center max-w-4xl mx-auto w-full"
-            >
-                <Profile
-                    url_avatar={data?.image?.src}
-                    displayType="unit_wo_info"
-                    displaySize="md"
-                    display_name={data.title}
+    const actions = (data.callback_accept || data.callback_decline || data.redirect_url) ? (
+        <Row className="gap-2">
+            {!!data.callback_accept && (
+                <NeoButton
+                    style="borderedProminent"
+                    controlSize="mini"
+                    borderShape="capsule"
+                    label={t('Accept')}
+                    expoUI={false}
+                    onPress={() => { void processInvitation(data.callback_accept) }}
                 />
-                <View className="flex-row justify-between flex-auto items-center">
-                    <Skeleton visible={isSkeleton} className="h-4 w-1/2" rounded="rounded-md">
-                        <Text numberOfLines={2} className="text-sm leading-tight font-semibold text-card-foreground web:group-hover:text-foreground ">
-                            {data.title}
-                        </Text>
-                    </Skeleton>
-                    <View className="flex-none">
-                        <Row className='gap-2'>
-                            {!!data.callback_accept && <NeoButton style="borderedProminent" controlSize="mini" borderShape="capsule" label={t('Accept')} expoUI={false} onPress={() => { processInvitation(data.callback_accept) }} />}
-                            {!!data.callback_decline && <NeoButton controlSize="mini" borderShape="circle" image="X" accessibilityLabel={t('Decline')} expoUI={false} onPress={() => { processInvitation(data.callback_decline) }} />}
-                            {!!data.redirect_url && <NeoButtonLink href={data.redirect_url} controlSize="mini" width="fill" label={data.redirect_title} />}
-                        </Row>
-                    </View>
-                </View>
-            </View>
-        </Link>
-        </View>
+            )}
+            {!!data.callback_decline && (
+                <NeoButton
+                    controlSize="mini"
+                    borderShape="circle"
+                    image="X"
+                    accessibilityLabel={t('Decline')}
+                    expoUI={false}
+                    onPress={() => { void processInvitation(data.callback_decline) }}
+                />
+            )}
+            {!!data.redirect_url && (
+                <NeoButtonLink
+                    href={data.redirect_url}
+                    controlSize="mini"
+                    borderShape="capsule"
+                    label={data.redirect_title}
+                />
+            )}
+        </Row>
+    ) : null
+
+    return (
+        <UnitProfileRow
+            data={data}
+            meta={actions}
+        />
     )
 }
 

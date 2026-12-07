@@ -51,11 +51,11 @@ function sameBrowseItem(prev: BrowseItemProps, next: BrowseItemProps): boolean {
         && shallowEqualObjects(prev.props, next.props);
 }
 
-function resolveBrowseItemWrapperClass(numColumns: number, isForumList: boolean, unit?: string): string {
-    if (numColumns > 1) return 'w-full pb-2 ';
+export function resolveBrowseItemWrapperClass(numColumns: number, isForumList: boolean, unit?: string): string {
+    if (numColumns > 1) return 'w-full h-full pb-2';
     if (isForumList) return 'w-full';
     if (unit === 'notifications') return 'w-full mb-1';
-    if (unit != 'feed') return 'w-full mb-0.5';
+    if (unit != 'feed') return 'w-full sm:h-full mb-0.5';
     return '';
 }
 

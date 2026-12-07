@@ -380,7 +380,9 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         $bFirst = $this->_isCardFirstButton();
         $mixedItem = $this->getUnitMetaItemButton($this->_getCardButtonContent($sTitle, $this->_getConnectionIcon($sConnection, $sAction)), [
             'class' => $this->_getButtonClass($aItem),
-            'onclick' => $this->getMenuItemConnectionJsCode($sConnection, $sAction, $iContentProfile, $aItem)
+            'onclick' => $this->getMenuItemConnectionJsCode($sConnection, $sAction, $iContentProfile, $aItem),
+            'title' => $sTitle,
+            'aria-label' => $sTitle
         ]);
 
         return $mixedItem !== false ? [$mixedItem, $this->_getButtonItemClass($bFirst)] : false;
@@ -487,10 +489,13 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         $sIcon = $sAction == 'ignore' ? 'times' : $this->_getConnectionIcon($sConnection, $sAction);
         $mixedItem = $this->getUnitMetaItemButton($this->_getCardButtonContent($sTitle, $sIcon), [
             'class' => $this->_getButtonClass($aItem),
-            'onclick' => $this->getMenuItemRecommendationJsCode($sObject, $sAction, $iContentProfile, $aItem)
+            'onclick' => $this->getMenuItemRecommendationJsCode($sObject, $sAction, $iContentProfile, $aItem),
+            'title' => $sTitle,
+            'aria-label' => $sTitle
         ]);
 
-        return $mixedItem !== false ? [$mixedItem, $this->_getButtonItemClass($bFirst)] : false;
+        $sItemClass = $this->_getButtonItemClass($bFirst) . ($sAction == 'ignore' ? ' bx-menu-item-button-dismiss' : '');
+        return $mixedItem !== false ? [$mixedItem, $sItemClass] : false;
     }
 }
 

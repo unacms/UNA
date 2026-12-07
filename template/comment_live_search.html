@@ -1,14 +1,14 @@
-<div class="bx-def-unit bx-def-unit-live-search group flex items-center mb-2 last:mb-0">
-    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative items-center w-full p-2 box-border" href="__view_link__">
+<div class="bx-def-unit bx-def-unit-live-search bx-comment-live-search group flex items-center mb-2 last:mb-0">
+    <a class="bx-def-box bx-def-box-hor bx-def-box-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover relative flex items-center min-h-12 w-full p-2 rounded-xl box-border" href="__view_link__">
 	<bx_if:show_icon>
-            <img class="bx-def-thumb bx-def-thumb-size" src="__author_icon__" />
+            <img alt="" class="bx-def-thumb bx-def-thumb-size w-10 h-10 shrink-0 rounded-full object-cover" src="__author_icon__" />
 	</bx_if:show_icon>
 	<bx_if:show_icon_empty>
-            <div class="bx-def-thumb-size bx-def-unit-img bx-def-round-corners bx-def-color-bg-box"></div>
+            <div class="bx-def-thumb-size bx-def-unit-img w-10 h-10 shrink-0 rounded-full bx-def-color-bg-box"></div>
 	</bx_if:show_icon_empty>
-	<div class="bx-def-unit-info flex flex-col pl-2">
-            <div class="bx-def-ui-title">__text__</div>
-            <div class="bx-def-ui-type bx-def-font-meta">__sample__</div>
+	<div class="bx-def-unit-info flex flex-col min-w-0 flex-1 pl-3">
+            <div class="bx-def-ui-title truncate text-sm leading-5 font-medium">__text__</div>
+            <div class="bx-def-ui-type bx-def-font-meta truncate text-xs leading-4">__sample__</div>
 	</div>
     </a>
 </div>
