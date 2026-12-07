@@ -33,7 +33,9 @@
  *   baseline, `enable.sql` the enable one, `enable-app*.sql` and every `active_api` or
  *   `config_api` change the app one. The code of the folder's .php migrations added since the
  *   previous release runs in the baseline of their scope, after new tables and columns and
- *   before rows (data moves the install SQL cannot show);
+ *   before rows (data moves the install SQL cannot show). Those listed in Fold::PHP_AFTER_ROWS run in
+ *   a `..._after.php` baseline of their own, the last of the folder, so that the rows find the
+ *   values the previous release had;
  * - one .xml baseline per language and category, with the strings that the folder's .xml
  *   migrations added since the previous release leave: a key added and then deleted is only
  *   deleted, one deleted and added again only added. Deletions remove a key in every language, so
@@ -186,9 +188,14 @@ foreach ($aFolders as $sFolder) {
     $sCovers = implode(' ', array_keys($aCovered));
     $iNn = 0;
     $aOut = [];
+    $aAfter = [];
     foreach (['install', 'enable', 'app'] as $sScope) {
         $p = $aParts[$sScope] ?? [];
-        $aPhp = $aNewPhp[$sScope] ?? [];
+        // The code of a migration of Fold::PHP_AFTER_ROWS goes in a baseline of its own, after the rows.
+        $aPhp = array_values(array_filter($aNewPhp[$sScope] ?? [], function ($s) { return !Fold::runsAfterRows($s); }));
+        $aPhpAfter = array_values(array_filter($aNewPhp[$sScope] ?? [], [Fold::class, 'runsAfterRows']));
+        if ($aPhpAfter)
+            $aAfter[$sScope] = $aPhpAfter;
         if (!array_filter($p) && !$aPhp)
             continue;
         $sComment = "{$aOpt['from']} to {$aOpt['release']}: what the $sScope SQL of the two releases differs in, written by scripts/release/fold.php.";
@@ -222,6 +229,14 @@ foreach ($aFolders as $sFolder) {
         $aOut[sprintf('%s%02d_install%s_strings.sql', $aOpt['date'], $iNn++, $sTag)] = "-- UNA-Migration-Min-System-Version: {$aOpt['from']}\n-- UNA-Migration-Scope: install\n-- "
             . BxDolMigrations::META_COVERS . ": $sCovers\n-- {$aOpt['from']} to {$aOpt['release']}: the .sql migrations that change strings or modules, which install SQL does not show, as they were.\n\n"
             . foldCarriedSql($aNewSql);
+    }
+    // Last: the code of the migrations of Fold::PHP_AFTER_ROWS runs after the rows and the strings of the folder.
+    foreach ($aAfter as $sScope => $aPaths) {
+        $s = "<?php defined('BX_DOL') or die('hack attempt');\n/*\n * UNA-Migration-Min-System-Version: {$aOpt['from']}\n * UNA-Migration-Scope: $sScope\n"
+            . ($sCovers !== '' ? ' * ' . BxDolMigrations::META_COVERS . ": $sCovers\n" : '') . " *\n * {$aOpt['from']} to {$aOpt['release']}: the .php migrations that rewrite what the rows of the $sScope baseline set, after those rows (Fold::PHP_AFTER_ROWS).\n */\n\n";
+        foreach ($aPaths as $sPath)
+            $s .= foldPhpCode($sPath) . "\n";
+        $aOut[sprintf('%s%02d_%s%s_after.php', $aOpt['date'], $iNn++, $sScope, $sTag)] = $s;
     }
     if (!$aOut && $aCovered) {
         $aOut[sprintf('%s%02d_install%s.sql', $aOpt['date'], $iNn++, $sTag)] = "-- UNA-Migration-Min-System-Version: {$aOpt['from']}\n-- UNA-Migration-Scope: install\n-- "
