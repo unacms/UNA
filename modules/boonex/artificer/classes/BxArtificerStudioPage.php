@@ -40,6 +40,8 @@ class BxArtificerStudioPage extends BxTemplStudioDesign
 
     	$oOptions = new BxArtificerStudioOptions($this->sModule, $mixedCategory, $sMix);
 
+        $this->aPageCss = array_merge($this->aPageCss, $oOptions->getCss());
+        $this->aPageJs = array_merge($this->aPageJs, $oOptions->getJs());
         return BxDolStudioTemplate::getInstance()->parseHtmlByName('design.html', [
             'content' => $oOptions->getCode(),
             'js_content' => $this->getPageJsCode()
