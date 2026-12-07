@@ -27,13 +27,123 @@ function BxDolPage(oOptions) {
     });
 }
 
+BxDolPage.STICKY_MARGIN_GAP = 16;
+
+BxDolPage.getStickyMarginTop = function() {
+    if (typeof(window.glTheiaStickySidebarSettings) !== 'undefined' && window.glTheiaStickySidebarSettings && window.glTheiaStickySidebarSettings.additionalMarginTop !== undefined)
+        return window.glTheiaStickySidebarSettings.additionalMarginTop;
+
+    var iGap = BxDolPage.STICKY_MARGIN_GAP;
+    var oToolbar = $('#bx-toolbar');
+    if (!oToolbar.length || oToolbar.closest('.bx-pt-application').length)
+        return iGap;
+
+    var iToolbarHeight = Math.round(oToolbar.outerHeight() || 0);
+    if (iToolbarHeight <= 0)
+        return iGap;
+
+    var bShyViewport = !!(window.matchMedia && window.matchMedia('(max-width: 1023.98px)').matches);
+    if (bShyViewport && oToolbar.hasClass('bx-toolbar-up'))
+        return iGap;
+
+    return iToolbarHeight + iGap;
+};
+
+BxDolPage._getStickyFixedTop = function(oEl) {
+    if (!oEl)
+        return null;
+
+    var sTransform = oEl.style.transform || '';
+    var aMatch = sTransform.match(/translateY\(([-\d.]+)px\)/);
+    if (aMatch)
+        return parseFloat(aMatch[1]);
+
+    return oEl.getBoundingClientRect().top - (document.documentElement.clientTop || 0);
+};
+
+window.bx_sync_sticky_sidebar_offset = function(bAnimate) {
+    var oSticky = window.glTheiaStickySidebar;
+    if (!oSticky || !oSticky.options || !oSticky.stickySidebars)
+        return;
+
+    if (typeof(window.glTheiaStickySidebarSettings) !== 'undefined' && window.glTheiaStickySidebarSettings && window.glTheiaStickySidebarSettings.additionalMarginTop !== undefined)
+        return;
+
+    var iOldMarginTop = oSticky.options.additionalMarginTop;
+    var iMarginTop = BxDolPage.getStickyMarginTop();
+    if (iOldMarginTop === iMarginTop)
+        return;
+
+    if (window._bxStickySyncTimer) {
+        clearTimeout(window._bxStickySyncTimer);
+        window._bxStickySyncTimer = null;
+    }
+
+    var bReducedMotion = typeof bx_prefers_reduced_motion === 'function' && bx_prefers_reduced_motion();
+    var bShouldAnimate = !!bAnimate && !bReducedMotion;
+    var aAnimated = [];
+
+    oSticky.options.additionalMarginTop = iMarginTop;
+
+    oSticky.stickySidebars.forEach(function(oSidebar) {
+        var oEl = oSidebar.stickySidebar;
+        if (!oEl)
+            return;
+
+        var bIsFixed = getComputedStyle(oEl).position === 'fixed';
+        var fCurrentTop = bIsFixed ? BxDolPage._getStickyFixedTop(oEl) : null;
+        var bWasTopPinned = !!oSidebar._bxSyncingTop || (bIsFixed && fCurrentTop !== null && Math.abs(fCurrentTop - iOldMarginTop) <= 2);
+
+        if (bWasTopPinned) {
+            oSidebar.options = $.extend({}, oSticky.options, {
+                sidebarBehavior: 'stick-to-top'
+            });
+            if (bShouldAnimate)
+                oEl.classList.add('bx-sticky-syncing');
+            else
+                oEl.classList.remove('bx-sticky-syncing');
+        } else {
+            oSidebar.options = oSticky.options;
+            oEl.classList.remove('bx-sticky-syncing');
+        }
+
+        if (typeof oSidebar.onScroll === 'function')
+            oSidebar.onScroll();
+
+        if (bWasTopPinned && bShouldAnimate && oEl.style.position === 'fixed') {
+            oSidebar._bxSyncingTop = true;
+            aAnimated.push(oSidebar);
+        } else {
+            oEl.classList.remove('bx-sticky-syncing');
+            oSidebar.options = oSticky.options;
+            oSidebar._bxSyncingTop = false;
+        }
+    });
+
+    if (aAnimated.length) {
+        window._bxStickySyncTimer = setTimeout(function() {
+            window._bxStickySyncTimer = null;
+            aAnimated.forEach(function(oSidebar) {
+                if (oSidebar.stickySidebar)
+                    oSidebar.stickySidebar.classList.remove('bx-sticky-syncing');
+                oSidebar.options = oSticky.options;
+                oSidebar._bxSyncingTop = false;
+            });
+        }, 260);
+    }
+};
+
 BxDolPage.prototype.init = function() {
     var $this = this;
     if ($this._isStickyColumns && !$('html').hasClass('bx-media-phone')) {
         window.glTheiaStickySidebar = new TheiaStickySidebar.TheiaStickySidebar($.extend({}, {
             elements: '.bx-layout-col',
-            additionalMarginTop:70
+            additionalMarginTop: BxDolPage.getStickyMarginTop()
         }, typeof(window.glTheiaStickySidebarSettings) !== 'undefined' ? window.glTheiaStickySidebarSettings : {}));
+
+        $(window).off('resize.bxStickyOffset').on('resize.bxStickyOffset', function() {
+            window.bx_sync_sticky_sidebar_offset(false);
+        });
     }
 
     // process embeds
