@@ -152,7 +152,7 @@ class Fold
      *   EXISTS with `active` 0, so the admin switches it on and places it as it suits the site;
      * - never changes or deletes a block the site has (no UPDATE, no DELETE, also when its key several rows share
      *   went and came again), and never changes the page's `layout_id`.
-     * The apps' `active_api` and `config_api` of a block the baseline adds go to the app baseline, as for any row.
+     * `active` and `active_api` of a block the baseline adds are always 0; the apps' `config_api` of it goes to the app baseline, as for any row.
      * The template blocks (`object` = '', the catalog of Studio) are not pages, they follow the common rules.
      */
     public const KEPT_PAGES = ['sys_home', 'sys_dashboard'];
@@ -628,8 +628,9 @@ class Fold
      * A block of a page of KEPT_PAGES that the install SQL of this file writes ($aOld and $aNew are its rows under one key
      * before and after it; $bOnSite is whether the previous release has the block too, which an updated site may have
      * arranged). Nothing is written for a block that may be on a site: no UPDATE, no DELETE and no new copy of
-     * rows that went and came again. A block the release adds is inserted with `active` 0, and with `active_api` 0 too
-     * unless the app baseline sets it (an `enable-app` file, or the app columns of the later files).
+     * rows that went and came again. A block the release adds is inserted with `active` 0 and `active_api` 0 and stays off:
+     * the admin switches it on, on the site and in the apps. Its other columns for the apps (`config_api`) follow the release,
+     * in the app baseline.
      */
     protected function _keptBlock(array &$aResult, string $sScope, array $aKey, array $aOld, array $aNew, bool $bOnSite): void
     {
@@ -655,9 +656,7 @@ class Fold
             foreach ($aNew as $aRow) {
                 // Rows under one key are told apart by their other columns, which the admin has not touched yet.
                 $aGuard = count($aNew) > 1 ? array_diff_key($aRow, array_flip(['active', 'active_api', 'order'])) : $aMatch;
-                $aResult[$sScope]['rows'][] = $this->_insert($t, array_replace($aRow, ['active' => '0'] + ($sScope !== 'app' ? ['active_api' => '0'] : [])), $aGuard);
-                if ($sScope !== 'app' && (string)($aRow['active_api'] ?? '0') !== '0')
-                    $aResult['app']['rows'][] = "UPDATE `$t` SET `active_api` = " . $this->_value($aRow['active_api']) . ' WHERE ' . $this->_where($aGuard + ['active_api' => '0']) . ';';
+                $aResult[$sScope]['rows'][] = $this->_insert($t, array_replace($aRow, ['active' => '0', 'active_api' => '0']), $aGuard);
             }
             return;
         }
@@ -666,9 +665,9 @@ class Fold
             $this->aNotes["$sName: rows of one key that a later file changes are inserted as the file before it left them (Fold::KEPT_PAGES)"] = true;
             return;
         }
-        // A block of this release that a later file changes: its columns follow, but it stays off.
+        // A block of this release that a later file changes: its columns follow, but it stays off, on the site and in the apps.
         foreach ($aNew[0] as $c => $v) {
-            if ($c === 'active' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
+            if ($c === 'active' || $c === 'active_api' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                 continue;
             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
             $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';

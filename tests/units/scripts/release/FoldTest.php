@@ -676,7 +676,7 @@ class FoldTest extends TestCase
         return array_merge($aRows[$sScope]['rows'] ?? [], $aRows[$sScope]['delete'] ?? []);
     }
 
-    /** A block the release adds to the home page or the dashboard comes off, and the apps' flag is the app baseline's. */
+    /** A block the release adds to the home page or the dashboard comes off, on the site and in the apps. */
     public function testNewBlockOfKeptPageIsInsertedInactive(): void
     {
         foreach (['sys_home', 'sys_dashboard'] as $sPage) {
@@ -686,22 +686,27 @@ class FoldTest extends TestCase
             $this->assertSame(
                 "INSERT INTO `sys_pages_blocks` (`object`, `module`, `title_system`, `title`, `type`, `content`, `cell_id`, `order`, `active`, `active_api`, `config_api`) SELECT '$sPage', 'system', '', '_t', 'lang', '', '1', '1', '0', '0', '' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_pages_blocks` WHERE `object` = '$sPage' AND `module` = 'system' AND `title_system` = '' AND `title` = '_t' AND `type` = 'lang' AND `content` = '');",
                 $a['install']['rows'][0], $sPage);
-            // The flag the install SQL gave the block comes as the app baseline's own statement.
-            $this->assertSame(["UPDATE `sys_pages_blocks` SET `active_api` = '1' WHERE `object` = '$sPage' AND `module` = 'system' AND `title_system` = '' AND `title` = '_t' AND `type` = 'lang' AND `content` = '' AND `active_api` = '0';"], self::_statements($a, 'app'), $sPage);
+            // Not on in the apps either: the admin switches it on, and no app statement turns it on.
+            $this->assertSame([], self::_statements($a, 'app'), $sPage);
         }
     }
 
-    /** The app baseline sets active_api of a new block, and only of that one. */
-    public function testAppBaselineSetsActiveApiOfNewKeptBlockOnly(): void
+    /** The app baseline never switches a block of a kept page on in the apps; it carries its config_api. */
+    public function testAppBaselineDoesNotActivateKeptBlocks(): void
     {
         $aNew = $this->_block(['title' => '_new', 'active' => '0']);
         $aSite = $this->_block(['title' => '_site']);
-        // The site's block is in the previous release as well, and nothing may be written for it.
-        $o = $this->_foldBlocks('system/enable-app-pages.sql', [$aSite], [array_replace($aNew, ['active_api' => '1']), array_replace($aSite, ['active_api' => '1', 'config_api' => '{}'])], [$aNew, $aSite]);
+        $o = $this->_foldBlocks('system/enable-app-pages.sql', [$aSite],
+            [array_replace($aNew, ['active_api' => '1', 'config_api' => '{}']), array_replace($aSite, ['active_api' => '1', 'config_api' => '{}'])],
+            [$aNew, $aSite]);
         $a = $o->rows('system/enable-app-pages.sql', 'app');
-        $this->assertSame(["UPDATE `sys_pages_blocks` SET `active_api` = '1' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_new' AND `type` = 'lang' AND `content` = '' AND `active_api` = '0';"], self::_statements($a, 'app'));
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `config_api` = '{}' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_new' AND `type` = 'lang' AND `content` = '' AND `config_api` = '';"], self::_statements($a, 'app'));
         $this->assertSame([], self::_statements($a, 'install'));
         $this->assertSame([], self::_statements($a, 'enable'));
+
+        // A block that an app file itself adds comes off as well.
+        $a = $this->_foldBlocks('system/enable-app-pages.sql', [], [array_replace($aNew, ['active_api' => '1'])])->rows('system/enable-app-pages.sql', 'app');
+        $this->assertStringContainsString("'0', '0', '' FROM DUAL", $a['app']['rows'][0]);
     }
 
     /** A block that the previous release has is the site's: no UPDATE, no DELETE, whatever changed. */
