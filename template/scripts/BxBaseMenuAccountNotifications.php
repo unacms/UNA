@@ -83,18 +83,37 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
     }
 
     /**
-     * The account's other profiles, each with its Switch button, as the account popup listed them; empty for an
-     * account with one profile.
+     * The account's other profiles (up to 3 clickable switch rows) and the "Manage profiles" button,
+     * with inset separators aligned to the menu rows; empty when the member has one profile and cannot
+     * create or manage multiple profiles.
      */
     protected function getSwitchProfileCode ()
     {
-        $aSwitcher = bx_srv('system', 'account_profile_switcher', [], 'TemplServiceProfiles');
-        if(!is_array($aSwitcher) || empty($aSwitcher['content']) || trim($aSwitcher['content']) === '') {
+        $iProfileId = bx_get_logged_profile_id();
+        if(!$iProfileId)
             return '';
-        }
+
+        $aSwitcher = bx_srv('system', 'account_profile_switcher_compact', [false, $iProfileId, 3], 'TemplServiceProfiles');
+        $sProfiles = is_array($aSwitcher) && !empty($aSwitcher['content']) ? trim($aSwitcher['content']) : '';
+        $bHasProfiles = $sProfiles !== '';
+        $bCanManage = $bHasProfiles || BxDolAccount::isAllowedCreateMultiple($iProfileId);
+
+        if(!$bHasProfiles && !$bCanManage)
+            return '';
 
         return $this->_oTemplate->parseHtmlByName('menu_account_switch_profile.html', [
-            'content' => $aSwitcher['content'],
+            'bx_if:has_profiles' => [
+                'condition' => $bHasProfiles,
+                'content' => [
+                    'profiles' => $sProfiles,
+                ],
+            ],
+            'bx_if:manage_profiles' => [
+                'condition' => $bCanManage,
+                'content' => [
+                    'url_switch_profile' => BxDolPermalinks::getInstance()->permalink('page.php?i=account-profile-switcher'),
+                ],
+            ],
         ]);
     }
 

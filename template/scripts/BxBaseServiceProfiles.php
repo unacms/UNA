@@ -1598,6 +1598,92 @@ class BxBaseServiceProfiles extends BxDol
         return $this->serviceAccountProfileSwitcher($iAccountId, $iActiveProfileId, $sUrlProfileAction, $bShowAll, $sButtonTitle, $sProfileTemplate);
     }
 
+    /**
+     * Compact clickable profile-switch rows for the account dropdown (up to $iLimit other profiles),
+     * rendered with map_profile_switch_row.html so profile_switch_row.html stays intact for the
+     * standalone /account-profile-switcher page.
+     */
+    public function serviceAccountProfileSwitcherCompact ($iAccountId = false, $iActiveProfileId = null, $iLimit = 3)
+    {
+        $iAccountIdLogged = getLoggedId();
+        if(!$iAccountIdLogged)
+            return false;
+
+        $iAccountId = $iAccountId ?: $iAccountIdLogged;
+        if($iAccountId != $iAccountIdLogged && !isAdmin())
+            return false;
+
+        $aProfiles = BxDolProfileQuery::getInstance()->getProfilesByAccount($iAccountId);
+        if(!$aProfiles)
+            return false;
+
+        if(null === $iActiveProfileId)
+            $iActiveProfileId = bx_get_logged_profile_id();
+
+        $sUrlProfileAction = '';
+        $bShowAll = 0;
+        $sButtonTitle = '';
+        $sProfileTemplate = '';
+
+        bx_alert('system', 'account_profile_switcher', 0, false, [
+            'account_id' => $iAccountId,
+
+            'active_profile_id' => &$iActiveProfileId,
+            'url_profile_action' => &$sUrlProfileAction,
+            'show_all' => &$bShowAll,
+            'button_title' => &$sButtonTitle,
+            'profile_template' => &$sProfileTemplate,
+            'profiles' => &$aProfiles,
+
+            'active_profile_id_ref' => &$iActiveProfileId,
+            'url_profile_action_ref' => &$sUrlProfileAction,
+            'show_all_ref' => &$bShowAll,
+            'button_title_ref' => &$sButtonTitle,
+            'profile_template_ref' => &$sProfileTemplate,
+            'profiles_ref' => &$aProfiles,
+        ]);
+
+        $oModuleDb = BxDolModuleQuery::getInstance();
+        $oTemplate = BxDolTemplate::getInstance();
+
+        $aRows = [];
+        $iLimit = (int)$iLimit;
+        foreach($aProfiles as $aProfile) {
+            if($iActiveProfileId == $aProfile['id'])
+                continue;
+
+            if(!$oModuleDb->isEnabledByName($aProfile['type']))
+                continue;
+
+            if(!BxDolService::call($aProfile['type'], 'act_as_profile'))
+                continue;
+
+            $oProfile = BxDolProfile::getInstance($aProfile['id']);
+            if(!$oProfile)
+                continue;
+
+            $sDisplayName = $oProfile->getDisplayName();
+            $sTooltip = _t('_sys_txt_switch_to_profile', $sDisplayName);
+            $sAvatar = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
+
+            $aRows[] = [
+                'url_switch' => $sUrlProfileAction ? str_replace('{profile_id}', $aProfile['id'], $sUrlProfileAction) : BxDolProfile::getSwitchToProfileRedirectUrl($aProfile['id']),
+                'avatar' => $sAvatar,
+                'title' => bx_process_output($sDisplayName),
+                'tooltip' => bx_process_output($sTooltip),
+                'tooltip_attr' => bx_html_attribute($sTooltip),
+            ];
+
+            if($iLimit > 0 && count($aRows) >= $iLimit)
+                break;
+        }
+
+        return [
+            'content' => $aRows ? $oTemplate->parseHtmlByName('map_profile_switch_row.html', ['bx_repeat:row' => $aRows]) : '',
+            'count' => count($aRows),
+        ];
+    }
+
     public function serviceProfileSettingsCfilter($iProfileId = false)
     {
         if(!BxDolContentFilter::getInstance()->isEnabled()) {

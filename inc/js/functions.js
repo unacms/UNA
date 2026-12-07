@@ -3671,7 +3671,7 @@ function bx_menu_highlight_list(eList)
 {
     var oList = $(eList).addClass('bx-menu-highlight-list');
     var sItemSel = eList.tagName === 'UL' ? 'li' : '.bx-category-list-item, .bx-ads-category';
-    var sSkipSel = '.bx-menu-item-switch-profile, .bx-menu-item-logout, .bx-menu-tab-active, .bx-menu-item-active';
+    var sSkipSel = '.bx-menu-no-highlight, .bx-menu-item-switch-profile, .bx-menu-item-logout, .bx-menu-tab-active, .bx-menu-item-active';
 
     // Inside a popup or nested subitems list that hangs from this list: not this list's to light.
     var fHanging = function(eTarget) {
@@ -3684,8 +3684,12 @@ function bx_menu_highlight_list(eList)
     };
 
     var fItem = function(eTarget) {
-        if(fHanging(eTarget))
+        if(fHanging(eTarget) || $(eTarget).closest('.bx-menu-no-highlight').length)
             return null;
+
+        var oSwitchRow = $(eTarget).closest('.bx-map-switch-row');
+        if(oSwitchRow.length && $.contains(eList, oSwitchRow.get(0)) && oSwitchRow.is(':visible'))
+            return oSwitchRow.get(0);
 
         var oItem = $(eTarget).closest(oList.children(sItemSel));
         if(!oItem.length || !oItem.is(':visible') || oItem.is(sSkipSel) || !oItem.find('a').length)
@@ -3724,18 +3728,20 @@ function bx_menu_highlight_list(eList)
         if(oEvent.originalEvent?.pointerType === 'touch')
             return;
 
+        var oTarget = $(oEvent.target);
         var eItem = fItem(oEvent.target);
         if(eItem)
             fMove(eItem);
-        else if(fHanging(oEvent.target) || $(oEvent.target).closest(oList.children(sItemSel)).is(sSkipSel))
+        else if(!oTarget.is('.bx-map-switch-list') && (fHanging(oEvent.target) || oTarget.closest('.bx-menu-no-highlight').length || oTarget.closest(oList.children(sItemSel)).is(sSkipSel)))
             oList.removeClass('bx-menu-highlight-on');
     }).on('pointerleave', function() {
         oList.removeClass('bx-menu-highlight-on');
     }).on('focusin', function(oEvent) {
+        var oTarget = $(oEvent.target);
         var eItem = fItem(oEvent.target);
-        if(eItem && $(oEvent.target).is(':focus-visible'))
+        if(eItem && oTarget.is(':focus-visible'))
             fMove(eItem);
-        else if($(oEvent.target).closest(oList.children(sItemSel)).is(sSkipSel))
+        else if(oTarget.closest('.bx-menu-no-highlight').length || oTarget.closest(oList.children(sItemSel)).is(sSkipSel))
             oList.removeClass('bx-menu-highlight-on');
     }).on('focusout', function(oEvent) {
         if(!oEvent.relatedTarget || !$.contains(eList, oEvent.relatedTarget))

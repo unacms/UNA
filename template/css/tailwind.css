@@ -4058,7 +4058,8 @@
 .bx-popup .bx-menu-highlight-list.bx-menu-highlight-on::before {
     @apply opacity-100;
 }
-.bx-popup .bx-menu-highlight-list.bx-menu-highlight-on:has(> li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before {
+.bx-popup .bx-menu-highlight-list.bx-menu-highlight-on:has(> li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):active)::before,
+.bx-popup .bx-menu-highlight-list.bx-menu-highlight-on:has(.bx-map-switch-row:active)::before {
     @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
 }
 .bx-popup .bx-menu-highlight-list.bx-menu-highlight-jump::before {
@@ -4073,7 +4074,7 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
     transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
-.bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
+.bx-popup .bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:not(.bx-menu-no-highlight):not(.bx-menu-no-highlight *):is(:hover, :active) {
     background-color: transparent;
 }
 
@@ -4185,7 +4186,7 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
 /* When the sliding highlight owns hover & press in a popup, rows (including .bx-stl-mil-hover) stay transparent so fills never stack. */
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li.bx-stl-mil-hover:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout):is(:hover, :active),
-.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:is(:hover, :active) {
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul.bx-menu-highlight-list > li:not(.bx-menu-tab-active):not(.bx-menu-item-active):not(.bx-menu-item-logout) a:not(.bx-menu-no-highlight):not(.bx-menu-no-highlight *):is(:hover, :active) {
     background-color: transparent;
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:hover .bx-stl-mii:has(> *) {
@@ -4328,6 +4329,219 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
 /* Account popup attention badge (Friends, unread notifications): red everywhere, aligned at row end with 8px gap. */
 .bx-artificer #bx-sliding-menu-account .bx-menu-account-popup .bx-menu-item-addon.bx-def-unit-alert {
     @apply inline-flex items-center justify-center shrink-0 ms-2 min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-xs font-semibold tabular-nums text-white ring-0;
+}
+/* Account popup Option A: inset 1px separators aligned with rows, clickable switch rows with refresh-ccw-dot + tooltip,
+   Manage profiles button (excluded from highlight glider), and compact mini-footer. */
+.bx-artificer #bx-sliding-menu-account .bx-map-sep {
+    height: 1px;
+    width: 100%;
+    border: 0;
+    margin: 0;
+    flex: none;
+    background-color: rgba(10, 10, 12, 0.08);
+}
+html.dark .bx-artificer #bx-sliding-menu-account .bx-map-sep,
+.dark .bx-artificer #bx-sliding-menu-account .bx-map-sep {
+    background-color: rgba(250, 250, 252, 0.10);
+}
+.bx-artificer #bx-sliding-menu-account .bx-menu-item-switch-profile-cnt,
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row {
+    @apply text-gray-600 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer #bx-sliding-menu-account ul:not(.bx-menu-highlight-list) .bx-map-switch-row:hover {
+    @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+}
+.bx-artificer #bx-sliding-menu-account ul:not(.bx-menu-highlight-list) .bx-map-switch-row:active {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:is(:hover, :active, :focus-visible) {
+    @apply text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:is(:hover, :focus-visible) {
+    z-index: 20;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-avatar .bx-def-icon-size,
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-avatar .bx-def-thumb-size,
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-avatar .bx-base-pofile-unit-thumb {
+    @apply w-8 h-8;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-avatar .bx-base-pofile-unit-online {
+    @apply hidden;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    @apply text-gray-500 dark:text-gray-400;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-icon > svg,
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-icon > .lucide,
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-icon > .sys-icon {
+    width: 17px;
+    height: 17px;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:hover .bx-map-switch-icon {
+    @apply text-gray-950 dark:text-gray-50;
+    transform: rotate(-28deg);
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:active .bx-map-switch-icon {
+    transform: rotate(-60deg);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-artificer #bx-sliding-menu-account .bx-map-switch-icon {
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html:not([data-motion="full"]) .bx-artificer #bx-sliding-menu-account .bx-map-switch-row:is(:hover, :active) .bx-map-switch-icon {
+        transform: none;
+    }
+}
+html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch-icon {
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch-row:is(:hover, :active) .bx-map-switch-icon {
+    transform: none;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-tip {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    bottom: calc(100% + 4px);
+    max-width: calc(100% - 1rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.3125rem 0.5625rem;
+    border-radius: var(--bx-radius-lg);
+    @apply bg-gray-900 dark:bg-gray-100 text-xs font-medium leading-tight text-white dark:text-gray-900;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(3px) scale(0.97);
+    transition: opacity 120ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 30;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:first-child .bx-map-switch-tip {
+    top: calc(100% + 4px);
+    bottom: auto;
+    transform: translateY(-3px) scale(0.97);
+}
+@media (hover: hover) {
+    .bx-artificer #bx-sliding-menu-account .bx-map-switch-row:hover .bx-map-switch-tip {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition-delay: 140ms;
+    }
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-row:focus-visible .bx-map-switch-tip {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-wrap {
+    padding: 0.125rem 0;
+    width: 100%;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    width: 100%;
+    min-height: 2.375rem;
+    height: 2.375rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: calc(0.625rem * var(--bx-radius-scale));
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 500;
+    @apply bg-gray-950/[0.07] dark:bg-gray-50/[0.09] text-gray-900 dark:text-gray-50 no-underline hover:no-underline shadow-none;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 100ms ease;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover {
+    @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:active {
+    @apply bg-gray-950/[0.17] dark:bg-gray-50/[0.21];
+    transform: scale(0.985);
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn > svg,
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn > .lucide,
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn > .sys-icon {
+    width: 17px;
+    height: 17px;
+    @apply shrink-0 text-gray-600 dark:text-gray-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover > svg,
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover > .lucide,
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover > .sys-icon {
+    @apply text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt {
+    @apply mx-2 border-t border-gray-950/[0.08] dark:border-gray-50/[0.10] pt-2 pb-1.5 px-1;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-object-sys_footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul.bx-menu-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem 0.5rem;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul.bx-menu-footer-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li {
+    @apply text-xs font-normal leading-4 text-gray-500 dark:text-gray-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a {
+    @apply relative inline-flex items-center justify-center rounded-md px-1 py-0.5 font-normal text-gray-500 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50 no-underline hover:no-underline transition-colors duration-150;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a[aria-current="page"] {
+    @apply text-gray-950 dark:text-gray-50;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a[aria-haspopup] {
+    @apply size-7 p-0 rounded-lg text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a[aria-haspopup][aria-expanded="true"] {
+    @apply bg-blue-200/60 hover:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a > .lucide,
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a > svg:not(.sys-icon-svg) {
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-footer-lang {
+    @apply text-[11px] font-semibold uppercase tracking-wide leading-none;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-footer-text {
+    @apply inline-flex items-center px-1 py-0.5 text-xs text-gray-500 dark:text-gray-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-footer-tooltip {
+    @apply pointer-events-none absolute bottom-full end-0 z-10 mb-1.5 whitespace-nowrap rounded-md px-2 py-1 bg-gray-900 dark:bg-gray-100 text-xs font-medium text-white dark:text-gray-900 opacity-0 transition-opacity duration-150;
+}
+@media (hover: hover) {
+    .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a:hover .bx-menu-footer-tooltip {
+        @apply opacity-100;
+    }
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a:focus-visible .bx-menu-footer-tooltip {
+    @apply opacity-100;
 }
 
 /* Side menus (profile stats, categories, tags, followings, in-block vertical menus): unified canonical MenuRow on -8px block inset. */

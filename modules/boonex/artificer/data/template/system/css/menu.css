@@ -208,10 +208,10 @@ html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a 
 }
 
 /*--- Account Popup: the member's menu, a dropdown under the avatar at the header's end, as in the apps (it was a
-      sidebar). 16rem wide like the apps' menus; taller than the window, its rows scroll and the profile row and the
-      button under them stay. ---*/
+      sidebar). 18rem (288px) wide like the apps' account dropdown; taller than the window, its rows scroll and the
+      profile row and the mini-footer stay. ---*/
 #bx-sliding-menu-account .bx-popup-content {
-    width: 16rem;
+    width: 18rem;
     max-width: calc(100vw - 2rem);
 }
 #bx-sliding-menu-account .bx-menu-account-popup {
@@ -234,8 +234,8 @@ html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a 
 }
 #bx-sliding-menu-account .bx-map-profile-notifications-cnt {
     margin-top: 0;
-    padding-top: 0.25rem;
-    padding-bottom: 0.5rem;
+    padding-top: 0;
+    padding-bottom: 0.25rem;
 }
 #bx-sliding-menu-account .bx-menu-account-popup-profile-switcher .sys-profile-switch-row {
     margin: 0 0.5rem;
@@ -250,17 +250,16 @@ html.dark .bx-menu-main-submenu > .bx-menu-item-more-auto.bx-mma-has-active > a 
     position: relative;
 }
 #bx-sliding-menu-account .bx-menu-account-popup-profile-create {
-    display: -webkit-flex;
-    display: flex;
-    -webkit-justify-content: center;
-    justify-content: center;
+    display: block;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-profile-create-cnt {
+#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-profile-create-cnt,
+#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-map-footer-cnt {
     width: 100%;
 }
-#bx-sliding-menu-account .bx-menu-account-popup-profile-create .bx-btn {
-    justify-content: center;
-    width: 100%;
+#bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-hor > li.bx-menu-item-powered_by .sys-icon-svg {
+    width: auto;
+    height: 1rem;
+    overflow: visible;
 }
 
 /*--- Add Popup ---*/
