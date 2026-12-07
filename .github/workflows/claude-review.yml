@@ -93,52 +93,90 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-      id-token: write
     steps:
     - uses: actions/checkout@v6
       with:
+        ref: ${{ github.event.pull_request.head.sha }}
         fetch-depth: 1
 
-    - uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
-      with:
-        anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-        use_sticky_comment: true
-        # Temporary: shows why Claude fails in CI (is_error:true with no message). Turn off once found.
-        show_full_output: true
-        prompt: |
-          REPO: ${{ github.repository }}
-          PR NUMBER: ${{ github.event.pull_request.number }}
+    # Claude Code reads its settings, hooks, MCP servers and instructions from the repository.
+    # The PR's copies are untrusted, so these come from master (a file master lacks is removed).
+    - name: Take Claude's configuration from master
+      run: |
+        git fetch --depth=1 origin master
+        for p in .claude .mcp.json .claude.json CLAUDE.md CLAUDE.local.md AGENTS.md neo/CLAUDE.md neo/AGENTS.md; do
+          rm -rf -- "$p"
+          git checkout FETCH_HEAD -- "$p" 2>/dev/null || true
+        done
 
-          Review this pull request. Read AGENTS.md first, and neo/AGENTS.md when the PR changes
-          neo/. Their rules are part of the review: a broken rule is a finding.
+    # The CLI is run directly, not through anthropics/claude-code-action: the API refuses the
+    # action's requests (CLAUDE_CODE_ENTRYPOINT=claude-code-github-action) with "Credit balance
+    # is too low" on this organization's key, while the same key works for the CLI.
+    # Only the Linux build's package, without lifecycle scripts: its binary is run directly.
+    - name: Install Claude Code
+      run: |
+        npm install --global --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.337
+        bin="$(npm root --global)/@anthropic-ai/claude-code-linux-x64/claude"
+        "$bin" --version
+        echo "CLAUDE_BIN=$bin" >> "$GITHUB_ENV"
 
-          Look for, in this order:
-          1. Bugs: wrong logic, unhandled cases, regressions for code that calls the changed code.
-          2. Security: SQL injection, XSS, missing auth or permission checks, unsafe file or path
-             handling, secrets in code or logs.
-          3. UNA rules from AGENTS.md: byte string functions on text, SQL outside *Db/*Query
-             classes, markup built in PHP, Cyrillic in code, literal module names without an
-             installed check, getParam with an undeclared option, install SQL or language
-             changes without a migration, an edited migration, active_api outside enable-app.
-          4. Performance: queries in loops, unbounded result sets, repeated work per request.
-          5. Tests: new behaviour without a unit or integration test, tests that would pass
-             even if the change were broken.
+    - name: Review
+      env:
+        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        cat > "$RUNNER_TEMP/prompt.md" <<PROMPT
+        REPO: $REPO
+        PR NUMBER: $PR
+        HEAD COMMIT: $HEAD_SHA
 
-          Use `gh pr diff` and `gh pr view` to read the change, and read the surrounding code
-          before you report anything. Report only problems you are confident about; no style
-          nits, no praise, no restating the diff.
+        Review this pull request. Read AGENTS.md first, and neo/AGENTS.md when the PR changes
+        neo/. Their rules are part of the review: a broken rule is a finding.
 
-          For each problem, post an inline comment on the line with
-          mcp__github_inline_comment__create_inline_comment. Start it with a priority:
-          **P1** (breaks something or a security hole, must fix), **P2** (should fix),
-          **P3** (minor). Say what goes wrong and in which case, then how to fix it.
+        Look for, in this order:
+        1. Bugs: wrong logic, unhandled cases, regressions for code that calls the changed code.
+        2. Security: SQL injection, XSS, missing auth or permission checks, unsafe file or path
+           handling, secrets in code or logs.
+        3. UNA rules from AGENTS.md: byte string functions on text, SQL outside *Db/*Query
+           classes, markup built in PHP, Cyrillic in code, literal module names without an
+           installed check, getParam with an undeclared option, install SQL or language
+           changes without a migration, an edited migration, active_api outside enable-app.
+        4. Performance: queries in loops, unbounded result sets, repeated work per request.
+        5. Tests: new behaviour without a unit or integration test, tests that would pass
+           even if the change were broken.
 
-          Then post one summary comment with `gh pr comment`:
-          - **Confidence: N/5** that the PR is safe to merge, and its impact (low/medium/high)
-            with one line on why.
-          - The findings as a numbered list: priority, short title, file:line.
-          - A two or three line summary of what the PR changes.
-          If there are no findings, say so in the summary.
-        claude_args: |
-          --model claude-opus-5-5
-          --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"
+        Use \`gh pr diff $PR\` and \`gh pr view $PR\` to read the change, and read the surrounding
+        code (the working tree is the PR's head) before you report anything. Report only problems
+        you are confident about; no style nits, no praise, no restating the diff.
+
+        For each problem, post an inline comment on a line the PR adds or changes:
+          gh api repos/$REPO/pulls/$PR/comments -f commit_id=$HEAD_SHA -f path=<file> -F line=<line in the new file> -f side=RIGHT -f body=<text>
+        Start the body with a priority: **P1** (breaks something or a security hole, must fix),
+        **P2** (should fix), **P3** (minor). Say what goes wrong and in which case, then how to
+        fix it. If GitHub refuses a line, put that finding in the summary only.
+
+        Then post one summary comment with \`gh pr comment $PR --body ...\`:
+        - **Confidence: N/5** that the PR is safe to merge, and its impact (low/medium/high)
+          with one line on why.
+        - The findings as a numbered list: priority, short title, file:line.
+        - A two or three line summary of what the PR changes.
+        If there are no findings, say so in the summary.
+        PROMPT
+
+        # Only the user's settings: none of the repository's hooks or MCP servers run.
+        "$CLAUDE_BIN" -p "$(cat "$RUNNER_TEMP/prompt.md")" \
+          --model claude-opus-5-5 \
+          --setting-sources user \
+          --strict-mcp-config \
+          --allowedTools "Bash(gh pr comment $PR:*),Bash(gh pr diff $PR:*),Bash(gh pr view $PR:*),Bash(gh api repos/$REPO/pulls/$PR/comments:*),Read,Grep,Glob" \
+          --output-format json > "$RUNNER_TEMP/result.json" || true
+
+        # Only the outcome goes to the public log, not the session.
+        jq -r '"Turns: \(.num_turns), cost: $\(.total_cost_usd), denied tool calls: \(.permission_denials | length)\n\n\(.result)"' "$RUNNER_TEMP/result.json" || cat "$RUNNER_TEMP/result.json"
+        if [ "$(jq -r '.is_error' "$RUNNER_TEMP/result.json" 2>/dev/null)" != "false" ]; then
+          echo "::error::Claude review did not finish."
+          exit 1
+        fi
