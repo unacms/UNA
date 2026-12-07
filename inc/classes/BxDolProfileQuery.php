@@ -412,13 +412,15 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         $aIds = array_values(array_unique(array_filter(array_map('intval', $aIds), static function ($i) {
             return $i > 0;
         })));
-        if (!$aIds)
+        if (!$aIds) {
             return [];
+        }
 
         $aMissing = [];
         foreach ($aIds as $iId) {
-            if (!array_key_exists('BxDolProfileQuery::isOnline' . $iId, self::$_aDbCacheData))
+            if (!array_key_exists('BxDolProfileQuery::isOnline' . $iId, self::$_aDbCacheData)) {
                 $aMissing[] = $iId;
+            }
         }
 
         if ($aMissing) {
@@ -435,13 +437,15 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
             ));
 
             $aOnlineMap = array_fill_keys(array_map('intval', (array)$aOnlineIds), true);
-            foreach ($aMissing as $iId)
+            foreach ($aMissing as $iId) {
                 self::$_aDbCacheData['BxDolProfileQuery::isOnline' . $iId] = isset($aOnlineMap[$iId]);
+            }
         }
 
         $aResult = [];
-        foreach ($aIds as $iId)
+        foreach ($aIds as $iId) {
             $aResult[$iId] = (bool)self::$_aDbCacheData['BxDolProfileQuery::isOnline' . $iId];
+        }
 
         return $aResult;
     }
@@ -454,12 +458,14 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
     public function isOnline($iId)
     {
         $iId = (int)$iId;
-        if ($iId <= 0)
+        if ($iId <= 0) {
             return false;
+        }
 
         $sKey = 'BxDolProfileQuery::isOnline' . $iId;
-        if (array_key_exists($sKey, self::$_aDbCacheData))
+        if (array_key_exists($sKey, self::$_aDbCacheData)) {
             return (bool)self::$_aDbCacheData[$sKey];
+        }
 
         $sSql = $this->prepare("SELECT 
         		`tp`.`id` 

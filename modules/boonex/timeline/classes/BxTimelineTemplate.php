@@ -663,6 +663,27 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         return BxTemplFunctions::getInstance()->transBox($sViewFiltersPopupId, $sViewFiltersPopupContent, true);
     }
 
+    protected function _primePostsApiProfiles(array $aPosts): void
+    {
+        $aProfileIds = [];
+        foreach ($aPosts as $aPost) {
+            if (!is_array($aPost)) {
+                continue;
+            }
+            if (!empty($aPost['object_owner_id'])) {
+                $aProfileIds[] = (int)$aPost['object_owner_id'];
+            }
+            if (isset($aPost['object_privacy_view']) && (int)$aPost['object_privacy_view'] < 0) {
+                $aProfileIds[] = abs((int)$aPost['object_privacy_view']);
+            }
+        }
+        if ($aProfileIds) {
+            $oProfileQuery = BxDolProfileQuery::getInstance();
+            $oProfileQuery->primeInfos($aProfileIds);
+            $oProfileQuery->isOnlineBatch($aProfileIds);
+        }
+    }
+
     public function getViewBlock($aParams)
     {
         $oModule = $this->getModule();
@@ -681,20 +702,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             $oMenuManage = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_manage'));
 
             $aPosts = $this->getPosts(array_merge($aParams, ['return_data_type' => 'array']));
-            $aProfileIds = [];
-            foreach($aPosts as $aPost) {
-                if(!is_array($aPost))
-                    continue;
-                if(!empty($aPost['object_owner_id']))
-                    $aProfileIds[] = (int)$aPost['object_owner_id'];
-                if(isset($aPost['object_privacy_view']) && (int)$aPost['object_privacy_view'] < 0)
-                    $aProfileIds[] = abs((int)$aPost['object_privacy_view']);
-            }
-            if($aProfileIds) {
-                $oProfileQuery = BxDolProfileQuery::getInstance();
-                $oProfileQuery->primeInfos($aProfileIds);
-                $oProfileQuery->isOnlineBatch($aProfileIds);
-            }
+            $this->_primePostsApiProfiles($aPosts);
 
             foreach($aPosts as &$aPost) {
                 $aPost = array_merge($aPost, [

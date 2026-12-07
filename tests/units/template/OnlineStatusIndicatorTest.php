@@ -172,7 +172,7 @@ class OnlineStatusIndicatorTest extends BxDolTestCase
             'NEO Profile cover renders the online indicator on the cover avatar.'
         );
         $this->assertStringContainsString(
-            "allowEdit\n                ? 'bottom-1.5 start-1.5 lg:bottom-4 lg:start-4'\n                : 'bottom-1.5 end-1.5 lg:bottom-4 lg:end-4'",
+            "const expandedOnlineDotClassName = allowEdit\n            ? 'bottom-1.5 start-1.5 lg:bottom-4 lg:start-4'\n            : 'bottom-1.5 end-1.5 lg:bottom-4 lg:end-4'",
             $sCover,
             'NEO Profile cover avoids colliding with the bottom-end edit camera button on own profiles.'
         );
