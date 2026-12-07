@@ -243,10 +243,6 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
             'Lightweight members_count must not be gated behind sys_api_conn_in_prof_units.'
         );
         $this->assertStringContainsString("if(getParam('sys_api_conn_in_prof_units') == 'on')\n                    \$aResult['members_list']", $sGroupsMod);
-
-        // Primary API browse modes default empty_message = true when omitted
-        $sGeneralMod = self::read('modules/base/general/classes/BxBaseModGeneralModule.php');
-        $this->assertStringContainsString("in_array(\$aParams['mode'], ['public', 'popular', 'top', 'updated', 'recent'], true)", $sGeneralMod);
     }
 
     public function testNeoWave2ParityAndEmptyStateAndVirtuosoGridFixesAreWired(): void

@@ -398,10 +398,10 @@ export default function UniList(props: UniListProps) {
     // ------------------------------------------------------------------
 
     const itemContent = useCallback((index: number, item: any) => (
-        <View className="min-h-px">
+        <View className={isGrid ? 'min-h-px h-full' : 'min-h-px'}>
             {renderItem({ item, index })}
         </View>
-    ), [renderItem])
+    ), [renderItem, isGrid])
 
     /** Grid cell: `layout` class sets the column width (w-1/2, w-1/3, …). */
     const GridItemComponent = useMemo(() => {
