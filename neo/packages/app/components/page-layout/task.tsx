@@ -59,12 +59,17 @@ function withContextTasksLink(data: PageData): PageData {
  * for a signed-in viewer on web we hand the task to tasks-home and replace
  * this history entry, so Back goes to the list like after a list-open.
  */
-function useOpenInTasksHome(embedded: boolean, data: PageData) {
+function useOpenInTasksHome(embedded: boolean, data: PageData): boolean {
     const router = useRouter();
     const { currentUser } = useCurrentUser();
+    // Known in the first render: a member's page is drawn on the client only, once the viewer is known.
+    const handOff = !embedded
+        && Platform.OS === 'web'
+        && !!currentUser
+        && typeof window !== 'undefined'
+        && isTaskViewPath(window.location.pathname);
     useEffect(() => {
-        if (embedded || Platform.OS !== 'web' || !currentUser) return;
-        if (!isTaskViewPath(window.location.pathname)) return;
+        if (!handOff) return;
         try {
             window.sessionStorage.setItem(OPEN_TASK_STORAGE_KEY, JSON.stringify({
                 url: window.location.pathname + window.location.search + window.location.hash,
@@ -74,7 +79,8 @@ function useOpenInTasksHome(embedded: boolean, data: PageData) {
             return; // no storage: keep the standalone page
         }
         router.replace(TASKS_HOME_PATH);
-    }, [embedded, currentUser, data, router]);
+    }, [handOff, data, router]);
+    return handOff;
 }
 
 /**
@@ -89,8 +95,11 @@ export default function PageLayoutTask({
     layoutName = 'task',
     ...props
 }: PageLayoutTaskProps) {
-    useOpenInTasksHome(embedded, props.data);
+    const handOff = useOpenInTasksHome(embedded, props.data);
     const data = useMemo(() => (embedded ? withContextTasksLink(props.data) : props.data), [embedded, props.data]);
+    // The task is about to open inside tasks-home, with its section nav: drawing it here first, without
+    // that column, only to redraw it there moves the whole page.
+    if (handOff) return null;
     // One scroll box in the list's card: the layout's own columns pad the content (`sm:p-4`).
     return (
         <View className={cn('w-full', embedded && fill && 'min-h-0 flex-1 web:overflow-y-auto')}>
