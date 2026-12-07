@@ -1496,6 +1496,9 @@ class BxBaseModGeneralModule extends BxDolModule
                 if(($sK = 'empty_message') && isset($aParams['params'][$sK])) {
                     $aParams[$sK] = (bool)$aParams['params'][$sK];
                 }
+                else if(isset($aParams['mode']) && in_array($aParams['mode'], ['public', 'popular', 'top', 'updated', 'recent'], true)) {
+                    $aParams['empty_message'] = true;
+                }
 
                 if(isset($aParams['params']['filters']) && is_array($aParams['params']['filters'])) {
                     foreach($aParams['params']['filters'] as $sKey => $sValue) {

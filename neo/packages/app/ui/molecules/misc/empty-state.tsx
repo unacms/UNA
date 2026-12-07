@@ -101,7 +101,11 @@ export default function EmptyState({ fromSkeletons = false, state, fallbackTitle
     const wordsOpacity = useAnimatedValue(fromSkeletons ? 0 : 1);
 
     useEffect(() => {
-        if (!fromSkeletons || reduceMotion === null) return;
+        if (!fromSkeletons) {
+            wordsOpacity.setValue(1);
+            return;
+        }
+        if (reduceMotion === null) return;
         if (reduceMotion) {
             wordsOpacity.setValue(1);
             return;

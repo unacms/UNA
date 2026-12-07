@@ -41,7 +41,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { useIsFocused } from 'app/lib/hooks/router'
 import { useGetScrollValue } from 'app/context/jotai/layout'
 import { setListScrollOffset } from 'app/lib/cache/list-scroll-cache'
-import { showsNextPageSkeleton, socketChannelForList, useUniListQuery } from 'app/lib/browse-query'
+import { resolveBrowseEmptyState, shouldShowEmptyState, showsNextPageSkeleton, socketChannelForList, useUniListQuery } from 'app/lib/browse-query'
 import { components } from 'app/components/registry';
 import { BrowseItem } from 'app/lib/common-helpers'
 import { useIsDesktop } from 'app/context/measure';
@@ -166,6 +166,7 @@ export default function Browse(props) {
 
     const {
         status,
+        pagesData,
         listItems,
         hasNewData,
         acceptNewData,
@@ -245,8 +246,17 @@ export default function Browse(props) {
     // or its empty state without them. Once it is done and empty, the empty state goes below the
     // list's header (a feed's composer), which a preload would hide on web; when skeletons were
     // on screen, they gather into its stack.
-    const isEmptyList = !data?.hide_empty_msg && listItems.length === 0
-    const isEmptyDone = isEmptyList && listReady && hasNextPage === false
+    const hideEmptyMsg = !!(data?.hide_empty_msg || pagesData?.pages?.[0]?.hideEmptyMsg)
+    const emptyState = resolveBrowseEmptyState(data?.empty_state, pagesData?.pages?.[0]?.emptyState)
+    const isEmptyList = !hideEmptyMsg && listItems.length === 0
+    const isEmptyDone = shouldShowEmptyState({
+        hideEmptyMsg,
+        hasRequestUrl: Boolean(data?.request_url || props?.url),
+        listReady,
+        hasNextPage,
+        isPending: false,
+        isEmpty: listItems.length === 0,
+    })
     const isLoadingEmpty = isEmptyList && !isEmptyDone
     const showSkeletons = useDelayedFlag(isLoadingEmpty, SKELETON_DELAY_MS)
     const sawSkeletons = useShownWhileLoading(isLoadingEmpty, showSkeletons)
@@ -385,7 +395,7 @@ export default function Browse(props) {
     let PreloadComponent = null;
     if (isLoadingEmpty) PreloadComponent = showSkeletons ? Preload : BLANK_PRELOAD;
     const EmptyComponent = isEmptyDone
-        ? <NoContent endpoint={{ request_url: data.request_url, params: {} }} preview={skeletonPreview} previewScale={skeletonPreviewScale(sSkeleton)} state={data?.empty_state} fromSkeletons={sawSkeletons} />
+        ? <NoContent endpoint={{ request_url: data.request_url, params: {} }} preview={skeletonPreview} previewScale={skeletonPreviewScale(sSkeleton)} state={emptyState} fromSkeletons={sawSkeletons} />
         : null;
 
 
@@ -461,7 +471,7 @@ export default function Browse(props) {
     if (!dataItems.length && listReady && isShowTitleInside)
         return null;
 
-    if (!dataItems.length && data?.hide_empty_msg && !filterElement && !props.exProps?.headerBlocks)
+    if (!dataItems.length && hideEmptyMsg && !filterElement && !props.exProps?.headerBlocks)
         return null;
 
     return (

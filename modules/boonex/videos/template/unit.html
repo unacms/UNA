@@ -1,21 +1,21 @@
-<div class="bx-base-text-unit bx-base-text-unit-ext bx-def-box bx-def-box-round-corners bx-def-color-bg-box bx-def-margin-bottom">
+<div class="bx-base-text-unit bx-base-text-unit-ext bx-def-box bx-def-box-round-corners bx-def-color-bg-box p-2 mb-3 md:mb-4 text-left">
     <bx_if:thumb>
-        <div class="bx-base-text-unit-cover">
-            <a href="__content_url__"><img class="bx-base-text-unit-cover rounded-xl object-cover" alt="__title__" src="__thumb_url__" /></a>
+        <div class="bx-base-text-unit-cover rounded-xl overflow-hidden">
+            <a href="__content_url__"><img class="bx-base-text-unit-cover aspect-video w-full rounded-xl object-cover" alt="__title__" src="__thumb_url__" /></a>
             <bx_if:duration_set>
-                <div class="bx-video-unit-duration bx-def-padding-sec-leftright bx-def-padding-thd-topbottom bx-def-border bx-def-round-corners bx-def-font">__duration__</div>
+                <div class="bx-video-unit-duration">__duration__</div>
             </bx_if:duration_set>
         </div>
     </bx_if:thumb>
-    <div class="bx-base-text-unit-text bx-def-padding bx-def-box-sizing">
-        <div class="bx-base-text-unit-title flex items-center space-x-2">
-            <a href="__content_url__">__title__</a>__badges__
+    <div class="bx-base-text-unit-text p-2 md:p-3 box-border">
+        <div class="bx-base-text-unit-title flex items-center space-x-2 text-base leading-6 font-semibold">
+            <a class="text-gray-950 dark:text-gray-50" href="__content_url__">__title__</a>__badges__
         </div>
-        <div class="bx-base-text-unit-info bx-def-margin-sec-top">
+        <div class="bx-base-text-unit-summary mt-1 text-sm leading-5 text-gray-600 dark:text-gray-400 bx-clearfix">
+            __summary__
+        </div>
+        <div class="bx-base-text-unit-info flex space-x-1 text-sm leading-5 text-gray-600 dark:text-gray-400 pt-2">
             <bx_if:meta><div class="bx-base-general-unit-meta">__meta__</div></bx_if:meta>
         </div>
-        <div class="bx-base-text-unit-summary bx-def-margin-sec-top bx-clearfix">
-            __summary__
-        </div> 
     </div>
 </div>

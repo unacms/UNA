@@ -55,7 +55,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
 
         $this->_bUnitCard = false;
         $this->_sUnitCard = 'unit_card.html';
-        $this->_aUnitCardTemplates = ['unit_with_cover.html'];
+        $this->_aUnitCardTemplates = ['unit_with_cover.html', 'unit_with_cover_showcase.html'];
         $this->_sUnitCardViewIcon = 'user-circle';
     }
 
@@ -1100,7 +1100,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         }
 
         if($this->_isUnitCard($sTemplateName)) {
-            $sResult = $this->_sUnitClassWithCover . ' bx-base-pofile-card';
+            $sBase = $sTemplateName == 'unit_with_cover_showcase.html' ? $this->_sUnitClassShowCase : $this->_sUnitClassWithCover;
+            $sResult = $sBase . ' bx-base-pofile-card';
         }
 
         return $sResult;

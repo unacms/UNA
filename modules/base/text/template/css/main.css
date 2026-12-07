@@ -151,7 +151,7 @@
     -ms-flex: 0 0 100%;
     flex: 0 0 100%;
 
-    overflow:hidden;
+    overflow: visible;
 }
 
 /* MEDIA: phone2 */

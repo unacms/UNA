@@ -4,6 +4,7 @@ import { updateRouteDataForConnection, appSetting } from 'app/lib/util'
 import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
 import { FLUSH_LIST_MODULES } from 'app/components/units/flush-list'
+import { resolveLayoutForList } from 'app/lib/list-layout'
 import { getUnitActionNames, getUnitViewAction, isProfileUnitModule, pickUnitActions } from 'app/lib/unit-actions'
 import { components } from 'app/components/registry';
 import { settingsLayout } from 'app/settings/layout'
@@ -31,34 +32,7 @@ export function getModalPostTitle(authorData, t) {
 }
 
 export function layoutForList(endpoint, unitMode = '') {
-    const moduleName = typeof endpoint === 'string' ? endpoint : endpoint?.module;
-    const requestUrl = typeof endpoint === 'string' ? endpoint : endpoint?.request_url;
-    const paramsRequestUrl = endpoint?.params?.request_url;
-    const unitName = typeof endpoint === 'string' ? '' : endpoint?.unit;
-
-    if (unitMode == 'search'){
-        if (moduleName == 'bx_timeline' || requestUrl?.includes('_cmts')){
-             return 'w-full @list-lg/list:w-1/2 ';
-        }
-    }
-    if (!endpoint || requestUrl?.includes('bx_timeline') || paramsRequestUrl?.includes('bx_timeline') || unitName == "notifications")
-        return 'w-full';
-
-    // Forum rows: stacked as a unified compact list with hairline dividers.
-    if (moduleName == 'bx_forum' || requestUrl?.includes('r=bx_forum'))
-        return 'w-full';
-
-    if (moduleName == 'bx_videos')
-        return 'w-full @list-sm/list:w-1/2 @list-lg/list:w-1/3 @list-xl/list:w-1/4 px-3 pt-3 @list-sm/list:p-2  ';
-    
-    if (moduleName == 'bx_posts')
-        return ' w-full px-3 pt-3  @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4  @list-xl/list:w-1/5 @list-sm/list:p-2 @list-sm/list:m-0 ';
-
-    if (moduleName == 'bx_persons')
-        return 'w-full @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4  @list-xl/list:w-1/5 @list-sm/list:p-2 @list-md/list:p-2 @list-sm/list:m-0 ';
-
-   
-    return 'w-full @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4 @list-xl/list:w-1/4 @list-sm/list:p-2 @list-md/list:p-2 ';
+    return resolveLayoutForList(endpoint, unitMode);
 }
 
 /**
