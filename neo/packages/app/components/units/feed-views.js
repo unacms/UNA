@@ -17,16 +17,19 @@ import Html from 'app/ui/atoms/html'
 import Video from 'app/ui/atoms/video';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal'
 
+const PRICE_PILL_CLASS = 'mr-auto bg-accent text-accent-foreground rounded-md px-2 py-0.5 text-xs font-semibold flex-none'
+const EMBED_WELL_CLASS = 'overflow-hidden rounded-xl bg-muted/50 border border-border/60 p-2'
+
 export const LinkContent = memo(({ url, data }) => (
     <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)} className=" ">
-        <Text className="mr-auto bg-primary/20 rounded-lg font-semibold px-2 py-1 flex-none flex-auto text-secondary-foreground ">
+        <Text className={PRICE_PILL_CLASS}>
             {data.content?.price
                 ? data.content.price.replace('&#36;', '$')
                 : 'Free'}
         </Text>
         <Text
             numberOfLines={2}
-            className=" text-foreground web:hover:text-primary  text-lg font-semibold tracking-tight"
+            className="text-foreground web:hover:text-primary text-lg font-semibold tracking-tight"
         >
             {data.content?.title || ''}
         </Text>
@@ -64,26 +67,25 @@ export const UnitImages = memo(({ images }) => {
 export const GroupView = memo(({ data, styles, url, isCompact }) => {
     const { t } = useTranslation()
     const dateLocaleTag = useDateLocaleTag()
-    const pref = isCompact ? '' : 'md:'
     return (
         <View
             className={
                 isCompact
-                    ? ' flex-row gap-3 2xl:gap-4 mx-4 overflow-hidden rounded-lg bg-muted/50  p-1'
-                    : ' flex-col md:flex-row gap-3 2xl:gap-4 overflow-hidden rounded-lg bg-muted/50 p-1.5'
+                    ? `flex-row gap-3 2xl:gap-4 mx-4 ${EMBED_WELL_CLASS}`
+                    : `flex-col md:flex-row gap-3 2xl:gap-4 ${EMBED_WELL_CLASS}`
             }
         >
             {data.mainImage && (
-                <View className={isCompact ? 'w-64' : 'w-full md:w-1/3 '}>
+                <View className={isCompact ? 'w-64' : 'w-full md:w-1/3'}>
                     <View
-                        className="w-full aspect-video  overflow-hidden rounded "
+                        className="w-full aspect-video overflow-hidden rounded-lg"
                         style={styles.card_image}
                     >
                         <Image
                             {...data.mainImage}
                             alt={data.title}
                             view="cover"
-                            className=" rounded u-cover "
+                            className="u-cover"
                             sizes={LAYOUT_BREAKPOINTS.md}
                         />
                     </View>
@@ -137,18 +139,18 @@ export const AdView = memo(({ data, styles, url, isCompact }) => {
     }, [])
 
     return (
-        <View className=" flex-col md:flex-row space-x-2 overflow-hidden rounded-xl bg-muted/50  p-1">
+        <View className={`flex-col md:flex-row gap-2 ${EMBED_WELL_CLASS}`}>
             {data.mainImage && (
                 <View className="w-full md:w-1/3 overflow-hidden rounded-lg">
                     <View
-                        className="w-full aspect-video "
+                        className="w-full aspect-video overflow-hidden rounded-lg"
                         style={styles.card_image}
                     >
                         <Image
                             {...data.mainImage}
                             alt={data.title}
                             view="cover"
-                            className=" rounded u-cover "
+                            className="u-cover"
                             sizes={LAYOUT_BREAKPOINTS.md}
                         />
                     </View>
@@ -187,26 +189,26 @@ export const AdView = memo(({ data, styles, url, isCompact }) => {
 
 export const MarketView = memo(({ data, styles, url, isCompact }) => {
     return (
-        <View className=" flex-col md:flex-row space-x-2  overflow-hidden rounded-lg bg-muted/50 p-1">
+        <View className={`flex-col md:flex-row gap-2 ${EMBED_WELL_CLASS}`}>
             {data.mainImage && (
-                <View className="w-full md:w-1/3  ">
+                <View className="w-full md:w-1/3">
                     <View
-                        className="w-full aspect-video   "
+                        className="w-full aspect-video overflow-hidden rounded-lg"
                         style={styles.card_image}
                     >
                         <Image
                             {...data.mainImage}
                             alt={data.title}
                             view="cover"
-                            className=" rounded u-cover "
+                            className="u-cover"
                             sizes={LAYOUT_BREAKPOINTS.md}
                         />
                     </View>
                 </View>
             )}
-            <View className="flex-auto p-2 my-auto flex-col    ">
+            <View className="flex-auto p-2 my-auto flex-col">
                 <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)} className=" ">
-                    <Text className="mr-auto bg-accent text-accent-foreground rounded-lg font-semibold px-2 py-1 flex-none">
+                    <Text className={PRICE_PILL_CLASS}>
                         {(data.content?.price_recurring || 0) > 0
                             ? (data.content?.price_recurring || 0) +
                             '$/' +
@@ -245,14 +247,14 @@ export const PostsView = memo(({ data, styles, url, isCompact, content_attach, f
             {data.mainImage && (
                 <View className={isCompact ? 'w-28 flex-none' : 'w-full mb-1'}>
                     <View
-                        className="w-full aspect-5/2 rounded-lg overflow-hidden"
+                        className="w-full aspect-video rounded-xl overflow-hidden"
                         style={styles.card_image}
                     >
                         <Image
                             {...data.mainImage}
                             alt={data.title}
                             view="cover"
-                            className="u-cover "
+                            className="u-cover"
                             sizes={LAYOUT_BREAKPOINTS.md}
                         />
                     </View>
@@ -263,7 +265,7 @@ export const PostsView = memo(({ data, styles, url, isCompact, content_attach, f
                     <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)}>
                         <Text
                             numberOfLines={isCompact ? 3 : 2}
-                            className="text-card-foreground web:hover:text-foreground text-xl font-bold leading-tight font-title"
+                            className="text-card-foreground web:hover:text-foreground text-lg font-semibold leading-tight font-title tracking-tight"
                         >
                             {data.content.title}
                         </Text>
@@ -286,7 +288,7 @@ export const PostsView = memo(({ data, styles, url, isCompact, content_attach, f
                     )
                 ) : null}
                 {!!data.content?.embed && (
-                    <View className="rounded-lg overflow-hidden w-full">
+                    <View className="rounded-xl overflow-hidden w-full">
                         <Embed data={typeof data.content.embed !== 'string' ? data.content.embed : { url: data.content.embed }} />
                     </View>
                 )}
@@ -321,14 +323,14 @@ export const DefaultView = memo(
                         }
                     >
                         <View
-                            className="w-full aspect-video  rounded-lg overflow-hidden  "
+                            className="w-full aspect-video rounded-xl overflow-hidden"
                             style={styles.card_image}
                         >
                             <Image
                                 {...data.mainImage}
                                 alt={data.title}
                                 view="cover"
-                                className=" u-cover rounded-lg overflow-hidden"
+                                className="u-cover"
                                 sizes={LAYOUT_BREAKPOINTS.md}
                             />
                         </View>
@@ -387,12 +389,12 @@ export const DefaultView = memo(
                     </Text>
                 )}
                 {!!data.content?.embed && (
-                    <View className="rounded-lg overflow-hidden w-full ">
+                    <View className="rounded-xl overflow-hidden w-full">
                         <Embed data={typeof data.content.embed !== 'string' ? data.content.embed : { url: data.content.embed }} />
                     </View>
                 )}
                 {(data.content?.videos?.length > 0 && data.content?.videos[0]?.src_mp4) && (
-                    <View className='w-full aspect-video rounded-lg overflow-hidden'>
+                    <View className="w-full aspect-video rounded-xl overflow-hidden">
                         <Video poster={data.content?.videos[0].src_poster} src={data.content?.videos[0].src_mp4} cover={true} controls={true} muted={"muted"} />
                     </View>
                 )}
@@ -416,7 +418,7 @@ export const DefaultView = memo(
                             target="_blank"
                             href={item.url}
                         >
-                            <Row className="gap-x-2 w-full items-center p-3 bg-muted  rounded-lg mt-1">
+                            <Row className="gap-2 w-full items-center p-3 bg-muted rounded-xl mt-1">
                                 <Text className="text-sm text-muted-foreground ">
                                     <Icon
                                         icon="File"
@@ -466,7 +468,7 @@ export const CompactView = memo(function CompactView({ data, url, bIsTitle }) {
                     )}
                 </View>
                 {thumb && (
-                    <View className="flex-none w-16 h-16 rounded-lg overflow-hidden bg-muted">
+                    <View className="flex-none w-16 h-16 rounded-xl overflow-hidden bg-muted">
                         <Image {...thumb} alt="" view="cover" className="u-cover w-full h-full" sizes="64px" />
                     </View>
                 )}
@@ -496,14 +498,14 @@ export const PollView = memo(
                             }
                         >
                             <View
-                                className="w-full aspect-video    "
+                                className="w-full aspect-video rounded-xl overflow-hidden"
                                 style={styles.card_image}
                             >
                                 <Image
                                     {...data.mainImage}
                                     alt={data.title}
                                     view="cover"
-                                    className=" u-cover rounded-lg overflow-hidden"
+                                    className="u-cover"
                                     sizes={LAYOUT_BREAKPOINTS.md}
                                 />
                             </View>
@@ -513,7 +515,7 @@ export const PollView = memo(
                         <Link href={url} className="mb-3">
                             <Text
                                 numberOfLines={3}
-                                className="  text-secondary-foreground web:hover:text-foreground text-lg tracking-tight font-bold"
+                                className="text-secondary-foreground web:hover:text-foreground text-lg tracking-tight font-semibold"
                             >
                                 {data.content?.title || ''}
                             </Text>

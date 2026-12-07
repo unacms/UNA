@@ -148,10 +148,8 @@ function DefaultFeedUnit({ data, compact = false }) {
                 />
             )}
             <CardFeed
-                border="border-y border-x-none sm:border-x"
                 className="mb-0.5 sm:mb-3"
                 padding="px-0"
-               
             >
                 <Row className="gap-3 p-4 pb-3 flex-auto">
                     <Skeleton visible={isSkeleton} preset='feed_author'>

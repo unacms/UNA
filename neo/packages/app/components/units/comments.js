@@ -63,7 +63,6 @@ function UnitCommentsSearch(props) {
         <>
             <FormModal pageData={pageData.data} setPageData={setPageData} modalView='content_page' url={pageData.url2} />
             <CardList
-                border="border-y border-x-none sm:border-x"
                 className="mb-0.5 sm:mb-3"
             >
                 <UnitComments contentUrl={url} handleReply={isCommentsModal ? showCommentsModal : 'link'} {...props.data[keys[0]]} module={props.module} />

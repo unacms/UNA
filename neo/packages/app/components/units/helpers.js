@@ -6,7 +6,7 @@ import Letter from 'app/ui/atoms/letter';
 import { Text } from 'app/design/typography';
 import CountText from 'app/ui/atoms/count-text';
 import { View, Row } from 'app/design/view';
-import { NeoButton, legacyToNeoButtonProps } from 'app/design/controls';
+import { NeoButton } from 'app/design/controls';
 import Profile from 'app/ui/molecules/profile/profile';
 import ProfilesList from 'app/ui/molecules/profile/profile-list';
 import Badge from 'app/ui/molecules/profile/badge';
@@ -647,24 +647,33 @@ export function useInvitationAction() {
 export function UnitInvitationActions({
     data,
     processInvitation,
-    size = 'sm',
-    variant = 'secondary',
+    controlSize = 'mini',
 }) {
     const { t } = useTranslation();
     if (data?.meta?.items?.[0] !== 'invitation') return null;
 
     return (
-        <Row className="gap-x-2">
-            <NeoButton
-                {...legacyToNeoButtonProps({ variant, size, rounded: true, title: t('Accept') })}
-                expoUI={false}
-                onPress={() => processInvitation(data.callback_accept)}
-            />
-            <NeoButton
-                {...legacyToNeoButtonProps({ variant, size, rounded: true, title: t('Decline') })}
-                expoUI={false}
-                onPress={() => processInvitation(data.callback_decline)}
-            />
+        <Row className="gap-2">
+            {!!data.callback_accept && (
+                <NeoButton
+                    style="borderedProminent"
+                    controlSize={controlSize}
+                    borderShape="capsule"
+                    label={t('Accept')}
+                    expoUI={false}
+                    onPress={() => processInvitation(data.callback_accept)}
+                />
+            )}
+            {!!data.callback_decline && (
+                <NeoButton
+                    controlSize={controlSize}
+                    borderShape="circle"
+                    image="X"
+                    accessibilityLabel={t('Decline')}
+                    expoUI={false}
+                    onPress={() => processInvitation(data.callback_decline)}
+                />
+            )}
         </Row>
     );
 }
@@ -950,7 +959,7 @@ export function UnitProfileRow({
     delete neoLinkProps.classNames;
 
     return (
-        <Row className={cn('w-full items-center', className)}>
+        <Row className={cn('w-full items-center gap-2', className)}>
             <NeoButtonLink
                 href={data.url}
                 {...neoLinkProps}
