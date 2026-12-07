@@ -4,6 +4,10 @@
     gap: .5rem;
     overflow-wrap: anywhere;
 }
+.sys-create-post-form .sys-cpf-user .bx-base-pofile-unit-online,
+.sys-cpf-author .bx-base-pofile-unit-online {
+    display: none;
+}
 #sys-create-post.bx-menu-object-sys_create_post > li > div > a:has(.bx-mi-icon) > .bx-mi-icon {
     display: inline-flex;
     margin: 0;

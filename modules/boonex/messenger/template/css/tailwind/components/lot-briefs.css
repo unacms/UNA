@@ -142,9 +142,9 @@
 }
 
 .bx-messenger-status.online{
-    @apply bg-green-600;
+    @apply bg-green-500;
 }
 
 .bx-messenger-status {
-    @apply absolute bottom-0 right-0 block h-3 w-3 rounded-full ring-2 ring-white dark:ring-gray-900 z-20;
+    @apply absolute bottom-0 right-0 block h-3.5 w-3.5 box-border rounded-full border-2 border-solid border-white dark:border-[#27272a] z-20;
 }

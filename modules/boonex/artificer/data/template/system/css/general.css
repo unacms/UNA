@@ -711,10 +711,10 @@ html.dark .bx-artificer ul.bx-menu-object-sys_profile_stats > li:hover .bx-stl-m
 .bx-artificer .bx-profile-stats .bx-pa-img .bx-base-pofile-unit-online {
     right: 0;
     bottom: 0;
-    box-shadow: 0 0 0 2px #fafafa; /* the block's surface */
+    border-color: #fafafa; /* the block's surface */
 }
 html.dark .bx-artificer .bx-profile-stats .bx-pa-img .bx-base-pofile-unit-online {
-    box-shadow: 0 0 0 2px #18181b;
+    border-color: #18181b;
 }
 .bx-artificer .bx-profile-stats .bx-pai-acl .sys-icon,
 .bx-artificer .bx-profile-stats .bx-pai-acl .sys-icon-image {
