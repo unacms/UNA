@@ -44,16 +44,15 @@
         </div>
     </div>
     <bx_if:display_footer>
-        <div class="bx-grid-footer ">
-            <hr class="bx-def-hr" />
-            <div class="bx-grid-footer-cnt bx-def-padding-sec-top bx-def-margin-thd-neg bx-clearfix">
+        <div class="bx-grid-footer">
+            <div class="bx-grid-footer-cnt flex flex-wrap items-center justify-between gap-3 pt-3">
                 <bx_if:actions_bulk>
-                    <div style="float:left;">
+                    <div class="bx-grid-footer-bulk flex flex-wrap items-center gap-2">
+                        <span class="bx-grid-bulk-count text-xs font-medium tabular-nums" aria-live="polite"></span>
                         __actions_bulk__
                     </div>
                 </bx_if:actions_bulk>
-    
-                <div class="bx-def-margin-thd" style="float:right;">
+                <div class="bx-grid-footer-paginate ms-auto">
                     __paginate__
                 </div>
             </div>

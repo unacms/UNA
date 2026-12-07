@@ -23,7 +23,7 @@ function ItemRenderer_({ route, routeIndex, item, unit, module, unitMode, unitTy
         return <BlockItemRenderer item={item} route={route} sidebar={sidebar} className={blockClassName} />;
     } else {
         return (
-            <View key={`${routeIndex ?? route?.index}-${item.id}`}>
+            <View key={`${routeIndex ?? route?.index}-${item.id}`} className="sm:h-full">
                 <Unit unitType={unitType} module={module} unit={unit} data={item} mode={unitMode} />
             </View>
         );

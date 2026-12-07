@@ -462,6 +462,9 @@ BxDolGrid.prototype._bindActionsSingle = function (eElement) {
     elements.not('.bx-btn-disabled').bind('click', function () {
         if ($(this).hasClass('bx-btn-disabled'))
             return;
+        var ePopup = $(this).closest('.bx-popup-applied');
+        if (ePopup.length)
+            ePopup.dolPopupHide();
         var sAction = $(this).attr('bx_grid_action_single');
         var sActionConfirm = $(this).attr('bx_grid_action_confirm');
         var sActionData = $(this).attr('bx_grid_action_data');
@@ -502,6 +505,11 @@ BxDolGrid.prototype._bindActions = function (isSkipSearchInput) {
     });
 
     this._bindActionsSingle ();
+
+    jQuery('#' + this._sIdTable).off('change.bxGridSelect').on('change.bxGridSelect', 'input[name="' + this._sObject + '_check"], input[name="' + this._sObject + '_check_all"]', function () {
+        $this._updateBulkSelectionState();
+    });
+    this._updateBulkSelectionState();
 
     jQuery('#' + this._sIdWrapper + ' .bx-grid-secret-toggle').bind('click', function () {
         var eWrap = $(this).closest('.bx-grid-secret');
@@ -617,6 +625,19 @@ BxDolGrid.prototype.markClampedCells = function () {
 };
 
 BxDolGrid.prototype.onDataReloaded = function (isSkipSearchInput) {};
+
+BxDolGrid.prototype._updateBulkSelectionState = function () {
+    var eWrap = jQuery('#' + this._sIdWrapper);
+    if (!eWrap.length)
+        return;
+
+    var iSelected = jQuery('#' + this._sIdTable + ' input[name="' + this._sObject + '_check"]:checked').length;
+    eWrap.toggleClass('bx-grid-has-selection', iSelected > 0);
+
+    var eCount = eWrap.find('.bx-grid-bulk-count');
+    if (eCount.length)
+        eCount.text(iSelected > 0 ? String(iSelected) : '');
+};
 
 BxDolGrid.prototype._checkAppend = function (oInput, oData) {
 	var oAppend = $(oInput).attr('bx_grid_action_append') ? $.parseJSON($(oInput).attr('bx_grid_action_append')) : false;

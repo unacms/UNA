@@ -71,6 +71,17 @@ const createGridStore = (initial) => createStore((set, get) => ({
         patchCachedRows(get(), (rows) => rows.filter(
             (item) => !idsToRemove.some((id) => item.id == id)
         ));
+        set((state) => {
+            if (!state.selected.size) return state;
+            const selected = new Set(state.selected);
+            idsToRemove.forEach((id) => {
+                selected.delete(id);
+                selected.delete(String(id));
+                const num = Number(id);
+                if (!Number.isNaN(num)) selected.delete(num);
+            });
+            return { selected };
+        });
         emitter.emit(EVENTS.gridChanged, { object: get().settings.object });
     },
 
@@ -90,6 +101,8 @@ const createGridStore = (initial) => createStore((set, get) => ({
         }
         return { selected };
     }),
+
+    clearSelected: () => set({ selected: new Set() }),
 
     getSelectedIds: () => Array.from(get().selected),
 
@@ -196,7 +209,7 @@ const createGridStore = (initial) => createStore((set, get) => ({
             const { getSelectedIds, deleteRows, runGridAction } = get();
             const selected = getSelectedIds();
             deleteRows(selected);
-            runGridAction('delete', '&' + toIdsQuery(selected));
+            void runGridAction('delete', '&' + toIdsQuery(selected));
         });
     },
 
@@ -340,7 +353,7 @@ const createGridStore = (initial) => createStore((set, get) => ({
         const [removed] = updatedData.splice(result.source.index, 1);
         updatedData.splice(result.destination.index, 0, removed);
 
-        runGridAction('reorder', '&' + updatedData.map((item) => `${settings.object}_row[]=${item.id}`).join('&'));
+        void runGridAction('reorder', '&' + updatedData.map((item) => `${settings.object}_row[]=${item.id}`).join('&'));
         reloadGrid();
     },
 }));
@@ -354,9 +367,8 @@ const CONTROL_COL_STYLE = {
     checkbox: { flexGrow: 0, flexShrink: 0, width: 44, minWidth: 44 },
     order: { flexGrow: 0, flexShrink: 0, width: 36, minWidth: 36 },
     switcher: { flexGrow: 0, flexShrink: 0, width: 64, minWidth: 64 },
-    // Fixed track for row actions (right-aligned), two small buttons (ROW_ACTIONS_VISIBLE in cell.js):
-    // more fold into a "…" menu. Header label stays empty.
-    actions: { flexGrow: 0, flexShrink: 0, width: 88, minWidth: 88 },
+    // Fixed track for row actions (right-aligned): up to 2 visible 32px circular ghost triggers + "…" overflow.
+    actions: { flexGrow: 0, flexShrink: 0, width: 112, minWidth: 112 },
 };
 
 /**
@@ -375,7 +387,7 @@ const PROFILE_COL_MIN_WIDTH = 160;
  */
 const PROFILE_NAME_RE = /^(author|profile|owner|fan|member|initiator|performer|reporter)(_id)?$/i;
 const ROW_GAP = 8;
-const ROW_PAD_X = 16; // px-2 each side
+const ROW_PAD_X = 24; // px-3 each side
 
 /**
  * Text columns (title, provider, …): flex-auto — share leftover space.

@@ -447,8 +447,15 @@
     .bx-grid-table tbody.bx-grid-table-data > tr {
         transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1);
     }
-    .bx-grid-table tbody.bx-grid-table-data:not(:has(.bx-grid-gragging-row)) > tr:not(.bx-grid-table-row-empty):hover {
+    .bx-std .bx-grid-table tbody.bx-grid-table-data:not(:has(.bx-grid-gragging-row)) > tr:not(.bx-grid-table-row-empty):hover {
         @apply bg-gray-200/50 dark:bg-gray-700/50;
+    }
+    body:not(.bx-std) .bx-grid-table tbody.bx-grid-table-data:not(:has(.bx-grid-gragging-row)) > tr:not(.bx-grid-table-row-empty):hover {
+        background-color: rgba(10, 10, 12, 0.03);
+    }
+    html.dark body:not(.bx-std) .bx-grid-table tbody.bx-grid-table-data:not(:has(.bx-grid-gragging-row)) > tr:not(.bx-grid-table-row-empty):hover,
+    .dark body:not(.bx-std) .bx-grid-table tbody.bx-grid-table-data:not(:has(.bx-grid-gragging-row)) > tr:not(.bx-grid-table-row-empty):hover {
+        background-color: rgba(255, 255, 255, 0.04);
     }
 
     .bx-artificer .col-red1 {
@@ -1206,10 +1213,10 @@
     }
     /* Grid header lines: drawn by the header cells (the <hr> rows that used to sit in <thead> read as fake captions and headerless cells). */
     .bx-grid-table thead th {
-        @apply border-t border-b border-gray-300 dark:border-gray-700;
+        @apply border-b border-black/[0.06] dark:border-white/[0.08];
     }
     .bx-std .bx-grid-table thead th {
-        @apply border-black/10 dark:border-white/10;
+        @apply border-t border-b border-black/10 dark:border-white/10;
     }
 
     /* Common Elements: Labels */

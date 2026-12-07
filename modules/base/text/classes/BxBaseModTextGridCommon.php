@@ -38,12 +38,15 @@ class BxBaseModTextGridCommon extends BxBaseModTextGridAdministration
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if(!empty($CNF['T']['filter_item_' . $mixedValue]))
-            $mixedValue = $CNF['T']['filter_item_' . $mixedValue];
-        else
-            $mixedValue = '_undefined';
+        $sRawStatus = (string)$mixedValue;
+        $sLabelKey = !empty($CNF['T']['filter_item_' . $sRawStatus]) ? $CNF['T']['filter_item_' . $sRawStatus] : '_undefined';
+        $sLabel = _t($sLabelKey);
 
-        return parent::_getCellDefault(_t($mixedValue), $sKey, $aField, $aRow);
+        if($this->_bIsApi && !$this->_bAgRows)
+            return ['type' => 'text', 'value' => $sLabel, 'status' => $sRawStatus];
+
+        $this->_sCellClampText = '';
+        return parent::_getCellDefault($this->_getStatusPill($sRawStatus, $sLabel), $sKey, $aField, $aRow);
     }
 
     protected function _isRowDisabled($aRow)

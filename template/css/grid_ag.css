@@ -10,10 +10,10 @@
  *   scale is not published as variables.
  */
 .bx-grid-ag-wrap {
-    background: #fff;
-    border: 1px solid #e4e4e7;
-    border-radius: var(--bx-radius-2xl);
-    box-shadow: 0 1px 2px rgb(24 24 27 / 0.04);
+    background: transparent;
+    border: 1px solid rgba(10, 10, 12, 0.08);
+    border-radius: calc(0.75rem * var(--bx-radius-scale, 1));
+    box-shadow: none;
 }
 
 /* The corners are cut on the parts, not on the frame: the Actions menu hangs out of the header
@@ -464,8 +464,8 @@ html.dark .bx-grid-ag-chevron:hover,
 
 html.dark .bx-grid-ag-wrap,
 .dark .bx-grid-ag-wrap {
-    background: #27272a;
-    border-color: #3f3f46;
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.10);
     box-shadow: none;
 }
 
