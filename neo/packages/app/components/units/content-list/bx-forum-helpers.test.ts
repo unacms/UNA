@@ -69,10 +69,12 @@ test('sumReactionCounterItems totals non-default counts from initial and live co
     assert.equal(sumReactionCounterItems([]), 0);
 });
 
-test('resolveDiscussionRowMetrics extracts reactions, comments, status flags, and category', () => {
+test('resolveDiscussionRowMetrics extracts reactions, scores, comments, postedTs, authorName, status flags, and category', () => {
     const metrics = resolveDiscussionRowMetrics({
         id: 42,
         url: '/view-discussion?id=42',
+        added: 1700000000,
+        author_data: { display_name: 'Kenji Watanabe' },
         comments_count: 2,
         stick: 1,
         lock: 0,
@@ -92,6 +94,16 @@ test('resolveDiscussionRowMetrics extracts reactions, comments, status flags, an
                     },
                 },
                 {
+                    name: 'scores',
+                    display_type: 'element',
+                    data: {
+                        type: 'scores',
+                        system: 'bx_forum',
+                        object_id: 42,
+                        counter: { score: 12, count_up: 14, count_down: 2 },
+                    },
+                },
+                {
                     name: 'comments',
                     display_type: 'element',
                     data: {
@@ -107,10 +119,13 @@ test('resolveDiscussionRowMetrics extracts reactions, comments, status flags, an
     assert.equal(metrics.commentsCount, 2);
     assert.equal(metrics.commentsUrl, '/view-discussion?id=42#comments');
     assert.equal(metrics.categoryName, 'General');
+    assert.equal(metrics.postedTs, 1700000000);
+    assert.equal(metrics.authorName, 'Kenji Watanabe');
     assert.equal(metrics.isPinned, true);
     assert.equal(metrics.isLocked, false);
     assert.equal(metrics.isResolved, true);
     assert.equal(metrics.reactions?.object_id, 42);
+    assert.equal(metrics.scores?.counter?.score, 12);
 });
 
 test('resolveDiscussionRowMetrics falls back cleanly when meta is absent', () => {
@@ -123,9 +138,12 @@ test('resolveDiscussionRowMetrics falls back cleanly when meta is absent', () =>
     });
 
     assert.equal(metrics.reactions, null);
+    assert.equal(metrics.scores, null);
     assert.equal(metrics.likesCount, 4);
     assert.equal(metrics.commentsCount, 0);
     assert.equal(metrics.commentsUrl, '/view-discussion?id=7');
+    assert.equal(metrics.postedTs, null);
+    assert.equal(metrics.authorName, '');
     assert.equal(metrics.isResolved, false);
 });
 
@@ -155,6 +173,8 @@ test('discussionRowSurfaceClass handles compact list wrapper vs stacked virtuali
 
     const first = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 3 });
     assert.match(first, /bg-card\/60/);
+    assert.match(first, /shadow-card-outline/);
+    assert.match(first, /dark:shadow-card-outline-deep/);
     assert.match(first, /rounded-t-card/);
     assert.match(first, /border-b/);
     assert.doesNotMatch(first, /rounded-b-card/);

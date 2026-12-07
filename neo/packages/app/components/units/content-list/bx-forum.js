@@ -8,6 +8,7 @@ import { Icon } from 'app/ui/atoms/icon';
 import CountText from 'app/ui/atoms/count-text';
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal';
+import ElementScore from 'app/ui/molecules/objects/scores';
 import Profile from 'app/ui/molecules/profile/profile';
 import { useCurrentUser } from 'app/context/user';
 import { useObjectState } from 'app/lib/object-state';
@@ -22,7 +23,6 @@ import { appSetting, cn, FeedbackHaptics, sanitazeUrl, setClipboard } from 'app/
 import { playCue } from 'app/lib/sound';
 import { useRouter } from 'app/lib/hooks/router';
 import {
-    UnitAuthor,
     UnitImage,
     UnitText,
     UnitTitle,
@@ -54,7 +54,7 @@ const reactionsStateFromProps = (props) => ({
     ts: props.ts,
 });
 
-function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
+function DiscussionLikeButton({ reaction, fallbackCount, objectId, compact = false }) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
     const system = reaction?.system || 'bx_forum_reactions';
@@ -190,19 +190,34 @@ function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
         [isDisabled, resolvedId, isVoted, canUndo, shownReaction, defaultReaction, mine, counter, live, system, setLive, applyUpdate, revertLive]
     );
 
-    const toneClass = isVoted ? 'text-primary' : 'text-muted-foreground';
+    const toneClass = isVoted ? 'text-accent-700 dark:text-accent-300' : 'text-muted-foreground';
     const label = `${t('Like')}: ${totalCount}`;
+    const iconSize = compact ? 14 : 16;
+    const textClass = compact ? 'text-xs font-semibold tabular-nums' : 'text-sm font-medium tabular-nums';
+    const pillBgClass = isVoted
+        ? 'bg-accent-200/60 dark:bg-accent-900/60'
+        : compact
+            ? 'bg-button'
+            : 'bg-transparent web:hover:bg-button';
+    const pillSizeClass = compact ? 'h-7 px-2 gap-1' : 'h-8 px-2 gap-1.5';
 
     if (isDisabled) {
         return (
-            <Row className="items-center gap-1.5 py-1 px-1" accessibilityLabel={label}>
+            <Row
+                className={cn(
+                    'items-center rounded-full',
+                    pillSizeClass,
+                    compact || isVoted ? pillBgClass : 'bg-transparent'
+                )}
+                accessibilityLabel={label}
+            >
                 <Icon
                     icon="ThumbsUp"
-                    size={16}
+                    size={iconSize}
                     fill={isVoted ? 'currentColor' : undefined}
                     className={toneClass}
                 />
-                <Text className={cn('text-sm font-medium tabular-nums', toneClass)}>
+                <Text className={cn(textClass, toneClass)}>
                     {totalCount}
                 </Text>
             </Row>
@@ -215,15 +230,19 @@ function DiscussionLikeButton({ reaction, fallbackCount, objectId }) {
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: isVoted }}
-            className="flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors web:cursor-pointer"
+            className={cn(
+                'flex-row items-center rounded-full web:transition-colors web:cursor-pointer',
+                pillSizeClass,
+                pillBgClass
+            )}
         >
             <Icon
                 icon="ThumbsUp"
-                size={16}
+                size={iconSize}
                 fill={isVoted ? 'currentColor' : undefined}
                 className={toneClass}
             />
-            <Text className={cn('text-sm font-medium tabular-nums', toneClass)}>
+            <Text className={cn(textClass, toneClass)}>
                 <CountText text={String(totalCount)} value={totalCount} owner={resolvedId} />
             </Text>
         </Pressable>
@@ -235,37 +254,151 @@ Units.Search = function Search({ data, listIndex }) {
     return <UnitContentCard data={data} module="bx_forum" listIndex={listIndex} />;
 };
 
-Units.Small = function Small({ data }) {
-    const isSkeleton = data?.skeleton;
-    const showImage = Boolean(data?.image || isSkeleton);
-    return (
-        <UnitWrapper data={data} as="list" padding="p-2">
-            {showImage ? (
-                <View className="aspect-video flex-none rounded-xl overflow-hidden mb-auto w-full bg-muted">
-                    <UnitImage
-                        image={data.image}
-                        alt={data.title}
-                        skeleton={isSkeleton}
-                        view="cover"
-                        skeletonClassName="h-full w-full"
-                        rounded="rounded-xl"
-                    />
+Units.Small = function Small({ data, module }) {
+    const { t } = useTranslation();
+    const isSkeleton = Boolean(data?.skeleton);
+    const metrics = useMemo(() => resolveDiscussionRowMetrics(data), [data]);
+
+    if (isSkeleton) {
+        return (
+            <UnitWrapper data={data} module={module} as="list" padding="p-0">
+                <View className="flex-1 flex-col gap-2 p-4 min-w-0">
+                    <Row className="items-center justify-between gap-2">
+                        <Skeleton className="h-5 w-20" rounded="rounded-full" visible />
+                        <Skeleton className="h-3.5 w-8" rounded="rounded-md" visible />
+                    </Row>
+                    <Skeleton className="h-5 w-4/5 mt-0.5" rounded="rounded-md" visible />
+                    <Skeleton className="h-4 w-full" rounded="rounded-md" visible />
+                    <Skeleton className="h-4 w-2/3" rounded="rounded-md" visible />
+                    <Row className="mt-auto pt-3 items-center justify-between gap-2">
+                        <Row className="items-center gap-1.5 flex-1 min-w-0">
+                            <Skeleton className="h-5 w-5 shrink-0" rounded="rounded-full" visible />
+                            <Skeleton className="h-3.5 w-24" rounded="rounded-md" visible />
+                        </Row>
+                        <Row className="items-center gap-1.5 shrink-0">
+                            <Skeleton className="h-7 w-14" rounded="rounded-full" visible />
+                            <Skeleton className="h-7 w-9" rounded="rounded-full" visible />
+                        </Row>
+                    </Row>
                 </View>
-            ) : null}
-            <View className="flex-auto sm:h-40 flex-col p-2">
-                <UnitTitle
-                    title={data.title}
-                    skeleton={isSkeleton}
-                    skeletonClassName="h-6 w-3/4 mt-2"
-                />
-                <UnitText
-                    text={data.summary_plain}
-                    skeleton={isSkeleton}
-                    numberOfLines={3}
-                    skeletonClassName="h-16 w-full mt-2"
-                    className="text-muted-foreground mt-2 mb-auto text-xs"
-                />
-                <UnitAuthor authorData={data.author_data} skeleton={isSkeleton} className="mt-2" />
+            </UnitWrapper>
+        );
+    }
+
+    const numericPostedTs = metrics.postedTs !== null ? Number(metrics.postedTs) : Number.NaN;
+    const hasPostedTs = Number.isFinite(numericPostedTs) && numericPostedTs > 0;
+    const hasTopMeta = Boolean(
+        metrics.categoryName || metrics.isPinned || metrics.isResolved || metrics.isLocked || hasPostedTs
+    );
+    const showImage = Boolean(data?.image);
+
+    return (
+        <UnitWrapper data={data} module={module} as="list" padding="p-0" className="h-full">
+            <View className="flex-1 flex-col h-full min-w-0">
+                {showImage ? (
+                    <View className="p-2 pb-0">
+                        <View className="aspect-video w-full rounded-xl overflow-hidden bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+                            <UnitImage
+                                image={data.image}
+                                alt={data.title}
+                                view="cover"
+                                rounded="rounded-xl"
+                            />
+                        </View>
+                    </View>
+                ) : null}
+                <View className="flex-1 flex-col gap-2 p-4 min-w-0">
+                    {hasTopMeta ? (
+                        <Row className="items-center justify-between gap-2 min-w-0">
+                            <View className="flex-1 min-w-0 flex-row items-center">
+                                {metrics.categoryName ? (
+                                    <View className="flex-row items-center max-w-full bg-button rounded-full px-2 py-0.5 min-w-0">
+                                        <Text
+                                            numberOfLines={1}
+                                            className="text-xs leading-4 font-medium text-secondary-foreground truncate"
+                                        >
+                                            {metrics.categoryName}
+                                        </Text>
+                                    </View>
+                                ) : null}
+                            </View>
+                            <Row className="shrink-0 items-center gap-1.5">
+                                {metrics.isPinned ? <Icon icon="Pin" size={14} className="shrink-0 text-primary" /> : null}
+                                {metrics.isResolved ? (
+                                    <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                ) : null}
+                                {metrics.isLocked ? <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground" /> : null}
+                                {hasPostedTs ? (
+                                    <Time stylesName="text-xs leading-4 text-muted-foreground" ts={numericPostedTs} />
+                                ) : null}
+                            </Row>
+                        </Row>
+                    ) : null}
+
+                    <View className="gap-1.5 min-w-0">
+                        <UnitTitle
+                            title={data?.title}
+                            numberOfLines={2}
+                            className="text-base leading-6 font-semibold tracking-tight text-foreground web:hover:underline"
+                        />
+                        {data?.summary_plain ? (
+                            <UnitText
+                                text={data.summary_plain}
+                                numberOfLines={2}
+                                className="text-sm leading-5 text-secondary-foreground"
+                            />
+                        ) : null}
+                    </View>
+
+                    <Row className="mt-auto pt-3 items-center justify-between gap-2 min-w-0">
+                        <Row className="flex-1 min-w-0 items-center gap-1.5">
+                            <View className="shrink-0">
+                                <Profile
+                                    {...data?.author_data}
+                                    displayType="unit_wo_info"
+                                    displaySize="2xs"
+                                    emulate
+                                />
+                            </View>
+                            {metrics.authorName ? (
+                                <Text
+                                    numberOfLines={1}
+                                    className="flex-1 min-w-0 text-xs leading-4 font-medium text-secondary-foreground truncate"
+                                >
+                                    {metrics.authorName}
+                                </Text>
+                            ) : null}
+                        </Row>
+                        <Row className="shrink-0 items-center gap-1.5">
+                            {metrics.scores ? (
+                                <ElementScore
+                                    {...metrics.scores}
+                                    params={{
+                                        ...(metrics.scores.params || {}),
+                                        button_size: 'mini',
+                                        show_combined: true,
+                                    }}
+                                />
+                            ) : (
+                                <DiscussionLikeButton
+                                    reaction={metrics.reactions}
+                                    fallbackCount={metrics.likesCount}
+                                    objectId={data?.id}
+                                    compact
+                                />
+                            )}
+                            <Row
+                                className="items-center gap-1 h-7 px-1.5 rounded-full"
+                                accessibilityLabel={`${t('Comments')}: ${metrics.commentsCount}`}
+                            >
+                                <Icon icon="MessageCircle" size={14} className="text-muted-foreground" />
+                                <Text className="text-xs font-medium tabular-nums text-muted-foreground">
+                                    {metrics.commentsCount}
+                                </Text>
+                            </Row>
+                        </Row>
+                    </Row>
+                </View>
             </View>
         </UnitWrapper>
     );
@@ -407,7 +540,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     </View>
                 </LinkOrModal>
 
-                <Row className="shrink-0 items-center gap-2 sm:gap-3">
+                <Row className="shrink-0 items-center gap-1.5 sm:gap-2">
                     <DiscussionLikeButton
                         reaction={metrics.reactions}
                         fallbackCount={metrics.likesCount}
@@ -417,7 +550,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     <LinkOrModal
                         href={metrics.commentsUrl}
                         showInModal={showInModal}
-                        className="flex flex-row items-center gap-1.5 py-1 px-1.5 rounded-md web:hover:bg-muted/60 web:transition-colors"
+                        className="flex flex-row items-center gap-1.5 h-8 px-2 rounded-full web:hover:bg-button web:transition-colors"
                         alt={`${t('Comments')}: ${metrics.commentsCount}`}
                     >
                         <Icon icon="MessageCircle" size={16} className="text-muted-foreground" />
@@ -437,6 +570,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                                 style: 'borderless',
                                 borderShape: 'circle',
                                 controlSize: 'mini',
+                                classNames: { surface: 'w-8 h-8 min-w-8' },
                                 accessibilityLabel: t('More options'),
                             }}
                         />

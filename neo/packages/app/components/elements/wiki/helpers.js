@@ -1,5 +1,6 @@
 import { Platform } from 'react-native'
 import { DEFAULT_HEADER_HEIGHT } from 'app/context/jotai/layout'
+import { measureHeaderFixedOffset } from 'app/lib/hooks/use-sticky-header-offset'
 import { appSetting } from 'app/lib/util'
 import { parseFrontMatter } from 'app/lib/markdown/frontmatter'
 import { wikiCacheKey } from 'app/lib/cache/wiki-page-cache'
@@ -11,15 +12,7 @@ export const TOC_SCROLL_GAP = 12
 
 export function getWikiHeaderOffset(headerHeight) {
     if (isWeb && typeof document !== 'undefined') {
-        let sum = 0
-        document.querySelectorAll('.header-fixed').forEach((el) => {
-            const rect = el.getBoundingClientRect()
-            if (rect.height <= 0) return
-            const style = getComputedStyle(el)
-            sum += rect.height
-                + parseFloat(style.marginTop || 0)
-                + parseFloat(style.marginBottom || 0)
-        })
+        const sum = measureHeaderFixedOffset()
         if (sum > 0) return sum + TOC_SCROLL_GAP
     }
 

@@ -296,6 +296,8 @@ class BxBaseScore extends BxDolScore
         $bCounter = $this->_isShowCounter($aParams, $isAllowedVote, $isAllowedVoteView, $bCount);
 
         $aParams['is_voted'] = $this->isPerformed($iObjectId, $iAuthorId, $iAuthorIp) ? true : false;
+        $aParams['track'] = $aParams['is_voted'] ? $this->_getTrack($iObjectId, $iAuthorId) : [];
+        $sVotedType = $aParams['is_voted'] && !empty($aParams['track']['type']) ? (string)$aParams['track']['type'] : '';
 
         //--- Do Vote
         $bTmplVarsDoVote = $this->_isShowDoVote($aParams, $isAllowedVote, $bCount);
@@ -358,11 +360,15 @@ class BxBaseScore extends BxDolScore
         if(!$bTmplVarsDoVote && !$bTmplVarsCounter && !$bTmplVarsLegend)
             return '';
 
+        $sClassRoot = $this->_sStylePrefix . ($bShowDoVoteAsButton ? '-button' : '') . ($bShowDoVoteAsButtonSmall ? '-button-small' : '');
+        if(in_array($sVotedType, [BX_DOL_SCORE_DO_UP, BX_DOL_SCORE_DO_DOWN], true))
+            $sClassRoot .= ' ' . $this->_sStylePrefix . '-voted-' . $sVotedType;
+
         $sTmplName = $this->{'_getTmplContentElement' . bx_gen_method_name(!empty($aParams['usage']) ? $aParams['usage'] : BX_DOL_SCORE_USAGE_DEFAULT)}();
         return $this->_oTemplate->parseHtmlByContent($sTmplName, array(
             'style_prefix' => $this->_sStylePrefix,
             'html_id' => $this->_aHtmlIds['main'],
-            'class' => $this->_sStylePrefix . ($bShowDoVoteAsButton ? '-button' : '') . ($bShowDoVoteAsButtonSmall ? '-button-small' : ''),
+            'class' => $sClassRoot,
             'score' => $aScore['score'],
             'cup' => $aScore['count_up'],
         	'cdown' => $aScore['count_down'],
@@ -438,6 +444,8 @@ class BxBaseScore extends BxDolScore
     {
         $bUndo = $this->isUndo();
     	$bVoted = isset($aParams['is_voted']) && (bool)$aParams['is_voted'] === true;
+        $sVotedType = $bVoted && !empty($aParams['track']['type']) ? (string)$aParams['track']['type'] : '';
+        $bVotedThis = $bVoted && $sVotedType === $sType;
         $bShowDoVoteAsButtonSmall = isset($aParams['show_do_vote_as_button_small']) && (bool)$aParams['show_do_vote_as_button_small'] === true;
         $bShowDoVoteAsButton = !$bShowDoVoteAsButtonSmall && isset($aParams['show_do_vote_as_button']) && (bool)$aParams['show_do_vote_as_button'] === true;
         $bDisabled = !$isAllowedVote || ($bVoted && !$bUndo);
@@ -448,18 +456,21 @@ class BxBaseScore extends BxDolScore
         else if ($bShowDoVoteAsButtonSmall)
             $sClass = 'bx-btn bx-btn-small';
 
+        if($bVotedThis)
+            $sClass .= ($sClass !== '' ? ' ' : '') . $this->_sStylePrefix . '-voted';
+
         if($bDisabled)
-            $sClass .= $bShowDoVoteAsButton || $bShowDoVoteAsButtonSmall ? ' bx-btn-disabled' : 'bx-score-disabled';
+            $sClass .= $bShowDoVoteAsButton || $bShowDoVoteAsButtonSmall ? ' bx-btn-disabled' : ($sClass !== '' ? ' ' : '') . 'bx-score-disabled';
 
         if($this->_bIsApi)
             return [
                 'is_undo' => $bUndo,
-                'is_voted' => $bVoted,
+                'is_voted' => $sVotedType !== '' ? $bVotedThis : $bVoted,
                 'is_disabled' => $bDisabled,
                 'title' => _t($this->_getTitleDo($sType)),
             ];
 
-        return $this->_oTemplate->parseLink('javascript:void(0)', $this->_getLabelDo($sType, $aParams), array(
+        return $this->_oTemplate->parseLink('javascript:void(0)', $this->_getLabelDo($sType, array_merge($aParams, ['is_voted_this' => $bVotedThis])), array(
             'class' => $this->_sStylePrefix . '-do-vote ' . $this->_sStylePrefix . '-dv-' . $sType . ' ' . $sClass,
             'title' => _t($this->_getTitleDo($sType)),
             'onclick' => !$bDisabled ? $this->getJsClick($sType) : ''
@@ -489,13 +500,15 @@ class BxBaseScore extends BxDolScore
 
     protected function _getLabelDo($sType, $aParams = array())
     {
+        $bVotedThis = isset($aParams['is_voted_this']) && (bool)$aParams['is_voted_this'] === true;
+
         return $this->_oTemplate->parseHtmlByContent($this->_getTmplContentDoActionLabel(), array(
             'style_prefix' => $this->_sStylePrefix,
             'bx_if:show_icon' => array(
                 'condition' => isset($aParams['show_do_vote_icon']) && (bool)$aParams['show_do_vote_icon'] === true,
                 'content' => array(
                     'style_prefix' => $this->_sStylePrefix,
-                    'icon' => $this->_oTemplate->getImageAuto($this->_getIconDo($sType))
+                    'icon' => $this->_oTemplate->getImageAuto($this->_getIconDo($sType, $bVotedThis))
                 )
             ),
             'bx_if:show_text' => array(

@@ -40,6 +40,33 @@ export type DiscussionReactionData = {
     };
 };
 
+export type DiscussionScoreData = {
+    type?: string;
+    system?: string;
+    object_id?: string | number;
+    ts?: number;
+    params?: Record<string, unknown>;
+    action?: {
+        up?: {
+            is_undo?: boolean;
+            is_voted?: boolean;
+            is_disabled?: boolean;
+            title?: string;
+        };
+        down?: {
+            is_undo?: boolean;
+            is_voted?: boolean;
+            is_disabled?: boolean;
+            title?: string;
+        };
+    };
+    counter?: {
+        score?: number | string;
+        count_up?: number | string;
+        count_down?: number | string;
+    };
+};
+
 export type DiscussionMetaItem = {
     name?: string;
     display_type?: string;
@@ -89,10 +116,13 @@ export type DiscussionActivity = {
 
 export type DiscussionRowMetrics = {
     reactions: DiscussionReactionData | null;
+    scores: DiscussionScoreData | null;
     likesCount: number;
     commentsCount: number;
     commentsUrl: string;
     categoryName: string;
+    postedTs: number | string | null;
+    authorName: string;
     isPinned: boolean;
     isLocked: boolean;
     isResolved: boolean;
@@ -275,11 +305,15 @@ export function resolveDiscussionRowMetrics(data?: DiscussionUnitData | null): D
     const reactionsItem = metaItems.find(
         (item) => item?.name === 'reactions' && item?.display_type === 'element' && item?.data
     );
+    const scoresItem = metaItems.find(
+        (item) => (item?.name === 'scores' || item?.name === 'score') && item?.display_type === 'element' && item?.data
+    );
     const commentsItem = metaItems.find(
         (item) => item?.name === 'comments' && item?.display_type === 'element' && item?.data
     );
 
     const reactions = (reactionsItem?.data as DiscussionReactionData | undefined) ?? null;
+    const scores = (scoresItem?.data as DiscussionScoreData | undefined) ?? null;
 
     const likesCount = reactions?.counter?.items
         ? sumReactionCounterItems(reactions.counter.items)
@@ -298,13 +332,18 @@ export function resolveDiscussionRowMetrics(data?: DiscussionUnitData | null): D
         (typeof data?.url === 'string' ? data.url.trim() : '');
 
     const categoryName = typeof data?.category?.name === 'string' ? data.category.name.trim() : '';
+    const postedTs = normalizeTs(data?.date) ?? normalizeTs(data?.added) ?? normalizeTs(data?.created);
+    const authorName = readActorName(data?.author_data);
 
     return {
         reactions,
+        scores,
         likesCount,
         commentsCount,
         commentsUrl,
         categoryName,
+        postedTs,
+        authorName,
         isPinned: Boolean(Number(data?.stick)),
         isLocked: Boolean(Number(data?.lock)),
         isResolved: Boolean(Number(data?.resolvable)) && Boolean(Number(data?.resolved)),
@@ -357,7 +396,7 @@ export function discussionRowSurfaceClass(opts: {
 
     const isFirst = opts.listIndex === 0;
     const isLast = typeof opts.listCount === 'number' && opts.listCount > 0 && opts.listIndex === opts.listCount - 1;
-    const classes = ['bg-card/60', 'overflow-hidden'];
+    const classes = ['bg-card/60', 'shadow-card-outline', 'dark:shadow-card-outline-deep', 'overflow-hidden'];
     if (isFirst) {
         classes.push('rounded-t-card');
     }
