@@ -431,6 +431,36 @@ FOLD_PHP="docker compose exec -T -e UNA_DB_NAME -e UNA_DB_USER -e UNA_DB_PWD -e 
     scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4
 ```
 
+### The baselines against the migrations
+
+A baseline must leave an updated site where its migrations did, which is not always where the new
+install SQL is: a changed install default is for new sites, and what an operator chose stays. So
+`fold.sh` also runs the migrations the baselines replace (`fold.php --originals`, left in
+`tmp/fold/migrations`) on a copy of the previous release's database and compares its `sys_options`
+and `sys_menu_templates` (`Fold::SITE_TABLES`) with the copy the baselines ran on. The result is
+`tmp/fold/check-migrations.txt`, each line `table key: <baselines> instead of <migrations>`. Read it
+before `--write`; an empty file is the goal. For every line decide who is right, and fix the fold, not the generated baseline
+(it is generated again): the rules are constants of `scripts/release/fold.lib.php`, with the
+unit tests in `tests/units/scripts/release/FoldTest.php`.
+
+- **An option's value the operator chooses** (the baseline moves it to a new default, no migration did):
+  add the option to `Fold::KEEP_VALUES`. The baseline then writes no `UPDATE` of it, and the fold
+  prints a note. Do not add an option whose default a migration changed with `UPDATE ... WHERE` the old value:
+  that change reaches the sites and the baseline carries it. Read the release's migrations
+  (`grep -rn <name> migrations modules/*/*/migrations`) before you decide.
+- **A new option the migrations seeded with a value of its own** (the old header, `UNIX_TIMESTAMP()` for
+  files that were there before): add it to `Fold::UPGRADE_VALUES`, `['sql' => 'EXPR']` for an expression.
+  The baseline inserts the row with that value; a new site still gets the install SQL's. An entry
+  belongs to the release being folded: drop those of earlier ones.
+- **A row with a fixed id that code or install SQL names by number** (the menu templates 35-37,
+  `BX_MENU_TEMPLATE_TILES`): the table and the first random id go in `Fold::FIXED_IDS`. The
+  baseline keeps the id and refers to it as a number; a row above it is found by its key.
+- A `sys_options` value that differs by a few seconds (`sys_transcoder_unsigned_before`, which is
+  `UNIX_TIMESTAMP()`) is the two runs at different times, no error. A row of a module that the previous
+  release didn't have (it is not in the old database, so its migrations run nowhere) is expected too.
+- A line for a table outside `Fold::SITE_TABLES` is not found this way. Add the table to the list when
+  a release changes its defaults the same way.
+
 ## Checking it
 
 Check the files, as CI does (no database needed):

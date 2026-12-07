@@ -93,6 +93,65 @@ class Fold
         'sys_objects_file_handlers',
     ];
 
+    /**
+     * Rows whose column the operator chooses, table => [the row's key value => [columns]]: the update channel, the
+     * splash on or off, whether accounts need a profile. A baseline never writes a changed install default over
+     * them, not even where the site still has the old default: a site that chose that value looks like one that
+     * never changed it. The new default is for new sites. Only a table with a one-column key is listed.
+     * A change of a default that the migrations did write to updated sites (an UPDATE ... WHERE the old value) is
+     * not listed here: the baseline carries it like they did. When a release changes a default that a
+     * member's or admin's choice may hold, look at its migrations before you list it.
+     */
+    public const KEEP_VALUES = [
+        'sys_options' => [
+            'sys_upgrade_channel' => ['value'],
+            'sys_site_splash_enabled' => ['value'],
+            'sys_account_require_profile' => ['value'],
+            // Updated sites keep their icon set (a migration converts icon names only where it is Lucide already),
+            // htmx off and the Jitsi server they have (the migration turns the calls off and leaves the server).
+            'sys_iconset_default' => ['value'],
+            'bx_artificer_use_htmx' => ['value'],
+            'bx_messenger_jitsi_server' => ['value'],
+        ],
+    ];
+
+    /**
+     * New rows whose value on a site that updates is not the one a new install gets: table => [the row's key
+     * value => [column => value]]. A value is a string, or ['sql' => 'EXPRESSION'] for one the database works out
+     * when the baseline runs. The migrations of the release gave an updated site these values on purpose (the old
+     * behaviour of its header, files that were already there), and the baseline has to give the same. It
+     * applies only when the baseline inserts the row. Keep what belongs to the release being folded; entries for
+     * rows an earlier release already had do nothing and can go.
+     */
+    public const UPGRADE_VALUES = [
+        'sys_options' => [
+            // Editor files uploaded before the update keep opening by links without a signature.
+            'sys_transcoder_unsigned_before' => ['value' => ['sql' => 'UNIX_TIMESTAMP()']],
+            // The headers of updated sites keep their look: the new defaults (start, site, visitor) are for new sites.
+            'sys_header_align_standard_visitor' => ['value' => 'center'],
+            'sys_header_menu_standard_visitor' => ['value' => 'main'],
+            'sys_header_toolbar_standard_visitor' => ['value' => 'member'],
+            'sys_header_toolbar_application_visitor' => ['value' => 'member'],
+        ],
+    ];
+
+    /**
+     * Tables whose rows have fixed ids that the code or the install SQL refers to by number
+     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id that is random: modules take one
+     * of 1000 to 9999 at install. A row below it keeps its id in a baseline, and a reference to it is written as the
+     * number, as install SQL and the migrations write it. Other rows and references are found by their key.
+     */
+    public const FIXED_IDS = [
+        'sys_menu_templates' => 1000,
+    ];
+
+    /**
+     * Tables where an updated site has to end up with what the migrations gave it. fold.php --check <db> --against
+     * <db of the migrations> compares only these: the settings and the menu templates, where the migrations
+     * deliberately differ from install SQL (see KEEP_VALUES, UPGRADE_VALUES, FIXED_IDS).
+     */
+    public const SITE_TABLES = ['sys_options', 'sys_menu_templates'];
+
     /** Install times of the scratch databases differ by seconds between two loads of the same SQL. */
     public const TIME_JITTER = 3600;
 
@@ -370,10 +429,10 @@ class Fold
         $aSchema = $this->_aSchema['new'][$sTable] ?? $this->_aSchema[$sSide][$sTable];
         $aResult = [];
         foreach ($aSchema['columns'] as $c => $r) {
-            if ($c === $aSchema['auto'] && !in_array($c, $this->key($sTable), true))
+            if ($c === $aSchema['auto'] && !in_array($c, $this->key($sTable), true) && !self::isFixedId($sTable, $aRow[$c] ?? null))
                 continue;
             $v = array_key_exists($c, $aRow) ? $aRow[$c] : self::defaultValue($r);
-            if (($sTarget = self::REFS["$sTable.$c"] ?? null) !== null && (int)$v !== 0) {
+            if (($sTarget = self::REFS["$sTable.$c"] ?? null) !== null && (int)$v !== 0 && !self::isFixedId($sTarget, $v)) {
                 $aIds = $this->_ids($sSide, $sTarget);
                 if (isset($aIds[$v]))
                     $v = ['ref' => $sTarget, 'key' => $aIds[$v]];
@@ -384,6 +443,24 @@ class Fold
             $aResult[$c] = $v;
         }
         return $aResult;
+    }
+
+    /** Whether an id of a table is one of the fixed ids of FIXED_IDS, which a baseline keeps and refers to by number. */
+    public static function isFixedId(string $sTable, $id): bool
+    {
+        return isset(self::FIXED_IDS[$sTable]) && $id !== null && (int)$id > 0 && (int)$id < self::FIXED_IDS[$sTable];
+    }
+
+    /**
+     * A new row as an updated site gets it: the columns of UPGRADE_VALUES set, the others as a new site has them.
+     * The row is found by the value of its key, and only a table with a one-column key is listed.
+     */
+    public function upgraded(string $sTable, array $aRow): array
+    {
+        $aKey = $this->key($sTable);
+        if (!isset(self::UPGRADE_VALUES[$sTable]) || count($aKey) !== 1)
+            return $aRow;
+        return array_replace($aRow, array_intersect_key(self::UPGRADE_VALUES[$sTable][(string)($aRow[$aKey[0]] ?? '')] ?? [], $aRow));
     }
 
     /** A column's default as a value: information_schema quotes strings and writes NULL. */
@@ -415,6 +492,8 @@ class Fold
     {
         if ($v === null)
             return 'NULL';
+        if (is_array($v) && isset($v['sql']))
+            return $v['sql'];
         if (is_array($v)) {
             $sAuto = $this->_aSchema['new'][$v['ref']]['auto'] ?? 'id';
             // The first of the rows when a site has copied the one the key names.
@@ -482,7 +561,7 @@ class Fold
                 if ($aKey && count($aOld) <= 1 && count($aNew) <= 1) {
                     $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));
                     if (!$aOld) {
-                        $aResult[$sScope]['rows'][] = $this->_insert($t, $aNew[0], $aMatch);
+                        $aResult[$sScope]['rows'][] = $this->_insert($t, $this->upgraded($t, $aNew[0]), $aMatch);
                     }
                     else if (!$aNew) {
                         $aResult[$sScope]['delete'][] = $this->_delete($t, $aMatch);
@@ -491,6 +570,11 @@ class Fold
                         foreach ($aNew[0] as $c => $v) {
                             if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
+                            if (in_array($c, self::KEEP_VALUES[$t][(string)reset($aMatch)] ?? [], true)) {
+                                // Nothing to write, but somebody changed an install default: it is for new sites only.
+                                $this->aNotes["$t.$c of " . json_encode($aMatch, JSON_UNESCAPED_UNICODE) . ' is ' . self::shorten($aOld[0][$c]) . ' in the old release and ' . self::shorten($v) . ' in the new one; an updated site keeps its own value (Fold::KEEP_VALUES)'] = true;
+                                continue;
+                            }
                             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
                             $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
                         }
@@ -536,6 +620,13 @@ class Fold
             && preg_match('/^\d{9,}$/', (string)$vOld) && preg_match('/^\d{9,}$/', (string)$vNew))
             return abs((int)$vNew - (int)$vOld) <= self::TIME_JITTER;
         return false;
+    }
+
+    /** A value for a message: quoted and cut short. */
+    protected static function shorten($v): string
+    {
+        $s = is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : (string)$v;
+        return "'" . (mb_strlen($s) > 40 ? mb_substr($s, 0, 40) . '...' : $s) . "'";
     }
 
     /** Two versions of the rows under one key that differ in nothing but isNoise() columns. */
@@ -737,19 +828,24 @@ class Fold
     }
 
     /**
-     * How a database differs from fold_new (left by an earlier run), table by table and row by row.
+     * How a database differs from another one, table by table and row by row: fold_new (left by an earlier
+     * run) by default, or the database $sAgainst. Rows are compared by their natural keys, and the noise
+     * of isNoise() is left out. With $aOnly, only those tables are compared.
      *
      * @return list<string>
      */
-    public function diffFinal(string $sDb): array
+    public function diffFinal(string $sDb, string $sAgainst = 'fold_new', array $aOnly = []): array
     {
         $this->_aSchema['new'] = $this->_readSchema('fold_new');
+        // The side of the reference in _group(): 'new' is fold_new, any other name is the database itself.
+        $sSide = $sAgainst === 'fold_new' ? 'new' : $sAgainst;
+        $aReference = $sSide === 'new' ? $this->_aSchema['new'] : ($this->_aSchema[$sSide] = $this->_readSchema($sAgainst));
         $this->_aSchema[$sDb] = $this->_readSchema($sDb);
         $aResult = [];
-        foreach ($this->_aSchema['new'] as $t => $aNew) {
+        foreach ($aReference as $t => $aNew) {
             // Not set up by install SQL: the ledger, strings and modules come from the installer,
             // the alerts log from running UNA.
-            if (preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t))
+            if (preg_match('/^(sys_migrations|sys_localization_.*|sys_modules|sys_alerts_log)$/', $t) || ($aOnly && !in_array($t, $aOnly, true)))
                 continue;
             if (!isset($this->_aSchema[$sDb][$t])) {
                 $aResult[] = "$t: missing";
@@ -772,16 +868,16 @@ class Fold
                     $aResult[] = "$t index $i: " . self::indexSignature($aIndexes[$i]) . ' instead of ' . self::indexSignature($r);
             foreach (array_diff_key($aIndexes, $aNew['indexes'] ?? []) as $i => $r)
                 $aResult[] = "$t index $i: not in a new site";
-            $this->_oPdo->exec('USE `fold_new`');
-            $aA = $this->_group('new', $t, $this->_rows($t));
+            $this->_oPdo->exec('USE `' . $sAgainst . '`');
+            $aA = $this->_group($sSide, $t, $this->_rows($t));
             $this->_oPdo->exec("USE `$sDb`");
             $aB = $this->_group($sDb, $t, $this->_rows($t));
             foreach (array_unique(array_merge(array_keys($aA), array_keys($aB))) as $k)
                 if (($aA[$k] ?? null) != ($aB[$k] ?? null) && !self::onlyNoise($t, $aA[$k] ?? [], $aB[$k] ?? []))
                     $aResult[] = "$t $k: " . (isset($aB[$k]) ? json_encode($aB[$k], JSON_UNESCAPED_UNICODE) : 'missing') . ' instead of ' . (isset($aA[$k]) ? json_encode($aA[$k], JSON_UNESCAPED_UNICODE) : 'none');
         }
-        foreach (array_diff_key($this->_aSchema[$sDb], $this->_aSchema['new']) as $t => $x)
-            if (!preg_match('/^(sys_migrations|test_)/', $t))
+        foreach (array_diff_key($this->_aSchema[$sDb], $aReference) as $t => $x)
+            if (!preg_match('/^(sys_migrations|test_)/', $t) && (!$aOnly || in_array($t, $aOnly, true)))
                 $aResult[] = "$t: not in a new site";
         return $aResult;
     }
