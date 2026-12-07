@@ -86,7 +86,7 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
         $sTpl = self::read('template/create_post_form.html');
         $this->assertStringContainsString('<button type="button" class="sys-cpf-trigger', $sTpl, 'Trigger uses a native button element.');
         $this->assertStringContainsString('min-h-11', $sTpl, 'Trigger matches the 44px regular control scale.');
-        $this->assertStringContainsString('rounded-full', $sTpl, 'Trigger pill matches the 44px avatar and 22px card corners.');
+        $this->assertStringContainsString('rounded-full', $sTpl, 'Trigger pill matches the 44px avatar and 20px card corners.');
         $this->assertStringNotContainsString('rounded-md', $sTpl, 'Legacy 6px sharp corners are removed from trigger and skeleton.');
         $this->assertStringNotContainsString('shadow hover:shadow-md', $sTpl, 'Trigger has no outward drop shadow inside the card.');
         $this->assertStringContainsString('role="status" aria-busy="true"', $sTpl, 'Loading skeleton announces status.');
