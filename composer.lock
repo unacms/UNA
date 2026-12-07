@@ -4915,16 +4915,16 @@
         },
         {
             "name": "twilio/sdk",
-            "version": "8.14.1",
+            "version": "8.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twilio/twilio-php.git",
-                "reference": "5c40955d6591ce4276fd423da8d4b6fb45fe4a7b"
+                "reference": "647b83972c504c9e74a305a04b3ad16460491200"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twilio/twilio-php/zipball/5c40955d6591ce4276fd423da8d4b6fb45fe4a7b",
-                "reference": "5c40955d6591ce4276fd423da8d4b6fb45fe4a7b",
+                "url": "https://api.github.com/repos/twilio/twilio-php/zipball/647b83972c504c9e74a305a04b3ad16460491200",
+                "reference": "647b83972c504c9e74a305a04b3ad16460491200",
                 "shasum": ""
             },
             "require": {
@@ -4963,9 +4963,9 @@
             ],
             "support": {
                 "issues": "https://github.com/twilio/twilio-php/issues",
-                "source": "https://github.com/twilio/twilio-php/tree/8.14.1"
+                "source": "https://github.com/twilio/twilio-php/tree/8.15.0"
             },
-            "time": "2026-11-17T09:50:22+00:00"
+            "time": "2026-12-03T10:51:19+00:00"
         },
         {
             "name": "typesense/typesense-php",
