@@ -146,6 +146,18 @@ class Fold
     ];
 
     /**
+     * Pages whose blocks and layout an admin arranges by hand and a baseline never rearranges: the home page and the
+     * dashboard. On an updated site a baseline
+     * - adds a block the release brought (the row is new, `object` is one of these pages) as an INSERT ... WHERE NOT
+     *   EXISTS with `active` 0, so the admin switches it on and places it as it suits the site;
+     * - never changes or deletes a block the site has (no UPDATE, no DELETE, also when its key several rows share
+     *   went and came again), and never changes the page's `layout_id`.
+     * `active` and `active_api` of a block the baseline adds are always 0; the apps' `config_api` of it goes to the app baseline, as for any row.
+     * The template blocks (`object` = '', the catalog of Studio) are not pages, they follow the common rules.
+     */
+    public const KEPT_PAGES = ['sys_home', 'sys_dashboard'];
+
+    /**
      * Tables where an updated site has to end up with what the migrations gave it. fold.php --check <db> --against
      * <db of the migrations> compares only these: the settings and the menu templates, where the migrations
      * deliberately differ from install SQL (see KEEP_VALUES, UPGRADE_VALUES, FIXED_IDS).
@@ -175,6 +187,8 @@ class Fold
     protected array $_aOpt;
     /** [old|new][label] => [table => [before rows, after rows]] */
     protected array $_aEffects = [];
+    /** [json of a key] => true: blocks of KEPT_PAGES that took the place of a block of the sites, see _pairKeptBlocks() */
+    protected array $_aTakenBlocks = [];
     /** [old|new][label] => list of tables in the order the file first writes to them */
     protected array $_aOrder = [];
     /** [old|new][label] => folder of migrations, relative to the tree */
@@ -535,6 +549,7 @@ class Fold
         foreach ($aTables as $t) {
             if (!isset($this->_aSchema['new'][$t]) || in_array($t, self::SKIPPED_ROWS, true))
                 continue; // gone in the new release: the table goes; or its rows are not carried
+            $aPending = ['dropped' => [], 'added' => []];
             $aKey = $this->key($t);
             [$aOldBefore, $aOldAfter] = $this->_aEffects['old'][$sLabel][$t] ?? [[], []];
             [$aNewBefore, $aNewAfter] = $this->_aEffects['new'][$sLabel][$t] ?? [[], []];
@@ -558,6 +573,10 @@ class Fold
                 $aNew = $aNA[$k] ?? [];
                 if ($aOld == $aNew || self::hasPlaceholder($aOld) || self::hasPlaceholder($aNew))
                     continue;
+                if ($t === 'sys_pages_blocks' && in_array(($aNew[0] ?? $aOld[0])['object'] ?? '', self::KEPT_PAGES, true)) {
+                    $this->_keptBlock($aResult, $sScope, $aKey, $aOld, $aNew, isset($aOA[$k]), $aPending);
+                    continue;
+                }
                 if ($aKey && count($aOld) <= 1 && count($aNew) <= 1) {
                     $aMatch = array_intersect_key($aNew[0] ?? $aOld[0], array_flip($aKey));
                     if (!$aOld) {
@@ -570,6 +589,11 @@ class Fold
                         foreach ($aNew[0] as $c => $v) {
                             if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
+                            if ($t === 'sys_objects_page' && $c === 'layout_id' && in_array($aNew[0]['object'] ?? '', self::KEPT_PAGES, true)) {
+                                // The page keeps its layout: the blocks the admin placed in its cells stay where they are.
+                                $this->aNotes["sys_objects_page {$aNew[0]['object']}: an updated site keeps its layout (Fold::KEPT_PAGES)"] = true;
+                                continue;
+                            }
                             if (in_array($c, self::KEEP_VALUES[$t][(string)reset($aMatch)] ?? [], true)) {
                                 // Nothing to write, but somebody changed an install default: it is for new sites only.
                                 $this->aNotes["$t.$c of " . json_encode($aMatch, JSON_UNESCAPED_UNICODE) . ' is ' . self::shorten($aOld[0][$c]) . ' in the old release and ' . self::shorten($v) . ' in the new one; an updated site keeps its own value (Fold::KEEP_VALUES)'] = true;
@@ -599,8 +623,141 @@ class Fold
                     $aResult[$sScope]['rows'][] = $this->_insert($t, $aRow, $aRow);
                 }
             }
+            if ($aPending['dropped'] || $aPending['added'])
+                $this->_pairKeptBlocks($aResult, $sScope, $aKey, $aPending);
         }
         return $aResult;
+    }
+
+    /**
+     * A block of a page of KEPT_PAGES that the install SQL of this file writes ($aOld and $aNew are its rows under one key
+     * before and after it; $bOnSite is whether the previous release has the block too, which an updated site may have
+     * arranged). Nothing is written for a block that may be on a site: no UPDATE, no DELETE and no new copy of
+     * rows that went and came again. A block the release adds is inserted with `active` 0 and `active_api` 0 and stays off:
+     * the admin switches it on, on the site and in the apps. Its other columns for the apps (`config_api`) follow the release,
+     * in the app baseline.
+     */
+    protected function _keptBlock(array &$aResult, string $sScope, array $aKey, array $aOld, array $aNew, bool $bOnSite, array &$aPending): void
+    {
+        $t = 'sys_pages_blocks';
+        $aAny = $aNew[0] ?? $aOld[0];
+        $aMatch = array_intersect_key($aAny, array_flip($aKey));
+        $sName = "$t {$aAny['object']} " . (($aAny['title'] ?? '') !== '' ? $aAny['title'] : ($aAny['title_system'] ?? ''));
+
+        if ($bOnSite) {
+            if (!$aNew) {
+                // Dropped, or only its key changed (a renamed title, another service call): _pairKeptBlocks() tells.
+                $aPending['dropped'][] = $aOld;
+                return;
+            }
+            $aColumns = $this->_changedColumns($t, $aOld, $aNew);
+            if ($aColumns)
+                $this->aNotes["$sName: the new release changes " . implode(', ', $aColumns) . '; an updated site keeps the block as it is (Fold::KEPT_PAGES)'] = true;
+            return;
+        }
+
+        if (!$aNew) {
+            // Added by an earlier file of this release and dropped by this one: no site ever had it.
+            $aResult[$sScope]['delete'][] = $this->_delete($t, $aMatch);
+            return;
+        }
+
+        if (!$aOld) {
+            if (count($aNew) === 1) {
+                // Perhaps the old key of a block the site has: _pairKeptBlocks() tells.
+                $aPending['added'][] = $aNew[0];
+                return;
+            }
+            foreach ($aNew as $aRow) {
+                // Rows under one key are told apart by their other columns, which the admin has not touched yet.
+                $aGuard = count($aNew) > 1 ? array_diff_key($aRow, array_flip(['active', 'active_api', 'order'])) : $aMatch;
+                $aResult[$sScope]['rows'][] = $this->_insert($t, array_replace($aRow, ['active' => '0', 'active_api' => '0']), $aGuard);
+            }
+            return;
+        }
+
+        if (count($aOld) > 1 || count($aNew) > 1) {
+            $this->aNotes["$sName: rows of one key that a later file changes are inserted as the file before it left them (Fold::KEPT_PAGES)"] = true;
+            return;
+        }
+        // A block of this release that a later file changes: its columns follow, but it stays off, on the site and in the apps.
+        // One that took the place of a block of the site (its key changed) is the site's: only its columns for the apps follow.
+        $bTaken = isset($this->_aTakenBlocks[json_encode($aMatch)]);
+        foreach ($aNew[0] as $c => $v) {
+            if ($c === 'active' || $c === 'active_api' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v) || ($bTaken && !in_array($c, self::APP_COLUMNS, true)))
+                continue;
+            $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
+            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
+        }
+    }
+
+    /**
+     * The blocks of KEPT_PAGES that one file drops and adds, as one table sees them ($aPending: rows under a key the new
+     * release no longer has, and rows under a key it brings). A block whose key changed (a renamed title, another service
+     * call in its content) is both: dropped under the old key, added under the new one. Left alone, the site keeps the old
+     * block, which may call what is gone, and gets the new one off. So a dropped block is paired with an added one of the
+     * same page, module and type that has the same title and title_system (the content changed) or the same content (the
+     * titles changed), and the site's block gets the new key with an UPDATE guarded by the old one: its place, order and
+     * `active` stay as the admin left them. What is not paired is added off; a dropped block that has a new one of its page
+     * and module beside it, and was not paired, is a warning to settle by hand.
+     */
+    protected function _pairKeptBlocks(array &$aResult, string $sScope, array $aKey, array $aPending): void
+    {
+        $t = 'sys_pages_blocks';
+        $aAdded = $aPending['added'];
+        $aKeyColumns = array_flip($aKey);
+        foreach ($aPending['dropped'] as $aOldRows) {
+            $aDropped = $aOldRows[0];
+            $aMatch = array_intersect_key($aDropped, $aKeyColumns);
+            $sName = "$t {$aDropped['object']} " . (($aDropped['title'] ?? '') !== '' ? $aDropped['title'] : ($aDropped['title_system'] ?? ''));
+            $iFound = count($aOldRows) === 1 ? $this->_pairedBlock($aDropped, $aAdded) : null;
+            if ($iFound !== null) {
+                $aNewKey = array_intersect_key($aAdded[$iFound], $aKeyColumns);
+                $aSet = [];
+                foreach (array_diff_assoc($aNewKey, $aMatch) as $c => $v)
+                    $aSet[] = "`$c` = " . $this->_value($v);
+                $aResult[$sScope]['rows'][] = "UPDATE `$t` SET " . implode(', ', $aSet) . ' WHERE ' . $this->_where($aMatch) . ';';
+                $this->_aTakenBlocks[json_encode($aNewKey)] = true;
+                $this->aNotes["$sName: the key of the block changes in the new release ("  . implode(', ', array_keys(array_diff_assoc($aNewKey, $aMatch))) . '); an updated site gets the new key on its own block, which stays where and as it is (Fold::KEPT_PAGES)'] = true;
+                unset($aAdded[$iFound]);
+                continue;
+            }
+            $aBeside = array_filter($aAdded, function ($a) use ($aDropped) { return $a['object'] === $aDropped['object'] && $a['module'] === $aDropped['module']; });
+            if ($aBeside)
+                $this->aWarnings["$sName: the new release drops this block of {$aDropped['module']} and adds another one to the page ("
+                    . implode(', ', array_map(function ($a) { return $a['title'] !== '' ? $a['title'] : $a['title_system']; }, $aBeside))
+                    . '), and fold cannot tell whether it is the same block with another key; an updated site keeps the old block and gets the new one off. If it is the same one, write an UPDATE of its key by hand (guarded by the old key) in the baseline'] = true;
+            else
+                $this->aNotes["$sName: the new release drops it; an updated site keeps the block as it is (Fold::KEPT_PAGES)"] = true;
+        }
+        foreach ($aAdded as $aRow)
+            $aResult[$sScope]['rows'][] = $this->_insert($t, array_replace($aRow, ['active' => '0', 'active_api' => '0']), array_intersect_key($aRow, $aKeyColumns));
+    }
+
+    /** Index in $aAdded of the block that took the place of the dropped one: same title and title_system, or else the same content. */
+    protected function _pairedBlock(array $aDropped, array $aAdded): ?int
+    {
+        foreach ([['title', 'title_system'], ['content']] as $aSame) {
+            $aValues = array_intersect_key($aDropped, array_flip($aSame));
+            if (implode('', $aValues) === '')
+                continue; // nothing to tell the block by
+            foreach ($aAdded as $i => $a)
+                if ($a['object'] === $aDropped['object'] && $a['module'] === $aDropped['module'] && $a['type'] === $aDropped['type'] && !array_diff_assoc($aValues, $a))
+                    return $i;
+        }
+        return null;
+    }
+
+    /** The columns in which the rows of one key differ (isNoise() left out); 'the rows' when there are several of them. */
+    protected function _changedColumns(string $sTable, array $aOld, array $aNew): array
+    {
+        if (count($aOld) !== 1 || count($aNew) !== 1)
+            return $aOld == $aNew ? [] : ['the rows of one key'];
+        $a = [];
+        foreach ($aNew[0] as $c => $v)
+            if ($v !== $aOld[0][$c] && !self::isNoise($sTable, $c, $aOld[0][$c], $v))
+                $a[] = $c;
+        return $a;
     }
 
     /**

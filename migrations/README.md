@@ -378,6 +378,15 @@ For every folder it then writes (`scripts/release/fold.php`):
   `UPDATE ... WHERE` the old `order`, so a site that sorted the row itself keeps its own value. `install.sql` and the system's files (`install/sql/addon.sql` too, run as the installer does, after `system.sql`; its `{markers}` are the site's own values, so a row that holds one is left out) give the install baseline, `enable.sql`
   the enable one, `enable-app.sql` and every `active_api` or `config_api` change the app one,
   and table changes always go to the install one;
+- the home page and the dashboard (`Fold::KEPT_PAGES`) are the admin's to arrange, so their blocks
+  (`sys_pages_blocks` with `object` `sys_home` or `sys_dashboard`) are only added: a block of the new
+  release that the previous one lacks is an `INSERT ... WHERE NOT EXISTS` with `active` 0 and `active_api` 0, on the
+  site and in the apps alike, for the admin to switch on. No baseline sets `active_api` of these blocks; the app baseline
+  only carries their other app columns (`config_api`). A block of the previous release gets no `UPDATE` or `DELETE`,
+  also when its key several rows share changed. A block whose key changed (another title or service call in its content) is
+  paired with the new key on the same page, module and type, and the site's block gets an `UPDATE` of the key guarded by the
+  old one, so it keeps its place and state and no second copy appears; a block that cannot be paired is a warning. Their `layout_id` in `sys_objects_page` is not changed either. The fold
+  prints a note for every change it leaves out. The template blocks (`object` = '', the block catalog of Studio) follow the common rules;
 - the code of the folder's `.php` migrations added since the previous release, in the baseline
   of their scope (a file without one: install when it changes tables), after new tables and
   columns and before rows: data moves that install SQL cannot show;

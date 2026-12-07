@@ -636,4 +636,229 @@ class FoldTest extends TestCase
             "UPDATE `sys_modules` SET `title` = 'C' WHERE `title` = 'D'",
         ], BxDolMigrations::splitSql(foldCarriedSql([$sNoEnd, $sRoutine])));
     }
+
+    private function _block(array $a = []): array
+    {
+        return $a + ['id' => '1', 'object' => 'sys_home', 'module' => 'system', 'title_system' => '', 'title' => '_t', 'type' => 'lang', 'content' => '', 'cell_id' => '1', 'order' => '1', 'active' => '1', 'active_api' => '0', 'config_api' => ''];
+    }
+
+    /**
+     * A Fold whose releases changed the blocks of the install file $sLabel (a scope $sScope file): $aOldRows and $aNewRows
+     * are the blocks the previous release and the new one have after it, $aNewBefore what the new one has before it.
+     * Also the pages (sys_objects_page rows by [old, new]) when $aPages is given.
+     */
+    private function _foldBlocks(string $sLabel, array $aOldRows, array $aNewRows, array $aNewBefore = [], array $aPages = []): Fold
+    {
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(function ($s) { return "'$s'"; });
+        $o = new Fold($oPdo, []);
+        $aColumns = [];
+        foreach (array_keys($this->_block()) as $c)
+            $aColumns[$c] = ['COLUMN_TYPE' => 'varchar(255)', 'IS_NULLABLE' => 'NO', 'COLUMN_DEFAULT' => null, 'EXTRA' => $c === 'id' ? 'auto_increment' : ''];
+        $aTables = ['sys_pages_blocks' => ['columns' => $aColumns, 'indexes' => [], 'create' => '', 'auto' => 'id']];
+        $aEffectsOld = ['sys_pages_blocks' => [$aOldRows, $aOldRows]];
+        $aEffectsNew = ['sys_pages_blocks' => [$aNewBefore, $aNewRows]];
+        if ($aPages) {
+            $aPageColumns = ['id' => $aColumns['id'], 'object' => $aColumns['object'], 'layout_id' => $aColumns['cell_id'], 'title' => $aColumns['title']];
+            $aTables['sys_objects_page'] = ['columns' => $aPageColumns, 'indexes' => ['object' => ['NON_UNIQUE' => '0', 'cols' => 'object']], 'create' => '', 'auto' => 'id'];
+            $aEffectsOld['sys_objects_page'] = [$aPages[0], $aPages[0]];
+            $aEffectsNew['sys_objects_page'] = [$aPages[0], $aPages[1]];
+        }
+        $this->_set($o, '_aSchema', ['old' => $aTables, 'new' => $aTables]);
+        $this->_set($o, '_aEffects', ['old' => [$sLabel => $aEffectsOld], 'new' => [$sLabel => $aEffectsNew]]);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => array_keys($aEffectsOld)], 'new' => [$sLabel => array_keys($aEffectsNew)]]);
+        return $o;
+    }
+
+    /** The statements of a scope, rows then deletions. */
+    private static function _statements(array $aRows, string $sScope): array
+    {
+        return array_merge($aRows[$sScope]['rows'] ?? [], $aRows[$sScope]['delete'] ?? []);
+    }
+
+    /** A block the release adds to the home page or the dashboard comes off, on the site and in the apps. */
+    public function testNewBlockOfKeptPageIsInsertedInactive(): void
+    {
+        foreach (['sys_home', 'sys_dashboard'] as $sPage) {
+            $o = $this->_foldBlocks('system/system.sql', [], [$this->_block(['object' => $sPage, 'active' => '1', 'active_api' => '1'])]);
+            $a = $o->rows('system/system.sql', 'install');
+            $this->assertCount(1, self::_statements($a, 'install'), $sPage);
+            $this->assertSame(
+                "INSERT INTO `sys_pages_blocks` (`object`, `module`, `title_system`, `title`, `type`, `content`, `cell_id`, `order`, `active`, `active_api`, `config_api`) SELECT '$sPage', 'system', '', '_t', 'lang', '', '1', '1', '0', '0', '' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_pages_blocks` WHERE `object` = '$sPage' AND `module` = 'system' AND `title_system` = '' AND `title` = '_t' AND `type` = 'lang' AND `content` = '');",
+                $a['install']['rows'][0], $sPage);
+            // Not on in the apps either: the admin switches it on, and no app statement turns it on.
+            $this->assertSame([], self::_statements($a, 'app'), $sPage);
+        }
+    }
+
+    /** The app baseline never switches a block of a kept page on in the apps; it carries its config_api. */
+    public function testAppBaselineDoesNotActivateKeptBlocks(): void
+    {
+        $aNew = $this->_block(['title' => '_new', 'active' => '0']);
+        $aSite = $this->_block(['title' => '_site']);
+        $o = $this->_foldBlocks('system/enable-app-pages.sql', [$aSite],
+            [array_replace($aNew, ['active_api' => '1', 'config_api' => '{}']), array_replace($aSite, ['active_api' => '1', 'config_api' => '{}'])],
+            [$aNew, $aSite]);
+        $a = $o->rows('system/enable-app-pages.sql', 'app');
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `config_api` = '{}' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_new' AND `type` = 'lang' AND `content` = '' AND `config_api` = '';"], self::_statements($a, 'app'));
+        $this->assertSame([], self::_statements($a, 'install'));
+        $this->assertSame([], self::_statements($a, 'enable'));
+
+        // A block that an app file itself adds comes off as well.
+        $a = $this->_foldBlocks('system/enable-app-pages.sql', [], [array_replace($aNew, ['active_api' => '1'])])->rows('system/enable-app-pages.sql', 'app');
+        $this->assertStringContainsString("'0', '0', '' FROM DUAL", $a['app']['rows'][0]);
+    }
+
+    /** A block that the previous release has is the site's: no UPDATE, no DELETE, whatever changed. */
+    public function testExistingBlocksOfKeptPagesAreNotChanged(): void
+    {
+        $aMoved = $this->_block(['title' => '_moved']);
+        $aGone = $this->_block(['title' => '_gone', 'object' => 'sys_dashboard']);
+        $aDup = [$this->_block(['title' => '_dup', 'cell_id' => '1']), $this->_block(['title' => '_dup', 'cell_id' => '2'])];
+        $o = $this->_foldBlocks('system/system.sql',
+            [$aMoved, $aGone, $aDup[0], $aDup[1]],
+            [array_replace($aMoved, ['cell_id' => '3', 'active' => '0', 'active_api' => '1']), array_replace($aDup[0], ['cell_id' => '5'])],
+            [$aMoved, $aGone, $aDup[0], $aDup[1]]);
+        $a = $o->rows('system/system.sql', 'install');
+        $this->assertSame([], $a, 'nothing is written for the blocks an updated site has');
+        $this->assertSame([], self::_statements($a, 'app'));
+        $aNotes = implode("\n", array_keys($o->aNotes));
+        $this->assertStringContainsString('sys_pages_blocks sys_home _moved: the new release changes cell_id, active, active_api; an updated site keeps the block as it is', $aNotes);
+        $this->assertStringContainsString('sys_pages_blocks sys_dashboard _gone: the new release drops it', $aNotes);
+    }
+
+    /** A block of a kept page whose content or title changed keeps its place on the site: its key is updated, no second copy is added. */
+    public function testChangedKeyOfKeptBlockIsAnUpdateOfTheSitesBlock(): void
+    {
+        $aOld = $this->_block(['title' => '_svc', 'type' => 'service', 'content' => 'old_method', 'cell_id' => '2']);
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [array_replace($aOld, ['content' => 'new_method', 'cell_id' => '3', 'active' => '0'])], [$aOld]);
+        $a = $o->rows('system/system.sql', 'install');
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `content` = 'new_method' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_svc' AND `type` = 'service' AND `content` = 'old_method';"], self::_statements($a, 'install'), 'cell_id and active stay as the site has them');
+        $this->assertSame([], $o->aWarnings);
+
+        // Another title, the same content.
+        $aOld = $this->_block(['title' => '_old_title', 'title_system' => '_sys', 'type' => 'service', 'content' => 'm', 'object' => 'sys_dashboard']);
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [array_replace($aOld, ['title' => '_new_title'])], [$aOld]);
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `title` = '_new_title' WHERE `object` = 'sys_dashboard' AND `module` = 'system' AND `title_system` = '_sys' AND `title` = '_old_title' AND `type` = 'service' AND `content` = 'm';"], self::_statements($o->rows('system/system.sql', 'install'), 'install'));
+
+        // The block next to it that the release really adds is still inserted off.
+        $aOther = $this->_block(['title' => '_other']);
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [array_replace($aOld, ['content' => 'm2']), $aOther], [$aOld]);
+        $aRows = self::_statements($o->rows('system/system.sql', 'install'), 'install');
+        $this->assertCount(2, $aRows);
+        $this->assertStringStartsWith('UPDATE `sys_pages_blocks` SET `content` = \'m2\'', $aRows[0]);
+        $this->assertStringContainsString("'0', '0', '' FROM DUAL", $aRows[1]);
+    }
+
+    /** A dropped block that fold cannot pair with a new one on its page is a warning, one with nothing beside it a note. */
+    public function testUnpairedDroppedKeptBlockWarnsOnlyWithANewOneBeside(): void
+    {
+        $aOld = $this->_block(['title' => '_a', 'type' => 'service', 'content' => 'x']);
+        $aNew = $this->_block(['title' => '_b', 'type' => 'service', 'content' => 'y']);
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [$aNew], [$aOld]);
+        $a = $o->rows('system/system.sql', 'install');
+        $this->assertCount(1, $o->aWarnings);
+        $this->assertStringContainsString('sys_pages_blocks sys_home _a: the new release drops this block of system and adds another one to the page (_b)', array_key_first($o->aWarnings));
+        $this->assertCount(1, self::_statements($a, 'install'));
+        $this->assertStringContainsString("'0', '0', '' FROM DUAL", $a['install']['rows'][0]);
+
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [], [$aOld]);
+        $o->rows('system/system.sql', 'install');
+        $this->assertSame([], $o->aWarnings);
+        $this->assertCount(1, $o->aNotes);
+
+        // Another page, module or type is not the same block.
+        foreach ([['object' => 'sys_dashboard'], ['module' => 'bx_x'], ['type' => 'lang']] as $aDiff) {
+            $o = $this->_foldBlocks('system/system.sql', [$aOld], [array_replace($aOld, $aDiff + ['content' => 'z'])], [$aOld]);
+            $o->rows('system/system.sql', 'install');
+            $this->assertCount(array_key_exists('module', $aDiff) || array_key_exists('object', $aDiff) ? 0 : 1, $o->aWarnings, json_encode($aDiff));
+        }
+    }
+
+    /** A block that took the place of the site's follows later files in its columns for the apps only. */
+    public function testBlockThatTookTheSitesPlaceFollowsOnlyAppColumns(): void
+    {
+        $aOld = $this->_block(['title' => '_svc', 'type' => 'service', 'content' => 'old']);
+        $aKept = array_replace($aOld, ['content' => 'new']);
+        $o = $this->_foldBlocks('system/system.sql', [$aOld], [$aKept], [$aOld]);
+        $o->rows('system/system.sql', 'install');
+
+        // enable-app: the new key, before and after; the previous release does not have it.
+        $aEffects = new ReflectionProperty(Fold::class, '_aEffects');
+        $aOrder = new ReflectionProperty(Fold::class, '_aOrder');
+        $aFolders = ['sys_pages_blocks' => [[$aKept], [array_replace($aKept, ['cell_id' => '4', 'config_api' => '{}', 'active_api' => '1'])]]];
+        $aEffects->setValue($o, ['old' => [], 'new' => ['system/app.sql' => $aFolders]]);
+        $aOrder->setValue($o, ['old' => [], 'new' => ['system/app.sql' => ['sys_pages_blocks']]]);
+        $a = $o->rows('system/app.sql', 'app');
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `config_api` = '{}' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_svc' AND `type` = 'service' AND `content` = 'new' AND `config_api` = '';"], self::_statements($a, 'app'));
+    }
+
+    /** The template blocks of the Studio catalog and the blocks of other pages follow the common rules. */
+    public function testOtherBlocksFollowTheCommonRules(): void
+    {
+        foreach (['' => 'template', 'sys_join' => 'page'] as $sObject => $sWhat) {
+            $aBlock = $this->_block(['object' => $sObject, 'cell_id' => '1']);
+            $a = $this->_foldBlocks('system/system.sql', [$aBlock], [array_replace($aBlock, ['cell_id' => '2', 'active' => '0'])])->rows('system/system.sql', 'install');
+            $this->assertCount(2, $a['install']['rows'], $sWhat);
+            $this->assertStringContainsString("SET `cell_id` = '2' WHERE", $a['install']['rows'][0], $sWhat);
+            $this->assertStringContainsString("SET `active` = '0' WHERE", $a['install']['rows'][1], $sWhat);
+            $a = $this->_foldBlocks('system/system.sql', [$aBlock], [], [$aBlock])->rows('system/system.sql', 'install');
+            $this->assertCount(1, $a['install']['delete'], $sWhat);
+            $a = $this->_foldBlocks('system/system.sql', [], [$aBlock])->rows('system/system.sql', 'install');
+            $this->assertStringContainsString("'1', '1', '1', '0', '' FROM DUAL", $a['install']['rows'][0], $sWhat);
+        }
+    }
+
+    /** The rows a key several rows share are not deleted and inserted again on the home page; a new key comes with every row, off. */
+    public function testRowsOfOneKeyOnKeptPages(): void
+    {
+        $aOld = [$this->_block(['title' => '_dup', 'cell_id' => '1', 'hidden_on' => '1']), $this->_block(['title' => '_dup', 'cell_id' => '2'])];
+        $aOld = array_map(function ($r) { unset($r['hidden_on']); return $r; }, $aOld);
+        $o = $this->_foldBlocks('system/system.sql', $aOld, [$aOld[0]]);
+        $this->assertSame([], $o->rows('system/system.sql', 'install'));
+
+        $o = $this->_foldBlocks('system/system.sql', [], $aOld);
+        $a = $o->rows('system/system.sql', 'install');
+        $this->assertCount(2, $a['install']['rows']);
+        foreach ($a['install']['rows'] as $i => $s) {
+            $this->assertStringContainsString("'0', '0', '' FROM DUAL WHERE NOT EXISTS", $s);
+            $this->assertStringContainsString("`cell_id` = '" . ($i + 1) . "'", $s, 'the rows are told apart by their other columns');
+            $this->assertStringNotContainsString('`active`', substr($s, strpos($s, 'WHERE NOT EXISTS')));
+        }
+        $this->assertArrayNotHasKey('delete', $a['install']);
+    }
+
+    /** A new block of the release that a later file changes follows it, except that it stays off; a dropped one is not inserted. */
+    public function testNewKeptBlockFollowsLaterFilesButStaysOff(): void
+    {
+        $aBefore = $this->_block(['active' => '0']);
+        $o = $this->_foldBlocks('system/addon.sql', [], [array_replace($aBefore, ['cell_id' => '4', 'active' => '1'])], [$aBefore]);
+        $a = $o->rows('system/addon.sql', 'install');
+        $this->assertSame(["UPDATE `sys_pages_blocks` SET `cell_id` = '4' WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_t' AND `type` = 'lang' AND `content` = '' AND `cell_id` = '1';"], self::_statements($a, 'install'));
+
+        $o = $this->_foldBlocks('system/addon.sql', [], [], [$aBefore]);
+        $this->assertSame(["DELETE FROM `sys_pages_blocks` WHERE `object` = 'sys_home' AND `module` = 'system' AND `title_system` = '' AND `title` = '_t' AND `type` = 'lang' AND `content` = '';"], self::_statements($o->rows('system/addon.sql', 'install'), 'install'));
+    }
+
+    /** The home page and the dashboard keep their layout; another page follows the release. */
+    public function testKeptPagesKeepTheirLayout(): void
+    {
+        foreach (['sys_home', 'sys_dashboard', 'sys_join'] as $sPage) {
+            $aOld = [['id' => '1', 'object' => $sPage, 'layout_id' => '2', 'title' => 't']];
+            $aNew = [['id' => '1', 'object' => $sPage, 'layout_id' => '3', 'title' => 'u']];
+            $o = $this->_foldBlocks('system/system.sql', [], [], [], [$aOld, $aNew]);
+            $this->_set($o, '_aIds', ['old' => ['sys_pages_layouts' => [2 => ['name' => 'a']]], 'new' => ['sys_pages_layouts' => [3 => ['name' => 'b']]]]);
+            $a = $o->rows('system/system.sql', 'install');
+            $aRows = self::_statements($a, 'install');
+            if ($sPage === 'sys_join') {
+                $this->assertCount(2, $aRows, $sPage);
+                $this->assertStringContainsString('SET `layout_id` =', implode(' ', $aRows));
+            }
+            else {
+                $this->assertCount(1, $aRows, $sPage);
+                $this->assertStringContainsString('SET `title` = \'u\'', $aRows[0], 'only the layout is kept');
+                $this->assertStringNotContainsString('layout_id', $aRows[0]);
+            }
+        }
+    }
 }
