@@ -387,7 +387,7 @@ class BxForumTemplate extends BxBaseModTextTemplate
 
         $oProfile = BxDolProfile::getInstanceMagic((int)($aData[$CNF['FIELD_AUTHOR']] ?? 0));
         $sAuthorName = bx_process_output((string)$oProfile->getDisplayName());
-        $sAuthorAvatarUnit = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info', 'size' => 'icon']]);
+        $sAuthorAvatarUnit = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
 
         $sUrl = $aTmplVars['content_url'] ?? '';
         $sCommentsUrl = $sUrl !== '' && !empty($CNF['OBJECT_COMMENTS']) ? $sUrl . '#cmts-box-' . $CNF['OBJECT_COMMENTS'] . '-' . $iId : $sUrl;
