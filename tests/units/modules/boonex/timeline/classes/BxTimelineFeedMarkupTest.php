@@ -115,27 +115,22 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
     public function testTimelineLikeCounterHoverPaddingMatchesComments(): void
     {
         $sTailwind = self::read('template/css/tailwind.css');
-        $this->assertStringContainsString(
+        $this->assertStringNotContainsString(
             '.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder',
             $sTailwind,
-            'tailwind.css resets outer margin and adds inline-end padding on timeline action counters.'
-        );
-        $this->assertMatchesRegularExpression(
-            '/\.sys-action-element-holder \+ \.sys-action-counter-holder > a,[^}]*padding-block: 0\.5rem;[^}]*padding-inline-end: 0\.5rem;[^}]*margin-inline-start: -0\.125rem;/s',
-            $sTailwind,
-            'tailwind.css aligns Like counter gap (6px) and pill inline-end padding (8px) with Comments.'
+            'tailwind.css does not place timeline counter overrides inside @layer components where @layer utilities wins.'
         );
 
-        $sMaxCss = self::read('scripts/tailwind.max.css', false);
-        $this->assertStringContainsString(
-            '.bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder+.sys-action-counter-holder{margin-inline-start:0}',
-            $sMaxCss,
-            'Compiled tailwind.max.css resets outer margin on timeline action counters.'
+        $sView = self::read('modules/boonex/artificer/data/template/bx_timeline/css/view.css');
+        $this->assertMatchesRegularExpression(
+            '/\.bx-artificer \.bx-tl-item-activity \.bx-stl-mil-wo-gaps-sm \.sys-action-element-holder \+ \.sys-action-counter-holder \{\s*margin-left: 0;\s*margin-right: 0;\s*margin-inline-start: -0\.125rem;\s*padding-inline-end: 0\.5rem;\s*\}/',
+            $sView,
+            'Artificer timeline view.css uses an unlayered rule to override ltr:ml-2 / rtl:mr-2 / ml-2 and align Like counter gap (6px) and pill inline-end padding (8px) with Comments.'
         );
-        $this->assertStringContainsString(
-            'padding-block:.5rem;padding-inline-end:.5rem;margin-inline-start:-.125rem',
-            $sMaxCss,
-            'Compiled tailwind.max.css includes timeline action counter padding and gap rules.'
+        $this->assertMatchesRegularExpression(
+            '/\.bx-artificer \.bx-tl-item-activity \.bx-stl-mil-wo-gaps-sm \.sys-action-element-holder \+ \.sys-action-counter-holder:has\(> \.bx-vc-hidden\),\s*\.bx-artificer \.bx-tl-item-activity \.bx-stl-mil-wo-gaps-sm \.sys-action-element-holder \+ \.sys-action-counter-holder:empty \{\s*display: none;\s*\}/',
+            $sView,
+            'Artificer timeline view.css collapses hidden or empty action counter holders so zero-count buttons remain symmetric.'
         );
     }
 

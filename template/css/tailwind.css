@@ -3970,22 +3970,6 @@
         @apply relative flex;
         @apply bx-stl-mil-gaps-sm;
     }
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder {
-        margin-inline-start: 0;
-    }
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder > a,
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder > span,
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder .bx-vote-counter-wrapper-reactions-simple .bx-vote-counter-wrapper-cnt > a,
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder .bx-vote-counter-wrapper-reactions-simple .bx-vote-counter-wrapper-cnt > span {
-        display: flex;
-        align-items: center;
-        padding-block: 0.5rem;
-        padding-inline-end: 0.5rem;
-        margin-inline-start: -0.125rem;
-    }
-    .bx-artificer .bx-tl-item-activity .bx-stl-mil-wo-gaps-sm .sys-action-element-holder + .sys-action-counter-holder .bx-vote-counter-wrapper-reactions-compound .sys-ac-link {
-        padding-inline-end: 0.5rem;
-    }
     .bx-artificer .bx-popup .bx-menu-object-bx_timeline_menu_item_manage .bx-stl-mil-wo-gaps-sm .sys-action-element-holder > a, 
     .bx-artificer .bx-popup .bx-menu-object-sys_cmts_item_manage .bx-stl-mil-wo-gaps-sm .sys-action-element-holder > a {
         @apply px-4;
