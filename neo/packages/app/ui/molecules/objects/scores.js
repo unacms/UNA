@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { appSetting, FeedbackHaptics } from 'app/lib/util';
+import { appSetting, cn, FeedbackHaptics } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import {
     objectKey,
@@ -119,7 +119,8 @@ export default function ElementScore(props) {
     // --- do upvote / downvote ---
 
     const doVote = (voteAction, event) => {
-        event.preventDefault();
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
         FeedbackHaptics(params.haptics_type);
         playCue('toggle', { direction: voteAction === 'down' ? 'back' : 'forward', group: 'reactions' });
         objectRequest(object_params, 'do', { a: voteAction }, applyVoteResult);
@@ -127,18 +128,20 @@ export default function ElementScore(props) {
 
     // --- who voted ---
 
-    const openVoters = (event) =>
-        openPerformedBy({
+    const openVoters = (event) => {
+        event?.stopPropagation?.();
+        return openPerformedBy({
             event,
             object_params,
             hapticsType: params.haptics_type,
             setPerformedBy,
             setPopupVisible,
         });
+    };
 
     useVotedSubscription({
         channel: scoresVotedChannel(props.system, props.object_id),
-        currentUserId: currentUser.id,
+        currentUserId: currentUser?.id,
         onUpdate: applyVoteResult,
     });
 
@@ -147,28 +150,65 @@ export default function ElementScore(props) {
     const { showAsButton, showLabel } = resolveActionButtonFlags(params);
     const ActionButton = pickActionButton(showCombined, showAsButton);
 
-    const actionButtons = Object.keys(action).map((voteAction) => {
+    const rawUpVoted = objectData?.up?.is_voted === true;
+    const rawDownVoted = objectData?.down?.is_voted === true;
+    const isUpVoted = rawUpVoted && !rawDownVoted;
+    const isDownVoted = rawDownVoted && !rawUpVoted;
+    const isMini = buttonProps.size === 'mini' || buttonProps.size === 'xs';
+    const iconSize = isMini ? 16 : 18;
+    const votedToneClass = isUpVoted
+        ? 'text-accent-700 dark:text-accent-300'
+        : isDownVoted
+            ? 'text-rose-700 dark:text-rose-300'
+            : 'text-secondary-foreground';
+    const capsuleBgClass = isUpVoted
+        ? 'bg-accent-200/60 dark:bg-accent-900/60'
+        : isDownVoted
+            ? 'bg-rose-500/15 dark:bg-rose-500/20'
+            : '';
+
+    const actionButtons = Object.keys(action || {}).map((voteAction) => {
         const isDisabled =
             objectData?.[voteAction]?.is_disabled != undefined
                 ? objectData[voteAction].is_disabled === true
                 : false;
+        const isVotedThis = voteAction === 'up' ? isUpVoted : voteAction === 'down' ? isDownVoted : false;
         const title =
             objectData?.[voteAction]?.title != undefined
                 ? objectData[voteAction].title
                 : '';
+        const iconToneClass = isVotedThis
+            ? (voteAction === 'up' ? 'text-accent-700 dark:text-accent-300' : 'text-rose-700 dark:text-rose-300')
+            : votedToneClass;
+        const fallbackLabel = voteAction === 'up' ? t('Upvote') : t('Downvote');
+        const downSurfaceOverride = !showCombined && voteAction === 'down' && isDownVoted
+            ? { classNames: { surface: 'bg-rose-500/15 dark:bg-rose-500/20' } }
+            : null;
 
         return (
             <ActionButton
                 key={'action-' + voteAction}
-                startDecorator={VOTE_ICONS[voteAction]}
+                image={
+                    <Icon
+                        icon={VOTE_ICONS[voteAction]}
+                        size={iconSize}
+                        fill={isVotedThis ? 'currentColor' : undefined}
+                        className={iconToneClass}
+                    />
+                }
                 title={showLabel ? title : false}
+                accessibilityLabel={title || fallbackLabel}
                 onPress={
                     !isDisabled
                         ? (event) => doVote(voteAction, event)
                         : () => {}
                 }
+                pressed={isVotedThis}
+                selectedState="voted"
+                borderShape="capsule"
                 disabled={isDisabled}
                 {...buttonProps}
+                {...downSurfaceOverride}
             />
         );
     });
@@ -197,30 +237,31 @@ export default function ElementScore(props) {
 
         const scoreTitle = isWeb ? (
             <Text
-                className={
-                    'flex' +
-                    (score > scoreOld ? ' items-end' : ' items-start') +
-                    ' h-5 overflow'
-                }
+                className={cn(
+                    'flex h-5 overflow-hidden tabular-nums font-semibold',
+                    score > scoreOld ? 'items-end' : 'items-start',
+                    votedToneClass
+                )}
             >
                 <Text
-                    className={
-                        'flex' +
-                        (score > scoreOld ? ' flex-col-reverse' : ' flex-col') +
-                        ' transition-allweb:duration-500 ' +
+                    className={cn(
+                        'flex transition-all web:duration-500',
+                        score > scoreOld ? 'flex-col-reverse' : 'flex-col',
                         counterClass
-                    }
+                    )}
                 >
-                    <Text className={'sv-old block h-5 leading-5'}>
+                    <Text className={'sv-old block h-5 leading-5 tabular-nums font-semibold'}>
                         {scoreOld.toString()}
                     </Text>
-                    <Text className={'sv-new block h-5 leading-5'}>
+                    <Text className={'sv-new block h-5 leading-5 tabular-nums font-semibold'}>
                         {score.toString()}
                     </Text>
                 </Text>
             </Text>
         ) : (
-            score.toString()
+            <Text className={cn('tabular-nums font-semibold', votedToneClass)}>
+                {score.toString()}
+            </Text>
         );
 
         counterButton = (
@@ -249,10 +290,19 @@ export default function ElementScore(props) {
 
     // --- layout ---
 
+    const layoutButtonProps = showCombined
+        ? {
+            ...buttonProps,
+            borderShape: 'capsule',
+            separators: false,
+            className: cn('rounded-full bg-button', capsuleBgClass, buttonProps.className),
+        }
+        : buttonProps;
+
     return (
         <ActionMenuLayout
             combined={showCombined}
-            buttonProps={buttonProps}
+            buttonProps={layoutButtonProps}
             itemKey={key}
             showAction={showAction}
             showCounter={showCounter}

@@ -64,6 +64,7 @@ export const settingsSocialActions = {
             show_action_label: false,
             show_counter: true,
             show_counter_as_button: false,
+            show_combined: true,
             haptics_type: 'Medium',
         },
         comment: {
