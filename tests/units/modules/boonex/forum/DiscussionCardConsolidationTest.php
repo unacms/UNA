@@ -68,6 +68,7 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         $sTemplate = self::read('modules/boonex/forum/classes/BxForumTemplate.php');
         $this->assertStringContainsString('_getDiscussionCardScoreHtml', $sTemplate);
         $this->assertStringContainsString("'author_avatar_unit'", $sTemplate);
+        $this->assertStringContainsString("'name' => 'unit_wo_info_links', 'size' => 'icon'", $sTemplate, 'Author avatar inside a.bx-forum-card-author must use linkless unit_wo_info_links to avoid nested <a> tags.');
         $this->assertStringContainsString("'bx_if:has_score'", $sTemplate);
 
         // Grid CSS has no double gap and does not clip card shadows
