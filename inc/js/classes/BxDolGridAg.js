@@ -298,7 +298,10 @@ BxDolGridAg.prototype._mount = function () {
                 this._loadClient();
         },
         onSelectionChanged: () => this._syncChecks(),
-        onModelUpdated: () => this._fitHeight()
+        onModelUpdated: () => {
+            this._fitHeight();
+            this._refreshIcons();
+        }
     };
     // With no cell focus the grid leaves its row checkboxes out of the Tab order. Put them back and
     // name them, once the rows that just came into view are drawn.
@@ -724,6 +727,17 @@ BxDolGridAg.prototype._columnHug = function (oCol) {
 
 BxDolGridAg.prototype._hugIds = function () {
     return (this._oCfg.columns || []).filter((o) => o.hug && o.hug !== 'checkbox' && o.hug !== 'order').map((o) => o.name);
+};
+
+BxDolGridAg.prototype._refreshIcons = function () {
+    if (typeof window.bx_iconset_init_lucide !== 'function' || this._iIconRaf)
+        return;
+
+    this._iIconRaf = window.requestAnimationFrame(() => {
+        this._iIconRaf = 0;
+        if (typeof window.bx_iconset_init_lucide === 'function')
+            window.bx_iconset_init_lucide();
+    });
 };
 
 BxDolGridAg.prototype._watchHug = function () {
@@ -1519,6 +1533,7 @@ BxDolGridAgCard.prototype.init = function (params) {
         eLines.appendChild(eLine);
     });
     this.eGui.appendChild(eLines);
+    oAg._refreshIcons();
 };
 
 BxDolGridAgCard.prototype.destroy = function () {
@@ -1912,10 +1927,28 @@ BxDolGridAgCell.prototype._when = function (nStamp, bTime) {
 
 BxDolGridAgCell.prototype._link = function (eGui, oLink) {
     const sUrl = BxDolGridAg.safeUrl(oLink.url);
+    const sThumb = BxDolGridAg.safeUrl(oLink.thumb);
     const e = document.createElement(sUrl ? 'a' : 'span');
     if (sUrl)
         e.setAttribute('href', sUrl);
-    e.textContent = oLink.text || '';
+    if (sThumb) {
+        e.className = 'bx-grid-ag-link-wrap';
+        const eImg = document.createElement('img');
+        eImg.className = 'bx-grid-ag-thumb';
+        eImg.src = sThumb;
+        eImg.alt = '';
+        eImg.loading = 'lazy';
+        e.appendChild(eImg);
+        const eText = document.createElement('span');
+        eText.className = 'bx-grid-ag-link-text';
+        eText.textContent = oLink.text || '';
+        e.appendChild(eText);
+    } else {
+        e.className = 'bx-grid-ag-link-text';
+        e.textContent = oLink.text || '';
+    }
+    if (oLink.text)
+        e.title = oLink.text;
     eGui.appendChild(e);
 };
 
@@ -2016,6 +2049,7 @@ BxDolGridAgCell.prototype._actions = function (eGui, aActions, params, oAg) {
         if (oAction && typeof oAction === 'object' && oAction.name)
             eGui.appendChild(this._action(oAction, sId, oAg));
     }
+    oAg._refreshIcons?.();
 };
 
 /**

@@ -712,7 +712,7 @@ class BxBaseGrid extends BxDolGrid
             'id' => $this->_sObject . '_check_all',
             'name' => $this->_sObject . '_check_all',
             'aria-label' => _t('_sys_grid_lbl_select_all'),
-            'onclick' => "$('input[name=" . $this->_sObject . "_check]:not([disabled])').attr('checked', this.checked)"
+            'onclick' => "$('input[name=" . $this->_sObject . "_check]:not([disabled])').prop('checked', this.checked).trigger('change')"
     	);
     	if($this->_bSelectAll)
             $aAttr['checked'] = 'checked';
@@ -953,7 +953,7 @@ class BxBaseGrid extends BxDolGrid
 
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
-            $this->_getControlsCellClasses($sKey), // add default classes
+            $this->_getControlsCellClasses($sKey) . ' bx-grid-cell-checkbox', // add default classes
             $this->_getCellWidthStyle($sKey, $aField)  // add default styles
         );
         $sDisabled = ($this->_isCheckboxDisabled($aRow) ? 'disabled="disabled"' : '');
@@ -1018,9 +1018,12 @@ class BxBaseGrid extends BxDolGrid
             return $aCell;
         }
 
+        if (($sColLabel = $this->_getCellColLabel($aField)) !== '' && !isset($aField['attr_cell']['data-col-label']))
+            $aField['attr_cell']['data-col-label'] = $sColLabel;
+
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
-            $this->_getControlsCellClasses($sKey), // add default classes
+            $this->_getControlsCellClasses($sKey) . ' bx-grid-cell-switcher', // add default classes
             $this->_getCellWidthStyle($sKey, $aField)  // add default styles
         );
 
@@ -1069,7 +1072,7 @@ class BxBaseGrid extends BxDolGrid
     {
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
-            $this->_getControlsCellClasses($sKey), // add default classes
+            $this->_getControlsCellClasses($sKey) . ' bx-grid-cell-actions', // add default classes
             $this->_getCellWidthStyle($sKey, $aField)  // add default styles
         );
 
@@ -1080,6 +1083,14 @@ class BxBaseGrid extends BxDolGrid
             return ['type' => 'actions', 'data' => $mixedActions];
 
         return '<td ' . $sAttr . '><div class="bx-grid-cell-single-actions-wrapper bx-def-margin-thd-neg">' . $mixedActions . '</div></td>';
+    }
+
+    protected function _getCellColLabel($aField)
+    {
+        if (empty($aField['title']) || !is_string($aField['title']))
+            return '';
+
+        return trim(strip_tags(bx_process_output($aField['title'])));
     }
 
     protected function _getCellDefault ($mixedValue, $sKey, $aField, $aRow)
@@ -1094,6 +1105,9 @@ class BxBaseGrid extends BxDolGrid
                 'value'=> (int)$aField['translatable'] ? _t($mixedValue) : $mixedValue
             ];
         }
+
+        if (($sColLabel = $this->_getCellColLabel($aField)) !== '' && !isset($aField['attr_cell']['data-col-label']))
+            $aField['attr_cell']['data-col-label'] = $sColLabel;
 
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
@@ -1127,6 +1141,9 @@ class BxBaseGrid extends BxDolGrid
 
         if ($this->_bIsApi)
             return ['type' => 'secret', 'value' => $sMasked];
+
+        if (($sColLabel = $this->_getCellColLabel($aField)) !== '' && !isset($aField['attr_cell']['data-col-label']))
+            $aField['attr_cell']['data-col-label'] = $sColLabel;
 
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
@@ -1258,10 +1275,29 @@ class BxBaseGrid extends BxDolGrid
             return array_merge($a, ['name' => $sKey, 'type' => 'modal', 'action' => $sKey, 'params' => $sParams]);
         }
 
-        $sAttr = $this->_convertAttrs(
-            $a, 'attr',
-            'bx-btn bx-def-margin-thd' . ($isSmall ? ' bx-btn-small' : '') . ($isDisabled ? ' bx-btn-disabled' : '') // add default classes
-        );
+        $bOverflowMenu = !empty($a['overflow_menu']);
+        if ($bOverflowMenu) {
+            $bDanger = bx_mb_strpos($sKey, 'delete') !== false || bx_mb_strpos($sKey, 'remove') !== false;
+            $sLabel = !empty($a['title']) ? $a['title'] : ucfirst(str_replace('_', ' ', $sKey));
+            $a['attr']['type'] = 'button';
+            $sAttr = $this->_convertAttrs(
+                $a, 'attr',
+                'bx-grid-overflow-item flex items-center gap-2.5 w-full min-h-10 px-3 py-2 text-left text-sm font-medium rounded-xl transition-colors'
+                . ($bDanger ? ' bx-grid-overflow-danger' : '')
+                . ($isDisabled ? ' bx-btn-disabled' : '')
+            );
+        } else {
+            $sTypeClass = '';
+            if ($sType === 'single' && !empty($a['icon_only']))
+                $sTypeClass = ' bx-grid-action-btn';
+            else if ($sType === 'bulk')
+                $sTypeClass = ' bx-grid-bulk-btn';
+
+            $sAttr = $this->_convertAttrs(
+                $a, 'attr',
+                'bx-btn bx-def-margin-thd' . $sTypeClass . ($isSmall ? ' bx-btn-small' : '') . ($isDisabled ? ' bx-btn-disabled' : '') // add default classes
+            );
+        }
 
         $sIcon = '';
         $sImage = '';
@@ -1275,6 +1311,9 @@ class BxBaseGrid extends BxDolGrid
             else if($sIconHtml)
                 $sImage = $sIconHtml;
         }
+
+        if ($bOverflowMenu)
+            return '<button ' . $sAttr . '>' . $sIcon . $sImage . '<span class="truncate">' . $sLabel . '</span></button>';
 
         return '<button ' . $sAttr . '>' . $sIcon . $sImage . ($a['icon_only'] || empty($a['title']) ? '' : '<u>' . $a['title'] . '</u>') . '</button>';
     }
@@ -1495,11 +1534,24 @@ class BxBaseGrid extends BxDolGrid
     }
 
     /**
+     * True only when $sKey is an actual drag-and-drop order column (shares field_order and does not
+     * have its own data cell method such as _getCellAdded or _getCellLogged).
+     */
+    protected function _isOrderColumn ($sKey)
+    {
+        if(empty($this->_aOptions['field_order']) || $this->_aOptions['field_order'] != $sKey) {
+            return false;
+        }
+        $sCustomMethod = '_getCell' . $this->_genMethodName($sKey);
+        return $sCustomMethod === '_getCellOrder' || !method_exists($this, $sCustomMethod);
+    }
+
+    /**
      * A column of controls: the row's checkbox, drag handle, switch and action buttons.
      */
     protected function _isControlsColumn ($sKey)
     {
-        return in_array($sKey, ['checkbox', 'switcher', 'switcher_api', 'actions']) || (!empty($this->_aOptions['field_order']) && $this->_aOptions['field_order'] == $sKey);
+        return in_array($sKey, ['checkbox', 'switcher', 'switcher_api', 'actions']) || $this->_isOrderColumn($sKey);
     }
 
     /**
@@ -1521,8 +1573,8 @@ class BxBaseGrid extends BxDolGrid
         }
 
         $aByName = ['checkbox' => 'checkbox', 'switcher' => 'switcher', 'switcher_api' => 'switcher', 'actions' => 'actions'];
-        if(!empty($this->_aOptions['field_order'])) {
-            $aByName[$this->_aOptions['field_order']] = 'order';
+        if($this->_isOrderColumn($sKey)) {
+            $aByName[$sKey] = 'order';
         }
         if(isset($aByName[$sKey])) {
             return $aByName[$sKey];

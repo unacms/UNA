@@ -20,6 +20,7 @@ class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
     protected $_aStatusValues;
     
     protected $_bDeleteWithBgJobs; 
+    protected $_iMaxVisibleRowActions = 2;
 
     public function __construct ($aOptions, $oTemplate = false)
     {
@@ -167,12 +168,99 @@ class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
     	if(empty($sMenu))
     		return '';
 
+    	if (empty($a['icon']) || in_array($a['icon'], ['settings', 'cogs', 'cog']))
+            $a['icon'] = 'ellipsis';
+
     	$a['attr'] = array_merge($a['attr'], array(
     		"bx-popup-id" => $sMenuName . "-" . $aRow['id'],
     		"onclick" => "$(this).off('click'); " . $sJsObject . ".onClickSettings('" . $sMenuName . "', this);"
     	));
 
     	return $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+    }
+
+    /**
+     * Cap visible inline single-row action buttons to $_iMaxVisibleRowActions (default 2)
+     * and fold extra actions into a canonical MenuRow overflow popup triggered by `…`.
+     */
+    protected function _getActions($sType, $sActionData = false, $isSmall = false, $isDisabled = false, $isPermanentState = false, $aRow = array())
+    {
+        if ($this->_bIsApi || $this->_bAgRows || $sType !== 'single' || $this->_iMaxVisibleRowActions <= 0)
+            return parent::_getActions($sType, $sActionData, $isSmall, $isDisabled, $isPermanentState, $aRow);
+
+        $sActionsType = 'actions_' . $sType;
+        if (empty($this->_aOptions[$sActionsType]) || !is_array($this->_aOptions[$sActionsType]))
+            return '';
+
+        $aPrepared = [];
+        foreach ($this->_aOptions[$sActionsType] as $sKey => $a) {
+            if (!$a['active'] || (!$a['title'] && !$a['icon']))
+                continue;
+
+            $sFunc = '_getAction' . $this->_genMethodName($sKey);
+            if (!method_exists($this, $sFunc))
+                $sFunc = empty($a) ? '_getActionDivider' : '_getActionDefault';
+
+            if (!isset($a['attr']['bx_grid_action'])) {
+                $a['attr']['bx_grid_action_' . $sType] = $sKey;
+                if (!empty($sActionData))
+                    $a['attr']['bx_grid_action_data'] = $sActionData;
+                if (isset($a['confirm']))
+                    $a['attr']['bx_grid_action_confirm'] = $a['confirm'] ? 1 : 0;
+                $a['attr']['bx_grid_action_reset_paginate'] = bx_mb_strpos($sKey, 'delete') === false ? 0 : 1;
+            }
+
+            if ($isPermanentState && !isset($a['attr']['bx_grid_permanent_state']))
+                $a['attr']['bx_grid_permanent_state'] = 1;
+
+            $sHtml = (string)$this->$sFunc($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+            if ($sHtml === '')
+                continue;
+
+            $aPrepared[] = [
+                'key' => $sKey,
+                'func' => $sFunc,
+                'action' => $a,
+                'html' => $sHtml,
+            ];
+        }
+
+        $iCount = count($aPrepared);
+        if ($iCount <= $this->_iMaxVisibleRowActions)
+            return implode('', array_column($aPrepared, 'html'));
+
+        // If there are exactly max+1 actions and the final one is already the `settings` popup trigger (`…`),
+        // render it directly rather than wrapping one `…` trigger inside another.
+        if ($iCount === $this->_iMaxVisibleRowActions + 1 && $aPrepared[$iCount - 1]['key'] === 'settings')
+            return implode('', array_column($aPrepared, 'html'));
+
+        $aVisible = array_slice($aPrepared, 0, $this->_iMaxVisibleRowActions);
+        $aOverflow = array_slice($aPrepared, $this->_iMaxVisibleRowActions);
+
+        $sOverflowItems = '';
+        foreach ($aOverflow as $aItem) {
+            $aOverflowAction = $aItem['action'];
+            $aOverflowAction['overflow_menu'] = true;
+            $aOverflowAction['icon_only'] = 0;
+            $sFunc = $aItem['func'];
+            $sOverflowItems .= (string)$this->$sFunc($sType, $aItem['key'], $aOverflowAction, $isSmall, $isDisabled, $aRow);
+        }
+
+        static $iOverflowSeq = 0;
+        $sRowId = is_scalar($sActionData) && $sActionData !== '' ? preg_replace('/[^A-Za-z0-9_-]/', '', (string)$sActionData) : 'row';
+        $sPopupId = 'bx-grid-overflow-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$this->_sObject) . '-' . $sRowId . '-' . (++$iOverflowSeq);
+
+        $sMenuHtml = $this->_oTemplate->parseHtmlByName('grid_actions_overflow_menu.html', [
+            'items' => $sOverflowItems,
+        ]);
+        $sMorePopup = $this->_oFunctions->popupBox($sPopupId, '', $sMenuHtml, true);
+        $sOverflowHtml = $this->_oTemplate->parseHtmlByName('grid_actions_overflow.html', [
+            'popup_id' => $sPopupId,
+            'more_title' => bx_html_attribute(_t('_sys_grid_lbl_actions')),
+            'more_popup' => $sMorePopup,
+        ]);
+
+        return implode('', array_column($aVisible, 'html')) . $sOverflowHtml;
     }
 
     protected function _getFilterControlsAPI($aFilters = [])
@@ -282,6 +370,29 @@ class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
     	return true;
     }
 
+    protected function _getStatusPillTone($sStatus)
+    {
+        $sKey = mb_strtolower(trim((string)$sStatus), 'UTF-8');
+        if (in_array($sKey, ['active', 'published', 'approved', 'paid', 'completed', 'confirmed', 'enabled'], true))
+            return 'bx-grid-status-pill-success';
+
+        if (in_array($sKey, ['pending', 'awaiting', 'unconfirmed', 'draft', 'scheduled'], true))
+            return 'bx-grid-status-pill-warning';
+
+        if (in_array($sKey, ['suspended', 'failed', 'rejected', 'deleted', 'cancelled', 'canceled', 'banned', 'expired'], true))
+            return 'bx-grid-status-pill-danger';
+
+        return 'bx-grid-status-pill-neutral';
+    }
+
+    protected function _getStatusPill($sStatus, $sLabel)
+    {
+        return $this->_oTemplate->parseHtmlByName('grid_status_pill.html', [
+            'tone_class' => $this->_getStatusPillTone($sStatus),
+            'label' => bx_process_output($sLabel),
+        ]);
+    }
+
     protected function _getCellSwitcher ($mixedValue, $sKey, $aField, $aRow)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
@@ -290,11 +401,12 @@ class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
             return ['type' => 'switcher', 'data' => $aRow[$this->_sStatusField], 'fld' => $this->_sStatusField];
 
         if(isset($aRow[$this->_sStatusField]) && !in_array($aRow[$this->_sStatusField], $this->_aStatusValues)) {
-            $sStatusKey = '_sys_status_' . $aRow[$this->_sStatusField];
-            if(!empty($CNF['T']['txt_status_' . $aRow[$this->_sStatusField]]))
-                $sStatusKey = $CNF['T']['txt_status_' . $aRow[$this->_sStatusField]];
+            $sRawStatus = (string)$aRow[$this->_sStatusField];
+            $sStatusKey = '_sys_status_' . $sRawStatus;
+            if(!empty($CNF['T']['txt_status_' . $sRawStatus]))
+                $sStatusKey = $CNF['T']['txt_status_' . $sRawStatus];
 
-            return parent::_getCellDefault(_t($sStatusKey), $sKey, $aField, $aRow);
+            return parent::_getCellDefault($this->_getStatusPill($sRawStatus, _t($sStatusKey)), $sKey, $aField, $aRow);
         }
 
         return parent::_getCellSwitcher ($mixedValue, $sKey, $aField, $aRow);

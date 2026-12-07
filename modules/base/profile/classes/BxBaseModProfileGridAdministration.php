@@ -339,6 +339,7 @@ class BxBaseModProfileGridAdministration extends BxBaseModGeneralGridAdministrat
         if($this->_bIsApi)
             return ['type' => 'profile', 'data' => BxDolProfile::getData($oProfile->id())];
 
+        $this->_sCellClampText = '';
         return parent::_getCellDefault($oProfile->getUnit(0, ['link_target' => '_blank']), $sKey, $aField, $aRow);
     }
 

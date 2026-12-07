@@ -17,10 +17,18 @@ export function getRowActions(actions: (GridRowAction | null | undefined)[] | nu
 }
 
 type GridStoreActions = {
-    openRowAction: (action: GridRowAction) => void;
-    runRowCallback: (action: GridRowAction, id: GridRowId, redirectRef: RefObject<RedirectHandle | null>) => void;
-    runMenuCallback: (item: DropdownMenuItemData, id: GridRowId, setHide: (hide: boolean) => void) => void;
+    openRowAction: (action: GridRowAction) => Promise<void> | void;
+    runRowCallback: (action: GridRowAction, id: GridRowId, redirectRef: RefObject<RedirectHandle | null>) => Promise<void> | void;
+    runMenuCallback: (item: DropdownMenuItemData, id: GridRowId, setHide: (hide: boolean) => void) => Promise<void> | void;
 };
+
+/** Canonical 32×32 circular ghost row action trigger (matching Wave 1 discussion rows). */
+const GHOST_ICON_BUTTON_PROPS = {
+    style: 'borderless',
+    controlSize: 'mini',
+    borderShape: 'circle',
+    classNames: { surface: 'w-8 h-8 min-w-8 rounded-full' },
+} as const;
 
 /** The grid store (context.js) is untyped: these are the handlers the row controls call. */
 function useRowHandlers(): GridStoreActions {
@@ -47,6 +55,7 @@ export function RowActionsOverflow({ id, actions }: RowActionsOverflowProps) {
         name: itemAction.name,
         title: itemAction.title,
         icon: actionIcon(itemAction),
+        destructive: itemAction.name.includes('delete') || itemAction.name.includes('remove'),
     }));
 
     const onSelect = (oItem: DropdownMenuItemData) => {
@@ -56,18 +65,17 @@ export function RowActionsOverflow({ id, actions }: RowActionsOverflowProps) {
         if (itemAction.type === 'link')
             redirectRef.current?.redirect(itemAction.url ?? '');
         else if (itemAction.type === 'modal' || itemAction.type === 'object')
-            openRowAction(itemAction);
+            void openRowAction(itemAction);
         else if (itemAction.type === 'callback')
-            runRowCallback(itemAction, id, redirectRef);
+            void runRowCallback(itemAction, id, redirectRef);
     };
 
     return (
         <>
             <Redirect ref={redirectRef} />
-            <DropdownMenu mode="popup" items={items} onSelect={onSelect}>
+            <DropdownMenu mode="popup" align="end" items={items} onSelect={onSelect}>
                 <NeoButton
-                    style="borderless"
-                    controlSize="small"
+                    {...GHOST_ICON_BUTTON_PROPS}
                     image="Ellipsis"
                     accessibilityLabel="Actions"
                     interactive
@@ -93,13 +101,20 @@ export default function RowGridButton({ id, itemAction }: RowGridButtonProps) {
         return <></>;
     }
 
-    const commonProps = {
-        style: 'borderless',
-        controlSize: 'small',
-        label: icon ? undefined : itemAction.title,
-        image: icon,
-        accessibilityLabel: itemAction.title,
-    } as const;
+    const commonProps = icon
+        ? {
+            ...GHOST_ICON_BUTTON_PROPS,
+            label: undefined,
+            image: icon,
+            accessibilityLabel: itemAction.title,
+        }
+        : {
+            style: 'borderless' as const,
+            controlSize: 'mini' as const,
+            label: itemAction.title,
+            image: undefined,
+            accessibilityLabel: itemAction.title,
+        };
 
     if (itemAction.type === 'link') {
         return (
@@ -112,7 +127,7 @@ export default function RowGridButton({ id, itemAction }: RowGridButtonProps) {
             <NeoButton
                 {...commonProps}
                 onPress={() => {
-                    openRowAction(itemAction);
+                    void openRowAction(itemAction);
                 }}
             />
         );
@@ -122,8 +137,7 @@ export default function RowGridButton({ id, itemAction }: RowGridButtonProps) {
         return (
             <>
                 {!menuData ? <NeoButton
-                    style="borderless"
-                    controlSize="small"
+                    {...GHOST_ICON_BUTTON_PROPS}
                     image="Ellipsis"
                     accessibilityLabel={itemAction.title || 'Actions'}
                     onPress={() => {
@@ -136,13 +150,13 @@ export default function RowGridButton({ id, itemAction }: RowGridButtonProps) {
                     }}
                 /> : <DropdownMenu
                     mode="popup"
+                    align="end"
                     items={menuData.items}
                     defaultOpen={true}
-                    onSelect={(oItem) => runMenuCallback(oItem, id, setHide)}
+                    onSelect={(oItem) => void runMenuCallback(oItem, id, setHide)}
                 >
                     <NeoButton
-                        style="borderless"
-                        controlSize="small"
+                        {...GHOST_ICON_BUTTON_PROPS}
                         image="Ellipsis"
                         accessibilityLabel={itemAction.title || 'Actions'}
                         interactive
@@ -158,7 +172,7 @@ export default function RowGridButton({ id, itemAction }: RowGridButtonProps) {
                 <Redirect ref={redirectRef} />
                 <NeoButton
                     {...commonProps}
-                    onPress={() => runRowCallback(itemAction, id, redirectRef)}
+                    onPress={() => void runRowCallback(itemAction, id, redirectRef)}
                 />
             </>
         );

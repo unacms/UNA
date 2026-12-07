@@ -128,20 +128,29 @@ class BxBaseModTextGridAdministration extends BxBaseModGeneralGridAdministration
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        $sTitle = $aRow[$CNF['FIELD_TITLE']];
-        if((int)$aField['chars_limit'] > 0)
-            $sTitle = strmaxtextlen($sTitle, (int)$aField['chars_limit']);
+        $sFullTitle = (string)($aRow[$CNF['FIELD_TITLE']] ?? '');
+        if($sFullTitle === '')
+            $sFullTitle = _t('_sys_txt_no_title');
 
-        if($sTitle == '')
-            $sTitle = _t('_sys_txt_no_title');
+        $sThumb = $this->_getEntryThumb($aRow);
 
-        if($this->_bIsApi)
-            return ['type' => 'link', 'data' => [
-                'text' => $aRow[$CNF['FIELD_TITLE']],
-                'url' =>  $sUrl = bx_api_get_relative_url(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aRow[$CNF['FIELD_ID']])))
-            ]];
-        
-        return parent::_getCellDefault($this->_getEntryLink($sTitle, $aRow), $sKey, $aField, $aRow);
+        if($this->_bIsApi) {
+            $aLinkData = [
+                'text' => $sFullTitle,
+                'url' => bx_api_get_relative_url(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aRow[$CNF['FIELD_ID']])))
+            ];
+            if($sThumb !== '')
+                $aLinkData['thumb'] = $sThumb;
+
+            return ['type' => 'link', 'data' => $aLinkData];
+        }
+
+        // Preserve full readable title up to a generous safety cap and rely on CSS flex ellipsis
+        // instead of chopping titles to 25 characters in PHP.
+        $sDisplayTitle = get_mb_len($sFullTitle) > 160 ? get_mb_substr($sFullTitle, 0, 160) . '...' : $sFullTitle;
+
+        $this->_sCellClampText = '';
+        return parent::_getCellDefault($this->_getEntryLink($sDisplayTitle, $aRow, $sFullTitle, $sThumb), $sKey, $aField, $aRow);
     }
 
     protected function _getCellAdded($mixedValue, $sKey, $aField, $aRow)
@@ -181,6 +190,7 @@ class BxBaseModTextGridAdministration extends BxBaseModGeneralGridAdministration
 
         $mixedValue = $oProfile->getUnit(0, array('template' => array('vars' => array('addon' => $sAddon))));
 
+        $this->_sCellClampText = '';
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
 
@@ -207,15 +217,53 @@ class BxBaseModTextGridAdministration extends BxBaseModGeneralGridAdministration
     	return $this->_getActionDefault ($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
     }
 
-    protected function _getEntryLink($mixedValue, $aRow)
+    protected function _getEntryThumb($aRow)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        return $this->_oTemplate->parseHtmlByName('title_link.html', [
-            'href' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aRow[$CNF['FIELD_ID']])),
-            'title' => bx_html_attribute($mixedValue),
+        if(!empty($CNF['FIELD_THUMB']) && !empty($aRow[$CNF['FIELD_THUMB']])) {
+            foreach(['OBJECT_IMAGES_TRANSCODER_PREVIEW', 'OBJECT_IMAGES_TRANSCODER_GALLERY'] as $sTranscoderKey) {
+                if(empty($CNF[$sTranscoderKey]))
+                    continue;
+                $oTranscoder = BxDolTranscoderImage::getObjectInstance($CNF[$sTranscoderKey]);
+                if($oTranscoder && ($sUrl = $oTranscoder->getFileUrl($aRow[$CNF['FIELD_THUMB']])))
+                    return $sUrl;
+            }
+        }
+
+        if(!empty($CNF['FIELD_VIDEO']) && !empty($aRow[$CNF['FIELD_VIDEO']]) && !empty($CNF['OBJECT_VIDEOS_TRANSCODERS']) && is_array($CNF['OBJECT_VIDEOS_TRANSCODERS'])) {
+            foreach(['poster_preview', 'poster_gallery'] as $sPosterKey) {
+                if(empty($CNF['OBJECT_VIDEOS_TRANSCODERS'][$sPosterKey]))
+                    continue;
+                $oTranscoder = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_VIDEOS_TRANSCODERS'][$sPosterKey]);
+                if($oTranscoder && ($sUrl = $oTranscoder->getFileUrl($aRow[$CNF['FIELD_VIDEO']])))
+                    return $sUrl;
+            }
+        }
+
+        return '';
+    }
+
+    protected function _getEntryLink($mixedValue, $aRow, $sFullTitle = '', $sThumb = '')
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $sTitleAttr = $sFullTitle !== '' ? $sFullTitle : $mixedValue;
+        $sHref = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aRow[$CNF['FIELD_ID']]));
+
+        return $this->_oTemplate->parseHtmlByName('grid_title_link.html', [
+            'href' => $sHref,
+            'title' => bx_html_attribute($sTitleAttr),
             'content' => bx_process_output($mixedValue),
-            'target' => '_blank'
+            'target' => '_blank',
+            'bx_if:show_thumb' => [
+                'condition' => $sThumb !== '',
+                'content' => [
+                    'href' => $sHref,
+                    'target' => '_blank',
+                    'thumb_url' => bx_html_attribute($sThumb),
+                ],
+            ],
         ]);
     }
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Row } from 'app/design/view';
-import { NeoButton, NeoButtonLink } from 'app/design/controls';
-import { Input } from 'app/design/controls';
+import { Text } from 'app/design/typography';
+import { View, Row } from 'app/design/view';
+import { NeoButton, NeoButtonLink, Input } from 'app/design/controls';
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { hasSearchFilter, mapFilterDropdownItems } from './filters';
 import { useGrid } from './context';
@@ -9,12 +9,13 @@ import { useGrid } from './context';
 /** Shared chrome for independent toolbar actions (add / menu / link) — same row, same size. */
 const INDEPENDENT_BUTTON = {
     style: 'borderedProminent',
-    controlSize: 'regular',
+    controlSize: 'small',
 };
 
 const BULK_BUTTON = {
     style: 'bordered',
-    controlSize: 'regular',
+    controlSize: 'mini',
+    borderShape: 'capsule',
 };
 
 /**
@@ -27,7 +28,7 @@ function MultiAdd({ data }) {
     return (
         <DropdownMenu
             items={data.values}
-            onSelect={(item) => openGridModal({ callback: item.callback, title: ' ' })}
+            onSelect={(item) => void openGridModal({ callback: item.callback, title: ' ' })}
         >
             <NeoButton {...INDEPENDENT_BUTTON} image="Plus" label={data.title} interactive />
         </DropdownMenu>
@@ -48,18 +49,18 @@ function BulkGridButton({ item }) {
     switch (item.name) {
         case 'calculate':
             return (
-                <NeoButton {...BULK_BUTTON} label={t('Calculate')} onPress={calculateSelected} />
+                <NeoButton {...BULK_BUTTON} label={t('Calculate')} onPress={() => void calculateSelected()} />
             );
         case 'delete':
             return (
-                <NeoButton {...BULK_BUTTON} image="Trash" label={t('Delete')} onPress={deleteSelected} />
+                <NeoButton {...BULK_BUTTON} role="destructive" image="Trash" label={t('Delete')} onPress={deleteSelected} />
             );
         case 'stripe_v3':
             return (
                 <NeoButton
                     {...BULK_BUTTON}
                     label={t('Checkout with Stripe')}
-                    onPress={() => checkoutSelected('stripe_v3', item.payment_type)}
+                    onPress={() => void checkoutSelected('stripe_v3', item.payment_type)}
                 />
             );
         case 'credits':
@@ -67,7 +68,7 @@ function BulkGridButton({ item }) {
                 <NeoButton
                     {...BULK_BUTTON}
                     label={t('Checkout with Credits')}
-                    onPress={() => checkoutSelected('credits')}
+                    onPress={() => void checkoutSelected('credits')}
                 />
             );
         default:
@@ -90,7 +91,7 @@ function IndependentGridButton({ item }) {
                     {...INDEPENDENT_BUTTON}
                     image="Plus"
                     label={t(item?.title || 'Add new')}
-                    onPress={() => openGridModal(item)}
+                    onPress={() => void openGridModal(item)}
                 />
             );
         case 'menu':
@@ -111,8 +112,8 @@ function IndependentGridButton({ item }) {
 }
 
 /**
- * Grid chrome: bulk actions (only when rows are selected), filters/search,
- * and independent add/link actions.
+ * Grid chrome: filters/search, independent add/link actions, and a contextual
+ * bulk selection bar that appears when one or more rows are checked.
  */
 export default function GridToolbar({
     actionsBulk,
@@ -124,50 +125,68 @@ export default function GridToolbar({
     handleSearch,
 }) {
     const { t } = useTranslation();
-    /** Boolean selector — the toolbar only re-renders when the selection empties or fills. */
-    const hasSelection = useGrid((state) => state.selected.size > 0);
+    const selectedCount = useGrid((state) => state.selected.size);
+    const clearSelected = useGrid((state) => state.clearSelected);
+    const showBulkBar = selectedCount > 0 && actionsBulk.length > 0;
 
     return (
-        <Row className="w-full flex-wrap items-center justify-between gap-3 mt-2 mb-4">
-            {/* Bulk actions operate on the current selection, so they lead the toolbar
-                and stay hidden until something is selected rather than sitting disabled. */}
-            {hasSelection ? (
-                <Row className="flex-wrap gap-2 items-center shrink-0">
-                    {actionsBulk.map((item) => (
-                        <BulkGridButton key={item.name} item={item} />
-                    ))}
-                </Row>
-            ) : null}
-            {(dropdownFilterKeys.length > 0 || hasSearchFilter(settings.filters)) ? (
-                <Row className="flex-1 min-w-48 flex-wrap gap-2 items-center">
-                    {dropdownFilterKeys.map((filterKey) => {
-                        const items = mapFilterDropdownItems(settings.filters[filterKey]);
-                        const selectedFilter = selectedFilters[filterKey];
-                        return (
-                            <DropdownMenu
-                                key={filterKey}
-                                items={items}
-                                onSelect={(oItem) => handleFilter(filterKey, oItem)}
-                            >
-                                <NeoButton
-                                    style="bordered"
-                                    controlSize="small"
-                                    label={selectedFilter?.title ?? items[0]?.title}
-                                    interactive
-                                />
-                            </DropdownMenu>
-                        );
-                    })}
-                    {hasSearchFilter(settings.filters) ? (
-                        <Input size="small" placeholder={t('Search')} name="search" onChangeText={handleSearch} className="min-w-40 flex-1" />
-                    ) : null}
-                </Row>
-            ) : null}
-            <Row className="flex-wrap gap-2 items-center shrink-0">
-                {actionsIndependent.map((item) => (
-                    <IndependentGridButton key={`btn-${item.name}`} item={item} />
-                ))}
+        <View className="w-full gap-2.5 mt-2 mb-3">
+            <Row className="w-full flex-wrap items-center justify-between gap-2.5">
+                {(dropdownFilterKeys.length > 0 || hasSearchFilter(settings.filters)) ? (
+                    <Row className="flex-1 min-w-48 flex-wrap gap-2 items-center">
+                        {dropdownFilterKeys.map((filterKey) => {
+                            const items = mapFilterDropdownItems(settings.filters[filterKey]);
+                            const selectedFilter = selectedFilters[filterKey];
+                            return (
+                                <DropdownMenu
+                                    key={filterKey}
+                                    items={items}
+                                    onSelect={(oItem) => handleFilter(filterKey, oItem)}
+                                >
+                                    <NeoButton
+                                        style="bordered"
+                                        controlSize="small"
+                                        label={selectedFilter?.title ?? items[0]?.title}
+                                        interactive
+                                    />
+                                </DropdownMenu>
+                            );
+                        })}
+                        {hasSearchFilter(settings.filters) ? (
+                            <Input size="small" placeholder={t('Search')} name="search" onChangeText={handleSearch} className="min-w-40 flex-1" />
+                        ) : null}
+                    </Row>
+                ) : null}
+                {actionsIndependent.length > 0 ? (
+                    <Row className="flex-wrap gap-2 items-center shrink-0">
+                        {actionsIndependent.map((item) => (
+                            <IndependentGridButton key={`btn-${item.name}`} item={item} />
+                        ))}
+                    </Row>
+                ) : null}
             </Row>
-        </Row>
+
+            {showBulkBar ? (
+                <Row className="w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-accent/10 dark:bg-accent/15 border border-accent/20 px-3 py-2">
+                    <Row className="flex-wrap items-center gap-2">
+                        <View className="min-w-6 h-6 px-2 rounded-full bg-primary items-center justify-center">
+                            <Text className="text-xs font-semibold text-primary-foreground tabular-nums">
+                                {selectedCount}
+                            </Text>
+                        </View>
+                        {actionsBulk.map((item) => (
+                            <BulkGridButton key={item.name} item={item} />
+                        ))}
+                    </Row>
+                    <NeoButton
+                        style="borderless"
+                        controlSize="mini"
+                        borderShape="capsule"
+                        label={t('Clear')}
+                        onPress={clearSelected}
+                    />
+                </Row>
+            ) : null}
+        </View>
     );
 }

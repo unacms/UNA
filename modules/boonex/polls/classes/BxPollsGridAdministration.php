@@ -19,10 +19,12 @@ class BxPollsGridAdministration extends BxBaseModTextGridAdministration
 
     protected function _getCellText($mixedValue, $sKey, $aField, $aRow)
     {
-        $mixedValue = $this->_oModule->_oConfig->getTitle($aRow);
-        $mixedValue = $this->_getEntryLink(strmaxtextlen($mixedValue, $aField['chars_limit']), $aRow);
+        $sFullTitle = (string)$this->_oModule->_oConfig->getTitle($aRow);
+        $sDisplayTitle = get_mb_len($sFullTitle) > 160 ? get_mb_substr($sFullTitle, 0, 160) . '...' : $sFullTitle;
+        $sCellValue = $this->_getEntryLink($sDisplayTitle, $aRow, $sFullTitle, $this->_getEntryThumb($aRow));
 
-        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
+        $this->_sCellClampText = '';
+        return parent::_getCellDefault($sCellValue, $sKey, $aField, $aRow);
     }
 }
 
