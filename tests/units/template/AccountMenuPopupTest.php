@@ -62,7 +62,90 @@ class AccountMenuPopupTest extends BxDolTestCase
         $this->assertStringNotContainsString('bx-sidebar-account', self::read(self::DIR . 'css/menu-sidebar.css'));
 
         $s = self::read(self::DIR . 'css/menu.css');
-        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-popup-content \{\s*width: 16rem;/', $s);
+        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-popup-content \{\s*width: 18rem;/', $s);
         $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-menu-account-popup > \.bx-menu-account-popup-profile-notifications \{[^}]*overflow-y: auto;/', $s, 'A menu taller than the window scrolls its rows.');
+    }
+
+    public function testOptionAProfileSwitcherManageButtonAndCompactFooter(): void
+    {
+        // Dedicated popup profile switch row template leaves standalone profile_switch_row.html intact.
+        $sSwitchRow = self::read('template/map_profile_switch_row.html');
+        $this->assertStringContainsString('bx-map-switch-row', $sSwitchRow);
+        $this->assertStringContainsString('refresh-ccw-dot', $sSwitchRow);
+        $this->assertStringContainsString('bx-map-switch-tip', $sSwitchRow);
+        $this->assertStringContainsString('role="tooltip"', $sSwitchRow);
+        $this->assertStringContainsString('aria-label="__tooltip_attr__"', $sSwitchRow);
+
+        $sStandaloneRow = self::read('template/profile_switch_row.html');
+        $this->assertStringContainsString('sys-profile-switch-row', $sStandaloneRow);
+        $this->assertStringContainsString('__button_title__', $sStandaloneRow);
+
+        // Switcher block includes inset separators and "Manage profiles" button excluded from the hover glider.
+        $sSwitchCnt = self::read('template/menu_account_switch_profile.html');
+        $this->assertStringContainsString('bx-map-sep bx-menu-no-highlight', $sSwitchCnt);
+        $this->assertStringContainsString('bx-map-manage-wrap bx-menu-no-highlight', $sSwitchCnt);
+        $this->assertStringContainsString('circle-user-round', $sSwitchCnt);
+        $this->assertStringContainsString('_sys_txt_manage_profiles', $sSwitchCnt);
+
+        // Compact switcher service caps alternative profiles at 3 and uses the new language key.
+        $sService = self::read('template/scripts/BxBaseServiceProfiles.php');
+        $this->assertStringContainsString('function serviceAccountProfileSwitcherCompact', $sService);
+        $this->assertStringContainsString('_sys_txt_switch_to_profile', $sService);
+        $this->assertStringContainsString("parseHtmlByName('map_profile_switch_row.html'", $sService);
+
+        $sNotifMenu = self::read('template/scripts/BxBaseMenuAccountNotifications.php');
+        $this->assertStringContainsString("'account_profile_switcher_compact', [false, \$iProfileId, 3]", $sNotifMenu);
+
+        // Notifications template uses inset separator instead of edge-to-edge <hr class="bx-def-hr" />.
+        $sNotifTmpl = self::read('template/map_profile_notifications.html');
+        $this->assertStringNotContainsString('bx-def-hr', $sNotifTmpl);
+        $this->assertStringContainsString('bx-map-sep', $sNotifTmpl);
+
+        // Account popup footer uses BxBaseMenuFooter::getCodeCompact() so popup IDs are never duplicated.
+        $sPopupPhp = self::read('template/scripts/BxBaseMenuAccountPopup.php');
+        $this->assertStringContainsString("BxDolMenu::getObjectInstance('sys_footer')", $sPopupPhp);
+        $this->assertStringContainsString('getCodeCompact()', $sPopupPhp);
+        $this->assertStringContainsString("parseHtmlByName('map_profile_footer.html'", $sPopupPhp);
+
+        $sFooterPhp = self::read('template/scripts/BxBaseMenuFooter.php');
+        $this->assertMatchesRegularExpression('/public function getCodeCompact\s*\(\)/', $sFooterPhp);
+
+        // Highlight glider skips .bx-menu-no-highlight and supports .bx-map-switch-row.
+        $sJs = self::read('inc/js/functions.js');
+        $this->assertStringContainsString('.bx-menu-no-highlight', $sJs);
+        $this->assertStringContainsString(".closest('.bx-map-switch-row')", $sJs);
+
+        // Compiled tailwind.max.css carries the Option A selectors.
+        $sTailwind = self::read('template/css/tailwind.css');
+        foreach (['.bx-map-sep', '.bx-map-switch-row', '.bx-map-switch-tip', '.bx-map-manage-btn', '.bx-map-footer-cnt'] as $sSel)
+            $this->assertStringContainsString($sSel, $sTailwind);
+    }
+
+    public function testNeoAccountDropdownOptionAParity(): void
+    {
+        $sMenuAccount = self::read('neo/packages/app/components/nav/menu-account.js');
+        $this->assertStringContainsString('popupWidth={288}', $sMenuAccount);
+        $this->assertStringContainsString('RefreshCcwDot', $sMenuAccount);
+        $this->assertStringContainsString("t('Manage profiles')", $sMenuAccount);
+        $this->assertStringContainsString("t('Switch to {{name}}'", $sMenuAccount);
+        $this->assertStringContainsString('neo-menu-no-highlight', $sMenuAccount);
+        $this->assertStringContainsString('<Tooltip content={switchLabel} side="top" className="w-full">', $sMenuAccount);
+        $this->assertStringNotContainsString('RadioButton', $sMenuAccount);
+        $this->assertStringNotContainsString('max-w-64', $sMenuAccount);
+
+        $sHighlight = self::read('neo/packages/app/ui/atoms/menu-highlight.web.ts');
+        $this->assertStringContainsString('.neo-menu-no-highlight', $sHighlight);
+        $this->assertStringContainsString("start.closest('.neo-menu-no-highlight')", $sHighlight);
+
+        $sWebCss = self::read('neo/packages/app/design/styles/global.web.css');
+        $this->assertStringContainsString('.neo-map-switch-icon', $sWebCss);
+        $this->assertStringContainsString(':not(.neo-menu-no-highlight)', $sWebCss);
+
+        foreach (['de', 'es', 'fr', 'ru'] as $sLang) {
+            $sJson = self::read('neo/packages/app/default/translations/' . $sLang . '.json');
+            $this->assertStringContainsString('"Manage profiles":', $sJson, $sLang);
+            $this->assertStringContainsString('"Switch to {{name}}":', $sJson, $sLang);
+            $this->assertStringContainsString('"See all profiles":', $sJson, $sLang);
+        }
     }
 }

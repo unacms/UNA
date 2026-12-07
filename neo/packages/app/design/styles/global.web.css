@@ -1095,12 +1095,39 @@ webview {
     background-color: rgb(var(--accent));
 }
 
-/* The item's own hover & pressed fills (`item_ver`, borderless NeoButton, SettingsRow); selected, current page (`neo-menu-current`), and destructive rows keep their fill. */
-.neo-menu-highlight > :is(:hover, :active):not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive),
-.neo-menu-highlight > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active) > :not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive),
-.neo-menu-highlight .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active),
-.neo-menu-highlight .neo-btn.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active) {
+/* The item's own hover & pressed fills (`item_ver`, borderless NeoButton, SettingsRow); selected, current page (`neo-menu-current`), destructive, and opt-out (`neo-menu-no-highlight`) rows keep their fill. */
+.neo-menu-highlight > :is(:hover, :active):not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):not(.neo-menu-no-highlight),
+.neo-menu-highlight > .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):not(.neo-menu-no-highlight):is(:hover, :active) > :not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):not(.neo-menu-no-highlight),
+.neo-menu-highlight .group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active):not(.neo-menu-no-highlight):not(.neo-menu-no-highlight *),
+.neo-menu-highlight .neo-btn.group:not(.bg-accent):not(.neo-menu-current):not(.neo-menu-destructive):is(:hover, :active):not(.neo-menu-no-highlight):not(.neo-menu-no-highlight *) {
     background-color: transparent;
+}
+
+/* Account dropdown switch-profile icon (`RefreshCcwDot`): subtle counter-clockwise rotation on row hover/press. */
+.neo-map-switch-icon {
+    transition:
+        color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .neo-map-switch-icon {
+    transform: rotate(-28deg);
+}
+.group:active .neo-map-switch-icon {
+    transform: rotate(-60deg);
+}
+@media (prefers-reduced-motion: reduce) {
+    :where(:root:not([data-motion='full'])) .neo-map-switch-icon {
+        transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :where(:root:not([data-motion='full'])) .group:is(:hover, :active) .neo-map-switch-icon {
+        transform: none;
+    }
+}
+:where(:root[data-motion='reduce']) .neo-map-switch-icon {
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+:where(:root[data-motion='reduce']) .group:is(:hover, :active) .neo-map-switch-icon {
+    transform: none;
 }
 
 /* Animated Lucide icons (ui/atoms/animated-icons, animated-icons.md). The engine draws plain SVG; all motion is here.

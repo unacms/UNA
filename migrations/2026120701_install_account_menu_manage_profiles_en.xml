@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Account dropdown: "Manage profiles" button and "Switch to {0}" tooltip strings. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_txt_manage_profiles"><![CDATA[Manage profiles]]></string_add>
+    <string_add name="_sys_txt_switch_to_profile"><![CDATA[Switch to {0}]]></string_add>
+</resources>

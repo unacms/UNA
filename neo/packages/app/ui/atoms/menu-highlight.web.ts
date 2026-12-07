@@ -41,14 +41,14 @@ export function useMenuHighlight() {
         if (typeof list.addEventListener !== 'function') return;
         lists.get(list)?.();
 
-        const SKIP_SELECTOR = '.neo-menu-destructive, .neo-menu-current, .bg-accent, [aria-current="page"], [aria-checked="true"]';
+        const SKIP_SELECTOR = '.neo-menu-no-highlight, .neo-menu-destructive, .neo-menu-current, .bg-accent, [aria-current="page"], [aria-checked="true"]';
 
         // The item's interactive row surface inside this list: when a row's `.group` surface sits inside
         // nested wrappers (e.g. ElementMenu -> View -> depth View -> NeoButtonLink -> PressTransition -> NeoButton),
         // target that `.group` directly so the glider matches the exact 12px rounded row box instead of a 0px outer View.
         const itemOf = (target: EventTarget | null) => {
             const start = target instanceof HTMLElement ? target : null;
-            if (!start) return null;
+            if (!start || start.closest('.neo-menu-no-highlight')) return null;
             const nested = start.closest('.neo-menu-highlight');
             if (nested && nested !== list && list.contains(nested)) return null;
 

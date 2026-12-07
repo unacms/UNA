@@ -392,4 +392,16 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         $this->assertFalse($oCore->isColorSchemeSwitchable());
         $this->assertSame('', $oCore->getColorSchemeMenu('bx-test-color-scheme'));
     }
+
+    public function testGetCodeCompactOmitsSwitcherPopupsAndFooterId(): void
+    {
+        $sCompact = $this->footer()->getCodeCompact();
+
+        $this->assertNotSame('', $sCompact);
+        $this->assertStringContainsString('bx-menu-object-sys_footer', $sCompact);
+        $this->assertStringNotContainsString('id="bx-menu-footer"', $sCompact);
+        $this->assertStringNotContainsString('id="' . BxBaseMenuFooter::POPUP_COLOR_SCHEME . '"', $sCompact);
+        $this->assertStringNotContainsString('id="' . BxBaseMenuFooter::POPUP_SOUNDS . '"', $sCompact);
+        $this->assertStringNotContainsString('id="' . BxBaseMenuFooter::POPUP_ACCESSIBILITY . '"', $sCompact);
+    }
 }

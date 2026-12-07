@@ -36,6 +36,19 @@ class BxBaseMenuFooter extends BxTemplMenu
     }
 
     /**
+     * Compact footer markup without switcher popups or version comment, safe to embed inside
+     * the account dropdown without duplicating #bx-menu-footer or switcher popup DOM IDs.
+     */
+    public function getCodeCompact ()
+    {
+        $sCode = parent::getCode();
+        if($sCode)
+            $sCode = preg_replace('/\s+id="bx-menu-footer"/', '', $sCode, 1);
+
+        return $sCode;
+    }
+
+    /**
      * The menus of the Theme, Sounds and Accessibility items, for the items the footer shows. They are outside the
      * menu's cache, and the visitor's own choice is marked by script: bx_sound_mark_switches, bx_a11y_mark_switches
      * and the template's colour scheme code.

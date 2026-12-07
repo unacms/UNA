@@ -5477,8 +5477,10 @@
     <string name="_sys_txt_followers_counter"><![CDATA[Followers: {0}]]></string>
     <string name="_sys_txt_friends_counter"><![CDATA[Friends: {0}]]></string>
     <string name="_sys_txt_login_invalid_role"><![CDATA[Access denied]]></string>
+    <string name="_sys_txt_manage_profiles"><![CDATA[Manage profiles]]></string>
     <string name="_sys_txt_my_profiles"><![CDATA[Create a new profile]]></string>
     <string name="_sys_txt_switch_profiles"><![CDATA[Switch to]]></string>
+    <string name="_sys_txt_switch_to_profile"><![CDATA[Switch to {0}]]></string>
     <string name="_sys_txt_new_picture"><![CDATA[New picture]]></string>
     <string name="_sys_txt_not_found"><![CDATA[Not found]]></string>
     <string name="_sys_txt_no_picture_uploaded"><![CDATA[No picture uploaded]]></string>
