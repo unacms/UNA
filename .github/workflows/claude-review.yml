@@ -112,8 +112,13 @@ jobs:
     # The CLI is run directly, not through anthropics/claude-code-action: the API refuses the
     # action's requests (CLAUDE_CODE_ENTRYPOINT=claude-code-github-action) with "Credit balance
     # is too low" on this organization's key, while the same key works for the CLI.
+    # Only the Linux build's package, without lifecycle scripts: its binary is run directly.
     - name: Install Claude Code
-      run: npm install --global @anthropic-ai/claude-code@2.1.337
+      run: |
+        npm install --global --ignore-scripts @anthropic-ai/claude-code-linux-x64@2.1.337
+        bin="$(npm root --global)/@anthropic-ai/claude-code-linux-x64/claude"
+        "$bin" --version
+        echo "CLAUDE_BIN=$bin" >> "$GITHUB_ENV"
 
     - name: Review
       env:
@@ -162,7 +167,7 @@ jobs:
         PROMPT
 
         # Only the user's settings: none of the repository's hooks or MCP servers run.
-        claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
+        "$CLAUDE_BIN" -p "$(cat "$RUNNER_TEMP/prompt.md")" \
           --model claude-opus-5-5 \
           --setting-sources user \
           --strict-mcp-config \
