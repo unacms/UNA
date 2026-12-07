@@ -79,6 +79,32 @@ class BxDolMenuQuery extends BxDolDb
         ]) !== false;
     }
 
+    /**
+     * The items of a set, in their order: id => [name, parent_id, order].
+     * @param string $sSetName set name
+     * @return array
+     */
+    static public function getMenuItemsOrder($sSetName)
+    {
+        $aResult = [];
+        $aRows = BxDolDb::getInstance()->getAll("SELECT `id`, `name`, `parent_id`, `order` FROM `sys_menu_items` WHERE `set_name` = :set ORDER BY `order` ASC, `id` ASC", [
+            'set' => $sSetName,
+        ]);
+        foreach($aRows as $aRow) {
+            $aResult[(int)$aRow['id']] = ['name' => $aRow['name'], 'parent_id' => (int)$aRow['parent_id'], 'order' => (int)$aRow['order']];
+        }
+
+        return $aResult;
+    }
+
+    static public function setMenuItemOrder($iId, $iOrder)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `order` = :order WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'order' => (int)$iOrder,
+        ]) !== false;
+    }
+
     static public function addMenuItemToSet($aMenuItem)
     {
         $oDb = BxDolDb::getInstance();

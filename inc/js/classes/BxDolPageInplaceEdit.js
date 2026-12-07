@@ -14,6 +14,8 @@
  * - the page's heading, a block's title, a menu item's title or description and a form field's caption are edited in
  *   a popup.
  * A click outside a form that nothing was changed in closes it.
+ * Blocks, menu items and form fields show a grip at their start side: dragged by it, they go to another place among
+ * the others (a block to another cell of the page too), and the arrow keys move them one place on.
  */
 function BxDolPageInplaceEdit(oOptions) {
     this._sObjName = oOptions.sObjName == undefined ? 'oBxDolPageInplaceEdit' : oOptions.sObjName;
@@ -24,6 +26,10 @@ function BxDolPageInplaceEdit(oOptions) {
     this._sTxtEditText = oOptions.sTxtEditText || '';
     this._sTxtError = oOptions.sTxtError || '';
     this._sTxtLanguageUnsaved = oOptions.sTxtLanguageUnsaved || '';
+    this._sTxtMove = oOptions.sTxtMove || '';
+    this._sPageId = oOptions.sPageId || '';
+    this._oCells = oOptions.oCells || {}; // the id of the element holding a cell of the page => the cell's number
+    this._sCsrfToken = oOptions.sCsrfToken || '';
 
     this._sStorageKey = 'bx-page-inplace-edit';
     this._sClassOn = 'bx-page-inplace-edit-on';
@@ -33,6 +39,8 @@ function BxDolPageInplaceEdit(oOptions) {
     this._sIdTextPopup = 'bx-page-inplace-text-popup';
     this._sIdPencil = 'bx-page-inplace-edit-pencil';
     this._sIdOutline = 'bx-page-inplace-edit-outline';
+    this._sIdGrip = 'bx-page-inplace-edit-grip';
+    this._sIdDrop = 'bx-page-inplace-edit-drop';
     // classes of a menu item that are not its name
     this._aClassesNotName = ['bx-menu-item-inplace', 'bx-menu-item-inplace-info', 'bx-menu-item-icon-only', 'bx-menu-item-info', 'bx-menu-item-title'];
 
@@ -40,6 +48,9 @@ function BxDolPageInplaceEdit(oOptions) {
     this._oText = null; // the text edited in the popup: {t, i, n, f, el}
     this._oHover = null; // what the pencil edits: a text, or a block {t: 'content', i: block id, el}
     this._iHideTimer = 0;
+    this._oMove = null; // what the grip moves: {t: 'block', 'menu' or 'form', el}
+    this._oDrag = null; // what is being dragged by the grip, and from where
+    this._iGripTimer = 0;
 
     var $this = this;
     $(document).ready(function() {
@@ -76,29 +87,58 @@ BxDolPageInplaceEdit.prototype.init = function()
         $this._editHovered();
     });
 
+    // The grip is held, not clicked: dragged, or moved with the arrow keys.
+    $(document).on('pointerdown', '#' + this._sIdGrip, function(oEvent) {
+        $this._startDrag(oEvent.originalEvent);
+    });
+    $(document).on('click', '#' + this._sIdGrip, function(oEvent) {
+        oEvent.preventDefault();
+        oEvent.stopPropagation();
+    });
+    $(document).on('keydown', '#' + this._sIdGrip, function(oEvent) {
+        $this._onGripKey(oEvent);
+    });
+    document.addEventListener('pointermove', function(oEvent) {
+        if($this._oDrag)
+            $this._onDrag(oEvent.clientX, oEvent.clientY);
+    });
+    document.addEventListener('pointerup', function() {
+        if($this._oDrag)
+            $this._endDrag(true);
+    });
+    document.addEventListener('pointercancel', function() {
+        if($this._oDrag)
+            $this._endDrag(false);
+    });
+
     // Where the pointer is, once a frame at most.
     var iFrame = 0, oLast = null;
     $(document).on('mousemove', function(oEvent) {
         oLast = oEvent;
-        if(iFrame)
+        if(iFrame || $this._oDrag)
             return;
 
         iFrame = window.requestAnimationFrame(function() {
             iFrame = 0;
             $this._onPoint($(oLast.target), oLast.clientX, oLast.clientY);
+            $this._onPointMove($(oLast.target));
         });
     });
 
     $(document).on('focusin', function(oEvent) {
         $this._onPoint($(oEvent.target));
+        $this._onPointMove($(oEvent.target));
     });
 
     $(document).on('mouseleave', function() {
         $this._hidePencilSoon();
+        $this._hideGripSoon();
     });
 
     $(window).on('resize scroll', function() {
         $this._hidePencil();
+        if(!$this._oDrag)
+            $this._hideGrip();
     });
 
     // Another page in place of this one (htmx).
@@ -118,6 +158,11 @@ BxDolPageInplaceEdit.prototype.init = function()
     $(document).on('keydown', function(oEvent) {
         if(oEvent.key != 'Escape')
             return;
+
+        if($this._oDrag) {
+            $this._endDrag(false);
+            return;
+        }
 
         var oBlock = $(oEvent.target).closest('.' + $this._sClassEditing);
         if(oBlock.length)
@@ -140,12 +185,20 @@ BxDolPageInplaceEdit.prototype.init = function()
  */
 BxDolPageInplaceEdit.prototype.setPage = function(oOptions)
 {
+    if(this._oDrag)
+        this._endDrag(false);
+
     this._hidePencil();
+    this._hideGrip();
     this._oEditing = {};
     this._oText = null;
 
     this._sObject = oOptions.sObject;
     this._aBlocks = oOptions.aBlocks || {};
+    this._sPageId = oOptions.sPageId || '';
+    this._oCells = oOptions.oCells || {};
+    if(oOptions.sCsrfToken)
+        this._sCsrfToken = oOptions.sCsrfToken;
 
     // The new page's code runs before the page is in its place: its blocks and its pencil are marked once it is.
     var $this = this;
@@ -169,12 +222,17 @@ BxDolPageInplaceEdit.prototype._markPage = function()
         $('#bx-page-block-' + sId).addClass($this._sClassBlock).attr('data-bx-inplace-edit', sType);
     });
 
-    var oPencils = $('[id="' + this._sIdPencil + '"]');
-    oPencils.slice(1).remove();
-    oPencils.first().appendTo('body');
+    $.each([this._sIdPencil, this._sIdGrip], function(i, sId) {
+        var oButtons = $('[id="' + sId + '"]');
+        oButtons.slice(1).remove();
+        oButtons.first().appendTo('body');
+    });
 
-    if(!$('#' + this._sIdOutline).length)
-        $('<div id="' + this._sIdOutline + '" class="' + this._sIdOutline + '" aria-hidden="true"></div>').appendTo('body');
+    $.each([this._sIdOutline, this._sIdDrop], function(i, sId) {
+        if(!$('#' + sId).length)
+            $('<div id="' + sId + '" class="' + sId + '" aria-hidden="true"></div>').hide().appendTo('body');
+    });
+    $('#' + this._sIdOutline).show();
 };
 
 BxDolPageInplaceEdit.prototype.toggle = function()
@@ -870,8 +928,13 @@ BxDolPageInplaceEdit.prototype._setMode = function(bOn)
     $('html').toggleClass(this._sClassOn, bOn);
     this._markSwitch();
 
-    if(!bOn)
+    if(!bOn) {
+        if(this._oDrag)
+            this._endDrag(false);
+
         this._hidePencil();
+        this._hideGrip();
+    }
 };
 
 /**
@@ -918,6 +981,439 @@ BxDolPageInplaceEdit.prototype._parseJson = function(sData)
     } catch(e) {
         return null;
     }
+};
+
+/**
+ * The pointer (or the keyboard's focus) came to an element: the grip goes to what can be moved there, if anything, and
+ * stays while the pointer is on the grip.
+ */
+BxDolPageInplaceEdit.prototype._onPointMove = function(oElement)
+{
+    if(!$('html').hasClass(this._sClassOn) || this._oDrag)
+        return;
+
+    if(oElement.closest('#' + this._sIdGrip).length) {
+        this._keepGrip();
+        return;
+    }
+
+    var oMove = this._getMovable(oElement);
+    if(!oMove) {
+        this._hideGripSoon();
+        return;
+    }
+
+    this._keepGrip();
+    if(!this._oMove || this._oMove.el[0] !== oMove.el[0])
+        this._showGrip(oMove);
+};
+
+/**
+ * What can be moved where the element is, the innermost: a form's field, a menu item, a block of the page; or null.
+ * Only what has another of its kind to change places with.
+ */
+BxDolPageInplaceEdit.prototype._getMovable = function(oElement)
+{
+    if(oElement.closest('#' + this._sIdPencil + ', #' + this._sIdTextPopup + ', .bx-popup-applied, .' + this._sClassEditing).length)
+        return null;
+
+    var aKinds = [
+        {t: 'form', el: oElement.closest('[data-bx-inplace-field]')},
+        {t: 'menu', el: oElement.closest('li[class*="bx-menu-item-"]')},
+        {t: 'block', el: oElement.closest('[id^="bx-page-block-"]')}
+    ];
+    for(var i = 0; i < aKinds.length; i++) {
+        var oMove = aKinds[i];
+        if(oMove.el.length && this._getSiblings(oMove).length > 1)
+            return oMove;
+    }
+
+    return null;
+};
+
+/**
+ * What it changes places with, itself included, in the order they are in: the fields of the same form display, the
+ * items of the same menu and level, the blocks of the same cell of the page.
+ */
+BxDolPageInplaceEdit.prototype._getSiblings = function(oMove)
+{
+    var $this = this;
+    var oParent = oMove.el.parent();
+
+    switch(oMove.t) {
+        case 'form':
+            var sDisplay = oMove.el.attr('data-bx-inplace-display');
+            return oParent.children('[data-bx-inplace-field]').filter(function() {
+                return $(this).attr('data-bx-inplace-display') === sDisplay;
+            });
+
+        case 'menu':
+            if(!this._getMenuObject(oMove.el))
+                return $();
+
+            return oParent.children('li').filter(function() {
+                return $this._getClassValue($(this), 'bx-menu-item-') !== '';
+            });
+
+        case 'block':
+            if(!this._getCell(oParent))
+                return $();
+
+            return this._getBlocks(oParent);
+    }
+
+    return $();
+};
+
+BxDolPageInplaceEdit.prototype._getBlocks = function(oCell)
+{
+    return oCell.children('[id^="bx-page-block-"]');
+};
+
+BxDolPageInplaceEdit.prototype._getBlockIds = function(oCell)
+{
+    return this._getBlocks(oCell).map(function() {
+        return this.id.replace('bx-page-block-', '');
+    }).get();
+};
+
+BxDolPageInplaceEdit.prototype._getMenuObject = function(oItem)
+{
+    return this._getClassValue(oItem.closest('[class*="bx-menu-object-"]'), 'bx-menu-object-');
+};
+
+/**
+ * The number of the page's cell this element holds, or 0 when it is not one.
+ */
+BxDolPageInplaceEdit.prototype._getCell = function(oCell)
+{
+    if(!oCell.is('.bx-layout-cell') || !this._sPageId || !oCell.closest('#' + this._sPageId).length)
+        return 0;
+
+    return parseInt(this._oCells[oCell.attr('id')]) || 0;
+};
+
+/**
+ * The page's cells, each with its number.
+ */
+BxDolPageInplaceEdit.prototype._getCells = function()
+{
+    var $this = this;
+
+    return $('#' + this._sPageId + ' .bx-layout-cell').filter(function() {
+        return $this._getCell($(this)) > 0;
+    });
+};
+
+/**
+ * The grip on the start side of what it moves: at the top corner of a block, in the middle of a field or an item, half
+ * over its edge, so the way from it to the grip stays over it.
+ */
+BxDolPageInplaceEdit.prototype._showGrip = function(oMove)
+{
+    var r = oMove.el[0].getBoundingClientRect();
+    if(!r.width || !r.height) {
+        this._hideGrip();
+        return;
+    }
+
+    this._oMove = oMove;
+
+    var oGrip = $('#' + this._sIdGrip);
+    var iSize = oGrip.outerWidth() || 28;
+    var bRtl = this._isRtl(oMove.el);
+    var iLeft = (bRtl ? r.right : r.left) - iSize / 2;
+    var iTop = oMove.t == 'block' ? r.top - iSize / 2 : r.top + r.height / 2 - iSize / 2;
+
+    iLeft = Math.max(4, Math.min(iLeft, document.documentElement.clientWidth - iSize - 4));
+    iTop = Math.max(4, iTop);
+
+    oGrip.attr({'aria-label': this._sTxtMove, 'title': this._sTxtMove}).css({
+        left: iLeft + window.scrollX,
+        top: iTop + window.scrollY
+    }).addClass('bx-page-inplace-edit-grip-on');
+};
+
+BxDolPageInplaceEdit.prototype._hideGripSoon = function()
+{
+    var $this = this;
+
+    if(this._iGripTimer || this._oDrag)
+        return;
+
+    this._iGripTimer = setTimeout(function() {
+        $this._hideGrip();
+    }, 400);
+};
+
+BxDolPageInplaceEdit.prototype._keepGrip = function()
+{
+    clearTimeout(this._iGripTimer);
+    this._iGripTimer = 0;
+};
+
+BxDolPageInplaceEdit.prototype._hideGrip = function()
+{
+    this._keepGrip();
+    this._oMove = null;
+
+    $('#' + this._sIdGrip).removeClass('bx-page-inplace-edit-grip-on');
+};
+
+BxDolPageInplaceEdit.prototype._isRtl = function(oElement)
+{
+    return $('html').attr('dir') == 'rtl' || oElement.closest('[dir="rtl"]').length > 0;
+};
+
+/**
+ * The grip is taken: what it is at follows the pointer until it is let go (_endDrag).
+ */
+BxDolPageInplaceEdit.prototype._startDrag = function(oEvent)
+{
+    if(!this._oMove || (oEvent.button !== undefined && oEvent.button !== 0))
+        return;
+
+    oEvent.preventDefault();
+
+    var oMove = this._oMove;
+    this._oDrag = {
+        t: oMove.t,
+        el: oMove.el,
+        before: this._getState(oMove),
+        parent: oMove.el.parent(),
+        next: oMove.el.next(),
+        place: null
+    };
+
+    try {
+        document.getElementById(this._sIdGrip).setPointerCapture(oEvent.pointerId);
+    } catch(e) {}
+
+    this._hidePencil();
+    $('html').addClass('bx-page-inplace-edit-dragging');
+    oMove.el.addClass('bx-page-inplace-edit-moving');
+};
+
+BxDolPageInplaceEdit.prototype._onDrag = function(iX, iY)
+{
+    var oPlace = this._getDropPlace(iX, iY);
+    this._oDrag.place = oPlace;
+
+    var oDrop = $('#' + this._sIdDrop);
+    if(!oPlace) {
+        oDrop.hide();
+        return;
+    }
+
+    oDrop.css({
+        left: oPlace.line.left + window.scrollX,
+        top: oPlace.line.top + window.scrollY,
+        width: oPlace.line.width,
+        height: oPlace.line.height
+    }).show();
+};
+
+/**
+ * Where the dragged one would go with the pointer here: the list it would be in (parent), what it would be before
+ * (null at the end) and the line that shows it.
+ */
+BxDolPageInplaceEdit.prototype._getDropPlace = function(iX, iY)
+{
+    var oDrag = this._oDrag;
+    var oParent = oDrag.parent;
+
+    // A block goes to the cell nearest to the pointer.
+    if(oDrag.t == 'block') {
+        var iBest = -1;
+        this._getCells().each(function() {
+            var r = this.getBoundingClientRect();
+            var iDistance = Math.hypot(Math.max(r.left - iX, 0, iX - r.right), Math.max(r.top - iY, 0, iY - r.bottom));
+            if(iBest < 0 || iDistance < iBest) {
+                iBest = iDistance;
+                oParent = $(this);
+            }
+        });
+    }
+
+    var oList = oDrag.t == 'block' ? this._getBlocks(oParent) : this._getSiblings(oDrag);
+    oList = oList.filter(':visible').not(oDrag.el);
+
+    var aRects = oList.map(function() {
+        return this.getBoundingClientRect();
+    }).get();
+
+    var bRow = oDrag.t == 'menu' && aRects.length > 1 && Math.abs(aRects[0].top - aRects[1].top) < aRects[0].height / 2;
+    var bRtl = this._isRtl(oParent);
+
+    var iBefore = aRects.length;
+    for(var i = 0; i < aRects.length; i++) {
+        var r = aRects[i];
+        var bHere = bRow
+            ? iY < r.top || (iY <= r.bottom && (bRtl ? iX > r.right - r.width / 2 : iX < r.left + r.width / 2))
+            : iY < r.top + r.height / 2;
+        if(bHere) {
+            iBefore = i;
+            break;
+        }
+    }
+
+    var oLine;
+    var p = oParent[0].getBoundingClientRect();
+    if(bRow) {
+        var rRow = aRects[Math.min(iBefore, aRects.length - 1)];
+        var bEnd = iBefore == aRects.length;
+        var iEdge = bEnd ? (bRtl ? rRow.left : rRow.right) : (bRtl ? rRow.right : rRow.left);
+        oLine = {left: iEdge - 1.5, top: rRow.top, width: 3, height: rRow.height};
+    }
+    else {
+        var iLineY;
+        if(!aRects.length)
+            iLineY = p.top + 4;
+        else if(iBefore < aRects.length)
+            iLineY = aRects[iBefore].top - 3;
+        else
+            iLineY = aRects[aRects.length - 1].bottom + 1;
+
+        oLine = {left: p.left, top: iLineY, width: p.width, height: 3};
+    }
+
+    return {
+        parent: oParent,
+        before: iBefore < oList.length ? oList[iBefore] : null,
+        after: iBefore == oList.length && oList.length ? oList[oList.length - 1] : null,
+        line: oLine
+    };
+};
+
+/**
+ * The grip is let go: dropped, what it moved goes to its new place and the new order is saved; else it stays.
+ */
+BxDolPageInplaceEdit.prototype._endDrag = function(bDrop)
+{
+    var oDrag = this._oDrag;
+    this._oDrag = null;
+
+    $('html').removeClass('bx-page-inplace-edit-dragging');
+    oDrag.el.removeClass('bx-page-inplace-edit-moving');
+    $('#' + this._sIdDrop).hide();
+
+    if(!bDrop || !oDrag.place)
+        return;
+
+    var oPlace = oDrag.place;
+    if(oPlace.before)
+        $(oPlace.before).before(oDrag.el);
+    else if(oPlace.after)
+        $(oPlace.after).after(oDrag.el);
+    else
+        oPlace.parent.prepend(oDrag.el);
+
+    this._saveOrder(oDrag);
+    this._showGrip({t: oDrag.t, el: oDrag.el});
+};
+
+/**
+ * The arrow keys on the grip move what it is at one place back or on.
+ */
+BxDolPageInplaceEdit.prototype._onGripKey = function(oEvent)
+{
+    var oMove = this._oMove;
+    var aKeys = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1};
+    if(!oMove || this._oDrag || aKeys[oEvent.key] === undefined)
+        return;
+
+    oEvent.preventDefault();
+
+    var iStep = aKeys[oEvent.key];
+    if((oEvent.key == 'ArrowLeft' || oEvent.key == 'ArrowRight') && this._isRtl(oMove.el))
+        iStep = -iStep;
+
+    var oList = this._getSiblings(oMove);
+    var iIndex = oList.index(oMove.el);
+    var oOther = oList.eq(iIndex + iStep);
+    if(iIndex + iStep < 0 || !oOther.length)
+        return;
+
+    var oDrag = {t: oMove.t, el: oMove.el, before: this._getState(oMove), parent: oMove.el.parent(), next: oMove.el.next()};
+    if(iStep < 0)
+        oOther.before(oMove.el);
+    else
+        oOther.after(oMove.el);
+
+    this._saveOrder(oDrag);
+    this._showGrip(oMove);
+};
+
+/**
+ * The order of the list the item is in, as the server takes it.
+ */
+BxDolPageInplaceEdit.prototype._getState = function(oMove)
+{
+    var $this = this;
+    var oList = this._getSiblings(oMove);
+
+    switch(oMove.t) {
+        case 'form':
+            return {
+                d: oMove.el.attr('data-bx-inplace-display'),
+                items: oList.map(function() { return $(this).attr('data-bx-inplace-field'); }).get()
+            };
+
+        case 'menu':
+            return {
+                n: this._getMenuObject(oMove.el),
+                items: oList.map(function() { return $this._getClassValue($(this), 'bx-menu-item-'); }).get()
+            };
+
+        case 'block':
+            var oCells = {};
+            oCells[this._getCell(oMove.el.parent())] = this._getBlockIds(oMove.el.parent());
+            return {cells: oCells};
+    }
+
+    return {};
+};
+
+/**
+ * Save the new order of the list the item went to (and of the cell a block left). When nothing changed nothing is
+ * sent; when it is not saved the item goes back to where it was.
+ */
+BxDolPageInplaceEdit.prototype._saveOrder = function(oDrag)
+{
+    var $this = this;
+    var oMove = {t: oDrag.t, el: oDrag.el};
+    var oState = this._getState(oMove);
+
+    if(oDrag.t == 'block') {
+        var iFrom = this._getCell(oDrag.parent);
+        if(iFrom && oState.cells[iFrom] === undefined)
+            oState.cells[iFrom] = this._getBlockIds(oDrag.parent);
+    }
+
+    if(JSON.stringify(oState) === JSON.stringify(oDrag.before))
+        return;
+
+    var fRestore = function(sMsg) {
+        if(oDrag.next.length && oDrag.next.parent()[0] === oDrag.parent[0])
+            oDrag.next.before(oDrag.el);
+        else
+            oDrag.parent.append(oDrag.el);
+
+        $this._hideGrip();
+        bx_alert(sMsg || $this._sTxtError);
+    };
+
+    $.post(this._sActionUrl, $.extend({
+        o: this._sObject,
+        a: 'inplace_order',
+        t: oDrag.t,
+        csrf_token: this._sCsrfToken
+    }, oState), function(oData) {
+        if(!oData || parseInt(oData.code) !== 0)
+            fRestore(oData && oData.msg);
+    }, 'json').fail(function() {
+        fRestore();
+    });
 };
 
 /**

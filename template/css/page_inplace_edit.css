@@ -12,14 +12,16 @@
     color: rgb(var(--bx-accent-400, 96 165 250));
 }
 
-.bx-page-inplace-edit-pencil .sys-icon {
+.bx-page-inplace-edit-pencil .sys-icon,
+.bx-page-inplace-edit-grip .sys-icon {
     width: 1rem;
     height: 1rem;
     font-size: 0.875rem;
     line-height: 1;
 }
 
-.bx-page-inplace-edit-pencil:focus-visible {
+.bx-page-inplace-edit-pencil:focus-visible,
+.bx-page-inplace-edit-grip:focus-visible {
     outline: 2px solid rgb(var(--bx-accent-500, 59 130 246));
     outline-offset: 2px;
 }
@@ -52,8 +54,9 @@
     transition: opacity 120ms ease-out;
 }
 
-/* The pencil: what it is at is edited with a click on it. */
-.bx-page-inplace-edit-pencil {
+/* The pencil: what it is at is edited with a click on it. The grip: what it is at is dragged by it to another place. */
+.bx-page-inplace-edit-pencil,
+.bx-page-inplace-edit-grip {
     position: absolute;
     top: 0;
     left: 0;
@@ -76,17 +79,35 @@
     transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms;
 }
 
-.dark .bx-page-inplace-edit-pencil {
+.dark .bx-page-inplace-edit-pencil,
+.dark .bx-page-inplace-edit-grip {
     border-color: #27272a;
 }
 
-.bx-page-inplace-edit-pencil .sys-icon {
+/* The grip is the quiet one of the two, and is held, not clicked. */
+.bx-page-inplace-edit-grip {
+    border-color: rgb(var(--bx-accent-600, 37 99 235));
+    background-color: #ffffff;
+    color: rgb(var(--bx-accent-600, 37 99 235));
+    cursor: grab;
+    touch-action: none;
+}
+
+.dark .bx-page-inplace-edit-grip {
+    border-color: rgb(var(--bx-accent-400, 96 165 250));
+    background-color: #27272a;
+    color: rgb(var(--bx-accent-400, 96 165 250));
+}
+
+.bx-page-inplace-edit-pencil .sys-icon,
+.bx-page-inplace-edit-grip .sys-icon {
     width: 0.875rem;
     height: 0.875rem;
     font-size: 0.75rem;
 }
 
-.bx-page-inplace-edit-pencil.bx-page-inplace-edit-pencil-on {
+.bx-page-inplace-edit-pencil.bx-page-inplace-edit-pencil-on,
+.bx-page-inplace-edit-grip.bx-page-inplace-edit-grip-on {
     opacity: 1;
     visibility: visible;
     transform: scale(1);
@@ -94,15 +115,41 @@
 }
 
 /* A little more room to hit it than it shows. */
-.bx-page-inplace-edit-pencil::before {
+.bx-page-inplace-edit-pencil::before,
+.bx-page-inplace-edit-grip::before {
     content: "";
     position: absolute;
     inset: -0.375rem;
     border-radius: 9999px;
 }
 
-.bx-page-inplace-edit-pencil:hover {
+.bx-page-inplace-edit-pencil:hover,
+.bx-page-inplace-edit-grip:hover {
     transform: scale(1.1);
+}
+
+/*
+ * While something is dragged by its grip: it fades where it was, a line shows where it goes, and the page's text is
+ * not selected on the way.
+ */
+.bx-page-inplace-edit-dragging,
+.bx-page-inplace-edit-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.bx-page-inplace-edit-moving {
+    opacity: 0.4;
+}
+
+.bx-page-inplace-edit-drop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5003;
+    border-radius: 9999px;
+    background-color: rgb(var(--bx-accent-600, 37 99 235));
+    pointer-events: none;
 }
 
 /*
@@ -151,17 +198,21 @@
 
 @media (prefers-reduced-motion: reduce) {
     html:not([data-motion="full"]) .bx-page-inplace-edit-pencil,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-grip,
     html:not([data-motion="full"]) .bx-page-inplace-edit-outline {
         transition: none;
     }
 }
 html[data-motion="reduce"] .bx-page-inplace-edit-pencil,
+html[data-motion="reduce"] .bx-page-inplace-edit-grip,
 html[data-motion="reduce"] .bx-page-inplace-edit-outline {
     transition: none;
 }
 
 @media print {
     .bx-page-inplace-edit-pencil,
+    .bx-page-inplace-edit-grip,
+    .bx-page-inplace-edit-drop,
     .bx-page-inplace-edit-outline {
         display: none;
     }

@@ -4807,6 +4807,7 @@
 	<string name="_sys_page_inplace_edit_err_not_found"><![CDATA[Этот блок здесь больше нельзя изменить. Обновите страницу и попробуйте ещё раз.]]></string>
 	<string name="_sys_page_inplace_edit_err_save"><![CDATA[Блок не сохранён. Попробуйте ещё раз.]]></string>
 	<string name="_sys_page_inplace_edit_mode"><![CDATA[Режим правки]]></string>
+	<string name="_sys_page_inplace_edit_move"><![CDATA[Перетащите, чтобы переместить]]></string>
 	<string name="_sys_page_inplace_edit_save"><![CDATA[Сохранить]]></string>
 	<string name="_sys_page_inplace_edit_text"><![CDATA[Изменить текст]]></string>
 	<string name="_sys_page_inplace_edit_text_caption"><![CDATA[Текст]]></string>

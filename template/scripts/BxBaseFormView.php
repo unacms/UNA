@@ -1441,18 +1441,25 @@ BLAH;
     }
 
     /**
-     * A field of a form from Studio whose caption is the one Studio has: in the page's edit mode the operator can
-     * edit the caption in place (BxBasePage::performActionInplaceText), which finds it by the field's id.
+     * A field of a form from Studio, in the page's edit mode: the operator moves it among the form's other fields, and
+     * edits its caption in place when it is the one Studio has (BxBasePage::performActionInplaceText), which finds it
+     * by the field's id.
      */
     protected function _addInplaceTextAttr(&$aInput, $sCaption)
     {
         // the form's inputs are kept between renders: a mark from an earlier one goes
-        unset($aInput['tr_attrs']['data-bx-inplace-input']);
+        unset($aInput['tr_attrs']['data-bx-inplace-input'], $aInput['tr_attrs']['data-bx-inplace-field'], $aInput['tr_attrs']['data-bx-inplace-display']);
 
-        if (!$sCaption || $this->_bGenFormApi || empty($aInput['id']) || empty($aInput['caption_src']) || $aInput['caption'] != _t($aInput['caption_src']))
+        if ($this->_bGenFormApi || empty($aInput['id']) || !BxDolPage::isInplaceEditAllowed())
             return;
 
-        if (BxDolPage::isInplaceEditAllowed())
+        // A field of the form's display moves among the others (BxBasePage::performActionInplaceOrder).
+        if (!empty($this->aParams['display'])) {
+            $aInput['tr_attrs']['data-bx-inplace-field'] = (int)$aInput['id'];
+            $aInput['tr_attrs']['data-bx-inplace-display'] = $this->aParams['display'];
+        }
+
+        if ($sCaption && !empty($aInput['caption_src']) && $aInput['caption'] == _t($aInput['caption_src']))
             $aInput['tr_attrs']['data-bx-inplace-input'] = (int)$aInput['id'];
     }
 

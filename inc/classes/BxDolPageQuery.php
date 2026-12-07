@@ -485,6 +485,36 @@ class BxDolPageQuery extends BxDolDb
     }
 
     /**
+     * The page's blocks in its cells (not the inactive ones, cell 0), in their order: id => [cell_id, order].
+     * @param string $sObject page object
+     * @return array
+     */
+    public function getPageBlocksPlaces($sObject)
+    {
+        $aResult = [];
+        $aRows = $this->getAll("SELECT `id`, `cell_id`, `order` FROM `sys_pages_blocks` WHERE `object` = :object AND `cell_id` > 0 ORDER BY `cell_id` ASC, `order` ASC, `id` ASC", [
+            'object' => $sObject,
+        ]);
+        foreach($aRows as $aRow) {
+            $aResult[(int)$aRow['id']] = ['cell_id' => (int)$aRow['cell_id'], 'order' => (int)$aRow['order']];
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * A block's cell and its place in it.
+     */
+    public function setPageBlockPlace($iId, $iCellId, $iOrder)
+    {
+        return $this->query("UPDATE `sys_pages_blocks` SET `cell_id` = :cell, `order` = :order WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'cell' => (int)$iCellId,
+            'order' => (int)$iOrder,
+        ]) !== false;
+    }
+
+    /**
      * How many captions use a language key: titles of pages, blocks and menu items, text blocks, and captions and
      * descriptions of form fields. Strings that code reads by their key are not counted.
      */

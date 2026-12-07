@@ -255,6 +255,236 @@ class BxBasePage extends BxDolPage
     }
 
     /**
+     * In place reordering on the site, a POST with the CSRF token (`csrf_token`): `t` is what is moved, block (the
+     * page's blocks, `cells`: cell number => block ids as the cell shows them now), menu (`n` the menu object,
+     * `items`: item names) or form (`d` the form's display, `items`: field ids). Answers {code: 0}.
+     */
+    public function performActionInplaceOrder()
+    {
+        $aResult = ['code' => 0];
+        if(!self::isInplaceEditAllowed()) {
+            $aResult = ['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')];
+        }
+        else if(!self::isInplaceWriteRequest()) {
+            $aResult = ['code' => 4, 'msg' => _t('_sys_txt_form_submission_error_csrf_expired')];
+        }
+        else {
+            $mItems = bx_get('items');
+            $aItems = is_array($mItems) ? array_values($mItems) : [];
+            switch((string)bx_get('t')) {
+                case 'block':
+                    $mCells = bx_get('cells');
+                    $bResult = $this->saveInplaceBlocksOrder(is_array($mCells) ? $mCells : []);
+                    break;
+
+                case 'menu':
+                    $bResult = $this->saveInplaceMenuOrder((string)bx_get('n'), $aItems);
+                    break;
+
+                case 'form':
+                    $bResult = $this->saveInplaceFormOrder((string)bx_get('d'), $aItems);
+                    break;
+
+                default:
+                    $bResult = false;
+            }
+
+            if(!$bResult)
+                $aResult = ['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+        }
+
+        echoJson($aResult);
+    }
+
+    /**
+     * A change is a POST with a valid CSRF token, which stays for the next change.
+     */
+    public static function isInplaceWriteRequest()
+    {
+        if(!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+            return false;
+
+        $sToken = isset($_POST['csrf_token']) && is_string($_POST['csrf_token']) ? bx_process_input($_POST['csrf_token']) : '';
+        return BxDolForm::isCsrfTokenValid($sToken, false);
+    }
+
+    /**
+     * The page's blocks in the order its cells show them now. Each cell sent gets the blocks it shows, in that order;
+     * the blocks it doesn't show this operator (hidden for their level, on this screen) keep their places among them.
+     * @param array $aCells cell number => block ids
+     * @return boolean
+     */
+    public function saveInplaceBlocksOrder($aCells)
+    {
+        if(!self::isInplaceEditAllowed() || empty($aCells))
+            return false;
+
+        $aPlaces = $this->_oQuery->getPageBlocksPlaces($this->_sObject);
+        $iCells = (int)$this->_aObject['cells_number'];
+
+        $aShown = [];
+        foreach($aCells as $mCell => $mIds) {
+            $iCell = (int)$mCell;
+            if($iCell < 1 || $iCell > $iCells || !is_array($mIds))
+                return false;
+
+            $aShown[$iCell] = array_map('intval', array_values($mIds));
+            foreach($aShown[$iCell] as $iId)
+                if(!isset($aPlaces[$iId]))
+                    return false; // not a block of this page
+        }
+
+        $aMoved = array_fill_keys(array_merge(...array_values($aShown)), true);
+        if(count($aMoved) != count(array_merge(...array_values($aShown))))
+            return false; // a block in two places
+
+        foreach($aShown as $iCell => $aIds) {
+            $aAll = [];
+            foreach($aPlaces as $iId => $aPlace)
+                if($aPlace['cell_id'] == $iCell)
+                    $aAll[$iId] = $aPlace['order'];
+
+            foreach(self::getInplaceOrder($aAll, $aIds, $aMoved) as $iId => $iOrder) {
+                if($aPlaces[$iId]['cell_id'] == $iCell && $aPlaces[$iId]['order'] == $iOrder)
+                    continue;
+
+                if(!$this->_oQuery->setPageBlockPlace($iId, $iCell, $iOrder))
+                    return false;
+            }
+        }
+
+        $this->cleanCache(true);
+        return true;
+    }
+
+    /**
+     * A menu's items in the order the menu shows them now; the items it doesn't show keep their places. The items
+     * are of one level of the menu's set.
+     * @param string $sMenu menu object
+     * @param array $aNames item names
+     * @return boolean
+     */
+    public function saveInplaceMenuOrder($sMenu, $aNames)
+    {
+        $aMenu = $sMenu !== '' ? BxDolMenuQuery::getMenuObject($sMenu) : false;
+        if(!self::isInplaceEditAllowed() || empty($aMenu['set_name']) || count($aNames) < 2)
+            return false;
+
+        $aItems = BxDolMenuQuery::getMenuItemsOrder($aMenu['set_name']);
+        $aByName = [];
+        foreach($aItems as $iId => $aItem)
+            if(!isset($aByName[$aItem['name']]))
+                $aByName[$aItem['name']] = $iId;
+
+        // Items a class adds to the menu (not in its set) aren't moved: the others are.
+        $aShown = [];
+        foreach($aNames as $sName)
+            if(is_string($sName) && isset($aByName[$sName]))
+                $aShown[] = $aByName[$sName];
+
+        if(count($aShown) < 2)
+            return false;
+
+        $iParentId = $aItems[$aShown[0]]['parent_id'];
+        $aAll = [];
+        foreach($aItems as $iId => $aItem)
+            if($aItem['parent_id'] == $iParentId)
+                $aAll[$iId] = $aItem['order'];
+
+        if(count(array_unique($aShown)) != count($aShown) || array_diff($aShown, array_keys($aAll)))
+            return false; // twice, or items of another level
+
+        foreach(self::getInplaceOrder($aAll, $aShown) as $iId => $iOrder)
+            if($aAll[$iId] != $iOrder && !BxDolMenuQuery::setMenuItemOrder($iId, $iOrder))
+                return false;
+
+        bx_alert('system', 'menu_items_changed', 0, 0, ['set' => $aMenu['set_name']]);
+        bx_content_cache_del_by_prefix('menu_');
+        $this->cleanCache(true);
+        return true;
+    }
+
+    /**
+     * A form's fields in the order the form shows them now; the fields it doesn't show keep their places.
+     * @param string $sDisplay the form's display
+     * @param array $aIds field ids (sys_form_inputs)
+     * @return boolean
+     */
+    public function saveInplaceFormOrder($sDisplay, $aIds)
+    {
+        if(!self::isInplaceEditAllowed() || $sDisplay === '' || count($aIds) < 2)
+            return false;
+
+        $aInputs = BxDolFormQuery::getDisplayInputsOrder($sDisplay);
+        $aByInput = [];
+        $aAll = [];
+        foreach($aInputs as $iId => $aInput) {
+            $aByInput[$aInput['input_id']] = $iId;
+            $aAll[$iId] = $aInput['order'];
+        }
+
+        $aShown = [];
+        foreach($aIds as $mId) {
+            if(!isset($aByInput[(int)$mId]))
+                return false; // not a field of this display
+            $aShown[] = $aByInput[(int)$mId];
+        }
+
+        if(count(array_unique($aShown)) != count($aShown))
+            return false;
+
+        foreach(self::getInplaceOrder($aAll, $aShown) as $iId => $iOrder)
+            if($aAll[$iId] != $iOrder && !BxDolFormQuery::setDisplayInputOrder($iId, $iOrder))
+                return false;
+
+        $this->cleanCache(true);
+        return true;
+    }
+
+    /**
+     * The new order of a list after some of its items were moved: the items shown take the places shown items had, in
+     * the order they are shown now, and the others (not shown) stay where they were. An item shown that wasn't in
+     * the list (moved in from another) comes after; one moved out to another list leaves it.
+     * The numbers stay close to the old ones, and grow: nothing else moves for them.
+     * @param array $aAll id => order, as the list is
+     * @param array $aShown ids, as they are shown now
+     * @param array $aMoved id => true for every item shown in any list; one here and not in $aShown left this list
+     * @return array id => order
+     */
+    public static function getInplaceOrder($aAll, $aShown, $aMoved = [])
+    {
+        $aIsShown = array_fill_keys($aShown, true);
+        $aList = [];
+        $i = 0;
+        foreach(array_keys($aAll) as $mId) {
+            if(isset($aIsShown[$mId])) {
+                $aList[] = $aShown[$i++];
+            }
+            else if(!isset($aMoved[$mId])) {
+                $aList[] = $mId;
+            }
+        }
+        for($iCount = count($aShown); $i < $iCount; $i++)
+            $aList[] = $aShown[$i];
+
+        $aOld = array_values(array_intersect_key($aAll, array_flip($aList)));
+        sort($aOld);
+
+        $aResult = [];
+        $iPrev = null;
+        foreach($aList as $k => $mId) {
+            $iOrder = $aOld[$k] ?? ($iPrev !== null ? $iPrev + 1 : 1);
+            if($iPrev !== null && $iOrder <= $iPrev)
+                $iOrder = $iPrev + 1;
+
+            $aResult[$mId] = $iOrder;
+            $iPrev = $iOrder;
+        }
+
+        return $aResult;
+    }
+
+    /**
      * A caption the operator may edit in place, or false.
      * @param string $sType page (this page's heading), block (a block of this page), menu (a menu item) or form (a form field)
      * @param string $sId the block's id, the menu item's name or the form field's id
@@ -734,6 +964,11 @@ class BxBasePage extends BxDolPage
                 'sObject' => $this->_sObject,
                 'sActionUrl' => BX_DOL_URL_ROOT . 'page.php',
                 'aBlocks' => (object)array_map('strval', is_array($aBlocks) ? $aBlocks : []),
+                // Moving blocks between the page's cells: its layout, and which of its cells holds which cell of the page.
+                'sPageId' => 'bx-page-' . $this->_aObject['uri'],
+                'oCells' => (object)$this->_getInplaceCells(),
+                'sCsrfToken' => (string)BxDolForm::getCsrfToken(),
+                'sTxtMove' => _t('_sys_page_inplace_edit_move'),
                 'sTxtEdit' => _t('_sys_page_inplace_edit_block'),
                 'sTxtEditText' => _t('_sys_page_inplace_edit_text'),
                 'sTxtError' => _t('_sys_page_inplace_edit_err_save'),
@@ -745,6 +980,30 @@ class BxBasePage extends BxDolPage
     protected function _getInplaceEditJsObject()
     {
         return 'oBxDolPageInplaceEdit';
+    }
+
+    /**
+     * The cells of the page's layout: the id of the element that holds each cell of the page (bx-layout-cell-2 holds
+     * cell 1 in the wiki's layout) => the cell's number. Read from the layout's template, the rows it includes too.
+     * @return array
+     */
+    protected function _getInplaceCells()
+    {
+        $sHtml = (string)$this->_oTemplate->getHtml($this->_aObject['template']);
+        $sHtml = preg_replace_callback('/<bx_include_auto:([^\s\/>]+)\s*\/>/', function($a) {
+            return (string)$this->_oTemplate->getHtml($a[1]);
+        }, $sHtml);
+
+        // The cell's element, the tags inside it before the cell's marker, but not another cell's element.
+        preg_match_all('/id="(bx-layout-cell-\d+)"[^>]*>\s*(?:<(?![^>]*class="bx-layout-cell")[^>]*>\s*)*__cell_(\d+)__/', $sHtml, $aMatches, PREG_SET_ORDER);
+
+        $aResult = [];
+        $iCells = (int)$this->_aObject['cells_number'];
+        foreach($aMatches as $aMatch)
+            if((int)$aMatch[2] >= 1 && (int)$aMatch[2] <= $iCells && !isset($aResult[$aMatch[1]]))
+                $aResult[$aMatch[1]] = (int)$aMatch[2];
+
+        return $aResult;
     }
 
     /**

@@ -490,6 +490,184 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertSame('<p>Mine</p>', $oPage->getInplaceEditSource($oPage->getInplaceEditBlock($iBlock), $iLangId));
     }
 
+    public function testTheNewOrderKeepsWhatIsNotShownInItsPlace(): void
+    {
+        // a, h (not shown), b, c: c is moved before a.
+        $this->assertSame([3 => 10, 2 => 20, 1 => 30, 4 => 40], BxBasePage::getInplaceOrder([1 => 10, 2 => 20, 3 => 30, 4 => 40], [3, 1, 4]));
+        $this->assertSame([3 => 10, 1 => 20, 2 => 30, 4 => 40], BxBasePage::getInplaceOrder([1 => 10, 2 => 20, 3 => 30, 4 => 40], [3, 1, 2, 4]), 'All shown.');
+
+        // Moved in from another list: after the place it was dropped at; moved out: gone.
+        $this->assertSame([1 => 5, 9 => 7, 2 => 8], BxBasePage::getInplaceOrder([1 => 5, 2 => 7], [1, 9, 2], [1 => true, 9 => true, 2 => true]));
+        $this->assertSame([2 => 7], BxBasePage::getInplaceOrder([1 => 5, 2 => 7], [2], [1 => true, 2 => true]));
+        $this->assertSame([9 => 1], BxBasePage::getInplaceOrder([], [9], [9 => true]), 'An empty cell starts at 1.');
+
+        // The same numbers twice: they grow all the same.
+        $this->assertSame([2 => 0, 1 => 1, 3 => 2], BxBasePage::getInplaceOrder([1 => 0, 2 => 0, 3 => 0], [2, 1, 3]));
+    }
+
+    public function testBlocksMoveInTheirCellAndToAnother(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $aBackup = $this->_blocksPlaces();
+        $iA = $this->_addBlock('html', '<p>A</p>');
+        $iB = $this->_addBlock('html', '<p>B</p>');
+        $iC = $this->_addBlock('html', '<p>C</p>');
+        $aCell1 = array_keys(array_filter($this->_blocksPlaces(), fn($a) => $a[0] == 1));
+
+        try {
+            $oPage = $this->_page();
+
+            // C before A, in cell 1: the others there keep their places.
+            $aShown = array_values(array_diff($aCell1, [$iC]));
+            array_splice($aShown, array_search($iA, $aShown), 0, [$iC]);
+            $this->assertTrue($oPage->saveInplaceBlocksOrder([1 => $aShown]));
+            $this->assertSame($aShown, array_keys(array_filter($this->_blocksPlaces(), fn($a) => $a[0] == 1)));
+
+            // B to cell 2, at its start.
+            $aCell2 = array_keys(array_filter($this->_blocksPlaces(), fn($a) => $a[0] == 2));
+            $this->assertTrue($oPage->saveInplaceBlocksOrder([1 => array_values(array_diff($aShown, [$iB])), 2 => array_merge([$iB], $aCell2)]));
+            $aPlaces = $this->_blocksPlaces();
+            $this->assertSame(2, $aPlaces[$iB][0]);
+            $this->assertSame(array_merge([$iB], $aCell2), array_keys(array_filter($aPlaces, fn($a) => $a[0] == 2)));
+
+            // Not a block of this page, a cell the page doesn't have, a block twice.
+            $iOther = $this->_addBlock('html', '<p>X</p>', 'sys_dashboard');
+            $this->assertFalse($oPage->saveInplaceBlocksOrder([1 => [$iOther, $iA]]));
+            $this->assertFalse($oPage->saveInplaceBlocksOrder([99 => [$iA]]));
+            $this->assertFalse($oPage->saveInplaceBlocksOrder([1 => [$iA], 2 => [$iA]]));
+
+            $this->bxLoginAsUser();
+            $this->assertFalse($oPage->saveInplaceBlocksOrder([1 => [$iA, $iC]]), 'Not for a member.');
+        } finally {
+            $this->_restoreBlocksPlaces($aBackup);
+        }
+    }
+
+    public function testMenuItemsMoveAmongTheirMenusItems(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $aBackup = BxDolMenuQuery::getMenuItemsOrder('sys_footer');
+        $sA = 'test_inplace_a_' . bin2hex(random_bytes(3));
+        $sB = 'test_inplace_b_' . bin2hex(random_bytes(3));
+        $iA = $this->_addMenuItem('sys_footer', $sA, '_sys_test_a', '');
+        $iB = $this->_addMenuItem('sys_footer', $sB, '_sys_test_b', '');
+
+        try {
+            $oPage = $this->_page();
+            bx_content_cache_set('menu_sys_footer_test_inplace_order', 'cached');
+
+            // B before A; a name the set doesn't have (an item a class adds) is left out.
+            $this->assertTrue($oPage->saveInplaceMenuOrder('sys_footer', [$sB, 'no_such_item', $sA]));
+            $aItems = BxDolMenuQuery::getMenuItemsOrder('sys_footer');
+            $this->assertLessThan($aItems[$iA]['order'], $aItems[$iB]['order']);
+            foreach ($aBackup as $iId => $aItem)
+                $this->assertSame($aItem['order'], $aItems[$iId]['order'], 'The other items stay: ' . $aItem['name']);
+            $this->assertNull(bx_content_cache_get('menu_sys_footer_test_inplace_order'), "The menus' cache is dropped.");
+
+            $this->assertFalse($oPage->saveInplaceMenuOrder('no_such_menu', [$sB, $sA]));
+            $this->assertFalse($oPage->saveInplaceMenuOrder('sys_footer', [$sA]), 'Nothing to change places with.');
+        } finally {
+            foreach ($aBackup as $iId => $aItem)
+                BxDolMenuQuery::setMenuItemOrder($iId, $aItem['order']);
+        }
+    }
+
+    public function testFormFieldsMoveAmongTheirDisplaysFields(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $sDisplay = 'sys_account_settings_pwd';
+        $aBackup = BxDolFormQuery::getDisplayInputsOrder($sDisplay);
+        if (count($aBackup) < 2)
+            $this->markTestSkipped('The form has no fields to move.');
+
+        try {
+            $oPage = $this->_page();
+            $aIds = array_column($aBackup, 'input_id');
+            $aNew = array_reverse($aIds);
+            $this->assertTrue($oPage->saveInplaceFormOrder($sDisplay, $aNew));
+            $this->assertSame($aNew, array_column(BxDolFormQuery::getDisplayInputsOrder($sDisplay), 'input_id'));
+
+            // A field of another display.
+            $aOther = BxDolFormQuery::getDisplayInputsOrder('sys_login_step3');
+            $this->assertFalse($oPage->saveInplaceFormOrder($sDisplay, [$aIds[0], (int)current($aOther)['input_id']]));
+
+            // The form marks its fields for the operator in edit mode, not for a member.
+            $sForm = BxDolForm::getObjectInstance('sys_account', $sDisplay)->getCode();
+            $this->assertStringContainsString('data-bx-inplace-display="' . $sDisplay . '"', $sForm);
+            $this->assertMatchesRegularExpression('/data-bx-inplace-field="\d+"/', $sForm);
+
+            $this->bxLoginAsUser();
+            $this->assertStringNotContainsString('data-bx-inplace-field', BxDolForm::getObjectInstance('sys_account', $sDisplay)->getCode());
+        } finally {
+            foreach ($aBackup as $iId => $aInput)
+                BxDolFormQuery::setDisplayInputOrder($iId, $aInput['order']);
+        }
+    }
+
+    public function testAMoveIsAPostWithTheCsrfToken(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_GET['t'] = 'menu';
+        try {
+            ob_start();
+            $this->_page()->performActionInplaceOrder();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(4, $aAnswer['code'] ?? null, 'A GET changes nothing.');
+
+            $this->bxBecomeGuest();
+            ob_start();
+            $this->_page()->performActionInplaceOrder();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(1, $aAnswer['code'] ?? null);
+        } finally {
+            unset($_GET['t']);
+        }
+    }
+
+    public function testTheCellsOfTheLayoutAreFoundInItsTemplate(): void
+    {
+        $oPage = $this->_page();
+        $oMethod = new ReflectionMethod($oPage, '_getInplaceCells');
+        $oObject = new ReflectionProperty($oPage, '_aObject');
+        $aObject = $oObject->getValue($oPage);
+
+        $aCells = $oMethod->invoke($oPage);
+        $this->assertSame(range(1, (int)$aObject['cells_number']), array_values(array_unique($aCells)), 'Every cell of the page, once.');
+
+        // The wiki's layout holds cell 1 in its second element, the included rows' cells come too, cell 0 doesn't.
+        $oObject->setValue($oPage, array_merge($aObject, ['template' => 'layout_1_column_wiki.html', 'cells_number' => 1]));
+        $this->assertSame(['bx-layout-cell-2' => 1], $oMethod->invoke($oPage));
+
+        $oObject->setValue($oPage, array_merge($aObject, ['template' => 'layout_top_area_2_columns.html', 'cells_number' => 3]));
+        $this->assertSame(['bx-layout-cell-1' => 1, 'bx-layout-cell-2' => 2, 'bx-layout-cell-3' => 3], $oMethod->invoke($oPage));
+    }
+
+    /** The page's blocks in its cells: id => [cell, order], in order. */
+    private function _blocksPlaces(): array
+    {
+        $aResult = [];
+        foreach ((new BxDolPageQuery(['object' => self::PAGE]))->getPageBlocksPlaces(self::PAGE) as $iId => $a)
+            $aResult[$iId] = [$a['cell_id'], $a['order']];
+
+        return $aResult;
+    }
+
+    private function _restoreBlocksPlaces(array $aPlaces): void
+    {
+        $oStatement = $this->_oPdo->prepare('UPDATE `sys_pages_blocks` SET `cell_id` = :cell, `order` = :order WHERE `id` = :id');
+        foreach ($aPlaces as $iId => $a)
+            $oStatement->execute(['id' => $iId, 'cell' => $a[0], 'order' => $a[1]]);
+    }
+
     private function _addMenuItem(string $sSet, string $sName, string $sTitle, string $sInfo): int
     {
         $oStatement = $this->_oPdo->prepare("INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `info`, `link`, `onclick`, `target`, `icon`, `addon`, `markers`, `submenu_object`, `visibility_custom`, `config_api`, `active`, `order`) VALUES (:set, 'system', :name, '', :title, :info, '', '', '', '', '', '', '', '', '', 1, 999)");
