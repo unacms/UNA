@@ -34,7 +34,7 @@ const makeLucideIcon = (nodes) => Object.assign(function LucideInlineIcon({ widt
     return (
         <span
             className={className}
-            style={{ display: 'inline-flex', width: resolvedWidth, height: resolvedHeight, flexShrink: 0, ...(explicitColor ? { color: explicitColor } : null) }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: resolvedWidth, height: resolvedHeight, flexShrink: 0, ...(explicitColor ? { color: explicitColor } : null) }}
         >
             <Svg
                 width={resolvedWidth}

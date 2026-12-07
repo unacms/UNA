@@ -2775,7 +2775,8 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             'url' => bx_api_get_relative_url($this->serviceGetLink($iId)),
             'image' => $this->serviceGetThumb($iId),
             'cover' => $this->serviceGetCover($iId),
-            'badges' => $this->serviceGetBadges($iId, false, true)
+            'badges' => $this->serviceGetBadges($iId, false, true),
+            'online' => $oProfile !== false ? $oProfile->isOnline() : false,
         ];
 
         if(isset($aParams['template']) && $aParams['template'] == 'unit_wo_info')
@@ -2788,7 +2789,6 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         if(getParam('sys_api_conn_in_prof_units') == 'on' && $oProfile !== false) {
             $iProfileId = $oProfile->id();
             $aResult['title'] = $oProfile->getDisplayName();
-            $aResult['online'] = $oProfile->isOnline();
             if(($oConnection = BxDolConnection::getObjectInstance('sys_profiles_friends')) !== false && isset($CNF['URI_VIEW_FRIENDS'])) {
                 $aResult['friends_count'] = $oConnection->getConnectedContentCount($iProfileId, true);
                 $aResult['friends_list'] = $oConnection->getConnectedListAPI($iProfileId, true, BX_CONNECTIONS_CONTENT_TYPE_CONTENT);

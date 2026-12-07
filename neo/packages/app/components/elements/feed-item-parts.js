@@ -325,7 +325,7 @@ export const ItemInfo = memo(({ data, t }) => {
             {statusFlags.map(({ key, icon }) => (
                 <Row key={key} className="items-center">
                     <Icon className="text-muted-foreground" icon="Dot" size={14} />
-                    <Icon className="text-secondary-foreground py-0.5" icon={icon} width={14} height={14} />
+                    <Icon className="text-secondary-foreground" icon={icon} width={14} height={14} />
                 </Row>
             ))}
         </>
@@ -553,7 +553,7 @@ export const VisibilityInfo = memo(({ data }) => {
                     displaySize="2xs"
                 />
             ) : icon ? (
-                <Icon className="text-secondary-foreground py-0.5 " icon={icon} width={14} height={14} />
+                <Icon className="text-secondary-foreground" icon={icon} width={14} height={14} />
             ) : null}
             <Text className="text-secondary-foreground text-sm font-normal leading-5">
                 {isUser ? data.author_data.display_name : text}
@@ -630,6 +630,7 @@ export const Author = memo(({ data, url, t }) => {
                 {...dataIcon}
                 displayType="unit"
                 displaySize="base"
+                showOnline
                 showInfo={
                     <Row className="items-center flex-wrap min-h-5">
                         {TimestampLink}

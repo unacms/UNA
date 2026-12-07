@@ -250,6 +250,27 @@ class BxBaseModProfileSearchResult extends BxBaseModGeneralSearchResult
 
         return parent::displayResultBlock();
     }
+
+    function decodeDataAPI($a, $sMethod = 'getDataAPI')
+    {
+        if (is_array($a) && !empty($a) && !empty($this->oModule)) {
+            $CNF = &$this->oModule->_oConfig->CNF;
+            $sFieldId = $CNF['FIELD_ID'] ?? 'id';
+            $aContentIds = [];
+            foreach ($a as $aRow) {
+                if (is_array($aRow) && !empty($aRow[$sFieldId]))
+                    $aContentIds[] = (int)$aRow[$sFieldId];
+            }
+            if ($aContentIds) {
+                $oProfileQuery = BxDolProfileQuery::getInstance();
+                $aProfileMap = $oProfileQuery->primeByContentAndType($aContentIds, $this->oModule->getName());
+                if ($aProfileMap)
+                    $oProfileQuery->isOnlineBatch(array_values($aProfileMap));
+            }
+        }
+
+        return parent::decodeDataAPI($a, $sMethod);
+    }
 }
 
 /** @} */
