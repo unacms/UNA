@@ -82,7 +82,7 @@ function ProfileMenuHeader({ profile }: Readonly<{ profile: ProfileMenuProfile }
                     />
                     {/* The online dot on the picture's rim, as the site's block shows it and the chat lists draw it. */}
                     {profile.online ? (
-                        <View className="absolute bottom-0 end-0 w-2.5 h-2.5 rounded-full bg-green border-2 border-card" accessibilityLabel="online" />
+                        <View className="absolute bottom-0 end-0 w-3 h-3 rounded-full bg-green border-2 border-card" accessibilityLabel="online" />
                     ) : null}
                 </View>
                 {/* The name as the rows' labels (14px semibold on a 20px line, 8px after the picture), the membership a

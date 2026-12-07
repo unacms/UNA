@@ -2981,8 +2981,37 @@
         @apply inline-flex align-middle;
     }
 
+    /* Unified online status indicator ladder (matches NEO: 2px surface cutout border-box + bg-green-500):
+       - Small/regular avatars (32px-40px): 12px total (w-3 h-3 = 8px core + 2px ring)
+       - Medium/large unit avatars (44px-56px, profile cards, Messenger convos): 14px total (w-3.5 h-3.5 = 10px core + 2px ring)
+       - Cover avatars (80px+): 16px total (w-4 h-4 = 12px core + 2px ring) */
     .bx-artificer .bx-base-pofile-unit-online {
-        @apply absolute w-2.5 h-2.5 right-0.5 bottom-0.5 ring-1 ring-inset ring-white dark:ring-gray-800 bg-green-500 rounded-full;
+        @apply absolute w-3 h-3 right-0 bottom-0 rtl:right-auto rtl:left-0 box-border border-2 border-solid border-white dark:border-[#27272a] bg-green-500 rounded-full;
+        box-shadow: none;
+    }
+
+    .bx-artificer .bx-base-pofile-unit-with-cover .bx-base-pofile-unit-online {
+        @apply w-3.5 h-3.5;
+    }
+
+    .bx-artificer .bx-base-pofile-cover-thumb .bx-base-pofile-unit-online {
+        @apply w-4 h-4 right-5 bottom-5 rtl:right-auto rtl:left-5;
+    }
+
+    .bx-artificer .bx-messenger-jots-snip .bx-messenger-status {
+        @apply w-3.5 h-3.5 box-border border-2 border-solid border-white dark:border-[#27272a];
+        box-shadow: none;
+    }
+
+    .bx-artificer .bx-messenger-jots-snip .bx-messenger-status.online {
+        @apply bg-green-500;
+    }
+
+    /* Hide redundant self-online dot on Create Post & Timeline composer author chrome */
+    .bx-artificer .sys-create-post-form .sys-cpf-user .bx-base-pofile-unit-online,
+    .bx-artificer .sys-cpf-author .bx-base-pofile-unit-online,
+    .bx-artificer .bx-tl-composer-author .bx-base-pofile-unit-online {
+        @apply hidden;
     }
 
     .bx-artificer .bx-base-general-unit-meta .bx-base-profile-unit-meta-item > a:not(.bx-btn),

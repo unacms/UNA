@@ -163,6 +163,9 @@ html[data-motion="reduce"] #bx_timeline_post .bx-form-section-content {
     gap: .5rem;
     min-width: 0;
 }
+.bx-tl-composer-author .bx-base-pofile-unit-online {
+    display: none;
+}
 
 #bx_timeline_post .bx-form-section-content > #bx-form-element-location {
     grid-column: 2 / -1;
