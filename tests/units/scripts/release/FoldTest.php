@@ -293,6 +293,29 @@ class FoldTest extends TestCase
         $this->assertNotSame(Fold::indexSignature($r), Fold::indexSignature(['parts' => 'title,id'] + $r));
     }
 
+    /** A changed `order` is noise, except in the tables whose order a baseline carries. */
+    public function testOrderIsCarriedOnlyForListedTables(): void
+    {
+        $this->assertTrue(Fold::isNoise('sys_options_categories', 'order', 1, 2));
+        $this->assertCount(19, Fold::ORDER_TABLES);
+        foreach (Fold::ORDER_TABLES as $sTable)
+            $this->assertFalse(Fold::isNoise($sTable, 'order', 1, 2), $sTable);
+
+        // The other rules do not depend on the table.
+        $this->assertTrue(Fold::isNoise('sys_menu_items', 'title', null, ''));
+        $this->assertTrue(Fold::isNoise('sys_menu_items', 'added', '1700000000', '1700000100'));
+        $this->assertFalse(Fold::isNoise('sys_menu_items', 'title', 'A', 'B'));
+        $this->assertFalse(Fold::isNoise('sys_options_categories', 'title', 'A', 'B'));
+    }
+
+    public function testRowsDifferingOnlyInOrderAreNoiseForUnlistedTables(): void
+    {
+        $aOld = [['name' => 'a', 'order' => 1]];
+        $aNew = [['name' => 'a', 'order' => 2]];
+        $this->assertTrue(Fold::onlyNoise('sys_options_categories', $aOld, $aNew));
+        $this->assertFalse(Fold::onlyNoise('sys_options', $aOld, $aNew));
+    }
+
     public function testDefaultValue(): void
     {
         $this->assertNull(Fold::defaultValue(['COLUMN_DEFAULT' => 'NULL']));
