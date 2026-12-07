@@ -177,7 +177,7 @@ export const settingsElements = {
         'u-card-list': ' u-card-list bg-card/60 sm:shadow-card-outline sm:dark:shadow-card-outline-deep sm:rounded-card ',
         'u-card-list-padding': 'p-4 sm:rounded-card',
         // Feed posts sit in the page's column beside blocks (the composer, Get started), so they take the block's surface:
-        // its outline (shadow-block-outline) and 22px corners (rounded-block), as UNA's timeline posts. Edge to edge on mobile.
+        // its outline (shadow-block-outline) and 20px corners (rounded-block), as UNA's timeline posts. Edge to edge on mobile.
         'u-card-feed': ' u-card-list u-card-feed bg-card/60 sm:shadow-block-outline sm:dark:shadow-block-outline-deep sm:rounded-block ',
         'u-card-feed-padding': 'p-4 sm:rounded-block',
         // Profile listings: photo + meta + actions on mobile, card chrome from sm (grid).
@@ -236,7 +236,7 @@ export const settingsElements = {
             ' px-6 ',
         'u-block-gap-large':
             ' gap-6 ',
-        // 22px (`rounded-block`), as UNA's blocks and Studio's.
+        // 20px (`rounded-block`), as UNA's blocks.
         // Blocks take these per breakpoint (lib/responsive-classes.ts), so every prefixed form is named here for
         // Tailwind to find: rounded-block sm:rounded-block lg:rounded-block.
         'u-block-rounded': 'rounded-block',

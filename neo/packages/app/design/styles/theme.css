@@ -248,8 +248,8 @@
         /* Menus and dropdowns (`theme.dropdown.cnt`): their rows' 12px corners (rounded-xl) plus the 8px around
            them (p-2), so the corners are concentric. */
         --neo-radius-popover: 1.25rem;
-        /* Blocks (`rounded-block`): UNA Studio's 22px (--bx-radius-3xl), as UNA's blocks. */
-        --neo-radius-block: 1.375rem;
+        /* Blocks (`rounded-block`): 20px (1.25rem), matching UNA's .bx-def-border-radius-block and concentric with 12px rows + 8px padding. */
+        --neo-radius-block: 1.25rem;
         /* Cards (`rounded-card`): the menus' 20px, set apart so either can change alone. */
         --neo-radius-card: 1.25rem;
         /* Small (36px) controls, `rounded-control-sm`: a small NeoButton and a small input. 10px: 8 (rounded-lg) reads
