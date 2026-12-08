@@ -839,6 +839,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'style_prefix' => $this->_oConfig->getPrefix('style'),
                 'html_id' => $this->_oConfig->getHtmlIdView('main', $aParams),
                 'view' => $aParams['view'],
+                'bx_if:show_density_toggle' => [
+                    'condition' => $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE,
+                    'content' => [
+                        'style_prefix' => $this->_oConfig->getPrefix('style'),
+                        'label_group' => bx_html_attribute(_t('_bx_timeline_txt_feed_full') . ' / ' . _t('_bx_timeline_txt_feed_compact')),
+                        'label_full' => _t('_bx_timeline_txt_feed_full'),
+                        'label_compact' => _t('_bx_timeline_txt_feed_compact'),
+                    ],
+                ],
                 'back' => $sBack,
                 'empty' => $sEmpty,
                 'content_before' => $sContentBefore,

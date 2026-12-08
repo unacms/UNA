@@ -12,7 +12,7 @@ import { useLayoutSettings } from 'app/context/layout-settings';
 import DropdownMenu, { type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
 import { localeIconName } from 'app/ui/atoms/tag-glyph-icons';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
-import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y';
+import { CONTRAST_ITEMS, MOTION_ITEMS, DENSITY_ITEMS, useContrastChoice, useMotionChoice, useDensityChoice } from 'app/lib/hooks/use-a11y';
 import Switch from 'app/ui/atoms/switcher';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 import { usePageFooterWidth } from 'app/ui/molecules/page/page-footer-width';
@@ -275,6 +275,7 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
     const { t } = useTranslation();
     const contrast = useContrastChoice();
     const motion = useMotionChoice();
+    const density = useDensityChoice();
     // UNA names it (`title_attr`, the item's system title); an older UNA sends no name.
     const label = item.title || item.title_attr || t('a11y_menu');
     const rows = [
@@ -291,6 +292,13 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
             icon: MOTION_ITEMS[0]!.icon,
             on: motion.item.id === 'reduce',
             set: (on: boolean) => motion.set(on ? 'reduce' : 'full'),
+        },
+        {
+            key: 'density',
+            title: t('a11y_density'),
+            icon: DENSITY_ITEMS[0]!.icon,
+            on: density.item.id === 'compact',
+            set: (on: boolean) => density.set(on ? 'compact' : 'default'),
         },
     ];
 

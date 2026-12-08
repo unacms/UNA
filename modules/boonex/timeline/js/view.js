@@ -77,6 +77,8 @@ BxTimelineView.prototype.init = function(bForceInit)
         this.initView();
 
     if(this.bViewTimeline) {
+        bx_tl_sync_feed_density();
+
         //-- Check content to show 'See More'
         this.initSeeMore(this.oView, true);
 
@@ -1366,3 +1368,55 @@ BxTimelineView.prototype._onMarkPost = function(oData, sAction)
             });
         });
 };
+
+var BX_TL_FEED_DENSITY_KEY = 'bx-tl-feed-unit';
+
+function bx_tl_get_feed_density()
+{
+    var sValue = 'default';
+    try {
+        if(localStorage.getItem(BX_TL_FEED_DENSITY_KEY) === 'compact')
+            sValue = 'compact';
+    }
+    catch(e) {
+        // storage unavailable
+    }
+    return sValue;
+}
+
+function bx_tl_sync_feed_density(sForce)
+{
+    var sMode = sForce === 'compact' || sForce === 'default' ? sForce : bx_tl_get_feed_density();
+    var bCompact = sMode === 'compact';
+
+    $('.bx-tl-view-timeline').toggleClass('bx-tl-view-compact', bCompact);
+    $('[data-bx-tl-feed-density]').each(function() {
+        var bActive = $(this).attr('data-bx-tl-feed-density') === sMode;
+        $(this).toggleClass('is-active', bActive).attr('aria-pressed', bActive ? 'true' : 'false');
+    });
+}
+
+function bx_tl_set_feed_density(sMode)
+{
+    var sNext = sMode === 'compact' ? 'compact' : 'default';
+    try {
+        if(sNext === 'compact')
+            localStorage.setItem(BX_TL_FEED_DENSITY_KEY, 'compact');
+        else
+            localStorage.removeItem(BX_TL_FEED_DENSITY_KEY);
+    }
+    catch(e) {
+        // storage unavailable
+    }
+    bx_tl_sync_feed_density(sNext);
+}
+
+if(typeof jQuery !== 'undefined')
+    $(document).ready(function() { bx_tl_sync_feed_density(); });
+
+if(typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', function(oEvent) {
+        if(oEvent.key === null || oEvent.key === BX_TL_FEED_DENSITY_KEY)
+            bx_tl_sync_feed_density();
+    });
+}

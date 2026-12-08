@@ -423,6 +423,8 @@
     <string name="_bx_timeline_txt_err_cannot_perform_action"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>
     <string name="_bx_timeline_txt_err_empty_post"><![CDATA[Сообщение пусто.]]></string>
     <string name="_bx_timeline_txt_err_attach_links"><![CDATA[Достигнуто максимально допустимое количество прикрепленных ссылок.]]></string>
+    <string name="_bx_timeline_txt_feed_compact"><![CDATA[Компактная лента]]></string>
+    <string name="_bx_timeline_txt_feed_full"><![CDATA[Полная лента]]></string>
     <string name="_bx_timeline_txt_file_alt"><![CDATA[Файл]]></string>
     <string name="_bx_timeline_txt_file_alt_n"><![CDATA[Файл {0} из {1}]]></string>
     <string name="_bx_timeline_txt_file_alt_title_n"><![CDATA[{0}, файл {1} из {2}]]></string>
