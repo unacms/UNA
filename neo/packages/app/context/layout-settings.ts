@@ -16,6 +16,7 @@ const STORAGE_KEY = 'layout-settings';
 /** Accessibility preferences, per device like the theme: `auto` follows the system (lib/hooks/use-a11y). */
 export type ContrastPref = 'auto' | 'more' | 'standard';
 export type MotionPref = 'auto' | 'reduce' | 'full';
+export type DensityPref = 'default' | 'compact';
 const LANG_MODE_COOKIE = 'neo_lang';
 const LANG_CODE_COOKIE = 'neo_lang_code';
 // Settings use the historical misspelling; keep this key aligned with settings/layout.js.
@@ -35,6 +36,8 @@ export type LayoutSettings = {
     contrast?: ContrastPref;
     /** Reduce motion: `reduce` (on), `full` (off, over the system's setting) or `auto` (unset; the system's setting). */
     motion?: MotionPref;
+    /** Compact UI density: `compact` (tighter spacing/rows) or `default`. */
+    density?: DensityPref;
     [key: string]: unknown;
 };
 
@@ -265,6 +268,12 @@ export const useLayoutSettings = () => {
         }, []
     );
 
+    const setDensity = useCallback(
+        async (value: DensityPref) => {
+            await useLayoutSettingsStore.getState().updateLayoutSettings({ density: value });
+        }, []
+    );
+
 
     const setLang = useCallback(
         async (value: any) => {
@@ -304,6 +313,7 @@ export const useLayoutSettings = () => {
 
     const contrastPref: ContrastPref = layoutSettings?.contrast === 'more' || layoutSettings?.contrast === 'standard' ? layoutSettings.contrast : 'auto';
     const motionPref: MotionPref = layoutSettings?.motion === 'reduce' || layoutSettings?.motion === 'full' ? layoutSettings.motion : 'auto';
+    const densityPref: DensityPref = layoutSettings?.density === 'compact' ? 'compact' : 'default';
 
-    return { layoutSettings, setLayoutSettings, updateLayoutSettings, hydrated, themeName, setThemeName, feedUnit, setLang, lang, langCode, autoLangCode, ownSoundLevel, setSoundLevel, contrastPref, setContrast, motionPref, setMotion };
+    return { layoutSettings, setLayoutSettings, updateLayoutSettings, hydrated, themeName, setThemeName, feedUnit, setLang, lang, langCode, autoLangCode, ownSoundLevel, setSoundLevel, contrastPref, setContrast, motionPref, setMotion, densityPref, setDensity };
 };

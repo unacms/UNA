@@ -73,6 +73,11 @@ export const MOTION_ITEMS: ReadonlyArray<A11yItem<'reduce' | 'full'>> = [
     { id: 'full', titleKey: 'a11y_option_off', labelKey: 'a11y_motion_full', icon: 'Activity' },
 ];
 
+export const DENSITY_ITEMS: ReadonlyArray<A11yItem<'compact' | 'default'>> = [
+    { id: 'compact', titleKey: 'a11y_option_on', labelKey: 'a11y_density_compact', icon: 'Rows3' },
+    { id: 'default', titleKey: 'a11y_option_off', labelKey: 'a11y_density_default', icon: 'Rows3' },
+];
+
 /** The Increase contrast option that applies now (the saved choice, else the system's) and the item for it. */
 export function useContrastChoice() {
     const { setContrast } = useLayoutSettings();
@@ -85,4 +90,11 @@ export function useMotionChoice() {
     const { setMotion } = useLayoutSettings();
     const id = useReduceMotion() ? 'reduce' : 'full';
     return { item: MOTION_ITEMS.find((option) => option.id === id)!, set: setMotion };
+}
+
+/** The Compact UI density option that applies now (`compact` or `default`). */
+export function useDensityChoice() {
+    const { densityPref, setDensity } = useLayoutSettings();
+    const id = densityPref === 'compact' ? 'compact' : 'default';
+    return { item: DENSITY_ITEMS.find((option) => option.id === id)!, set: setDensity };
 }

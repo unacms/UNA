@@ -1512,6 +1512,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         $aSettings = [
             'contrast' => 'contrast',
             'motion' => 'circle-speed-lines',
+            'density' => 'rows-3',
         ];
 
         $aRows = [];

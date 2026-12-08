@@ -15,7 +15,7 @@ export type AppSidebarOpenButtonProps = {
 
 /** One of the drawer's Preferences (app-sidebar-prefs): a choice among a few options. */
 export type DrawerPref = {
-    key: 'language' | 'theme' | 'sounds' | 'contrast' | 'motion';
+    key: 'language' | 'theme' | 'sounds' | 'contrast' | 'motion' | 'density';
     title: string;
     /** Lucide name; it shows the current choice (the sun for the light theme). */
     icon: string;

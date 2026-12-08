@@ -5132,3 +5132,54 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .dark .select2-search__field {
     @apply bg-gray-700 border-gray-600 text-white;
 }
+
+/* Compact UI density mode (Accessibility menu > Compact mode: html[data-density="compact"], inc/js/functions.js).
+   Tightens block padding, list/menu row heights, feed card gaps, and manage table rows while preserving >= 32px targets. */
+html[data-density="compact"] body:not(.bx-std) .bx-db-header {
+    @apply px-3 pt-3 pb-2.5;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-content-padding-block {
+    @apply p-3;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-menu-accessibility > div,
+html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > a,
+html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > .bx-menu-item-cnt > a,
+html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li :is(.bx-stl-mil, .bx-stl-mil-gaps, .bx-stl-mil-wo-gaps),
+html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li > a,
+html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li > .bx-menu-item-cnt > a,
+html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li :is(.bx-stl-mil, .bx-stl-mil-gaps, .bx-stl-mil-wo-gaps) {
+    height: 2.25rem;
+    min-height: 2.25rem;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-forum-row {
+    min-height: 3.25rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-tl-item {
+    padding-bottom: 0.75rem !important;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-tl-item-owner {
+    margin-top: 0.625rem !important;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-tl-item-cnt > .border-t {
+    margin-top: 0.5rem !important;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-base-text-unit-text {
+    padding: 0.75rem;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-grid-ag.ag-theme-quartz {
+    --ag-row-height: 44px;
+    --ag-header-height: 36px;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-table-data > tr > td {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+}
+

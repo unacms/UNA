@@ -503,7 +503,8 @@ function bx_loading_orb_add(oCanvas, oModule)
  */
 var BX_A11Y_PREFS = {
     contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},
-    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}
+    motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']},
+    density: {key: 'bx-density', attr: 'data-density', values: ['compact', 'default']}
 };
 
 /**
@@ -612,6 +613,8 @@ function bx_a11y_effective(sName)
     var sPref = bx_a11y_pref(sName);
     if(sName == 'contrast')
         return sPref == 'system' ? !!window.matchMedia?.('(prefers-contrast: more)').matches : sPref == 'more';
+    if(sName == 'density')
+        return sPref == 'compact';
 
     return bx_prefers_reduced_motion();
 }
@@ -625,6 +628,8 @@ function bx_a11y_toggle(sName)
     var bOn = !bx_a11y_effective(sName);
     if(sName == 'contrast')
         bx_a11y_set(sName, bOn ? 'more' : 'less');
+    else if(sName == 'density')
+        bx_a11y_set(sName, bOn ? 'compact' : 'default');
     else
         bx_a11y_set(sName, bOn ? 'reduce' : 'full');
 }

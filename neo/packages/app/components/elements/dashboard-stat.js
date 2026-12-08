@@ -23,7 +23,7 @@ import { useFetch } from 'app/lib/hooks/use-fetch'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level'
-import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y'
+import { CONTRAST_ITEMS, MOTION_ITEMS, DENSITY_ITEMS, useContrastChoice, useMotionChoice, useDensityChoice } from 'app/lib/hooks/use-a11y'
 
 const DASHBOARD_GRID =
     'grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 web:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]'
@@ -338,9 +338,11 @@ function DashboardA11yButtons() {
     const { t } = useTranslation()
     const contrast = useContrastChoice()
     const motion = useMotionChoice()
+    const density = useDensityChoice()
     return [
         [CONTRAST_ITEMS, contrast.item, contrast.item.id, contrast.set],
         [MOTION_ITEMS, motion.item, motion.item.id, motion.set],
+        [DENSITY_ITEMS, density.item, density.item.id, density.set],
     ].map(([items, current, value, set]) => (
         <View key={current.labelKey} className="w-full min-w-0">
             <DropdownMenu
