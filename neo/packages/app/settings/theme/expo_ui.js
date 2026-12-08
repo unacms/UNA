@@ -116,6 +116,7 @@ export const settingsExpoUi = {
                 Image: 'photo',
                 ImagePlus: 'photo.badge.plus',
                 Paperclip: 'paperclip',
+                CaseSensitive: 'textformat',
                 ChartBarBig: 'chart.bar',
                 Video: 'video',
                 Film: 'film',

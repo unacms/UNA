@@ -93,6 +93,10 @@ export default function RftTextEnriched(props) {
         html,
         bg,
         toolbarClassName,
+        toolbarOpen,
+        toolbarDefaultOpen,
+        onToolbarOpenChange,
+        showToolbarToggle = true,
         enableSubmitOnEnter = false,
         placeholder,
         form_name,
@@ -397,7 +401,7 @@ export default function RftTextEnriched(props) {
         maxHeight,
         // Room for a bar floating over the editor's end: the text scrolls under it, and its
         // last line scrolls clear of it (iOS turns this padding into a scroll inset, see
-        // patches/react-native-enriched-html+1.2.0.patch).
+        // patches/react-native-enriched-html+1.3.0.patch).
         ...(contentInsetBottom ? { paddingBottom: contentInsetBottom } : null),
         color: editorTextColor,
         fontSize: 16,
@@ -549,7 +553,15 @@ export default function RftTextEnriched(props) {
 
                 {embedViews}
                 {isToolBar ? (
-                    <EditorToolbar items={toolbarItems} linkBar={linkBar} className={toolbarClassName} />
+                    <EditorToolbar
+                        items={toolbarItems}
+                        linkBar={linkBar}
+                        open={toolbarOpen}
+                        defaultOpen={toolbarDefaultOpen}
+                        onOpenChange={onToolbarOpenChange}
+                        showToggle={showToolbarToggle}
+                        className={toolbarClassName}
+                    />
                 ) : null}
                 {videoProgress != null ? (
                     <Text className="text-xs text-muted-foreground mt-1">
