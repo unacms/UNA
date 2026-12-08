@@ -256,6 +256,7 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'ProcessInvite' => '',
             'GetQuestionnaire' => '',
             'GetInitialMembers' => '',
+            'EntityEditStatus' => '',
             'EntityInvite' => '',
             'Invitations' => '',
             'FansWithoutAdmins' => '',
@@ -1289,6 +1290,20 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         }
 
         return $oGrid->getCode();
+    }
+
+    public function serviceEntityEditStatus ($iContentId = 0, $sDisplay = false)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iContentId = $this->_getContent($iContentId, false);
+        if (!$iContentId)
+            return false;
+
+        if(!$sDisplay)
+            $sDisplay = $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS'];
+
+        return $this->serviceEntityEdit($iContentId, $sDisplay);
     }
 
     public function serviceEntityInvite ($iContentId = 0, $bErrorMsg = true)

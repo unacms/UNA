@@ -9,6 +9,44 @@
  * @{
  */
 
+class BxBaseModGroupsFormChecker extends BxDolFormChecker
+{
+    protected $_sStatusValues;
+
+    public function __construct($sHelper = '')
+    {
+        parent::__construct($sHelper);
+
+        $this->_sStatusValues = [
+            '0' => 'hidden',
+            '1' => 'active',
+            'hidden' => '0',
+            'active' => '1',
+        ];
+    }
+
+    public function fillWithValues(&$aInputs, &$aValues)
+    {
+        if(isset($aValues['status']) && array_key_exists($aValues['status'], $this->_sStatusValues))
+            $aValues['status'] = $this->_sStatusValues[$aValues['status']];
+
+        parent::fillWithValues($aInputs, $aValues);
+    }
+
+    public function get($sName, $sPass = 'Xss', $aParams = [])
+    {
+        $mixedVal = parent::get($sName, $sPass, $aParams);
+
+        if($sName == 'status') {
+            $sVal = $mixedVal ?: '0';
+            if(array_key_exists($sVal, $this->_sStatusValues))
+                $mixedVal = $this->_sStatusValues[$sVal];
+        }
+
+        return $mixedVal;
+    }
+}
+
 /**
  * Create/Edit Group Form.
  */
@@ -20,7 +58,9 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
     {
         if (!isset($this->_bAllowChangeUserForAdmins))
             $this->_bAllowChangeUserForAdmins = true;
-        
+
+        $aInfo['params']['checker'] ??= 'BxBaseModGroupsFormChecker';
+
         parent::__construct($aInfo, $oTemplate);
 
         $CNF = &$this->_oModule->_oConfig->CNF;

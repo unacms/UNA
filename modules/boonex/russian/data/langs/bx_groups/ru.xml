@@ -22,6 +22,7 @@
     <string name="_bx_groups_form_profile_display_edit"><![CDATA[Редактирование группы]]></string>
     <string name="_bx_groups_form_profile_display_edit_cover"><![CDATA[Редактирование обложки]]></string>
     <string name="_bx_groups_form_profile_display_edit_settings"><![CDATA[Редактирование настроек]]></string>
+    <string name="_bx_groups_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string>
     <string name="_bx_groups_form_profile_display_delete"><![CDATA[Удаление группы]]></string>
     <string name="_bx_groups_form_profile_display_view"><![CDATA[Просмотр группы]]></string>
     <string name="_bx_groups_form_profile_display_view_full"><![CDATA[Полный просмотр группы]]></string>
@@ -33,6 +34,7 @@
     <string name="_bx_groups_form_profile_input_sys_allow_view_to"><![CDATA[Доступена для]]></string>
     <string name="_bx_groups_form_profile_input_allow_view_to"><![CDATA[Доступена для]]></string>
     <string name="_bx_groups_form_profile_input_allow_view_to_desc"><![CDATA[Закрытая - все могут найти группу и видеть кто в ней состоит, только участники могут видеть сообщения. Секретная - только участники могут найти группу и видеть сообщения.]]></string>
+    <string name="_bx_groups_form_profile_input_allow_view_favorite_list"><![CDATA[Видимость]]></string>
     <string name="_bx_groups_form_profile_input_sys_allow_post_to"><![CDATA[Оставлять сообщения в профиле могут]]></string>
     <string name="_bx_groups_form_profile_input_allow_post_to"><![CDATA[Оставлять сообщения в профиле могут]]></string>
     <string name="_bx_groups_form_profile_input_sys_initial_members"><![CDATA[Пригласить участников]]></string>
@@ -56,7 +58,9 @@
     <string name="_bx_groups_form_profile_input_delete_confirm"><![CDATA[Я уверен, что хочу удалить эту группу]]></string>
     <string name="_bx_groups_form_profile_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено.]]></string>
     <string name="_bx_groups_form_profile_input_delete_confirm_error"><![CDATA[Пожалуйста, отметьте этот флажок, если действительно хотите удалить группу.]]></string>
-    <string name="_bx_groups_form_profile_input_allow_view_favorite_list"><![CDATA[Видимость]]></string>
+    <string name="_bx_groups_form_profile_input_sys_status"><![CDATA[Активно]]></string>
+    <string name="_bx_groups_form_profile_input_status"><![CDATA[Активно]]></string>
+    <string name="_bx_groups_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string>   
 
     <string name="_bx_groups_form_price"><![CDATA[Цена]]></string>
     <string name="_bx_groups_form_price_display_add"><![CDATA[Добавление]]></string>
@@ -112,6 +116,8 @@
     <string name="_bx_groups_page_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_groups_page_title_sys_edit_profile_settings"><![CDATA[Редактировать настройки группы]]></string>
     <string name="_bx_groups_page_title_edit_profile_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_groups_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string>
+    <string name="_bx_groups_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_groups_page_title_manage_profile"><![CDATA[Управление]]></string>
     <string name="_bx_groups_page_title_sys_manage_profile"><![CDATA[Управление группой]]></string>
     <string name="_bx_groups_page_title_sys_delete_profile"><![CDATA[Удалить группу]]></string>
@@ -170,6 +176,7 @@
     <string name="_bx_groups_page_block_title_edit_profile"><![CDATA[Редактировать группу]]></string>
     <string name="_bx_groups_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_groups_page_block_title_edit_profile_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_groups_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_groups_page_block_title_delete_profile"><![CDATA[Удалить группу]]></string>
     <string name="_bx_groups_page_block_title_join_profile"><![CDATA[Присоединиться к группе]]></string>
     <string name="_bx_groups_page_block_title_profile_info_link"><![CDATA[<a href="{profile_link}">{display_name}</a> - Инфо]]></string>
@@ -260,6 +267,8 @@
     <string name="_bx_groups_menu_item_title_edit_profile"><![CDATA[Редактировать группу]]></string>
     <string name="_bx_groups_menu_item_title_system_edit_settings"><![CDATA[Редактировать настройки]]></string>
     <string name="_bx_groups_menu_item_title_edit_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_groups_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать группу]]></string>
+    <string name="_bx_groups_menu_item_title_edit_profile_status"><![CDATA[Архивировать группу]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_profile"><![CDATA[Удалить группу]]></string>
     <string name="_bx_groups_menu_item_title_delete_profile"><![CDATA[Удалить группу]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_account"><![CDATA[Удалить аккаунт]]></string>
@@ -395,7 +404,7 @@
     <string name="_bx_groups_txt_all_entries_in"><![CDATA[<a href="{0}">Все группы в {1} ({2})</a>]]></string>
     <string name="_bx_groups_txt_account_pending"><![CDATA[Эта группа ожидает одобрения. Пожалуйста, дождитесь ее активации.]]></string>
     <string name="_bx_groups_txt_account_suspended"><![CDATA[Эта группа заблокирована.]]></string>
-    <string name="_bx_groups_txt_status_hidden"><![CDATA[Эта группа была скрыта.]]></string>
+    <string name="_bx_groups_txt_status_hidden"><![CDATA[Эта группа была заархивирована.]]></string>
     <string name="_bx_groups_txt_unit_view"><![CDATA[Смотреть группу]]></string>
     <string name="_bx_groups_txt_N_fans"><![CDATA[{0} участников]]></string>
     <string name="_bx_groups_txt_ban_added"><![CDATA[Заблокирован]]></string>

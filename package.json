@@ -17,7 +17,7 @@
     "dashjs": "^5.2.1",
     "fancybox": "^3.0.1",
     "fg-loadcss": "^3.1.0",
-    "filepond": "^4.32.15",
+    "filepond": "^4.32.16",
     "filepond-plugin-file-validate-size": "^2.2.8",
     "filepond-plugin-file-validate-type": "^1.2.9",
     "filepond-plugin-image-crop": "^2.0.6",
@@ -155,7 +155,7 @@
   },
   "devDependencies": {
     "@ag-ui/core": "1.0.5",
-    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-replace": "^6.0.3",
     "@rollup/plugin-typescript": "^12.3.1",
