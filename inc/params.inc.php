@@ -93,6 +93,7 @@ define('BX_DOL_STUDIO_ROLE_OPERATOR', 2);
 define('BX_PROFILE_STATUS_SUSPENDED', 'suspended'); ///< profile status - suspended, profile is syspended by admin/moderator and usually can't access the site
 define('BX_PROFILE_STATUS_ACTIVE', 'active'); ///< profile status - active, profile is active on the site
 define('BX_PROFILE_STATUS_PENDING', 'pending'); ///< profile status - pending, default method of approving is manual approving
+define('BX_PROFILE_STATUS_HIDDEN', 'hidden'); ///< profile status - hidden, profile is hidden from public view, is mainly used in contexts
 
 //--- Account settings ---//
 define('BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID', '2FA_LOGIN_ACCOUNT_ID');
