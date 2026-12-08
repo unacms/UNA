@@ -411,6 +411,10 @@ For every folder it then writes (`scripts/release/fold.php`):
   and module configs), so the comparison cannot show these changes. They run as they were
   written, guarded by the old value like every migration.
 
+A hand edit of a generated baseline is lost on the next `--write`, so it is recorded in
+[`scripts/release/fold-patches/`](../scripts/release/fold-patches/README.md) as a patch per fold, which `fold.sh --write`
+applies by itself.
+
 What a script can't decide or generate is a warning, printed before anything is written, and
 `--write` refuses to run while there are any (`fold.sh --write --accept-warnings` runs anyway,
 after the change was written by hand or by an AI in the migration; a covered file is deleted, so

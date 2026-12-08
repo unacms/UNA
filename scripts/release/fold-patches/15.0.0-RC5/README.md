@@ -1,0 +1,26 @@
+# 15.0.0-RC5 (fold from 15.0.0-RC4)
+
+```bash
+FOLD_PHP=/tmp/fphp.sh scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4 --date 20261209 --write --accept-warnings
+```
+
+`--date` has to be later than the newest migration; migrations of 20261208 exist, so it is 20261209. After `--write` the patches below are applied by `fold.sh` itself.
+
+## Patches
+
+| Patch | What the fold gets wrong |
+|---|---|
+| `01-messenger-jitsi-public-server-only.patch` | The baseline switches video calls off for every site. The original `2026112373_video_calls_off.sql` did it only when `bx_messenger_jitsi_server = 'meet.jit.si'`; install SQL shows only the new default, so the condition is lost. |
+| `02-notifications-settings-block-order.patch` | A changed `order` of an existing block is noise for the fold, so the settings block of `bx_notifications_settings` stays at 1 beside the new digest blocks. Original: `2026120281_enable_email_digest.sql`; install SQL: digest 1, digest_push 2, settings 3. |
+
+## Not errors (checked, no edit)
+
+- **18 Russian keys reported missing in `russian` `system_ru`** (15 checked one by one, for example `_adm_nav_txt_items_group*`, `_adm_bp_txt_block_padding_size_*`, `_bx_oauth_authorize_scope_api`, `_adm_form_txt_admin_log_agent`). An English migration deletes each with `string_del`, which removes a key in every language, so the English baseline carries it and the Russian one has nothing to add.
+- **`_sys_inst_welcome_step_site` differs in Russian**: it comes from the common migrations (`..._installer_operator_account_*`); the final text is right.
+- **`cover = NULL` on about 466 pages, the whole `bx_media` baseline, `bx_tasks` tables and columns, `*_search` layouts**: install SQL changes that no migration made; the fold carries them by design.
+- **`fontawesome` and `plyr` baselines without `Covers`**: they had no migrations to delete, only an install SQL difference.
+
+## Open
+
+- `migrations/2026112083_onboarding_checklist.sql` (common): the fold warns that it changes `sys_accounts_tours`, which install SQL does not fill, so no baseline carries it and the fold deletes the file. If updated sites need that data, carry it in a `.php` migration. Not decided.
+- `*-search` menu items: `search_tab_off` reset `active_api` from 1 to 0 and no baseline does. Only dev sites that ran the old migrations are affected; sites updating from RC4 see no difference. Dropped for RC5.
