@@ -285,9 +285,21 @@ class BxBaseServiceConnections extends BxDol
 
         $i = 0;
         $a = call_user_func_array([$oConnection, $sMethodName], $aMethodParams); // get received friend requests
-        foreach($a as $iId)
-            if(BxDolProfile::getInstance($iId))
-                ++$i;
+        foreach($a as $iId) {
+            $oProfile = BxDolProfile::getInstance($iId);
+            if(!$oProfile || !$oProfile->isActive($iId))
+                continue;
+
+            // skip profiles whose content is gone (deleted persons keep a row in sys_profiles)
+            $sModule = $oProfile->getModule($iId);
+            if(BxDolRequest::serviceExists($sModule, 'get_content_info_by_id')) {
+                $aContentInfo = BxDolService::call($sModule, 'get_content_info_by_id', [$oProfile->getContentId()]);
+                if(empty($aContentInfo))
+                    continue;
+            }
+
+            ++$i;
+        }
 
         return $i;
     }
