@@ -20,6 +20,7 @@ class BxCoursesConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-course-profile' => 'checkAllowedView',
             'edit-course-profile' => 'checkAllowedEdit',
+            'edit-course-profile-status' => 'checkAllowedEdit',
             'hide-course-profile' => 'checkAllowedHide',
             'unhide-course-profile' => 'checkAllowedUnhide',
             'edit-course-cover' => 'checkAllowedChangeCover',
@@ -147,6 +148,7 @@ class BxCoursesConfig extends BxBaseModGroupsConfig
             'OBJECT_FORM_ENTRY_DISPLAY_ADD' => 'bx_course_add',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT' => 'bx_course_edit',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER' => 'bx_course_edit_cover',
+            'OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS' => 'bx_course_edit_status',
             'OBJECT_FORM_ENTRY_DISPLAY_DELETE' => 'bx_course_delete',
             'OBJECT_FORM_ENTRY_DISPLAY_INVITE' => 'bx_course_invite',
             'OBJECT_FORM_PRICE' => 'bx_courses_price',
@@ -221,6 +223,7 @@ class BxCoursesConfig extends BxBaseModGroupsConfig
                         'hidden' => '_bx_courses_txt_status_hidden',
                         BX_PROFILE_STATUS_PENDING => '_bx_courses_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_courses_txt_account_suspended',
+                        BX_PROFILE_STATUS_HIDDEN => '_bx_courses_txt_status_hidden',
                     ),
                 ),
                 'approving' => array (

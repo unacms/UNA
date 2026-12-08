@@ -20,6 +20,7 @@
     <string name="_bx_jobs_form_profile_display_add"><![CDATA[Add Job]]></string>
     <string name="_bx_jobs_form_profile_display_edit"><![CDATA[Edit Job]]></string>
     <string name="_bx_jobs_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_jobs_form_profile_display_edit_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_jobs_form_profile_display_delete"><![CDATA[Delete Job]]></string>
     <string name="_bx_jobs_form_profile_display_view"><![CDATA[View Job]]></string>
     <string name="_bx_jobs_form_profile_display_view_full"><![CDATA[Full View Job]]></string>
@@ -67,7 +68,10 @@
     <string name="_bx_jobs_form_profile_input_sys_pay_hourly"><![CDATA[Hourly Rate]]></string>
     <string name="_bx_jobs_form_profile_input_pay_hourly"><![CDATA[Hourly rate]]></string>
     <string name="_bx_jobs_form_profile_input_sys_pay_total"><![CDATA[Total Budget]]></string>
-    <string name="_bx_jobs_form_profile_input_pay_total"><![CDATA[Total budget]]></string>    
+    <string name="_bx_jobs_form_profile_input_pay_total"><![CDATA[Total budget]]></string>
+    <string name="_bx_jobs_form_profile_input_sys_status"><![CDATA[Active]]></string>
+    <string name="_bx_jobs_form_profile_input_status"><![CDATA[Active]]></string>
+    <string name="_bx_jobs_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string>
 
     <string name="_bx_jobs_form_question"><![CDATA[Question]]></string>
     <string name="_bx_jobs_form_question_display_add"><![CDATA[Add Question]]></string>
@@ -134,6 +138,8 @@
     <string name="_bx_jobs_page_title_edit_profile"><![CDATA[Edit job]]></string>
     <string name="_bx_jobs_page_title_sys_edit_profile_cover"><![CDATA[Edit Job Cover]]></string>
     <string name="_bx_jobs_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_jobs_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_jobs_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_jobs_page_title_sys_questionnaire"><![CDATA[Application Questions]]></string>
     <string name="_bx_jobs_page_title_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -202,6 +208,7 @@
     <string name="_bx_jobs_page_block_title_create_profile"><![CDATA[Create job]]></string>
     <string name="_bx_jobs_page_block_title_edit_profile"><![CDATA[Edit job]]></string>
     <string name="_bx_jobs_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_jobs_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_jobs_page_block_title_edit_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_page_block_title_delete_profile"><![CDATA[Delete job]]></string>
     <string name="_bx_jobs_page_block_title_join_profile"><![CDATA[Join job]]></string>
@@ -287,6 +294,8 @@
     <string name="_bx_jobs_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_jobs_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_jobs_menu_item_title_system_edit_profile_status"><![CDATA[Archive Job]]></string>
+    <string name="_bx_jobs_menu_item_title_edit_profile_status"><![CDATA[Archive Job]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_questionnaire"><![CDATA[Application Questions]]></string>
     <string name="_bx_jobs_menu_item_title_edit_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_pricing"><![CDATA[Edit Pricing]]></string>
@@ -443,7 +452,7 @@
     <string name="_bx_jobs_txt_all_entries_in"><![CDATA[<a href="{0}">All Jobs in {1} ({2})</a>]]></string>
     <string name="_bx_jobs_txt_account_pending"><![CDATA[This job is pending approval, please wait until it is activated.]]></string>
     <string name="_bx_jobs_txt_account_suspended"><![CDATA[This job is suspended.]]></string>
-    <string name="_bx_jobs_txt_status_hidden"><![CDATA[This job was hidden.]]></string>
+    <string name="_bx_jobs_txt_status_hidden"><![CDATA[This job was archived.]]></string>
     <string name="_bx_jobs_txt_unit_view"><![CDATA[View job]]></string>
     <string name="_bx_jobs_txt_N_fans"><![CDATA[{0} assignees]]></string>
     <string name="_bx_jobs_txt_ban_added"><![CDATA[Banned]]></string>

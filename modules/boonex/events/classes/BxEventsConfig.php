@@ -18,6 +18,7 @@ class BxEventsConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-event-profile' => 'checkAllowedView',
             'edit-event-profile' => 'checkAllowedEdit',
+            'edit-event-profile-status' => 'checkAllowedEdit',
             'event-manage' => 'checkAllowedEdit',
             'event-questionnaire' => 'checkAllowedEdit',
             'event-sessions' => 'checkAllowedEdit',
@@ -151,6 +152,7 @@ class BxEventsConfig extends BxBaseModGroupsConfig
             'OBJECT_FORM_ENTRY_DISPLAY_ADD' => 'bx_event_add',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT' => 'bx_event_edit',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER' => 'bx_event_edit_cover',
+            'OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS' => 'bx_event_edit_status',
             'OBJECT_FORM_ENTRY_DISPLAY_DELETE' => 'bx_event_delete',
             'OBJECT_FORM_ENTRY_DISPLAY_INVITE' => 'bx_event_invite',
             'OBJECT_FORM_QUESTION' => 'bx_events_question',
@@ -227,6 +229,7 @@ class BxEventsConfig extends BxBaseModGroupsConfig
                     'map' => array (
                         BX_PROFILE_STATUS_PENDING => '_bx_events_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_events_txt_account_suspended',
+                        BX_PROFILE_STATUS_HIDDEN => '_bx_events_txt_status_hidden',
                     ),
                 ),
                 'approving' => array (
