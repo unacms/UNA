@@ -367,6 +367,17 @@ class FoldTest extends TestCase
         $this->assertFalse(Fold::isNoise('sys_options_categories', 'title', 'A', 'B'));
     }
 
+    /** The wiki text of the blocks and the time a block's text was saved differ on every site: nothing of them goes into a baseline. */
+    public function testWikiTextAndItsTimeAreNotCarried(): void
+    {
+        $this->assertContains('sys_pages_wiki_blocks', Fold::SKIPPED_ROWS);
+        $this->assertTrue(Fold::isNoise('sys_pages_blocks', 'text_updated', '1796716945', '1796716957'));
+        $this->assertTrue(Fold::isNoise('sys_pages_blocks', 'text_updated', '1700000000', '1796716957'), 'whatever the distance');
+        $this->assertFalse(Fold::isNoise('sys_pages_blocks', 'title', 'A', 'B'));
+        $this->assertTrue(Fold::onlyNoise('sys_pages_blocks', [['title' => 'a', 'text_updated' => '1']], [['title' => 'a', 'text_updated' => '2000000000']]));
+        $this->assertFalse(Fold::onlyNoise('sys_pages_blocks', [['title' => 'a', 'text_updated' => '1']], [['title' => 'b', 'text_updated' => '2']]));
+    }
+
     public function testRowsDifferingOnlyInOrderAreNoiseForUnlistedTables(): void
     {
         $aOld = [['name' => 'a', 'order' => 1]];
