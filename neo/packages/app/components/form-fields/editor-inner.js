@@ -44,6 +44,10 @@ export default function RftText(props) {
         toolbarDefaultOpen,
         onToolbarOpenChange,
         showToolbarToggle = true,
+        toolbarToggleSize,
+        toolbarToggleShape,
+        toolbarLeading,
+        toolbarTrailing,
         enableSubmitOnEnter = false,
         placeholder,
         form_name,
@@ -996,6 +1000,10 @@ export default function RftText(props) {
                     defaultOpen={toolbarDefaultOpen}
                     onOpenChange={onToolbarOpenChange}
                     showToggle={showToolbarToggle}
+                    toggleControlSize={toolbarToggleSize}
+                    toggleBorderShape={toolbarToggleShape}
+                    leading={toolbarLeading}
+                    trailing={toolbarTrailing}
                     className={toolbarClassName}
                 />
             ) : null}

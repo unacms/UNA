@@ -12,7 +12,6 @@ import emitter, { EVENTS } from 'app/context/emitter';
 import { useTranslation } from 'react-i18next'
 import { StarsAction } from 'app/ui/atoms/stars'
 import { focusInputOnMouseDown } from 'app/components/elements/chat/parts/message-input'
-import { FormattingToggleButton } from 'app/lib/editor/editor-toolbar'
 
 export default function FormComments(props) {
     const { t } = useTranslation()
@@ -118,7 +117,7 @@ export default function FormComments(props) {
     const hasContent = !!hasText || !!imagesValue || isRich
 
     // Class strings picked by plain statements (each one written out for Tailwind).
-    let textBoxClass = 'px-4 pt-3 pb-1 min-h-10 flex-auto min-w-0 w-full'
+    let textBoxClass = 'px-4 pt-3 pb-2 min-h-10 flex-auto min-w-0 w-full'
     if (!isRichBar) {
         const justify = shouldGrowFromBottom ? 'justify-center' : 'justify-start'
         const room = hasContent ? 'mb-10 w-full' : 'ms-10'
@@ -191,7 +190,53 @@ export default function FormComments(props) {
                                         bg: 'transparent',
                                         toolbarOpen: formattingOpen,
                                         onToolbarOpenChange: setFormattingOpen,
-                                        showToolbarToggle: false,
+                                        showToolbarToggle: true,
+                                        toolbarToggleSize: 'small',
+                                        toolbarToggleShape: 'circle',
+                                        toolbarClassName: '-mx-1.5 pt-1',
+                                        toolbarLeading: (
+                                            <>
+                                                <FileButton
+                                                    style="bordered"
+                                                    controlSize="small"
+                                                    borderShape="circle"
+                                                    field_name="cmt_image"
+                                                    icon="Plus"
+                                                    tooltip={t('Add attachment')}
+                                                    source="library"
+                                                />
+                                                {!isWeb && !formattingOpen ? (
+                                                    <FileButton
+                                                        field_name="cmt_image"
+                                                        style="borderless"
+                                                        controlSize="small"
+                                                        borderShape="circle"
+                                                        icon="Camera"
+                                                        source="camera"
+                                                    />
+                                                ) : null}
+                                            </>
+                                        ),
+                                        toolbarTrailing: getFormFieldByData(
+                                            submitInput,
+                                            handleSubmitWithSanitization,
+                                            'custom',
+                                            {
+                                                form_name: props.name,
+                                                disabled: !hasSubmittableText && !hasFiles(imagesValue),
+                                                className: 'w-full h-full',
+                                                notFullWidth: true,
+                                                noPadding: true,
+                                                icon_only: true,
+                                                icon: 'ArrowUp',
+                                                title: t('Send'),
+                                                size: 'sm',
+                                                style: 'glassProminent',
+                                                rounded: true,
+                                                alt: t('Post'),
+                                                tooltip: t('Post'),
+                                            }
+                                        ),
                                         placeholder: t('Leave a comment...'),
                                         noPadding: true,
                                         initialHeight: minHeightEditor,
@@ -203,58 +248,6 @@ export default function FormComments(props) {
                                     }
                                 )}
                             </View>
-                            <Row className="w-full items-center justify-between px-2.5 pb-2 pt-1 gap-2">
-                                <Row className="items-center gap-1">
-                                    <FileButton
-                                        style="bordered"
-                                        controlSize="small"
-                                        borderShape="circle"
-                                        field_name="cmt_image"
-                                        icon="Plus"
-                                        tooltip={t('Add attachment')}
-                                        source="library"
-                                    />
-                                    {!isWeb ? (
-                                        <FileButton
-                                            field_name="cmt_image"
-                                            style="borderless"
-                                            controlSize="small"
-                                            borderShape="circle"
-                                            icon="Camera"
-                                            source="camera"
-                                        />
-                                    ) : null}
-                                    <FormattingToggleButton
-                                        open={formattingOpen}
-                                        onToggle={() => setFormattingOpen((was) => !was)}
-                                        controlSize="small"
-                                        style="borderless"
-                                        borderShape="circle"
-                                    />
-                                </Row>
-                                <Row className="items-center gap-1.5">
-                                    {getFormFieldByData(
-                                        submitInput,
-                                        handleSubmitWithSanitization,
-                                        'custom',
-                                        {
-                                            form_name: props.name,
-                                            disabled: !hasSubmittableText && !hasFiles(imagesValue),
-                                            className: 'w-full h-full',
-                                            notFullWidth: true,
-                                            noPadding: true,
-                                            icon_only: true,
-                                            icon: 'ArrowUp',
-                                            title: t('Send'),
-                                            size: 'sm',
-                                            style: 'glassProminent',
-                                            rounded: true,
-                                            alt: t('Post'),
-                                            tooltip: t('Post'),
-                                        }
-                                    )}
-                                </Row>
-                            </Row>
                         </View>
                     ) : (
                     <View className="relative items-stretch">

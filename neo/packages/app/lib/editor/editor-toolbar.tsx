@@ -186,9 +186,13 @@ export type EditorToolbarProps = {
     onOpenChange?: (open: boolean) => void
     /** Render the built-in `Aa` formatting toggle button inside EditorToolbar (default true). */
     showToggle?: boolean
-    /** Optional leading controls rendered before the toggle. */
+    /** Size of the built-in `Aa` toggle button (defaults to `mini`; use `small` in composer rows). */
+    toggleControlSize?: 'mini' | 'small'
+    /** Border shape of the built-in `Aa` toggle button. */
+    toggleBorderShape?: 'circle' | 'roundedRectangle' | 'capsule'
+    /** Optional leading controls rendered before the toggle (e.g. attachment `+` button). */
     leading?: ReactNode
-    /** Optional trailing controls rendered at the end of the bar. */
+    /** Optional trailing controls rendered at the right end of the bar (e.g. Send `↑` button). */
     trailing?: ReactNode
 }
 
@@ -334,12 +338,15 @@ export function EditorToolbar({
     defaultOpen = false,
     onOpenChange,
     showToggle = true,
+    toggleControlSize = 'mini',
+    toggleBorderShape = 'roundedRectangle',
     leading,
     trailing,
 }: EditorToolbarProps) {
     const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
     const sourceActive = items.some((item) => item.id === 'source' && item.active)
     const effectiveOpen = resolveToolbarOpen({ open, uncontrolledOpen, sourceActive })
+    const hasComposerChrome = !!(leading || trailing)
 
     const handleToggle = useCallback(() => {
         const next = !effectiveOpen
@@ -347,7 +354,7 @@ export function EditorToolbar({
         onOpenChange?.(next)
     }, [effectiveOpen, open, onOpenChange])
 
-    if (linkBar?.visible) {
+    if (linkBar?.visible && !hasComposerChrome) {
         return (
             <View onMouseDown={keepEditorSelectionMouseDown}>
                 <LinkBar
@@ -361,11 +368,11 @@ export function EditorToolbar({
         )
     }
 
-    if (!items.length) return null
+    if (!items.length && !hasComposerChrome) return null
 
-    // Strip-only mode: host renders its own `FormattingToggleButton` (e.g. FormComments).
+    // Strip-only mode: host renders its own `FormattingToggleButton`.
     if (!showToggle) {
-        if (!effectiveOpen) return null
+        if (!effectiveOpen || !items.length) return null
         return (
             <View
                 onMouseDown={keepEditorSelectionMouseDown}
@@ -376,29 +383,48 @@ export function EditorToolbar({
         )
     }
 
-    // Standalone editor mode: pinned `Aa` toggle on the left; expanded formatting opens
-    // inline beside it in a single horizontally scrollable strip.
+    // Inline single-row mode: `+` (if any) + pinned `Aa` toggle on the left; when toggled open,
+    // all formatting buttons sit on the SAME line in a horizontally scrollable bar, with any
+    // trailing action (e.g. Send `↑`) anchored on the right.
+    const showScrollableBar = effectiveOpen && items.length > 0 && !linkBar?.visible
+
     return (
-        <Row
-            onMouseDown={keepEditorSelectionMouseDown}
-            className={cn('items-center gap-1.5 mt-2 -ms-1 min-w-0', className)}
-        >
-            {leading}
-            <FormattingToggleButton
-                open={effectiveOpen}
-                onToggle={handleToggle}
-                controlSize="mini"
-                style="borderless"
-                borderShape="roundedRectangle"
-            />
-            {effectiveOpen ? (
-                <>
-                    <View className="w-px h-4 bg-border/60 flex-none" />
-                    <ScrollableToolbarRow items={items} />
-                </>
+        <View onMouseDown={keepEditorSelectionMouseDown} className="w-full min-w-0">
+            {linkBar?.visible ? (
+                <LinkBar
+                    initialUrl={linkBar.initialUrl}
+                    placeholder={linkBar.placeholder}
+                    onSubmit={linkBar.onSubmit}
+                    onCancel={linkBar.onCancel}
+                    className="mb-1"
+                />
             ) : null}
-            {trailing}
-        </Row>
+            <Row
+                className={cn(
+                    'w-full items-center gap-1.5 mt-2 min-w-0',
+                    !hasComposerChrome && '-ms-1',
+                    className,
+                )}
+            >
+                {leading ? <Row className="items-center gap-1 flex-none">{leading}</Row> : null}
+                <FormattingToggleButton
+                    open={effectiveOpen}
+                    onToggle={handleToggle}
+                    controlSize={toggleControlSize}
+                    style="borderless"
+                    borderShape={toggleBorderShape}
+                />
+                {showScrollableBar ? (
+                    <>
+                        <View className="w-px h-4 bg-border/60 flex-none" />
+                        <ScrollableToolbarRow items={items} />
+                    </>
+                ) : trailing ? (
+                    <View className="flex-1" />
+                ) : null}
+                {trailing ? <Row className="items-center gap-1.5 flex-none">{trailing}</Row> : null}
+            </Row>
+        </View>
     )
 }
 
