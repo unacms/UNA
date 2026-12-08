@@ -38,6 +38,16 @@ These deploys (production and previews) are demos, so they stay out of search en
 - `[no deploy]` in the title also keeps the label from deploying.
 - Forks and Dependabot PRs never get previews, because they have no access to secrets.
 
+## Claude review
+
+`.github/workflows/claude-review.yml` reviews a PR with Claude only when asked, because each review is paid for with the repository's API key (from about $0.20 for a small PR to over $1 for a large one).
+
+- Add the **`claude-review`** label to the PR. The review starts once all the PR's other checks have passed; if one fails, there is no review.
+- Claude posts inline comments marked P1 (must fix), P2 (should fix) or P3 (minor), and one summary comment with its confidence that the PR is safe to merge.
+- The label comes off when the run ends. To review a newer commit, add it again.
+- It is advisory: not a required check, it never approves or blocks a merge. Drafts, forks and Dependabot PRs are not reviewed.
+- The job runs the Claude Code CLI itself, not `anthropics/claude-code-action`: the API refuses the action's requests with "Credit balance is too low" on this organization's key. Claude's settings, hooks, MCP servers and `CLAUDE.md` / `AGENTS.md` come from master, never from the PR.
+
 ## Skipping deploys
 
 - Put **`[no deploy]`** in the PR title or in the commit message (any letter case). Tests still run; no preview or production deploy happens. A squash merge carries the PR title into the commit on master, so one marker covers both.

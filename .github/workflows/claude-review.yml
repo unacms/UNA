@@ -1,10 +1,12 @@
 name: Claude review
 
-# AI review of every PR to master, only once all its other checks have passed, so a PR that
-# fails tests or lint is not reviewed (and paid for) until it is fixed. A new push cancels the
-# waiting run and starts over. Claude posts a summary comment and inline comments on the lines
-# with problems. When the repository variable GREPTILE_ON_GREEN is "true", the same gate also
-# asks Greptile for a review (turn its automatic reviews off in Greptile's settings for that).
+# AI review of a PR to master on request: adding the `claude-review` label starts it, once all
+# the PR's other checks have passed, so a PR that fails tests or lint is not reviewed (and paid
+# for) until it is fixed. The label is taken off when the run ends, so adding it again asks for
+# another review of the newest commit. Claude posts a summary comment and inline comments on the
+# lines with problems. When the repository variable GREPTILE_ON_GREEN is "true", the same gate
+# asks Greptile for a review on every push (turn its automatic reviews off in Greptile's
+# settings for that).
 # Advisory only: not a required check, it never approves or blocks a merge. Forks and
 # Dependabot PRs are skipped, because they have no access to secrets. Separate from ci.yml so
 # a skipped or failed review never touches the required checks.
@@ -12,10 +14,12 @@ name: Claude review
 on:
   pull_request:
     branches: [ "master" ]
-    types: [opened, synchronize, ready_for_review, reopened]
+    types: [opened, synchronize, ready_for_review, reopened, labeled]
 
+# A push cancels the waiting run of the previous push; a requested review has its own group, so a
+# push does not cancel it (it reviews the commit the label was added to).
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
+  group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
   cancel-in-progress: true
 
 permissions:
@@ -27,7 +31,8 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -74,7 +79,9 @@ jobs:
   greptile:
     name: Ask Greptile for a review
     needs: checks
-    if: needs.checks.outputs.passed == 'true' && vars.GREPTILE_ON_GREEN == 'true'
+    if: >-
+      needs.checks.outputs.passed == 'true' && vars.GREPTILE_ON_GREEN == 'true' &&
+      github.event.action != 'labeled'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -86,7 +93,7 @@ jobs:
   review:
     name: Claude review
     needs: checks
-    if: needs.checks.outputs.passed == 'true'
+    if: needs.checks.outputs.passed == 'true' && github.event.action == 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -180,3 +187,18 @@ jobs:
           echo "::error::Claude review did not finish."
           exit 1
         fi
+
+  # Takes the label off once the request is done (reviewed, skipped because a check failed, or
+  # failed), so adding it again asks for a new review.
+  unlabel:
+    name: Take the review label off
+    needs: [checks, review]
+    if: always() && github.event.action == 'labeled' && github.event.label.name == 'claude-review'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+    - env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh pr edit "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --remove-label claude-review
