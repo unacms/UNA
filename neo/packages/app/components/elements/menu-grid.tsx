@@ -38,7 +38,7 @@ const WEB_GRID_STYLE: any = Platform.OS === 'web'
  * reaches 8px into the block's 16px padding) with 12px corners (8px inside the block's 20px), one highlight sliding
  * under the pointer. The icons are the animated ones of the main menu, mapped the same way, moving on hover.
  */
-export default function MenuGrid({ items }: Readonly<{ items: MenuGridItem[] }>) {
+export default function MenuGrid({ items, itemMarks }: Readonly<{ items: MenuGridItem[]; itemMarks?: (item: MenuGridItem) => Record<string, string | undefined> }>) {
     const highlightRef = useMenuHighlight();
 
     return (
@@ -61,7 +61,7 @@ export default function MenuGrid({ items }: Readonly<{ items: MenuGridItem[] }>)
                 );
 
                 return (
-                    <View key={String(item?.id ?? item?.name ?? index)} className="w-1/3 sm:w-1/4 web:w-auto">
+                    <View key={String(item?.id ?? item?.name ?? index)} className="w-1/3 sm:w-1/4 web:w-auto" {...itemMarks?.(item)}>
                         {href ? (
                             <Link
                                 href={href}

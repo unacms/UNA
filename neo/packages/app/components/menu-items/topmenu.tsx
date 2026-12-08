@@ -25,13 +25,15 @@ export type MenuTopItemProps = {
     animated?: boolean;
     addClassName?: string;
     columns?: number;
+    /** The operator's edit mode: the marks of the menu a dropdown's rows belong to (More's: UNA's site menu). */
+    listMarks?: Record<string, string | undefined>;
 };
 
 type ItemLookProps = Pick<MenuTopItemProps, 'title' | 'icon' | 'isTitle' | 'isActive' | 'chevron' | 'animated' | 'addClassName'> & {
     isPopup: boolean;
 };
 
-export default function MenuTopItem({ link, title, icon, isTitle, isActive, items, chevron, animated, addClassName, columns }: Readonly<MenuTopItemProps>) {
+export default function MenuTopItem({ link, title, icon, isTitle, isActive, items, chevron, animated, addClassName, columns, listMarks }: Readonly<MenuTopItemProps>) {
     const look = { title, icon, isTitle, isActive, chevron, animated, addClassName }
     // The tabs' corners, for the link's focus ring (lib/navbar-size.ts).
     const radius = navbarRadius(useNavbarLook())
@@ -41,6 +43,7 @@ export default function MenuTopItem({ link, title, icon, isTitle, isActive, item
             triggerAccessibilityLabel={title}
             triggerClassName={`group ${radius} web:active:scale-95 web:duration-100`}
             items={items}
+            listMarks={listMarks}
             columns={columns}
             // One list, as UNA's More: groups (the launcher's apps) follow one another instead of standing side by
             // side, unless the menu asks for columns.

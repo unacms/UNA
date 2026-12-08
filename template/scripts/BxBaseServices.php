@@ -96,6 +96,11 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             'SetPageBlockData' => 'BxBaseServicePages',
             'GetPageBlockSource' => 'BxBaseServicePages',
             'SetPageBlockSource' => 'BxBaseServicePages',
+            'GetInplaceText' => 'BxBaseServicePages',
+            'SetInplaceText' => 'BxBaseServicePages',
+            'SetInplaceOrder' => 'BxBaseServicePages',
+            'GetInplaceSettings' => 'BxBaseServicePages',
+            'SetInplaceSettings' => 'BxBaseServicePages',
             'GetPageBlockImageData' => 'BxBaseServicePages',
             'GetUrlInfo' => 'BxBaseServicePages',
 

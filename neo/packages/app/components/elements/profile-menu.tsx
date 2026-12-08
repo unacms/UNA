@@ -15,6 +15,8 @@ import { usePathname } from 'app/lib/hooks/router'
 import { normalizeConductorLink } from 'app/lib/conductor-route-match'
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { blockMenuPullClass } from './menu'
+import { useInplacePage } from 'app/context/inplace-edit'
+import { inplaceItemMarks, inplaceMenuMarks } from './inplace-edit/inplace-marks'
 
 /** The member the menu is for, as UNA's Profile stats block sends it (BxBaseServiceProfiles::serviceProfileStats). */
 export type ProfileMenuProfile = {
@@ -32,6 +34,8 @@ export type ProfileMenuProfile = {
 /** The member's own menu as UNA sends it (`BxBaseMenuProfileStats::getCodeAPI`). */
 export type ProfileMenuData = {
     object?: string;
+    /** The operator's edit mode can change the menu (BxBaseMenu::getCodeAPI). */
+    inplace?: boolean;
     items?: MenuItem[];
     config?: unknown;
     /** How many items show before "Show more"; 0 or none: all. */
@@ -161,10 +165,13 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
     const toggleTitle = expanded ? data?.less_title : data?.more_title;
 
     const pullClassName = blockMenuPullClass(blockWrapperProps) || '-m-2';
+    // The operator's edit mode marks the menu and its items for its overlay, as UNA's site.
+    const menuMarks = useInplacePage() && !isStatic ? inplaceMenuMarks(data) : {};
+    const isInplace = !!menuMarks['data-inplace-menu'];
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} profile-menu gap-1 ${pullClassName}`.trim()}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} profile-menu gap-1 ${pullClassName}`.trim()} {...menuMarks}>
                 {data?.profile && hasMenuProfile(data) ? <ProfileMenuHeader profile={data.profile} /> : null}
                 {shown.map((item, index) => {
                     const href = isStatic ? item.link : itemLink(item.link);
@@ -173,7 +180,7 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
                         : href;
                     const itemComparable = normalizeConductorLink(resolvedHref);
                     const isActive = Boolean(itemComparable && currentComparable && itemComparable === currentComparable);
-                    return (
+                    const row = (
                         <MenuItemSidebarWithWrapper
                             key={`menu-${item.id ?? item.name ?? index}`}
                             icon={item.icon}
@@ -185,6 +192,11 @@ export default function ElementProfileMenu({ data, blockWrapperProps }: Readonly
                             userUrl={viewer?.url}
                         />
                     );
+                    return isInplace ? (
+                        <View key={`menu-${item.id ?? item.name ?? index}`} className="w-full" {...inplaceItemMarks(item as Parameters<typeof inplaceItemMarks>[0])}>
+                            {row}
+                        </View>
+                    ) : row;
                 })}
                 {folds && (
                     <MenuItemSidebarWithWrapper

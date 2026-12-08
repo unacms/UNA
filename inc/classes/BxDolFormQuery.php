@@ -280,6 +280,37 @@ class BxDolFormQuery extends BxDolDb
         ]) !== false;
     }
 
+    /**
+     * A field in a form's display, as Studio's grid of fields edits it: its row in the display (sys_form_display_inputs),
+     * and its form and module.
+     * @param string $sDisplay display name
+     * @param int $iInputId the field's id (sys_form_inputs)
+     * @return array|false ['di_id', 'object', 'module']
+     */
+    static public function getDisplayInputForStudio($sDisplay, $iInputId)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `d`.`id` AS `di_id`, `s`.`object`, `s`.`module` FROM `sys_form_display_inputs` AS `d` INNER JOIN `sys_form_displays` AS `s` ON (`s`.`display_name` = `d`.`display_name`) INNER JOIN `sys_form_inputs` AS `i` ON (`i`.`object` = `s`.`object` AND `i`.`name` = `d`.`input_name`) WHERE `d`.`display_name` = :display AND `i`.`id` = :id LIMIT 1", [
+            'display' => $sDisplay,
+            'id' => (int)$iInputId,
+        ]);
+
+        return !empty($aRow) ? ['di_id' => (int)$aRow['di_id'], 'object' => $aRow['object'], 'module' => $aRow['module']] : false;
+    }
+
+    /**
+     * The form a display belongs to, as Studio's grid of forms edits it.
+     * @param string $sDisplay display name
+     * @return array|false ['id', 'object', 'module']
+     */
+    static public function getFormByDisplay($sDisplay)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `f`.`id`, `f`.`object`, `f`.`module` FROM `sys_objects_form` AS `f` INNER JOIN `sys_form_displays` AS `s` ON (`s`.`object` = `f`.`object`) WHERE `s`.`display_name` = :display LIMIT 1", [
+            'display' => $sDisplay,
+        ]);
+
+        return !empty($aRow) ? ['id' => (int)$aRow['id'], 'object' => $aRow['object'], 'module' => $aRow['module']] : false;
+    }
+
     static public function getInputById($iId)
     {
         return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_inputs` WHERE `id`=:id LIMIT 1", [

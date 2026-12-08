@@ -4876,6 +4876,9 @@
     <string name="_sys_page_inplace_edit_err_save"><![CDATA[The block wasn't saved. Try again.]]></string>
     <string name="_sys_page_inplace_edit_mode"><![CDATA[Edit mode]]></string>
     <string name="_sys_page_inplace_edit_move"><![CDATA[Drag to move]]></string>
+    <string name="_sys_page_inplace_edit_settings"><![CDATA[All settings]]></string>
+    <string name="_sys_page_inplace_edit_settings_menu"><![CDATA[Menu settings]]></string>
+    <string name="_sys_page_inplace_edit_settings_form"><![CDATA[Form settings]]></string>
     <string name="_sys_page_inplace_edit_save"><![CDATA[Save]]></string>
     <string name="_sys_page_inplace_edit_text"><![CDATA[Edit text]]></string>
     <string name="_sys_page_inplace_edit_text_caption"><![CDATA[Text]]></string>

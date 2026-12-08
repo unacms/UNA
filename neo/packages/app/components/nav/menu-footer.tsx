@@ -8,6 +8,8 @@ import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
 import { useCurrentUserNoCounters } from 'app/context/user';
 import { useMenuData } from 'app/context/menu-data';
+import { useInplaceMarksOn } from 'app/context/inplace-edit';
+import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import DropdownMenu, { type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
 import { localeIconName } from 'app/ui/atoms/tag-glyph-icons';
@@ -514,19 +516,26 @@ function FooterSubmenu({ title, items, isCurrent, visualProps }: Readonly<Footer
 }
 
 // The links, submenus and text lines. The page you're on stays in the foreground colour and says so to screen readers.
-function FooterLinks({ links, visualProps }: Readonly<FooterControlProps & { links: FooterMenuItem[] }>) {
+function FooterLinks({ links, visualProps, menuMarks }: Readonly<FooterControlProps & { links: FooterMenuItem[]; menuMarks?: Record<string, string | undefined> }>) {
     const { t } = useTranslation();
     const pagePath = useScreenPagePath();
 
     if (!links.length) return null;
 
+    // The operator's edit mode marks UNA's footer menu and its links for its overlay, as UNA's site.
+    const isInplace = !!menuMarks?.['data-inplace-menu'];
+    const marked = (item: FooterMenuItem, key: string | number, node: ReactNode) => {
+        const marks = isInplace ? inplaceItemMarks(item as Parameters<typeof inplaceItemMarks>[0]) : {};
+        return marks['data-inplace-item'] ? <View key={key} className="flex-none" {...marks}>{node}</View> : node;
+    };
+
     return (
-        <View className={FOOTER_LINKS_CLASSES}>
+        <View className={FOOTER_LINKS_CLASSES} {...menuMarks}>
             {links.map((item, index) => {
                 // Before the text check: UNA sends a parent without a link of its own as text.
                 const subitems = footerSubmenuItems(item, t);
                 if (subitems.length) {
-                    return (
+                    return marked(item, item.name || index,
                         <FooterSubmenu
                             key={item.name || index}
                             title={t(item.title ?? '')}
@@ -538,11 +547,11 @@ function FooterLinks({ links, visualProps }: Readonly<FooterControlProps & { lin
                 }
 
                 if (item.display_type === 'text')
-                    return <FooterTextItem key={item.name || index} item={item} visualProps={visualProps} />;
+                    return marked(item, item.name || index, <FooterTextItem key={item.name || index} item={item} visualProps={visualProps} />);
 
                 const href = normalizeFooterHref(item.link);
                 const isCurrent = !!href && href === pagePath;
-                return (
+                return marked(item, item.name || item.link || index,
                     <NeoButtonLink
                         href={href}
                         key={item.link || index}
@@ -632,6 +641,9 @@ function MenuFooterComponent({
         editMode: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_EDIT_MODE_ITEM)) || null,
     };
 
+    const marksOn = useInplaceMarksOn();
+    const menuMarks = marksOn && usesRemoteFooter && !menu_items ? inplaceMenuMarks(menuData) : undefined;
+
     const visualProps = useMemo(
         () => footerVisualProps(btnStyle, variant, size, itemClassName),
         [btnStyle, variant, size, itemClassName]
@@ -662,7 +674,7 @@ function MenuFooterComponent({
     // is announced in the wrong place (axe landmark-contentinfo-is-top-level).
     return (
         <View className={cntClasses}>
-            <FooterLinks links={links} visualProps={visualProps} />
+            <FooterLinks links={links} visualProps={visualProps} menuMarks={menuMarks} />
             <FooterTools switchers={switchers} badges={badges} visualProps={visualProps} />
         </View>
     );

@@ -10,9 +10,53 @@
 
 class BxBaseStudioFormView extends BxDolStudioForm
 {
+    /**
+     * The forms an action showed while they are captured (startCapture), instead of their code: the apps' edit mode
+     * gets Studio's own Edit windows as API forms (BxBasePage::getInplaceStudioFormAPI). Null while nothing is captured.
+     */
+    protected static $_aCaptured = null;
+
     function __construct($aInfo, $oTemplate)
     {
         parent::__construct($aInfo, $oTemplate);
+    }
+
+    /**
+     * Makes the form the apps' one (getCodeAPI) when it was made outside of an API request.
+     */
+    public function setApiMode($bApi)
+    {
+        $this->_bIsApi = (bool)$bApi;
+    }
+
+    /**
+     * From now on a form asked for its code is kept, and gives none.
+     */
+    public static function startCapture()
+    {
+        self::$_aCaptured = [];
+    }
+
+    /**
+     * Stop keeping forms.
+     * @return BxBaseStudioFormView|null the first form shown since startCapture
+     */
+    public static function stopCapture()
+    {
+        $aCaptured = self::$_aCaptured;
+        self::$_aCaptured = null;
+
+        return !empty($aCaptured) ? $aCaptured[0] : null;
+    }
+
+    function getCode($bDynamicMode = false)
+    {
+        if(self::$_aCaptured !== null) {
+            self::$_aCaptured[] = $this;
+            return '';
+        }
+
+        return parent::getCode($bDynamicMode);
     }
 
     function addCssJs()

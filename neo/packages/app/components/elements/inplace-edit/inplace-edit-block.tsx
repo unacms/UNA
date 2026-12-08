@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -9,6 +10,7 @@ import { BlockWrapper } from 'app/components/block-wrapper';
 import { fetcher } from 'app/lib/fetcher';
 import { useCurrentUser } from 'app/context/user';
 import { useInplaceEditBlock, useInplaceEditMode } from 'app/context/inplace-edit';
+import { INPLACE_CONTENT_EVENT } from './inplace-marks';
 
 /** What UNA sends to edit a block: its edit form and the language a text block changes in. */
 type InplaceEditSource = {
@@ -85,6 +87,22 @@ export default function InplaceEditBlock({ data, blockWrapperProps }: InplaceEdi
         }
     };
 
+    // The web edits the block as UNA's site does: the overlay's pencil at the top end corner of its content
+    // (inplace-overlay.web.tsx) asks for it; the apps, with no pointer to follow, keep the Edit button.
+    const isWeb = Platform.OS === 'web';
+    const startEditRef = useRef(startEdit);
+    useEffect(() => {
+        startEditRef.current = startEdit;
+    });
+    useEffect(() => {
+        if (!isWeb || !allowed || typeof document === 'undefined') return;
+        const onEdit = (event: Event) => {
+            if (String((event as CustomEvent).detail?.id) === String(blockId)) void startEditRef.current();
+        };
+        document.addEventListener(INPLACE_CONTENT_EVENT, onEdit);
+        return () => document.removeEventListener(INPLACE_CONTENT_EVENT, onEdit);
+    }, [isWeb, allowed, blockId]);
+
     const cancel = () => {
         setSource(null);
         setError('');
@@ -101,7 +119,7 @@ export default function InplaceEditBlock({ data, blockWrapperProps }: InplaceEdi
     // A border, not an outline: native draws no outlines.
     const frame = editing
         ? 'rounded-md border-2 border-ring p-2'
-        : modeOn ? 'rounded-md border border-dashed border-ring p-2' : '';
+        : modeOn && !isWeb ? 'rounded-md border border-dashed border-ring p-2' : '';
 
     return (
         <BlockWrapper {...blockWrapperProps}>
@@ -121,7 +139,7 @@ export default function InplaceEditBlock({ data, blockWrapperProps }: InplaceEdi
                     </View>
                 ) : (
                     <>
-                        {modeOn ? (
+                        {modeOn && !isWeb ? (
                             <Row className="justify-end pb-2">
                                 <NeoButton
                                     label={t('Edit')}
@@ -133,7 +151,9 @@ export default function InplaceEditBlock({ data, blockWrapperProps }: InplaceEdi
                                 />
                             </Row>
                         ) : null}
-                        <Html data={content} />
+                        <View className="w-full" data-inplace-content={modeOn && isWeb ? String(blockId) : undefined}>
+                            <Html data={content} />
+                        </View>
                     </>
                 )}
                 {error ? (

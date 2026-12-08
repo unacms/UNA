@@ -12,18 +12,10 @@
     color: rgb(var(--bx-accent-400, 96 165 250));
 }
 
-.bx-page-inplace-edit-pencil .sys-icon,
-.bx-page-inplace-edit-grip .sys-icon {
-    width: 1rem;
-    height: 1rem;
-    font-size: 0.875rem;
-    line-height: 1;
-}
-
-.bx-page-inplace-edit-pencil:focus-visible,
-.bx-page-inplace-edit-grip:focus-visible {
+.bx-page-inplace-edit-bar button:focus-visible {
     outline: 2px solid rgb(var(--bx-accent-500, 59 130 246));
-    outline-offset: 2px;
+    outline-offset: -2px;
+    border-radius: 9999px;
 }
 
 /*
@@ -54,9 +46,14 @@
     transition: opacity 120ms ease-out;
 }
 
-/* The pencil: what it is at is edited with a click on it. The grip: what it is at is dragged by it to another place. */
-.bx-page-inplace-edit-pencil,
-.bx-page-inplace-edit-grip {
+/*
+ * Two bars over the page, each for its own thing. The pencil's, at a text: a click on it edits the text. The
+ * object's, on the start side of a menu item, a form's field or a block: the grip it is dragged by to another place,
+ * the settings button that opens Studio's window of it and, after a line, the button of the whole menu or form it is
+ * in. The object's bar is the quiet one, and shows its first button only until the pointer comes to it, so it covers
+ * no more of the page than the grip alone.
+ */
+.bx-page-inplace-edit-bar {
     position: absolute;
     top: 0;
     left: 0;
@@ -64,68 +61,97 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
     height: 1.75rem;
     padding: 0;
+    overflow: hidden;
     border: 2px solid #ffffff;
     border-radius: 9999px;
     background-color: rgb(var(--bx-accent-600, 37 99 235));
     color: #ffffff;
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
-    cursor: pointer;
     opacity: 0;
     visibility: hidden;
-    transform: scale(0.8);
-    transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms;
+    transition: opacity 120ms ease-out, visibility 0s linear 120ms;
 }
 
-.dark .bx-page-inplace-edit-pencil,
-.dark .bx-page-inplace-edit-grip {
+.dark .bx-page-inplace-edit-bar {
     border-color: #27272a;
 }
 
-/* The grip is the quiet one of the two, and is held, not clicked. */
-.bx-page-inplace-edit-grip {
+.bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-object {
+    z-index: 5003; /* over the pencil where they meet: it grows under the pointer */
     border-color: rgb(var(--bx-accent-600, 37 99 235));
     background-color: #ffffff;
     color: rgb(var(--bx-accent-600, 37 99 235));
-    cursor: grab;
-    touch-action: none;
 }
 
-.dark .bx-page-inplace-edit-grip {
+.dark .bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-object {
     border-color: rgb(var(--bx-accent-400, 96 165 250));
     background-color: #27272a;
     color: rgb(var(--bx-accent-400, 96 165 250));
 }
 
-.bx-page-inplace-edit-pencil .sys-icon,
-.bx-page-inplace-edit-grip .sys-icon {
+.bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms ease-out;
+}
+
+.bx-page-inplace-edit-bar button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+}
+
+.bx-page-inplace-edit-bar button span {
+    display: inline-flex;
+}
+
+.bx-page-inplace-edit-bar [hidden] {
+    display: none;
+}
+
+.bx-page-inplace-edit-bar button:hover {
+    background-color: rgb(255 255 255 / 0.2);
+}
+
+.bx-page-inplace-edit-bar-object button:hover {
+    background-color: rgb(var(--bx-accent-600, 37 99 235) / 0.12);
+}
+
+.bx-page-inplace-edit-bar .sys-icon {
     width: 0.875rem;
     height: 0.875rem;
     font-size: 0.75rem;
+    line-height: 1;
 }
 
-.bx-page-inplace-edit-pencil.bx-page-inplace-edit-pencil-on,
-.bx-page-inplace-edit-grip.bx-page-inplace-edit-grip-on {
-    opacity: 1;
-    visibility: visible;
-    transform: scale(1);
-    transition: opacity 120ms ease-out, transform 120ms ease-out;
+/* The grip is held, not clicked. */
+.bx-page-inplace-edit-bar .bx-page-inplace-edit-grip {
+    cursor: grab;
+    touch-action: none;
 }
 
-/* A little more room to hit it than it shows. */
-.bx-page-inplace-edit-pencil::before,
-.bx-page-inplace-edit-grip::before {
-    content: "";
-    position: absolute;
-    inset: -0.375rem;
-    border-radius: 9999px;
+/* The whole menu or form, after a line: not the item the buttons before it are for. */
+.bx-page-inplace-edit-bar button + .bx-page-inplace-edit-bar-whole {
+    border-inline-start: 1px solid rgb(var(--bx-accent-600, 37 99 235) / 0.35);
 }
 
-.bx-page-inplace-edit-pencil:hover,
-.bx-page-inplace-edit-grip:hover {
-    transform: scale(1.1);
+/* Its first button only, until the pointer or the keyboard comes to it, and while something is dragged. */
+.bx-page-inplace-edit-bar-object:not(:hover):not(:focus-within) button:not(.bx-page-inplace-edit-bar-first),
+.bx-page-inplace-edit-dragging .bx-page-inplace-edit-bar-object button:not(.bx-page-inplace-edit-bar-first) {
+    display: none;
 }
 
 /*
@@ -196,22 +222,70 @@
     cursor: auto;
 }
 
+/*
+ * Studio's Edit window opened from the edit mode (BxDolGrid puts it in #grid-popup-<grid>-<action>, the page builder
+ * a block's in #adm-bp-edit-block-popup). The site's popups scroll their content inside .bx-popup-gap, which Studio's
+ * window doesn't have, and the site lets the popup be as tall as its content: the window is held in the screen here,
+ * its header stays and its form scrolls.
+ */
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box {
+    /* As wide as in Studio (studio/template/css/common.less), not the site's narrower popups. */
+    width: 50rem;
+    max-width: calc(100vw - 2rem);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box .bx-popup-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Its header as the site's popups have it: the title, and the close button at the end of its line. */
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header .bx-popup-element-close {
+    position: static;
+    flex: none;
+    margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    html:not([data-motion="full"]) .bx-page-inplace-edit-pencil,
-    html:not([data-motion="full"]) .bx-page-inplace-edit-grip,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-bar,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-bar button,
     html:not([data-motion="full"]) .bx-page-inplace-edit-outline {
         transition: none;
     }
 }
-html[data-motion="reduce"] .bx-page-inplace-edit-pencil,
-html[data-motion="reduce"] .bx-page-inplace-edit-grip,
+html[data-motion="reduce"] .bx-page-inplace-edit-bar,
+html[data-motion="reduce"] .bx-page-inplace-edit-bar button,
 html[data-motion="reduce"] .bx-page-inplace-edit-outline {
     transition: none;
 }
 
 @media print {
-    .bx-page-inplace-edit-pencil,
-    .bx-page-inplace-edit-grip,
+    .bx-page-inplace-edit-bar,
     .bx-page-inplace-edit-drop,
     .bx-page-inplace-edit-outline {
         display: none;

@@ -1,9 +1,20 @@
-<button type="button" id="bx-page-inplace-edit-pencil" class="bx-page-inplace-edit-pencil" aria-label="<bx_text_attribute:_sys_page_inplace_edit_block />" title="<bx_text_attribute:_sys_page_inplace_edit_block />">
-    <i class="sys-icon pencil" aria-hidden="true"></i>
-</button>
-<button type="button" id="bx-page-inplace-edit-grip" class="bx-page-inplace-edit-grip" aria-label="<bx_text_attribute:_sys_page_inplace_edit_move />" title="<bx_text_attribute:_sys_page_inplace_edit_move />">
-    <i class="sys-icon grip-vertical" aria-hidden="true"></i>
-</button>
+<div id="bx-page-inplace-edit-bar" class="bx-page-inplace-edit-bar">
+    <button type="button" id="bx-page-inplace-edit-pencil" aria-label="<bx_text_attribute:_sys_page_inplace_edit_block />" title="<bx_text_attribute:_sys_page_inplace_edit_block />">
+        <i class="sys-icon pencil" aria-hidden="true"></i>
+    </button>
+</div>
+<div id="bx-page-inplace-edit-object" class="bx-page-inplace-edit-bar bx-page-inplace-edit-bar-object" role="toolbar">
+    <button type="button" id="bx-page-inplace-edit-grip" class="bx-page-inplace-edit-grip" aria-label="<bx_text_attribute:_sys_page_inplace_edit_move />" title="<bx_text_attribute:_sys_page_inplace_edit_move />">
+        <i class="sys-icon grip-vertical" aria-hidden="true"></i>
+    </button>
+    <button type="button" id="bx-page-inplace-edit-settings" aria-label="<bx_text_attribute:_sys_page_inplace_edit_settings />" title="<bx_text_attribute:_sys_page_inplace_edit_settings />">
+        <i class="sys-icon cog" aria-hidden="true"></i>
+    </button>
+    <button type="button" id="bx-page-inplace-edit-settings-whole" class="bx-page-inplace-edit-bar-whole" aria-label="<bx_text_attribute:_sys_page_inplace_edit_settings />" title="<bx_text_attribute:_sys_page_inplace_edit_settings />">
+        <span data-bx-inplace-whole="menu"><i class="sys-icon bars" aria-hidden="true"></i></span>
+        <span data-bx-inplace-whole="form"><i class="sys-icon list-alt" aria-hidden="true"></i></span>
+    </button>
+</div>
 <script>
     BxDolPageInplaceEdit.getInstance(__js_options__);
 </script>

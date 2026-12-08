@@ -126,6 +126,23 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     const INPLACE_EDIT_TYPES = ['raw', 'html', 'lang'];
 
     /**
+     * What the edit mode opens Studio's own Edit window for => Studio's grid that has the window, or Studio's page
+     * builder for a block (INPLACE_STUDIO_BUILDER).
+     */
+    const INPLACE_STUDIO_KINDS = [
+        'menu_item' => 'sys_studio_nav_items',
+        'menu' => 'sys_studio_nav_menus',
+        'field' => 'sys_studio_forms_fields',
+        'form' => 'sys_studio_forms',
+        'block' => self::INPLACE_STUDIO_BUILDER,
+    ];
+
+    /**
+     * Studio's page builder, where a block's Edit window is.
+     */
+    const INPLACE_STUDIO_BUILDER = 'builder_pages';
+
+    /**
      * The Studio role action that lets an operator change pages (Studio > Roles): the page builder's.
      */
     const INPLACE_EDIT_ROLE_ACTION = 'use structure';
@@ -1263,6 +1280,44 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     public static function isInplaceEditAllowed()
     {
         return getParam('sys_page_inplace_edit') == 'on' && isAdmin() && BxDolStudioRolesUtils::getInstance()->isActionAllowed(self::INPLACE_EDIT_ROLE_ACTION);
+    }
+
+    /**
+     * Whether the operator may open Studio's own Edit window from the edit mode for this kind of thing (one of
+     * INPLACE_STUDIO_KINDS): Studio's grids and its page builder are for administrators whose Studio role gives them
+     * that part of Studio (BxDolStudioGrid::_isVisibleGrid, BxDolStudioPage::isAccessAllowed).
+     * @param string $sKind menu_item, menu, field, form or block
+     * @return boolean
+     */
+    public static function isInplaceStudioAllowed($sKind)
+    {
+        if(!isset(self::INPLACE_STUDIO_KINDS[$sKind]) || !isAdmin())
+            return false;
+
+        $sObject = self::INPLACE_STUDIO_KINDS[$sKind];
+        if($sObject == self::INPLACE_STUDIO_BUILDER)
+            return BxDolStudioRolesUtils::getInstance()->isPageAllowed($sObject);
+
+        return BxDolStudioGrid::isAllowedForRole($sObject);
+    }
+
+    /**
+     * What the apps' edit mode may do for this operator, for the page's API data: edit the captions in place, move
+     * blocks, menu items and form fields, and open Studio's Edit window for which kinds (INPLACE_STUDIO_KINDS).
+     * Null when the edit mode is not theirs.
+     * @return array|null {text: true, order: true, settings: kinds}
+     */
+    public static function getInplaceEditAPI()
+    {
+        if(!self::isInplaceEditAllowed())
+            return null;
+
+        $aKinds = [];
+        foreach(array_keys(self::INPLACE_STUDIO_KINDS) as $sKind)
+            if(self::isInplaceStudioAllowed($sKind))
+                $aKinds[] = $sKind;
+
+        return ['text' => true, 'order' => true, 'settings' => $aKinds];
     }
 
     /**

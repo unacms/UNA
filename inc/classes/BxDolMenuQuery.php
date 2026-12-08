@@ -97,6 +97,20 @@ class BxDolMenuQuery extends BxDolDb
         return $aResult;
     }
 
+    /**
+     * A set's item by its name (the first, as the menu shows the first of a name), with its module.
+     * @return array|false ['id', 'module']
+     */
+    static public function getMenuItemByName($sSetName, $sName)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `id`, `module` FROM `sys_menu_items` WHERE `set_name` = :set AND `name` = :name ORDER BY `order` ASC, `id` ASC LIMIT 1", [
+            'set' => $sSetName,
+            'name' => $sName,
+        ]);
+
+        return !empty($aRow) ? ['id' => (int)$aRow['id'], 'module' => $aRow['module']] : false;
+    }
+
     static public function setMenuItemOrder($iId, $iOrder)
     {
         return BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `order` = :order WHERE `id` = :id", [

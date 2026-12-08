@@ -169,6 +169,18 @@ export function AdaptiveLabel({ caption, value, focused, htmlFor, inside, classN
     )
 }
 
+/** Whether a field draws its label above or beside it (not a floating label, a placeholder or a switch's own). */
+export function fieldShowsCaption({ caption, format, use_caption_as_placeholder, label_style, type }) {
+    return (
+        !!caption &&
+        format == 'default' &&
+        !use_caption_as_placeholder &&
+        // a floating label is the field's caption (drawn below, or by the field itself: phone)
+        !hasAdaptiveLabel({ label_style, caption, format, type }) &&
+        ['switcher', 'checkbox'].includes(type) == false
+    )
+}
+
 export default function Field({
     format,
     caption: captionProp,
@@ -194,6 +206,7 @@ export default function Field({
     captionAccessory: captionAccessoryProp,
     fieldLink,
     privacy_chooser,
+    caption_column,
 }) {
     const caption = format === 'notitle' ? '' : captionProp
     const wrapRef = useRef(null)
@@ -258,19 +271,15 @@ export default function Field({
     const optionalLabel = '(' + (optionalText != '' ? optionalText : i18n.t('optional')) + ')'
     const showOptional = required_mark === 'optional' && !isRequired
     const showAsterisk = required_mark !== 'none' && required_mark !== 'optional' && isRequired && !!mandatoryIcon
-    const isShowCaption =
-        !!captionProp &&
-        format == 'default' &&
-        !use_caption_as_placeholder &&
-        // a floating label is the field's caption (drawn below, or by the field itself: phone)
-        !hasAdaptiveLabel({ label_style, caption: captionProp, format, type }) &&
-        ['switcher', 'checkbox'].includes(type) == false
+    const isShowCaption = fieldShowsCaption({ caption: captionProp, format, use_caption_as_placeholder, label_style, type })
 
     // Wide form container: caption column 1/4, control column 3/4.
     // Captionless fields (switcher, checkbox, notitle, submit) keep the
     // control column aligned via ml-auto. Inline ('hor') and placeholder-caption
     // forms keep the flat full-width layout.
     const isGrid = form_layout !== 'hor' && !use_caption_as_placeholder
+    // A form whose fields have no labels (a block's text edited in place) has no label column: its fields fill it.
+    const hasLabelColumn = caption_column !== false
 
     // `fieldLink` (the sign-in form's "Forgot password?") shares the label's line, at its end. With no
     // label line (a floating label) it goes under the control, at the end of the description's line.
@@ -402,8 +411,9 @@ export default function Field({
                     {captionElement}
                     <View
                         className={cn(
-                            'w-full gap-2 @5xl/form-container:w-3/4',
-                            !isShowCaption && '@5xl/form-container:ml-auto',
+                            'w-full gap-2',
+                            hasLabelColumn && '@5xl/form-container:w-3/4',
+                            !isShowCaption && hasLabelColumn && '@5xl/form-container:ml-auto',
                             linkOrdered && 'order-3'
                         )}
                     >

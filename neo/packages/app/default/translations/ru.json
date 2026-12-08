@@ -638,5 +638,18 @@
     "Change picture": "Заменить изображение",
     "Remove preview": "Убрать превью",
     "replied": "ответил(а)",
-    "posted": "опубликовал(а)"
+    "posted": "опубликовал(а)",
+    "Edit text": "Изменить текст",
+    "Block settings": "Настройки блока",
+    "Menu settings": "Настройки меню",
+    "Menu item settings": "Настройки пункта меню",
+    "Form": "Форма",
+    "Form settings": "Настройки формы",
+    "Field settings": "Настройки поля",
+    "Move": "Переместить",
+    "Drag to move": "Перетащите, чтобы переместить",
+    "Move up": "Выше",
+    "Move down": "Ниже",
+    "The changes weren't saved. Try again.": "Изменения не сохранены. Попробуйте ещё раз.",
+    "The order wasn't saved. Try again.": "Порядок не сохранён. Попробуйте ещё раз."
 }

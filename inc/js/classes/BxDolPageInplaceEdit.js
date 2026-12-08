@@ -14,8 +14,11 @@
  * - the page's heading, a block's title, a menu item's title or description and a form field's caption are edited in
  *   a popup.
  * A click outside a form that nothing was changed in closes it.
- * Blocks, menu items and form fields show a grip at their start side: dragged by it, they go to another place among
- * the others (a block to another cell of the page too), and the arrow keys move them one place on.
+ * Blocks, menu items and form fields have their own bar at their start side, apart from the pencil of a text. Its
+ * grip: dragged by it, they go to another place among the others (a block to another cell of the page too), and the
+ * arrow keys move them one place on. For the operator with Studio it also has a settings button, which opens Studio's
+ * own Edit window of the menu item, the field or the block, with all its settings; and, after a line, a button of
+ * the whole menu or form it is in.
  */
 function BxDolPageInplaceEdit(oOptions) {
     this._sObjName = oOptions.sObjName == undefined ? 'oBxDolPageInplaceEdit' : oOptions.sObjName;
@@ -30,6 +33,8 @@ function BxDolPageInplaceEdit(oOptions) {
     this._sPageId = oOptions.sPageId || '';
     this._oCells = oOptions.oCells || {}; // the id of the element holding a cell of the page => the cell's number
     this._sCsrfToken = oOptions.sCsrfToken || '';
+    this._oStudio = oOptions.oStudio || null; // Studio's Edit windows: what they are for, their buttons' texts, what they load; null without Studio
+    this._oStudioLoaded = {}; // Studio's scripts loaded or being loaded: url => the loading
 
     this._sStorageKey = 'bx-page-inplace-edit';
     this._sClassOn = 'bx-page-inplace-edit-on';
@@ -37,7 +42,11 @@ function BxDolPageInplaceEdit(oOptions) {
     this._sClassEditing = 'bx-page-inplace-edit-editing';
 
     this._sIdTextPopup = 'bx-page-inplace-text-popup';
+    this._sIdBar = 'bx-page-inplace-edit-bar'; // the pencil's bar, at a text
+    this._sIdObject = 'bx-page-inplace-edit-object'; // the object's bar: the grip and the settings buttons
     this._sIdPencil = 'bx-page-inplace-edit-pencil';
+    this._sIdSettings = 'bx-page-inplace-edit-settings';
+    this._sIdWhole = 'bx-page-inplace-edit-settings-whole';
     this._sIdOutline = 'bx-page-inplace-edit-outline';
     this._sIdGrip = 'bx-page-inplace-edit-grip';
     this._sIdDrop = 'bx-page-inplace-edit-drop';
@@ -46,9 +55,9 @@ function BxDolPageInplaceEdit(oOptions) {
 
     this._oEditing = {}; // block id => the block's content before editing
     this._oText = null; // the text edited in the popup: {t, i, n, f, el}
-    this._oHover = null; // what the pencil edits: a text, or a block {t: 'content', i: block id, el}
+    this._oHover = null; // what the pencil edits: a text, or a block's content {t: 'content', i: block id, el}
     this._iHideTimer = 0;
-    this._oMove = null; // what the grip moves: {t: 'block', 'menu' or 'form', el}
+    this._oMove = null; // what the object's bar is at: {t: 'block', 'menu' or 'form', el, movable: the grip moves it, settings and whole: what its settings buttons open in Studio ({t, i, n, d}, the whole menu's or form's with el)}
     this._oDrag = null; // what is being dragged by the grip, and from where
     this._iGripTimer = 0;
 
@@ -85,6 +94,32 @@ BxDolPageInplaceEdit.prototype.init = function()
         oEvent.preventDefault();
         oEvent.stopPropagation();
         $this._editHovered();
+    });
+
+    $(document).on('click', '#' + this._sIdSettings, function(oEvent) {
+        oEvent.preventDefault();
+        oEvent.stopPropagation();
+        $this.openStudio($this._oMove && $this._oMove.settings);
+    });
+
+    $(document).on('click', '#' + this._sIdWhole, function(oEvent) {
+        oEvent.preventDefault();
+        oEvent.stopPropagation();
+        $this.openStudio($this._oMove && $this._oMove.whole);
+    });
+
+    // The outline shows what the button under the pointer is for: the item, the field or the block; the whole menu
+    // or form for the last one. Off the bar it is the pencil's again.
+    $(document).on('mouseenter focusin', '#' + this._sIdObject + ' button', function() {
+        var oMove = $this._oMove;
+        if(!oMove || $this._oDrag)
+            return;
+
+        var oWhat = this.id == $this._sIdWhole && oMove.whole ? oMove.whole.el : oMove.el;
+        $this._showOutline(oWhat[0].getBoundingClientRect(), true);
+    });
+    $(document).on('mouseleave focusout', '#' + this._sIdObject, function() {
+        $this._showOutline();
     });
 
     // The grip is held, not clicked: dragged, or moved with the arrow keys.
@@ -199,6 +234,7 @@ BxDolPageInplaceEdit.prototype.setPage = function(oOptions)
     this._oCells = oOptions.oCells || {};
     if(oOptions.sCsrfToken)
         this._sCsrfToken = oOptions.sCsrfToken;
+    this._oStudio = oOptions.oStudio || null;
 
     // The new page's code runs before the page is in its place: its blocks and its pencil are marked once it is.
     var $this = this;
@@ -222,7 +258,7 @@ BxDolPageInplaceEdit.prototype._markPage = function()
         $('#bx-page-block-' + sId).addClass($this._sClassBlock).attr('data-bx-inplace-edit', sType);
     });
 
-    $.each([this._sIdPencil, this._sIdGrip], function(i, sId) {
+    $.each([this._sIdBar, this._sIdObject], function(i, sId) {
         var oButtons = $('[id="' + sId + '"]');
         oButtons.slice(1).remove();
         oButtons.first().appendTo('body');
@@ -459,6 +495,148 @@ BxDolPageInplaceEdit.prototype.bindTextForm = function()
     oWrapper.data('bx-inplace-state', this._getFormState(oWrapper.find('form:first')));
 };
 
+/**
+ * Studio's Edit window for what a settings button is at, with all its settings: the page asks what Studio edits there
+ * (performActionInplaceStudio), loads what the window needs, and Studio gives its window, as in Studio: a grid's
+ * (grid.php), or the page builder's for a block. A save shows the page again with the change.
+ * @param oTarget {t: menu_item, menu, field, form or block, i, n, d} (_getStudioTarget, _getStudioWhole)
+ */
+BxDolPageInplaceEdit.prototype.openStudio = function(oTarget)
+{
+    var $this = this;
+    if(!oTarget || !this._isStudioKind(oTarget.t))
+        return;
+
+    this._hidePencil();
+
+    var fError = function(oData) {
+        bx_alert(oData && oData.msg ? oData.msg : $this._sTxtError);
+    };
+
+    var oParams = {o: this._sObject, a: 'inplace_studio', t: oTarget.t, i: oTarget.i || '', n: oTarget.n || '', d: oTarget.d || '', _t: (new Date()).getTime()};
+    $.get(this._sActionUrl, oParams, function(oData) {
+        if(!oData || oData.code != 0) {
+            fError(oData);
+            return;
+        }
+
+        var aCss = ($this._oStudio.aCss || []).concat(oData.css || []);
+        var aJs = ($this._oStudio.aJs || []).concat(oData.js || []);
+        $this._loadStudio(aCss, aJs).done(function() {
+            if(oData.builder)
+                $this._getStudioBuilder(oData.builder).performAction('block_edit', {id: oData.id});
+            else
+                $this._getStudioGrid(oData).actionWithId(oData.id, 'edit', {});
+        }).fail(function() {
+            fError();
+        });
+    }, 'json').fail(function() {
+        fError();
+    });
+};
+
+/**
+ * Studio's styles and scripts a window needs, each once for the window: the scripts in order, as they need the ones
+ * before them. A script whose global the page has already ({u: url, g: global}) is not loaded again.
+ */
+BxDolPageInplaceEdit.prototype._loadStudio = function(aCss, aJs)
+{
+    var $this = this;
+
+    $.each(aCss, function(i, sUrl) {
+        if(!$('link[href="' + sUrl + '"]').length)
+            $('<link rel="stylesheet" type="text/css" />').attr('href', sUrl).appendTo('head');
+    });
+
+    var oLoad = $.Deferred().resolve();
+    $.each(aJs, function(i, oJs) {
+        oLoad = oLoad.then(function() {
+            if(oJs.g && window[oJs.g] !== undefined)
+                return true;
+
+            if(!$this._oStudioLoaded[oJs.u])
+                $this._oStudioLoaded[oJs.u] = $.ajax({url: oJs.u, dataType: 'script', cache: true}).fail(function() {
+                    delete $this._oStudioLoaded[oJs.u]; // asked again the next time
+                });
+
+            return $this._oStudioLoaded[oJs.u];
+        });
+    });
+
+    return oLoad;
+};
+
+/**
+ * Studio's grid for its Edit window, without its table on the page: the window's form gives the grid what it saved
+ * (glGrids, as in Studio), and the page comes again with the change. The other answers (an icon deleted in the
+ * window, a field's type changed) change the window only. With Studio's script objects the window's fields call,
+ * made as Studio's page makes them.
+ */
+BxDolPageInplaceEdit.prototype._getStudioGrid = function(oData)
+{
+    var oGrid = new BxDolGrid(oData.o, {
+        csrf_token: this._sCsrfToken,
+        query_append: oData.query_append || {},
+        popup_options: {}
+    });
+    oGrid.setOnReload(function() {});
+
+    var fProcess = oGrid.processJson;
+    oGrid.processJson = function(oResult, sAction, isDisableLoading) {
+        fProcess.call(this, oResult, sAction, isDisableLoading);
+        if(sAction == 'edit' && oResult && oResult.grid !== undefined)
+            location.reload();
+    };
+
+    window.glGrids = window.glGrids || {};
+    window.glGrids[oData.o] = oGrid;
+
+    $.each(oData.objects || [], function(i, oObject) {
+        if(typeof window[oObject.class] == 'function')
+            window[oObject.name] = new window[oObject.class](oObject.options);
+    });
+
+    return oGrid;
+};
+
+/**
+ * Studio's page builder for a block's Edit window, without the builder on the page: its script's actions, not what
+ * its constructor does to the builder's page. A save or a delete shows the page again with the change.
+ */
+BxDolPageInplaceEdit.prototype._getStudioBuilder = function(oBuilder)
+{
+    var oResult = Object.create(BxDolStudioBuilderPage.prototype);
+    $.extend(oResult, {
+        sActionUrl: oBuilder.url,
+        sPageUrl: '',
+        sObjName: oBuilder.object,
+        sType: oBuilder.type,
+        sPage: oBuilder.page,
+        sAnimationEffect: 'fade',
+        iAnimationSpeed: 'slow',
+        oHtmlIds: oBuilder.html_ids || {},
+        oLanguages: {},
+        aSortingConf: {}
+    });
+    oResult.updateLayout = oResult.onDeleteBlock = function() {
+        location.reload();
+    };
+    window[oBuilder.object] = oResult;
+
+    // What Studio's page has for the builder's script: its page's object, its CSRF token, its texts.
+    if(!window.oBxDolStudioPage)
+        window.oBxDolStudioPage = {
+            processJson: function(oData) {
+                processJsonData(oData);
+            }
+        };
+    if(typeof window.sStudioCsrfToken == 'undefined')
+        window.sStudioCsrfToken = this._sCsrfToken;
+    window.aDolLang = $.extend(window.aDolLang || {}, oBuilder.lang || {});
+
+    return oResult;
+};
+
 BxDolPageInplaceEdit.prototype.cancel = function(iBlockId)
 {
     this._restore(iBlockId);
@@ -486,27 +664,53 @@ BxDolPageInplaceEdit.prototype._onPoint = function(oElement, iX, iY)
     if(!$('html').hasClass(this._sClassOn))
         return;
 
-    if(oElement.closest('#' + this._sIdPencil).length) {
+    if(oElement.closest('#' + this._sIdBar).length) {
         this._keepPencil();
         return;
     }
 
+    // At the object's bar: its buttons are for the object, not for the text, and its outline is theirs.
+    if(oElement.closest('#' + this._sIdObject).length) {
+        if(this._oHover) {
+            this._keepPencil();
+            this._oHover = null;
+            $('#' + this._sIdBar).removeClass('bx-page-inplace-edit-bar-on');
+        }
+        return;
+    }
+
     var oTarget = this._getTarget(oElement);
-    if(oTarget && iX !== undefined && oTarget.t != 'content' && !this._isIn(oTarget.rect, iX, iY, 2))
-        oTarget = null; // in an item, but not at its text: at its icon, say
+    var bText = !!oTarget && oTarget.t != 'content';
+    if(bText && iX !== undefined && !this._isIn(oTarget.rect, iX, iY, 2)) {
+        // In an item, but not at its text (at its icon, say): the content of the block around it, if anything.
+        oTarget = this._getTarget(oElement, true);
+        bText = false;
+    }
 
     var oHover = this._oHover;
-    if(oHover && iX !== undefined && this._isIn(this._getZone(oHover), iX, iY, 0)) {
-        // Another text right under the pointer takes the pencil; a block's content around it does not.
-        var bKeep = !oTarget || this._isSame(oTarget, oHover) || (oTarget.t == 'content' && !$.contains(oHover.el[0], oTarget.el[0]));
-        if(bKeep) {
-            this._keepPencil();
-            return;
-        }
+    var bHoverText = !!oHover && oHover.t != 'content';
+
+    // Off a text, but still in its menu item, its field or its title: the bar stays, it does not come and go on the
+    // way along a menu.
+    if(bHoverText && !bText && this._isAtHome(oHover, oElement)) {
+        this._keepPencil();
+        return;
+    }
+
+    // On the way from what the bar is at to the bar, only another text right under the pointer takes it.
+    if(oHover && iX !== undefined && this._isIn(this._getZone(oHover), iX, iY, 0) && (!bText || this._isSame(oTarget, oHover))) {
+        this._keepPencil();
+        return;
     }
 
     if(!oTarget) {
         this._hidePencilSoon();
+        return;
+    }
+
+    // From a text to the block around it: in a while, as when the bar hides, not at once.
+    if(!bText && bHoverText) {
+        this._hidePencilSoon(oTarget);
         return;
     }
 
@@ -516,15 +720,30 @@ BxDolPageInplaceEdit.prototype._onPoint = function(oElement, iX, iY)
 };
 
 /**
+ * Whether the element is in what the bar's text belongs to: its menu item, its field's row, the text itself.
+ */
+BxDolPageInplaceEdit.prototype._isAtHome = function(oHover, oElement)
+{
+    var oHome = oHover.el;
+    if(oHover.t == 'menu')
+        oHome = oHover.el.closest('li');
+    else if(oHover.t == 'form')
+        oHome = oHover.el.closest('[data-bx-inplace-input]');
+
+    return oHome.length > 0 && oElement.length > 0 && (oHome[0] === oElement[0] || $.contains(oHome[0], oElement[0]));
+};
+
+/**
  * What can be edited where the element is: a text (the innermost one), else the content of a block that can be
  * edited, else null. With where it is on the screen (rect): the text itself, not the box it is in.
+ * @param bNoText the block's content only, not a text
  */
-BxDolPageInplaceEdit.prototype._getTarget = function(oElement)
+BxDolPageInplaceEdit.prototype._getTarget = function(oElement, bNoText)
 {
     if(oElement.closest('#' + this._sIdTextPopup + ', .bx-popup-applied, .' + this._sClassEditing).length)
         return null;
 
-    var oTarget = this._getText(oElement);
+    var oTarget = bNoText ? null : this._getText(oElement);
     if(oTarget) {
         oTarget.rect = this._getTextRect(oTarget.el);
         return oTarget.rect ? oTarget : null;
@@ -586,7 +805,7 @@ BxDolPageInplaceEdit.prototype._getTextRect = function(oElement)
 BxDolPageInplaceEdit.prototype._getZone = function(oHover)
 {
     var r = oHover.rect;
-    var p = $('#' + this._sIdPencil)[0].getBoundingClientRect();
+    var p = $('#' + this._sIdBar)[0].getBoundingClientRect();
 
     return {
         left: Math.min(r.left, p.left) - 4,
@@ -602,87 +821,170 @@ BxDolPageInplaceEdit.prototype._isIn = function(oRect, iX, iY, iPad)
 };
 
 /**
- * The outline around what the pencil is at, and the pencil: next to a text, where it covers no other link; on the
- * top end corner of a block's content. Neither covers the text, so a link is still clicked where it was.
+ * The pencil at what the pointer is at, and the outline around it: next to a text, where it covers no other link; on
+ * the top end corner of a block's content. Neither covers the text, so a link is still clicked where it was.
  */
 BxDolPageInplaceEdit.prototype._showPencil = function(oTarget)
 {
     this._oHover = oTarget;
 
     var r = oTarget.rect;
-    var bRtl = $('html').attr('dir') == 'rtl' || $(oTarget.el).closest('[dir="rtl"]').length > 0;
-    var iX = window.scrollX, iY = window.scrollY;
+    var bRtl = this._isRtl($(oTarget.el));
     var iWidth = document.documentElement.clientWidth;
     var bContent = oTarget.t == 'content';
 
-    var iPad = bContent ? 6 : 3;
-    $('#' + this._sIdOutline).toggleClass('bx-page-inplace-edit-outline-block', bContent).css({
-        left: r.left - iPad + iX,
-        top: r.top - iPad + iY,
-        width: r.right - r.left + iPad * 2,
-        height: r.bottom - r.top + iPad * 2
-    }).addClass('bx-page-inplace-edit-outline-on');
+    var sTxtEdit = bContent ? this._sTxtEdit : this._sTxtEditText;
+    $('#' + this._sIdPencil).attr({'aria-label': sTxtEdit, 'title': sTxtEdit});
 
-    var oPencil = $('#' + this._sIdPencil);
-    var iSize = oPencil.outerWidth() || 28;
+    this._showOutline();
+
+    var oBar = $('#' + this._sIdBar);
+    var iW = oBar.outerWidth() || 28, iH = oBar.outerHeight() || 28;
 
     var iLeft, iTop;
     if(bContent) {
         // On the top end corner of the block's content, in the room around it rather than over its text.
-        iLeft = bRtl ? r.left - iSize / 2 : r.right - iSize / 2;
-        iTop = r.top - iSize / 2;
+        iLeft = bRtl ? r.left - iW / 2 : r.right - iW / 2;
+        iTop = r.top - iH / 2;
     }
     else {
         // Next to the text where nothing else that is clicked is: after it, above or below its end, before it.
-        var iMiddle = r.top + Math.min(r.bottom - r.top, 40) / 2 - iSize / 2;
-        var iEnd = bRtl ? r.left : r.right - iSize;
+        var iMiddle = r.top + Math.min(r.bottom - r.top, 40) / 2 - iH / 2;
+        var iEnd = bRtl ? r.left : r.right - iW;
         var aPlaces = [
-            [bRtl ? r.left - 6 - iSize : r.right + 6, iMiddle],
-            [iEnd, r.top - iSize - 4],
+            [bRtl ? r.left - 6 - iW : r.right + 6, iMiddle],
+            [iEnd, r.top - iH - 4],
             [iEnd, r.bottom + 4],
-            [bRtl ? r.right + 6 : r.left - 6 - iSize, iMiddle]
+            [bRtl ? r.right + 6 : r.left - 6 - iW, iMiddle]
         ];
 
         iLeft = aPlaces[0][0];
         iTop = aPlaces[0][1];
         for(var i = 0; i < aPlaces.length; i++)
-            if(this._isFree(aPlaces[i][0], aPlaces[i][1], iSize, oTarget)) {
+            if(this._isFree(aPlaces[i][0], aPlaces[i][1], iW, iH, oTarget)) {
                 iLeft = aPlaces[i][0];
                 iTop = aPlaces[i][1];
                 break;
             }
     }
 
-    iLeft = Math.max(4, Math.min(iLeft, iWidth - iSize - 4));
+    iLeft = Math.max(4, Math.min(iLeft, iWidth - iW - 4));
     iTop = Math.max(4, iTop);
 
-    oPencil.attr({
-        'aria-label': bContent ? this._sTxtEdit : this._sTxtEditText,
-        'title': bContent ? this._sTxtEdit : this._sTxtEditText
-    }).css({
-        left: iLeft + iX,
-        top: iTop + iY
-    }).addClass('bx-page-inplace-edit-pencil-on');
+    oBar.css({
+        left: iLeft + window.scrollX,
+        top: iTop + window.scrollY
+    }).addClass('bx-page-inplace-edit-bar-on');
+};
+
+/**
+ * The outline: around what the pencil is at (its text, or its block's content), or around what a button of the
+ * object's bar is for while the pointer is on it (a menu item, a field, a block; the whole menu or form).
+ * @param oRect where the object is on the screen; nothing for what the pencil is at, or no outline without it
+ * @param bBlock a box (an object, a block's content), not a text
+ */
+BxDolPageInplaceEdit.prototype._showOutline = function(oRect, bBlock)
+{
+    var oOutline = $('#' + this._sIdOutline);
+    var oHover = this._oHover;
+    if(!oRect && !oHover) {
+        oOutline.removeClass('bx-page-inplace-edit-outline-on');
+        return;
+    }
+
+    var r = oRect || oHover.rect;
+    if(!oRect)
+        bBlock = oHover.t == 'content';
+
+    var iPad = bBlock ? 6 : 3;
+    oOutline.toggleClass('bx-page-inplace-edit-outline-block', !!bBlock).css({
+        left: r.left - iPad + window.scrollX,
+        top: r.top - iPad + window.scrollY,
+        width: r.right - r.left + iPad * 2,
+        height: r.bottom - r.top + iPad * 2
+    }).addClass('bx-page-inplace-edit-outline-on');
+};
+
+BxDolPageInplaceEdit.prototype._isStudioKind = function(sKind)
+{
+    return !!this._oStudio && $.inArray(sKind, this._oStudio.aKinds || []) != -1;
+};
+
+/**
+ * What Studio edits for what the object's bar is at (performActionInplaceStudio): a menu item Studio has, a form's
+ * field in its display, a block; null without Studio for it.
+ */
+BxDolPageInplaceEdit.prototype._getStudioTarget = function(oMove)
+{
+    var oStudio = null;
+    switch(oMove.t) {
+        case 'menu':
+            // An item the site marks as Studio's (BxBaseMenu::_getInplaceEditClasses), not one a class adds.
+            var sMenu = this._getMenuObject(oMove.el), sItem = this._getClassValue(oMove.el, 'bx-menu-item-');
+            if(sMenu && sItem && (oMove.el.hasClass('bx-menu-item-inplace') || oMove.el.hasClass('bx-menu-item-inplace-info')))
+                oStudio = {t: 'menu_item', i: sItem, n: sMenu};
+            break;
+
+        case 'form':
+            if(oMove.el.attr('data-bx-inplace-display'))
+                oStudio = {t: 'field', i: oMove.el.attr('data-bx-inplace-field'), d: oMove.el.attr('data-bx-inplace-display')};
+            break;
+
+        case 'block':
+            if(/^bx-page-block-\d+$/.test(oMove.el.attr('id')))
+                oStudio = {t: 'block', i: oMove.el.attr('id').replace('bx-page-block-', '')};
+            break;
+    }
+
+    return oStudio && this._isStudioKind(oStudio.t) ? oStudio : null;
+};
+
+/**
+ * The whole menu or form the object is in, as Studio edits it: {t, n or d, el}; null for a block.
+ */
+BxDolPageInplaceEdit.prototype._getStudioWhole = function(oMove)
+{
+    var oWhole = null;
+    if(oMove.t == 'menu') {
+        var oMenu = oMove.el.closest('[class*="bx-menu-object-"]');
+        if(oMenu.length && oMenu.is(':visible'))
+            oWhole = {t: 'menu', n: this._getMenuObject(oMove.el), el: oMenu};
+    }
+    else if(oMove.t == 'form') {
+        var oForm = oMove.el.closest('form');
+        if(oForm.length && oMove.el.attr('data-bx-inplace-display'))
+            oWhole = {t: 'form', d: oMove.el.attr('data-bx-inplace-display'), el: oForm};
+    }
+
+    return oWhole && this._isStudioKind(oWhole.t) ? oWhole : null;
+};
+
+/**
+ * The edit mode's bars over the page: the pencil's and the object's.
+ */
+BxDolPageInplaceEdit.prototype._getButtons = function()
+{
+    return '#' + this._sIdBar + ', #' + this._sIdObject;
 };
 
 /**
  * Whether the pencil there would be in the window and cover nothing else that is clicked (another link, a button, a
  * field): only the text it is for, or what is around it.
  */
-BxDolPageInplaceEdit.prototype._isFree = function(iLeft, iTop, iSize, oTarget)
+BxDolPageInplaceEdit.prototype._isFree = function(iLeft, iTop, iW, iH, oTarget)
 {
     var iWidth = document.documentElement.clientWidth, iHeight = document.documentElement.clientHeight;
-    if(iLeft < 4 || iTop < 4 || iLeft + iSize > iWidth - 4 || iTop + iSize > iHeight - 4)
+    if(iLeft < 4 || iTop < 4 || iLeft + iW > iWidth - 4 || iTop + iH > iHeight - 4)
         return false;
 
     var oOwn = oTarget.el.closest('li').length ? oTarget.el.closest('li') : oTarget.el;
     var sInteractive = 'a, button, input, select, textarea, label, summary, [role="button"], [onclick], [tabindex]:not([tabindex="-1"])';
     var aPoints = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]];
     for(var i = 0; i < aPoints.length; i++) {
-        var aElements = document.elementsFromPoint(iLeft + iSize * aPoints[i][0], iTop + iSize * aPoints[i][1]);
+        var aElements = document.elementsFromPoint(iLeft + iW * aPoints[i][0], iTop + iH * aPoints[i][1]);
         var oElement = null;
         for(var j = 0; j < aElements.length; j++)
-            if(aElements[j].id != this._sIdPencil && aElements[j].id != this._sIdOutline && !$(aElements[j]).closest('#' + this._sIdPencil).length) {
+            if(aElements[j].id != this._sIdOutline && !$(aElements[j]).closest(this._getButtons()).length) {
                 oElement = aElements[j];
                 break;
             }
@@ -702,15 +1004,24 @@ BxDolPageInplaceEdit.prototype._isFree = function(iLeft, iTop, iSize, oTarget)
     return true;
 };
 
-BxDolPageInplaceEdit.prototype._hidePencilSoon = function()
+/**
+ * The bar hides in a while, unless the pointer comes back to it (_keepPencil); or goes to the block around what it
+ * was at, when the pointer is there by then.
+ * @param oNext the block's content ({t: 'content'}), or nothing to hide the pencil
+ */
+BxDolPageInplaceEdit.prototype._hidePencilSoon = function(oNext)
 {
     var $this = this;
 
+    this._oSoon = oNext || null;
     if(this._iHideTimer)
         return;
 
     this._iHideTimer = setTimeout(function() {
+        var oSoon = $this._oSoon;
         $this._hidePencil();
+        if(oSoon && $.contains(document.documentElement, oSoon.el[0]) && $('html').hasClass($this._sClassOn))
+            $this._showPencil(oSoon);
     }, 400);
 };
 
@@ -718,6 +1029,7 @@ BxDolPageInplaceEdit.prototype._keepPencil = function()
 {
     clearTimeout(this._iHideTimer);
     this._iHideTimer = 0;
+    this._oSoon = null;
 };
 
 BxDolPageInplaceEdit.prototype._hidePencil = function()
@@ -726,7 +1038,7 @@ BxDolPageInplaceEdit.prototype._hidePencil = function()
     this._oHover = null;
 
     $('#' + this._sIdOutline).removeClass('bx-page-inplace-edit-outline-on');
-    $('#' + this._sIdPencil).removeClass('bx-page-inplace-edit-pencil-on');
+    $('#' + this._sIdBar).removeClass('bx-page-inplace-edit-bar-on');
 };
 
 BxDolPageInplaceEdit.prototype._editHovered = function()
@@ -750,7 +1062,7 @@ BxDolPageInplaceEdit.prototype._closeUnchanged = function(oElement)
     var $this = this;
 
     // The pencil, and alerts and confirmations over the form, belong to it.
-    if(oElement.closest('#' + this._sIdPencil + ', #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt').length)
+    if(oElement.closest(this._getButtons() + ', #bx-popup-alert, #bx-popup-confirm, #bx-popup-prompt').length)
         return false;
 
     var oPopup = $('#' + this._sIdTextPopup + ':visible');
@@ -984,15 +1296,15 @@ BxDolPageInplaceEdit.prototype._parseJson = function(sData)
 };
 
 /**
- * The pointer (or the keyboard's focus) came to an element: the grip goes to what can be moved there, if anything, and
- * stays while the pointer is on the grip.
+ * The pointer (or the keyboard's focus) came to an element: the object's bar goes to the menu item, the field or the
+ * block there, if anything, and stays while the pointer is on either bar.
  */
 BxDolPageInplaceEdit.prototype._onPointMove = function(oElement)
 {
     if(!$('html').hasClass(this._sClassOn) || this._oDrag)
         return;
 
-    if(oElement.closest('#' + this._sIdGrip).length) {
+    if(oElement.closest(this._getButtons()).length) {
         this._keepGrip();
         return;
     }
@@ -1009,12 +1321,12 @@ BxDolPageInplaceEdit.prototype._onPointMove = function(oElement)
 };
 
 /**
- * What can be moved where the element is, the innermost: a form's field, a menu item, a block of the page; or null.
- * Only what has another of its kind to change places with.
+ * The object where the element is, the innermost: a form's field, a menu item, a block of the page; or null. One
+ * that can be moved (it has another of its kind to change places with) or that Studio has settings of.
  */
 BxDolPageInplaceEdit.prototype._getMovable = function(oElement)
 {
-    if(oElement.closest('#' + this._sIdPencil + ', #' + this._sIdTextPopup + ', .bx-popup-applied, .' + this._sClassEditing).length)
+    if(oElement.closest(this._getButtons() + ', #' + this._sIdTextPopup + ', .bx-popup-applied, .' + this._sClassEditing).length)
         return null;
 
     var aKinds = [
@@ -1024,11 +1336,25 @@ BxDolPageInplaceEdit.prototype._getMovable = function(oElement)
     ];
     for(var i = 0; i < aKinds.length; i++) {
         var oMove = aKinds[i];
-        if(oMove.el.length && this._getSiblings(oMove).length > 1)
+        if(oMove.el.length && this._setObject(oMove))
             return oMove;
     }
 
     return null;
+};
+
+/**
+ * What the object's bar has for the object: whether its grip moves it, and what its settings buttons open. False
+ * when it has nothing.
+ */
+BxDolPageInplaceEdit.prototype._setObject = function(oMove)
+{
+    var oSiblings = this._getSiblings(oMove);
+    oMove.movable = oSiblings.length > 1 && oSiblings.index(oMove.el) >= 0;
+    oMove.settings = this._getStudioTarget(oMove);
+    oMove.whole = this._getStudioWhole(oMove);
+
+    return oMove.movable || !!oMove.settings || !!oMove.whole;
 };
 
 /**
@@ -1051,8 +1377,10 @@ BxDolPageInplaceEdit.prototype._getSiblings = function(oMove)
             if(!this._getMenuObject(oMove.el))
                 return $();
 
+            // The menu's own More (more-auto) holds the items that don't fit: it isn't one of them, and it stays last.
             return oParent.children('li').filter(function() {
-                return $this._getClassValue($(this), 'bx-menu-item-') !== '';
+                var sName = $this._getClassValue($(this), 'bx-menu-item-');
+                return sName !== '' && sName !== 'more-auto';
             });
 
         case 'block':
@@ -1106,8 +1434,9 @@ BxDolPageInplaceEdit.prototype._getCells = function()
 };
 
 /**
- * The grip on the start side of what it moves: at the top corner of a block, in the middle of a field or an item, half
- * over its edge, so the way from it to the grip stays over it.
+ * The object's bar on the start side of the object: at the top corner of a block, in the middle of a field or an
+ * item, half over its edge, so the way from it to the bar stays over it. It has the grip for what can be moved, and
+ * the buttons of Studio's windows the operator has: the object's, and the whole menu's or form's.
  */
 BxDolPageInplaceEdit.prototype._showGrip = function(oMove)
 {
@@ -1117,10 +1446,28 @@ BxDolPageInplaceEdit.prototype._showGrip = function(oMove)
         return;
     }
 
+    if(oMove.movable === undefined)
+        this._setObject(oMove);
     this._oMove = oMove;
 
-    var oGrip = $('#' + this._sIdGrip);
-    var iSize = oGrip.outerWidth() || 28;
+    var oBar = $('#' + this._sIdObject);
+    var sTxt = this._oStudio ? this._oStudio.sTxt : '';
+    var bMenu = !!oMove.whole && oMove.whole.t == 'menu';
+    var sTxtWhole = oMove.whole ? (bMenu ? this._oStudio.sTxtMenu : this._oStudio.sTxtForm) : '';
+
+    $('#' + this._sIdGrip).prop('hidden', !oMove.movable).attr({'aria-label': this._sTxtMove, 'title': this._sTxtMove});
+    $('#' + this._sIdSettings).prop('hidden', !oMove.settings).attr({'aria-label': sTxt, 'title': sTxt});
+    // An icon for each: the template's icons are drawn once, their classes change nothing after.
+    $('#' + this._sIdWhole).prop('hidden', !oMove.whole).attr({'aria-label': sTxtWhole, 'title': sTxtWhole})
+        .find('[data-bx-inplace-whole]').each(function() {
+            $(this).prop('hidden', $(this).attr('data-bx-inplace-whole') != (bMenu ? 'menu' : 'form'));
+        });
+
+    // The bar shows its first button only until the pointer comes to it (page_inplace_edit.css).
+    oBar.children('button').removeClass('bx-page-inplace-edit-bar-first').not('[hidden]').first().addClass('bx-page-inplace-edit-bar-first');
+
+    // Placed by its first button: the others come after it, over the object.
+    var iSize = oBar.outerHeight() || 28;
     var bRtl = this._isRtl(oMove.el);
     var iLeft = (bRtl ? r.right : r.left) - iSize / 2;
     var iTop = oMove.t == 'block' ? r.top - iSize / 2 : r.top + r.height / 2 - iSize / 2;
@@ -1128,10 +1475,10 @@ BxDolPageInplaceEdit.prototype._showGrip = function(oMove)
     iLeft = Math.max(4, Math.min(iLeft, document.documentElement.clientWidth - iSize - 4));
     iTop = Math.max(4, iTop);
 
-    oGrip.attr({'aria-label': this._sTxtMove, 'title': this._sTxtMove}).css({
+    oBar.css({
         left: iLeft + window.scrollX,
         top: iTop + window.scrollY
-    }).addClass('bx-page-inplace-edit-grip-on');
+    }).addClass('bx-page-inplace-edit-bar-on');
 };
 
 BxDolPageInplaceEdit.prototype._hideGripSoon = function()
@@ -1157,7 +1504,7 @@ BxDolPageInplaceEdit.prototype._hideGrip = function()
     this._keepGrip();
     this._oMove = null;
 
-    $('#' + this._sIdGrip).removeClass('bx-page-inplace-edit-grip-on');
+    $('#' + this._sIdObject).removeClass('bx-page-inplace-edit-bar-on');
 };
 
 BxDolPageInplaceEdit.prototype._isRtl = function(oElement)

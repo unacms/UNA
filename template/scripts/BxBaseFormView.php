@@ -444,10 +444,20 @@ class BxBaseFormView extends BxDolForm
         $oIconset = BxDolIconset::getObjectInstance();
         $oFunctions = BxTemplFunctions::getInstanceWithTemplate($this->oTemplate);
 
+        // The operator's edit mode in the apps: the fields of a form from Studio move and open Studio by their ids,
+        // and their captions are edited in place, as on the site (_addInplaceTextAttr).
+        $bInplace = !empty($this->aParams['display']) && BxDolPage::isInplaceEditAllowed();
+
         // TODO: process inputs to translate titles, alerts, etc
 
         $aInputs = [];
         foreach($this->aInputs as $sKey => $aInput) {
+            if($bInplace && is_array($aInput) && !empty($aInput['id']) && is_numeric($aInput['id']))
+                $aInput['inplace'] = [
+                    'field' => (int)$aInput['id'],
+                    'caption' => !empty($aInput['caption']) && !empty($aInput['caption_src']) && $aInput['caption'] == _t($aInput['caption_src']),
+                ];
+
             if(isset($aInput['visible_for_levels']) && !self::isVisible($aInput)) 
                 continue;
 
@@ -456,7 +466,7 @@ class BxBaseFormView extends BxDolForm
                 continue;
 
 
-            if(isset($aInput['type']) && in_array($aInput['name'], ['captcha'])) 
+            if(isset($aInput['type']) && in_array($aInput['name'] ?? '', ['captcha']))
                 continue;
 
             list($sIcon, $sIconUrl, $sIconA, $sIconHtml) = $oFunctions->getIcon($aInput['icon'] ?? '');
@@ -631,7 +641,7 @@ class BxBaseFormView extends BxDolForm
         return [
             'inputs' => $aInputs, 
             'attrs' => $this->aFormAttrs, 
-            'params' => array_merge($this->aParams, ['label_style' => $this->getLabelStyle(), 'required_mark' => $this->getRequiredMark()])
+            'params' => array_merge($this->aParams, ['label_style' => $this->getLabelStyle(), 'required_mark' => $this->getRequiredMark(), 'inplace' => $bInplace])
         ];
     }
 

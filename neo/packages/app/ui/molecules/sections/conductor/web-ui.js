@@ -42,6 +42,8 @@ import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
+import { useInplacePage } from 'app/context/inplace-edit'
+import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks'
 import { getSkeletonForList, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { showsNextPageSkeleton } from 'app/lib/browse-query'
 import { useTranslation } from 'react-i18next'
@@ -759,6 +761,7 @@ const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
  * `setIndex` / `onChangeRoute`.
  */
 const TabMenu = function TabMenu({
+    menu,
     routes,
     index,
     setIndex,
@@ -769,6 +772,8 @@ const TabMenu = function TabMenu({
     const useCompactNav = hasConductorSubitems(routes)
     const filteredItems = routes.filter((aItem) => aItem.hideInTop != true)
     const menuClasses = conductorTheme.menu_cnt
+    // The operator's edit mode marks the section's menu for its overlay (its tabs mark themselves, TabItem).
+    const menuMarks = useInplacePage() ? inplaceMenuMarks(menu) : {}
     // A hidden tab may be selected (deep link); the flat bar then shows none pressed.
     const selectedIndex = !useCompactNav && index >= filteredItems.length ? 0 : index
 
@@ -803,7 +808,7 @@ const TabMenu = function TabMenu({
         <TabMenuContext.Provider value={menuContext}>
             {!conductorTheme.menu_is_dynamic ? (
                 <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
-                    <View className={menuClasses}>
+                    <View className={menuClasses} {...menuMarks}>
                         <TabList
                             routes={routes}
                             index={selectedIndex}
@@ -853,6 +858,7 @@ const TabMenu = function TabMenu({
 export function SidebarNav({ routes, index, onSelect }) {
     const MenuItemSidebarWithWrapper = registeredComponent('menu-item', 'sidebar_with_wrapper')
     const highlightRef = useMenuHighlight()
+    const isInplace = !!useInplacePage()
     // Which parents are open, keyed by route index.
     const [expandedMap, setExpandedMap] = useState(() => (
         buildConductorSidebarExpandedMap(routes, index)
@@ -877,7 +883,7 @@ export function SidebarNav({ routes, index, onSelect }) {
         const icon = route.image || route.icon || ''
 
         return (
-            <View key={`lmenu-${route.index}`} className="w-full gap-1">
+            <View key={`lmenu-${route.index}`} className="w-full gap-1" {...(isInplace && !route.depth ? inplaceItemMarks(route.item) : {})}>
                 {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                 <View className={getConductorDepthClassName(route.depth)}>
                 <MenuItemSidebarWithWrapper
@@ -929,6 +935,7 @@ export function SidebarNav({ routes, index, onSelect }) {
  */
 function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
     const MenuItemSidebar = registeredComponent('menu-item', 'sidebar')
+    const marks = useInplacePage() ? inplaceItemMarks(item.item) : {}
     const isActive = item.index === index
     const isStar = item?.icon == '*'
     const href = isStar ? item.link : conductorHref(item.key || item.link)
@@ -942,7 +949,7 @@ function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
         />
     )
 
-    return (
+    const link = (
         <NeoButtonLink
             href={href || item.key}
             alt={item.title}
@@ -971,6 +978,8 @@ function NavigatorMenuLink({ item, index, setIndex, danger = false }) {
             {btn}
         </NeoButtonLink>
     )
+    // The operator's edit mode marks the link for its overlay.
+    return marks['data-inplace-item'] ? <View className="w-full" {...marks}>{link}</View> : link
 }
 
 /** The flat sidebar links: in sections where the menu has them (Settings, `lib/menu-sections.ts`), else one list. */
@@ -1066,6 +1075,8 @@ export const LeftColumnContainer = ({
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
     const menuSettings = getMenuSettings(menu.object, menu.config, menu)
+    // The operator's edit mode marks the section's menu for its overlay, as UNA's site.
+    const menuMarks = useInplacePage() ? inplaceMenuMarks(menu) : {}
     const addMenuItems = getAddMenuItems(menu, 'hideInSideBar', currentUser)
     const addButtons = <AddMenu menu={menu} filter="hideInSideBar" style="bordered" />
     // A section whose menu asks for a sidebar keeps its panel (title and Add) even with one page: its tab row is
@@ -1125,7 +1136,7 @@ export const LeftColumnContainer = ({
                     )}
                     <View className="flex-1 gap-4">
                         {hasSectionNav && (
-                            <View className={appSetting('conductor', 'sidebar_nav')}>
+                            <View className={appSetting('conductor', 'sidebar_nav')} {...menuMarks}>
                                 {hasConductorSubitems(routes) ? (
                                     <SidebarNav
                                         routes={routes}
@@ -1546,6 +1557,7 @@ export const TabBar = ({
                   have 10px around them. min-h-14 keeps the row when there are no tabs (filters only). */}
                 <View className="flex-1 min-h-14 justify-center min-w-0">
                     {routes.length > 1 && <TabMenu
+                        menu={menu}
                         routes={routes}
                         index={index}
                         setIndex={setIndex}

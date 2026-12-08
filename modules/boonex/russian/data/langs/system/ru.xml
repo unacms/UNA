@@ -4826,6 +4826,9 @@
 	<string name="_sys_page_inplace_edit_err_save"><![CDATA[Блок не сохранён. Попробуйте ещё раз.]]></string>
 	<string name="_sys_page_inplace_edit_mode"><![CDATA[Режим правки]]></string>
 	<string name="_sys_page_inplace_edit_move"><![CDATA[Перетащите, чтобы переместить]]></string>
+	<string name="_sys_page_inplace_edit_settings"><![CDATA[Все настройки]]></string>
+	<string name="_sys_page_inplace_edit_settings_menu"><![CDATA[Настройки меню]]></string>
+	<string name="_sys_page_inplace_edit_settings_form"><![CDATA[Настройки формы]]></string>
 	<string name="_sys_page_inplace_edit_save"><![CDATA[Сохранить]]></string>
 	<string name="_sys_page_inplace_edit_text"><![CDATA[Изменить текст]]></string>
 	<string name="_sys_page_inplace_edit_text_caption"><![CDATA[Текст]]></string>

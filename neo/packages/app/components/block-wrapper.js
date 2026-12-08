@@ -18,6 +18,7 @@ import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
 import { blockSizeKey } from 'app/lib/block-size'
 import { usePageChrome } from 'app/ui/molecules/page/page-chrome'
+import { useInplacePage } from 'app/context/inplace-edit'
 
 /**
  * Default corners from the page's `inset` (PageChromeProvider): rounded where its padding keeps
@@ -118,6 +119,9 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const pathname = usePathname()
     const searchParams = useLocalSearchParams()
     const { inset, designbox: pageDesignbox } = usePageChrome()
+    // The operator's edit mode marks the block and its title for its overlay (inplace-overlay.web.tsx), as UNA's site.
+    const inplacePage = useInplacePage()
+    const inplaceBlockId = inplacePage && block?.id ? String(block.id) : ''
 
     const blockMenu = block?.menu?.items?.length ? block.menu : null
 
@@ -229,7 +233,13 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
             <Name className={block.header_icon && !stacked ? 'justify-center' : undefined}>
                 <View className="flex-row items-center gap-2">
                     {titleIcon}
-                    <Title titleSize={block.title_size}>{title}</Title>
+                    {inplaceBlockId ? (
+                        <View className="min-w-0 shrink" data-inplace-text={JSON.stringify({ t: 'block', i: inplaceBlockId })}>
+                            <Title titleSize={block.title_size}>{title}</Title>
+                        </View>
+                    ) : (
+                        <Title titleSize={block.title_size}>{title}</Title>
+                    )}
                 </View>
                 {stacked && <BlockDescription>{block.description}</BlockDescription>}
             </Name>
@@ -270,7 +280,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const footerHtml = typeof authPart?.footer === 'string' ? authPart.footer.trim() : ''
 
     return (
-        <View className={`${wrapperClassses || 'w-full'} ${fillClass}`}>
+        <View className={`${wrapperClassses || 'w-full'} ${fillClass}`} data-inplace-block={inplaceBlockId || undefined}>
             {(isHelp && !isHelpLink) && <Modal title={t('Help')} onVisible={!!showHelp} onClose={() => { setShowHelp(false) }} transparent={false}>
                 <Html data={pureHelp} />
             </Modal>}

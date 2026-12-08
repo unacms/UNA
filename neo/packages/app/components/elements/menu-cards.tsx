@@ -29,7 +29,7 @@ function itemHref(item: MenuCardItem): string {
  * item with its icon in a 48px circle, the title over the item's `info` and a chevron; the whole card is the link.
  * A lone item is the one action of its block: its card takes the accent border and its circle the accent colour.
  */
-export default function MenuCards({ items }: Readonly<{ items: MenuCardItem[] }>) {
+export default function MenuCards({ items, itemMarks }: Readonly<{ items: MenuCardItem[]; itemMarks?: (item: MenuCardItem) => Record<string, string | undefined> }>) {
     const single = items.length === 1;
 
     return (
@@ -46,7 +46,7 @@ export default function MenuCards({ items }: Readonly<{ items: MenuCardItem[] }>
                         className="w-full rounded-xl"
                         {...cueAttributes('select')}
                     >
-                        <Row className={`w-full items-center gap-4 rounded-xl border bg-card p-4 web:transition-colors web:hover:bg-muted/60 ${single ? 'border-primary' : 'border-border'}`}>
+                        <Row {...itemMarks?.(item)} className={`w-full items-center gap-4 rounded-xl border bg-card p-4 web:transition-colors web:hover:bg-muted/60 ${single ? 'border-primary' : 'border-border'}`}>
                             <View className={`size-12 shrink-0 items-center justify-center rounded-full ${single ? 'bg-primary' : 'bg-muted'}`}>
                                 <Icon icon={findIconFromRemote(item?.icon) || 'Circle'} size={22} className={single ? 'text-primary-foreground' : 'text-foreground'} />
                             </View>

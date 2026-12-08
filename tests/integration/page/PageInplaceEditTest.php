@@ -633,6 +633,324 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testAMenuItemOpensStudiosEditWindowForTheAdministrator(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $sName = 'test_inplace_studio_' . bin2hex(random_bytes(3));
+        $iId = $this->_addMenuItem('sys_footer', $sName, '_sys_test_a', '');
+
+        $oPage = $this->_page();
+        foreach (array_keys(BxDolPage::INPLACE_STUDIO_KINDS) as $sKind)
+            $this->assertTrue(BxDolPage::isInplaceStudioAllowed($sKind), 'The administrator has Studio for ' . $sKind . '.');
+        $this->assertFalse(BxDolPage::isInplaceStudioAllowed('no_such_kind'));
+
+        $aItem = $oPage->getInplaceStudioMenuItem('sys_footer', $sName);
+        $this->assertSame('sys_studio_nav_items', $aItem['o'] ?? null);
+        $this->assertSame($iId, $aItem['id'] ?? null, "The item is found by its menu's set and its name.");
+        $this->assertSame(['module' => 'system', 'set' => 'sys_footer'], (array)$aItem['query_append']);
+        $this->assertSame('oBxDolStudioNavigationItems', $aItem['objects'][0]['name'] ?? null, "The window's fields call Studio's script of menu items.");
+        $this->assertStringContainsString('navigation_items.js', $aItem['js'][0]['u'] ?? '');
+
+        $this->assertFalse($oPage->getInplaceStudioMenuItem('sys_footer', 'no_such_item'), 'An item a class adds is not in Studio.');
+        $this->assertFalse($oPage->getInplaceStudioMenuItem('no_such_menu', $sName));
+
+        // The page loads what every window needs, and shows the buttons for what the role has, only for the administrator.
+        $oOptions = new ReflectionMethod($oPage, '_getInplaceStudioOptions');
+        $aOptions = $oOptions->invoke($oPage);
+        $this->assertSame(array_keys(BxDolPage::INPLACE_STUDIO_KINDS), $aOptions['aKinds']);
+        $this->assertStringContainsString('BxDolGrid.js', $aOptions['aJs'][0]['u'] ?? '');
+
+        $_GET['t'] = 'menu_item';
+        $_GET['n'] = 'sys_footer';
+        $_GET['i'] = $sName;
+        try {
+            ob_start();
+            $oPage->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(0, $aAnswer['code'] ?? null);
+            $this->assertSame($iId, $aAnswer['id'] ?? null);
+
+            $_GET['t'] = 'no_such_kind';
+            ob_start();
+            $oPage->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(1, $aAnswer['code'] ?? null);
+
+            $this->bxLoginAsUser();
+            $this->assertFalse(BxDolPage::isInplaceStudioAllowed('menu_item'), 'Never a member.');
+            $this->assertNull($oOptions->invoke($this->_page()));
+
+            $_GET['t'] = 'menu_item';
+            ob_start();
+            $this->_page()->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(1, $aAnswer['code'] ?? null);
+        } finally {
+            unset($_GET['t'], $_GET['n'], $_GET['i']);
+        }
+    }
+
+    public function testAMenuAFormItsFieldAndABlockOpenStudiosEditWindows(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $oDb = BxDolDb::getInstance();
+        $oPage = $this->_page();
+
+        $aMenu = $oPage->getInplaceStudioMenu('sys_footer');
+        $this->assertSame('sys_studio_nav_menus', $aMenu['o'] ?? null);
+        $this->assertSame((int)$oDb->getOne("SELECT `id` FROM `sys_objects_menu` WHERE `object` = 'sys_footer'"), $aMenu['id']);
+        $this->assertSame('oBxDolStudioNavigationMenus', $aMenu['objects'][0]['name'] ?? null);
+        $this->assertFalse($oPage->getInplaceStudioMenu('no_such_menu'));
+
+        // The login form's Password field, in the display it is shown in.
+        $aRow = $oDb->getRow("SELECT `d`.`id` AS `di_id`, `i`.`id` AS `input_id` FROM `sys_form_display_inputs` AS `d` INNER JOIN `sys_form_inputs` AS `i` ON (`i`.`object` = 'sys_login' AND `i`.`name` = `d`.`input_name`) WHERE `d`.`display_name` = 'sys_login' AND `d`.`input_name` = 'Password'");
+        if (empty($aRow))
+            $this->markTestSkipped('The login form has no Password field.');
+
+        $aField = $oPage->getInplaceStudioField('sys_login', (int)$aRow['input_id']);
+        $this->assertSame('sys_studio_forms_fields', $aField['o'] ?? null);
+        $this->assertSame((int)$aRow['di_id'], $aField['id'], "Studio's grid of fields edits the field's row in the display.");
+        $this->assertSame(['module' => 'system', 'object' => 'sys_login', 'display' => 'sys_login'], (array)$aField['query_append']);
+        $this->assertSame('oBxDolStudioFormsFields', $aField['objects'][0]['name'] ?? null);
+        $this->assertFalse($oPage->getInplaceStudioField('sys_login', 0));
+        $this->assertFalse($oPage->getInplaceStudioField('no_such_display', (int)$aRow['input_id']));
+
+        $aForm = $oPage->getInplaceStudioForm('sys_login');
+        $this->assertSame('sys_studio_forms', $aForm['o'] ?? null);
+        $this->assertSame((int)$oDb->getOne("SELECT `id` FROM `sys_objects_form` WHERE `object` = 'sys_login'"), $aForm['id']);
+        $this->assertFalse($oPage->getInplaceStudioForm('no_such_display'));
+
+        $iBlock = $this->_addBlock('raw', '<p>Raw</p>');
+        $aBlock = $oPage->getInplaceStudioBlock($iBlock);
+        $this->assertSame($iBlock, $aBlock['id'] ?? null);
+        $this->assertSame(self::PAGE, $aBlock['builder']['page'] ?? null, "The builder's page is the block's page.");
+        $this->assertSame('oBxDolStudioBuilderPage', $aBlock['builder']['object'] ?? null);
+        $this->assertSame('adm-bp-edit-block-popup', $aBlock['builder']['html_ids']['edit_block_popup_id'] ?? null);
+        $this->assertStringContainsString('builder_page.js', implode(' ', array_column($aBlock['js'], 'u')));
+        $this->assertFalse($oPage->getInplaceStudioBlock(0));
+
+        $_GET['t'] = 'field';
+        $_GET['d'] = 'sys_login';
+        $_GET['i'] = (string)$aRow['input_id'];
+        try {
+            ob_start();
+            $oPage->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(0, $aAnswer['code'] ?? null);
+            $this->assertSame((int)$aRow['di_id'], $aAnswer['id'] ?? null);
+
+            $_GET['t'] = 'block';
+            $_GET['i'] = (string)$iBlock;
+            ob_start();
+            $oPage->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(0, $aAnswer['code'] ?? null);
+            $this->assertSame($iBlock, $aAnswer['id'] ?? null);
+
+            $_GET['i'] = '0';
+            ob_start();
+            $oPage->performActionInplaceStudio();
+            $aAnswer = json_decode(ob_get_clean(), true);
+            $this->assertSame(2, $aAnswer['code'] ?? null);
+        } finally {
+            unset($_GET['t'], $_GET['d'], $_GET['i']);
+        }
+    }
+
+    public function testTheAppsAreToldWhatTheEditModeMayDo(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $aInplace = BxDolPage::getInplaceEditAPI();
+        $this->assertTrue($aInplace['text'] ?? null);
+        $this->assertTrue($aInplace['order'] ?? null);
+        $this->assertSame(array_keys(BxDolPage::INPLACE_STUDIO_KINDS), $aInplace['settings'] ?? null);
+
+        $this->bxLoginAsUser();
+        $this->assertNull(BxDolPage::getInplaceEditAPI(), 'Nothing for a member.');
+
+        setParam('sys_page_inplace_edit', '');
+        $this->bxLoginAsAdmin();
+        $this->assertNull(BxDolPage::getInplaceEditAPI(), 'Nothing with the setting off.');
+    }
+
+    public function testAMenuAndAFormForTheAppsSayWhatTheEditModeChanges(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+
+        $sTitle = $this->_addKey('Apps title');
+        $aMenu = BxDolMenuQuery::getMenuObject('sys_footer');
+        $sName = 'test-inplace-' . bin2hex(random_bytes(4));
+        $this->_addMenuItem($aMenu['set_name'], $sName, $sTitle, '');
+        $sMarker = 'test-inplace-' . bin2hex(random_bytes(4));
+        $this->_addMenuItem($aMenu['set_name'], $sMarker, $this->_addKey('Hi {test_inplace_name}'), '');
+        BxDolDb::getInstance()->cleanMemoryAll();
+
+        $oMenu = new BxTemplMenu(array_merge($aMenu, ['cache' => 'off']), BxDolTemplate::getInstance());
+        $oMenu->addMarkers(['test_inplace_name' => 'Ann']);
+        $aCode = $oMenu->getCodeAPI();
+        $this->assertTrue($aCode['inplace']);
+        $aItems = array_column($aCode['items'], null, 'name');
+        $this->assertSame(['title'], $aItems[$sName]['inplace'] ?? null, 'Its title is shown as its string.');
+        $this->assertSame([], $aItems[$sMarker]['inplace'] ?? null, 'A title made with markers is not edited in place.');
+
+        $aForm = BxDolForm::getObjectInstance('sys_login', 'sys_login')->getCodeAPI();
+        $this->assertTrue($aForm['params']['inplace']);
+        $aInput = BxDolFormQuery::getInputByName('sys_login', 'ID');
+        $this->assertSame((int)$aInput['id'], $aForm['inputs']['ID']['inplace']['field'] ?? null);
+        $this->assertIsBool($aForm['inputs']['ID']['inplace']['caption']);
+
+        $this->bxLoginAsUser();
+        $oMenu = new BxTemplMenu(array_merge($aMenu, ['cache' => 'off']), BxDolTemplate::getInstance());
+        $aCode = $oMenu->getCodeAPI();
+        $this->assertFalse($aCode['inplace'], 'A member gets no marks.');
+        $this->assertArrayNotHasKey('inplace', array_column($aCode['items'], null, 'name')[$sName] ?? []);
+        $aForm = BxDolForm::getObjectInstance('sys_login', 'sys_login')->getCodeAPI();
+        $this->assertFalse($aForm['params']['inplace']);
+        $this->assertArrayNotHasKey('inplace', $aForm['inputs']['ID']);
+    }
+
+    public function testTheAppsEditACaptionAndMoveAMenusItems(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+
+        $sKey = $this->_addKey('Old apps title');
+        $iId = $this->_addBlock('html', '<p>x</p>', self::PAGE, 1, $sKey);
+        $oPage = $this->_page();
+        $aTarget = ['t' => 'block', 'i' => (string)$iId];
+
+        $aText = $oPage->getInplaceTextFormAPI($aTarget);
+        $this->assertSame(0, $aText['code']);
+        $this->assertSame(1, $aText['uses']);
+        $iLangId = (int)BxDolLanguages::getInstance()->getCurrentLangId();
+        $this->assertSame('Old apps title', $aText['form']['inputs']['text_' . $iLangId]['value'] ?? null);
+        foreach ($aText['form']['inputs']['controls'] as $mixedKey => $aControl)
+            if (is_numeric($mixedKey))
+                $this->assertNotSame('reset', $aControl['type'] ?? '', "The apps close the form themselves.");
+
+        $this->assertSame(3, $oPage->saveInplaceTextAPI($aTarget, ['text_' . $iLangId => ' '])['code'], 'Not empty.');
+        $aSaved = $oPage->saveInplaceTextAPI($aTarget, ['text_' . $iLangId => 'New apps title']);
+        $this->assertSame(0, $aSaved['code']);
+        $this->assertSame('New apps title', $this->_string($sKey));
+        $this->assertSame(0, $oPage->saveInplaceTextAPI($aTarget, ['text_' . $iLangId => 'New apps title'])['code'], 'Saved unchanged.');
+        $this->assertSame(2, $oPage->getInplaceTextFormAPI(['t' => 'block', 'i' => '0'])['code']);
+
+        // A cell named as the page's API names it: cell_<number>, or the layout's name, found by its blocks.
+        $aBlocksBackup = $this->_blocksPlaces();
+        try {
+            $aCell = array_keys(array_filter($aBlocksBackup, fn($a) => $a[0] == 1));
+            $aMoved = array_merge([$iId], array_values(array_diff($aCell, [$iId])));
+            $this->assertSame(0, $oPage->saveInplaceOrderAPI(['t' => 'block', 'cells' => ['cell_center' => $aMoved]])['code']);
+            $this->assertSame($aMoved, array_keys(array_filter($this->_blocksPlaces(), fn($a) => $a[0] == 1)));
+            $this->assertSame(0, $oPage->saveInplaceOrderAPI(['t' => 'block', 'cells' => ['cell_1' => $aCell]])['code']);
+            $this->assertSame($aCell, array_keys(array_filter($this->_blocksPlaces(), fn($a) => $a[0] == 1)));
+            $this->assertSame(3, $oPage->saveInplaceOrderAPI(['t' => 'block', 'cells' => ['cell_center' => [0]]])['code'], 'Not a block of the page.');
+        } finally {
+            $this->_restoreBlocksPlaces($aBlocksBackup);
+        }
+
+        $aBackup = BxDolMenuQuery::getMenuItemsOrder('sys_footer');
+        $sA = 'test_inplace_a_' . bin2hex(random_bytes(3));
+        $sB = 'test_inplace_b_' . bin2hex(random_bytes(3));
+        $iA = $this->_addMenuItem('sys_footer', $sA, '_sys_test_a', '');
+        $iB = $this->_addMenuItem('sys_footer', $sB, '_sys_test_b', '');
+        try {
+            $this->assertSame(0, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sB, $sA]])['code']);
+            $aItems = BxDolMenuQuery::getMenuItemsOrder('sys_footer');
+            $this->assertLessThan($aItems[$iA]['order'], $aItems[$iB]['order']);
+            $this->assertSame(3, $oPage->saveInplaceOrderAPI(['t' => 'nothing'])['code']);
+        } finally {
+            foreach ($aBackup as $iItem => $aItem)
+                BxDolMenuQuery::setMenuItemOrder($iItem, $aItem['order']);
+        }
+
+        // The services: a change is a POST.
+        $oService = new BxTemplServicePages();
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $this->assertSame(0, $oService->serviceGetInplaceText('home', json_encode($aTarget))['code']);
+        $this->assertSame(4, $oService->serviceSetInplaceText('home', json_encode($aTarget))['code']);
+        $this->assertSame(4, $oService->serviceSetInplaceOrder('home')['code']);
+        $this->assertSame(2, $oService->serviceGetInplaceText('no-such-page', json_encode($aTarget))['code']);
+
+        $this->bxLoginAsUser();
+        $this->assertSame(1, $oService->serviceGetInplaceText('home', json_encode($aTarget))['code'], 'A member gets nothing.');
+        $this->assertSame(1, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sA, $sB]])['code']);
+    }
+
+    public function testTheAppsGetStudiosEditWindowsAsFormsAndSaveThem(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+
+        // A menu item: every setting Studio has, its title in every language.
+        $sTitle = $this->_addKey('Studio title');
+        $sName = 'test_inplace_studio_' . bin2hex(random_bytes(3));
+        $iItem = $this->_addMenuItem('sys_footer', $sName, $sTitle, '');
+        $this->_oPdo->exec("UPDATE `sys_menu_items` SET `link` = 'page.php?i=test-inplace', `icon` = 'star' WHERE `id` = " . $iItem);
+
+        $aWindow = $oPage->getInplaceStudioFormAPI('menu_item', ['n' => 'sys_footer', 'i' => $sName]);
+        $this->assertSame(0, $aWindow['code'], $aWindow['msg'] ?? '');
+        $this->assertNotSame('', $aWindow['title'], "The window's title.");
+        $aInputs = $aWindow['form']['inputs'];
+        $this->assertSame('text_translatable', $aInputs['title']['type'] ?? null);
+        $this->assertSame('Studio title', $aInputs['title']['values'][$sLang] ?? null);
+        $this->assertSame('page.php?i=test-inplace', $aInputs['link']['value'] ?? null);
+        $this->assertArrayNotHasKey('icon_image', $aInputs, 'No file fields.');
+        $this->assertArrayNotHasKey('icon_preview', $aInputs, "No Studio's own HTML.");
+
+        // Saved: what was sent changes, what wasn't stays.
+        $aSaved = $oPage->getInplaceStudioFormAPI('menu_item', ['n' => 'sys_footer', 'i' => $sName], ['title-' . $sLang => 'Saved title', 'link' => 'page.php?i=test-inplace-2']);
+        $this->assertSame(['code' => 0, 'saved' => true], $aSaved);
+        $aRow = BxDolDb::getInstance()->getRow('SELECT `title`, `link`, `icon`, `active` FROM `sys_menu_items` WHERE `id` = ' . $iItem);
+        $this->assertSame($sTitle, $aRow['title'], 'The item keeps its key.');
+        $this->assertSame('Saved title', $this->_string($sTitle));
+        $this->assertSame('page.php?i=test-inplace-2', $aRow['link']);
+        $this->assertSame('star', $aRow['icon'], 'A field not sent keeps its value.');
+
+        // Not valid: the window again, with its errors.
+        $iBlock = $this->_addBlock('raw', '<p>Raw</p>', self::PAGE, 1, $this->_addKey('Block title'));
+        $aInvalid = $oPage->getInplaceStudioFormAPI('block', ['i' => (string)$iBlock], ['title-' . $sLang => 'x']);
+        $this->assertSame(0, $aInvalid['code']);
+        $this->assertArrayHasKey('form', $aInvalid, 'A title too short: the form with its error.');
+
+        $aSaved = $oPage->getInplaceStudioFormAPI('block', ['i' => (string)$iBlock], ['title-' . $sLang => 'Block title saved']);
+        $this->assertSame(['code' => 0, 'saved' => true], $aSaved);
+        $this->assertSame('Block title saved', $this->_string($this->_blockTitle($iBlock)));
+        $this->assertSame('<p>Raw</p>', BxDolDb::getInstance()->getOne('SELECT `content` FROM `sys_pages_blocks` WHERE `id` = ' . $iBlock), 'The content stays.');
+
+        // A menu, a form and a field have their windows too; a field's type stays as it is.
+        $this->assertSame(0, $oPage->getInplaceStudioFormAPI('menu', ['n' => 'sys_footer'])['code']);
+        $this->assertSame(0, $oPage->getInplaceStudioFormAPI('form', ['d' => 'sys_login'])['code']);
+        $aInput = BxDolFormQuery::getInputByName('sys_login', 'Password');
+        if (!empty($aInput)) {
+            $aField = $oPage->getInplaceStudioFormAPI('field', ['d' => 'sys_login', 'i' => (string)$aInput['id']]);
+            $this->assertSame(0, $aField['code'], $aField['msg'] ?? '');
+            $this->assertSame('hidden', $aField['form']['inputs']['type']['type'] ?? null);
+            if (isset($aField['form']['inputs']['type_display']))
+                $this->assertSame('hidden', $aField['form']['inputs']['type_display']['type'], "The type is shown in Studio only.");
+            foreach ($aField['form']['inputs'] as $aFieldInput)
+                if (isset($aFieldInput['required']))
+                    $this->assertIsBool($aFieldInput['required'], "Studio's '0' reads as true in the apps.");
+        }
+
+        $this->assertSame(2, $oPage->getInplaceStudioFormAPI('menu_item', ['n' => 'sys_footer', 'i' => 'no_such_item'])['code']);
+        $this->assertSame(1, $oPage->getInplaceStudioFormAPI('no_such_kind', [])['code']);
+
+        $this->bxLoginAsUser();
+        $this->assertSame(1, $oPage->getInplaceStudioFormAPI('menu_item', ['n' => 'sys_footer', 'i' => $sName])['code'], 'A member gets nothing.');
+    }
+
     public function testTheCellsOfTheLayoutAreFoundInItsTemplate(): void
     {
         $oPage = $this->_page();
@@ -670,7 +988,7 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
 
     private function _addMenuItem(string $sSet, string $sName, string $sTitle, string $sInfo): int
     {
-        $oStatement = $this->_oPdo->prepare("INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `info`, `link`, `onclick`, `target`, `icon`, `addon`, `markers`, `submenu_object`, `visibility_custom`, `config_api`, `active`, `order`) VALUES (:set, 'system', :name, '', :title, :info, '', '', '', '', '', '', '', '', '', 1, 999)");
+        $oStatement = $this->_oPdo->prepare("INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `info`, `link`, `onclick`, `target`, `icon`, `addon`, `markers`, `submenu_object`, `visibility_custom`, `config_api`, `active`, `active_api`, `order`) VALUES (:set, 'system', :name, '', :title, :info, '', '', '', '', '', '', '', '', '', 1, 1, 999)");
         $oStatement->execute(['set' => $sSet, 'name' => $sName, 'title' => $sTitle, 'info' => $sInfo]);
 
         $iId = (int)$this->_oPdo->lastInsertId();

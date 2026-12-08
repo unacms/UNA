@@ -133,6 +133,14 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         return 'oBxDolStudioBuilderPage';
     }
 
+    /**
+     * The ids of the builder's elements its script finds (oHtmlIds): its popups, editors and blocks.
+     */
+    public function getHtmlIds()
+    {
+        return $this->aHtmlIds;
+    }
+
     function getPageMenu($aMenu = [], $aMarkers = [])
     {
         $aMenuItems = [
