@@ -406,15 +406,15 @@ Units.Small = function Small({ data, module }) {
 
 function DiscussionRowTitle({ title, isPinned, isLocked, isResolved }) {
     return (
-        <Row className="items-center gap-1.5 min-w-0">
-            {isPinned ? <Icon icon="Pin" size={14} className="shrink-0 text-primary" /> : null}
-            {isLocked ? <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground" /> : null}
+        <Row className="items-start @list-narrow/list:items-center gap-1.5 min-w-0">
+            {isPinned ? <Icon icon="Pin" size={14} className="shrink-0 text-primary mt-0.5 @list-narrow/list:mt-0" /> : null}
+            {isLocked ? <Icon icon="Lock" size={14} className="shrink-0 text-muted-foreground mt-0.5 @list-narrow/list:mt-0" /> : null}
             {isResolved ? (
-                <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <Icon icon="CircleCheck" size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5 @list-narrow/list:mt-0" />
             ) : null}
             <Text
-                numberOfLines={1}
-                className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-foreground truncate"
+                numberOfLines={2}
+                className="flex-1 min-w-0 text-[15px] leading-5 font-semibold text-foreground line-clamp-2 @list-narrow/list:line-clamp-1"
             >
                 {title}
             </Text>
@@ -510,13 +510,13 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
 
     return (
         <View className={cn('w-full', surfaceClass)}>
-            <Row className="w-full items-center gap-3 px-4 py-3.5 min-h-[68px] web:hover:bg-muted/40 web:transition-colors">
+            <Row className="w-full flex-wrap @list-narrow/list:flex-nowrap items-start @list-narrow/list:items-center gap-x-3 gap-y-1.5 px-3 py-2.5 @list-narrow/list:px-4 @list-narrow/list:py-3.5 @list-narrow/list:min-h-[68px] web:hover:bg-muted/40 web:transition-colors">
                 <LinkOrModal
                     href={data?.url}
                     showInModal={showInModal}
-                    className="flex flex-1 min-w-0 flex-row items-center gap-3"
+                    className="flex basis-full @list-narrow/list:basis-auto flex-1 min-w-0 flex-row items-start @list-narrow/list:items-center gap-2.5 @list-narrow/list:gap-3"
                 >
-                    <View className="shrink-0">
+                    <View className="shrink-0 mt-0.5 @list-narrow/list:mt-0">
                         <Profile
                             {...data?.author_data}
                             displayType="unit_wo_info"
@@ -540,7 +540,7 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     </View>
                 </LinkOrModal>
 
-                <Row className="shrink-0 items-center gap-1.5 sm:gap-2">
+                <Row className="w-full ps-11 @list-narrow/list:w-auto @list-narrow/list:ps-0 shrink-0 items-center gap-1 @list-narrow/list:gap-2">
                     <DiscussionLikeButton
                         reaction={metrics.reactions}
                         fallbackCount={metrics.likesCount}
@@ -560,20 +560,22 @@ Units.Base = function Base({ data, module, listIndex, listCount, inCompactList }
                     </LinkOrModal>
 
                     {moreItems.length > 0 ? (
-                        <DropdownMenu
-                            mode="popup"
-                            align="end"
-                            items={moreItems}
-                            onSelect={handleMoreSelect}
-                            buttonProps={{
-                                image: 'Ellipsis',
-                                style: 'borderless',
-                                borderShape: 'circle',
-                                controlSize: 'mini',
-                                classNames: { surface: 'w-8 h-8 min-w-8' },
-                                accessibilityLabel: t('More options'),
-                            }}
-                        />
+                        <View className="ms-auto @list-narrow/list:ms-0">
+                            <DropdownMenu
+                                mode="popup"
+                                align="end"
+                                items={moreItems}
+                                onSelect={handleMoreSelect}
+                                buttonProps={{
+                                    image: 'Ellipsis',
+                                    style: 'borderless',
+                                    borderShape: 'circle',
+                                    controlSize: 'mini',
+                                    classNames: { surface: 'w-8 h-8 min-w-8' },
+                                    accessibilityLabel: t('More options'),
+                                }}
+                            />
+                        </View>
                     ) : null}
                 </Row>
             </Row>

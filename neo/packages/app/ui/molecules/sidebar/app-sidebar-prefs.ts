@@ -4,7 +4,7 @@ import { appSetting } from 'app/lib/util';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMenuData } from 'app/context/menu-data';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
-import { CONTRAST_ITEMS, MOTION_ITEMS, useContrastChoice, useMotionChoice } from 'app/lib/hooks/use-a11y';
+import { CONTRAST_ITEMS, MOTION_ITEMS, DENSITY_ITEMS, useContrastChoice, useMotionChoice, useDensityChoice } from 'app/lib/hooks/use-a11y';
 import type { DrawerPref } from './app-sidebar.types';
 
 const THEMES = [
@@ -23,6 +23,7 @@ export function useDrawerPrefs(): DrawerPref[] {
     const { hydrated, lang, langCode, autoLangCode, setLang, themeName, setThemeName } = useLayoutSettings();
     const contrast = useContrastChoice();
     const motion = useMotionChoice();
+    const density = useDensityChoice();
     const { available: soundsAvailable, level, setLevel } = useSoundsLevel();
     const { menuData } = useMenuData(hydrated ? appSetting('menu_items', 'objects', 'footer') : null);
 
@@ -97,6 +98,17 @@ export function useDrawerPrefs(): DrawerPref[] {
                 onSelect: (id) => {
                     const next = MOTION_ITEMS.find((option) => option.id === id);
                     if (next) motion.set(next.id);
+                },
+            },
+            {
+                key: 'density',
+                title: t('a11y_density'),
+                icon: density.item.icon,
+                value: density.item.id,
+                options: DENSITY_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
+                onSelect: (id) => {
+                    const next = DENSITY_ITEMS.find((option) => option.id === id);
+                    if (next) density.set(next.id);
                 },
             },
         );

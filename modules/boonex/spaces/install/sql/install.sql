@@ -380,6 +380,7 @@ INSERT INTO `sys_form_displays`(`object`, `display_name`, `module`, `view_mode`,
 ('bx_space', 'bx_space_edit', 'bx_spaces', 0, '_bx_spaces_form_profile_display_edit'),
 ('bx_space', 'bx_space_edit_cover', 'bx_spaces', 0, '_bx_spaces_form_profile_display_edit_cover'),
 ('bx_space', 'bx_space_edit_settings', 'bx_spaces', 0, '_bx_spaces_form_profile_display_edit_settings'),
+('bx_space', 'bx_space_edit_status', 'bx_spaces', 0, '_bx_spaces_form_profile_display_edit_status'),
 ('bx_space', 'bx_space_view', 'bx_spaces', 1, '_bx_spaces_form_profile_display_view'),
 ('bx_space', 'bx_space_view_full', 'bx_spaces', 1, '_bx_spaces_form_profile_display_view_full'),
 ('bx_space', 'bx_space_invite', 'bx_spaces', 0, '_bx_spaces_form_profile_display_invite');
@@ -403,6 +404,8 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_space', 'bx_spaces', 'location', '', '', 0, 'location', '_sys_form_input_sys_location', '_sys_form_input_location', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_space', 'bx_spaces', 'labels', '', '', 0, 'custom', '_sys_form_input_sys_labels', '_sys_form_input_labels', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_space', 'bx_spaces', 'multicat', '', '', 0, 'custom', '_bx_spaces_form_profile_input_sys_multicat', '_bx_spaces_form_profile_input_multicat', '', 1, 0, 0, '', '', '', 'avail', '', '_bx_spaces_form_profile_input_multicat_err', 'Xss', '', 1, 0),
+('bx_space', 'bx_spaces', 'status', 1, '', 1, 'switcher', '_bx_spaces_form_profile_input_sys_status', '_bx_spaces_form_profile_input_status', '_bx_spaces_form_profile_input_status_inf', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
+
 -- Settings
 ('bx_space', 'bx_spaces', 'stg_tabs', 1, '', 0, 'checkbox_set', '_bx_spaces_form_profile_input_sys_stg_tabs', '_bx_spaces_form_profile_input_stg_tabs', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0);
 
@@ -443,6 +446,9 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 
 ('bx_space_edit_settings', 'stg_tabs', 2147483647, 1, 1),
 ('bx_space_edit_settings', 'do_submit', 2147483647, 1, 2),
+
+('bx_space_edit_status', 'status', 2147483647, 1, 1),
+('bx_space_edit_status', 'do_submit', 2147483647, 1, 2),
 
 ('bx_space_view', 'space_name', 2147483647, 1, 1),
 ('bx_space_view', 'space_cat', 2147483647, 1, 2),

@@ -24,16 +24,22 @@ class MessengerJotFilesApiTest extends BxDolIntegrationTestCase
 
     protected function tearDown(): void
     {
-        $oModule = $this->bxModule();
-        $oStorage = BxDolStorage::getObjectInstance($oModule->_oConfig->CNF['OBJECT_STORAGE']);
-        foreach ($this->aFileIds as $iFileId)
-            $oStorage->deleteFile($iFileId);
-        if ($this->iLotId)
-            $oModule->_oDb->deleteLot($this->iLotId);
-        foreach ($this->aTmpFiles as $sFile)
-            @unlink($sFile);
-
-        parent::tearDown();
+        try {
+            // PHPUnit runs tearDown after setUp skipped too, when Messenger may not be installed.
+            if ($this->aFileIds || $this->iLotId) {
+                $oModule = $this->bxModule();
+                $oStorage = BxDolStorage::getObjectInstance($oModule->_oConfig->CNF['OBJECT_STORAGE']);
+                foreach ($this->aFileIds as $iFileId)
+                    $oStorage->deleteFile($iFileId);
+                if ($this->iLotId)
+                    $oModule->_oDb->deleteLot($this->iLotId);
+            }
+            foreach ($this->aTmpFiles as $sFile)
+                @unlink($sFile);
+        }
+        finally {
+            parent::tearDown();
+        }
     }
 
     public function testNonImageFilesAreAttachments(): void
