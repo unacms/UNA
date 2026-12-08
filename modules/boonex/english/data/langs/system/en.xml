@@ -1602,7 +1602,7 @@
 	<string name="_adm_msg_modules_success_install"><![CDATA[The app was installed.]]></string>
 	<string name="_adm_msg_modules_success_uninstall"><![CDATA[The app was uninstalled.]]></string>
 	<string name="_adm_msg_oauth_need_authorize"><![CDATA[You need to sign in to your <b>UNA</b> account to get data: <a href="{0}">sign in to UNA</a>.]]></string>
-        <string name="_adm_msg_oauth_non_owner_logged"><![CDATA[WARNING: You are signed in to an <a href="{0}">UNA.IO</a> account which is different from the account that generated UNA Key & Secret for your domain.]]></string>
+        <string name="_adm_msg_oauth_non_owner_logged"><![CDATA[WARNING: You are signed in to an <a href="{0}">UNA CMS</a> account which is different from the account that generated UNA Key & Secret for your domain.]]></string>
 	<string name="_adm_nav_btn_current_icon_image_delete"><![CDATA[Delete]]></string>
 	<string name="_adm_nav_btn_items_add"><![CDATA[Add]]></string>
 	<string name="_adm_nav_btn_items_cancel"><![CDATA[Cancel]]></string>
