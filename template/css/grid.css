@@ -661,3 +661,41 @@ body:not(.bx-std) .bx-grid-footer-bulk .bx-btn.bx-grid-bulk-btn {
     }
 }
 
+/* Site classic grid toolbars: align filters and header buttons with the small (36px / 10px scaled) control token. */
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter select.bx-form-input-select,
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter input.bx-form-input-text,
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter input.bx-form-input-datepicker,
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter input.bx-form-input-datetime {
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: calc(10px * var(--bx-radius-scale, 1));
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter select.bx-form-input-select:not([multiple]) {
+    padding-inline-end: 2.25rem;
+    background-position: right 0.625rem center;
+    background-size: 1rem 1rem;
+}
+[dir="rtl"] body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter select.bx-form-input-select:not([multiple]) {
+    background-position: left 0.625rem center;
+}
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-independent .bx-btn,
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter .bx-btn {
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-inline: 0.75rem;
+    border-radius: calc(10px * var(--bx-radius-scale, 1));
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-independent .bx-btn :is(i, svg),
+body:not(.bx-std) .bx-grid-header .bx-grid-header-controls-filter .bx-btn :is(i, svg) {
+    width: 1rem;
+    height: 1rem;
+}
+
+

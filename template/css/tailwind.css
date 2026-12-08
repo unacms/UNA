@@ -2014,13 +2014,6 @@
         @apply min-h-[3.25rem] py-2 leading-6;
     }
 
-    /* Small fields (.bx-form-input-small): as tall as a small button (bx-btn-small, 36px) with 14px text, for a field in a row of
-       small buttons (the search window's sort beside its chips), as Studio's toolbar fields. */
-    .bx-artificer .bx-form-input-select.bx-form-input-small,
-    .bx-artificer .bx-form-input-text.bx-form-input-small {
-        @apply min-h-0 h-9 py-0 text-sm leading-5;
-    }
-
     /* A single select is a menu, not a text field: NEO's chevron (Lucide chevron-down, 20px, muted: gray-600, gray-400 in dark) 16px from the end. */
     .bx-artificer select.bx-form-input-select:not([multiple]) {
         @apply appearance-none bg-no-repeat ltr:pr-11 rtl:pl-11 ltr:[background-position:right_1rem_center] rtl:[background-position:left_1rem_center];
@@ -2029,6 +2022,20 @@
     }
     .dark .bx-artificer select.bx-form-input-select:not([multiple]) {
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    /* Small fields (.bx-form-input-small): as tall as a small button (bx-btn-small, 36px) with 14px text and 10px scaled corners,
+       for a field in a row of small buttons (toolbars, grid filters, search sort beside chips). Placed after regular select rules so
+       its tighter end padding and 16px chevron win. */
+    .bx-artificer .bx-form-input-select.bx-form-input-small,
+    .bx-artificer .bx-form-input-text.bx-form-input-small,
+    .bx-artificer .bx-form-input-datepicker.bx-form-input-small,
+    .bx-artificer .bx-form-input-datetime.bx-form-input-small {
+        @apply min-h-0 h-9 py-0 px-3 text-sm leading-5 rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    .bx-artificer select.bx-form-input-select.bx-form-input-small:not([multiple]) {
+        @apply ltr:pr-9 rtl:pl-9 ltr:[background-position:right_0.625rem_center] rtl:[background-position:left_0.625rem_center];
+        background-size: 1rem 1rem;
     }
 
     /* Studio: Inputs: the buttons' radius, translucent black/5 (white/10 in dark) fill, a 1px inset hairline instead of a border, and the site's accent focus ring (1px inset accent edge + 3px 25% accent halo, all box-shadow so nothing shifts). Single-line fields are as tall as the buttons beside them:
