@@ -401,7 +401,7 @@ export function EditorToolbar({
             ) : null}
             <Row
                 className={cn(
-                    'w-full items-center gap-1.5 mt-2 min-w-0',
+                    'items-center gap-1.5 mt-2 min-w-0',
                     !hasComposerChrome && '-ms-1',
                     className,
                 )}
