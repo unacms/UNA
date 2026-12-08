@@ -62,7 +62,7 @@ class BxBasePaginate extends BxDolPaginate
         if (0 == $this->getStart() && !$this->isNextAvail ())
             return '';
 
-        $sClassAdd = ($this->_sButtonsClass ? ' ' . $this->_sButtonsClass : '');
+        $sBaseClass = $this->_sButtonsClass !== '' ? $this->_sButtonsClass : 'bx-btn-small';
 
         $aTmplVarsButtons = [];
         foreach($this->_aButtonsConf as $sTmplVar => $aConf) {
@@ -70,19 +70,19 @@ class BxBasePaginate extends BxDolPaginate
                 continue;
 
             $sName = $aConf['name'];
-            $sClassAdd = ' bx-btn-disabled';
+            $sBtnClass = ' ' . $sBaseClass . ' bx-btn-disabled';
             $sLinkUrl = ''; // a disabled button has no href: it isn't a link
             $sLinkClick = '';
             if(($sMethod = bx_gen_method_name($sName)) && $this->{'is' . $sMethod . 'Avail'}()) {
                 $aReplacementLink = $this->{'_getReplacement' . $sMethod}();
 
-                $sClassAdd = '';
+                $sBtnClass = ' ' . $sBaseClass;
                 $sLinkUrl = $this->_getPageChangeUrl($aReplacementLink);
                 $sLinkClick = $this->_getPageChangeOnClick($aReplacementLink);
             }
 
             $aTmplVarsButtons[$sTmplVar] = $this->_getButton($sName, [
-                'class' => $sClassAdd,
+                'class' => $sBtnClass,
                 'href' => $sLinkUrl,
                 'onclick' => $sLinkClick,
             ]);
@@ -198,8 +198,10 @@ class BxBasePaginate extends BxDolPaginate
             $aAttrs['title'] = $sLabel;
         }
 
+        $sIconOnlyClass = (empty($aTmplVarsTitle) && !empty($aTmplVarsIcon)) ? ' bx-btn-icon' : '';
+
         return $this->_oTemplate->parseHtmlByName('paginate_btn.html', [
-            'class' => 'bx-paginate-btn bx-paginate-btn-' . $sName . (!empty($aParams['class']) ? $aParams['class'] : ''),
+            'class' => 'bx-paginate-btn bx-paginate-btn-' . $sName . $sIconOnlyClass . (!empty($aParams['class']) ? $aParams['class'] : ''),
             'attrs' => bx_convert_array2attrs($aAttrs),
             'onclick' => !empty($aParams['onclick']) ? $aParams['onclick'] : '',
             'bx_if:icon' => [
@@ -227,12 +229,12 @@ class BxBasePaginate extends BxDolPaginate
 
     protected function _getButtonIconPrev()
     {
-        return 'angle-double-left';
+        return 'chevron-left';
     }
 
     protected function _getButtonIconNext()
     {
-        return 'angle-double-right';
+        return 'chevron-right';
     }
 
     protected function _getButtonTitleLoadMore()

@@ -89,6 +89,34 @@ class BxBasePaginateLinksTest extends BxDolTestCase
         $this->assertStringContainsString('href="javascript:void(0);"', $aButtons[1]);
     }
 
+    public function testButtonsPreserveSmallIconClassesAndChevronGlyphs()
+    {
+        $sHtml = $this->paginate([
+            'page_url' => BX_DOL_URL_ROOT . 'posts-home?start={start}&per_page={per_page}',
+        ]);
+        $aButtons = $this->buttons($sHtml);
+        $this->assertCount(2, $aButtons);
+
+        $this->assertStringContainsString('bx-btn-small', $aButtons[0]);
+        $this->assertStringContainsString('bx-btn-icon', $aButtons[0]);
+        $this->assertStringContainsString('bx-btn-disabled', $aButtons[0]);
+        $this->assertStringContainsString('bx-btn-small', $aButtons[1]);
+        $this->assertStringContainsString('bx-btn-icon', $aButtons[1]);
+        $this->assertStringNotContainsString('bx-btn-disabled', $aButtons[1]);
+
+        $this->assertStringContainsString('sys-icon chevron-left', $sHtml);
+        $this->assertStringContainsString('sys-icon chevron-right', $sHtml);
+        $this->assertStringNotContainsString('sys-icon-bigger', $sHtml);
+
+        $sCustomHtml = $this->paginate([
+            'buttons_class' => 'bx-btn-mini custom-page-btn',
+            'page_url' => BX_DOL_URL_ROOT . 'posts-home?start={start}&per_page={per_page}',
+        ]);
+        $aCustomButtons = $this->buttons($sCustomHtml);
+        $this->assertStringContainsString('bx-btn-mini custom-page-btn', $aCustomButtons[0]);
+        $this->assertStringContainsString('bx-btn-mini custom-page-btn', $aCustomButtons[1]);
+    }
+
     protected function root(): string
     {
         $a = parse_url(BX_DOL_URL_ROOT);
