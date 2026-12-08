@@ -12,6 +12,7 @@ FOLD_PHP=/tmp/fphp.sh scripts/release/fold.sh 15.0.0-RC5 --from 15.0.0-RC4 --dat
 |---|---|
 | `01-messenger-jitsi-public-server-only.patch` | The baseline switches video calls off for every site. The original `2026112373_video_calls_off.sql` did it only when `bx_messenger_jitsi_server = 'meet.jit.si'`; install SQL shows only the new default, so the condition is lost. |
 | `02-notifications-settings-block-order.patch` | A changed `order` of an existing block is noise for the fold, so the settings block of `bx_notifications_settings` stays at 1 beside the new digest blocks. Original: `2026120281_enable_email_digest.sql`; install SQL: digest 1, digest_push 2, settings 3. |
+| `03-system-grid-engine-default.patch` | Added by hand to the system install baseline: `UPDATE sys_objects_grid SET engine = 'ag' WHERE engine = ''` right after the `engine` column is added, so a row with an empty value gets the default. |
 
 ## Not errors (checked, no edit)
 

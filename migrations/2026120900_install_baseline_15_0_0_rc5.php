@@ -48,6 +48,7 @@ BxDolMigrationsHelper::addColumn('sys_objects_menu', 'section_nav', 'varchar(16)
 BxDolMigrationsHelper::addColumn('sys_objects_menu', 'section_nav_small', 'varchar(16) NOT NULL DEFAULT \'\' AFTER `section_nav`');
 BxDolMigrationsHelper::addColumn('sys_objects_grid', 'field_active_api', 'varchar(255) NOT NULL DEFAULT \'\' AFTER `field_active`');
 BxDolMigrationsHelper::addColumn('sys_objects_grid', 'engine', 'varchar(16) NOT NULL DEFAULT \'ag\' AFTER `show_total_count`');
+BxDolMigrationsHelper::sql('UPDATE `sys_objects_grid` SET `engine` = \'ag\' WHERE `engine` = \'\';');
 BxDolMigrationsHelper::sql('ALTER TABLE `sys_objects_page` MODIFY `cover` tinyint(4) NULL DEFAULT NULL;');
 BxDolMigrationsHelper::sql('ALTER TABLE `sys_objects_page` MODIFY `cover_image` int(11) NULL DEFAULT NULL;');
 BxDolMigrationsHelper::sql('ALTER TABLE `sys_objects_page` MODIFY `cover_hidden_on` varchar(255) NULL DEFAULT NULL;');
