@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that install/langs/en.xml changed after 15.0.0-RC4 without a migration. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_invites_alert_action_info_request_notify_personal"><![CDATA[Someone asked for an invitation to join the site.]]></string_add>
+    <string_upd name="_bx_invites_alert_action_request_notify_personal" old_md5="6108aae0463b8094e75eee2dddfdb281"><![CDATA[New invitation requests]]></string_upd>
+</resources>

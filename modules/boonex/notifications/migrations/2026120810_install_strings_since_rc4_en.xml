@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that install/langs/en.xml changed after 15.0.0-RC4 without a migration. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_ntfs_alert_action_info_publish_failed_personal"><![CDATA[Content you scheduled could not be published.]]></string_add>
+    <string_add name="_bx_ntfs_alert_action_info_publish_succeeded_personal"><![CDATA[Content you scheduled was published.]]></string_add>
+    <string_upd name="_bx_ntfs_alert_action_doVoteDown_personal" old_md5="0be9dcf73f53fdf9e0922eed94f79025"><![CDATA[New 'Down' votes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_doVoteUp_personal" old_md5="154df655458a49578bcd927e5c86f9c0"><![CDATA[New 'Up' votes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_doVote_personal" old_md5="85501a3a3d8d3db91bc02e3ba5a06104"><![CDATA[New likes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_friendship_added_personal" old_md5="e197699979e47a86d938b13d96f677bf"><![CDATA[New friends]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_action_required" old_md5="67e40d0ce78fb211bb41c966f5efa013"><![CDATA[Action required]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_content_personal" old_md5="285d09baf7816fa64bc0b2a4f24ce564"><![CDATA[New posts on your profile or in your spaces, reposts of your posts and updates to tasks assigned to you.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_timeline_post_personal" old_md5="e050c31b3270045725c478fe71eb2acc"><![CDATA[Someone posted on your timeline.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_join_invitation_notif_personal" old_md5="6bc4476be38cc9254fabe9d2f034666f"><![CDATA[Invitations to join]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_mention_added_personal" old_md5="e7a83c14662ac9a94ce98fb5c968b07d"><![CDATA[Mentions]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_publish_failed_personal" old_md5="33e3ce468fc4b80c974234b47ef530a0"><![CDATA[Scheduled publishing failed]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_publish_succeeded_personal" old_md5="2141861f35358f4f72645e847adb563f"><![CDATA[Scheduled publishing succeeded]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_replyPost_personal" old_md5="f72332e244793152312dcb7be3498624"><![CDATA[Replies to your comments]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_subscription_added_personal" old_md5="4471f9daab745fea67343ac5ab49d4cb"><![CDATA[New followers]]></string_upd>
+    <string_upd name="_bx_ntfs_grid_column_title_active" old_md5="4d3d769b812b6faa6b76e1a8abaece2d"><![CDATA[Available]]></string_upd>
+    <string_upd name="_bx_ntfs_grid_column_title_value" old_md5="31ce3cdcd67850870b616f75b555bbc5"><![CDATA[On by default]]></string_upd>
+    <string_upd name="_bx_ntfs_option_clear_interval" old_md5="00cccb51173f6ea1ef079bfa1cb75551"><![CDATA[Keep notifications for, in days (0: no limit)]]></string_upd>
+    <string_upd name="_bx_ntfs_option_content_chars" old_md5="3c8a57a635d6cb61d06c931e2f014e1b"><![CDATA[Content title length in notifications, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_delivery_timeout" old_md5="31c546c17195a248617f28a963c05eaf"><![CDATA[Delay before sending email and push notifications, in seconds]]></string_upd>
+    <string_upd name="_bx_ntfs_option_delivery_timeout_inf" old_md5="34b3941cba24880f21a605733b6322ed"><![CDATA[With 0 they go to the email and push queues at once. Any other value holds them in the Notifications queue first.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_email_subject_chars" old_md5="e821d0f760ae8dc0cd6fe4f79d5a859a"><![CDATA[Email subject length, in characters (0: no limit)]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_clicked_indicator" old_md5="6ddb3d72397b17147535e8d8fff1217e"><![CDATA[Mark notifications that haven't been clicked yet with a dot]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_comment_post_ext" old_md5="6e371bc40c4449a6d384f58ec4fe0d1f"><![CDATA[Notify members about new comments on content they have commented on]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_group_settings" old_md5="88660b3c9fd22a8ba7361b1ce77147bf"><![CDATA[Group notification settings by category]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_own_actions" old_md5="d4d081d6369d1c462232cb58ced71d2a"><![CDATA[Notify members about their own actions]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_reply_as_comment" old_md5="27180b942603e8d584b28388d20afe04"><![CDATA[Count replies as comments in 'New comments' notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_email" old_md5="a67ce68ccac082ad54a552bdbcb6ecd7"><![CDATA[Hidden email notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_push" old_md5="50bf76184caebd1b00396c54dedbf94b"><![CDATA[Hidden push notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_site" old_md5="af7e5a69d251a6ac5b1b0c66f3114c59"><![CDATA[Hidden on-site notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_per_page" old_md5="c3df17e140be2407fccd3d5dc8dbd548"><![CDATA[Notifications per page]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_per_preview" old_md5="738d637510aa4635668750f717900092"><![CDATA[Notifications in the preview]]></string_upd>
+    <string_upd name="_bx_ntfs_option_owner_name_chars" old_md5="b28db452ce198d7ce1f08410922de767"><![CDATA[Author name length in notifications, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_processed_event" old_md5="56c6d1a71ca9234ce6aeb5962447c028"><![CDATA[Last processed notification event]]></string_upd>
+    <string_upd name="_bx_ntfs_option_push_message_chars" old_md5="61a606fbc12ffb4bc24ffc2d3c7644af"><![CDATA[Push message length, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_limit" old_md5="9393e6980f1c665bbd22ee36459b98fd"><![CDATA[Notifications to process per cron run]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_limit_inf" old_md5="42b003cade67bade4c7e95ad3bacc8b6"><![CDATA[With 0 all waiting notifications are processed at once.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_threshold" old_md5="5a02e6f13e6822834b62d1fe86d1337f"><![CDATA[Notifications queue limit]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_threshold_inf" old_md5="f76fc77e0b2f14305c2d82945a7ecf8d"><![CDATA[New notifications wait while the Notifications queue holds more items than this. With 0 they wait until it is empty.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_summary_chars" old_md5="5d269f9efc17cb6cdf8cc774e6f2e4be"><![CDATA[Summary length, in characters (cropped when a notification is saved)]]></string_upd>
+    <string_upd name="_bx_ntfs_setting_type_follow_context" old_md5="3ef49265a62ed399129d133a60dae3ca"><![CDATA[Activity in groups, events and other spaces you follow]]></string_upd>
+    <string_upd name="_bx_ntfs_setting_type_other" old_md5="4fd97ef6c464de35dfa412e3463716de"><![CDATA[Other activity]]></string_upd>
+</resources>
