@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Login form: clear required-field errors when email or password is submitted empty. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_sys_form_login_input_email_error_empty"><![CDATA[Email is required.]]></string_add>
-    <string_add name="_sys_form_login_input_password_error_empty"><![CDATA[Password is required.]]></string_add>
-</resources>

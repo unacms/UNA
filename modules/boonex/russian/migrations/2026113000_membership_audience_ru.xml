@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_ps_visible_to_membership_levels"><![CDATA[Видно участникам с этими уровнями членства]]></string_add>
-</resources>

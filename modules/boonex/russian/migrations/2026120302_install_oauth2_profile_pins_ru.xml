@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- The OAuth2 consent page: "Act only as this profile". -->
-<resources name="ru" flag="ru" title="Russian" category="OAuth2 Server">
-    <string_add name="_bx_oauth_authorize_pin_profile"><![CDATA[Действовать только от имени выбранного профиля, даже когда я переключаю профили на сайте]]></string_add>
-</resources>

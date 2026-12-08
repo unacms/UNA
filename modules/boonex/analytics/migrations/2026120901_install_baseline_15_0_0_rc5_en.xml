@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110990_rc4_analytics_version 2026112170_vocabulary_en 2026112200_wording_modules_en 2026112304_visitors_not_online_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_analytics_action_login"><![CDATA[Sign in]]></string_upd>
+    <string_upd name="_bx_analytics_adm_stg_cpt_items_count"><![CDATA[Maximum items]]></string_upd>
+    <string_upd name="_bx_analytics_txt_online_now"><![CDATA[visitors in the last {0} minutes]]></string_upd>
+</resources>

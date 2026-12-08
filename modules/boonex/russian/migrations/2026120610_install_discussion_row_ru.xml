@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Compact discussion rows: activity subtitle and row action strings. -->
-<resources name="ru" flag="ru" title="Russian" category="Discussions">
-    <string_add name="_bx_forum_txt_replied_ago"><![CDATA[{0} ответил(а) {1}]]></string_add>
-    <string_add name="_bx_forum_txt_posted_ago"><![CDATA[{0} опубликовал(а) {1}]]></string_add>
-    <string_add name="_bx_forum_txt_copy_link"><![CDATA[Копировать ссылку]]></string_add>
-</resources>

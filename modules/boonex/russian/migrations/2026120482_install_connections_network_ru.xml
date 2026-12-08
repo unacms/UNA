@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Connections overview (network): the page and its item in the section's menu. -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_page_title_system_con_network"><![CDATA[Обзор связей]]></string_add>
-    <string_add name="_sys_page_title_con_network"><![CDATA[Связи]]></string_add>
-    <string_add name="_sys_menu_item_title_con_network"><![CDATA[Обзор]]></string_add>
-</resources>

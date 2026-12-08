@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111911_email_layout_en 2026112010_neutral_menu_icons 2026112079_english_grammar_en 2026112093_menu_title_en 2026112133_create_profile_info 2026112134_create_profile_info_en 2026112170_vocabulary_en 2026112200_wording_modules_en 2026112590_search_bar_left 2026112595_search_tab_off 2026120220_install_leftover_words_en 2026120231_install_sentence_case_member_2 -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_workspaces_menu_item_info_create_profile"><![CDATA[For a workspace your team shares.]]></string_add>
+    <string_upd name="_bx_workspaces_email_friend_request_body"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{SenderUrl}">{SenderDisplayName}</a> wants to be friends with you. <a href="{FriendsLink}">Respond</a>.</p>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_workspaces_form_profile_input_delete_confirm_info"><![CDATA[This action cannot be undone.]]></string_upd>
+    <string_upd name="_bx_workspaces_menu_item_title_entries_home"><![CDATA[Workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_grid_column_title_adm_last_online"><![CDATA[Last sign-in]]></string_upd>
+    <string_upd name="_bx_workspaces_form_profile_input_fullname_err"><![CDATA[Name is required and cannot start with @.]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_familiar_profiles"><![CDATA[People you may know]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_familiar_profiles"><![CDATA[People you may know]]></string_upd>
+</resources>

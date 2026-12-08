@@ -1,0 +1,7 @@
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: enable
+-- UNA-Migration-Baseline-Covers: 2026110503_client_ids_option 2026110504_client_ids_option_en 2026110505_client_ids_option_ru 2026110990_rc4_google_connect_version 2026111214_auth_title_en 2026111215_auth_title_ru 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en 2026120170_app_client_ids 2026120171_app_client_ids_en
+-- 15.0.0-RC4 to 15.0.0-RC5: what the enable SQL of the two releases differs in, written by scripts/release/fold.php.
+
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) SELECT (SELECT `id` FROM (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_googlecon_general' ORDER BY `id` LIMIT 1) AS `ref`), 'bx_googlecon_ios_client_id', '_bx_googlecon_option_ios_client_id', '', '', 'digit', '', '', '', '', '24' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_googlecon_ios_client_id');
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) SELECT (SELECT `id` FROM (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_googlecon_general' ORDER BY `id` LIMIT 1) AS `ref`), 'bx_googlecon_android_client_id', '_bx_googlecon_option_android_client_id', '', '', 'digit', '', '', '', '', '26' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_googlecon_android_client_id');

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110900_apps_menu_messages 2026110901_apps_menu_messages_en 2026110990_rc4_convos_version 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en 2026112715_module_title_key_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1 -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_cnv_menu_item_title_system_messages"><![CDATA[Messages (apps)]]></string_add>
+    <string_add name="_bx_cnv_menu_item_title_messages"><![CDATA[Messages]]></string_add>
+    <string_upd name="_bx_cnv_email_new_message_body"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><a href="{PageUrl}">New message</a> from <a href="{SenderUrl}">{SenderDisplayName}</a>:</p>
+<div class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;"><hr /></div>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{Message}</p>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_cnv_email_new_reply_body"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">New reply in <a href="{PageUrl}">{PageTitle}</a> conversation from <a href="{SenderUrl}">{SenderDisplayName}</a>:</p>
+<div class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;"><hr /></div>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{Message}</p>
+<div class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;"><hr />
+Don't reply to this email, to reply to the sender please go to <a href="{PageUrl}">conversation page</a>.</div>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_cnv_form_entry_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string_upd>
+    <string_upd name="_bx_cnv_form_entry_input_recipients_err"><![CDATA[Required field. Please fill it in with profile(s) you are allowed to contact.]]></string_upd>
+    <string_upd name="_bx_cnv"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_convos"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_cnv_form_entry"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_cnv_page_block_title_convos"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_cnv_menu_title_submenu"><![CDATA[Private messages submenu]]></string_upd>
+    <string_upd name="_bx_cnv_menu_item_title_system_convos"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_cnv_menu_item_title_convos"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_sys_module_convos"><![CDATA[Private messages]]></string_upd>
+    <string_upd name="_bx_cnv_draft_saving_error"><![CDATA[The draft could not be saved. Please try again.]]></string_upd>
+</resources>
