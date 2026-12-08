@@ -1226,7 +1226,11 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertNull($a['json']['owner_id'], 'the author\'s own timeline would give the author away');
         $this->assertNull($a['json']['object']['author']);
         $this->assertTrue($a['json']['object']['anonymous']);
-        $this->assertStringNotContainsString('"id":"' . $iProfileId . '"', $a['body']);
+        // the activity's own ids are left out: a feed post and a profile are numbered apart, so on a site where
+        // both counters are at the same number the event's id looks like the author's
+        $aWithoutOwnIds = $a['json'];
+        unset($aWithoutOwnIds['id'], $aWithoutOwnIds['object']['id']);
+        $this->assertStringNotContainsString('"id":"' . $iProfileId . '"', json_encode($aWithoutOwnIds));
 
         // nor does the author's timeline list it, for a guest or another member; the author still sees it there
         $sOther = $this->profileToken($this->ordinaryForeignProfileId($this->bxAccount('user')));
