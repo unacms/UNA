@@ -197,8 +197,17 @@ class Fold
      * Tables whose rows the install SQL writes but a baseline never carries: the installer and
      * the updater own them, and their values (install times, versions) are of the run, not of
      * the release. Their columns and indexes are still compared.
+     * `sys_pages_wiki_blocks` is the wiki text of the blocks: it belongs to the site (members edit it) and
+     * refers to `sys_pages_blocks`.`id`, which is different on every site, so no id of a scratch database
+     * can be written into a migration.
      */
-    public const SKIPPED_ROWS = ['sys_modules'];
+    public const SKIPPED_ROWS = ['sys_modules', 'sys_pages_wiki_blocks'];
+
+    /**
+     * Columns that are a time of the run (`sys_pages_blocks`.`text_updated` is when a wiki block's text was
+     * last saved) and differ on every site: their change is never carried, whatever the distance in time.
+     */
+    public const TIME_COLUMNS = ['text_updated'];
 
     protected PDO $_oPdo;
     protected array $_aOpt;
@@ -797,12 +806,14 @@ class Fold
 
     /**
      * A change of one column that an updated site gains nothing from: a position (SKIPPED_COLUMNS, except in the
-     * tables of ORDER_TABLES), an install time that differs between two loads of the same SQL, or "no value"
-     * written another way (NULL, '' or 0).
+     * tables of ORDER_TABLES), an install time that differs between two loads of the same SQL (TIME_COLUMNS
+     * whatever the difference), or "no value" written another way (NULL, '' or 0).
      */
     public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
     {
         if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
+            return true;
+        if (in_array($sColumn, self::TIME_COLUMNS, true))
             return true;
         if (is_array($vOld) || is_array($vNew))
             return false;
@@ -1064,6 +1075,8 @@ class Fold
                     $aResult[] = "$t index $i: " . self::indexSignature($aIndexes[$i]) . ' instead of ' . self::indexSignature($r);
             foreach (array_diff_key($aIndexes, $aNew['indexes'] ?? []) as $i => $r)
                 $aResult[] = "$t index $i: not in a new site";
+            if (in_array($t, self::SKIPPED_ROWS, true))
+                continue; // only the table's structure is compared
             $this->_oPdo->exec('USE `' . $sAgainst . '`');
             $aA = $this->_group($sSide, $t, $this->_rows($t));
             $this->_oPdo->exec("USE `$sDb`");
