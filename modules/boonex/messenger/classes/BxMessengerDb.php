@@ -1147,10 +1147,11 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if (!$iProfileId)
             return false;
 
-        return $this->getPairs("SELECT `{$this->CNF['FIELD_NEW_UNREAD']}`, `{$this->CNF['FIELD_NEW_LOT']}` 
-                                      FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` 
-                                      WHERE `{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `{$this->CNF['FIELD_NEW_UNREAD']}` > 0                                       
-                                      ", $this->CNF['FIELD_NEW_LOT'], $this->CNF['FIELD_NEW_UNREAD'], array('profile' => $iProfileId));
+        return $this->getPairs("SELECT `n`.`{$this->CNF['FIELD_NEW_LOT']}`, `n`.`{$this->CNF['FIELD_NEW_UNREAD']}`
+                                FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` AS `n`
+                                INNER JOIN `{$this->CNF['TABLE_ENTRIES']}` AS `l` ON `l`.`{$this->CNF['FIELD_ID']}` = `n`.`{$this->CNF['FIELD_NEW_LOT']}`
+                                WHERE `n`.`{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `n`.`{$this->CNF['FIELD_NEW_UNREAD']}` > 0
+                                ", $this->CNF['FIELD_NEW_LOT'], $this->CNF['FIELD_NEW_UNREAD'], array('profile' => $iProfileId));
     }
 
     function getNewJots($iProfileId, $iLotId, $bCount = false)
