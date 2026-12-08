@@ -1355,20 +1355,64 @@
         @apply bg-blue-700 border-blue-700;
     }
 
-    /* Button group (.bx-btn-group around .bx-btn segments, as NEO's NeoButtonGroup): one shape, the segments' own fills joined edge to edge,
-       the group's outer corners on its first and last segment and square ones between, a hairline between segments, each segment with its own
-       focus ring (lifted over its neighbours), hover and press. A main button with attached ones, such as an active filter and its remove button.
-       common.css has the older rules (corners, a white divider); these replace its divider. Studio has its own (see "Joined button groups"). */
+    /* Button group (.bx-btn-group around .bx-btn segments, matching NEO's NeoButtonGroup): the group paints one continuous resting surface
+       (neutral gray, accent for active filter chips, or primary blue) with the outer corners matching its segment size, and each segment
+       sits transparently inside it with hover/active washes, focus ring lifted above neighbours, and a short centered hairline divider
+       between adjacent segments (1rem for small, 1.25rem for regular). Disabled segments stay on the same shared surface with a muted
+       glyph so adjacent disabled/enabled buttons never look split. Studio keeps its own rules (see "Joined button groups"). */
     body:not(.bx-std) .bx-btn-group {
-        @apply inline-flex items-stretch;
+        @apply inline-flex items-stretch rounded-xl bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-btn-small) {
+        @apply rounded-[calc(10px_*_var(--bx-radius-scale))];
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-btn-mini) {
+        @apply rounded-md;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-btn-capsule) {
+        @apply rounded-full;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-search-window-chip-active) {
+        @apply bg-blue-200/60 dark:bg-blue-900/60;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-btn-primary) {
+        @apply bg-blue-600;
     }
     body:not(.bx-std) .bx-btn-group > .bx-btn {
-        @apply m-0 focus-visible:z-10;
+        @apply relative m-0 border-transparent bg-transparent shadow-none focus-visible:z-10;
     }
-    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:first-child) {
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(.bx-btn-disabled):not(.bx-btn-primary):hover {
+        @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(.bx-btn-disabled):not(.bx-btn-primary):active {
+        @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14] opacity-100;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-primary:not(.bx-btn-disabled):hover {
+        @apply bg-blue-700;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-primary:not(.bx-btn-disabled):active {
+        @apply bg-blue-800 opacity-100;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-search-window-chip-active) > .bx-btn {
+        @apply bg-transparent text-blue-700 dark:text-blue-300;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-search-window-chip-active) > .bx-btn:not(:disabled):hover {
+        @apply bg-blue-600/10 dark:bg-blue-300/10 text-blue-700 dark:text-blue-300;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-disabled {
+        background-color: transparent !important;
+        border-color: transparent !important;
+        @apply text-gray-400 dark:text-gray-500 opacity-40 pointer-events-none;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-disabled :is(i, svg) {
+        @apply text-current;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:first-child),
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon:not(:first-child) {
         @apply rounded-s-none;
     }
-    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:last-child) {
+    body:not(.bx-std) .bx-btn-group > .bx-btn:not(:last-child),
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon:not(:last-child) {
         @apply rounded-e-none;
     }
     /* an icon-only segment (.bx-btn-icon, round on its own) takes the outer corners of a labelled button of its size */
@@ -1384,8 +1428,41 @@
     body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon.bx-btn-small:last-child {
         @apply rounded-e-[calc(10px_*_var(--bx-radius-scale))];
     }
-    body:not(.bx-std) .bx-btn-group > .bx-btn + .bx-btn:not(:focus-visible) {
-        @apply border-s-black/10 dark:border-s-white/10;
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon.bx-btn-mini:first-child {
+        @apply rounded-s-md;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-icon.bx-btn-mini:last-child {
+        @apply rounded-e-md;
+    }
+    /* short centered vertical hairline between adjacent segments, matching NeoButtonGroup */
+    body:not(.bx-std) .bx-btn-group > .bx-btn + .bx-btn::before {
+        content: '';
+        position: absolute;
+        inset-inline-start: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: 1.25rem;
+        pointer-events: none;
+        background-color: rgb(10 10 12 / 0.12);
+    }
+    .dark body:not(.bx-std) .bx-btn-group > .bx-btn + .bx-btn::before {
+        background-color: rgb(250 250 252 / 0.16);
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-small + .bx-btn.bx-btn-small::before {
+        height: 1rem;
+    }
+    body:not(.bx-std) .bx-btn-group > .bx-btn.bx-btn-mini + .bx-btn.bx-btn-mini::before {
+        height: 0.75rem;
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-search-window-chip-active) > .bx-btn + .bx-btn::before {
+        background-color: rgb(var(--bx-accent-700) / 0.22);
+    }
+    .dark body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-search-window-chip-active) > .bx-btn + .bx-btn::before {
+        background-color: rgb(var(--bx-accent-300) / 0.25);
+    }
+    body:not(.bx-std) .bx-btn-group:has(> .bx-btn.bx-btn-primary) > .bx-btn + .bx-btn::before {
+        background-color: rgb(255 255 255 / 0.25);
     }
     body:not(.bx-std) .bx-btn-group > .bx-btn:not(:first-child)::after {
         content: none;
@@ -1592,6 +1669,9 @@
     }
     body:not(.bx-std) .bx-btn.bx-btn-small :is(i, img, svg) {
         @apply w-5 h-5 leading-5;
+    }
+    body:not(.bx-std) .bx-paginate-btn.bx-btn-small :is(i, svg) {
+        @apply w-4 h-4 leading-4;
     }
     body:not(.bx-std) .bx-btn.bx-btn-xlarge :is(i, img, svg) {
         @apply w-7 h-7 leading-7;
