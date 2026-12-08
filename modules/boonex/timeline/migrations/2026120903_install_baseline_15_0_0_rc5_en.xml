@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
 <!-- UNA-Migration-Scope: install -->
-<!-- UNA-Migration-Baseline-Covers: 2026110931_rc4_timeline_en 2026110933_rc4_timeline_indexes 2026110990_rc4_timeline_version 2026111120_empty_feed_en 2026111121_empty_feed_ru 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112086_onboarding_post 2026112087_onboarding_post_en 2026112172_context_wording_en 2026112180_wording_system_en 2026112195_lucide_icon_names 2026112200_wording_modules_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112330_success_toasts_en 2026112384_profile_feed_header 2026112681_feed_actions_reactions_first 2026113040_count_all_views_option_removed 2026113041_count_all_views_option_removed_en 2026120210_install_option_captions_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1 -->
+<!-- UNA-Migration-Baseline-Covers: 2026110931_rc4_timeline_en 2026110933_rc4_timeline_indexes 2026110990_rc4_timeline_version 2026111120_empty_feed_en 2026111121_empty_feed_ru 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112086_onboarding_post 2026112087_onboarding_post_en 2026112172_context_wording_en 2026112180_wording_system_en 2026112195_lucide_icon_names 2026112200_wording_modules_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112330_success_toasts_en 2026112384_profile_feed_header 2026112681_feed_actions_reactions_first 2026113040_count_all_views_option_removed 2026113041_count_all_views_option_removed_en 2026120210_install_option_captions_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1 2026120820_install_compact_feed_en -->
 <resources name="en" flag="gb" title="English">
     <string_add name="_bx_timeline_txt_empty_feed_title"><![CDATA[Nothing here yet]]></string_add>
     <string_add name="_bx_timeline_txt_empty_feed_text"><![CDATA[Write a new post or follow someone to get started.]]></string_add>
@@ -10,6 +10,8 @@
     <string_add name="_bx_timeline_menu_item_title_system_onboarding_post"><![CDATA[Write the first post]]></string_add>
     <string_add name="_bx_timeline_menu_item_title_onboarding_post"><![CDATA[Write the first post]]></string_add>
     <string_add name="_bx_timeline_txt_poll_answer_vote_counter_one"><![CDATA[{0} vote]]></string_add>
+    <string_add name="_bx_timeline_txt_feed_full"><![CDATA[Full feed]]></string_add>
+    <string_add name="_bx_timeline_txt_feed_compact"><![CDATA[Compact feed]]></string_add>
     <string_upd name="_bx_timeline_page_block_title_system_post_profile"><![CDATA[Post to Context Feed]]></string_upd>
     <string_upd name="_bx_timeline_option_hot_content_age_mux"><![CDATA[Content age adjustment coefficient (0 = no adjustment)]]></string_upd>
     <string_upd name="_bx_timeline_form_attach_link_input_url_err"><![CDATA[Correct Link is required. Please fill in this field.]]></string_upd>
