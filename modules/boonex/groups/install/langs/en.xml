@@ -22,6 +22,7 @@
     <string name="_bx_groups_form_profile_display_edit"><![CDATA[Edit Group]]></string>
     <string name="_bx_groups_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_groups_form_profile_display_edit_settings"><![CDATA[Edit Settings]]></string>
+    <string name="_bx_groups_form_profile_display_edit_status"><![CDATA[Enable Status]]></string>
     <string name="_bx_groups_form_profile_display_delete"><![CDATA[Delete Group]]></string>
     <string name="_bx_groups_form_profile_display_view"><![CDATA[View Group]]></string>
     <string name="_bx_groups_form_profile_display_view_full"><![CDATA[Full View Group]]></string>
@@ -57,6 +58,9 @@
     <string name="_bx_groups_form_profile_input_delete_confirm"><![CDATA[I am sure I want to delete this group]]></string>
     <string name="_bx_groups_form_profile_input_delete_confirm_info"><![CDATA[This action cannot be undone.]]></string>
     <string name="_bx_groups_form_profile_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete group.]]></string>
+    <string name="_bx_groups_form_profile_input_sys_status"><![CDATA[Active]]></string>
+    <string name="_bx_groups_form_profile_input_status"><![CDATA[Active]]></string>
+    <string name="_bx_groups_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string>
 
     <string name="_bx_groups_form_price"><![CDATA[Price]]></string>
     <string name="_bx_groups_form_price_display_add"><![CDATA[Add]]></string>
@@ -110,6 +114,8 @@
     <string name="_bx_groups_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_groups_page_title_sys_edit_profile_settings"><![CDATA[Edit group settings]]></string>
     <string name="_bx_groups_page_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
+    <string name="_bx_groups_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_groups_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_groups_page_title_manage_profile"><![CDATA[Manage]]></string>
     <string name="_bx_groups_page_title_sys_manage_profile"><![CDATA[Manage]]></string>
     <string name="_bx_groups_page_title_sys_delete_profile"><![CDATA[Delete group]]></string>
@@ -177,6 +183,7 @@
     <string name="_bx_groups_page_block_title_edit_profile"><![CDATA[Edit group]]></string>
     <string name="_bx_groups_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_groups_page_block_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
+    <string name="_bx_groups_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_groups_page_block_title_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_page_block_title_join_profile"><![CDATA[Join group]]></string>
     <string name="_bx_groups_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
@@ -264,6 +271,8 @@
     <string name="_bx_groups_menu_item_title_edit_profile"><![CDATA[Edit group]]></string>
     <string name="_bx_groups_menu_item_title_system_edit_settings"><![CDATA[Edit settings]]></string>
     <string name="_bx_groups_menu_item_title_edit_settings"><![CDATA[Edit settings]]></string>
+    <string name="_bx_groups_menu_item_title_system_edit_profile_status"><![CDATA[Archive Group]]></string>
+    <string name="_bx_groups_menu_item_title_edit_profile_status"><![CDATA[Archive Group]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_menu_item_title_delete_profile"><![CDATA[Delete group]]></string>
     <string name="_bx_groups_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>
@@ -398,7 +407,7 @@
     <string name="_bx_groups_txt_all_entries_in"><![CDATA[<a href="{0}">All Groups in {1} ({2})</a>]]></string>
     <string name="_bx_groups_txt_account_pending"><![CDATA[This group is pending approval, please wait until it is activated.]]></string>
     <string name="_bx_groups_txt_account_suspended"><![CDATA[This group is suspended.]]></string>
-    <string name="_bx_groups_txt_status_hidden"><![CDATA[This group was hidden.]]></string>
+    <string name="_bx_groups_txt_status_hidden"><![CDATA[This group was archived.]]></string>
     <string name="_bx_groups_txt_unit_view"><![CDATA[View group]]></string>
     <string name="_bx_groups_txt_N_fans"><![CDATA[{0} members]]></string>
     <string name="_bx_groups_txt_ban_added"><![CDATA[Banned]]></string>
