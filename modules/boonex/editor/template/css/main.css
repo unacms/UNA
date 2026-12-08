@@ -30,59 +30,65 @@
 .cdx-search-field{
     display: none;
 }
-.ce-block__content,
-.ce-toolbar__content{
-    max-width: min(80ch, calc(100% - 60px));
+/* Flush editable column filling the field width, without Editor.js's centered max-width or 50px right margin. */
+.bx-form-input-html-editor .ce-block__content,
+.bx-form-input-html-editor .ce-toolbar__content {
+    max-width: none;
+    margin-inline: 0;
 }
-.dark .ce-toolbar__settings-btn:hover{
-    background-color: rgb(55 65 81);
-    color: rgb(229 231 235);
+.bx-form-input-html-editor .codex-editor__redactor {
+    margin-inline: 0 !important;
 }
-.dark .ce-settings{
-    background-color: rgb(55 65 81);
-    border:none;
-    box-shadow: none;
+.bx-form-input-html-editor .ce-paragraph {
+    padding: 0.2rem 0;
 }
-.dark .ce-settings__button{
-    color:rgb(156, 163, 175);
+/* Reserve only the tight start gutter needed for the + and tune buttons on desktop when block tools exist. */
+@media (min-width: 651px) {
+    .bx-form-input-html-editor:not(.bx-form-input-html-editor-empty) .ce-block__content {
+        padding-inline-start: 3.375rem;
+    }
+    .bx-form-input-html-editor:not(.bx-form-input-html-editor-empty) .ce-toolbar__actions,
+    .bx-form-input-html-editor:not(.bx-form-input-html-editor-empty) .codex-editor--narrow .ce-toolbar__actions {
+        inset-inline-start: 0;
+        inset-inline-end: auto;
+        padding-inline: 0;
+    }
 }
-.dark .ce-settings__button:hover
-{
-    background-color: rgb(75 85 99);
+/* On phones, Editor.js places its 36px toolbar controls below the active block; keep clearance inside the box. */
+@media (max-width: 650px) {
+    .bx-form-input-html-editor:not(.bx-form-input-html-editor-empty) .codex-editor__redactor {
+        padding-bottom: 2.5rem !important;
+    }
 }
-.dark .ce-block--selected .ce-block__content
-{
-    background-color: rgb(55 65 81);
+.dark .ce-toolbar__settings-btn,
+.dark .ce-toolbar__plus,
+.dark .ce-settings__button,
+.dark .cdx-settings-button {
+    color: rgb(161 161 170);
 }
-.dark .ce-toolbar__plus
-{
-    color:rgb(156, 163, 175);
-}
-.dark .ce-toolbar__plus:hover
-{
-    background-color: rgb(75 85 99);
-}
-.dark .ce-popover
-{
-    background-color: rgb(55 65 81);
-    border: none;
-}
-.dark .ce-popover__item:hover{
-    background-color: rgb(55 65 81);
-    color: rgb(229 231 235);
-}
-.dark .ce-popover__item-icon{
-    background-color: rgb(55 65 81);
-    color: rgb(229 231 235);
-}
-.dark .cdx-settings-button{
-     color: rgb(156, 163, 175);
-}
-.dark .ce-toolbar__settings-btn:hover{
-     background-color: rgb(75 85 99);
-}
+.dark .ce-toolbar__settings-btn:hover,
+.dark .ce-toolbar__plus:hover,
+.dark .ce-settings__button:hover,
 .dark .cdx-settings-button:hover {
-    background-color: rgb(75 85 99);
+    background-color: rgba(250, 250, 252, 0.1);
+    color: rgb(244 244 245);
+}
+.dark .ce-settings,
+.dark .ce-popover {
+    background-color: rgb(39 39 42);
+    border: 1px solid rgba(250, 250, 252, 0.1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.dark .ce-block--selected .ce-block__content {
+    background-color: rgba(250, 250, 252, 0.06);
+}
+.dark .ce-popover__item:hover {
+    background-color: rgba(250, 250, 252, 0.08);
+    color: rgb(244 244 245);
+}
+.dark .ce-popover__item-icon {
+    background-color: rgba(250, 250, 252, 0.08);
+    color: rgb(244 244 245);
 }
 .bx-form-input-html-editor{
     height: auto !important;

@@ -104,7 +104,7 @@ function bx_ex_editor_init(oEditor, oParams)
     var bRendered = $(oParams.selector).val() == '';
     oEditor = new EditorJS({
         holder : document.getElementById(oParams.name),
-        minHeight: oParams.css_class && oParams.css_class.indexOf('bx-form-input-html-mini') != -1 ? 0 : 48, // room under the text; the box's own height is in tailwind.css
+        minHeight: oParams.css_class && oParams.css_class.indexOf('bx-form-input-html-mini') != -1 ? 0 : 16, // compact room under the text; the box's own height is in tailwind.css
         placeholder: $(oParams.selector).attr('placeholder') || '',
         inlineToolbar: oParams.toolbar_inline.concat(['mention']),
         tools: oTools,
