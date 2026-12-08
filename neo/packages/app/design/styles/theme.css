@@ -13,6 +13,7 @@
     --font-title: var(--font-title), ui-serif, Georgia, serif;
     /* V4 max-w-* uses --container-*; keep NEO list query sizes under list-* so max-w-sm/md/etc. stay unchanged. */
     --breakpoint-3xl: 120rem;
+    --container-list-narrow: 26.25rem;
     --container-list-xs: 32rem;
     --container-list-sm: 40rem;
     --container-list-md: 48rem;
