@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that the Russian language files changed after 15.0.0-RC4 without a migration. -->
+<resources name="ru" flag="ru" title="Russian" category="Tasks">
+    <string_add name="_bx_tasks_form_budget_input_points"><![CDATA[или баллах]]></string_add>
+    <string_add name="_bx_tasks_form_budget_input_points_info"><![CDATA[]]></string_add>
+    <string_add name="_bx_tasks_form_budget_input_sys_points"><![CDATA[В баллах]]></string_add>
+    <string_add name="_bx_tasks_form_display_rate_add"><![CDATA[Добавить тариф]]></string_add>
+    <string_add name="_bx_tasks_form_display_rate_edit"><![CDATA[Редактировать тариф]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_destination"><![CDATA[Назначение]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_err"><![CDATA[Это поле обязательно. Пожалуйста, заполните его.]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_params"><![CDATA[Параметры]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_source"><![CDATA[Источник]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_source_linear"><![CDATA[Linear]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_submit"><![CDATA[Импортировать]]></string_add>
+    <string_add name="_bx_tasks_form_rate"><![CDATA[Тариф]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_cancel"><![CDATA[Отменить]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_points"><![CDATA[Тариф]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_points_info"><![CDATA[Введите значение мультиплексора, например, 1.5. Значение по умолчанию — 1.]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_profile_id"><![CDATA[Профиль]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_submit"><![CDATA[Выполнить]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_cancel"><![CDATA[Отменить]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_controls"><![CDATA[Управление]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_points"><![CDATA[Тариф]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_profile_id"><![CDATA[Профиль]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_submit"><![CDATA[Выполнить]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_add"><![CDATA[Добавить]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_delete"><![CDATA[Удалить]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_edit"><![CDATA[Редактировать]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_bdt_points"><![CDATA[Баллы]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_rt_profile_id"><![CDATA[Профиль]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_rt_rate"><![CDATA[Тариф]]></string_add>
+    <string_add name="_bx_tasks_grid_popup_title_rt_add"><![CDATA[Добавить тариф]]></string_add>
+    <string_add name="_bx_tasks_grid_popup_title_rt_edit"><![CDATA[Редактировать тариф]]></string_add>
+    <string_add name="_bx_tasks_menu_item_title_import"><![CDATA[Импорт]]></string_add>
+    <string_add name="_bx_tasks_page_block_title_entries_budget_in_context_rates"><![CDATA[Тарифы в <a href="{profile_link}">{display_name}</a>]]></string_add>
+    <string_add name="_bx_tasks_page_block_title_sys_entries_budget_in_context_rates"><![CDATA[Тарифы в контексте]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_in_hours"><![CDATA[В часах]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_in_points"><![CDATA[В баллах]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_remains_value_percent"><![CDATA[{0} ({1}%)]]></string_add>
+    <string_add name="_bx_tasks_txt_err_timer_not_found"><![CDATA[Таймер не найден или пуст.]]></string_add>
+    <string_add name="_bx_tasks_txt_msg_perform_action"><![CDATA[Действие было выполнено.]]></string_add>
+    <string_add name="_bx_tasks_txt_msg_schedule_action"><![CDATA[Действие было запланировано.]]></string_add>
+    <string_add name="_bx_tasks_txt_time_points"><![CDATA[Баллы]]></string_add>
+    <string_upd name="_bx_tasks_form_budget_input_sys_value" old_md5="2075f7c03aa54fab28e5dde0b314400a"><![CDATA[В часах]]></string_upd>
+    <string_upd name="_bx_tasks_form_budget_input_value" old_md5="2075f7c03aa54fab28e5dde0b314400a"><![CDATA[Введите значение в часах]]></string_upd>
+    <string_upd name="_bx_tasks_form_budget_input_value_info" old_md5="ac19884c0e20977a3d8b424ada209720"><![CDATA[]]></string_upd>
+    <string_upd name="_bx_tasks_form_pv_input_err" old_md5="673c1aa54301f228217c21d23fb6ea62"><![CDATA[Это поле обязательно. Пожалуйста, заполните его.]]></string_upd>
+    <string_upd name="_bx_tasks_grid_column_title_bdt_value" old_md5="7b46d8ccf6fb68656cbf386352bc495e"><![CDATA[Часы]]></string_upd>
+    <string_upd name="_bx_tasks_page_block_title_context_billing_summary" old_md5="2672d00bec95d1d16747d8e2f91b5505"><![CDATA[Использование бюджета]]></string_upd>
+    <string_upd name="_bx_tasks_page_block_title_system_context_billing_summary" old_md5="417f83b79c7d48fad57cdb6f6f05fbda"><![CDATA[Контекст: Использование бюджета по участникам]]></string_upd>
+    <string_upd name="_bx_tasks_page_title_sys_entries_billing_in_context" old_md5="b0a844b769c96c2f0e63be0359bfb3d8"><![CDATA[Контекст: Биллинг задач]]></string_upd>
+    <string_upd name="_bx_tasks_txt_budget_remains_value" old_md5="5f1afe0b5ebba5302cf93718861cc07b"><![CDATA[{0}]]></string_upd>
+    <string_upd name="_bx_tasks_txt_time_billed" old_md5="0fb4d59b179ffbcd98642ebfabf16a73"><![CDATA[Время к оплате]]></string_upd>
+</resources>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that install/langs/en.xml changed after 15.0.0-RC4 without a migration. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_tasks_form_budget_input_points"><![CDATA[or points]]></string_add>
+    <string_add name="_bx_tasks_form_budget_input_points_info"><![CDATA[]]></string_add>
+    <string_add name="_bx_tasks_form_budget_input_sys_points"><![CDATA[In points]]></string_add>
+    <string_add name="_bx_tasks_form_display_rate_add"><![CDATA[Add Rate]]></string_add>
+    <string_add name="_bx_tasks_form_display_rate_edit"><![CDATA[Edit Rate]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_destination"><![CDATA[Destination]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_params"><![CDATA[Params]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_source"><![CDATA[Source]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_source_linear"><![CDATA[Linear]]></string_add>
+    <string_add name="_bx_tasks_form_import_input_submit"><![CDATA[Import]]></string_add>
+    <string_add name="_bx_tasks_form_rate"><![CDATA[Rate]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_cancel"><![CDATA[Cancel]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_points"><![CDATA[Rate]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_points_info"><![CDATA[Enter mux value like 1.5. Default value is 1.]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_profile_id"><![CDATA[Profile]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_submit"><![CDATA[Submit]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_cancel"><![CDATA[Cancel]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_controls"><![CDATA[Controls]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_points"><![CDATA[Rate]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_profile_id"><![CDATA[Profile]]></string_add>
+    <string_add name="_bx_tasks_form_rate_input_sys_submit"><![CDATA[Submit]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_add"><![CDATA[Add]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_delete"><![CDATA[Delete]]></string_add>
+    <string_add name="_bx_tasks_grid_action_title_rt_edit"><![CDATA[Edit]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_bdt_points"><![CDATA[Points]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_rt_profile_id"><![CDATA[Profile]]></string_add>
+    <string_add name="_bx_tasks_grid_column_title_rt_rate"><![CDATA[Rate]]></string_add>
+    <string_add name="_bx_tasks_grid_popup_title_rt_add"><![CDATA[Add rate]]></string_add>
+    <string_add name="_bx_tasks_grid_popup_title_rt_edit"><![CDATA[Edit rate]]></string_add>
+    <string_add name="_bx_tasks_menu_item_title_import"><![CDATA[Import]]></string_add>
+    <string_add name="_bx_tasks_page_block_title_entries_budget_in_context_rates"><![CDATA[Rates in <a href="{profile_link}">{display_name}</a>]]></string_add>
+    <string_add name="_bx_tasks_page_block_title_sys_entries_budget_in_context_rates"><![CDATA[Rates in context]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_in_hours"><![CDATA[In hours]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_in_points"><![CDATA[In points]]></string_add>
+    <string_add name="_bx_tasks_txt_budget_remains_value_percent"><![CDATA[{0} ({1}%)]]></string_add>
+    <string_add name="_bx_tasks_txt_msg_schedule_action"><![CDATA[The action was scheduled.]]></string_add>
+    <string_add name="_bx_tasks_txt_time_points"><![CDATA[Used points]]></string_add>
+    <string_upd name="_bx_tasks_form_budget_input_sys_value" old_md5="822bead6c149ffacbe7a12c44c3958ed"><![CDATA[In hours]]></string_upd>
+    <string_upd name="_bx_tasks_form_budget_input_value" old_md5="822bead6c149ffacbe7a12c44c3958ed"><![CDATA[Enter a value in hours]]></string_upd>
+    <string_upd name="_bx_tasks_form_budget_input_value_info" old_md5="dd72a5242d9f1f44b32ff5c16d3b3af4"><![CDATA[]]></string_upd>
+    <string_upd name="_bx_tasks_grid_column_title_bdt_value" old_md5="689202409e48743b914713f96d93947c"><![CDATA[Hours]]></string_upd>
+    <string_upd name="_bx_tasks_page_block_title_context_billing_summary" old_md5="1df47c07acb29597923660d2d6755070"><![CDATA[Budget Usage]]></string_upd>
+    <string_upd name="_bx_tasks_page_block_title_system_context_billing_summary" old_md5="89a50b7a3ce4f8990afeb1f2b29b5089"><![CDATA[Context: Budget Usage by Person]]></string_upd>
+    <string_upd name="_bx_tasks_page_title_sys_entries_billing_in_context" old_md5="be51830b3784f9bab234bf025797c92b"><![CDATA[Context: Tasks Billing]]></string_upd>
+    <string_upd name="_bx_tasks_txt_budget_remains_value" old_md5="5f1afe0b5ebba5302cf93718861cc07b"><![CDATA[{0}]]></string_upd>
+    <string_upd name="_bx_tasks_txt_budget_total" old_md5="b590c410d9e4f670ef288a66d6fc0fc5"><![CDATA[Total:]]></string_upd>
+    <string_upd name="_bx_tasks_txt_time_billed" old_md5="1ce1bceb03a2832b1ff18728d76bb6e0"><![CDATA[Billable time]]></string_upd>
+</resources>

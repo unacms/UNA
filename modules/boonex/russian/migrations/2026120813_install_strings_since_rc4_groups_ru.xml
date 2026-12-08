@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that the Russian language files changed after 15.0.0-RC4 without a migration. -->
+<resources name="ru" flag="ru" title="Russian" category="Groups">
+    <string_add name="_bx_groups_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string_add>
+    <string_add name="_bx_groups_form_profile_input_status"><![CDATA[Активно]]></string_add>
+    <string_add name="_bx_groups_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string_add>
+    <string_add name="_bx_groups_form_profile_input_sys_status"><![CDATA[Активно]]></string_add>
+    <string_add name="_bx_groups_menu_item_title_edit_profile_status"><![CDATA[Архивировать группу]]></string_add>
+    <string_add name="_bx_groups_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать группу]]></string_add>
+    <string_add name="_bx_groups_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_add name="_bx_groups_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_add name="_bx_groups_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_upd name="_bx_groups_txt_status_hidden" old_md5="137abe1645de03e69e8a382133fc51b4"><![CDATA[Эта группа была заархивирована.]]></string_upd>
+</resources>

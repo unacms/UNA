@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Strings that install/langs/en.xml changed after 15.0.0-RC4 without a migration. -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_forum_page_title_browse_latest" old_md5="c79ca2f3e6d4304fd6777a488f2997a6"><![CDATA[Discussions with recent posts]]></string_upd>
+</resources>
