@@ -23,7 +23,8 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $s = self::read('inc/js/functions.js');
 
         $this->assertStringContainsString("contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},", $s);
-        $this->assertStringContainsString("motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']}", $s);
+        $this->assertStringContainsString("motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']},", $s);
+        $this->assertStringContainsString("density: {key: 'bx-density', attr: 'data-density', values: ['compact', 'default']}", $s);
         $this->assertMatchesRegularExpression('/\n\}\n\nbx_a11y_set_html\(\);\n/', $s, 'Applied as functions.js loads, in <head>, before the page is drawn.');
         $this->assertLessThan(strpos($s, "\nfunction bx_reduced_motion_sync()"), strpos($s, "\nbx_a11y_set_html();"), 'data-motion is on <html> before jQuery\'s animations read it.');
 
@@ -36,7 +37,7 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $sMenu = BxTemplFunctions::getInstance()->getAccessibilityMenu('bx-test-accessibility');
 
         $this->assertStringContainsString('id="bx-test-accessibility"', $sMenu);
-        foreach (['contrast' => 'contrast', 'motion' => 'circle-speed-lines'] as $sSetting => $sIcon) {
+        foreach (['contrast' => 'contrast', 'motion' => 'circle-speed-lines', 'density' => 'rows-3'] as $sSetting => $sIcon) {
             $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
             $this->assertNotSame('_sys_txt_accessibility_' . $sSetting, $sTitle, 'The title is installed.');
             $this->assertStringContainsString('data-bx-a11y-switch="' . $sSetting . '"', $sMenu, 'bx_a11y_mark_switches and bx_a11y_toggle find the row by this attribute.');
@@ -45,8 +46,8 @@ class AccessibilityPrefsTest extends BxDolTestCase
         }
 
         // The standard switch, named by its row's title; script sets it from the browser's setting or the saved choice.
-        $this->assertSame(2, substr_count($sMenu, 'role="switch"'));
-        $this->assertSame(2, substr_count($sMenu, 'bx-switcher-cont bx-a11y-switch off'));
+        $this->assertSame(3, substr_count($sMenu, 'role="switch"'));
+        $this->assertSame(3, substr_count($sMenu, 'bx-switcher-cont bx-a11y-switch off'));
         $this->assertStringNotContainsString('data-bx-a11y-option', $sMenu, 'No System/On/Off options any more.');
 
         $s = self::read('inc/js/functions.js');
