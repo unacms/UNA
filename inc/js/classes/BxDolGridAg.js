@@ -492,7 +492,7 @@ BxDolGridAg.prototype._cardSort = function () {
     const eWrap = document.createElement('div');
     eWrap.className = 'bx-form-input-wrapper bx-form-input-wrapper-select bx-grid-ag-phone-sort';
     const eSel = document.createElement('select');
-    eSel.className = 'bx-def-font-inputs bx-form-input-select';
+    eSel.className = 'bx-def-font-inputs bx-form-input-select bx-form-input-small';
     eSel.setAttribute('aria-label', this._oCfg.text_sort || '');
     eWrap.appendChild(eSel);
 

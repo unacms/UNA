@@ -1337,6 +1337,7 @@ class BxBaseGrid extends BxDolGrid
             'name' => 'keyword',
             'attrs' => array(
                 'id' => 'bx-grid-search-' . $this->_sObject,
+                'class' => 'bx-form-input-small',
                 'aria-label' => _t('_Search')
             )
         );
@@ -1394,6 +1395,7 @@ class BxBaseGrid extends BxDolGrid
             'name' => $sFilterName,
             'attrs' => [
                 'id' => 'bx-grid-' . $sFilterName . '-' . $this->_sObject,
+                'class' => 'bx-form-input-small',
                 'onChange' => ($sOnChange = $this->_getFilterOnChange()) ? 'javascript:' . $sOnChange : '',
             ],
             'area_label' => $this->_getFilterAreaLabel($sFilterName, $aInputValues),
@@ -1418,6 +1420,7 @@ class BxBaseGrid extends BxDolGrid
             'name' => $sFilterName,
             'attrs' => [
                 'id' => 'bx-grid-' . $sFilterName . '-' . $this->_sObject,
+                'class' => 'bx-form-input-small',
                 'onChange' => ($sOnChange = $this->_getFilterOnChange()) ? 'javascript:' . $sOnChange : '',
             ],
             'area_label' => $this->_getFilterAreaLabel($sFilterName),
