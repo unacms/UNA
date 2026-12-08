@@ -139,6 +139,7 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT' => 'bx_space_edit',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER' => 'bx_space_edit_cover',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_SETTINGS' => 'bx_space_edit_settings',
+            'OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS' => 'bx_space_edit_status',
             'OBJECT_FORM_ENTRY_DISPLAY_DELETE' => 'bx_space_delete',
             'OBJECT_FORM_ENTRY_DISPLAY_INVITE' => 'bx_space_invite',
             'OBJECT_FORM_PRICE' => 'bx_spaces_price',
@@ -206,6 +207,8 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
                     'map' => array (
                         BX_PROFILE_STATUS_PENDING => '_bx_spaces_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_spaces_txt_account_suspended',
+                        BX_PROFILE_STATUS_HIDDEN => '_bx_spaces_txt_status_hidden',
+                    ),
                     ),
                 ),
                 'approving' => array (

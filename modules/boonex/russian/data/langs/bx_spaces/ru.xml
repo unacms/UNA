@@ -22,6 +22,7 @@
     <string name="_bx_spaces_form_profile_display_edit"><![CDATA[Редактирование пространства]]></string>
     <string name="_bx_spaces_form_profile_display_edit_cover"><![CDATA[Редактирование обложки]]></string>
     <string name="_bx_spaces_form_profile_display_edit_settings"><![CDATA[Редактирование настроек]]></string>
+    <string name="_bx_spaces_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string>
     <string name="_bx_spaces_form_profile_display_delete"><![CDATA[Удаление пространства]]></string>
     <string name="_bx_spaces_form_profile_display_view"><![CDATA[Просмотр пространства]]></string>
     <string name="_bx_spaces_form_profile_display_view_full"><![CDATA[Полный просмотр пространства]]></string>
@@ -62,6 +63,9 @@
     <string name="_bx_spaces_form_profile_input_delete_confirm"><![CDATA[Я уверен, что хочу удалить эту пространство]]></string>
     <string name="_bx_spaces_form_profile_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено.]]></string>
     <string name="_bx_spaces_form_profile_input_delete_confirm_error"><![CDATA[Пожалуйста, отметьте этот флажок, если действительно хотите удалить пространство.]]></string>
+    <string name="_bx_spaces_form_profile_input_sys_status"><![CDATA[Активно]]></string>
+    <string name="_bx_spaces_form_profile_input_status"><![CDATA[Активно]]></string>
+    <string name="_bx_spaces_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string> 
 
     <string name="_bx_spaces_form_price"><![CDATA[Цена]]></string>
     <string name="_bx_spaces_form_price_display_add"><![CDATA[Добавление]]></string>
@@ -113,6 +117,8 @@
     <string name="_bx_spaces_page_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_spaces_page_title_sys_edit_profile_settings"><![CDATA[Редактировать настройки пространства]]></string>
     <string name="_bx_spaces_page_title_edit_profile_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_spaces_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string>
+    <string name="_bx_spaces_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_spaces_page_title_manage_profile"><![CDATA[Управление]]></string>
     <string name="_bx_spaces_page_title_sys_manage_profile"><![CDATA[Управление пространством]]></string>
     <string name="_bx_spaces_page_title_sys_delete_profile"><![CDATA[Удалить пространство]]></string>
@@ -168,6 +174,7 @@
     <string name="_bx_spaces_page_block_title_edit_profile"><![CDATA[Редактировать пространство]]></string>
     <string name="_bx_spaces_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_spaces_page_block_title_edit_profile_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_spaces_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_spaces_page_block_title_delete_profile"><![CDATA[Удалить пространство]]></string>
     <string name="_bx_spaces_page_block_title_profile_info_link"><![CDATA[<a href="{profile_link}">{display_name}</a> - Инфо]]></string>
     <string name="_bx_spaces_page_block_title_profile_info"><![CDATA[Инфо]]></string>
@@ -256,6 +263,8 @@
     <string name="_bx_spaces_menu_item_title_edit_profile"><![CDATA[Редактировать пространство]]></string>
     <string name="_bx_spaces_menu_item_title_system_edit_settings"><![CDATA[Редактировать настройки]]></string>
     <string name="_bx_spaces_menu_item_title_edit_settings"><![CDATA[Редактировать настройки]]></string>
+    <string name="_bx_spaces_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать пространство]]></string>
+    <string name="_bx_spaces_menu_item_title_edit_profile_status"><![CDATA[Архивировать пространство]]></string>
     <string name="_bx_spaces_menu_item_title_system_delete_profile"><![CDATA[Удалить пространство]]></string>
     <string name="_bx_spaces_menu_item_title_delete_profile"><![CDATA[Удалить пространство]]></string>
     <string name="_bx_spaces_menu_item_title_system_delete_account"><![CDATA[Удалить аккаунт]]></string>
@@ -386,7 +395,7 @@
     <string name="_bx_spaces_err_delete_child_presend"><![CDATA[Невозможно удалить пространство, т.к. оно используется другими в качестве родительского.]]></string>
     <string name="_bx_spaces_txt_account_pending"><![CDATA[Это пространство ожидает одобрения. Пожалуйста, дождитесь ее активации.]]></string>
     <string name="_bx_spaces_txt_account_suspended"><![CDATA[Это пространство заблокировано.]]></string>
-    <string name="_bx_spaces_txt_status_hidden"><![CDATA[Это пространство было скрыто.]]></string>
+    <string name="_bx_spaces_txt_status_hidden"><![CDATA[Это пространство было заархивировано.]]></string>
     <string name="_bx_spaces_txt_unit_view"><![CDATA[Смотреть пространство]]></string>
     <string name="_bx_spaces_txt_N_fans"><![CDATA[{0} участников]]></string>
     <string name="_bx_spaces_txt_role"><![CDATA[Роль]]></string>
