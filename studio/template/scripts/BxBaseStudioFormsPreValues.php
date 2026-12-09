@@ -130,6 +130,16 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
                     'code' => 1,
                     'tr_attrs' => ['class' => 'bx-pre-values-icon bx-pvi-image', 'style' => 'display:none']
                 ],
+                'icon_color' => [
+                    'type' => 'select',
+                    'name' => 'icon_color',
+                    'caption' => _t('_adm_form_txt_pre_values_icon_color'),
+                    'info' => _t('_adm_form_dsc_pre_values_icon_color'),
+                    'values' => $this->_getIconColorValues(),
+                    'value' => '',
+                    'required' => '0',
+                    'tr_attrs' => $this->sList === 'sys_vote_reactions' ? [] : ['class' => 'bx-pre-values-icon bx-pvi-icon', 'style' => 'display:none']
+                ],
                 'Empty' => array(
                     'type' => 'checkbox',
                     'name' => 'Empty',
@@ -164,15 +174,18 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 
         if($oForm->isSubmittedAndValid()) {
             $aAdd = ['LKey2' => '', 'Order' => $this->oDb->getValuesOrderMax($this->sList) + 1];
+            $aData = [];
 
             if(($sIconType = $oForm->getCleanValue('icon_type'))) {
                 $aData['use'] = $sIconType;
                 foreach($this->aIconTypes as $sType)
                     if(($sIcon = $oForm->getCleanValue('icon_' . $sType)) !== false)
                         $aData[$sType] = $sIcon;
-
-                $aAdd['Data'] = serialize($aData);
             }
+            if(($sIconColor = $oForm->getCleanValue('icon_color')) !== false && trim((string)$sIconColor) !== '')
+                $aData['color'] = trim((string)$sIconColor);
+            if(!empty($aData))
+                $aAdd['Data'] = serialize($aData);
 
             if($oForm->getCleanValue('Empty') == 'on')
                 BxDolForm::setSubmittedValue('Value', '', $oForm->aFormAttrs['method']);
@@ -315,6 +328,16 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
                     'code' => 1,
                     'tr_attrs' => ['class' => 'bx-pre-values-icon bx-pvi-image', 'style' => $sIconType != 'image' ? 'display:none' : '']
                 ],
+                'icon_color' => [
+                    'type' => 'select',
+                    'name' => 'icon_color',
+                    'caption' => _t('_adm_form_txt_pre_values_icon_color'),
+                    'info' => _t('_adm_form_dsc_pre_values_icon_color'),
+                    'values' => $this->_getIconColorValues(),
+                    'value' => $this->_normalizeIconColorValue(!empty($aData['color']) ? $aData['color'] : ''),
+                    'required' => '0',
+                    'tr_attrs' => $this->sList === 'sys_vote_reactions' ? [] : ['class' => 'bx-pre-values-icon bx-pvi-icon', 'style' => $sIconType != 'icon' ? 'display:none' : '']
+                ],
                 'Empty' => array(
                     'type' => 'checkbox',
                     'name' => 'Empty',
@@ -350,15 +373,21 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 
         if($oForm->isSubmittedAndValid()) {
             $aAdd = [];
+            $bDataChanged = false;
 
             if(($sIconType = $oForm->getCleanValue('icon_type'))) {
                 $aData['use'] = $sIconType;
                 foreach($this->aIconTypes as $sType)
                     if(($sIcon = $oForm->getCleanValue('icon_' . $sType)) !== false)
                         $aData[$sType] = $sIcon;
-
-                $aAdd['Data'] = serialize($aData);
+                $bDataChanged = true;
             }
+            if(($sIconColor = $oForm->getCleanValue('icon_color')) !== false) {
+                $aData['color'] = trim((string)$sIconColor);
+                $bDataChanged = true;
+            }
+            if($bDataChanged)
+                $aAdd['Data'] = serialize($aData);
 
             $bEmpty = $oForm->getCleanValue('Empty') == 'on';
             if($bEmpty)
@@ -576,6 +605,44 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
     protected function canUseForSet($mixedValue)
     {
         return is_numeric($mixedValue) && (int)$mixedValue >= 1 && (int)$mixedValue <= BX_DOL_STUDIO_FIELD_PRE_VALUE_INT_MAX;
+    }
+
+    protected function _getIconColorValues()
+    {
+        $aValues = [
+            ['key' => '', 'value' => _t('_None')]
+        ];
+
+        $aColors = BxDolFormQuery::getDataItems('sys_colors', false, BX_DATA_VALUES_DEFAULT);
+        foreach($aColors as $sKey => $sLKey)
+            $aValues[] = ['key' => $sKey, 'value' => _t($sLKey)];
+
+        return $aValues;
+    }
+
+    protected function _normalizeIconColorValue($sColor)
+    {
+        $sColor = trim((string)$sColor);
+        if($sColor === '')
+            return '';
+
+        $aLegacy = [
+            'col-gray' => 'gray-600',
+            'col-red1' => 'rose-600',
+            'col-red2' => 'red-600',
+            'col-red3' => 'amber-600',
+            'col-green1' => 'green-600',
+            'col-green2' => 'lime-600',
+            'col-green3' => 'emerald-600',
+            'col-blue1' => 'blue-600',
+            'col-blue2' => 'teal-600',
+            'col-blue3' => 'sky-600',
+        ];
+        foreach(preg_split('/\s+/', mb_strtolower($sColor)) as $sPart)
+            if(isset($aLegacy[$sPart]))
+                return $aLegacy[$sPart];
+
+        return $sColor;
     }
 
     protected function onDataListChanged($sKey)

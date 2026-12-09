@@ -54,8 +54,23 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $sLucide = self::read('template/css/icons_lucide.css');
         $this->assertStringContainsString('.bx-tl-item-manage .bx-menu-item-icon i.sys-icon:empty:not([data-lucide])', $sLucide, 'The pre-swap Lucide placeholder for the manage icon is 20x20px too.');
 
-        foreach (['modules/boonex/artificer/data/template/bx_timeline/item_timeline.html', 'modules/boonex/artificer/data/template/bx_timeline/item_outline.html'] as $sPath)
-            $this->assertStringContainsString('class="flex items-center justify-between space-x-8 mt-2 md:mt-3 p-3 md:p-4 border-t border-gray-200 dark:border-gray-700"', self::read($sPath), "$sPath centres the footer buttons with equal 16px top/bottom padding.");
+        foreach (['modules/boonex/artificer/data/template/bx_timeline/item_timeline.html', 'modules/boonex/artificer/data/template/bx_timeline/item_outline.html'] as $sPath) {
+            $sHtml = self::read($sPath);
+            $this->assertStringContainsString('class="__style_prefix__-item-footer flex items-center justify-between gap-2 p-3"', $sHtml, "$sPath places actions and counters on a single 12px-inset footer row with no divider.");
+            $this->assertStringNotContainsString('border-t border-gray-200 dark:border-gray-700', $sHtml, "$sPath omits the top divider on the feed action bar.");
+            $iOwnerPos = strpos($sHtml, '__style_prefix__-item-owner');
+            $iManagePos = strpos($sHtml, '<bx_if:show_manage>');
+            $iContentPos = strpos($sHtml, '__style_prefix__-item-content');
+            $this->assertNotFalse($iOwnerPos, "$sPath contains the owner header.");
+            $this->assertNotFalse($iManagePos, "$sPath contains the manage trigger.");
+            $this->assertNotFalse($iContentPos, "$sPath contains the content container.");
+            $this->assertGreaterThan($iOwnerPos, $iManagePos, "$sPath places manage trigger inside the top owner header.");
+            $this->assertLessThan($iContentPos, $iManagePos, "$sPath places manage trigger before item content (top-right).");
+        }
+
+        $this->assertStringContainsString('.bx-artificer .bx-tl-item-owner .bx-tl-item-manage', $sView, 'Artificer pins the top-right manage trigger at concentric 12px insets.');
+        $this->assertStringContainsString('.bx-artificer .bx-tl-item-footer .bx-tl-ia-counters .bx-vc-hidden', $sView, 'Artificer hides zero-count reaction icons inside footer counter pills.');
+        $this->assertStringContainsString('var(--bx-color-embed, rgb(10 10 12 / 0.045))', $sView, 'Artificer styles shared entity and link embed wells with the borderless --bx-color-embed token.');
     }
 
     public function testFinishedFeedHasNoDisabledLoadMore(): void

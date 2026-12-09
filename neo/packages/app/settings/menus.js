@@ -46,7 +46,7 @@ export const settingsMenus = {
             'profile-check-in': 'Check',
             'edit-event-questionnaire': 'List',
             'edit-event-sessions': 'Calendar',
-            'item-comment': 'MessageCircleMore',
+            'item-comment': 'MessageCircle',
             'item-share': 'Share2',
             edit: 'Pencil',
             delete: 'Trash',

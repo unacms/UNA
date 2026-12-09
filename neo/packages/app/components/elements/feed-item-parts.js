@@ -491,13 +491,21 @@ export const ActionMenu = memo(({ data }) => {
         })
         : data?.items
 
-    const data_other = {...data, items: items?.filter(item => item.class != " bx-mi-primary" && item.primary != 1 )};
-    const data_primary = {...data, items: items?.filter(item => item.class == " bx-mi-primary" || item.primary == 1 )};
+    const primaryItems = items?.filter(item => item.class == " bx-mi-primary" || item.primary == 1) || [];
+    const otherItems = items?.filter(item => item.class != " bx-mi-primary" && item.primary != 1) || [];
 
-    return params && <Row className="justify-between gap-1">
-        <Menu {...data_primary} displayType="button" params={params} />
-        <Menu {...data_other} displayType="button" params={params} />
-    </Row>
+    if (!params || (!primaryItems.length && !otherItems.length)) return null;
+
+    if (!primaryItems.length || !otherItems.length) {
+        return <Menu {...data} items={primaryItems.length ? primaryItems : otherItems} displayType="button" params={params} />;
+    }
+
+    return (
+        <Row className="justify-between gap-1">
+            <Menu {...data} items={primaryItems} displayType="button" params={params} />
+            <Menu {...data} items={otherItems} displayType="button" params={params} />
+        </Row>
+    );
 })
 
 /**
@@ -507,18 +515,13 @@ export const ActionMenu = memo(({ data }) => {
 export const CounterMenu = memo(({ data, actions }) => {
     const settings = appSetting('feed', 'counters_menu')
     const mode = menuCountersMode(actions)
-    // Items the app never draws are left out. A counter at zero stays: its widget shows the first reaction
-    // as it comes; the row has no gap and each counter its own space after it, so it takes no room meanwhile.
+    // Items the app never draws are left out. A counter at zero stays mounted so its widget follows
+    // live object state (the first reaction makes it appear); `bare_items` renders widgets directly
+    // into the flex-gap row so zero-count widgets return `null` with no empty wrapper or trailing margin.
     const items = data?.items?.filter(item => isDrawnCounter(item) && isStatShown(item, mode)) || []
     if (!settings || !items.length) return null
 
-    const data_other = {...data, items: items.filter(item => item.class != " bx-mi-primary" && item.primary != 1 )};
-    const data_primary = {...data, items: items.filter(item => item.class == " bx-mi-primary" || item.primary == 1 )};
-
-    return <Row className="justify-between">
-        <Menu {...data_primary} displayType="button" params={settings} />
-        <Menu {...data_other} displayType="button" params={settings} />
-    </Row>
+    return <Menu {...data} items={items} displayType="button" params={settings} />
 })
 
 /**
@@ -527,7 +530,7 @@ export const CounterMenu = memo(({ data, actions }) => {
  */
 export const ActionsAndStats = memo(function ActionsAndStats({ actions, counters, className = '' }) {
     return (
-        <Row className={'flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1 ' + className}>
+        <Row className={'flex-wrap-reverse items-center justify-between gap-x-2 gap-y-2 ' + className}>
             <ActionMenu data={actions} />
             {!!counters?.items?.length && <CounterMenu data={counters} actions={actions} />}
         </Row>

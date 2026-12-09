@@ -20,6 +20,10 @@ class BxDolVoteReactions extends BxTemplVote
     public static $sModeFew = 'few'; // the reactions list.
     public static $sModeMany = 'many'; // the reactions list plus any emoji.
 
+    public static $sDisplayIcon = 'icon'; // draw each reaction using its icon.
+    public static $sDisplayEmoji = 'emoji'; // draw each reaction as an emoji.
+    public static $sDisplayCustom = 'custom'; // use each reaction's own icon/emoji/image setting.
+
     public static $iPerUserMax = 5; // most reactions one person may give to one object.
 
     protected static $_sEmojiCodePrefix = 'e_'; // free-picked emoji are stored as e_<hex code points>.
@@ -37,6 +41,7 @@ class BxDolVoteReactions extends BxTemplVote
     protected $_bSingleMode; //--- Only one reaction is available (Solo mode, or one item in Reactions list).
 
     protected $_sMode; //--- Reactions mode: solo, few or many.
+    protected $_sDisplay; //--- Reactions display style: icon, emoji or custom (per reaction).
     protected $_sDefaultReaction; //--- Default reaction name from settings, '' when there is none.
     protected $_iPerUser; //--- How many different reactions one person may give to one object.
     protected $_bSplitCounters; //--- Show a counter per reaction instead of one total.
@@ -59,6 +64,10 @@ class BxDolVoteReactions extends BxTemplVote
         $this->_sMode = getParam('sys_vote_reactions_mode');
         if(!in_array($this->_sMode, [self::$sModeSolo, self::$sModeFew, self::$sModeMany]))
             $this->_sMode = self::$sModeFew;
+
+        $this->_sDisplay = getParam('sys_vote_reactions_display');
+        if(!in_array($this->_sDisplay, [self::$sDisplayIcon, self::$sDisplayEmoji, self::$sDisplayCustom]))
+            $this->_sDisplay = self::$sDisplayIcon;
 
         $this->_sDefaultReaction = trim((string)getParam('sys_vote_reactions_default'));
 
@@ -154,6 +163,45 @@ class BxDolVoteReactions extends BxTemplVote
     public function getMode()
     {
         return $this->_sMode;
+    }
+
+    public function getDisplay()
+    {
+        return $this->_sDisplay;
+    }
+
+    /**
+     * Effective rendering type ('icon', 'emoji' or 'image') for a reaction, honoring the global
+     * `sys_vote_reactions_display` setting while falling back gracefully when a field is empty
+     * (such as free-picked emoji in Many mode).
+     */
+    public function getReactionUse($mReaction)
+    {
+        $aReaction = is_array($mReaction) ? $mReaction : $this->getReaction($mReaction);
+        if(!is_array($aReaction))
+            return 'emoji';
+
+        if(empty($aReaction['icon']) && empty($aReaction['image']))
+            return 'emoji';
+
+        switch($this->_sDisplay) {
+            case self::$sDisplayIcon:
+                return !empty($aReaction['icon']) ? 'icon' : (!empty($aReaction['image']) ? 'image' : 'emoji');
+
+            case self::$sDisplayEmoji:
+                return !empty($aReaction['emoji']) ? 'emoji' : (!empty($aReaction['icon']) ? 'icon' : 'image');
+
+            case self::$sDisplayCustom:
+            default:
+                $sUse = !empty($aReaction['use']) ? $aReaction['use'] : 'emoji';
+                if($sUse === 'icon' && empty($aReaction['icon']))
+                    return !empty($aReaction['emoji']) ? 'emoji' : 'image';
+                if($sUse === 'image' && empty($aReaction['image']))
+                    return !empty($aReaction['icon']) ? 'icon' : 'emoji';
+                if($sUse === 'emoji' && empty($aReaction['emoji']))
+                    return !empty($aReaction['icon']) ? 'icon' : 'image';
+                return $sUse;
+        }
     }
 
     public function getPerUser()
@@ -337,8 +385,30 @@ class BxDolVoteReactions extends BxTemplVote
     public function getIcon($sReaction, $bWithColor = true)
     {
         $aReaction = $this->_getReactionOrDefault($sReaction);
+        $sColorClass = '';
+        if($bWithColor && !empty($aReaction['color']))
+            $sColorClass = ' ' . self::getColorClass($aReaction['color']);
 
-    	return $aReaction['icon'] . ($bWithColor && !empty($aReaction['color']) ? ' ' . $aReaction['color'] : '');
+        return $aReaction['icon'] . $sColorClass;
+    }
+
+    /**
+     * Turn a stored reaction color (`blue-600` from sys_colors, or legacy `sys-colored col-red1`)
+     * into CSS classes for UNA web icons (light/dark tuned via `--bx-vr-color` in vote.css).
+     */
+    public static function getColorClass($sColor)
+    {
+        $sColor = trim((string)$sColor);
+        if($sColor === '')
+            return '';
+
+        $sLower = mb_strtolower($sColor);
+        if(isset(BxDolApiV2Map::BADGE_COLORS[$sLower])) {
+            $sFamily = explode('-', $sLower)[0];
+            return 'sys-colored bx-vr-col-' . $sFamily;
+        }
+
+        return $sColor;
     }
     
     public function getEmoji($sReaction, $bWithColor = true)
@@ -544,12 +614,13 @@ class BxDolVoteReactions extends BxTemplVote
 
         $aVote = $this->_getVote($iObjectId, true);
 
-        $sLabelUse = !empty($aShown['use']) ? $aShown['use'] : 'emoji';
+        $sLabelUse = $this->getReactionUse($aShown);
         $sLabelIcon = $this->_getIconDoWithTrack($bVotedAny, $aTrack);
-        if(!$bVotedAny && $sLabelUse != 'icon') {
+        if(!$bVotedAny && $sLabelUse === 'emoji' && !empty($aShown['icon'])) {
             $sLabelUse = 'icon';
-            $sLabelIcon = $this->_oTemplate->parseIcon($sLabelIcon);
         }
+        if($sLabelUse === 'icon' && !$bVotedAny)
+            $sLabelIcon = $this->_oTemplate->parseIcon($sLabelIcon);
 
         $sJsClick = '';
         if(!$bDisabled)
@@ -610,7 +681,7 @@ class BxDolVoteReactions extends BxTemplVote
     {
         $sReaction = $bVoted ? $aTrack['reaction'] : $this->_sDefault;
 
-    	return $this->getIcon($sReaction);
+    	return $this->getIcon($sReaction, (bool)$bVoted);
     }
 
     protected function _getEmojiDoWithTrack($bVoted, $aTrack = [])

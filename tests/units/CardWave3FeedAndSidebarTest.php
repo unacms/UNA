@@ -44,7 +44,7 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         }
 
         $sTypePost = self::read('modules/boonex/timeline/template/type_post.html');
-        $this->assertStringContainsString('__style_prefix__-item-image flex-shrink-0 px-4 rounded-xl overflow-hidden', $sTypePost);
+        $this->assertStringContainsString('__style_prefix__-item-image flex-shrink-0 px-3 rounded-xl overflow-hidden', $sTypePost);
         $this->assertStringContainsString('__style_prefix__-item-video rounded-xl overflow-hidden', $sTypePost);
         $this->assertStringContainsString('__style_prefix__-item-attachment rounded-xl overflow-hidden', $sTypePost);
         $this->assertStringNotContainsString('bg-white dark:bg-black', $sTypePost);
@@ -79,11 +79,21 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('font-bold', $sFeedViews);
         $this->assertStringContainsString("const PRICE_PILL_CLASS = 'mr-auto bg-accent text-accent-foreground rounded-md px-2 py-0.5 text-xs font-semibold flex-none'", $sFeedViews);
         $this->assertStringContainsString('aspect-video rounded-xl overflow-hidden', $sFeedViews);
+        $this->assertStringContainsString('bg-embed', $sFeedViews);
+        $this->assertStringNotContainsString('bg-bubble', $sFeedViews);
         $this->assertStringContainsString('w-16 h-16 rounded-xl overflow-hidden bg-muted', $sFeedViews);
         $this->assertStringContainsString('gap-2', $sFeedViews);
 
         $sFeed = self::read('neo/packages/app/components/units/feed.js');
         $this->assertStringNotContainsString('border=', $sFeed);
+        $this->assertStringContainsString('ps-4 pt-4 pe-3 pb-3', $sFeed);
+
+        $sFeedSettings = self::read('neo/packages/app/settings/feed.js');
+        $this->assertStringContainsString('bare_items: true', $sFeedSettings);
+        $this->assertStringContainsString("menu_gap: 'gap-1.5'", $sFeedSettings);
+
+        $sThemeCss = self::read('neo/packages/app/design/styles/theme.css');
+        $this->assertStringContainsString('--color-embed:', $sThemeCss);
 
         $sComments = self::read('neo/packages/app/components/units/comments.js');
         $this->assertStringNotContainsString('border=', $sComments);

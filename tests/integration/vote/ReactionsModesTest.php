@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 class ReactionsModesTest extends BxDolIntegrationTestCase
 {
     private const SYSTEM = 'bx_timeline_reactions';
-    private const OPTIONS = ['sys_vote_reactions_mode', 'sys_vote_reactions_default', 'sys_vote_reactions_per_user', 'sys_vote_reactions_split_counters'];
+    private const OPTIONS = ['sys_vote_reactions_mode', 'sys_vote_reactions_default', 'sys_vote_reactions_per_user', 'sys_vote_reactions_split_counters', 'sys_vote_reactions_display'];
 
     private array $_aOptionsBackup = [];
     private int $_iEventId = 0;
@@ -107,6 +107,50 @@ class ReactionsModesTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString($sWrapper . 'compound', $oVote->getCounter(['show_counter_style' => 'divided']));
 
         $this->assertStringNotContainsString($sWrapper . 'compound', $oVote->getCounter(['show_counter_style' => 'simple']), 'A simple counter stays simple.');
+    }
+
+    public function testDisplaySettingControlsWebAndApiReactions(): void
+    {
+        setParam('sys_vote_reactions_display', 'icon');
+        $oVote = $this->reactionsOrSkip();
+        $aOptions = $oVote->getOptionsAPI();
+        $this->assertSame('icon', $oVote->getDisplay());
+        $this->assertSame('icon', $aOptions['display']);
+        $aByName = array_column($aOptions['items'], null, 'name');
+        $this->assertSame('icon', $aByName['like']['use']);
+        $this->assertSame('thumbs-up', $aByName['like']['icon']);
+        $this->assertSame('laugh', $aByName['joy']['icon']);
+        $this->assertSame('smile', $aByName['surprise']['icon']);
+        $this->assertSame('frown', $aByName['sadness']['icon']);
+        $this->assertSame('#2563eb', $aByName['like']['color']);
+        $this->assertSame('#60a5fa', $aByName['like']['color_dark']);
+        $this->assertSame('#e11d48', $aByName['love']['color']);
+        $this->assertSame('#fb7185', $aByName['love']['color_dark']);
+        $this->assertSame('#d97706', $aByName['joy']['color']);
+        $this->assertSame('#fbbf24', $aByName['joy']['color_dark']);
+        $this->assertSame('#7c3aed', $aByName['surprise']['color']);
+        $this->assertSame('#a78bfa', $aByName['surprise']['color_dark']);
+        $this->assertSame('#0284c7', $aByName['sadness']['color']);
+        $this->assertSame('#38bdf8', $aByName['sadness']['color_dark']);
+        $this->assertSame('#dc2626', $aByName['anger']['color']);
+        $this->assertSame('#f87171', $aByName['anger']['color_dark']);
+        $this->assertArrayNotHasKey('image', $aByName['like'], 'Unused custom SVG image is omitted in icon mode.');
+
+        setParam('sys_vote_reactions_display', 'emoji');
+        $oVote = $this->reactionsOrSkip();
+        $aOptions = $oVote->getOptionsAPI();
+        $this->assertSame('emoji', $aOptions['display']);
+        $aByName = array_column($aOptions['items'], null, 'name');
+        $this->assertSame('emoji', $aByName['like']['use']);
+        $this->assertNotEmpty($aByName['like']['emoji']);
+
+        setParam('sys_vote_reactions_display', 'custom');
+        $oVote = $this->reactionsOrSkip();
+        $aOptions = $oVote->getOptionsAPI();
+        $this->assertSame('custom', $aOptions['display']);
+        $aByName = array_column($aOptions['items'], null, 'name');
+        $aRaw = $oVote->getReaction('like');
+        $this->assertSame($aRaw['use'], $aByName['like']['use']);
     }
 
     public function testEmojiValidation(): void

@@ -36,6 +36,8 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
         $sJsObject = $this->_oObject->getJsObjectName();
         $aReactions = $this->_oObject->getReactions(true);
         $sDefault = $this->_oObject->getDefault();
+        $iAuthorId = bx_get_logged_profile_id();
+        $aChosen = $iAuthorId ? $this->_oObject->getReactionsBy($this->_oObject->getId(), $iAuthorId) : [];
 
         $aMenuItems = array();        
         foreach($aReactions as $sName => $aReaction) {
@@ -43,7 +45,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
                 continue;
 
             $sIcon = '';
-            switch($aReaction['use']) {
+            switch($this->_oObject->getReactionUse($aReaction)) {
                 case 'icon':
                     $sIcon = $this->_oObject->getIcon($sName);
                     break;
@@ -55,10 +57,13 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
                     break;
             }
 
+            $bChosen = in_array($sName, $aChosen, true);
             $aMenuItems[] = array(
                 'id' => $sName, 
                 'name' => $sName, 
                 'class' => '', 
+                'class_add' => $bChosen ? 'bx-vr-do-chosen' : '', 
+                'chosen' => $bChosen,
                 'link' => 'javascript:void(0)', 
                 'onclick' => 'javascript:' . $this->_oObject->getJsClickDo($sName, $this->_iValue), 
                 'target' => '_self', 
@@ -87,7 +92,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
     protected function _getMenuAttrs ($a)
     {
         $sResult = parent::_getMenuAttrs($a);
-        $sResult .= 'title = "' . bx_html_attribute(_t($a['title'])) . '"';
+        $sResult .= 'title = "' . bx_html_attribute(_t($a['title'])) . '" aria-pressed="' . (!empty($a['chosen']) ? 'true' : 'false') . '"';
         return $sResult;
     }
 }

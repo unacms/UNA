@@ -75,6 +75,8 @@ import { selectedColorScheme, useNeoButtonColorScheme } from 'app/design/control
 import { useNeoButtonGroupItem } from 'app/design/controls/neo-button/neo-button-group';
 import type { NeoButtonAddon, NeoButtonClassNames, NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
 import { cueAttributes, usePressCueOverride, type PressCue } from 'app/lib/sound';
+import { useThemeName } from 'app/design/theme';
+import { hexToRgba } from 'app/lib/reaction-display';
 
 export type { NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
 
@@ -198,7 +200,14 @@ const NeoImage = memo(function NeoImage({ source, size, color, className }: {
     if (React.isValidElement(source)) return source;
     if (typeof source !== 'string') return null;
     if (isEmoji(source)) {
-        return <Text className={className} style={color ? { color } : undefined}>{source}</Text>;
+        const emojiSize = size ? Math.max(12, Math.round(size * 0.9)) : undefined;
+        const emojiLineHeight = size ? (isWeb ? `${size}px` : size) : undefined;
+        const emojiStyle = emojiSize
+            ? { fontSize: emojiSize, lineHeight: emojiLineHeight, ...(color ? { color } : {}) }
+            : color
+              ? { color }
+              : undefined;
+        return <Text className={className} style={emojiStyle as any}>{source}</Text>;
     }
     return (
         <Icon
@@ -773,6 +782,11 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
     const isProminent = resolved.style === 'borderedProminent' || resolved.style === 'glassProminent';
     // A segment's fill is the group's (it paints the tint itself).
     const tintFillsSurface = !segment && resolved.tint && isProminent;
+    const isDarkTheme = useThemeName() === 'dark';
+    const votedSurfaceBg =
+        !segment && resolved.tint && !isProminent && selectedState === 'voted'
+            ? hexToRgba(resolved.tint, isDarkTheme ? 0.18 : 0.12)
+            : undefined;
     // Web glass prominent mixes its fill, rim and hairline from `--neo-gp-fill`
     // (global.css): the tint is named there. The standard surface then paints
     // the fill itself, at 90% over the blurred backdrop like the untinted one;
@@ -793,6 +807,7 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
         ...(insetLeft != null ? { paddingLeft: insetLeft } : null),
         ...(insetRight != null ? { paddingRight: insetRight } : null),
         ...(tintFillsSurface && !tintIsGlassFill ? { backgroundColor: resolved.tint } : null),
+        ...(votedSurfaceBg ? { backgroundColor: votedSurfaceBg } : null),
         ...(tintFillsSurface && webGlassProminent ? { '--neo-gp-fill': resolved.tint } : null),
         ...(customHit ? {
             '--neo-hit-t': hitInsets.top ?? 0,

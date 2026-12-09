@@ -37,8 +37,8 @@
        light; a step lighter in dark, where neutral-500 is 2.2:1 on a muted fill. The field ring keeps control-border. */
     --control-edge: var(--neutral-500);
     /*
-     * The ink of the neutral fills (`bg-bubble`, `bg-button`, `bg-button-hover`
-     * in theme.css): this colour at an alpha, so fills stack instead of
+     * The ink of the neutral fills (`bg-bubble`, `bg-embed`, `bg-button`,
+     * `bg-button-hover` in theme.css): this colour at an alpha, so fills stack instead of
      * blending (a button on a comment bubble on a card is a step darker than
      * each layer below). A fork's palette tints it through --neutral-950.
      */

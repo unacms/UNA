@@ -1,6 +1,6 @@
 import { countLabel } from 'app/lib/counters-mode'
 import { useState, useMemo, useCallback, useRef } from 'react';
-import { appSetting } from 'app/lib/util';
+import { appSetting, findIconFromRemote } from 'app/lib/util';
 import { useActionsData } from 'app/context/actions';
 import { useObjectState } from 'app/lib/object-state';
 import { View } from 'app/design/view';
@@ -97,7 +97,8 @@ export default function ElementComments(props) {
     }
 
     const isDisabled = action?.is_disabled === true;
-    const iconName = isTextMode ? '' : 'MessageCircleMore';
+    const remoteIcon = props.icon || action?.icon;
+    const iconName = isTextMode ? '' : (remoteIcon ? findIconFromRemote(remoteIcon) : '') || 'MessageCircle';
 
     const asCount = !!settings?.show_action_count
 
@@ -231,7 +232,7 @@ export default function ElementComments(props) {
 
     const isCounterOnly = showCounter && !showAction;
     const wrapperClass =
-        'flex-auto' +
+        (isCounterOnly ? 'flex-none' : 'flex-auto') +
         (isCounterOnly && props.params?.counter_button_class
             ? ' ' + props.params.counter_button_class
             : '') +
@@ -243,7 +244,7 @@ export default function ElementComments(props) {
         (showBoth ? ' mr-1' : '');
 
     return (
-        <View className="flex-auto flex-row items-center">
+        <View className={(isCounterOnly ? 'flex-none' : 'flex-auto') + ' flex-row items-center'}>
             <Redirect ref={redirectRef} />
             <View key={key + '-action'} className={wrapperClass}>
                 {actionButton}

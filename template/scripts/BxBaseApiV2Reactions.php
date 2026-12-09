@@ -51,7 +51,7 @@ class BxBaseApiV2Reactions
                 'color' => BxDolApiV2Map::reactionColor((string)($aReaction['color'] ?? '')),
             ];
             // an image is drawn from its SVG on the site; here it is the reaction's icon
-            if (in_array($aReaction['use'] ?? 'emoji', ['icon', 'image'], true))
+            if (in_array($oReactions->getReactionUse($aReaction), ['icon', 'image'], true))
                 $iIcons++;
         }
 

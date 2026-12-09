@@ -119,14 +119,24 @@ class BxBaseVoteReactions extends BxDolVoteReactions
         foreach($aReactions as $sName) {
             $aReaction = $this->getReaction($sName);
             $iCount = (int)$aVote['count_' . $sName];
-            $aItems[] = [
+            $sUse = $aReaction !== false ? $this->getReactionUse($aReaction) : 'emoji';
+            $sColorRaw = (string)($aReaction !== false ? ($aReaction['color'] ?? '') : '');
+            $aItem = [
                 'name' => $sName,
                 'count' => $iCount,
                 'sum' => $aVote['sum_' . $sName],
                 'rate' => $aVote['rate_' . $sName],
+                'use' => $sUse,
+                'icon' => $aReaction !== false ? $this->_getIconAPI($aReaction) : '',
+                'color' => $sColorRaw !== '' ? (BxDolApiV2Map::reactionColor($sColorRaw) ?? '') : '',
+                'color_dark' => $sColorRaw !== '' ? (BxDolApiV2Map::reactionColorDark($sColorRaw) ?? '') : '',
                 'emoji' => $aReaction !== false ? $aReaction['emoji'] : '',
                 'title' => $aReaction !== false ? _t($aReaction['title']) : ''
             ];
+            if($aReaction !== false && $sUse === 'image' && !empty($aReaction['image']))
+                $aItem['image'] = $this->_getImageAPI($aReaction['image']);
+
+            $aItems[] = $aItem;
         }
 
         //--- 'Split counters' setting: a counter per reaction.
@@ -388,20 +398,60 @@ class BxBaseVoteReactions extends BxDolVoteReactions
             if($sName === $this->_sDefault)
                 continue;
 
-            $aItems[] = [
+            $sUse = $this->getReactionUse($aReaction);
+            $sColorRaw = (string)($aReaction['color'] ?? '');
+            $aItem = [
                 'name' => $sName,
                 'title' => _t($aReaction['title']),
+                'use' => $sUse,
+                'icon' => $this->_getIconAPI($aReaction),
+                'color' => $sColorRaw !== '' ? (BxDolApiV2Map::reactionColor($sColorRaw) ?? '') : '',
+                'color_dark' => $sColorRaw !== '' ? (BxDolApiV2Map::reactionColorDark($sColorRaw) ?? '') : '',
                 'emoji' => $aReaction['emoji'],
             ];
+            if($sUse === 'image' && !empty($aReaction['image']))
+                $aItem['image'] = $this->_getImageAPI($aReaction['image']);
+
+            $aItems[] = $aItem;
         }
 
         return [
             'mode' => $this->getMode(),
+            'display' => $this->getDisplay(),
             'default' => $this->getDefaultReaction(),
             'per_user' => $this->getPerUser(),
             'split_counters' => $this->isSplitCounters(),
             'items' => $aItems,
         ];
+    }
+
+    protected function _getIconAPI($aReaction)
+    {
+        $sRaw = trim((string)($aReaction['icon'] ?? ''));
+        if($sRaw === '')
+            return '';
+
+        $sLucide = BxDolApiV2Map::reactionIcon($sRaw);
+        return $sLucide !== null ? $sLucide : $sRaw;
+    }
+
+    protected function _getImageAPI($sImage)
+    {
+        $sImage = trim((string)$sImage);
+        if($sImage === '')
+            return '';
+
+        if(stripos($sImage, '<svg') === 0)
+            return $sImage;
+
+        list($sIconFont, $sIconUrl, $sIconA, $sIconHtml) = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIcon($sImage);
+        if(!empty($sIconUrl))
+            return bx_absolute_url($sIconUrl);
+
+        if(!empty($sIconHtml) && stripos(trim($sIconHtml), '<svg') === 0)
+            return trim($sIconHtml);
+
+        return '';
     }
 
     public function getPerformedByAPI($aParams = [])
@@ -523,8 +573,8 @@ class BxBaseVoteReactions extends BxDolVoteReactions
         $sReaction = $bVoted ? $aTrack['reaction'] : $this->_sDefault;
         $aReaction = $this->getReaction($sReaction);
 
-        $sUse = !empty($aReaction['use']) ? $aReaction['use'] : 'emoji';
-        if(!$bVoted && !empty($aReaction['default']))
+        $sUse = $this->getReactionUse($aReaction);
+        if(!$bVoted && $sUse === 'emoji' && !empty($aReaction['icon']))
             $sUse = 'icon';
         
         return $this->_oTemplate->parseHtmlByContent($this->_getTmplContentDoActionLabel(), array(
@@ -593,7 +643,7 @@ class BxBaseVoteReactions extends BxDolVoteReactions
         $sReaction = !empty($aParams['reaction']) ? $aParams['reaction'] : $this->_sDefault;
         $aReaction = $this->getReaction($sReaction);
 
-        $sUse = !empty($aReaction['use']) ? $aReaction['use'] : 'emoji';
+        $sUse = $this->getReactionUse($aReaction);
 
         return $this->_oTemplate->parseHtmlByContent($this->_getTmplContentCounterLabel(), array(
             'style_prefix' => $this->_sStylePrefix,
@@ -653,7 +703,7 @@ class BxBaseVoteReactions extends BxDolVoteReactions
 
             $aTmplReaction = [];
             if($bSummary) {
-                $sUse = !empty($aReactions[$mValue['reaction']]['use']) ? $aReactions[$mValue['reaction']]['use'] : 'emoji';
+                $sUse = $this->getReactionUse($mValue['reaction']);
 
                 $aTmplReaction = [
                     'style_prefix' => $this->_sStylePrefix,
@@ -713,7 +763,7 @@ class BxBaseVoteReactions extends BxDolVoteReactions
                 continue;
 
             $bSummary = $sReaction == 'summary';
-            $sUse = !empty($aReaction['use']) ? $aReaction['use'] : 'emoji';
+            $sUse = !$bSummary ? $this->getReactionUse($aReaction) : 'emoji';
             
             $sIcon = '';
             switch($sUse) {

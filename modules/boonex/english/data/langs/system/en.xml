@@ -1216,6 +1216,7 @@
     <string name="_adm_form_dsc_pre_values_empty"><![CDATA[You can use it for items like "Please select..." which can't be submitted.]]></string>
     <string name="_adm_form_dsc_pre_values_lkey"><![CDATA[Item name displayed on site]]></string>
     <string name="_adm_form_dsc_pre_values_icon"><![CDATA[Icon to show in a list (if supported)]]></string>
+    <string name="_adm_form_dsc_pre_values_icon_color"><![CDATA[Color for the icon in light and dark mode. Leave empty to inherit the default text color.]]></string>
     <string name="_adm_form_dsc_search_forms_fields_search_type"><![CDATA[The type of control element in search form]]></string>
     <string name="_adm_form_dsc_search_forms_title"><![CDATA[Name of the search form. Displayed in Studio only.]]></string>
     <string name="_adm_form_err_cannot_process_action"><![CDATA[Cannot process action. It does not have an associated handler.]]></string>
@@ -1494,6 +1495,7 @@
     <string name="_adm_form_txt_pre_values_gl_lkey"><![CDATA[Title]]></string>
     <string name="_adm_form_txt_pre_values_lkey"><![CDATA[Title]]></string>
     <string name="_adm_form_txt_pre_values_icon"><![CDATA[Icon]]></string>
+    <string name="_adm_form_txt_pre_values_icon_color"><![CDATA[Icon color]]></string>
     <string name="_adm_form_txt_pre_values_icon_type"><![CDATA[Icon Type]]></string>
     <string name="_adm_form_txt_pre_values_icon_type_emoji"><![CDATA[Emoji]]></string>
     <string name="_adm_form_txt_pre_values_icon_type_icon"><![CDATA[Icon]]></string>
@@ -2295,6 +2297,7 @@
     <string name="_adm_stg_inf_option_sys_sounds_volume"><![CDATA[Quiet plays at 40% of it.]]></string>
     <string name="_adm_stg_inf_option_sys_trusted_proxies"><![CDATA[Addresses or CIDR ranges of public proxies and CDNs in front of the site, such as Cloudflare, separated by commas or new lines. Proxies on private networks don't need to be listed. The visitor's address is the nearest one in X-Forwarded-For that isn't a trusted proxy, so list every public proxy that requests pass through.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_default"><![CDATA[Given with a single click or tap; other reactions are a hover or long press away. With none, the reaction button always opens the choice of reactions.]]></string>
+    <string name="_adm_stg_inf_option_sys_vote_reactions_display"><![CDATA[Icons: draw each reaction using its icon. Emoji: draw each reaction as an emoji. Custom: use each reaction's own setting from the Reactions data list.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_mode"><![CDATA[Solo: one reaction, the default one, given with a click. Few: a short list of reactions to choose from. Many: any emoji, chosen in an emoji picker.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_per_user"><![CDATA[How many different reactions one person may give to the same content. Works in the Few and Many modes.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_split_counters"><![CDATA[Show a separate counter for each reaction instead of one total.]]></string>
@@ -2353,6 +2356,10 @@
     <string name="_adm_stg_cpt_option_sys_logs_storage_default"><![CDATA[Default logs storage]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_level"><![CDATA[Log Level]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_default"><![CDATA[Default reaction]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display"><![CDATA[Reaction style]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_custom"><![CDATA[Custom (per reaction)]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_emoji"><![CDATA[Emoji]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_icon"><![CDATA[Icons]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode"><![CDATA[Reactions mode]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode_few"><![CDATA[Few]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode_many"><![CDATA[Many]]></string>
