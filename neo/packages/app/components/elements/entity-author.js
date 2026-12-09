@@ -159,7 +159,7 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
                     </View>
                 )
                 }
-                <View>
+                <View className="flex-none -mt-1 -me-1">
                     {aMenuManageItems.length > 0 &&
                         <DropdownMenu
                             mode="popup"
@@ -169,7 +169,7 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
                                 image: 'Ellipsis',
                                 style: 'borderless',
                                 borderShape: 'circle',
-                                controlSize: 'regular',
+                                controlSize: 'small',
                                 accessibilityLabel: 'More options',
                             }}
                         />

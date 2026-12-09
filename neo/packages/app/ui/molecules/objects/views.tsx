@@ -114,7 +114,7 @@ export default function ElementViews(props: ViewsProps) {
     };
 
     return (
-        <View>
+        <View className="flex-none">
             {counterAs === 'group' ? (
                 // A segment of a button group (a menu of button groups, the cover's actions) sits in its group.
                 <ButtonsGroupMenu {...buttonProps}>

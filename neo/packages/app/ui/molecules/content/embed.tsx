@@ -112,15 +112,15 @@ const Embed = memo(function Embed({ data, size, onRemove }: EmbedProps) {
 
     return (
         <Link target="_blank" href={data.url}>
-            <Row className="rounded-lg border border-border/60">
+            <Row className="rounded-xl bg-embed p-1 gap-3 items-center">
                 <EmbedImage
-                    className="aspect-square h-32 mr-4"
-                    imageClassName="rounded-tl-lg rounded-bl-lg"
+                    className="aspect-square h-32 rounded-lg flex-none"
+                    imageClassName="rounded-lg"
                     src={data.image || data.logo}
                 />
-                <View className={`flex-auto my-2 mr-4 ${data.image || data.logo ? '' : 'ml-4'}`}>
-                    <Text className="text-popover-foreground text-base font-bold" numberOfLines={1}>{data.title}</Text>
-                    <Text className="text-popover-foreground text-sm my-2" numberOfLines={2}>{data.description}</Text>
+                <View className={`flex-auto min-w-0 py-1 pe-3 ${data.image || data.logo ? '' : 'ps-2'}`}>
+                    <Text className="text-popover-foreground text-base font-semibold tracking-tight" numberOfLines={1}>{data.title}</Text>
+                    <Text className="text-secondary-foreground text-sm my-1" numberOfLines={2}>{data.description}</Text>
                     <EmbedDomain data={data} compact={false} />
                 </View>
             </Row>

@@ -100,14 +100,19 @@ BxDolVoteReactions.prototype.onVote = function (oLink, oData, onComplete)
         if(oData && oData.label_use)
             switch(oData.label_use) {
                 case 'icon':
-                    if($(this).find('.sys-action-do-icon .sys-icon').length && !$(oData.label_icon).hasClass('sys-icon'))
+                    if($(this).find('.sys-action-do-icon .sys-icon').length && oData.label_icon.indexOf('<') === -1)
                         bx_set_icon($(this).find('.sys-action-do-icon .sys-icon'), oData.label_icon);
-                    else
-                        $(this).find('.sys-action-do-icon').html(oData.label_icon);
+                    else {
+                        var sIconHtml = oData.label_icon.indexOf('<') !== -1 ? oData.label_icon : '<i class="sys-icon ' + oData.label_icon + '"></i>';
+                        $(this).find('.sys-action-do-icon').html(sIconHtml).bxProcessHtml();
+                    }
                     break;
 
                 case 'emoji':
-                    bx_set_icon($(this).find('.sys-action-do-icon .sys-icon'), 'sys-icon-emoji', oData.label_emoji);
+                    if($(this).find('.sys-action-do-icon .sys-icon').length)
+                        bx_set_icon($(this).find('.sys-action-do-icon .sys-icon'), 'sys-icon-emoji', oData.label_emoji);
+                    else
+                        $(this).find('.sys-action-do-icon').html($('<i>').attr('class', 'sys-icon sys-icon-emoji').text(oData.label_emoji));
                     break;
 
                 case 'image':
@@ -133,15 +138,24 @@ BxDolVoteReactions.prototype.onVote = function (oLink, oData, onComplete)
     //--- Update Counter.
     var oCounter = this._getCounter(oLink);
     if(oCounter && oCounter.length > 0) {
+        if(oData.api && oData.api.counter) {
+            $.each(oData.api.counter, function(sKey, mVal) {
+                if(sKey.indexOf('count_') === 0 && !parseInt(mVal, 10))
+                    oCounter.filter('.' + sKey.substring(6)).addClass('bx-vc-hidden');
+            });
+        }
+
         oCounter.filter('.' + oData.reaction).each(function() {
             $(this).html(oData.countf).bxProcessHtml().toggleClass('bx-vc-hidden', !oData.count);            
         });
 
-        //--- Update Total.
-        if(oData.total)
+        //--- Update Total & simple counter wrapper visibility.
+        if(oData.total) {
             oCounter.filter('.total-count').each(function() {
                 $(this).html(oData.total.countf).bxProcessHtml().toggleClass('bx-vc-hidden', !oData.total.count);
+                $(this).closest('.' + $this._sSP + '-counter-wrapper').toggleClass('bx-vc-hidden', !oData.total.count);
             });
+        }
 
         //--- Show counter.
         oCounter.filter('.' + oData.reaction).each(function() {
@@ -157,7 +171,7 @@ BxDolVoteReactions.prototype.onVoteIn = function(oLink)
 {
     var $this = this;
 
-    if($(oLink).hasClass(this._sClassDoVoted))
+    if($(oLink).hasClass('bx-vote-disabled') || $(oLink).hasClass('bx-btn-disabled'))
         return;
 
     if(this._iTimeoutHideId)
@@ -174,7 +188,7 @@ BxDolVoteReactions.prototype.onVoteIn = function(oLink)
 
 BxDolVoteReactions.prototype.onVoteOut = function(oLink)
 {
-    if($(oLink).hasClass(this._sClassDoVoted))
+    if($(oLink).hasClass('bx-vote-disabled') || $(oLink).hasClass('bx-btn-disabled'))
         return;
 
     if(this._iTimeoutShowId)
@@ -185,7 +199,7 @@ BxDolVoteReactions.prototype.onVoteOut = function(oLink)
 
 BxDolVoteReactions.prototype.onTouch = function(oLink)
 {
-    if($(oLink).hasClass(this._sClassDoVoted))
+    if($(oLink).hasClass('bx-vote-disabled') || $(oLink).hasClass('bx-btn-disabled'))
         return;
 
     var oPopup = this.getDoPopup();
@@ -226,6 +240,7 @@ BxDolVoteReactions.prototype.toggleDoPopup = function(oLink, iValue, oOptions)
         onHide: function(oPopup) {
             $this.onDoPopupHide(oPopup);
         },
+        removeOnClose: true,
         cssClass: 'bx-popup-vote-reactions ' + $this._sSystem.replaceAll('_', '-')
     }, oOptions);
 

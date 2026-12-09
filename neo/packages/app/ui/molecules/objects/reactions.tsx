@@ -29,7 +29,18 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { RemoveScroll } from 'react-remove-scroll';
-import { appSetting, FeedbackHaptics, isEmoji, cn } from 'app/lib/util';
+import { appSetting, FeedbackHaptics, isEmoji, cn, findIconFromRemote } from 'app/lib/util';
+import {
+    hexToRgba,
+    isReactionImageUrl,
+    normalizeReactionDisplay,
+    resolveDefaultOutlineIcon,
+    resolveReactionColor,
+    resolveReactionIcon,
+    type ReactionDisplay,
+} from 'app/lib/reaction-display';
+import { useThemeName } from 'app/design/theme';
+import Image from 'app/ui/atoms/image';
 import {
     objectKey,
     mergeState,
@@ -79,10 +90,16 @@ type ReactionItem = {
     name: string;
     title: string;
     emoji: string;
+    use?: string;
+    icon?: string;
+    color?: string;
+    color_dark?: string;
+    image?: string;
 };
 
 type ReactionOptions = {
     mode?: string;
+    display?: string;
     default?: string;
     per_user?: number;
     split_counters?: boolean;
@@ -92,6 +109,11 @@ type ReactionOptions = {
 type CounterItem = {
     name: string;
     count: number;
+    use?: string;
+    icon?: string;
+    color?: string;
+    color_dark?: string;
+    image?: string;
     emoji?: string;
     title?: string;
 };
@@ -119,6 +141,7 @@ type ReactionState = {
 
 type ReactionConfig = {
     mode: ReactionMode;
+    display?: ReactionDisplay;
     defaultName: string;
     perUser: number;
     split: boolean;
@@ -175,10 +198,12 @@ function resolveConfig(
     if (options && Array.isArray(options.items)) {
         const items = options.items.filter((item) => !!item?.name);
         const mode = MODES.includes(options.mode as ReactionMode) ? (options.mode as ReactionMode) : 'few';
+        const display = normalizeReactionDisplay(options.display);
         const defaultName =
             options.default && items.some((item) => item.name === options.default) ? options.default : '';
         config = {
             mode,
+            display,
             defaultName,
             perUser: Math.max(1, Math.min(PER_USER_MAX, Number(options.per_user) || 1)),
             split: options.split_counters === true,
@@ -214,9 +239,25 @@ function resolveConfig(
 // Counter: divided — one pill + modal per reaction
 // ---------------------------------------------------------------------------
 
+function toReactionDecorator(
+    icon: string,
+    size: number,
+    alt: string,
+    color?: string
+): string | React.ReactElement {
+    if (isReactionImageUrl(icon)) {
+        return <Image src={icon} width={size} height={size} className="shrink-0" alt={alt} />;
+    }
+    if (color && !isEmoji(icon)) {
+        return <Icon icon={icon} size={size} color={color} className="pointer-events-none shrink-0" />;
+    }
+    return icon;
+}
+
 function buildCounterDivided({
     t,
     getIcon,
+    getColor,
     getTitle,
     onOpenReaction,
     liveCount,
@@ -231,6 +272,7 @@ function buildCounterDivided({
 }: {
     t: (key: string) => string;
     getIcon: (name: string) => string;
+    getColor: (name: string) => string | undefined;
     getTitle: (name: string) => string;
     onOpenReaction: (name: string, event: any) => void;
     liveCount: (item: CounterItem) => number;
@@ -258,7 +300,7 @@ function buildCounterDivided({
             <CounterButton
                 {...buttonProps}
                 key={'counter-button-' + item.name}
-                startDecorator={getIcon(item.name)}
+                startDecorator={toReactionDecorator(getIcon(item.name), 16, getTitle(item.name), getColor(item.name))}
                 title={count}
                 // The count alone is no name; NeoButton would fall back to the icon's (Heart reads "Like").
                 accessibilityLabel={getSpokenName(item.name, getTitle) + ' ' + count}
@@ -290,6 +332,7 @@ function buildCounterDivided({
 function buildCounterCompound({
     t,
     getIcon,
+    getColor,
     getTitle,
     onOpen,
     liveCount,
@@ -305,6 +348,7 @@ function buildCounterCompound({
 }: {
     t: (key: string) => string;
     getIcon: (name: string) => string;
+    getColor: (name: string) => string | undefined;
     getTitle: (name: string) => string;
     onOpen: (event: any) => void;
     liveCount: (item: CounterItem) => number;
@@ -326,7 +370,7 @@ function buildCounterCompound({
         if (!selected && count != 0) selected = item.name;
         total += count;
         if (!count) return null;
-        return getIcon(item.name);
+        return toReactionDecorator(getIcon(item.name), 16, getTitle(item.name), getColor(item.name));
     });
 
     if (!total) return false;
@@ -343,7 +387,7 @@ function buildCounterCompound({
                     style="borderless"
                     controlSize="small"
                     borderShape="circle"
-                    image={getIcon(item.name)}
+                    image={toReactionDecorator(getIcon(item.name), 20, getTitle(item.name), getColor(item.name))}
                     accessibilityLabel={getSpokenName(item.name, getTitle)}
                     onPress={() => setSelectedTab(item.name)}
                 />
@@ -743,6 +787,7 @@ function ReactionPopover({
 // ---------------------------------------------------------------------------
 
 const BAR_ITEM_WIDTH = 44;
+const BAR_GAP = 4;
 const BAR_PADDING = 12;
 const BAR_HEIGHT = 56;
 const PICKER_WIDTH = 336;
@@ -751,6 +796,8 @@ const PICKER_HEIGHT = 380;
 function ReactionBar({
     items,
     getIcon,
+    getColor,
+    isDark,
     mine,
     atLimit,
     note,
@@ -758,6 +805,8 @@ function ReactionBar({
 }: {
     items: ReactionItem[];
     getIcon: (name: string) => string;
+    getColor: (name: string) => string | undefined;
+    isDark: boolean;
     mine: string[];
     atLimit: boolean;
     note?: string;
@@ -767,26 +816,40 @@ function ReactionBar({
 
     return (
         <View className="items-center gap-1">
-            <View className="flex-row rounded-full shadow-card-outline dark:shadow-card-outline-deep p-1 px-1.5 bg-popover items-center h-14">
+            <View className="flex-row gap-1 rounded-full shadow-card-outline dark:shadow-card-outline-deep p-1.5 bg-popover items-center h-14">
                 {items.map((item) => {
                     const icon = getIcon(item.name);
+                    const iconColor = !isEmoji(icon) && !isReactionImageUrl(icon) ? getColor(item.name) : undefined;
                     const chosen = mine.includes(item.name);
+                    const chosenBg = chosen && iconColor ? hexToRgba(iconColor, isDark ? 0.2 : 0.14) : undefined;
                     const disabled = atLimit && !chosen;
                     const content = (
                         <View
                             className={cn(
-                                'w-11 h-11 items-center justify-center rounded-full',
-                                chosen ? 'bg-accent' : 'web:hover:bg-muted/50 web:active:bg-muted web:hover:scale-110 web:duration-200',
+                                'group w-11 h-11 items-center justify-center rounded-full',
+                                chosen
+                                    ? !chosenBg && 'bg-accent'
+                                    : 'web:hover:bg-muted/50 web:active:bg-muted',
                                 disabled && 'opacity-40'
                             )}
+                            style={chosenBg ? { backgroundColor: chosenBg } : undefined}
                         >
-                            {isEmoji(icon) ? (
-                                <Text className="text-3xl">{icon}</Text>
-                            ) : (
-                                <View className="text-secondary-foreground">
-                                    <Icon icon={icon} size={24} />
-                                </View>
-                            )}
+                            <View
+                                className={cn(
+                                    'items-center justify-center',
+                                    !disabled && 'web:transition-transform web:duration-150 web:group-hover:scale-120'
+                                )}
+                            >
+                                {isEmoji(icon) ? (
+                                    <Text className="text-3xl leading-none">{icon}</Text>
+                                ) : isReactionImageUrl(icon) ? (
+                                    <Image src={icon} width={24} height={24} className="w-6 h-6" alt={item.title} />
+                                ) : (
+                                    <View className={iconColor ? undefined : 'text-secondary-foreground'}>
+                                        <Icon icon={icon} size={24} color={iconColor} />
+                                    </View>
+                                )}
+                            </View>
                         </View>
                     );
 
@@ -862,6 +925,7 @@ function ReactionPicker({
 export default function ElementReactions(props: ReactionsProps) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
+    const isDark = useThemeName() === 'dark';
 
     const settings = appSetting('social_actions', 'reaction');
     const params = { ...settings, ...props.params };
@@ -915,15 +979,28 @@ export default function ElementReactions(props: ReactionsProps) {
     const allowViewVoted =
         settings[props.system]?.allow_view_voted != undefined ? settings[props.system].allow_view_voted : true;
 
-    /** Lucide icon (web svg iconset) or an emoji. */
+    const counterItemsByName: Record<string, CounterItem> = {};
+    (counter?.items ?? []).forEach((item) => {
+        if (item?.name) counterItemsByName[item.name] = item;
+    });
+
+    /** Lucide icon, custom SVG/image URL, or emoji, following UNA's global `sys_vote_reactions_display` setting. */
     const getIcon = (name: string): string => {
         const platform = isWeb ? 'web' : 'native';
-        const set = iconset?.[platform]?.[name];
-        if (set?.svg && params['icon_type_' + platform] === 'svg') return set.svg;
-        if (itemsByName[name]?.emoji) return itemsByName[name].emoji;
-        if (set?.emoji) return set.emoji;
-        return emojiFromReactionCode(name) ?? iconset?.[platform]?.default?.emoji ?? '🙂';
+        return resolveReactionIcon({
+            name,
+            item: itemsByName[name] ?? counterItemsByName[name],
+            display: config.display,
+            platform,
+            iconTypeFallback: params['icon_type_' + platform],
+            iconset,
+            mapRemoteIcon: (raw) => findIconFromRemote(raw) ?? '',
+            emojiFromCode: emojiFromReactionCode,
+        });
     };
+
+    const getColor = (name: string): string | undefined =>
+        resolveReactionColor(itemsByName[name] ?? counterItemsByName[name], isDark);
 
     const getTitle = (name: string): string => {
         if (itemsByName[name]?.title) return itemsByName[name].title;
@@ -1107,11 +1184,17 @@ export default function ElementReactions(props: ReactionsProps) {
         let label: string;
         let spokenLabel: string | undefined;
         const given = config.mode === 'solo' ? mine.includes(config.defaultName) : !!shown;
-        // Nothing given yet: an outline icon, never an emoji, which would read as already given (with
-        // `icon_type_*: 'emoji'`). The default reaction's svg, else the iconset's "not voted" one; both are Lucide
-        // names, drawn on both platforms.
-        const iconsOf = iconset?.[isWeb ? 'web' : 'native'];
-        const outline = iconsOf?.[config.defaultName]?.svg;
+        // Nothing given yet: an outline icon (or custom SVG/image), never an emoji, which would read as already given.
+        // Follows UNA's configured icon for the default reaction before falling back to NEO's iconset.
+        const platform = isWeb ? 'web' : 'native';
+        const iconsOf = iconset?.[platform];
+        const outline = resolveDefaultOutlineIcon({
+            defaultName: config.defaultName,
+            defaultItem: itemsByName[config.defaultName],
+            platform,
+            iconset,
+            mapRemoteIcon: (raw) => findIconFromRemote(raw) ?? '',
+        });
         const placeholder = iconsOf?.default?.svg;
         if ((config.mode === 'solo' || hasDefault) && !given && (outline || placeholder)) {
             icon = outline || placeholder;
@@ -1135,6 +1218,11 @@ export default function ElementReactions(props: ReactionsProps) {
 
         const pressed = config.mode === 'solo' ? mine.includes(config.defaultName) : isVoted;
         const disabled = isDisabled && !(isVoted && canUndo);
+        const votedReactionName = config.mode === 'solo' ? config.defaultName : shown;
+        const votedColor =
+            pressed && !isEmoji(icon) && !isReactionImageUrl(icon) && votedReactionName
+                ? getColor(votedReactionName)
+                : undefined;
 
         // Click: give the default reaction, or take back the one the button shows.
         const onPress = () => {
@@ -1146,12 +1234,13 @@ export default function ElementReactions(props: ReactionsProps) {
         const button = (
             <ActionButton
                 key="action"
-                startDecorator={icon}
+                startDecorator={toReactionDecorator(icon, 20, label, votedColor)}
                 // The menu's Counters `count`: the total is the label (the icon alone at 0); the name stays spoken.
                 title={params?.show_action_count ? countLabel(counterItems.reduce((sum, item) => sum + liveCount(item), 0)) : showLabel ? label : false}
                 accessibilityLabel={spokenLabel ?? label}
                 pressed={pressed}
                 selectedState={pressed ? 'voted' : undefined}
+                tint={votedColor}
                 disabled={disabled}
                 onPress={onPress}
                 {...buttonProps}
@@ -1175,7 +1264,7 @@ export default function ElementReactions(props: ReactionsProps) {
                 disabled={disabled}
                 haptics={params.haptics_type}
                 childRefProp="forwardedRef"
-                panelWidth={isMany ? PICKER_WIDTH : config.items.length * BAR_ITEM_WIDTH + BAR_PADDING}
+                panelWidth={isMany ? PICKER_WIDTH : config.items.length * BAR_ITEM_WIDTH + Math.max(0, config.items.length - 1) * BAR_GAP + BAR_PADDING}
                 panelHeight={isMany ? PICKER_HEIGHT : BAR_HEIGHT + (limitNote ? 28 : 0)}
                 trigger={button}
             >
@@ -1191,6 +1280,8 @@ export default function ElementReactions(props: ReactionsProps) {
                     <ReactionBar
                         items={config.items}
                         getIcon={getIcon}
+                        getColor={getColor}
+                        isDark={isDark}
                         mine={mine}
                         atLimit={atLimit}
                         note={limitNote}
@@ -1211,6 +1302,7 @@ export default function ElementReactions(props: ReactionsProps) {
             counterParts = buildCounterDivided({
                 t,
                 getIcon,
+                getColor,
                 getTitle,
                 onOpenReaction: openDividedVoters,
                 liveCount,
@@ -1227,6 +1319,7 @@ export default function ElementReactions(props: ReactionsProps) {
             counterParts = buildCounterCompound({
                 t,
                 getIcon,
+                getColor,
                 getTitle,
                 onOpen: openCompoundVoters,
                 liveCount,
@@ -1261,7 +1354,7 @@ export default function ElementReactions(props: ReactionsProps) {
             showBoth={showBoth}
             params={{
                 ...props.params,
-                counter_flex: 'flex-auto flex-row gap-x-1',
+                counter_flex: (showAction ? 'flex-auto' : 'flex-none') + ' flex-row items-center gap-x-1',
             }}
             actionSlots={[
                 {

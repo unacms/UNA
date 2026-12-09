@@ -10,7 +10,7 @@ import React from 'react';
 import { Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { Icon } from 'app/ui/atoms/icon';
-import { cn, isEmoji } from 'app/lib/util';
+import { cn, isEmoji, isWeb } from 'app/lib/util';
 import { useNeoButtonContent } from 'app/design/controls/neo-button/neo-button';
 import { toControlSize, toNeoStyle } from 'app/design/controls/neo-button/control-scale';
 import type { NeoButtonClassNames, NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
@@ -65,7 +65,10 @@ export function LegacyDecoratorStack({ items }: { items: unknown[] }) {
             {items.map((src, i) => {
                 if (React.isValidElement(src)) return <React.Fragment key={i}>{src}</React.Fragment>;
                 if (typeof src !== 'string' || !src) return null;
-                if (isEmoji(src)) return <Text key={i} className={cls}>{src}</Text>;
+                if (isEmoji(src)) {
+                    const emojiSize = Math.max(12, Math.round(iconSize * 0.9));
+                    return <Text key={i} className={cls} style={{ fontSize: emojiSize, lineHeight: (isWeb ? `${iconSize}px` : iconSize) as any }}>{src}</Text>;
+                }
                 return <Icon key={i} icon={src} size={iconSize} className={cn(cls, 'pointer-events-none')} />;
             })}
         </Row>

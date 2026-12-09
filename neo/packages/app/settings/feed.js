@@ -36,6 +36,7 @@ export const settingsFeed = {
             button_rounded: false,
             justify_items: 'start',
             menu_gap: 'gap-1',
+            bare_items: true,
             no_gap_between_buttons: false, // is false no gap between buttons + right margin, is true  gap between buttons + no margin
         },
         counters_menu: {
@@ -47,11 +48,12 @@ export const settingsFeed = {
             rounded: true,
             button_size: 'xs',
             button_rounded: true, // capsules
-            justify_items: 'between',
+            justify_items: 'end',
             no_gap_between_buttons: false,
-            counter_button_class: 'mt-1 sm:mt-2 me-1', // the space after a counter is its own: one at zero takes none
-            menu_item_spacing: 'me-0',
-            menu_gap: '', // no gap: an empty counter slot would still get one
+            counter_button_class: '', // row gap spaces visible counters; zero-count widgets return null with no wrapper
+            menu_item_spacing: '',
+            menu_gap: 'gap-1.5',
+            bare_items: true,
         },
         /*
         FOR COMBINED BUTTONS SHOULD BE SET IN THE FOLLOWING WAY:

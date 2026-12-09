@@ -300,7 +300,16 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             ];
         }
 
-        $aResult = $this->getViewBlock($aParams);
+        $bWithDensityInHeader = $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE;
+        $aResult = $this->getViewBlock(array_merge($aParams, [
+            'hide_density_toggle' => $bWithDensityInHeader,
+        ]));
+
+        $mixedMenu = $oMenu;
+        if($bWithDensityInHeader && is_object($oMenu) && is_a($oMenu, 'BxTemplMenu')) {
+            $oMenu->setTemplateById(BX_DB_MENU_TEMPLATE_TABS);
+            $mixedMenu = $oMenu->getCode() . $this->getDensityToggle();
+        }
 
         return [
             'content' => $this->parseHtmlByName('block_views.html', [
@@ -311,8 +320,18 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'title' => $sTitle,
                 'content' => $aResult['content']
             ]),
-            'menu' => $oMenu
+            'menu' => $mixedMenu
         ];
+    }
+
+    public function getDensityToggle()
+    {
+        return $this->parseHtmlByName('feed_density_toggle.html', [
+            'style_prefix' => $this->_oConfig->getPrefix('style'),
+            'label_group' => bx_html_attribute(_t('_bx_timeline_txt_feed_full') . ' / ' . _t('_bx_timeline_txt_feed_compact')),
+            'label_full_attr' => bx_html_attribute(_t('_bx_timeline_txt_feed_full')),
+            'label_compact_attr' => bx_html_attribute(_t('_bx_timeline_txt_feed_compact')),
+        ]);
     }
 
     public function getViewsDbBlock($aParams)
@@ -840,12 +859,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'html_id' => $this->_oConfig->getHtmlIdView('main', $aParams),
                 'view' => $aParams['view'],
                 'bx_if:show_density_toggle' => [
-                    'condition' => $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE,
+                    'condition' => $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE && empty($aParams['hide_density_toggle']),
                     'content' => [
                         'style_prefix' => $this->_oConfig->getPrefix('style'),
-                        'label_group' => bx_html_attribute(_t('_bx_timeline_txt_feed_full') . ' / ' . _t('_bx_timeline_txt_feed_compact')),
-                        'label_full' => _t('_bx_timeline_txt_feed_full'),
-                        'label_compact' => _t('_bx_timeline_txt_feed_compact'),
+                        'density_toggle' => $this->getDensityToggle(),
                     ],
                 ],
                 'back' => $sBack,

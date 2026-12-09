@@ -1484,6 +1484,15 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         return $aResults;
     }
 
+    public function serviceGetOptionsVoteReactionsDisplay()
+    {
+        return [
+            BxDolVoteReactions::$sDisplayIcon => _t('_adm_stg_cpt_option_sys_vote_reactions_display_icon'),
+            BxDolVoteReactions::$sDisplayEmoji => _t('_adm_stg_cpt_option_sys_vote_reactions_display_emoji'),
+            BxDolVoteReactions::$sDisplayCustom => _t('_adm_stg_cpt_option_sys_vote_reactions_display_custom'),
+        ];
+    }
+
     public function serviceGetOptionsLocationFieldDefault()
     {
         $aResults = array();

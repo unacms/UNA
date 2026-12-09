@@ -1206,6 +1206,7 @@
     <string name="_adm_form_dsc_pre_values_empty"><![CDATA[Вы можете использовать его для элементов, таких как "Пожалуйста, выберите...", которые не могут быть отправлены.]]></string>
     <string name="_adm_form_dsc_pre_values_lkey"><![CDATA[Название злемента, отображаемое на сайте]]></string>
     <string name="_adm_form_dsc_pre_values_icon"><![CDATA[Значок для отображения в списке (если поддерживается)]]></string>
+    <string name="_adm_form_dsc_pre_values_icon_color"><![CDATA[Цвет иконки для светлой и тёмной темы. Оставьте пустым для стандартного цвета текста.]]></string>
     <string name="_adm_form_dsc_search_forms_fields_search_type"><![CDATA[Тип элемента управления в форме поиска]]></string>
     <string name="_adm_form_dsc_search_forms_title"><![CDATA[Название Формы поиска. Отображается только в Студии.]]></string>
     <string name="_adm_form_err_cannot_process_action"><![CDATA[Невозможно выполнить действие. Отсутствует связанный обработчик.]]></string>
@@ -1474,6 +1475,7 @@
 	<string name="_adm_form_txt_pre_values_gl_lkey"><![CDATA[Заголовок]]></string>
 	<string name="_adm_form_txt_pre_values_lkey"><![CDATA[Заголовок]]></string>
         <string name="_adm_form_txt_pre_values_icon"><![CDATA[Иконка]]></string>
+        <string name="_adm_form_txt_pre_values_icon_color"><![CDATA[Цвет иконки]]></string>
         <string name="_adm_form_txt_pre_values_icon_type"><![CDATA[Тип иконки]]></string>
         <string name="_adm_form_txt_pre_values_icon_type_emoji"><![CDATA[Emoji]]></string>
         <string name="_adm_form_txt_pre_values_icon_type_icon"><![CDATA[Иконка]]></string>
@@ -2268,6 +2270,7 @@
     <string name="_adm_stg_inf_option_sys_sounds_volume"><![CDATA[Уровень «Тихо» звучит на 40% от неё.]]></string>
     <string name="_adm_stg_inf_option_sys_trusted_proxies"><![CDATA[Адреса или диапазоны CIDR публичных прокси-серверов и CDN перед сайтом, например Cloudflare, через запятую или с новой строки. Прокси в частных сетях указывать не нужно. Адрес посетителя — ближайший адрес в X-Forwarded-For, который не принадлежит доверенному прокси, поэтому укажите все публичные прокси, через которые проходят запросы.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_default"><![CDATA[Ставится одним нажатием, остальные реакции открываются наведением или долгим нажатием. Если не выбрана, кнопка реакций всегда открывает выбор.]]></string>
+    <string name="_adm_stg_inf_option_sys_vote_reactions_display"><![CDATA[Иконки: показывать иконку каждой реакции. Эмодзи: показывать эмодзи. Свой для каждой: использовать настройку каждой реакции из списка реакций.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_mode"><![CDATA[Одна: только реакция по умолчанию, ставится одним нажатием. Несколько: короткий список реакций на выбор. Много: любой эмодзи из полного списка.]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_per_user"><![CDATA[Сколько разных реакций один человек может поставить одному материалу. Работает в режимах «Несколько» и «Много».]]></string>
     <string name="_adm_stg_inf_option_sys_vote_reactions_split_counters"><![CDATA[Показывать отдельный счётчик для каждой реакции вместо общего.]]></string>
@@ -2325,6 +2328,10 @@
     <string name="_adm_stg_cpt_option_sys_logs_storage_default"><![CDATA[Система логирования по умолчанию]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_level"><![CDATA[Уровень логирования]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_default"><![CDATA[Реакция по умолчанию]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display"><![CDATA[Вид реакций]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_custom"><![CDATA[Свой для каждой]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_emoji"><![CDATA[Эмодзи]]></string>
+    <string name="_adm_stg_cpt_option_sys_vote_reactions_display_icon"><![CDATA[Иконки]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode"><![CDATA[Режим реакций]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode_few"><![CDATA[Несколько]]></string>
     <string name="_adm_stg_cpt_option_sys_vote_reactions_mode_many"><![CDATA[Много]]></string>

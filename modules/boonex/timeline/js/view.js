@@ -417,7 +417,7 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
 
     var oTab = $(oLink);
     var sTabActive = 'bx-menu-tab-active';
-    oTab.parents('.bx-db-menu:first').find('li.' + sTabActive).removeClass(sTabActive);
+    oTab.parents('.bx-db-menu:first').find('li.' + sTabActive).not('.' + this.sSP + '-feed-density-switch li').removeClass(sTabActive);
     oTab.parents('li:first').addClass(sTabActive);
 
     var sView = this._getHtmlId('main', this._oRequestParams);
@@ -1393,6 +1393,7 @@ function bx_tl_sync_feed_density(sForce)
     $('[data-bx-tl-feed-density]').each(function() {
         var bActive = $(this).attr('data-bx-tl-feed-density') === sMode;
         $(this).toggleClass('is-active', bActive).attr('aria-pressed', bActive ? 'true' : 'false');
+        $(this).closest('li').toggleClass('bx-menu-tab-active', bActive);
     });
 }
 

@@ -106,8 +106,11 @@ export default function ElementMenu(oProps) {
 
     // Horizontal gap keeps neighbouring buttons' 44px hit areas apart (mini needs 8px, small 4px).
     // `menu_gap` is a class literal from settings; items with their own `menu_item_spacing` get none.
-    const sRowGap = oParams.menu_gap ?? (oParams.menu_item_spacing != null ? '' : 'gap-x-2');
-    sClassName += bShowVertical ? ' flex-col items-center gap-y-2 w-full ' : ` flex-row ${sRowGap} `;
+    const bBareItems = oParams.bare_items === true && !bShowVertical && oParams.button_full_width !== true;
+    const sRowGap = oParams.menu_gap ?? (oParams.menu_item_spacing ? '' : 'gap-x-2');
+    sClassName += bShowVertical
+        ? ' flex-col items-center gap-y-2 w-full '
+        : ` flex-row ${sRowGap} ${bBareItems ? 'items-center web:empty:hidden ' : ''}`;
 
 
     //--- horizontal menu items alignment
@@ -206,6 +209,12 @@ export default function ElementMenu(oProps) {
             .filter(({ element }) => element != null);
 
         const sItems = preparedItems.map(({ item, element, originalIndex }, i) => {
+            // Bare mode (counters & feed actions): render items directly in the flex-gap row so
+            // widgets that return `null` (e.g. zero-count counters) leave no empty wrapper or double gap.
+            if (bBareItems && !item.noAction && sAlignItems !== 'stretch') {
+                return element;
+            }
+
             const Wrapper = item.noAction ? Pressable : View;
             const cntProps = {};
             if (item.noAction) {

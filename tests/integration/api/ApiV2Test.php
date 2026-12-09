@@ -399,7 +399,7 @@ class ApiV2Test extends ApiV2TestCase
                 $this->assertSame(BxDolApiV2Map::reactionIcon($aRow['icon']), $aKind['icon'], $aKind['name']);
                 $this->assertSame(BxDolApiV2Map::reactionColor($aRow['color']), $aKind['color'], $aKind['name']);
                 $this->assertSame((string)$aRow['emoji'], $aKind['emoji']);
-                $iIcons += in_array($aRow['use'], ['icon', 'image'], true) ? 1 : 0;
+                $iIcons += in_array($oReactions->getReactionUse($aRow), ['icon', 'image'], true) ? 1 : 0;
             }
             $this->assertSame($iIcons * 2 > count($aNames) ? 'icon' : 'emoji', $a['json']['display']);
         }

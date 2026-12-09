@@ -151,10 +151,10 @@ function DefaultFeedUnit({ data, compact = false }) {
                 className="mb-0.5 sm:mb-3"
                 padding="px-0"
             >
-                <Row className="gap-3 p-4 pb-3 flex-auto">
+                <Row className="gap-3 ps-4 pt-4 pe-3 pb-3 flex-auto">
                     <Skeleton visible={isSkeleton} preset='feed_author'>
                         <Author data={data} url={url} t={t} />
-                        <Row className="flex-none mb-auto items-center gap-2">
+                        <Row className="flex-none mb-auto -mt-1 items-center gap-1">
                             <AuthorActions data={data} />
                             <MenuManage
                                 id={data.id}
@@ -171,7 +171,7 @@ function DefaultFeedUnit({ data, compact = false }) {
                     </Skeleton>
                 </View>
                 {/* Actions and stats on one line, the stats above when both don't fit (the menu's Counters). */}
-                <View className="flex-auto p-4 pt-3">
+                <View className="flex-auto p-3">
                     <ActionsAndStats actions={menuActions} counters={appSetting('feed', 'counters_menu') ? menuCounters : null} />
                 </View>
                 {commentsData && !compact && (

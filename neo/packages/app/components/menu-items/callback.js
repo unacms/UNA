@@ -21,7 +21,7 @@ import MenuItemActionBase, {
 } from 'app/lib/menu-item-helpers';
 
 const ICON_ALIASES = {
-    'item-comment': 'MessageCircleMore',
+    'item-comment': 'MessageCircle',
     'item-share': 'Share2',
 };
 

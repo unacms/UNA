@@ -32,7 +32,7 @@ class BxDolApiV2Map
      */
     const BADGE_IMAGE_TRANSCODER = BX_DOL_TRANSCODER_OBJ_ICON_APPLE;
 
-    /** Tailwind's 600 shades, the colours Studio offers a badge (sys_colors), as hex. */
+    /** Tailwind's 600 shades, the colours Studio offers a badge or reaction (sys_colors), as hex (light mode). */
     const BADGE_COLORS = [
         'slate-600' => '#475569', 'gray-600' => '#4b5563', 'zinc-600' => '#52525b', 'neutral-600' => '#525252',
         'stone-600' => '#57534e', 'red-600' => '#dc2626', 'orange-600' => '#ea580c', 'amber-600' => '#d97706',
@@ -40,6 +40,23 @@ class BxDolApiV2Map
         'teal-600' => '#0d9488', 'cyan-600' => '#0891b2', 'sky-600' => '#0284c7', 'blue-600' => '#2563eb',
         'indigo-600' => '#4f46e5', 'violet-600' => '#7c3aed', 'purple-600' => '#9333ea', 'fuchsia-600' => '#c026d3',
         'pink-600' => '#db2777', 'rose-600' => '#e11d48',
+    ];
+
+    /** Dark-mode tuned 400-shade counterparts of BADGE_COLORS (high contrast on dark cards/popovers). */
+    const BADGE_COLORS_DARK = [
+        'slate-600' => '#94a3b8', 'gray-600' => '#9ca3af', 'zinc-600' => '#a1a1aa', 'neutral-600' => '#a3a3a3',
+        'stone-600' => '#a8a29e', 'red-600' => '#f87171', 'orange-600' => '#fb923c', 'amber-600' => '#fbbf24',
+        'yellow-600' => '#facc15', 'lime-600' => '#a3e635', 'green-600' => '#4ade80', 'emerald-600' => '#34d399',
+        'teal-600' => '#2dd4bf', 'cyan-600' => '#22d3ee', 'sky-600' => '#38bdf8', 'blue-600' => '#60a5fa',
+        'indigo-600' => '#818cf8', 'violet-600' => '#a78bfa', 'purple-600' => '#c084fc', 'fuchsia-600' => '#e879f9',
+        'pink-600' => '#f472b6', 'rose-600' => '#fb7185',
+    ];
+
+    /** Dark-mode tuned counterparts of legacy SITE_COLORS classes. */
+    const SITE_COLORS_DARK = [
+        'col-red1' => '#fb7185', 'col-red2' => '#f87171', 'col-red3' => '#fbbf24', 'col-green1' => '#4ade80',
+        'col-green2' => '#a3e635', 'col-green3' => '#34d399', 'col-blue1' => '#60a5fa', 'col-blue2' => '#2dd4bf',
+        'col-blue3' => '#38bdf8', 'col-gray' => '#9ca3af',
     ];
 
     /**
@@ -508,6 +525,23 @@ class BxDolApiV2Map
             if (isset(self::SITE_COLORS[$sPart]))
                 return self::SITE_COLORS[$sPart];
         return str_contains($sColor, ' ') ? null : self::badgeColor($sColor);
+    }
+
+    /**
+     * Dark-mode tuned hex for a reaction's colour (400 shade for sys_colors tokens, dark-safe hex
+     * for legacy col-* classes, falling back to reactionColor() for custom hex/rgb values).
+     */
+    public static function reactionColorDark($sColor)
+    {
+        $sColor = mb_strtolower(trim((string)$sColor));
+        if ($sColor === '')
+            return null;
+        if (isset(self::BADGE_COLORS_DARK[$sColor]))
+            return self::BADGE_COLORS_DARK[$sColor];
+        foreach (preg_split('/\s+/', $sColor) as $sPart)
+            if (isset(self::SITE_COLORS_DARK[$sPart]))
+                return self::SITE_COLORS_DARK[$sPart];
+        return self::reactionColor($sColor);
     }
 
     /**

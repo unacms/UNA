@@ -289,10 +289,12 @@ export function ActionMenuLayout({
     emptyCheck,
 }) {
     if (combined) {
+        const validCombined = (combinedGroup || []).filter(Boolean);
+        if (emptyCheck || validCombined.length === 0) return null;
         return (
-            <View>
+            <View className="flex-none">
                 <ButtonsGroupMenu {...buttonProps}>
-                    {combinedGroup}
+                    {validCombined}
                 </ButtonsGroupMenu>
                 {extraPopups}
                 {counterPopup}
@@ -300,14 +302,18 @@ export function ActionMenuLayout({
         );
     }
 
-    if (emptyCheck) return null;
+    const hasAction = showAction && actionSlots.some((slot) => slot !== 'counter' && !!slot?.element);
+    const hasCounter = showCounter && !!counterButton && (!Array.isArray(counterButton) || counterButton.length > 0);
+    if (emptyCheck || (!hasAction && !hasCounter)) return null;
 
+    const isCounterOnly = showCounter && !showAction;
     const noGap = params?.no_gap_between_buttons === true;
     const rowClass =
-        'flex-auto flex-row items-center text-center' +
+        (isCounterOnly ? 'flex-none' : 'flex-auto') +
+        ' flex-row items-center text-center' +
         (noGap ? (params?.button_full_width ? ' ' : ' me-3') : '');
 
-    const counterSlot = showCounter && !!counterButton ? (
+    const counterSlot = hasCounter ? (
         <View
             key={itemKey + '-counter-button'}
             className={
