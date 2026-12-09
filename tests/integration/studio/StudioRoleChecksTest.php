@@ -124,7 +124,9 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxDolStudioGrid::isAllowedForRole('sys_studio_nav_items'));
         $this->assertFalse(BxDolStudioGrid::isAllowedForRole('sys_badges_administration'));
 
-        // grid.php gets no grid object for a grid the role doesn't allow
+        // grid.php gets no grid object for a grid the role doesn't allow (each request is a new process: a grid
+        // an earlier test kept in this one is not what a request gets)
+        unset($GLOBALS['bxDolClasses']['BxDolGrid!sys_studio_forms_fields']);
         $this->assertFalse(BxDolGrid::getObjectInstance('sys_studio_forms_fields', BxDolStudioTemplate::getInstance()), 'The grid answers no request.');
     }
 

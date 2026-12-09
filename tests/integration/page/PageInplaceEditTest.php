@@ -795,6 +795,12 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
             $this->assertSame(2, $aAnswer['code'] ?? null);
         } finally {
             unset($_GET['t'], $_GET['d'], $_GET['i']);
+
+            // BxDolGrid::getObjectInstance keeps a grid for the whole process, so the Studio grids made here would
+            // reach later tests (whose role may not allow them).
+            foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
+                if (str_starts_with($sKey, 'BxDolGrid!sys_studio_'))
+                    unset($GLOBALS['bxDolClasses'][$sKey]);
         }
     }
 
