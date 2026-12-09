@@ -18,6 +18,7 @@ class BxGroupsConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-group-profile' => 'checkAllowedView',
             'edit-group-profile' => 'checkAllowedEdit',
+            'edit-group-profile-status' => 'checkAllowedEdit',
             'group-manage' => 'checkAllowedEdit',
             'edit-group-cover' => 'checkAllowedChangeCover',
             'edit-group-settings' => 'checkAllowedChangeSettings',

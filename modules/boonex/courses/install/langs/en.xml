@@ -23,6 +23,7 @@
     <string name="_bx_courses_form_profile_display_add"><![CDATA[Add Course]]></string>
     <string name="_bx_courses_form_profile_display_edit"><![CDATA[Edit Course]]></string>
     <string name="_bx_courses_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
+    <string name="_bx_courses_form_profile_display_edit_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_courses_form_profile_display_delete"><![CDATA[Delete Course]]></string>
     <string name="_bx_courses_form_profile_display_view"><![CDATA[View Course]]></string>
     <string name="_bx_courses_form_profile_display_view_full"><![CDATA[Full View Course]]></string>
@@ -56,6 +57,9 @@
     <string name="_bx_courses_form_profile_input_delete_confirm"><![CDATA[I am sure I want to delete this course]]></string>
     <string name="_bx_courses_form_profile_input_delete_confirm_info"><![CDATA[This action cannot be undone.]]></string>
     <string name="_bx_courses_form_profile_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete course.]]></string>
+    <string name="_bx_courses_form_profile_input_sys_status"><![CDATA[Active]]></string>
+    <string name="_bx_courses_form_profile_input_status"><![CDATA[Active]]></string>
+    <string name="_bx_courses_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string>
 
     <string name="_bx_courses_form_price"><![CDATA[Price]]></string>
     <string name="_bx_courses_form_price_display_add"><![CDATA[Add]]></string>
@@ -124,6 +128,8 @@
     <string name="_bx_courses_page_title_edit_profile"><![CDATA[Edit course]]></string>
     <string name="_bx_courses_page_title_sys_edit_profile_cover"><![CDATA[Edit Course Cover]]></string>
     <string name="_bx_courses_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_courses_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_courses_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_courses_page_title_sys_delete_profile"><![CDATA[Delete Course]]></string>
     <string name="_bx_courses_page_title_delete_profile"><![CDATA[Delete course]]></string>
     <string name="_bx_courses_page_title_sys_join_profile"><![CDATA[Join Course]]></string>
@@ -188,6 +194,7 @@
     <string name="_bx_courses_page_block_title_create_profile"><![CDATA[Create course]]></string>
     <string name="_bx_courses_page_block_title_edit_profile"><![CDATA[Edit course]]></string>
     <string name="_bx_courses_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_courses_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_courses_page_block_title_delete_profile"><![CDATA[Delete course]]></string>
     <string name="_bx_courses_page_block_title_join_profile"><![CDATA[Join course]]></string>
     <string name="_bx_courses_page_block_title_entry_context"><![CDATA[Posted in]]></string>
@@ -271,6 +278,8 @@
     <string name="_bx_courses_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_courses_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_courses_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
+    <string name="_bx_courses_menu_item_title_system_edit_profile_status"><![CDATA[Archive Course]]></string>
+    <string name="_bx_courses_menu_item_title_edit_profile_status"><![CDATA[Archive Course]]></string>
     <string name="_bx_courses_menu_item_title_system_edit_pricing"><![CDATA[Edit Pricing]]></string>
     <string name="_bx_courses_menu_item_title_edit_pricing"><![CDATA[Edit pricing]]></string>
     <string name="_bx_courses_menu_item_title_system_edit_content"><![CDATA[Edit Content]]></string>
@@ -446,7 +455,7 @@
     <string name="_bx_courses_txt_all_entries_in"><![CDATA[<a href="{0}">All Courses in {1} ({2})</a>]]></string>
     <string name="_bx_courses_txt_account_pending"><![CDATA[This course is pending approval, please wait until it is activated.]]></string>
     <string name="_bx_courses_txt_account_suspended"><![CDATA[This course is suspended.]]></string>
-    <string name="_bx_courses_txt_status_hidden"><![CDATA[This course is hidden.]]></string>
+    <string name="_bx_courses_txt_status_hidden"><![CDATA[This course was archived.]]></string>
     <string name="_bx_courses_txt_N_fans"><![CDATA[{0} students]]></string>
     <string name="_bx_courses_txt_role"><![CDATA[Role]]></string>
     <string name="_bx_courses_txt_role_added"><![CDATA[Added]]></string>

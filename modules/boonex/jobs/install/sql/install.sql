@@ -380,6 +380,7 @@ INSERT INTO `sys_form_displays`(`object`, `display_name`, `module`, `view_mode`,
 ('bx_job', 'bx_job_delete', 'bx_jobs', 0, '_bx_jobs_form_profile_display_delete'),
 ('bx_job', 'bx_job_edit', 'bx_jobs', 0, '_bx_jobs_form_profile_display_edit'),
 ('bx_job', 'bx_job_edit_cover', 'bx_jobs', 0, '_bx_jobs_form_profile_display_edit_cover'),
+('bx_job', 'bx_job_edit_status', 'bx_jobs', 0, '_bx_jobs_form_profile_display_edit_status'),
 ('bx_job', 'bx_job_view', 'bx_jobs', 1, '_bx_jobs_form_profile_display_view'),
 ('bx_job', 'bx_job_view_full', 'bx_jobs', 1, '_bx_jobs_form_profile_display_view_full'),
 ('bx_job', 'bx_job_invite', 'bx_jobs', 0, '_bx_jobs_form_profile_display_invite');
@@ -404,7 +405,8 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_job', 'bx_jobs', 'cover', 'a:1:{i:0;s:18:"bx_jobs_cover_crop";}', 'a:1:{s:18:"bx_jobs_cover_crop";s:24:"_sys_uploader_crop_title";}', 0, 'files', '_bx_jobs_form_profile_input_sys_cover', '_bx_jobs_form_profile_input_cover', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_job', 'bx_jobs', 'picture', 'a:1:{i:0;s:20:"bx_jobs_picture_crop";}', 'a:1:{s:20:"bx_jobs_picture_crop";s:24:"_sys_uploader_crop_title";}', 0, 'files', '_bx_jobs_form_profile_input_sys_picture', '_bx_jobs_form_profile_input_picture', '', 0, 0, 0, '', '', '', '', '', '_bx_jobs_form_profile_input_picture_err', '', '', 1, 0),
 ('bx_job', 'bx_jobs', 'location', '', '', 0, 'location', '_sys_form_input_sys_location', '_sys_form_input_location', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
-('bx_job', 'bx_jobs', 'labels', '', '', 0, 'custom', '_sys_form_input_sys_labels', '_sys_form_input_labels', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0);
+('bx_job', 'bx_jobs', 'labels', '', '', 0, 'custom', '_sys_form_input_sys_labels', '_sys_form_input_labels', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
+('bx_job', 'bx_jobs', 'status', 1, '', 1, 'switcher', '_bx_jobs_form_profile_input_sys_status', '_bx_jobs_form_profile_input_status', '_bx_jobs_form_profile_input_status_inf', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0);
 
 INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for_levels`, `active`, `order`) VALUES 
 ('bx_job_add', 'initial_members', 2147483647, 1, 1),
@@ -446,6 +448,9 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 
 ('bx_job_edit_cover', 'cover', 2147483647, 1, 1),
 ('bx_job_edit_cover', 'do_submit', 2147483647, 1, 2),
+
+('bx_job_edit_status', 'status', 2147483647, 1, 1),
+('bx_job_edit_status', 'do_submit', 2147483647, 1, 2),
 
 ('bx_job_view', 'name', 2147483647, 1, 1),
 ('bx_job_view', 'cat', 2147483647, 1, 2),

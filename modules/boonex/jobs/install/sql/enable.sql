@@ -71,6 +71,14 @@ INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module
 INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `order`) VALUES 
 ('bx_jobs_edit_profile', 1, 'bx_jobs', '_bx_jobs_page_block_title_edit_profile', 11, 2147483647, 'service', 'a:2:{s:6:"module";s:7:"bx_jobs";s:6:"method";s:11:"entity_edit";}', 0, 0, 0);
 
+-- PAGE: edit profile status
+
+INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module`, `layout_id`, `visible_for_levels`, `visible_for_levels_editable`, `url`, `meta_description`, `meta_keywords`, `meta_robots`, `cache_lifetime`, `cache_editable`, `deletable`, `override_class_name`, `override_class_file`) VALUES 
+('bx_jobs_edit_profile_status', 'edit-job-profile-status', '_bx_jobs_page_title_sys_edit_profile_status', '_bx_jobs_page_title_edit_profile_status', 'bx_jobs', 5, 2147483647, 1, 'page.php?i=edit-job-profile-status', '', '', '', 0, 1, 0, 'BxJobsPageEntry', 'modules/boonex/jobs/classes/BxJobsPageEntry.php');
+
+INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `order`) VALUES 
+('bx_jobs_edit_profile_status', 1, 'bx_jobs', '_bx_jobs_page_block_title_edit_profile_status', 11, 2147483647, 'service', 'a:2:{s:6:"module";s:7:"bx_jobs";s:6:"method";s:18:"entity_edit_status";}', 0, 0, 0);
+
 -- PAGE: questionnaire (join)
 
 INSERT INTO `sys_objects_page`(`object`, `uri`, `title_system`, `title`, `module`, `layout_id`, `visible_for_levels`, `visible_for_levels_editable`, `url`, `meta_description`, `meta_keywords`, `meta_robots`, `cache_lifetime`, `cache_editable`, `deletable`, `override_class_name`, `override_class_file`) VALUES 
@@ -303,6 +311,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_jobs_view_actions_more', 'bx_jobs', 'job-pricing', '_bx_jobs_menu_item_title_system_edit_pricing', '_bx_jobs_menu_item_title_edit_pricing', 'page.php?i=job-pricing&profile_id={profile_id}', '', '', 'money-check-alt', '', 2147483647, 'a:3:{s:6:"module";s:7:"bx_jobs";s:6:"method";s:20:"is_pricing_avaliable";s:6:"params";a:1:{i:0;s:12:"{profile_id}";}}', 1, 0, 41),
 ('bx_jobs_view_actions_more', 'bx_jobs', 'invite-to-job', '_bx_jobs_menu_item_title_system_invite', '_bx_jobs_menu_item_title_invite', 'page.php?i=invite-to-job&id={content_id}', '', '', 'user-friends', '', 2147483647, '', 1, 0, 42),
 ('bx_jobs_view_actions_more', 'bx_jobs', 'delete-job-profile', '_bx_jobs_menu_item_title_system_delete_profile', '_bx_jobs_menu_item_title_delete_profile', 'page.php?i=delete-job-profile&id={content_id}', '', '', 'remove', '', 2147483647, '', 1, 0, 50),
+('bx_jobs_view_actions_more', 'bx_jobs', 'edit-job-profile-status', '_bx_jobs_menu_item_title_system_edit_profile_status', '_bx_jobs_menu_item_title_edit_profile_status', 'page.php?i=edit-job-profile-status&id={content_id}', '', '', 'archive', '', 2147483647, '', 1, 0, 55),
 ('bx_jobs_view_actions_more', 'bx_jobs', 'approve-job-profile', '_sys_menu_item_title_system_va_approve', '_sys_menu_item_title_va_approve', 'javascript:void(0)', 'javascript:bx_approve(this, ''{module_uri}'', {content_id});', '', 'check', '', 2147483647, '', 1, 0, 60);
 
 -- MENU: all actions menu for view entry 

@@ -19,6 +19,7 @@
     <string name="_bx_channels_form_profile_display_add"><![CDATA[Добавление канала]]></string>
     <string name="_bx_channels_form_profile_display_edit"><![CDATA[Редактирование канала]]></string>
     <string name="_bx_channels_form_profile_display_edit_cover"><![CDATA[Редактирование обложки]]></string>
+    <string name="_bx_channels_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string>
     <string name="_bx_channels_form_profile_display_delete"><![CDATA[Удаление канала]]></string>
     <string name="_bx_channels_form_profile_display_view"><![CDATA[Просмотр канала]]></string>
     <string name="_bx_channels_form_profile_display_view_full"><![CDATA[Полный просмотр канала]]></string>
@@ -42,6 +43,9 @@
     <string name="_bx_channels_form_profile_input_delete_confirm"><![CDATA[Я уверен, что хочу удалить эту канал]]></string>
     <string name="_bx_channels_form_profile_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено.]]></string>
     <string name="_bx_channels_form_profile_input_delete_confirm_error"><![CDATA[Пожалуйста, отметьте этот флажок, если действительно хотите удалить канал.]]></string>
+    <string name="_bx_channels_form_profile_input_sys_status"><![CDATA[Активно]]></string>
+    <string name="_bx_channels_form_profile_input_status"><![CDATA[Активно]]></string>
+    <string name="_bx_channels_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string>
 
     <string name="_bx_channels_acl_action_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_acl_action_view_profile"><![CDATA[Просмотреть канал]]></string>
@@ -54,6 +58,8 @@
     <string name="_bx_channels_page_title_edit_profile"><![CDATA[Редактировать канал]]></string>
     <string name="_bx_channels_page_title_sys_edit_profile_cover"><![CDATA[Редактировать обложку канала]]></string>
     <string name="_bx_channels_page_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_channels_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string>
+    <string name="_bx_channels_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_channels_page_title_sys_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_page_title_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_page_title_sys_view_profile_closed"><![CDATA[Просмотр закрытого канала]]></string>
@@ -98,6 +104,7 @@
     <string name="_bx_channels_page_block_title_sys_favorites_of_author"><![CDATA[Избранные каналы]]></string>
     <string name="_bx_channels_page_block_title_edit_profile"><![CDATA[Редактировать канал]]></string>
     <string name="_bx_channels_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_channels_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_channels_page_block_title_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_page_block_title_profile_info_link"><![CDATA[<a href="{profile_link}">{display_name}</a> - Инфо]]></string>
     <string name="_bx_channels_page_block_title_profile_info"><![CDATA[Инфо]]></string>
@@ -162,6 +169,8 @@
     <string name="_bx_channels_menu_item_title_edit_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_channels_menu_item_title_system_edit_profile"><![CDATA[Редактировать канал]]></string>
     <string name="_bx_channels_menu_item_title_edit_profile"><![CDATA[Редактировать канал]]></string>
+    <string name="_bx_channels_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать канал]]></string>
+    <string name="_bx_channels_menu_item_title_edit_profile_status"><![CDATA[Архивировать канал]]></string>
     <string name="_bx_channels_menu_item_title_system_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_menu_item_title_delete_profile"><![CDATA[Удалить канал]]></string>
     <string name="_bx_channels_menu_item_title_system_delete_account"><![CDATA[Удалить аккаунт]]></string>
@@ -248,6 +257,7 @@
 
     <string name="_bx_channels_txt_account_pending"><![CDATA[Эта канал ожидает одобрения. Пожалуйста, дождитесь ее активации.]]></string>
     <string name="_bx_channels_txt_account_suspended"><![CDATA[Эта канал заблокирован.]]></string>
+    <string name="_bx_channels_txt_status_hidden"><![CDATA[Этот канал был заархивирован.]]></string>
     <string name="_bx_channels_txt_empty_text"><![CDATA[Канал появляется, как только кто-нибудь использует новый хештег в записи.]]></string>
     <string name="_bx_channels_txt_empty_text_favorite"><![CDATA[Здесь показываются каналы, добавленные в избранное.]]></string>
     <string name="_bx_channels_txt_empty_text_followed"><![CDATA[Здесь показываются каналы, на которые вы подписаны.]]></string>

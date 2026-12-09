@@ -22,7 +22,7 @@
     <string name="_bx_groups_form_profile_display_edit"><![CDATA[Edit Group]]></string>
     <string name="_bx_groups_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_groups_form_profile_display_edit_settings"><![CDATA[Edit Settings]]></string>
-    <string name="_bx_groups_form_profile_display_edit_status"><![CDATA[Enable Status]]></string>
+    <string name="_bx_groups_form_profile_display_edit_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_groups_form_profile_display_delete"><![CDATA[Delete Group]]></string>
     <string name="_bx_groups_form_profile_display_view"><![CDATA[View Group]]></string>
     <string name="_bx_groups_form_profile_display_view_full"><![CDATA[Full View Group]]></string>

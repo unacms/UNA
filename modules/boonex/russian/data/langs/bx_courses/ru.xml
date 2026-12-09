@@ -23,6 +23,7 @@
     <string name="_bx_courses_form_profile_display_add"><![CDATA[Добавление курса]]></string>
     <string name="_bx_courses_form_profile_display_edit"><![CDATA[Редактирование курса]]></string>
     <string name="_bx_courses_form_profile_display_edit_cover"><![CDATA[Редактирование обложки]]></string>
+    <string name="_bx_courses_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string>
     <string name="_bx_courses_form_profile_display_delete"><![CDATA[Удаление курса]]></string>
     <string name="_bx_courses_form_profile_display_view"><![CDATA[Просмотр курса]]></string>
     <string name="_bx_courses_form_profile_display_view_full"><![CDATA[Полный просмотр курса]]></string>
@@ -56,6 +57,9 @@
     <string name="_bx_courses_form_profile_input_delete_confirm"><![CDATA[Я уверен, что хочу удалить этот курс]]></string>
     <string name="_bx_courses_form_profile_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено.]]></string>
     <string name="_bx_courses_form_profile_input_delete_confirm_error"><![CDATA[Пожалуйста, отметьте этот флажок, если действительно хотите удалить курс.]]></string>
+    <string name="_bx_courses_form_profile_input_sys_status"><![CDATA[Активно]]></string>
+    <string name="_bx_courses_form_profile_input_status"><![CDATA[Активно]]></string>
+    <string name="_bx_courses_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string>
 
     <string name="_bx_courses_form_price"><![CDATA[Цена]]></string>
     <string name="_bx_courses_form_price_display_add"><![CDATA[Добавление]]></string>
@@ -124,6 +128,8 @@
     <string name="_bx_courses_page_title_edit_profile"><![CDATA[Редактировать курс]]></string>
     <string name="_bx_courses_page_title_sys_edit_profile_cover"><![CDATA[Редактировать обложку курса]]></string>
     <string name="_bx_courses_page_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_courses_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string>
+    <string name="_bx_courses_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_courses_page_title_sys_delete_profile"><![CDATA[Удалить курс]]></string>
     <string name="_bx_courses_page_title_delete_profile"><![CDATA[Удалить курс]]></string>
     <string name="_bx_courses_page_title_sys_join_profile"><![CDATA[Посещать курс]]></string>
@@ -187,6 +193,7 @@
     <string name="_bx_courses_page_block_title_create_profile"><![CDATA[Создать курс]]></string>
     <string name="_bx_courses_page_block_title_edit_profile"><![CDATA[Редактировать курс]]></string>
     <string name="_bx_courses_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_courses_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_courses_page_block_title_delete_profile"><![CDATA[Удалить курс]]></string>
     <string name="_bx_courses_page_block_title_join_profile"><![CDATA[Посетить курс]]></string>
     <string name="_bx_courses_page_block_title_entry_context"><![CDATA[Опубликовано в]]></string>
@@ -279,6 +286,8 @@
     <string name="_bx_courses_menu_item_title_unhide_profile"><![CDATA[Публиковать]]></string>
     <string name="_bx_courses_menu_item_title_system_edit_profile"><![CDATA[Редактировать курс]]></string>
     <string name="_bx_courses_menu_item_title_edit_profile"><![CDATA[Редактировать курс]]></string>
+    <string name="_bx_courses_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать курс]]></string>
+    <string name="_bx_courses_menu_item_title_edit_profile_status"><![CDATA[Архивировать курс]]></string>
     <string name="_bx_courses_menu_item_title_system_delete_profile"><![CDATA[Удалить курс]]></string>
     <string name="_bx_courses_menu_item_title_delete_profile"><![CDATA[Удалить курс]]></string>
     <string name="_bx_courses_menu_item_title_system_delete_account"><![CDATA[Удалить аккаунт]]></string>
@@ -445,7 +454,7 @@
     <string name="_bx_courses_txt_all_entries_in"><![CDATA[<a href="{0}">Все курсы в {1} ({2})</a>]]></string>
     <string name="_bx_courses_txt_account_pending"><![CDATA[Этот курс ожидает одобрения. Пожалуйста, дождитесь его активации.]]></string>
     <string name="_bx_courses_txt_account_suspended"><![CDATA[Этот курс заблокирован.]]></string>
-    <string name="_bx_courses_txt_status_hidden"><![CDATA[Этот курс скрыт.]]></string>
+    <string name="_bx_courses_txt_status_hidden"><![CDATA[Этот курс был заархивирован.]]></string>
     <string name="_bx_courses_txt_N_fans"><![CDATA[{0} студентов]]></string>
     <string name="_bx_courses_txt_role"><![CDATA[Роль]]></string>
     <string name="_bx_courses_txt_role_added"><![CDATA[Начало]]></string>
