@@ -103,32 +103,36 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
         return $aResult;
     }
 
-    /**
-     * TODO: Remove (after UNA 14) if new version is working fine.
-     */
-    public function submitEtemplatesHtmlOld(&$oForm)
+    public function submitEtemplatesHtmlForm(&$oForm)
     {
+        $sUrl = BX_DOL_URL_STUDIO . 'polyglot.php?page=' . BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_HTML;
+
         $sUnsubscribe = "{unsubscribe}";
         $sHeader = $oForm->getCleanValue('et_hf_header');
         $sFooter = $oForm->getCleanValue('et_hf_footer');
         if(strpos($sHeader, $sUnsubscribe) === false && strpos($sFooter, $sUnsubscribe) === false)
-            return $this->getJsResult('_adm_pgt_err_et_hf_save_unsubscribe'); 
+            return $this->getJsResult('_adm_pgt_err_et_hf_save_unsubscribe', true, true, $sUrl); 
 
         $bResult = false;
         $bResult |= $this->oDb->setParam('site_email_html_template_header', $sHeader);
         $bResult |= $this->oDb->setParam('site_email_html_template_footer', $sFooter);
         if(!$bResult)
-            return $this->getJsResult('_adm_pgt_err_et_hf_save');
+            return $this->getJsResult('_adm_pgt_err_et_hf_save', true, true, $sUrl);
 
-        return $this->getJsToast('_adm_pgt_scs_et_hf_save', BX_DOL_URL_STUDIO . 'polyglot.php?page=' . BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_HTML); 
+        return $this->getJsToast('_adm_pgt_scs_et_hf_save', $sUrl); 
     }
-    
-    public function submitEtemplatesHtml(&$oForm)
+
+    public function submitEtemplatesHtmlEditor(&$oForm)
     {
-        $sUnsubscribe = "{unsubscribe}";
+        $sUrl = BX_DOL_URL_STUDIO . 'polyglot.php?page=' . BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_HTML;
         $sContent = $oForm->getCleanValue('content');
+
+        if(strpos($sContent, $this->sEtcContent) === false)
+            return $this->getJsResult('_adm_pgt_err_et_hf_save_placeholder', true, true, $sUrl); 
+
+        $sUnsubscribe = "{unsubscribe}";
         if(strpos($sContent, $sUnsubscribe) === false)
-            return $this->getJsResult('_adm_pgt_err_et_hf_save_unsubscribe'); 
+            return $this->getJsResult('_adm_pgt_err_et_hf_save_unsubscribe', true, true, $sUrl); 
 
         list($sHeader, $sFooter) = explode($this->sEtcContent, $sContent);
 
@@ -138,7 +142,7 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
         if(!$bResult)
             return $this->getJsResult('_adm_pgt_err_et_hf_save');
 
-        return $this->getJsToast('_adm_pgt_scs_et_hf_save', BX_DOL_URL_STUDIO . 'polyglot.php?page=' . BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_HTML); 
+        return $this->getJsToast('_adm_pgt_scs_et_hf_save', $sUrl); 
     }
 }
 

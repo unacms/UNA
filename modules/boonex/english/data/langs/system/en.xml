@@ -1862,12 +1862,13 @@
 	<string name="_adm_pgt_txt_status_off"><![CDATA[Off]]></string>
 	<string name="_adm_pgt_txt_status_on"><![CDATA[On]]></string>
 	<string name="_adm_pgt_txt_text"><![CDATA[Text]]></string>
-        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Message itself will be here.]]></string>
+        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Message itself will be here. Don't modify this placeholder!]]></string>
 	<string name="_adm_pgt_txt_et_hf_inf"><![CDATA[Note, that improper use of HTML may break the email message's layout. Also make sure that {unsubscribe} marker presents in at least one of the templates (header and/or footer).]]></string>
         <string name="_adm_pgt_btn_et_hf_editor"><![CDATA[Use visual editor]]></string>
 	<string name="_adm_pgt_btn_et_hf_submit"><![CDATA[Submit]]></string>
 	<string name="_adm_pgt_scs_et_hf_save"><![CDATA[Changes saved.]]></string>
 	<string name="_adm_pgt_err_et_hf_save"><![CDATA[Cannot save changes.]]></string>
+        <string name="_adm_pgt_err_et_hf_save_placeholder"><![CDATA[Cannot save changes, because content placeholder was removed or modified.]]></string>
 	<string name="_adm_pgt_err_et_hf_save_unsubscribe"><![CDATA[Cannot save changes, because {unsubscribe} marker was removed from both templates, header and footer.]]></string>
 	<string name="_adm_prm_btn_actions_cancel"><![CDATA[Cancel]]></string>
 	<string name="_adm_prm_btn_actions_options"><![CDATA[Edit options]]></string>

@@ -1841,12 +1841,13 @@
 	<string name="_adm_pgt_txt_status_off"><![CDATA[Выкл.]]></string>
 	<string name="_adm_pgt_txt_status_on"><![CDATA[Вкл.]]></string>
 	<string name="_adm_pgt_txt_text"><![CDATA[Текст]]></string>
-        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Само сообщение будет здесь.]]></string>
+        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Само сообщение будет здесь. Не изменяйте этот заполнитель!]]></string>
         <string name="_adm_pgt_txt_et_hf_inf"><![CDATA[Внимание. Неправильное применение HTML может повредить дизайн email сообщения. Также убедитесь в том, что маркер {unsubscribe} присутствует хотя бы в одном из темплейтов (заголовок и/или основание).]]></string>
         <string name="_adm_pgt_btn_et_hf_editor"><![CDATA[Использовать визуальный редактор]]></string>
         <string name="_adm_pgt_btn_et_hf_submit"><![CDATA[Выполнить]]></string>
         <string name="_adm_pgt_scs_et_hf_save"><![CDATA[Изменения сохранены.]]></string>
         <string name="_adm_pgt_err_et_hf_save"><![CDATA[Невозможно сохранить изменения.]]></string>
+        <string name="_adm_pgt_err_et_hf_save_placeholder"><![CDATA[Невозможно сохранить изменения, поскольку заполнитель содержимого был удален или изменен.]]></string>
         <string name="_adm_pgt_err_et_hf_save_unsubscribe"><![CDATA[Невозможно сохранить изменения, так как маркер {unsubscribe} был удален из темплейтов заголовка и основания одновременно.]]></string>
 	<string name="_adm_prm_btn_actions_cancel"><![CDATA[Отменить]]></string>
 	<string name="_adm_prm_btn_actions_options"><![CDATA[Редактировать опции]]></string>

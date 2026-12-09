@@ -197,13 +197,10 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
-            echo $this->submitEtemplatesHtmlOld($oForm);
+            echo $this->submitEtemplatesHtmlForm($oForm);
             exit;
         }
-/*
-        $oTemplate->addJs(array('codemirror/codemirror.min.js'));
-        $oTemplate->addCss(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'codemirror/|codemirror.css');
-*/
+
         return $oTemplate->parseHtmlByName('polyglot.html', array(
             'content' => $oTemplate->parseHtmlByName('pgt_etemplates_hf.html', array(
                 'warning' => '',
@@ -269,6 +266,7 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
                     'caption' => '',
                     'content' => $oTemplate->parseHtmlByName('pgt_etemplates_creative_fld.html', [
                         'html_id' => $this->aHtmlIds['etc_builder_id'],
+                        'css' => $oTemplate->getCssUrl('polyglot.css'),
                         'content_html' => $sContent,
                         'content_data' => json_encode([
                             'pages' => [
@@ -293,7 +291,7 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
-            echo $this->submitEtemplatesHtml($oForm);
+            echo $this->submitEtemplatesHtmlEditor($oForm);
             exit;
         }
 
@@ -302,7 +300,7 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
             'grapesjs/grapesjs-preset-newsletter.min.js'
         ]);
         $oTemplate->addCss([
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'grapesjs/|grapes.min.css'
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'grapesjs/|grapes.min.css',
         ]);
 
         return $oTemplate->parseHtmlByName('polyglot.html', [
