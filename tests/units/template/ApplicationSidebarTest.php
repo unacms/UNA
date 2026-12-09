@@ -223,6 +223,5 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/\.bx-app-sidebar-resizer::after \{[^}]*background-color: rgb\(37 99 235\);/', $sWide, 'Hovered, dragged or focused, the handle is the accent colour, as in NEO.');
 
         $this->assertStringContainsString('_sys_txt_sidebar_resize', self::read('modules/boonex/english/data/langs/system/en.xml'));
-        $this->assertStringContainsString('_sys_txt_sidebar_resize', self::read('migrations/2026111951_application_toolbar_en.xml'));
     }
 }

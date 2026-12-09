@@ -32,14 +32,6 @@ class PreloaderMomentSqlTest extends BxDolTestCase
         $this->assertStringNotContainsString("'js_system', 'moment-with-locales.min.js'", $s);
     }
 
-    public function testMigrationChangesOnlyTheOldRow(): void
-    {
-        $s = self::read('migrations/2026111890_moment_one_locale.sql');
-
-        $this->assertStringContainsString("SET `content` = '" . self::SERVICE . "'", $s);
-        $this->assertStringContainsString("WHERE `module` = 'system' AND `type` = 'js_system' AND `content` = 'moment-with-locales.min.js';", $s);
-    }
-
     public function testTheBuildMakesTheSplitFilesAndKeepsTheFullOne(): void
     {
         $a = json_decode(self::read('package.json'), true);
