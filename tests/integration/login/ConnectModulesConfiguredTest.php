@@ -114,14 +114,20 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
     public function testEveryButtonOfAConnectModuleIsCovered(): void
     {
         $aCovered = array_merge(array_keys(self::modules()), ['bx_drupal']);
+        $iChecked = 0;
         foreach (BxDolDb::getInstance()->getColumn('SELECT `Name` FROM `sys_objects_auths`') as $sName) {
             if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName))
                 continue;
 
             $oModule = BxDolModule::getInstance($sName);
-            if ($oModule instanceof BxBaseModConnectModule)
+            if ($oModule instanceof BxBaseModConnectModule) {
                 $this->assertContains($sName, $aCovered, $sName . ' is checked above.');
+                $iChecked++;
+            }
         }
+
+        if (!$iChecked)
+            $this->markTestSkipped('No connect module is installed.');
     }
 
     public function testDrupalLeavesTheLoginFormUntilItsUrlIsSet(): void
