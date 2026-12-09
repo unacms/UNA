@@ -415,6 +415,25 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         return $this->updateLanguageStringById($aKey['id'], $mixedString, $iLangId, $bRecompile);
     }
 
+    /**
+     * Change a key's string, leaving the key in its category (updateLanguageString moves it to the category it is
+     * given, Custom by default, and a module's strings are removed with the module by their category). A key that
+     * doesn't exist is added to Custom.
+     * @param string $sKey language key
+     * @param string $mixedString the string
+     * @param int $iLangId language id, 0 for every language
+     * @return boolean
+     */
+    function updateLanguageStringKeepCategory($sKey, $mixedString, $iLangId = 0, $bRecompile = true)
+    {
+        $aKey = array();
+        $this->oDb->getKeysBy(array('type' => 'by_name', 'value' => bx_process_input($sKey)), $aKey);
+        if(empty($aKey))
+            return $this->addLanguageString($sKey, $mixedString, $iLangId, BX_DOL_LANGUAGE_CATEGORY_CUSTOM, $bRecompile);
+
+        return $this->updateLanguageStringById($aKey['id'], $mixedString, $iLangId, $bRecompile);
+    }
+
     function updateLanguageStringById($iKeyId, $mixedString, $iLangId = 0, $bRecompile = true)
     {
         $iKeyId = (int)$iKeyId;

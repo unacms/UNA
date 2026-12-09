@@ -495,6 +495,39 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertSame('<p>Mine</p>', $oPage->getInplaceEditSource($oPage->getInplaceEditBlock($iBlock), $iLangId));
     }
 
+    public function testAnotherLanguageAloneIsSavedAndTheKeyKeepsItsCategory(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+
+        $iLangId = (int)BxDolLanguages::getInstance()->getCurrentLangId();
+        $this->_oPdo->exec("INSERT INTO `sys_localization_languages` (`Name`, `Flag`, `Title`, `LanguageCountry`, `Enabled`) VALUES ('zz', 'zz', 'Test language', 'zz_ZZ', 1)");
+        $this->_iLanguage = (int)$this->_oPdo->lastInsertId();
+        BxDolDb::getInstance()->cleanMemoryAll();
+
+        // A key of the system category, as a module's or the core's own captions are.
+        $sKey = '_sys_test_inplace_' . bin2hex(random_bytes(4));
+        $this->assertNotFalse(BxDolStudioLanguagesUtils::getInstance()->addLanguageString($sKey, 'Old', 0, BX_DOL_LANGUAGE_CATEGORY_SYSTEM));
+        $this->_aKeys[] = $sKey;
+
+        $iId = $this->_addBlock('html', '<p>x</p>', self::PAGE, 1, $sKey);
+        $oPage = $this->_page();
+        $aTarget = $oPage->getInplaceTextTarget('block', (string)$iId);
+
+        // Only the other language changes: the current one's text is the same, which is no failure.
+        $this->assertSame('Old', $oPage->saveInplaceText($aTarget, [$iLangId => 'Old', $this->_iLanguage => 'New']));
+        $this->assertSame('New', BxDolStudioLanguagesUtils::getInstance()->getLanguageString($sKey, $this->_iLanguage)['string'] ?? null);
+        $this->assertSame('Old', $this->_string($sKey));
+
+        // Nothing changed at all: saved too.
+        $this->assertSame('Old', $oPage->saveInplaceText($aTarget, [$iLangId => 'Old', $this->_iLanguage => 'New']));
+
+        // The key stays in its category: a module's strings are removed with the module by their category.
+        $oStatement = $this->_oPdo->prepare('SELECT `IDCategory` FROM `sys_localization_keys` WHERE `Key` = :key');
+        $oStatement->execute(['key' => $sKey]);
+        $this->assertSame(BX_DOL_LANGUAGE_CATEGORY_SYSTEM, (int)$oStatement->fetchColumn());
+    }
+
     public function testTheNewOrderKeepsWhatIsNotShownInItsPlace(): void
     {
         // a, h (not shown), b, c: c is moved before a.

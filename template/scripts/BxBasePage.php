@@ -1193,7 +1193,7 @@ class BxBasePage extends BxDolPage
             foreach($aTexts as $iId => $sString)
                 // An unchanged string isn't written: Studio counts writing it as a failure (no row changed).
                 if(strcmp($sString, $this->_getInplaceString($sKey, $iId)) != 0)
-                    if($oLanguage->updateLanguageString($sKey, $sString, $iId) === false)
+                    if($oLanguage->updateLanguageStringKeepCategory($sKey, $sString, $iId) === false)
                         return false;
         }
         else {
@@ -1482,7 +1482,7 @@ class BxBasePage extends BxDolPage
                     return false;
             }
             else
-                $oLanguage->updateLanguageString($sKey, $sContent, $iLangId);
+                $oLanguage->updateLanguageStringKeepCategory($sKey, $sContent, $iLangId);
 
             // The strings of this request were read before: the block is drawn again with the new text.
             if($iLangId == $iCurrent)

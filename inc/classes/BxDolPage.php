@@ -1279,7 +1279,16 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      */
     public static function isInplaceEditAllowed()
     {
-        return getParam('sys_page_inplace_edit') == 'on' && isAdmin() && BxDolStudioRolesUtils::getInstance()->isActionAllowed(self::INPLACE_EDIT_ROLE_ACTION);
+        if(getParam('sys_page_inplace_edit') != 'on' || !isAdmin())
+            return false;
+
+        // Every menu, menu item and form row asks: the Studio role is read once a request per account.
+        static $aAllowed = [];
+        $iAccountId = (int)getLoggedId();
+        if(!isset($aAllowed[$iAccountId]))
+            $aAllowed[$iAccountId] = (bool)BxDolStudioRolesUtils::getInstance()->isActionAllowed(self::INPLACE_EDIT_ROLE_ACTION);
+
+        return $aAllowed[$iAccountId];
     }
 
     /**
