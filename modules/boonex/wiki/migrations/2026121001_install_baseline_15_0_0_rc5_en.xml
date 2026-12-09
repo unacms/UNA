@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111600_homepage_menu_apps 2026120220_install_leftover_words_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_wiki_import_success"><![CDATA[Wiki pages imported.]]></string_upd>
+</resources>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Leftover words of the naming audit: plain success messages, email subjects without calques, sentence case. -->
-<resources name="en" flag="gb" title="English">
-    <string_upd name="_bx_orgs_page_block_title_sys_familiar_profiles"><![CDATA[Organizations you may know]]></string_upd>
-    <string_upd name="_bx_orgs_page_block_title_familiar_profiles"><![CDATA[Organizations you may know]]></string_upd>
-</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110920_profile_memberships 2026110921_profile_memberships_en 2026111206_empty_title_en 2026111207_empty_title_ru 2026111209_search_form_filter 2026111810_card_buttons_in_apps 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en 2026112195_lucide_icon_names 2026112200_wording_modules_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112330_success_toasts_en 2026112346_privacy_form 2026112347_privacy_form_en 2026112384_membership_members_only 2026112460_profile_stats_as_on_site 2026112581_add_icon 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1 2026120700_enable_browse_home_and_card_actions -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_organizations_txt_empty_title"><![CDATA[Организаций пока нет]]></string_add>
+</resources>
