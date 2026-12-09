@@ -536,35 +536,120 @@ if ($mixedResult === false)
 
 // 2026112498_page_sections_seed
 $mixedResult = (static function () {
-    foreach(BxDolPageQuery::getSectionsWithPages() as $sSection => $aSection) {
-        $aPages = BxDolPageQuery::getPagesSectionSettings(array_keys($aSection['pages']));
+    // Plain SQL on purpose, with no BxDolPage or BxDolPageQuery: the update that runs this migration has the previous
+    // version of those classes loaded, which has none of the section methods (see migrations/README.md).
+    $oDb = BxDolDb::getInstance();
+
+    $aDefaults = ['cover' => 1, 'cover_image' => 0, 'cover_hidden_on' => 0, 'title_show' => null, 'title_hidden_on' => null];
+    $fNorm = static function ($mixed) {
+        return $mixed === null ? null : (int)$mixed;
+    };
+
+    // Every section with its pages in the section's order: the submenu of a main menu item whose items open the pages.
+    // A page in more than one goes with its own module's.
+    $aSections = [];
+    $aRows = $oDb->getAll("SELECT `ms`.`object` AS `section`, `ms`.`module` AS `module`, `im`.`link` AS `home`, `p`.`object` AS `page`, `p`.`uri` AS `uri`, `p`.`module` AS `page_module`
+        FROM `sys_menu_items` AS `im`
+        INNER JOIN `sys_objects_menu` AS `mm` ON (`mm`.`set_name` = `im`.`set_name` AND `mm`.`object` = 'sys_site_submenu')
+        INNER JOIN `sys_objects_menu` AS `ms` ON (`ms`.`object` = `im`.`submenu_object`)
+        INNER JOIN `sys_menu_items` AS `i` ON (`i`.`set_name` = `ms`.`set_name`)
+        INNER JOIN `sys_objects_page` AS `p` ON (`i`.`link` = CONCAT('page.php?i=', `p`.`uri`))
+        ORDER BY `ms`.`object`, `i`.`order`, `p`.`object`");
+    foreach($aRows as $aRow) {
+        $sOwn = (string)$oDb->getOne("SELECT `ms`.`object`
+            FROM `sys_menu_items` AS `i`
+            INNER JOIN `sys_objects_menu` AS `ms` ON (`ms`.`set_name` = `i`.`set_name`)
+            INNER JOIN `sys_menu_items` AS `im` ON (`im`.`submenu_object` = `ms`.`object`)
+            INNER JOIN `sys_objects_menu` AS `mm` ON (`mm`.`set_name` = `im`.`set_name` AND `mm`.`object` = 'sys_site_submenu')
+            WHERE `i`.`link` = :link
+            ORDER BY `ms`.`module` = :module DESC, `ms`.`object` ASC
+            LIMIT 1", ['link' => 'page.php?i=' . $aRow['uri'], 'module' => (string)$aRow['page_module']]);
+        if($sOwn !== $aRow['section'])
+            continue;
+
+        if(!isset($aSections[$aRow['section']]))
+            $aSections[$aRow['section']] = [
+                'module' => $aRow['module'],
+                'home' => preg_match('/^page\.php\?i=(.*)$/s', $aRow['home'], $aMatch) ? $aMatch[1] : '',
+                'pages' => [],
+            ];
+
+        $aSections[$aRow['section']]['pages'][$aRow['page']] = $aRow['uri'];
+    }
+
+    foreach($aSections as $sSection => $aSection) {
+        $aPages = $oDb->getAllWithKey("SELECT `object`, `id`, `cover`, `cover_image`, `cover_hidden_on`, `title_show`, `title_hidden_on` FROM `sys_objects_page` WHERE `object` IN (" . $oDb->implode_escape(array_keys($aSection['pages'])) . ")", 'object');
         if(empty($aPages))
             continue;
 
-        // In the section's order (getSectionsWithPages), the home page first on a tie.
+        // In the section's order, the home page first on a tie.
         $aOrdered = [];
         foreach(array_keys($aSection['pages']) as $sObject)
             if(isset($aPages[$sObject]))
                 $aOrdered[$sObject] = $aPages[$sObject];
 
-        $aRow = BxDolPageQuery::getSection($sSection);
+        $aRow = $oDb->getRow("SELECT * FROM `sys_pages_sections` WHERE `object` = :object", ['object' => $sSection]);
         if(empty($aRow)) {
+            // The section's settings made from its pages', so that no page looks different: for the cover's fields the
+            // value most of its pages have (the home page's on a tie), for the title's the value all of them have, NULL
+            // (as the cover) where any page's follows its cover.
             $sHome = (string)array_search($aSection['home'], $aSection['pages'], true);
-            $aRow = BxDolPage::getSectionSeed($aOrdered, $sHome);
 
-            $aValues = $aRow;
-            $aValues['cover_hidden_on'] = $aValues['cover_hidden_on'] ? (string)$aValues['cover_hidden_on'] : '';
-            if($aValues['title_hidden_on'] !== null)
-                $aValues['title_hidden_on'] = (string)$aValues['title_hidden_on'];
+            $aRow = [];
+            foreach($aDefaults as $sField => $mixedDefault) {
+                $bTitle = in_array($sField, ['title_show', 'title_hidden_on'], true);
 
-            if(!BxDolPageQuery::setSection($sSection, $aSection['module'], $aValues))
+                $aCounts = [];
+                $bAnyNull = false;
+                foreach($aOrdered as $aPage) {
+                    $mixedValue = $fNorm(isset($aPage[$sField]) ? $aPage[$sField] : null);
+                    if($mixedValue === null) {
+                        $bAnyNull = true;
+                        continue;
+                    }
+
+                    $aCounts[$mixedValue] = (isset($aCounts[$mixedValue]) ? $aCounts[$mixedValue] : 0) + 1;
+                }
+
+                if(empty($aCounts) || ($bTitle && $bAnyNull)) {
+                    $aRow[$sField] = $fNorm($mixedDefault);
+                    continue;
+                }
+
+                $iMax = max($aCounts);
+                $aTop = array_keys(array_filter($aCounts, function($i) use ($iMax) { return $i == $iMax; }));
+
+                $mixedHome = $sHome !== '' && isset($aOrdered[$sHome][$sField]) ? $fNorm($aOrdered[$sHome][$sField]) : null;
+                $aRow[$sField] = $mixedHome !== null && in_array($mixedHome, $aTop, true) ? $mixedHome : (int)reset($aTop);
+            }
+
+            $aBind = $aRow;
+            $aBind['object'] = $sSection;
+            $aBind['module'] = $aSection['module'];
+            $aBind['cover_hidden_on'] = $aRow['cover_hidden_on'] ? (string)$aRow['cover_hidden_on'] : '';
+            if($aRow['title_hidden_on'] !== null)
+                $aBind['title_hidden_on'] = (string)$aRow['title_hidden_on'];
+
+            if($oDb->query("INSERT INTO `sys_pages_sections` SET `object` = :object, `module` = :module, `cover` = :cover, `cover_image` = :cover_image, `cover_hidden_on` = :cover_hidden_on, `title_show` = :title_show, `title_hidden_on` = :title_hidden_on", $aBind) === false)
                 return false;
         }
 
-        foreach(BxDolPage::getSectionPagesMatching($aOrdered, $aRow) as $sObject => $aFields)
-            if(!BxDolPageQuery::setPageFieldsToSection((int)$aOrdered[$sObject]['id'], $aFields))
+        // The pages that have the section's value take it from the section (NULL); a NULL section value matches nothing.
+        foreach($aOrdered as $aPage) {
+            $aSet = [];
+            foreach(array_keys($aDefaults) as $sField) {
+                $mixedSection = $fNorm(array_key_exists($sField, $aRow) ? $aRow[$sField] : null);
+                $mixedOwn = $fNorm(isset($aPage[$sField]) ? $aPage[$sField] : null);
+                if($mixedOwn !== null && $mixedSection !== null && $mixedOwn === $mixedSection)
+                    $aSet[] = "`" . $sField . "` = NULL";
+            }
+
+            if($aSet && $oDb->query("UPDATE `sys_objects_page` SET " . implode(', ', $aSet) . " WHERE `id` = :id", ['id' => (int)$aPage['id']]) === false)
                 return false;
+        }
     }
+
+    $oDb->cleanCache('sys_pages_objects_data');
 
     return true;
 })();
@@ -623,11 +708,23 @@ $mixedResult = (static function () {
     $oModules = BxDolModuleQuery::getInstance();
     $oModules->cleanModulesListCache();
 
-    foreach($oModules->getModules() as $aModule) {
-        $aConfig = BxDolInstallerUtils::getModuleConfig($aModule);
-        if($aConfig) {
-            $oModules->setModulePreview($aModule['id'], $aConfig);
-        }
+    // Plain SQL and the config read here, not BxDolModuleQuery::setModulePreview or BxDolInstallerUtils: the update that
+    // runs this migration has the previous version of those classes loaded (see migrations/README.md).
+    foreach($oDb->getAll("SELECT `id`, `path` FROM `sys_modules`") as $aModule) {
+        $sConfig = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'install/config.php';
+        if(!is_file($sConfig))
+            continue;
+
+        $aConfig = [];
+        ob_start();
+        include($sConfig);
+        ob_end_clean();
+
+        if(empty($aConfig['name']))
+            continue;
+
+        if($oDb->query("UPDATE `sys_modules` SET `preview` = :preview WHERE `id` = :id", ['preview' => !empty($aConfig['preview']) ? 1 : 0, 'id' => (int)$aModule['id']]) === false)
+            return false;
     }
 
     $oModules->cleanModulesListCache();
