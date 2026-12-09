@@ -59,11 +59,12 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
+        if($this->_isAdministration() && !$this->_isAllowedByConext())
+            return $this->_getActionResult([]);
+
         $aFields = explode(',', getParam($CNF['PARAM_EXPORT_TIME_FIELDS']));
-        if(!$aFields || !is_array($aFields)) {
-            echoJson([]);
-            return;
-        }
+        if(!$aFields || !is_array($aFields)) 
+            return $this->_getActionResult([]);
 
         $aTitles = $aConverters = [];
         foreach($aFields as $sField) {
@@ -75,33 +76,23 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
         }
 
         $sMethod = '_exportTo' . bx_gen_method_name(getParam($CNF['PARAM_EXPORT_TIME_TO']));
-        if(!method_exists($this, $sMethod)) {
-            echoJson([]);
-            return;
-        }
+        if(!method_exists($this, $sMethod)) 
+            return $this->_getActionResult([]);
 
         $aIds = $this->_getIds();
-        if(!$aIds || !is_array($aIds)) {
-            echoJson([]);
-            return;
-        }
+        if(!$aIds || !is_array($aIds)) 
+            return $this->_getActionResult([]);
 
-        if(($aFile = $this->$sMethod($aIds, $aFields, $aTitles, $aConverters)) === false) {
-            echoJson([]);
-            return;
-        }
+        if(($sFilePath = $this->$sMethod($aIds, $aFields, $aTitles, $aConverters)) === false) 
+            return $this->_getActionResult([]);
 
-        list($sFilePath, $sFileUrl) = $aFile;
+        $sFileUrl = '';
+        if(($oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE_EXPORT_FILES'])) && ($iFileId = $oStorage->storeFileFromPath($sFilePath, true, bx_get_logged_profile_id())) !== false)
+            $sFileUrl = $oStorage->getFileUrlById($iFileId);    
 
-        $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE_EXPORT_FILES']);
-        if($oStorage && ($iFileId = $oStorage->storeFileFromPath($sFilePath, true, bx_get_logged_profile_id())) !== false) {
-            $sFileUrl = $oStorage->getFileUrlById($iFileId);
+        @unlink($sFilePath);
 
-            @unlink($sFilePath);
-        }
-
-        echoJson(['redirect' => $sFileUrl]);
-        return;
+        return $this->_getActionResult($sFileUrl ? ['redirect' => $sFileUrl] : []);
     }
 
     public function getCode ($isDisplayHeader = true)
@@ -110,17 +101,6 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
             return $this->_getActionResult([]);
 
         return parent::getCode($isDisplayHeader);
-    }
-
-    protected function _isAllowedByConext($iContextPid = 0)
-    {
-        if(!$iContextPid)
-            $iContextPid = $this->_iContextPid;
-        if(!$iContextPid)
-            return false;
-
-        //--- The grid lists everybody's time in the context.
-        return $this->_oModule->getTimeRights($iContextPid)['view_logged_any'];
     }
 
     protected function _getFilterControls()
@@ -167,8 +147,8 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
 
         $aFieldsFlip = array_flip($aFields);
         foreach($aIds as $iId) {
-            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id', 'id' => $iId]);
-            if(!$aTrack || !is_array($aTrack))
+            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id_ext', 'id' => $iId]);
+            if(!$aTrack || !is_array($aTrack) || !$this->_isAllowedView($aTrack))
                 continue;
 
             $aConvert = array_intersect_key($aConverters, $aTrack);
@@ -180,7 +160,7 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
 
         fclose($oFileHandler);
 
-        return [$sFilePath, BX_DOL_URL_ROOT . 'tmp/' . $sFileName];
+        return $sFilePath;
     }
 
     protected function _exportToXml($aIds, $aFields, $aTitles, $aConverters)
@@ -201,8 +181,8 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
         xmlwriter_start_element($oXML, 'items');
 
         foreach($aIds as $iId) {
-            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id', 'id' => $iId]);
-            if(!$aTrack || !is_array($aTrack))
+            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id_ext', 'id' => $iId]);
+            if(!$aTrack || !is_array($aTrack) || !$this->_isAllowedView($aTrack))
                 continue;
 
             $aConvert = array_intersect_key($aConverters, $aTrack);
@@ -224,7 +204,7 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
         fwrite($oFileHandler, xmlwriter_output_memory($oXML));
         fclose($oFileHandler);
 
-        return [$sFilePath, BX_DOL_URL_ROOT . 'tmp/' . $sFileName];
+        return $sFilePath;
     }
 
     protected function _exportFieldConverterAuthorId($mixedValue)
