@@ -17,6 +17,8 @@ import { resolveBrowseEmptyState, shouldShowEmptyState } from 'app/lib/browse-qu
 import { layoutForList, paddingForList } from 'app/customization/functions'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
 import { useScreenTier } from 'app/context/measure'
+import { useInplacePage } from 'app/context/inplace-edit'
+import { inplaceItemMarks } from 'app/components/elements/inplace-edit/inplace-marks'
 import {
     getAddon,
     getDropdownItemsFromLeftColumnBlock,
@@ -341,6 +343,8 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
  */
 export function TabItem({ item, selectedIndex, onPress }) {
     const MenuItemSubmenu = registeredComponent('menu-item', 'submenu')
+    // The operator's edit mode marks the tab for its overlay, as UNA's site (the menu is marked around the tabs).
+    const marks = useInplacePage() ? inplaceItemMarks(item?.item) : {}
 
     if (item?.item?.id === 'hidden') return null
 
@@ -373,7 +377,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`}>
+        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}

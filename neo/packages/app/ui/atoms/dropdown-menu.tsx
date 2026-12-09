@@ -40,12 +40,16 @@ export type DropdownMenuItemData = DropdownGridMenuItem & {
     current?: boolean;
     /** Destructive action (Sign out, Delete): red text, soft red hover wash and icon chip. */
     destructive?: boolean;
+    /** Data attributes on the row: the operator's edit mode marks a menu's item for its overlay (inplace-marks). */
+    marks?: Record<string, string | undefined>;
 };
 
 export type DropdownMenuVariant = 'vertical' | 'horizontal' | 'nopad' | 'grid' | 'tabs-overflow';
 
 export type DropdownMenuProps = {
     items: DropdownMenuItemData[];
+    /** Data attributes on the list of rows (popup): the operator's edit mode marks the menu for its overlay. */
+    listMarks?: Record<string, string | undefined>;
     /** Handle selection yourself; otherwise items navigate / open modals. */
     onSelect?: (item: DropdownMenuItemData, event?: unknown) => void;
     /** Trigger content when `buttonProps` is omitted. */
@@ -180,6 +184,7 @@ function DropdownMenuPopup({
     columns = 1,
     size,
     plainIcons,
+    listMarks,
 }: DropdownMenuPopupProps) {
     const DropdownMenuItem = getDropdownMenuItem();
     const redirectdRef = useRef<RedirectHandle | null>(null);
@@ -371,6 +376,7 @@ function DropdownMenuPopup({
                                 : menuSettings.content_sections
                         }
                         style={sectionsRowStyle}
+                        {...listMarks}
                     >
                         {sections!.map((section: DropdownSection, sectionIndex: number) => (
                             <View
@@ -410,6 +416,7 @@ function DropdownMenuPopup({
                 ) : (
                     <DropdownMenuList
                         items={items}
+                        listMarks={listMarks}
                         onSelect={onSelect}
                         handleSelect={handleSelect}
                         classes={classes}
@@ -425,7 +432,7 @@ function DropdownMenuPopup({
     );
 }
 
-type DropdownMenuListProps = Pick<DropdownMenuProps, 'items' | 'onSelect' | 'size' | 'plainIcons'> & {
+type DropdownMenuListProps = Pick<DropdownMenuProps, 'items' | 'onSelect' | 'size' | 'plainIcons' | 'listMarks'> & {
     handleSelect: (event: unknown, item: DropdownMenuItemData) => void;
     classes: Record<string, string>;
     listRef: ReturnType<typeof useMenuHighlight>;
@@ -437,7 +444,7 @@ type DropdownMenuListProps = Pick<DropdownMenuProps, 'items' | 'onSelect' | 'siz
  * the list's own children, so the sliding highlight and the focus order treat them as rows of the list. The open
  * group lives here, inside the popup, which unmounts once the menu has closed, so every opening starts closed.
  */
-function DropdownMenuList({ items, onSelect, handleSelect, classes, size, plainIcons, listRef, listClassName }: Readonly<DropdownMenuListProps>) {
+function DropdownMenuList({ items, listMarks, onSelect, handleSelect, classes, size, plainIcons, listRef, listClassName }: Readonly<DropdownMenuListProps>) {
     const DropdownMenuItem = getDropdownMenuItem();
     const groupKey = (item: DropdownMenuItemData, index: number) => item.id ?? `group-${index}`;
     // A menu that is a single group has nothing else to show: that group starts open.
@@ -464,7 +471,7 @@ function DropdownMenuList({ items, onSelect, handleSelect, classes, size, plainI
     };
 
     return (
-        <View ref={listRef} className={listClassName}>
+        <View ref={listRef} className={listClassName} {...listMarks}>
             {items.flatMap((item, index) => {
                 if (!item.rows?.length) return [row(item, item.id ?? index, index)];
                 const key = groupKey(item, index);
@@ -710,6 +717,7 @@ export default function DropdownMenu({
     columns,
     size,
     plainIcons,
+    listMarks,
 }: DropdownMenuProps) {
     const isWeb = Platform.OS === 'web';
 
@@ -719,6 +727,7 @@ export default function DropdownMenu({
                 showOnTop={showOnTop}
                 align={align}
                 items={items}
+                listMarks={listMarks}
                 onSelect={onSelect}
                 children={children}
                 defaultOpen={defaultOpen}

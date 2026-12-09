@@ -10,6 +10,7 @@ import { getWindowSafeAreaInsets, useIsFocused } from 'app/lib/hooks/router';
 import { setAppSidebarUrl } from 'app/context/app-sidebar';
 import { InformerStrip } from 'app/components/elements/informer';
 import { isNativeTabsEnabled } from 'app/lib/util';
+import InplaceEditToggle from 'app/components/elements/inplace-edit/inplace-edit-toggle';
 
 /** A page failed to render: the header and the tab bar stay, so the app can go elsewhere. */
 const renderPageError = (error, reset) => appStatic('page_error', { error, reset });
@@ -42,6 +43,8 @@ export default function Layout({ data, children, layout }) {
                         {children}
                     </AnalyticsErrorBoundary>
                     <ScreenReadyMarker key={data?.url || ''} />
+                    {/* The operator's Edit mode switch, while the page has a block to edit in place. */}
+                    <InplaceEditToggle />
                 </View>
             </View>
         </HeaderOptionsProvider>

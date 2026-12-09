@@ -441,6 +441,111 @@ class BxDolPageQuery extends BxDolDb
         ]) !== false;
     }
 
+    /**
+     * A block's content and its search text (`text`), as Studio saves an HTML or raw block.
+     */
+    public function setPageBlockContentWithText($iId, $sContent, $sText)
+    {
+        return $this->query("UPDATE `sys_pages_blocks` SET `content` = :content, `text` = :text, `text_updated` = :updated WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'content' => $sContent,
+            'text' => $sText,
+            'updated' => time(),
+        ]) !== false;
+    }
+
+    /**
+     * A page's title or custom title (`cover_title`), a language key.
+     */
+    public function setPageTitle($iId, $sField, $sTitle)
+    {
+        if(!in_array($sField, ['title', 'cover_title'], true))
+            return false;
+
+        $bResult = $this->query("UPDATE `sys_objects_page` SET `" . $sField . "` = :title WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'title' => $sTitle,
+        ]) !== false;
+
+        // The pages are read from the cache (getPageObject).
+        $this->cleanCache('sys_pages_objects_data');
+
+        return $bResult;
+    }
+
+    /**
+     * A block's title, a language key.
+     */
+    public function setPageBlockTitle($iId, $sTitle)
+    {
+        return $this->query("UPDATE `sys_pages_blocks` SET `title` = :title WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'title' => $sTitle,
+        ]) !== false;
+    }
+
+    /**
+     * The page's blocks in its cells (not the inactive ones, cell 0), in their order: id => [cell_id, order].
+     * @param string $sObject page object
+     * @return array
+     */
+    public function getPageBlocksPlaces($sObject)
+    {
+        $aResult = [];
+        $aRows = $this->getAll("SELECT `id`, `cell_id`, `order` FROM `sys_pages_blocks` WHERE `object` = :object AND `cell_id` > 0 ORDER BY `cell_id` ASC, `order` ASC, `id` ASC", [
+            'object' => $sObject,
+        ]);
+        foreach($aRows as $aRow) {
+            $aResult[(int)$aRow['id']] = ['cell_id' => (int)$aRow['cell_id'], 'order' => (int)$aRow['order']];
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * A block's cell and its place in it.
+     */
+    public function setPageBlockPlace($iId, $iCellId, $iOrder)
+    {
+        return $this->query("UPDATE `sys_pages_blocks` SET `cell_id` = :cell, `order` = :order WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'cell' => (int)$iCellId,
+            'order' => (int)$iOrder,
+        ]) !== false;
+    }
+
+    /**
+     * How many captions use a language key: titles of pages, blocks and menu items, text blocks, and captions and
+     * descriptions of form fields. Strings that code reads by their key are not counted.
+     */
+    public function getLanguageKeyUses($sKey)
+    {
+        return (int)$this->getOne("SELECT
+            (SELECT COUNT(*) FROM `sys_objects_page` WHERE `title` = :key1)
+            + (SELECT COUNT(*) FROM `sys_pages_blocks` WHERE `title` = :key2)
+            + (SELECT COUNT(*) FROM `sys_pages_blocks` WHERE `type` = 'lang' AND `content` = :key3)
+            + (SELECT COUNT(*) FROM `sys_menu_items` WHERE `title` = :key4)
+            + (SELECT COUNT(*) FROM `sys_menu_items` WHERE `info` = :key7)
+            + (SELECT COUNT(*) FROM `sys_form_inputs` WHERE `caption` = :key5)
+            + (SELECT COUNT(*) FROM `sys_form_inputs` WHERE `info` = :key6)", [
+            'key1' => $sKey, 'key2' => $sKey, 'key3' => $sKey, 'key4' => $sKey, 'key5' => $sKey, 'key6' => $sKey, 'key7' => $sKey,
+        ]);
+    }
+
+    /**
+     * The page's blocks of these types that are on, on the site or (`$bIsApi`) in the apps: id => type.
+     */
+    public function getPageBlocksTypesByTypes($aTypes, $bIsApi = false)
+    {
+        if(empty($aTypes))
+            return [];
+
+        return $this->getPairs("SELECT `id`, `type` FROM `sys_pages_blocks` WHERE `object` = :object AND `cell_id` BETWEEN 1 AND :cells AND `type` IN (" . $this->implode_escape($aTypes) . ") AND " . ($bIsApi ? "`active_api` = 1" : "`active` = 1"), 'id', 'type', [
+            'object' => $this->_aObject['object'],
+            'cells' => (int)$this->_aObject['cells_number'],
+        ]);
+    }
+
     public function getPageBlockContentPlaceholder($iId)
     {
         $sQuery = $this->prepare("SELECT `id`, `module`, `template` FROM `sys_pages_content_placeholders` WHERE `id` = ?", $iId);

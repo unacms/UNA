@@ -17,11 +17,12 @@ import { FormInstanceProvider } from 'app/context/form-instance';
 import { useDebouncer } from '@tanstack/react-pacer'
 import { NeoButton } from 'app/design/controls';
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
-import { FormError } from 'app/components/form-fields/_field'
+import { FormError, fieldShowsCaption } from 'app/components/form-fields/_field'
 import { resolveLabelStyle, resolveRequiredMark } from 'app/lib/form/label-style'
 import { useTranslation } from 'react-i18next'
 import { useRouter, usePathname, redirectTo, useIsFocused } from 'app/lib/hooks/router'
 import { getTabKeyFromPathname } from 'app/lib/navigation/tab-history'
+import { inplaceField, useInplaceFormDisplay } from 'app/components/elements/inplace-edit/inplace-form';
 
 const isWeb = Platform.OS === 'web';
 const EMPTY_WATCH = {};
@@ -140,6 +141,8 @@ function FormContent({
     });
 
     const name = formBundle.form?.params?.display?.includes('_delete') ? '' : (formName || formBundle.form?.params?.display)
+    // The operator's edit mode marks the fields from Studio for its overlay, as UNA's site (inplace-form.tsx).
+    const inplaceDisplay = useInplaceFormDisplay(formBundle.form, formName);
 
     const skipUnsavedCloseGuard =
         exProps?.skipUnsavedCloseGuard === true || isFormUnsavedCloseGuardSkipped(name);
@@ -697,6 +700,13 @@ function FormContent({
                 ...(index === lastNonHiddenIndex && { noPadding: true }),
             },
         }));
+        // Fields beside a label column only where some field has a label (not a block's text edited in place). A
+        // switcher's or a checkbox's label is its own, but its control keeps to the column as before.
+        const captionColumn = inputs.some((input) => {
+            const props = input.props || {};
+            return props.type !== 'hidden' && (fieldShowsCaption(props) || (['switcher', 'checkbox'].includes(props.type) && !!props.caption));
+        });
+        if (!captionColumn) inputs = inputs.map((input) => ({ ...input, props: { ...input.props, caption_column: false } }));
     }
     const ElementForm = getFormType(name, formType)
 
@@ -765,8 +775,8 @@ function FormContent({
                 {Element && <Element {...formBundle.extra} />}
                 {errorMessage}
                 {!hideFormOnMsg ? (
-                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full gap-4'}`}>
-                        {inputs}
+                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full gap-4'}`} data-inplace-form={inplaceDisplay || undefined}>
+                        {inplaceDisplay && Array.isArray(inputs) ? inputs.map((input) => inplaceField(input, inplaceDisplay)) : inputs}
                         {(isAutoChange) && <Row className={`items-center justify-between  ${layout === 'hor' ? ' ' : ' '} `}>
                             {(stableStringify(defaultFormValues) != stableStringify(currentFormValues)) && <NeoButton
                                 controlSize="small"

@@ -2199,6 +2199,7 @@
     <string name="_adm_stg_cpt_option_sys_oauth_secret"><![CDATA[UNA account secret]]></string>
     <string name="_adm_stg_cpt_option_sys_page_cache_enable"><![CDATA[Enable Page cache]]></string>
     <string name="_adm_stg_cpt_option_sys_page_cache_engine"><![CDATA[Page cache engine (other than File option may require custom server setup)]]></string>
+    <string name="_adm_stg_cpt_option_sys_page_inplace_edit"><![CDATA[Edit text in place on pages]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_application_member"><![CDATA[Page width on Application pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_application_visitor"><![CDATA[Page width on Application pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_standard_member"><![CDATA[Page width on Standard pages for members]]></string>
@@ -2277,6 +2278,7 @@
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Editor files uploaded before this time open by links without a signature]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Live search results]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Set the maximum number of results displayed in Live Search suggestion box.]]></string>
+    <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Operators get an Edit mode switch on pages, to change text, HTML and raw HTML blocks, block titles, menu items and form field captions right where they are.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Profile search results]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Set the maximum number of results displayed per page in Profile Search.]]></string>
     <string name="_adm_stg_inf_option_sys_sounds_buttons"><![CDATA[Submit and other buttons. In the apps, buttons answer with haptics only.]]></string>
@@ -4865,6 +4867,25 @@
     <string name="_sys_page_description_location_in_section"><![CDATA[Location "{0}" search results in "{1}" section]]></string>
     <string name="_sys_page_description_mention"><![CDATA[Mentions of "{0}" search results]]></string>
     <string name="_sys_page_description_mention_in_section"><![CDATA[Mentions of "{0}" in "{1}" section search results]]></string>
+    <string name="_sys_page_inplace_edit_block"><![CDATA[Edit]]></string>
+    <string name="_sys_page_inplace_edit_off"><![CDATA[Edit mode: off]]></string>
+    <string name="_sys_page_inplace_edit_on"><![CDATA[Edit mode: on]]></string>
+    <string name="_sys_page_inplace_edit_language"><![CDATA[Language]]></string>
+    <string name="_sys_page_inplace_edit_language_unsaved"><![CDATA[Switch the language? What you changed here isn't saved.]]></string>
+    <string name="_sys_page_inplace_edit_err_not_allowed"><![CDATA[You cannot edit blocks on this page.]]></string>
+    <string name="_sys_page_inplace_edit_err_not_found"><![CDATA[This block cannot be edited here anymore. Reload the page and try again.]]></string>
+    <string name="_sys_page_inplace_edit_err_save"><![CDATA[The block wasn't saved. Try again.]]></string>
+    <string name="_sys_page_inplace_edit_mode"><![CDATA[Edit mode]]></string>
+    <string name="_sys_page_inplace_edit_move"><![CDATA[Drag to move]]></string>
+    <string name="_sys_page_inplace_edit_settings"><![CDATA[All settings]]></string>
+    <string name="_sys_page_inplace_edit_settings_menu"><![CDATA[Menu settings]]></string>
+    <string name="_sys_page_inplace_edit_settings_form"><![CDATA[Form settings]]></string>
+    <string name="_sys_page_inplace_edit_save"><![CDATA[Save]]></string>
+    <string name="_sys_page_inplace_edit_text"><![CDATA[Edit text]]></string>
+    <string name="_sys_page_inplace_edit_text_caption"><![CDATA[Text]]></string>
+    <string name="_sys_page_inplace_edit_text_err_empty"><![CDATA[Enter the text.]]></string>
+    <string name="_sys_page_inplace_edit_text_everywhere"><![CDATA[Change it everywhere]]></string>
+    <string name="_sys_page_inplace_edit_text_shared"><![CDATA[Other places use this text too ({0}). Leave this off to change it here only.]]></string>
 
     <string name="_sys_page_lang_block_about"><![CDATA[<p>Welcome! This is a community for people who want to meet others with similar interests, share what they know and keep in touch.</p>
 <p>Members set up a profile, post news, photos and links, comment on each other's posts and follow the people and topics they care about. Anyone can look around. To post, comment or message other members, sign up for an account.</p>

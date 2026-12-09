@@ -73,9 +73,12 @@ function PillIcon({ icon, isActive }: Readonly<{ icon?: string; isActive: boolea
 export default function MenuHorizontal({
     items,
     currentUrl = '',
+    itemMarks,
 }: Readonly<{
     items: MenuHorizontalItem[];
     currentUrl?: string;
+    /** The edit mode's marks of an item (inplace-marks), for its overlay. */
+    itemMarks?: (item: MenuHorizontalItem) => Record<string, string | undefined>;
 }>) {
     const pathname = usePathname();
     const searchParams = useLocalSearchParams();
@@ -140,7 +143,7 @@ export default function MenuHorizontal({
                     );
 
                     return (
-                        <View key={String(item?.id ?? item?.name ?? index)} className="shrink-0">
+                        <View key={String(item?.id ?? item?.name ?? index)} className="shrink-0" {...itemMarks?.(item)}>
                             {href ? (
                                 <Link
                                     href={href}

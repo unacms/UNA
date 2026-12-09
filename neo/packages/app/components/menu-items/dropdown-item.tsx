@@ -299,6 +299,7 @@ export default function DropdownMenuItem({ item, index, link, handleSelect, clas
             key={key}
             {...pressProps}
             {...(handleSelect || link ? cueAttributes(getPressCue(item, expanded)) : {})}
+            {...(item.marks as Record<string, string | undefined> | undefined)}
         >
             <Row className={`${rowClassName} w-full min-w-0`}>
                 {/* A disclosure's label shares the row with its chevron (views don't shrink by default), and sits at

@@ -58,6 +58,8 @@
     "sounds_level_full": "Sons : fort",
     "sounds_level_quiet": "Sons : doux",
     "sounds_level_off": "Sons : désactivés",
+    "edit_mode_on": "Mode édition : activé",
+    "edit_mode_off": "Mode édition : désactivé",
     "a11y_menu": "Accessibilité",
     "a11y_contrast": "Augmenter le contraste",
     "a11y_motion": "Réduire les animations",

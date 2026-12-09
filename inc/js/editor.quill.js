@@ -200,12 +200,19 @@ function bx_editor_init(oParams) {
             }  
             
         }
-        MenthionLink.blotName = 'menthion-link'; 
-        //MenthionLink.className = '1';
-        MenthionLink.tagName = 'a';                
+        //--- A mention is found by its class, so a plain <a> stays a link: with the tag alone, every link
+        //--- was taken for a mention and came out as an empty embed. A hashtag has a class of its own.
+        MenthionLink.blotName = 'menthion-link';
+        MenthionLink.className = 'bx-mention-link';
+        MenthionLink.tagName = 'a';
+        class TagLink extends MenthionLink {}
+        TagLink.className = 'bx-tag-link';
         Quill.register({
             'formats/menthion-link': MenthionLink
         });
+        Quill.register({
+            'formats/menthion-link': TagLink
+        }, true);
         
         class EmbedCode extends Embed {
             static create(value) {
@@ -321,7 +328,16 @@ function bx_editor_init(oParams) {
          theme: oParams.skin,
          modules: {
             clipboard: {
-                matchVisual: false
+                matchVisual: false,
+                //--- given here, as the editor converts its first content before addMatcher can be called
+                matchers: [
+                    //--- a mention saved without its class is still a mention
+                    ['a[dchar]:not(.bx-mention-link):not(.bx-tag-link), a[data-profile-id]:not(.bx-mention-link):not(.bx-tag-link)', function (node, delta) {
+                        const MenthionLink = Quill.import('formats/menthion-link');
+                        const Delta = Quill.import('delta');
+                        return new Delta().insert({'menthion-link': MenthionLink.value(node)}, MenthionLink.formats(node));
+                    }]
+                ]
             },
             syntax: true, 
             imageResize: {},

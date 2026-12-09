@@ -253,6 +253,82 @@ class BxDolFormQuery extends BxDolDb
         ));
     }
 
+    /**
+     * The fields of a form's display, in their order, the inactive ones too: id => [input_id, order]. The id is
+     * the display's row (sys_form_display_inputs), the input id the field's (sys_form_inputs).
+     * @param string $sDisplay display name
+     * @return array
+     */
+    static public function getDisplayInputsOrder($sDisplay)
+    {
+        $aResult = [];
+        $aRows = BxDolDb::getInstance()->getAll("SELECT `d`.`id`, `i`.`id` AS `input_id`, `d`.`order` FROM `sys_form_display_inputs` AS `d` INNER JOIN `sys_form_displays` AS `s` ON (`s`.`display_name` = `d`.`display_name`) INNER JOIN `sys_form_inputs` AS `i` ON (`i`.`object` = `s`.`object` AND `i`.`name` = `d`.`input_name`) WHERE `d`.`display_name` = :display ORDER BY `d`.`order` ASC, `d`.`id` ASC", [
+            'display' => $sDisplay,
+        ]);
+        foreach($aRows as $aRow) {
+            $aResult[(int)$aRow['id']] = ['input_id' => (int)$aRow['input_id'], 'order' => (int)$aRow['order']];
+        }
+
+        return $aResult;
+    }
+
+    static public function setDisplayInputOrder($iId, $iOrder)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `sys_form_display_inputs` SET `order` = :order WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'order' => (int)$iOrder,
+        ]) !== false;
+    }
+
+    /**
+     * A field in a form's display, as Studio's grid of fields edits it: its row in the display (sys_form_display_inputs),
+     * and its form and module.
+     * @param string $sDisplay display name
+     * @param int $iInputId the field's id (sys_form_inputs)
+     * @return array|false ['di_id', 'object', 'module']
+     */
+    static public function getDisplayInputForStudio($sDisplay, $iInputId)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `d`.`id` AS `di_id`, `s`.`object`, `s`.`module` FROM `sys_form_display_inputs` AS `d` INNER JOIN `sys_form_displays` AS `s` ON (`s`.`display_name` = `d`.`display_name`) INNER JOIN `sys_form_inputs` AS `i` ON (`i`.`object` = `s`.`object` AND `i`.`name` = `d`.`input_name`) WHERE `d`.`display_name` = :display AND `i`.`id` = :id LIMIT 1", [
+            'display' => $sDisplay,
+            'id' => (int)$iInputId,
+        ]);
+
+        return !empty($aRow) ? ['di_id' => (int)$aRow['di_id'], 'object' => $aRow['object'], 'module' => $aRow['module']] : false;
+    }
+
+    /**
+     * The form a display belongs to, as Studio's grid of forms edits it.
+     * @param string $sDisplay display name
+     * @return array|false ['id', 'object', 'module']
+     */
+    static public function getFormByDisplay($sDisplay)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `f`.`id`, `f`.`object`, `f`.`module` FROM `sys_objects_form` AS `f` INNER JOIN `sys_form_displays` AS `s` ON (`s`.`object` = `f`.`object`) WHERE `s`.`display_name` = :display LIMIT 1", [
+            'display' => $sDisplay,
+        ]);
+
+        return !empty($aRow) ? ['id' => (int)$aRow['id'], 'object' => $aRow['object'], 'module' => $aRow['module']] : false;
+    }
+
+    static public function getInputById($iId)
+    {
+        return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_inputs` WHERE `id`=:id LIMIT 1", [
+            'id' => (int)$iId
+        ]);
+    }
+
+    /**
+     * A form field's caption, a language key.
+     */
+    static public function setInputCaption($iId, $sCaption)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `sys_form_inputs` SET `caption` = :caption WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'caption' => $sCaption,
+        ]) !== false;
+    }
+
     static public function getInputByName($sObject, $sName)
     {
         return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_inputs` WHERE `object`=:object AND `name`=:name LIMIT 1", array(

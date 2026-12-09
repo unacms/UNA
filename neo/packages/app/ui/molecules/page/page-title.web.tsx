@@ -1,6 +1,7 @@
 import { decodeTextNode, isOwnHeadingPage } from 'app/lib/util';
 import { useCurrentUser } from 'app/context/user';
 import { resolvePageTitleMode } from 'app/lib/page-cover';
+import { useInplacePage } from 'app/context/inplace-edit';
 import type { PageTitleProps } from './page-title.types';
 
 /**
@@ -12,6 +13,7 @@ import type { PageTitleProps } from './page-title.types';
  */
 export function PageTitle({ data }: Readonly<PageTitleProps>) {
     const { currentUser } = useCurrentUser();
+    const inplace = !!useInplacePage();
     const isMember = Boolean(currentUser);
     const mode = resolvePageTitleMode(data, isMember, isOwnHeadingPage(data, !isMember));
     if (mode === 'none') return null;
@@ -23,8 +25,12 @@ export function PageTitle({ data }: Readonly<PageTitleProps>) {
         return <h1 className="sr-only">{title}</h1>;
     }
 
+    // The operator's edit mode edits the heading in place (inplace-overlay.web.tsx).
     return (
-        <h1 className="sr-only lg:not-sr-only lg:block font-main text-4xl font-bold tracking-tight leading-tight text-foreground">
+        <h1
+            className="sr-only lg:not-sr-only lg:block font-main text-4xl font-bold tracking-tight leading-tight text-foreground"
+            data-inplace-text={inplace ? JSON.stringify({ t: 'page' }) : undefined}
+        >
             {title}
         </h1>
     );
