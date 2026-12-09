@@ -1,5 +1,5 @@
 import { View, Row, ScrollView } from 'app/design/view'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getFormFieldByData } from 'app/lib/form/form-helpers'
 import { Keyboard, Platform } from 'react-native'
 import { useFormContext } from 'react-hook-form'
@@ -38,6 +38,8 @@ export default function FormComments(props) {
 
     // Jobs reviews send `cmt_mood` (star rating).
     const hasMood = !!props.data.inputs['cmt_mood']
+    // Slack-style formatting toggle: collapsed by default so rich comment composers stay uncluttered.
+    const [formattingOpen, setFormattingOpen] = useState(false)
 
     const rawEditorText = formContext.watch('cmt_text')
     const imagesValue = formContext.watch('cmt_image')
@@ -80,6 +82,7 @@ export default function FormComments(props) {
         if (!editorHtmlIsSubmittable(sanitizedHtml) && !hasFiles(images)) return;
 
         formContext.setValue('cmt_text', sanitizedHtml, { shouldValidate: true, shouldDirty: true });
+        setFormattingOpen(false);
         props.handleSubmit();
     };
 
@@ -104,29 +107,27 @@ export default function FormComments(props) {
     // Comment storage decides: images-only modules keep the photo icon, others get a generic attachment.
     const attachIcon = getStoragePickerKind(imageInput.ext_allow) === 'any' ? 'Paperclip' : 'Image'
 
-    // UNA's editor with a toolbar (Discussions): the composer is one box with the text on top and
-    // one bar under it, the toolbar from the left and attach and send at the right end. The editor
-    // draws no box of its own (`bg: 'transparent'`), and the avatar, which had a row to itself
-    // there, is left out. With rating stars the actions need their own row, as before.
+    // UNA's editor with a toolbar (Discussions): Slack-style single box with text on top,
+    // an optional horizontally scrollable formatting bar when toggled, and a clean bottom bar
+    // showing `+` (attachments) and `Aa` (formatting toggle) on the left and Send on the right.
+    // The editor draws no box of its own (`bg: 'transparent'`), and the avatar is left out.
+    // With rating stars the actions stay on the standard composer row.
     const isRich = props.data.inputs['cmt_text'].html == 2 || props.data.inputs['cmt_text'].html == 1
     const isRichBar = isRich && !hasMood
     const hasContent = !!hasText || !!imagesValue || isRich
 
     // Class strings picked by plain statements (each one written out for Tailwind).
-    let textBoxClass = 'px-4 pt-3 pb-2 min-h-12 flex-auto min-w-0 w-full'
+    let textBoxClass = 'px-4 pt-3 pb-2 min-h-10 flex-auto min-w-0 w-full'
     if (!isRichBar) {
         const justify = shouldGrowFromBottom ? 'justify-center' : 'justify-start'
         const room = hasContent ? 'mb-10 w-full' : 'ms-10'
         textBoxClass = `p-3 min-h-12 flex-auto min-w-0 items-center ${justify} ${room}`
     }
-    // Room at the end of the toolbar for attach and send (and the camera on native).
-    let toolbarClassName
-    if (isRichBar) toolbarClassName = isWeb ? 'pe-20' : 'pe-28'
     // The mood stars sit on the composer toolbar so the empty pill stays a single
     // line — same row as the placeholder and attach button — then drop to the
     // bottom with attach/send once the composer expands.
     const moodInline = hasMood && !hasContent
-    let actionsClass = isRichBar ? 'absolute bottom-1 right-1.5' : 'absolute bottom-1.5 right-1.5'
+    let actionsClass = 'absolute bottom-1.5 right-1.5'
     if (moodInline) actionsClass = 'pe-1.5'
 
     useEffect(() => {
@@ -168,7 +169,87 @@ export default function FormComments(props) {
                 'custom'
             )}
             <Row className={`w-full gap-1 flex-auto ${shouldGrowFromBottom ? 'items-end' : 'items-start'} `}>
-                <View className="flex-auto">
+                <View className="flex-auto min-w-0">
+                    {isRichBar ? (
+                        <View className="items-stretch min-w-0">
+                            <View
+                                className={textBoxClass}
+                                style={{
+                                    ...(isWeb && { transition: 'height 0.1s cubic-bezier(0.25, 0.1, 0.25, 1), padding-bottom 0.1s cubic-bezier(0.25, 0.1, 0.25, 1)' }),
+                                }}
+                            >
+                                {getFormFieldByData(
+                                    props.data.inputs['cmt_text'],
+                                    props.handleSubmit,
+                                    'custom',
+                                    {
+                                        form_name: props.name,
+                                        container_class: 'comments',
+                                        classes: 'text-card-foreground tiptap-comments',
+                                        autofocus: isAutoFocus,
+                                        bg: 'transparent',
+                                        toolbarOpen: formattingOpen,
+                                        onToolbarOpenChange: setFormattingOpen,
+                                        showToolbarToggle: true,
+                                        toolbarToggleSize: 'small',
+                                        toolbarToggleShape: 'circle',
+                                        toolbarClassName: '-mx-1.5 pt-1',
+                                        toolbarLeading: (
+                                            <>
+                                                <FileButton
+                                                    style="bordered"
+                                                    controlSize="small"
+                                                    borderShape="circle"
+                                                    field_name="cmt_image"
+                                                    icon="Plus"
+                                                    tooltip={t('Add attachment')}
+                                                    source="library"
+                                                />
+                                                {!isWeb && !formattingOpen ? (
+                                                    <FileButton
+                                                        field_name="cmt_image"
+                                                        style="borderless"
+                                                        controlSize="small"
+                                                        borderShape="circle"
+                                                        icon="Camera"
+                                                        source="camera"
+                                                    />
+                                                ) : null}
+                                            </>
+                                        ),
+                                        toolbarTrailing: getFormFieldByData(
+                                            submitInput,
+                                            handleSubmitWithSanitization,
+                                            'custom',
+                                            {
+                                                form_name: props.name,
+                                                disabled: !hasSubmittableText && !hasFiles(imagesValue),
+                                                className: 'w-full h-full',
+                                                notFullWidth: true,
+                                                noPadding: true,
+                                                icon_only: true,
+                                                icon: 'ArrowUp',
+                                                title: t('Send'),
+                                                size: 'sm',
+                                                style: 'glassProminent',
+                                                rounded: true,
+                                                alt: t('Post'),
+                                                tooltip: t('Post'),
+                                            }
+                                        ),
+                                        placeholder: t('Leave a comment...'),
+                                        noPadding: true,
+                                        initialHeight: minHeightEditor,
+                                        maxHeight: maxHeightEditor,
+                                        onFocus: setIsFocus,
+                                        // Cmd/Ctrl+Enter submits; plain Enter is a newline
+                                        // unless `comments.submit_comment_on_enter` is on.
+                                        onEnterSubmit: handleEditorEnterSubmit,
+                                    }
+                                )}
+                            </View>
+                        </View>
+                    ) : (
                     <View className="relative items-stretch">
                         <Row className={moodInline ? 'items-center' : undefined}>
                             <View
@@ -187,7 +268,6 @@ export default function FormComments(props) {
                                         classes: 'text-card-foreground tiptap-comments',
                                         autofocus: isAutoFocus,
                                         bg: 'transparent',
-                                        toolbarClassName,
                                         placeholder: t('Leave a comment...'),
                                         noPadding: true,
                                         initialHeight: minHeightEditor,
@@ -241,7 +321,7 @@ export default function FormComments(props) {
                                 </Row>
                             </View>
                         </Row>
-                        {currentUser && !isRichBar ? (
+                        {currentUser ? (
                             <View className="absolute flex bottom-1.5 left-1.5 items-center justify-center">
                                 <Profile
                                     {...currentUser}
@@ -253,6 +333,7 @@ export default function FormComments(props) {
                             </View>
                         ) : null}
                     </View>
+                    )}
                 </View>
             </Row>
             <ScrollView horizontal={true}>

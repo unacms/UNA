@@ -654,5 +654,7 @@
     "Move up": "Выше",
     "Move down": "Ниже",
     "The changes weren't saved. Try again.": "Изменения не сохранены. Попробуйте ещё раз.",
-    "The order wasn't saved. Try again.": "Порядок не сохранён. Попробуйте ещё раз."
+    "The order wasn't saved. Try again.": "Порядок не сохранён. Попробуйте ещё раз.",
+    "Formatting": "Форматирование",
+    "Hide formatting": "Скрыть форматирование"
 }
