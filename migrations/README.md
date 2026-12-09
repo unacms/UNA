@@ -162,11 +162,53 @@ returned function is called the same way.
 /*
  * UNA-Migration-Min-System-Version: 15.0.0
  * UNA-Migration-Scope: install
- * Editor videos: transcoder handlers for the new sys_videos_editor_* objects (#5776)
+ * Splash: the new default text, for sites that still have the old one
  */
 
-BxDolTranscoder::registerHandlersSystem();
+BxDolDb::getInstance()->query("UPDATE `sys_options` SET `value` = :new WHERE `name` = :name AND `value` = :old",
+    ['new' => 'New text', 'name' => 'sys_site_splash_code_web', 'old' => 'Old text']);
 ```
+
+#### Independent of the system code
+
+A migration is frozen: it runs once on a site that updates from any earlier release, and again on every
+folded or restored database, long after it was written. The system code it could call is not frozen, and
+it is not the code of the release the migration was written for:
+
+- **An update runs in the process that started it.** Studio's updater and `scripts/manage.php` load classes
+  of the previous release, copy the new files over them, and only then run the migrations. A class
+  loaded before the copy stays as it was, so a method added in this release is undefined in it
+  (`Call to undefined method BxDolPage::getSectionSeed()` stopped the 15.0.0-RC4 to RC5 update this way). A class
+  not loaded yet comes from the new files. Which one a migration gets depends on what the process
+  touched before, so never rely on either.
+- **Later releases change the code.** A method a migration calls may be renamed, get other arguments,
+  other defaults or other dependencies, or be removed, and a migration written today then breaks a
+  site that updates next year.
+
+So a migration needs nothing from the system code that was not there before it and is not certain to stay:
+
+- Work with SQL and plain PHP. `BxDolDb::getInstance()` with `query`, `getOne`, `getRow`, `getAll`,
+  `getAllWithKey`, `prepare` and `implode_escape` is the one way in, and
+  [`BxDolMigrationsHelper`](#shorthands-bxdolmigrationshelper) the other. Read what the migration needs from tables
+  and files with a query, `file_get_contents` or `include`, and write the new rows and values with a statement
+  of its own.
+- Do not call a method of another `BxDol*`, `BxBase*`, `BxTempl*` or module class (`BxDolPage`, `BxDolPageQuery`,
+  `BxDolModuleQuery`, `BxDolInstallerUtils`, a module's `Db` or `Module` class, ...), however old it is, and
+  never one added in the same release. Copy the few lines of logic you need into the migration, with a comment
+  saying where from. A copy is fine here: it is frozen on purpose.
+- Constants (`BX_DIRECTORY_PATH_MODULES`) are fine. A system function (`bx_*()`, `get_mb_*()`) only when it is old and certain to stay;
+  prefer plain PHP.
+- `BxDolMigrationsHelper` is allowed because it belongs to the migration runner, not to the system code: an update
+  loads it after the copy, and a method of it is only added, never renamed, changed or removed.
+- Do not move a migration's logic into a system method to share it with the application.
+- Keep the migration to simple operations (`UPDATE`, `INSERT ... WHERE NOT EXISTS`, `addColumn`). A `.sql`
+  migration cannot call anything, so it is the first choice. A `.php` one is for data the SQL cannot move.
+
+A `.php` migration is carried into a baseline as it is, and the fold runs it with the new code loaded, so it
+does not find a call like this. Look for one yourself: every `Bx...::` and every method of an object other
+than the database (`BxDolDb`) and `BxDolMigrationsHelper` is a call to remove. To test a migration, check out the previous
+release's tag as a second tree, share `inc/header.inc.php` and `plugins/` with it, and run the migration in it, so the
+classes loaded are the previous release's.
 
 #### Shorthands: `BxDolMigrationsHelper`
 
@@ -410,6 +452,10 @@ For every folder it then writes (`scripts/release/fold.php`):
   (module titles, for one). Install SQL has neither (the installer adds them from language files
   and module configs), so the comparison cannot show these changes. They run as they were
   written, guarded by the old value like every migration.
+
+A hand edit of a generated baseline is lost on the next `--write`, so it is recorded in
+[`scripts/release/fold-patches/`](../scripts/release/fold-patches/README.md) as a patch per fold, which `fold.sh --write`
+applies by itself.
 
 What a script can't decide or generate is a warning, printed before anything is written, and
 `--write` refuses to run while there are any (`fold.sh --write --accept-warnings` runs anyway,
