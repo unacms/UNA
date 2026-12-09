@@ -691,6 +691,17 @@ class BxTasksDb extends BxBaseModTextDb
 
                     $sWhereClause = "AND `ttt`.`id` = :id";
                     break;
+                
+                case 'id_ext':
+                    $aMethod['name'] = 'getRow';
+                    $aMethod['params'][1] = [
+                        'id' => $aParams['id']
+                    ];
+
+                    $sSelectClause .= ", ABS(`te`.`" . $CNF['FIELD_ALLOW_VIEW_TO'] . "`) AS `context_id`";
+                    $sJoinClause = "INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `te` ON `ttt`.`object_id` = `te`.`" . $CNF['FIELD_ID'] . "`";
+                    $sWhereClause = "AND `ttt`.`id` = :id";
+                    break;
 
                 case 'object_id':
                     $aMethod['params'][1] = [

@@ -326,8 +326,8 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
 
         $iTotal = 0;
         foreach($aIds as $iId) {
-            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id', 'id' => $iId]);
-            if(empty($aTrack) || !is_array($aTrack))
+            $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id_ext', 'id' => $iId]);
+            if(empty($aTrack) || !is_array($aTrack) || !$this->_isAllowedView($aTrack))
                 continue;
 
             $iTotal += $aTrack['value'];
@@ -353,8 +353,8 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id', 'id' => (int)$mixedId]);
-        if(!is_array($aTrack) || empty($aTrack))
+        $aTrack = $this->_oModule->_oDb->getTimeTracks(['sample' => 'id_ext', 'id' => (int)$mixedId]);
+        if(!is_array($aTrack) || empty($aTrack) || !$this->_isAllowedDelete($aTrack))
             return false;
 
         $iObjectId = (int)$aTrack['object_id'];
@@ -474,6 +474,31 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
         ]);
     }
 
+    protected function _isAllowedByConext($iContextPid = 0)
+    {
+        if(!($iContextPid = $iContextPid ?: $this->_iContextPid))
+            return false;
+
+        //--- The grid lists everybody's time in the context.
+        return $this->_oModule->getTimeRights($iContextPid)['view_logged_any'];
+    }
+
+    protected function _isAllowedView($aTrack)
+    {
+        if((int)$aTrack['author_id'] == bx_get_logged_profile_id())
+            return true;
+
+        if($this->_isContext()) {
+            if((!isset($aTrack['context_id']) || (int)$aTrack['context_id'] != $this->_iContextPid) && !$this->_isTrackInContext($aTrack))
+                return false;
+
+            if($this->_isAdministration() && $this->_isAllowedByConext())
+                return true;
+        }
+
+        return false;
+    }
+
     /**
      * Own entries everywhere; others' only in the administration grids and only for their Billed time.
      */
@@ -488,6 +513,11 @@ class BxTasksGridTime extends BxBaseModGeneralGrid
             return true;
 
         return $this->_isAdministration() && $bEditBilled;
+    }
+
+    protected function _isAllowedDelete($aTrack)
+    {
+        return $this->_isAllowedView($aTrack);
     }
 
     protected function _isTrackInContext($aTrack)
