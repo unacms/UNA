@@ -56,7 +56,7 @@ jobs:
             | grep -q -- "/$serial"; then
             continue
           fi
-          if ! grep -hE '^[^A-Za-z]*UNA-Migration-Baseline-Covers:' "$(dirname "$f")"/*.sql "$(dirname "$f")"/*.php 2>/dev/null | grep -qw -- "$id"; then
+          if ! grep -hE '^[^A-Za-z]*UNA-Migration-Baseline-Covers:' "$(dirname "$f")"/*.sql "$(dirname "$f")"/*.php "$(dirname "$f")"/*.xml 2>/dev/null | grep -qw -- "$id"; then
             echo "::error file=$f::A migration on master is deleted only when a baseline in its folder covers it"
             fail=1
           fi
