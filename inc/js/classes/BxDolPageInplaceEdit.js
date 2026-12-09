@@ -201,7 +201,7 @@ BxDolPageInplaceEdit.prototype.init = function()
 
         var oBlock = $(oEvent.target).closest('.' + $this._sClassEditing);
         if(oBlock.length)
-            $this.cancel(parseInt(oBlock.attr('id').replace('bx-page-block-', '')));
+            $this.cancel(Number.parseInt(oBlock.attr('id').replace('bx-page-block-', ''), 10));
         else
             $this._hidePencil();
     });
@@ -753,7 +753,7 @@ BxDolPageInplaceEdit.prototype._getTarget = function(oElement, bNoText)
     if(oBlock.length) {
         var oContent = this._getContent(oBlock);
         if(oContent.length && oContent.is(':visible'))
-            return {t: 'content', i: parseInt(oBlock.attr('id').replace('bx-page-block-', '')), el: oContent, rect: oContent[0].getBoundingClientRect()};
+            return {t: 'content', i: Number.parseInt(oBlock.attr('id').replace('bx-page-block-', ''), 10), el: oContent, rect: oContent[0].getBoundingClientRect()};
     }
 
     return null;
@@ -1084,7 +1084,7 @@ BxDolPageInplaceEdit.prototype._closeUnchanged = function(oElement)
             return;
 
         if(!$this._isChanged(oBlock.find('.bx-page-inplace-edit-form:first')))
-            $this.cancel(parseInt(sBlockId));
+            $this.cancel(Number.parseInt(sBlockId, 10));
     });
 
     return false;
@@ -1418,7 +1418,7 @@ BxDolPageInplaceEdit.prototype._getCell = function(oCell)
     if(!oCell.is('.bx-layout-cell') || !this._sPageId || !oCell.closest('#' + this._sPageId).length)
         return 0;
 
-    return parseInt(this._oCells[oCell.attr('id')]) || 0;
+    return Number.parseInt(this._oCells[oCell.attr('id')], 10) || 0;
 };
 
 /**
@@ -1756,7 +1756,7 @@ BxDolPageInplaceEdit.prototype._saveOrder = function(oDrag)
         t: oDrag.t,
         csrf_token: this._sCsrfToken
     }, oState), function(oData) {
-        if(!oData || parseInt(oData.code) !== 0)
+        if(!oData || Number.parseInt(oData.code, 10) !== 0)
             fRestore(oData && oData.msg);
     }, 'json').fail(function() {
         fRestore();

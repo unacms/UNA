@@ -424,7 +424,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
      * @param int $iLangId language id, 0 for every language
      * @return boolean
      */
-    function updateLanguageStringKeepCategory($sKey, $mixedString, $iLangId = 0, $bRecompile = true)
+    public function updateLanguageStringKeepCategory($sKey, $mixedString, $iLangId = 0, $bRecompile = true)
     {
         $aKey = array();
         $this->oDb->getKeysBy(array('type' => 'by_name', 'value' => bx_process_input($sKey)), $aKey);
