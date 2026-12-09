@@ -632,12 +632,21 @@ class BxBasePage extends BxDolPage
             }
 
             if(in_array($sType, ['text_translatable', 'textarea_translatable'])) {
-                // The key stays, the texts come per language.
-                $aResult[$sName] = isset($aInput['value']) ? $aInput['value'] : '';
-                foreach(BxDolStudioLanguagesUtils::getInstance()->getLanguagesInfo() as $aLanguage) {
+                // The key stays, the texts come per language. A language the apps didn't send keeps its text: Studio
+                // checks every language (BxDolStudioForm::checkLengthTranslatable).
+                $sValue = isset($aInput['value']) ? (string)$aInput['value'] : '';
+                $aResult[$sName] = $sValue;
+
+                $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+                $aStrings = $sValue !== '' ? $oLanguage->getLanguageString($sValue) : [];
+                foreach($oLanguage->getLanguagesInfo() as $aLanguage) {
                     $sLangName = $sName . '-' . $aLanguage['name'];
                     if(array_key_exists($sLangName, $aValues) && !is_array($aValues[$sLangName]))
                         $aResult[$sLangName] = (string)$aValues[$sLangName];
+                    else if(isset($aStrings[$aLanguage['id']]['string']))
+                        $aResult[$sLangName] = (string)$aStrings[$aLanguage['id']]['string'];
+                    else if(is_array($aStrings) && empty($aStrings))
+                        $aResult[$sLangName] = $sValue; // a text, not a key: the same in every language
                 }
 
                 continue;

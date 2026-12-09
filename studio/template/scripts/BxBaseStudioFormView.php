@@ -49,7 +49,7 @@ class BxBaseStudioFormView extends BxDolStudioForm
         return !empty($aCaptured) ? $aCaptured[0] : null;
     }
 
-    function getCode($bDynamicMode = false)
+    public function getCode($bDynamicMode = false)
     {
         if(self::$_aCaptured !== null) {
             self::$_aCaptured[] = $this;

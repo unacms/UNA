@@ -22,6 +22,8 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
     private array $_aKeys = [];
     /** Menu item ids the test added. */
     private array $_aMenuItems = [];
+    /** A language the test added (sys_localization_languages), 0 for none. */
+    private int $_iLanguage = 0;
 
     protected function setUp(): void
     {
@@ -47,6 +49,9 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
 
         foreach ($this->_aKeys as $sKey)
             BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($sKey);
+
+        if ($this->_iLanguage)
+            $this->_oPdo->exec('DELETE FROM `sys_localization_languages` WHERE `ID` = ' . $this->_iLanguage);
 
         setParam('sys_page_inplace_edit', $this->_sParamBackup);
 
@@ -883,6 +888,31 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->bxLoginAsUser();
         $this->assertSame(1, $oService->serviceGetInplaceText('home', json_encode($aTarget))['code'], 'A member gets nothing.');
         $this->assertSame(1, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sA, $sB]])['code']);
+    }
+
+    public function testAStudioWindowKeepsTheTextsOfLanguagesTheAppsDidNotSend(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+
+        // A second language: Studio checks a block's title in every language (checkLengthTranslatable).
+        $this->_oPdo->exec("INSERT INTO `sys_localization_languages` (`Name`, `Flag`, `Title`, `LanguageCountry`, `Enabled`) VALUES ('zz', 'zz', 'Test language', 'zz_ZZ', 1)");
+        $this->_iLanguage = (int)$this->_oPdo->lastInsertId();
+        BxDolDb::getInstance()->cleanMemoryAll();
+
+        $sTitle = $this->_addKey('Block title');
+        $iBlock = $this->_addBlock('raw', '<p>Raw</p>', self::PAGE, 1, $sTitle);
+
+        // The apps send the text in the language they show.
+        $aSaved = $oPage->getInplaceStudioFormAPI('block', ['i' => (string)$iBlock], ['title-' . $sLang => 'Block title saved']);
+        $this->assertSame(['code' => 0, 'saved' => true], $aSaved);
+        $this->assertSame('Block title saved', $this->_string($sTitle));
+
+        $aOther = BxDolStudioLanguagesUtils::getInstance()->getLanguageString($sTitle, $this->_iLanguage);
+        $this->assertSame('Block title', $aOther['string'] ?? null, 'The other language keeps its text.');
     }
 
     public function testTheAppsGetStudiosEditWindowsAsFormsAndSaveThem(): void

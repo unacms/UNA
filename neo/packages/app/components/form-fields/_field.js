@@ -411,8 +411,7 @@ export default function Field({
                     {captionElement}
                     <View
                         className={cn(
-                            'w-full gap-2',
-                            hasLabelColumn && '@5xl/form-container:w-3/4',
+                            hasLabelColumn ? 'w-full gap-2 @5xl/form-container:w-3/4' : 'w-full gap-2',
                             !isShowCaption && hasLabelColumn && '@5xl/form-container:ml-auto',
                             linkOrdered && 'order-3'
                         )}
