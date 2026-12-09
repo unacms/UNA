@@ -193,7 +193,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_channels_view_actions_more', 'bx_channels', 'notes', '_sys_menu_item_title_system_va_notes', '_sys_menu_item_title_va_notes', 'javascript:void(0)', 'javascript:bx_get_notes(this,  ''{module_uri}'', {content_id});', '', 'exclamation-triangle', '', 192, 1, 0, 20),
 ('bx_channels_view_actions_more', 'bx_channels', 'edit-channel-profile', '_bx_channels_menu_item_title_system_edit_profile', '_bx_channels_menu_item_title_edit_profile', 'page.php?i=edit-channel-profile&id={content_id}', '', '', 'pencil-alt', '', 2147483647, 0, 0, 40),
 ('bx_channels_view_actions_more', 'bx_channels', 'delete-channel-profile', '_bx_channels_menu_item_title_system_delete_profile', '_bx_channels_menu_item_title_delete_profile', 'page.php?i=delete-channel-profile&id={content_id}', '', '', 'remove', '', 2147483647, 1, 0, 50),
-('bx_channels_view_actions_more', 'bx_channels', 'edit-channel-profile-status', '_bx_channels_menu_item_title_system_edit_profile_status', '_bx_channels_menu_item_title_edit_profile_status', 'page.php?i=edit-channel-profile-status&id={content_id}', '', '', 'archive', '', 2147483647, '', 1, 0, 55);
+('bx_channels_view_actions_more', 'bx_channels', 'edit-channel-profile-status', '_bx_channels_menu_item_title_system_edit_profile_status', '_bx_channels_menu_item_title_edit_profile_status', 'page.php?i=edit-channel-profile-status&id={content_id}', '', '', 'archive', '', 2147483647, 1, 0, 55);
 
 -- MENU: all actions menu for view entry 
 
