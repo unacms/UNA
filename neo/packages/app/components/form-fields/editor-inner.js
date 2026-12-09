@@ -40,6 +40,14 @@ export default function RftText(props) {
         html,
         bg,
         toolbarClassName,
+        toolbarOpen,
+        toolbarDefaultOpen,
+        onToolbarOpenChange,
+        showToolbarToggle = true,
+        toolbarToggleSize,
+        toolbarToggleShape,
+        toolbarLeading,
+        toolbarTrailing,
         enableSubmitOnEnter = false,
         placeholder,
         form_name,
@@ -985,7 +993,19 @@ export default function RftText(props) {
             </Pressable>
 
             {isToolBar ? (
-                <EditorToolbar items={toolbarItems} linkBar={linkBar} className={toolbarClassName} />
+                <EditorToolbar
+                    items={toolbarItems}
+                    linkBar={linkBar}
+                    open={toolbarOpen}
+                    defaultOpen={toolbarDefaultOpen}
+                    onOpenChange={onToolbarOpenChange}
+                    showToggle={showToolbarToggle}
+                    toggleControlSize={toolbarToggleSize}
+                    toggleBorderShape={toolbarToggleShape}
+                    leading={toolbarLeading}
+                    trailing={toolbarTrailing}
+                    className={toolbarClassName}
+                />
             ) : null}
             <TextInput
                 key={inputKey}

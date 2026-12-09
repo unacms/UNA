@@ -61,6 +61,64 @@ class BxDolMenuQuery extends BxDolDb
         return (string)$oDb->getOne($sQuery);
     }
 
+    /**
+     * A menu item's title or description (`info`), a language key.
+     * @param int $iId menu item id
+     * @param string $sField title or info
+     * @param string $sKey the language key
+     * @return boolean
+     */
+    static public function setMenuItemText($iId, $sField, $sKey)
+    {
+        if(!in_array($sField, ['title', 'info']))
+            return false;
+
+        return BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `" . $sField . "` = :key WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'key' => $sKey,
+        ]) !== false;
+    }
+
+    /**
+     * The items of a set, in their order: id => [name, parent_id, order].
+     * @param string $sSetName set name
+     * @return array
+     */
+    static public function getMenuItemsOrder($sSetName)
+    {
+        $aResult = [];
+        $aRows = BxDolDb::getInstance()->getAll("SELECT `id`, `name`, `parent_id`, `order` FROM `sys_menu_items` WHERE `set_name` = :set ORDER BY `order` ASC, `id` ASC", [
+            'set' => $sSetName,
+        ]);
+        foreach($aRows as $aRow) {
+            $aResult[(int)$aRow['id']] = ['name' => $aRow['name'], 'parent_id' => (int)$aRow['parent_id'], 'order' => (int)$aRow['order']];
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * A set's item by its name (the first, as the menu shows the first of a name), with its module.
+     * @return array|false ['id', 'module']
+     */
+    static public function getMenuItemByName($sSetName, $sName)
+    {
+        $aRow = BxDolDb::getInstance()->getRow("SELECT `id`, `module` FROM `sys_menu_items` WHERE `set_name` = :set AND `name` = :name ORDER BY `order` ASC, `id` ASC LIMIT 1", [
+            'set' => $sSetName,
+            'name' => $sName,
+        ]);
+
+        return !empty($aRow) ? ['id' => (int)$aRow['id'], 'module' => $aRow['module']] : false;
+    }
+
+    static public function setMenuItemOrder($iId, $iOrder)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `order` = :order WHERE `id` = :id", [
+            'id' => (int)$iId,
+            'order' => (int)$iOrder,
+        ]) !== false;
+    }
+
     static public function addMenuItemToSet($aMenuItem)
     {
         $oDb = BxDolDb::getInstance();

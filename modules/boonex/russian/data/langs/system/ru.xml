@@ -1841,12 +1841,13 @@
 	<string name="_adm_pgt_txt_status_off"><![CDATA[Выкл.]]></string>
 	<string name="_adm_pgt_txt_status_on"><![CDATA[Вкл.]]></string>
 	<string name="_adm_pgt_txt_text"><![CDATA[Текст]]></string>
-        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Само сообщение будет здесь.]]></string>
+        <string name="_adm_pgt_txt_et_c_content"><![CDATA[Само сообщение будет здесь. Не изменяйте этот заполнитель!]]></string>
         <string name="_adm_pgt_txt_et_hf_inf"><![CDATA[Внимание. Неправильное применение HTML может повредить дизайн email сообщения. Также убедитесь в том, что маркер {unsubscribe} присутствует хотя бы в одном из темплейтов (заголовок и/или основание).]]></string>
         <string name="_adm_pgt_btn_et_hf_editor"><![CDATA[Использовать визуальный редактор]]></string>
         <string name="_adm_pgt_btn_et_hf_submit"><![CDATA[Выполнить]]></string>
         <string name="_adm_pgt_scs_et_hf_save"><![CDATA[Изменения сохранены.]]></string>
         <string name="_adm_pgt_err_et_hf_save"><![CDATA[Невозможно сохранить изменения.]]></string>
+        <string name="_adm_pgt_err_et_hf_save_placeholder"><![CDATA[Невозможно сохранить изменения, поскольку заполнитель содержимого был удален или изменен.]]></string>
         <string name="_adm_pgt_err_et_hf_save_unsubscribe"><![CDATA[Невозможно сохранить изменения, так как маркер {unsubscribe} был удален из темплейтов заголовка и основания одновременно.]]></string>
 	<string name="_adm_prm_btn_actions_cancel"><![CDATA[Отменить]]></string>
 	<string name="_adm_prm_btn_actions_options"><![CDATA[Редактировать опции]]></string>
@@ -2170,6 +2171,7 @@
     <string name="_adm_stg_cpt_option_sys_oauth_secret"><![CDATA[UNA-аккаунт - Secret (секретное слово)]]></string>
     <string name="_adm_stg_cpt_option_sys_page_cache_enable"><![CDATA[Задействовать кэш для страниц]]></string>
     <string name="_adm_stg_cpt_option_sys_page_cache_engine"><![CDATA[Кэш-движок для страниц (значение, отличное от File, может потребовать дополнительной настройки сервера)]]></string>
+    <string name="_adm_stg_cpt_option_sys_page_inplace_edit"><![CDATA[Правка текста прямо на страницах]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_application_member"><![CDATA[Ширина страницы на страницах-приложениях для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_application_visitor"><![CDATA[Ширина страницы на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_page_width_standard_member"><![CDATA[Ширина страницы на обычных страницах для участников]]></string>
@@ -2249,6 +2251,7 @@
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Результаты интерактивного поиска]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых в поле предложений интерактивного поиска.]]></string>
+    <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Операторы получают на страницах переключатель «Режим правки», чтобы менять прямо на месте текстовые, HTML- и raw-блоки, заголовки блоков, пункты меню и подписи полей форм.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Результаты поиска профилей]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых на странице поиска профиля.]]></string>
     <string name="_adm_stg_inf_option_sys_sounds_buttons"><![CDATA[Кнопки отправки и другие кнопки. В приложениях кнопки отвечают только вибрацией.]]></string>
@@ -4814,6 +4817,25 @@
         <string name="_sys_page_description_location_in_section"><![CDATA[Результаты поиска по местоположению "{0}" в разделе "{1}"]]></string>
         <string name="_sys_page_description_mention"><![CDATA[Результаты поиска, где упоминается "{0}"]]></string>
         <string name="_sys_page_description_mention_in_section"><![CDATA[Результаты поиска, где упоминается "{0}" в разделе "{1}"]]></string>
+	<string name="_sys_page_inplace_edit_block"><![CDATA[Изменить]]></string>
+	<string name="_sys_page_inplace_edit_off"><![CDATA[Режим правки: выкл.]]></string>
+	<string name="_sys_page_inplace_edit_on"><![CDATA[Режим правки: вкл.]]></string>
+	<string name="_sys_page_inplace_edit_language"><![CDATA[Язык]]></string>
+	<string name="_sys_page_inplace_edit_language_unsaved"><![CDATA[Переключить язык? Изменения здесь не сохранены.]]></string>
+	<string name="_sys_page_inplace_edit_err_not_allowed"><![CDATA[Вы не можете менять блоки на этой странице.]]></string>
+	<string name="_sys_page_inplace_edit_err_not_found"><![CDATA[Этот блок здесь больше нельзя изменить. Обновите страницу и попробуйте ещё раз.]]></string>
+	<string name="_sys_page_inplace_edit_err_save"><![CDATA[Блок не сохранён. Попробуйте ещё раз.]]></string>
+	<string name="_sys_page_inplace_edit_mode"><![CDATA[Режим правки]]></string>
+	<string name="_sys_page_inplace_edit_move"><![CDATA[Перетащите, чтобы переместить]]></string>
+	<string name="_sys_page_inplace_edit_settings"><![CDATA[Все настройки]]></string>
+	<string name="_sys_page_inplace_edit_settings_menu"><![CDATA[Настройки меню]]></string>
+	<string name="_sys_page_inplace_edit_settings_form"><![CDATA[Настройки формы]]></string>
+	<string name="_sys_page_inplace_edit_save"><![CDATA[Сохранить]]></string>
+	<string name="_sys_page_inplace_edit_text"><![CDATA[Изменить текст]]></string>
+	<string name="_sys_page_inplace_edit_text_caption"><![CDATA[Текст]]></string>
+	<string name="_sys_page_inplace_edit_text_err_empty"><![CDATA[Введите текст.]]></string>
+	<string name="_sys_page_inplace_edit_text_everywhere"><![CDATA[Изменить везде]]></string>
+	<string name="_sys_page_inplace_edit_text_shared"><![CDATA[Этот текст используется и в других местах ({0}). Оставьте выключенным, чтобы изменить только здесь.]]></string>
 
 	<string name="_sys_page_lang_block_about"><![CDATA[<p>Добро пожаловать! Это сообщество для тех, кто хочет находить людей со схожими интересами, делиться знаниями и оставаться на связи.</p>
 <p>Участники заполняют профиль, публикуют новости, фото и ссылки, комментируют записи друг друга и подписываются на интересных им людей и темы. Смотреть сайт может любой. Чтобы публиковать, комментировать и писать другим участникам, зарегистрируйтесь.</p>

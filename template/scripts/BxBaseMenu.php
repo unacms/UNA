@@ -47,6 +47,11 @@ class BxBaseMenu extends BxDolMenu
     protected $_bInApiCall = false;
 
     /**
+     * Whether the items made for the apps say what the operator's edit mode can change in them (getCodeAPI).
+     */
+    protected $_bInplaceApi = false;
+
+    /**
      * Menus drawn as tabs, by template or by a menu's own flag: picking one of their items plays Cuelume's select
      * (interface sounds, see bx_sound).
      */
@@ -145,6 +150,10 @@ class BxBaseMenu extends BxDolMenu
             // The output marks the selected item (bx-menu-tab-active), so each selected item gets its own entry.
             if($this->_bHx) {
                 $sCacheKey .= '_hx';
+            }
+            // The operator's edit mode marks the items it can edit.
+            if($this->_isInplaceEdit()) {
+                $sCacheKey .= '_ie';
             }
             $sCacheKey .= $this->_getCacheKeySelected($sCacheKey);
 
@@ -294,6 +303,10 @@ class BxBaseMenu extends BxDolMenu
     {
         $aItems = [];
 
+        // The operator's edit mode in the apps: the items say which of their texts it can change.
+        $bPrevInplaceApi = $this->_bInplaceApi;
+        $this->_bInplaceApi = BxDolPage::isInplaceEditAllowed();
+
         $bPrevInApiCall = $this->_bInApiCall;
         $this->_bInApiCall = true;
         try {
@@ -305,7 +318,12 @@ class BxBaseMenu extends BxDolMenu
         if(!empty($aVars['bx_repeat:menu_items']))
             $aItems = $aVars['bx_repeat:menu_items'];
 
+        $bInplace = $this->_bInplaceApi;
+        $this->_bInplaceApi = $bPrevInplaceApi;
+
         return [
+            // A menu the operator's edit mode can change: its items move and open Studio by their names.
+            'inplace' => $bInplace,
             'object' => $this->_sObject,
             'title' => _t($this->_aObject['title_public']),
             'config' => $this->_aObject['config_api'],
@@ -761,6 +779,57 @@ class BxBaseMenu extends BxDolMenu
         return $aResult;
     }
 
+    /**
+     * Whether the operator's edit mode is on this page (BxDolPage::isInplaceEditAllowed): it marks the items whose
+     * title or description it can edit.
+     */
+    protected function _isInplaceEdit()
+    {
+        return !$this->_bIsApi && BxDolPage::isInplaceEditAllowed();
+    }
+
+    /**
+     * The item's classes for the edit mode: `bx-menu-item-inplace` when it shows its title as its language string
+     * has it, `bx-menu-item-inplace-info` the same for its description. Not a title made of markers (a name, a
+     * language) nor one without a key.
+     * @param array $a the item, its title and description translated and their markers replaced
+     * @param array $aKeys its title and description as they are stored
+     * @return string
+     */
+    protected function _getInplaceEditClasses($a, $aKeys)
+    {
+        $aClasses = ['title' => ' bx-menu-item-inplace', 'info' => ' bx-menu-item-inplace-info'];
+
+        $sResult = '';
+        foreach($this->_getInplaceEditFields($a, $aKeys) as $sField)
+            $sResult .= $aClasses[$sField];
+
+        return $sResult;
+    }
+
+    /**
+     * The item's texts the edit mode can change: title and info, each when the item shows it as its language string
+     * has it.
+     * @param array $a the item, its title and description translated and their markers replaced
+     * @param array $aKeys its title and description as they are stored
+     * @return array
+     */
+    protected function _getInplaceEditFields($a, $aKeys)
+    {
+        $aResult = [];
+        foreach(['title', 'info'] as $sField) {
+            $sKey = isset($aKeys[$sField]) ? $aKeys[$sField] : '';
+            if($sKey === '' || get_mb_substr($sKey, 0, 1) != '_' || preg_match('/\s/u', $sKey))
+                continue;
+
+            $sText = _t($sKey);
+            if($sText !== $sKey && $sText !== '' && isset($a[$sField]) && $sText === $a[$sField])
+                $aResult[] = $sField;
+        }
+
+        return $aResult;
+    }
+
     protected function _getMenuItem ($a)
     {
         if (!$this->_isActive($a) || !$this->_isVisible($a))
@@ -782,6 +851,11 @@ class BxBaseMenu extends BxDolMenu
             $this->_aSelected = $a;
 
         $a['object'] = $this->_sObject;
+
+        $aKeys = [
+            'title' => trim((string)$a['title']),
+            'info' => isset($a['info']) ? trim((string)$a['info']) : '',
+        ];
 
         $a['title'] = _t($a['title']);
         $a['title_attr'] = $this->_getMenuTitle($a);
@@ -816,6 +890,8 @@ class BxBaseMenu extends BxDolMenu
             $a['class_add'] .= ' bx-menu-item-icon-only';
         if($bIsSelected)
             $a['class_add'] .= ' bx-menu-tab-active';
+        if(!$a['icon_only'] && $this->_isInplaceEdit())
+            $a['class_add'] .= $this->_getInplaceEditClasses($a, $aKeys);
         $a['class_add'] .= $this->_getVisibilityClass($a);
         if(!$this->_bIsApi)
             $a['class_add'] .= $this->getButtonClasses();
@@ -973,6 +1049,13 @@ class BxBaseMenu extends BxDolMenu
         if(($aMarkers = $this->_getMenuMarkers($a)) && is_array($aMarkers))
             $this->addMarkers($aMarkers);
         $aResult = $this->_replaceMarkers($aResult);
+
+        // The texts the operator's edit mode can change in place (title, info), as on the site.
+        if($this->_bInplaceApi)
+            $aResult['inplace'] = $this->_getInplaceEditFields($aResult, [
+                'title' => trim((string)$a['title']),
+                'info' => isset($a['info']) ? trim((string)$a['info']) : '',
+            ]);
 
         if(!empty($aResult['link'])) {
             if(($sSubstr = 'javascript') && substr($aResult['link'], 0, strlen($sSubstr)) == $sSubstr)

@@ -8,7 +8,7 @@ DELETE FROM `sys_options_types` WHERE `id` = @iTypeId;
 
 -- PAGES
 DELETE FROM `sys_objects_page` WHERE `module` = 'bx_jobs';
-DELETE FROM `sys_pages_blocks` WHERE `module` = 'bx_jobs' OR `object` IN('bx_jobs_create_profile', 'bx_jobs_delete_profile', 'bx_jobs_context', 'bx_jobs_join_profile', 'bx_jobs_edit_profile', 'bx_jobs_edit_profile_cover', 'bx_jobs_invite', 'bx_jobs_view_profile', 'bx_jobs_view_profile_closed', 'bx_jobs_profile_info', 'bx_jobs_profile_pricing', 'bx_jobs_profile_comments', 'bx_jobs_home', 'bx_jobs_fans', 'bx_jobs_manage_item', 'bx_jobs_joined', 'bx_jobs_favorites', 'bx_jobs_top', 'bx_jobs_search', 'bx_jobs_manage', 'bx_jobs_administration');
+DELETE FROM `sys_pages_blocks` WHERE `module` = 'bx_jobs' OR `object` IN('bx_jobs_create_profile', 'bx_jobs_delete_profile', 'bx_jobs_context', 'bx_jobs_join_profile', 'bx_jobs_edit_profile', 'bx_jobs_edit_profile_cover', 'bx_jobs_edit_profile_status', 'bx_jobs_invite', 'bx_jobs_view_profile', 'bx_jobs_view_profile_closed', 'bx_jobs_profile_info', 'bx_jobs_profile_pricing', 'bx_jobs_profile_comments', 'bx_jobs_home', 'bx_jobs_fans', 'bx_jobs_manage_item', 'bx_jobs_joined', 'bx_jobs_favorites', 'bx_jobs_top', 'bx_jobs_search', 'bx_jobs_manage', 'bx_jobs_administration');
 
 -- MENU
 DELETE FROM `sys_objects_menu` WHERE `module` = 'bx_jobs';

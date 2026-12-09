@@ -22,6 +22,7 @@ export type PersistedPrefs = {
     sidebarWidth: number | null;
     sidebarCollapsed: string[];
     menusExpanded: string[];
+    inplaceEditMode: boolean;
 };
 
 export type SessionPrefs = {
@@ -51,6 +52,8 @@ const PERSISTED_DEFAULTS: PersistedPrefs = {
     sidebarCollapsed: [],
     /** Menus whose "Show more" the member opened, as `<menu object>:<profile id>` (the home's profile stats menu). */
     menusExpanded: [],
+    /** The operator's edit mode of pages: text, HTML and raw blocks show an Edit button (components/elements/inplace-edit). */
+    inplaceEditMode: false,
 };
 
 const SESSION_DEFAULTS: SessionPrefs = {

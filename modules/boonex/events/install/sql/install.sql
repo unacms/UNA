@@ -420,6 +420,7 @@ INSERT INTO `sys_form_displays`(`object`, `display_name`, `module`, `view_mode`,
 ('bx_event', 'bx_event_delete', 'bx_events', 0, '_bx_events_form_profile_display_delete'),
 ('bx_event', 'bx_event_edit', 'bx_events', 0, '_bx_events_form_profile_display_edit'),
 ('bx_event', 'bx_event_edit_cover', 'bx_events', 0, '_bx_events_form_profile_display_edit_cover'),
+('bx_event', 'bx_event_edit_status', 'bx_events', 0, '_bx_events_form_profile_display_edit_status'),
 ('bx_event', 'bx_event_view', 'bx_events', 1, '_bx_events_form_profile_display_view'),
 ('bx_event', 'bx_event_view_full', 'bx_events', 1, '_bx_events_form_profile_display_view_full'),
 ('bx_event', 'bx_event_invite', 'bx_events', 0, '_bx_events_form_profile_display_invite');
@@ -451,7 +452,8 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_event', 'bx_events', 'published', '', '', 0, 'datetime', '_bx_events_form_profile_input_sys_date_published', '_bx_events_form_profile_input_date_published', '_bx_events_form_profile_input_date_published_info', 0, 0, 0, '', '', '', '', '', '', 'DateTimeTs', '', 1, 0),
 ('bx_event', 'bx_events', 'location', '', '', 0, 'location', '_sys_form_input_sys_location', '_sys_form_input_location', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_event', 'bx_events', 'threshold', '', '', 0, 'text', '_bx_events_form_profile_input_sys_threshold', '_bx_events_form_profile_input_threshold', '', 0, 0, 0, '', '', '', '', '', '', 'Int', '', 1, 0),
-('bx_event', 'bx_events', 'labels', '', '', 0, 'custom', '_sys_form_input_sys_labels', '_sys_form_input_labels', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0);
+('bx_event', 'bx_events', 'labels', '', '', 0, 'custom', '_sys_form_input_sys_labels', '_sys_form_input_labels', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
+('bx_event', 'bx_events', 'status', 1, '', 1, 'switcher', '_bx_events_form_profile_input_sys_status', '_bx_events_form_profile_input_status', '_bx_events_form_profile_input_status_inf', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0);
 
 INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for_levels`, `active`, `order`) VALUES 
 ('bx_event_add', 'time', 2147483647, 0, 1),
@@ -526,6 +528,9 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 ('bx_event_edit_cover', 'event_cat', 2147483647, 0, 14),
 ('bx_event_edit_cover', 'cover', 2147483647, 1, 15),
 ('bx_event_edit_cover', 'do_submit', 2147483647, 1, 16),
+
+('bx_event_edit_status', 'status', 2147483647, 1, 1),
+('bx_event_edit_status', 'do_submit', 2147483647, 1, 2),
 
 ('bx_event_view', 'allow_view_to', 2147483647, 0, 1),
 ('bx_event_view', 'reoccurring', 2147483647, 0, 2),

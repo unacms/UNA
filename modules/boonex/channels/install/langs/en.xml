@@ -19,6 +19,7 @@
 	<string name="_bx_channels_form_profile_display_add"><![CDATA[Add Channel]]></string>
 	<string name="_bx_channels_form_profile_display_edit"><![CDATA[Edit Channel]]></string>
 	<string name="_bx_channels_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
+	<string name="_bx_channels_form_profile_display_edit_status"><![CDATA[Enable Status]]></string>
 	<string name="_bx_channels_form_profile_display_delete"><![CDATA[Delete Channel]]></string>
 	<string name="_bx_channels_form_profile_display_view"><![CDATA[View Channel]]></string>
 	<string name="_bx_channels_form_profile_display_view_full"><![CDATA[Full View Channel]]></string>
@@ -42,18 +43,23 @@
 	<string name="_bx_channels_form_profile_input_delete_confirm"><![CDATA[I am sure I want to delete this channel]]></string>
 	<string name="_bx_channels_form_profile_input_delete_confirm_info"><![CDATA[This action cannot be undone.]]></string>
 	<string name="_bx_channels_form_profile_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete channel.]]></string>
+	<string name="_bx_channels_form_profile_input_sys_status"><![CDATA[Active]]></string>
+    <string name="_bx_channels_form_profile_input_status"><![CDATA[Active]]></string>
+    <string name="_bx_channels_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string>
 	
 	<string name="_bx_channels_acl_action_delete_profile"><![CDATA[Delete Channel]]></string>
 	<string name="_bx_channels_acl_action_view_profile"><![CDATA[View Channel]]></string>
 	<string name="_bx_channels_acl_action_edit_any_profile"><![CDATA[Edit Any Channel]]></string>
 	<string name="_bx_channels_acl_action_delete_any_profile"><![CDATA[Delete Any Channel]]></string>
-  <string name="_bx_channels_acl_action_create_channel_auto"><![CDATA[Create Channel Auto]]></string>
-  <string name="_bx_channels_acl_action_create_channel_auto_info"><![CDATA[Automatically create new channel when new hashtag is mentioned by anyone with this level]]></string>
+	<string name="_bx_channels_acl_action_create_channel_auto"><![CDATA[Create Channel Auto]]></string>
+	<string name="_bx_channels_acl_action_create_channel_auto_info"><![CDATA[Automatically create new channel when new hashtag is mentioned by anyone with this level]]></string>
  
-  <string name="_bx_channels_page_title_sys_edit_profile"><![CDATA[Edit Channel]]></string>
+	<string name="_bx_channels_page_title_sys_edit_profile"><![CDATA[Edit Channel]]></string>
 	<string name="_bx_channels_page_title_edit_profile"><![CDATA[Edit channel]]></string>
 	<string name="_bx_channels_page_title_sys_edit_profile_cover"><![CDATA[Edit Channel Cover]]></string>
 	<string name="_bx_channels_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+	<string name="_bx_channels_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_channels_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
 	<string name="_bx_channels_page_title_sys_delete_profile"><![CDATA[Delete Channel]]></string>
 	<string name="_bx_channels_page_title_delete_profile"><![CDATA[Delete channel]]></string>
 	<string name="_bx_channels_page_title_sys_view_profile_closed"><![CDATA[View Closed Channel]]></string>
@@ -63,15 +69,15 @@
 	<string name="_bx_channels_page_title_browse_by_author"><![CDATA[Channels of {display_name}]]></string>
 	<string name="_bx_channels_page_title_browse_featured"><![CDATA[Featured channels]]></string>
 	<string name="_bx_channels_page_title_browse_top"><![CDATA[Top channels]]></string>
-        <string name="_bx_channels_page_title_browse_active"><![CDATA[Active channels]]></string>
-        <string name="_bx_channels_page_title_browse_trending"><![CDATA[Trending channels]]></string>
+	<string name="_bx_channels_page_title_browse_active"><![CDATA[Active channels]]></string>
+	<string name="_bx_channels_page_title_browse_trending"><![CDATA[Trending channels]]></string>
 	<string name="_bx_channels_page_title_browse_recent"><![CDATA[New channels]]></string>
 	<string name="_bx_channels_page_title_browse_connections"><![CDATA[{0} connections]]></string>
 	<string name="_bx_channels_page_title_browse_connections_mutual"><![CDATA[{0} and {1} mutual connections]]></string>
 	<string name="_bx_channels_page_title_sys_profile_friends"><![CDATA[Friends]]></string>
 	<string name="_bx_channels_page_title_profile_friends"><![CDATA[Friends]]></string>
 	<string name="_bx_channels_page_title_sys_profile_comments"><![CDATA[Comments]]></string>
-    <string name="_bx_channels_page_block_title_entry_reports"><![CDATA[Reports]]></string>
+	<string name="_bx_channels_page_block_title_entry_reports"><![CDATA[Reports]]></string>
 	<string name="_bx_channels_page_title_profile_comments"><![CDATA[Comments]]></string>
 	<string name="_bx_channels_page_title_sys_profile_info"><![CDATA[Channel Info]]></string>
 	<string name="_bx_channels_page_title_profile_info"><![CDATA[Info about {display_name}]]></string>
@@ -84,10 +90,10 @@
 	<string name="_bx_channels_page_title_top"><![CDATA[Top channels]]></string>
 	<string name="_bx_channels_page_title_sys_entries_search"><![CDATA[Search]]></string>
 	<string name="_bx_channels_page_title_entries_search"><![CDATA[Search]]></string>
-  <string name="_bx_channels_page_title_sys_entries_toplevel"><![CDATA[Top level]]></string>
-  <string name="_bx_channels_page_title_entries_toplevel"><![CDATA[Top level]]></string>
-  <string name="_bx_channels_page_title_sys_entries_of_author"><![CDATA[Channels of author]]></string>
-  <string name="_bx_channels_page_title_entries_of_author"><![CDATA[Channels by {display_name}]]></string>
+	<string name="_bx_channels_page_title_sys_entries_toplevel"><![CDATA[Top level]]></string>
+	<string name="_bx_channels_page_title_entries_toplevel"><![CDATA[Top level]]></string>
+	<string name="_bx_channels_page_title_sys_entries_of_author"><![CDATA[Channels of author]]></string>
+	<string name="_bx_channels_page_title_entries_of_author"><![CDATA[Channels by {display_name}]]></string>
 
     <string name="_bx_channels_page_block_title_system_profile_subscribed_me"><![CDATA[Followers]]></string>
     <string name="_bx_channels_page_block_title_profile_subscribed_me"><![CDATA[Followers]]></string>
@@ -99,6 +105,7 @@
     <string name="_bx_channels_page_block_title_sys_favorites_of_author"><![CDATA[Favorite Channels]]></string>
     <string name="_bx_channels_page_block_title_edit_profile"><![CDATA[Edit channel]]></string>
     <string name="_bx_channels_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
+	<string name="_bx_channels_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
     <string name="_bx_channels_page_block_title_delete_profile"><![CDATA[Delete channel]]></string>
     <string name="_bx_channels_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_channels_page_block_title_profile_info"><![CDATA[Info]]></string>
@@ -142,14 +149,14 @@
     <string name="_bx_channels_page_block_title_cover_block"><![CDATA[Cover]]></string>
 
 	<string name="_bx_channels_menu_title_submenu"><![CDATA[Channels Submenu]]></string>
-        <string name="_bx_channels_menu_title_public_submenu"><![CDATA[Channels]]></string>
+	<string name="_bx_channels_menu_title_public_submenu"><![CDATA[Channels]]></string>
 	<string name="_bx_channels_menu_set_title_submenu"><![CDATA[Channels Submenu]]></string>
 	<string name="_bx_channels_menu_set_title_view_profile_actions"><![CDATA[Channel Actions]]></string>
 	<string name="_bx_channels_menu_title_view_profile_actions"><![CDATA[Channel Actions]]></string>
 	<string name="_bx_channels_menu_set_title_view_profile_actions_more"><![CDATA[Channel More Actions]]></string>
 	<string name="_bx_channels_menu_title_view_profile_actions_more"><![CDATA[Channel More Actions]]></string>
-        <string name="_bx_channels_menu_title_view_profile_meta"><![CDATA[Channel Meta]]></string>
-        <string name="_bx_channels_menu_set_title_view_profile_meta"><![CDATA[Channel Meta]]></string>
+	<string name="_bx_channels_menu_title_view_profile_meta"><![CDATA[Channel Meta]]></string>
+	<string name="_bx_channels_menu_set_title_view_profile_meta"><![CDATA[Channel Meta]]></string>
 	<string name="_bx_channels_menu_set_title_view_profile_submenu"><![CDATA[View Channel Submenu]]></string>
 	<string name="_bx_channels_menu_title_entries_my"><![CDATA[Profile Channels Action Menu]]></string>
 	<string name="_bx_channels_menu_set_title_entries_my"><![CDATA[Profile Channels Menu]]></string>
@@ -163,6 +170,8 @@
 	<string name="_bx_channels_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
 	<string name="_bx_channels_menu_item_title_system_edit_profile"><![CDATA[Edit Channel]]></string>
 	<string name="_bx_channels_menu_item_title_edit_profile"><![CDATA[Edit channel]]></string>
+	<string name="_bx_channels_menu_item_title_system_edit_profile_status"><![CDATA[Archive Channel]]></string>
+    <string name="_bx_channels_menu_item_title_edit_profile_status"><![CDATA[Archive Channel]]></string>
 	<string name="_bx_channels_menu_item_title_system_delete_profile"><![CDATA[Delete Channel]]></string>
 	<string name="_bx_channels_menu_item_title_delete_profile"><![CDATA[Delete channel]]></string>
 	<string name="_bx_channels_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>
@@ -236,8 +245,8 @@
 	<string name="_bx_channels_grid_action_title_adm_delete"><![CDATA[Delete]]></string>
 	<string name="_bx_channels_grid_action_title_adm_delete_with_content"><![CDATA[Delete with content]]></string>
 	<string name="_bx_channels_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string>
-  <string name="_bx_channels_grid_action_title_adm_audit_context"><![CDATA[Audit actions in context]]></string>
-  <string name="_bx_channels_grid_action_title_adm_audit_content"><![CDATA[Audit actions with content]]></string>
+	<string name="_bx_channels_grid_action_title_adm_audit_context"><![CDATA[Audit actions in context]]></string>
+	<string name="_bx_channels_grid_action_title_adm_audit_content"><![CDATA[Audit actions with content]]></string>
 	<string name="_bx_channels_grid_action_err_delete"><![CDATA[Cannot delete the selected channel(s).]]></string>
 	<string name="_bx_channels_grid_txt_account_manager"><![CDATA[Redirect to manage account.]]></string>
 	
@@ -249,6 +258,7 @@
 
 	<string name="_bx_channels_txt_account_pending"><![CDATA[This channel is pending approval, please wait until it is activated.]]></string>
 	<string name="_bx_channels_txt_account_suspended"><![CDATA[This channel is suspended.]]></string>
+	<string name="_bx_channels_txt_status_hidden"><![CDATA[This channel was archived.]]></string>
 	<string name="_bx_channels_txt_empty_text"><![CDATA[A channel appears as soon as someone uses a new hashtag in a post.]]></string>
 	<string name="_bx_channels_txt_empty_text_favorite"><![CDATA[Channels you add to favorites show here.]]></string>
 	<string name="_bx_channels_txt_empty_text_followed"><![CDATA[Channels you follow show here.]]></string>
@@ -258,10 +268,10 @@
 	<string name="_bx_channels_txt_sample_single_with_article"><![CDATA[a channel]]></string>
 	<string name="_bx_channels_txt_sample_comment_single"><![CDATA[comment to channel]]></string>
 	<string name="_bx_channels_txt_sample_vote_single"><![CDATA[vote to channel]]></string>
-        <string name="_bx_channels_txt_sample_score_up_single"><![CDATA[score up vote to channel]]></string>
-        <string name="_bx_channels_txt_sample_score_down_single"><![CDATA[score down vote to channel]]></string>
-        <string name="_bx_channels_txt_unit_view"><![CDATA[View channel]]></string>
-        <string name="_bx_channels_msg_empty_author"><![CDATA['Default author for automatically created channels' is empty. You need to select some profile in this setting.]]></string>
+	<string name="_bx_channels_txt_sample_score_up_single"><![CDATA[score up vote to channel]]></string>
+	<string name="_bx_channels_txt_sample_score_down_single"><![CDATA[score down vote to channel]]></string>
+	<string name="_bx_channels_txt_unit_view"><![CDATA[View channel]]></string>
+	<string name="_bx_channels_msg_empty_author"><![CDATA['Default author for automatically created channels' is empty. You need to select some profile in this setting.]]></string>
 
     <string name="_bx_channels_txt_ntfs_timeline_post_common"><![CDATA[New post <b class="bx-ntfs-content-entry">{subentry_sample}</b> in <b class="bx-ntfs-content-profile">{owner_name}</b> channel timeline]]></string>
     <string name="_bx_channels_ntfs_txt_subobject_added"><![CDATA[New content <b class="bx-ntfs-content-entry">{entry_caption}</b> in <b class="bx-ntfs-content-profile">{owner_name}</b> channel]]></string>

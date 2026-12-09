@@ -18,6 +18,7 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-space-profile' => 'checkAllowedView',
             'edit-space-profile' => 'checkAllowedEdit',
+            'edit-space-profile-status' => 'checkAllowedEdit',
             'space-manage' => 'checkAllowedEdit',
             'edit-space-cover' => 'checkAllowedChangeCover',
             'edit-space-settings' => 'checkAllowedChangeSettings',
@@ -208,7 +209,6 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
                         BX_PROFILE_STATUS_PENDING => '_bx_spaces_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_spaces_txt_account_suspended',
                         BX_PROFILE_STATUS_HIDDEN => '_bx_spaces_txt_status_hidden',
-                    ),
                     ),
                 ),
                 'approving' => array (

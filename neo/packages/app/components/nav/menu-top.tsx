@@ -6,11 +6,13 @@ import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography';
 import { useCurrentUser } from 'app/context/user'
 import { useMenuData } from 'app/context/menu-data';
+import { useInplaceMarksOn } from 'app/context/inplace-edit';
+import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 import { useHeaderMenu } from 'app/context/header-menu';
 import { components } from 'app/components/registry';
 import type { MenuTopItemProps } from 'app/components/menu-items/topmenu';
 import { menuItemsByName, menuItemsByNameNew, appSetting, flattenMenuItemsForDropdown, mergeNavbarMoreWithLauncher, navbarItemsFromSiteMenu, navbarMoreItem, launcherItemsWithoutTabs } from 'app/lib/util'
-import type { MenuItem } from 'app/lib/util/menu';
+import { getMenuItemChildren, type MenuItem } from 'app/lib/util/menu';
 import type { HeaderAlign } from 'app/lib/header-layout';
 import { MENU_HIGHLIGHT_BAR_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 import { navbarBoxWidth, navbarRowStart, navbarRowWidth, navbarTabBox, navbarTabsThatFit, navbarUnfittedTabSide } from 'app/lib/navbar-fit';
@@ -178,7 +180,7 @@ function useNavbarItems(ownMenu: string | null | undefined) {
     const isVisitorSiteMenu = !!menu && menu === appSetting('menu_items', 'objects', 'site_visitor');
     // The menu's own outline, when the page header has it for this menu (UNA sends it with the page) and no tab limit is pinned.
     const outline = menu && menu === headerMenu.navbar && !siteTabs ? headerMenu.outline ?? null : null;
-    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, isVisitorSiteMenu, siteTabs, persistent, look, outline };
+    return { items, isLoading: useSiteMenu && !!menu && !siteMenuData && !siteMenuFetched, isVisitorSiteMenu, siteTabs, persistent, look, outline, siteMenu: useSiteMenu ? siteMenuData : null };
 }
 
 // The placeholders' text widths, about those of short labels (About, Contact), so the row is not a run of equal bars.
@@ -220,7 +222,11 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
     const { t } = useTranslation()
     // Web: one hover highlight slides from tab to tab, as in the dropdown menus.
     const highlightRef = useMenuHighlight();
-    const { items: menu_navbar_items, isLoading, isVisitorSiteMenu, siteTabs, persistent, look, outline } = useNavbarItems(menu);
+    const { items: menu_navbar_items, isLoading, isVisitorSiteMenu, siteTabs, persistent, look, outline, siteMenu } = useNavbarItems(menu);
+    // The operator's edit mode marks UNA's menu and its tabs for its overlay, as UNA's site does its main menu.
+    const marksOn = useInplaceMarksOn();
+    const menuMarks = marksOn ? inplaceMenuMarks(siteMenu) : {};
+    const hasMarks = !!menuMarks['data-inplace-menu'];
     const sizeSpec = NAVBAR_SIZES[look.size];
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
@@ -274,6 +280,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
             style={{ maxWidth, ...(boxWidth > 0 ? { width: boxWidth } : null), ...navbarBarHeight(look) }}
             layoutBeforePaint
             onLayout={(e) => handleContainerLayout(e?.nativeEvent?.layout)}
+            {...menuMarks}
         >
             <View
                 className={`${appSetting('layout', 'header', 'active_item_indicator_bg')}`}
@@ -309,7 +316,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
             <MenuTopProbe items={[...tabs, moreItem || navbarMoreItem([])]} t={t} onWidth={handleTabWidth} look={look} />
             <NavbarLookContext.Provider value={look}>
             {MenuTopItem ? shownItems.map((item, index) => (
-                <View key={`wrap-${tabKey(item)}`} className={`flex-none relative z-10 ${fitted ? '' : unfittedTabClass(index, shownItems.length, moreAlways, look)}`}>
+                <View key={`wrap-${tabKey(item)}`} className={`flex-none relative z-10 ${fitted ? '' : unfittedTabClass(index, shownItems.length, moreAlways, look)}`} {...(hasMarks && item?.name !== 'more' ? tabMarks(item) : {})}>
                     <MenuTopItem
                         index={index}
                         link={item.link}
@@ -317,7 +324,8 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
                         isTitle={!!item.showTitle}
                         title={t(item.title)}
                         isActive={index === activeIndex}
-                        items={item.items ? markCurrentRows(flattenMenuItemsForDropdown(item.items), url, uri) : undefined}
+                        items={item.items ? markInplaceRows(markCurrentRows(flattenMenuItemsForDropdown(item.items), url, uri), hasMarks ? siteMenu?.items : null) : undefined}
+                        listMarks={hasMarks && item?.name === 'more' ? menuMarks : undefined}
                         chevron={item.chevron}
                         animated={item.animated}
                         addClassName={item.addClassName}
@@ -437,6 +445,26 @@ function isCurrentTab(item: MenuItem, url?: string | null, uri?: string | null):
 /** More's rows, the current page's marked `current` (drawn as the current tab, topmenu.tsx). */
 function markCurrentRows(items: MenuItem[], url?: string | null, uri?: string | null): MenuItem[] {
     return items.map((item) => (isCurrentTab(item, url, uri) ? { ...item, current: true } : item));
+}
+
+/**
+ * A tab's marks for the operator's edit mode. Home leads the bar wherever the site menu has it, so it isn't moved here
+ * (`data-inplace-fixed`) and stays where it is in UNA's order.
+ */
+function tabMarks(item: MenuItem) {
+    const marks = inplaceItemMarks(item);
+    return item?.name === 'home' && marks['data-inplace-item'] ? { ...marks, 'data-inplace-fixed': '1' } : marks;
+}
+
+/**
+ * More's rows the operator's edit mode can change, as on UNA's site: the site menu's own items in it (the tabs that
+ * didn't fit and More's items), not the rows a group of it folds (they are another level of the menu).
+ */
+function markInplaceRows(rows: MenuItem[], own: unknown): MenuItem[] {
+    if (!own) return rows;
+    const list: MenuItem[] = Array.isArray(own) ? own : own && typeof own === 'object' ? Object.values(own as Record<string, MenuItem>) : [];
+    const names = new Set(list.filter((item) => item?.name && !getMenuItemChildren(item).length).map((item) => item.name));
+    return rows.map((row) => (row?.name && row.type !== 'group_header' && names.has(row.name) ? { ...row, marks: inplaceItemMarks(row) } : row));
 }
 
 /** The current page's tab, or More when that tab is among the `overflow` tabs at the top of More; -1 for neither. */

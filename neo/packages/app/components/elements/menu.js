@@ -1,7 +1,7 @@
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { View } from 'app/design/view'
 import { components } from 'app/components/registry';
-import { appSetting, getMenuHub, getMenuSectionListItems, getMenuView } from 'app/lib/util';
+import { appSetting, decodeTextNode, getMenuHub, getMenuSectionListItems, getMenuView, stripTags } from 'app/lib/util';
 import MenuGrid from './menu-grid';
 import MenuCards from './menu-cards';
 import MenuHorizontal from './menu-horizontal';
@@ -11,6 +11,8 @@ import { hasMenuSections } from 'app/lib/menu-sections';
 import { buildMenuCurrentUrl, isMenuItemActive } from 'app/lib/conductor-route-match';
 import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router';
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
+import { useInplacePage } from 'app/context/inplace-edit';
+import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 
 const conductorTheme = appSetting('theme', 'conductor');
 
@@ -42,6 +44,8 @@ export function blockMenuPullClass(blockWrapperProps) {
 export default function ElementMenu({ data, blockWrapperProps, url, itemsClassName = '' }) {
     const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
     const highlightRef = useMenuHighlight();
+    // The operator's edit mode marks the menu and its items for its overlay (inplace-overlay.web.tsx), as UNA's site.
+    const isInplace = !!useInplacePage() && !!data?.content?.inplace;
     const pathname = usePathname();
     const searchParams = useLocalSearchParams();
     const currentPath = buildMenuCurrentUrl(url, pathname, searchParams);
@@ -114,7 +118,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
                     : undefined);
 
             return (
-                <View key={`lmenu-${itemId}`} className="w-full gap-1">
+                <View key={`lmenu-${itemId}`} className="w-full gap-1" {...(depth === 0 ? itemMarks(item) : {})}>
                     {/* Indent on a wrapper: on the button it loses to the inline contentInsets padding. */}
                     <View className={getDepthClassName(depth)}>
                     <MenuItemSidebarWithWrapper
@@ -139,6 +143,9 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     // A menu without items: no block, as on UNA's site (UNA sends none now; an older UNA sent it empty).
     if (!topLevelItems.length) return null
 
+    const menuMarks = isInplace ? inplaceMenuMarks(data?.content) : {};
+    const itemMarks = (item) => (isInplace ? inplaceItemMarks(item, (text) => decodeTextNode(stripTags(text))) : {});
+
     // A section's own list (the Settings page's `sys_account_settings`) in the sections its items without a link make
     // (`lib/menu-sections.ts`; an older UNA: the items' groups).
     const sectionItems = getMenuSectionListItems(data?.content, topLevelItems);
@@ -154,7 +161,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     if (getMenuView(data?.content) === 'grid') {
         return (
             <BlockWrapper {...blockWrapperProps}>
-                <MenuGrid items={topLevelItems} />
+                <View className="w-full" {...menuMarks}><MenuGrid items={topLevelItems} itemMarks={isInplace ? itemMarks : undefined} /></View>
             </BlockWrapper>
         );
     }
@@ -167,7 +174,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     if (getMenuView(data?.content) === 'cards' || isChoiceList) {
         return (
             <BlockWrapper {...blockWrapperProps}>
-                <MenuCards items={topLevelItems} />
+                <View className="w-full" {...menuMarks}><MenuCards items={topLevelItems} itemMarks={isInplace ? itemMarks : undefined} /></View>
             </BlockWrapper>
         );
     }
@@ -176,7 +183,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
     if (getMenuView(data?.content) === 'horizontal') {
         return (
             <BlockWrapper {...blockWrapperProps}>
-                <MenuHorizontal items={topLevelItems} currentUrl={currentPath} />
+                <View className="w-full" {...menuMarks}><MenuHorizontal items={topLevelItems} currentUrl={currentPath} itemMarks={isInplace ? itemMarks : undefined} /></View>
             </BlockWrapper>
         );
     }
@@ -185,7 +192,7 @@ export default function ElementMenu({ data, blockWrapperProps, url, itemsClassNa
 
     return (
         <BlockWrapper {...blockWrapperProps}>
-            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} gap-1 ${pullClassName}`.trim()}>
+            <View ref={highlightRef} className={`${MENU_HIGHLIGHT_CLASS} gap-1 ${pullClassName}`.trim()} {...menuMarks}>
                 {renderItems(topLevelItems)}
             </View>
         </BlockWrapper>

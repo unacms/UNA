@@ -7,6 +7,8 @@ import PageWidthStyle from 'app/ui/molecules/page/page-width-style'
 import PageAccentStyle from 'app/ui/molecules/page/page-accent-style'
 import { PageFooterWidth } from 'app/ui/molecules/page/page-footer-width'
 import { SiteAuthsProvider } from 'app/context/site-auths'
+import { InplacePageContext, useInplaceEditBlock } from 'app/context/inplace-edit'
+import InplaceOverlay from 'app/components/elements/inplace-edit/inplace-overlay'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { responsiveClasses } from 'app/lib/responsive-classes'
 import { sidePaddingTiers } from 'app/lib/page-inset'
@@ -96,6 +98,16 @@ export default function Layouts({ path, data }) {
         return getLayoutName(pageData, pageData?.uri?.toString());
     }, [pageData]);
 
+    // What the operator's edit mode may do on this page (UNA's `inplace`): its parts read it, and the Edit mode
+    // switch shows while the page has it.
+    const inplace = pageData?.inplace;
+    const inplaceUri = pageData?.uri?.toString() || '';
+    const inplacePage = useMemo(
+        () => (inplace && inplaceUri && currentUser?.operator ? { page: inplaceUri, caps: inplace, elements: pageData?.elements } : null),
+        [inplace, inplaceUri, currentUser?.operator, pageData?.elements]
+    );
+    useInplaceEditBlock(!!inplacePage);
+
 
     const v = coerceVersion(data.version);
     const minVersion = appSetting('config', 'min_server_version');
@@ -113,9 +125,13 @@ export default function Layouts({ path, data }) {
             <PageAccentStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
-                    <ExploreSearchProvider hasSearchWindow={hasSearchWindow} pageKey={explorePageKey}>
-                        <PageLayoutContent layout={layout} path={path} data={pageData} />
-                    </ExploreSearchProvider>
+                    <InplacePageContext.Provider value={inplacePage}>
+                        <ExploreSearchProvider hasSearchWindow={hasSearchWindow} pageKey={explorePageKey}>
+                            <PageLayoutContent layout={layout} path={path} data={pageData} />
+                        </ExploreSearchProvider>
+                        {/* The edit mode over the page, as on UNA's site (the web's: it follows the pointer). */}
+                        <InplaceOverlay />
+                    </InplacePageContext.Provider>
                 </SiteAuthsProvider>
             </PageFooterWidth>
             <WindowSizeSync />

@@ -4,9 +4,9 @@
  * Shared UI + enriched adapter. Tentap adapter lives in `editor-toolbar-tentap.ts`
  * so enriched does not pull `@10play/tentap-editor`.
  */
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from 'react'
 import { Platform, TextInput } from 'react-native'
-import { View } from 'app/design/view'
+import { View, Row, ScrollView } from 'app/design/view'
 import { NeoButton } from 'app/design/controls'
 import { appSetting, cn } from 'app/lib/util'
 import { fetcher } from 'app/lib/fetcher'
@@ -15,6 +15,12 @@ import { useTranslation } from 'react-i18next'
 import { toEmbedImageSrc, tableMarkdownFromImageSrc } from 'app/lib/editor/inline-video'
 import { UNA_URL } from 'app/config'
 import DropdownMenu from 'app/ui/atoms/dropdown-menu'
+import {
+    resolveToolbarOpen,
+    getToolbarScrollEdges,
+    getToolbarScrollMask,
+    type ToolbarScrollEdges,
+} from 'app/lib/editor/editor-toolbar-state'
 
 export const EDITOR_TOOLBAR_COMMAND_IDS = [
     'heading',
@@ -159,23 +165,198 @@ function useSelectedMedia(tipTap: any): SelectedMedia | null {
     return media
 }
 
-/**
- * Flat Enriched-style toolbar (+ optional inline link bar).
- */
-export function EditorToolbar({ items = [], linkBar, className }: { items?: ToolbarItem[]; linkBar?: any; className?: string }) {
-    // Keep editor selection when clicking toolbar chrome (not the link URL input).
-    const onMouseDown =
-        Platform.OS === 'web'
-            ? (e: any) => {
-                const tag = e?.target?.tagName || e?.nativeEvent?.target?.tagName
-                if (tag === 'INPUT' || tag === 'TEXTAREA') return
-                e.preventDefault?.()
-            }
-            : undefined
+const keepEditorSelectionMouseDown =
+    Platform.OS === 'web'
+        ? (e: any) => {
+            const tag = e?.target?.tagName || e?.nativeEvent?.target?.tagName
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return
+            e.preventDefault?.()
+        }
+        : undefined
 
-    if (linkBar?.visible) {
+export type EditorToolbarProps = {
+    items?: ToolbarItem[]
+    linkBar?: any
+    className?: string
+    /** Controlled open state (when host renders `FormattingToggleButton` in its own bar). */
+    open?: boolean
+    /** Initial open state when uncontrolled (collapsed by default, Slack-style). */
+    defaultOpen?: boolean
+    /** Notifies host when the formatting bar opens or closes. */
+    onOpenChange?: (open: boolean) => void
+    /** Render the built-in `Aa` formatting toggle button inside EditorToolbar (default true). */
+    showToggle?: boolean
+    /** Size of the built-in `Aa` toggle button (defaults to `mini`; use `small` in composer rows). */
+    toggleControlSize?: 'mini' | 'small'
+    /** Border shape of the built-in `Aa` toggle button. */
+    toggleBorderShape?: 'circle' | 'roundedRectangle' | 'capsule'
+    /** Optional leading controls rendered before the toggle (e.g. attachment `+` button). */
+    leading?: ReactNode
+    /** Optional trailing controls rendered at the right end of the bar (e.g. Send `↑` button). */
+    trailing?: ReactNode
+}
+
+/**
+ * Slack-style `Aa` button that toggles the extended formatting bar without stealing editor focus.
+ */
+export function FormattingToggleButton({
+    open,
+    onToggle,
+    controlSize = 'small',
+    style = 'borderless',
+    borderShape = 'circle',
+    className,
+}: {
+    open: boolean
+    onToggle: () => void
+    controlSize?: 'mini' | 'small'
+    style?: 'borderless' | 'bordered'
+    borderShape?: 'circle' | 'roundedRectangle' | 'capsule'
+    className?: string
+}) {
+    const { t } = useTranslation()
+    const label = open ? t('Hide formatting') : t('Formatting')
+    return (
+        <View onMouseDown={keepEditorSelectionMouseDown} className={cn('flex-none', className)}>
+            <NeoButton
+                style={style}
+                controlSize={controlSize}
+                borderShape={borderShape}
+                image="CaseSensitive"
+                selected={open}
+                accessibilityLabel={label}
+                aria-expanded={open}
+                tooltip={label}
+                onPress={onToggle}
+                haptics={false}
+            />
+        </View>
+    )
+}
+
+/**
+ * Single-row horizontally scrollable formatting bar.
+ * On web, translates vertical mouse-wheel deltas to horizontal scrolling when overflowing
+ * and applies a subtle edge mask fade on the overflowing edge(s).
+ */
+function ScrollableToolbarRow({
+    items,
+    className,
+    contentClassName,
+}: {
+    items: ToolbarItem[]
+    className?: string
+    contentClassName?: string
+}) {
+    const scrollRef = useRef<any>(null)
+    const [edges, setEdges] = useState<ToolbarScrollEdges>({ canScrollStart: false, canScrollEnd: false })
+    const isWeb = Platform.OS === 'web'
+
+    useEffect(() => {
+        if (!isWeb) return undefined
+        const el = scrollRef.current as HTMLElement | null
+        if (!el || typeof el.addEventListener !== 'function') return undefined
+
+        const updateEdges = () => {
+            const next = getToolbarScrollEdges(el.scrollLeft, el.scrollWidth, el.clientWidth)
+            setEdges((prev) =>
+                prev.canScrollStart === next.canScrollStart && prev.canScrollEnd === next.canScrollEnd
+                    ? prev
+                    : next
+            )
+        }
+
+        const onWheel = (event: WheelEvent) => {
+            if (el.scrollWidth <= el.clientWidth + 2) return
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+                const nextLeft = el.scrollLeft + event.deltaY
+                el.scrollLeft = nextLeft
+                event.preventDefault()
+                updateEdges()
+            }
+        }
+
+        updateEdges()
+        el.addEventListener('scroll', updateEdges, { passive: true })
+        el.addEventListener('wheel', onWheel, { passive: false })
+        let ro: ResizeObserver | null = null
+        if (typeof ResizeObserver !== 'undefined') {
+            ro = new ResizeObserver(updateEdges)
+            ro.observe(el)
+        }
+        return () => {
+            el.removeEventListener('scroll', updateEdges)
+            el.removeEventListener('wheel', onWheel)
+            ro?.disconnect()
+        }
+    }, [isWeb, items.length])
+
+    const maskImage = isWeb ? getToolbarScrollMask(edges) : undefined
+    const maskStyle = maskImage
+        ? ({ WebkitMaskImage: maskImage, maskImage } as any)
+        : undefined
+
+    return (
+        <ScrollView
+            ref={scrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="always"
+            className={cn('min-w-0 flex-1 web:neo-editor-toolbar-scroll', className)}
+            contentContainerClassName={cn('items-center gap-1 flex-nowrap py-0.5', contentClassName)}
+            style={maskStyle}
+        >
+            {items.map((item) => (
+                <View key={item.id} className="flex-none">
+                    {item.menu ? (
+                        <ToolbarMenu item={item} />
+                    ) : (
+                        <ToolbarButton
+                            label={item.label ?? COMMAND_LABELS[item.id] ?? item.id}
+                            icon={item.icon ?? COMMAND_ICONS[item.id]}
+                            glyph={COMMAND_GLYPHS[item.id]}
+                            active={!!item.active}
+                            disabled={!!item.disabled}
+                            onPress={item.onPress}
+                        />
+                    )}
+                </View>
+            ))}
+        </ScrollView>
+    )
+}
+
+/**
+ * Collapsible, single-row horizontally scrollable formatting toolbar (+ optional inline link bar).
+ * Collapsed by default so editors stay focused; toggles open into a scrollable bar.
+ */
+export function EditorToolbar({
+    items = [],
+    linkBar,
+    className,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    showToggle = true,
+    toggleControlSize = 'mini',
+    toggleBorderShape = 'roundedRectangle',
+    leading,
+    trailing,
+}: EditorToolbarProps) {
+    const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
+    const sourceActive = items.some((item) => item.id === 'source' && item.active)
+    const effectiveOpen = resolveToolbarOpen({ open, uncontrolledOpen, sourceActive })
+    const hasComposerChrome = !!(leading || trailing)
+
+    const handleToggle = useCallback(() => {
+        const next = !effectiveOpen
+        if (typeof open !== 'boolean') setUncontrolledOpen(next)
+        onOpenChange?.(next)
+    }, [effectiveOpen, open, onOpenChange])
+
+    if (linkBar?.visible && !hasComposerChrome) {
         return (
-            <View onMouseDown={onMouseDown}>
+            <View onMouseDown={keepEditorSelectionMouseDown}>
                 <LinkBar
                     initialUrl={linkBar.initialUrl}
                     placeholder={linkBar.placeholder}
@@ -187,28 +368,62 @@ export function EditorToolbar({ items = [], linkBar, className }: { items?: Tool
         )
     }
 
-    if (!items.length) return null
+    if (!items.length && !hasComposerChrome) return null
 
-    // -ms-2 pulls the borderless mini buttons out by their own inset, so the first glyph lines up
-    // with the text above it and the button fills sit 8px from the field's edge, as from its bottom.
+    // Strip-only mode: host renders its own `FormattingToggleButton`.
+    if (!showToggle) {
+        if (!effectiveOpen || !items.length) return null
+        return (
+            <View
+                onMouseDown={keepEditorSelectionMouseDown}
+                className={cn('mt-2 pt-1.5 border-t border-border/50 -mx-1', className)}
+            >
+                <ScrollableToolbarRow items={items} contentClassName="px-1" />
+            </View>
+        )
+    }
+
+    // Inline single-row mode: `+` (if any) + pinned `Aa` toggle on the left; when toggled open,
+    // all formatting buttons sit on the SAME line in a horizontally scrollable bar, with any
+    // trailing action (e.g. Send `↑`) anchored on the right.
+    const showScrollableBar = effectiveOpen && items.length > 0 && !linkBar?.visible
+
     return (
-        <View
-            onMouseDown={onMouseDown}
-            className={cn('flex-row flex-wrap items-center gap-2 mt-2 -ms-2', className)}
-        >
-            {items.map((item) => item.menu ? (
-                <ToolbarMenu key={item.id} item={item} />
-            ) : (
-                <ToolbarButton
-                    key={item.id}
-                    label={item.label ?? COMMAND_LABELS[item.id] ?? item.id}
-                    icon={item.icon ?? COMMAND_ICONS[item.id]}
-                    glyph={COMMAND_GLYPHS[item.id]}
-                    active={!!item.active}
-                    disabled={!!item.disabled}
-                    onPress={item.onPress}
+        <View onMouseDown={keepEditorSelectionMouseDown} className="w-full min-w-0">
+            {linkBar?.visible ? (
+                <LinkBar
+                    initialUrl={linkBar.initialUrl}
+                    placeholder={linkBar.placeholder}
+                    onSubmit={linkBar.onSubmit}
+                    onCancel={linkBar.onCancel}
+                    className="mb-1"
                 />
-            ))}
+            ) : null}
+            <Row
+                className={cn(
+                    'items-center gap-1.5 mt-2 min-w-0',
+                    !hasComposerChrome && '-ms-1',
+                    className,
+                )}
+            >
+                {leading ? <Row className="items-center gap-1 flex-none">{leading}</Row> : null}
+                <FormattingToggleButton
+                    open={effectiveOpen}
+                    onToggle={handleToggle}
+                    controlSize={toggleControlSize}
+                    style="borderless"
+                    borderShape={toggleBorderShape}
+                />
+                {showScrollableBar ? (
+                    <>
+                        <View className="w-px h-4 bg-border/60 flex-none" />
+                        <ScrollableToolbarRow items={items} />
+                    </>
+                ) : trailing ? (
+                    <View className="flex-1" />
+                ) : null}
+                {trailing ? <Row className="items-center gap-1.5 flex-none">{trailing}</Row> : null}
+            </Row>
         </View>
     )
 }

@@ -18,6 +18,7 @@ class BxCnlConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-channel-profile' => 'checkAllowedView',
             'edit-channel-profile' => 'checkAllowedEdit',
+            'edit-channel-profile-status' => 'checkAllowedEdit',
             'edit-channel-cover' => 'checkAllowedChangeCover',
             'invite-to-channel' => 'checkAllowedInvite',
             'delete-channel-profile' => 'checkAllowedDelete',
@@ -105,6 +106,7 @@ class BxCnlConfig extends BxBaseModGroupsConfig
             'OBJECT_FORM_ENTRY_DISPLAY_ADD' => 'bx_channel_add',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT' => 'bx_channel_edit',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER' => 'bx_channel_edit_cover',
+            'OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS' => 'bx_channel_edit_status',
             'OBJECT_FORM_ENTRY_DISPLAY_DELETE' => 'bx_channel_delete',
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY' => 'bx_channels_view_actions', // actions menu on view entry page
             'OBJECT_MENU_ACTIONS_VIEW_ENTRY_MORE' => 'bx_channels_view_actions_more', // actions menu on view entry page for "more" popup
@@ -145,6 +147,7 @@ class BxCnlConfig extends BxBaseModGroupsConfig
                     'map' => array (
                         BX_PROFILE_STATUS_PENDING => '_bx_channels_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_channels_txt_account_suspended',
+                        BX_PROFILE_STATUS_HIDDEN => '_bx_channels_txt_status_hidden',
                     ),
                 ),
             ),

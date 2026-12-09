@@ -153,6 +153,235 @@ class BxBaseServicePages extends BxDol
         return BxDolPage::setPageBlockData($iBlockId, $iContentId, $sContentModule, $sData);
     }
 
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-get_page_block_source get_page_block_source
+     *
+     * @code bx_srv('system', 'get_page_block_source', [12], 'TemplServicePages'); @endcode
+     *
+     * What the operator edits in place in a text, HTML or raw block of the apps: its HTML as it is stored, or, for
+     * a text block, its text in the current language. Only when they may (BxDolPage::isInplaceEditAllowed).
+     * @param $iBlockId block id
+     * @return array {code: 0, id, type, content, language, language_title, multilingual, form: the edit form}, else {code, msg}
+     */
+    public function serviceGetPageBlockSource($iBlockId)
+    {
+        $iBlockId = (int)$iBlockId;
+        if(!($oPage = $this->_getInplaceEditPage($iBlockId)) || !($aBlock = $oPage->getInplaceEditBlock($iBlockId, true)))
+            return $this->_getInplaceEditError($iBlockId);
+
+        $oLanguages = BxDolLanguages::getInstance();
+        $iLangId = $oLanguages->getCurrentLangId();
+
+        return [
+            'code' => 0,
+            'id' => $iBlockId,
+            'type' => $aBlock['type'],
+            'content' => $oPage->getInplaceEditSource($aBlock),
+            'language' => $oLanguages->getCurrentLanguage(),
+            'language_title' => $oLanguages->getLangTitle($iLangId),
+            'multilingual' => count($oLanguages->getLanguages(false, true)) > 1,
+            'form' => $oPage->getInplaceEditFormAPI($aBlock),
+        ];
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_page_block_source set_page_block_source
+     *
+     * Save a text, HTML or raw block the operator edited in place in the apps. A POST with the JSON {content}.
+     * @param $iBlockId block id
+     * @return array {code: 0, content: the block's content as the page gives it}, else {code, msg}
+     */
+    public function serviceSetPageBlockSource($iBlockId)
+    {
+        $iBlockId = (int)$iBlockId;
+        if(!($oPage = $this->_getInplaceEditPage($iBlockId)) || !($aBlock = $oPage->getInplaceEditBlock($iBlockId, true)))
+            return $this->_getInplaceEditError($iBlockId);
+
+        if(!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        $aData = json_decode((string)@file_get_contents('php://input'), true);
+        if(!is_array($aData) || !isset($aData['content']) || !is_string($aData['content']))
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        if(!$oPage->saveInplaceEdit($aBlock, $aData['content']))
+            return ['code' => 3, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        return [
+            'code' => 0,
+            'id' => $iBlockId,
+            'content' => $oPage->getInplaceEditBlockAPI($iBlockId),
+        ];
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-get_inplace_text get_inplace_text
+     *
+     * The form the apps' edit mode edits a caption in: the page's heading, a block's title, a menu item's title or
+     * description, or a form field's caption, in every language of the site (BxBasePage::getInplaceTextTarget).
+     * @param $sPage the page's URI
+     * @param $sTarget JSON {t: page, block, menu or form; i: the block's id, the menu item's name or the field's id;
+     *      n: the menu object; f: title or info}
+     * @return array {code: 0, title, uses, form}, else {code, msg}
+     */
+    public function serviceGetInplaceText($sPage, $sTarget = '')
+    {
+        if(!($oPage = $this->_getInplacePage($sPage)))
+            return $this->_getInplaceError();
+
+        return $oPage->getInplaceTextFormAPI($this->_getInplaceJson($sTarget));
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_inplace_text set_inplace_text
+     *
+     * Save a caption the apps' edit mode edited: a POST with the JSON {text_<language id>, everywhere}.
+     * @param $sPage the page's URI
+     * @param $sTarget as get_inplace_text
+     * @return array {code: 0, text}, else {code, msg}
+     */
+    public function serviceSetInplaceText($sPage, $sTarget = '')
+    {
+        if(!($oPage = $this->_getInplacePage($sPage)))
+            return $this->_getInplaceError();
+
+        if(($aValues = $this->_getInplacePost()) === false)
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        return $oPage->saveInplaceTextAPI($this->_getInplaceJson($sTarget), $aValues);
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_inplace_order set_inplace_order
+     *
+     * Save the order the apps' edit mode moved the page's blocks, a menu's items or a form's fields into: a POST with
+     * the JSON {t: block, cells: cell number => block ids} or {t: menu, n: menu object, items: item names} or
+     * {t: form, d: the form's display, items: field ids}.
+     * @param $sPage the page's URI
+     * @return array {code: 0}, else {code, msg}
+     */
+    public function serviceSetInplaceOrder($sPage)
+    {
+        if(!($oPage = $this->_getInplacePage($sPage)))
+            return $this->_getInplaceError();
+
+        if(($aData = $this->_getInplacePost()) === false)
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        return $oPage->saveInplaceOrderAPI($aData);
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-get_inplace_settings get_inplace_settings
+     *
+     * Studio's own Edit window, as a form, for what the apps' edit mode points at (BxBasePage::getInplaceStudioFormAPI).
+     * @param $sPage the page's URI
+     * @param $sKind menu_item, menu, field, form or block
+     * @param $sTarget JSON {n: menu object, i: the item's name, the field's id or the block's id, d: the form's display}
+     * @return array {code: 0, title, form}, else {code, msg}
+     */
+    public function serviceGetInplaceSettings($sPage, $sKind = '', $sTarget = '')
+    {
+        if(!($oPage = $this->_getInplacePage($sPage)))
+            return $this->_getInplaceError();
+
+        return $oPage->getInplaceStudioFormAPI((string)$sKind, $this->_getInplaceJson($sTarget));
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_inplace_settings set_inplace_settings
+     *
+     * Save Studio's Edit window of get_inplace_settings: a POST with the JSON of the form's values.
+     * @return array {code: 0, saved: true}, or {code: 0, title, form} with the form's errors, else {code, msg}
+     */
+    public function serviceSetInplaceSettings($sPage, $sKind = '', $sTarget = '')
+    {
+        if(!($oPage = $this->_getInplacePage($sPage)))
+            return $this->_getInplaceError();
+
+        if(($aValues = $this->_getInplacePost()) === false)
+            return ['code' => 4, 'msg' => _t('_sys_page_inplace_edit_err_save')];
+
+        return $oPage->getInplaceStudioFormAPI((string)$sKind, $this->_getInplaceJson($sTarget), $aValues);
+    }
+
+    /**
+     * The page the apps' edit mode is on, by its URI, when the viewer may edit it.
+     */
+    protected function _getInplacePage($sPage)
+    {
+        if(!BxDolPage::isInplaceEditAllowed() || !is_string($sPage) || $sPage === '')
+            return false;
+
+        $oPage = BxDolPage::getObjectInstanceByURI($sPage);
+        return $oPage && method_exists($oPage, 'getInplaceStudioFormAPI') ? $oPage : false;
+    }
+
+    protected function _getInplaceError()
+    {
+        return BxDolPage::isInplaceEditAllowed() ? ['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')] : ['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')];
+    }
+
+    protected function _getInplaceJson($sJson)
+    {
+        $aResult = is_string($sJson) && $sJson !== '' ? json_decode($sJson, true) : null;
+        return is_array($aResult) ? $aResult : [];
+    }
+
+    /**
+     * The JSON object a change is posted with, or false when it is not a POST with one.
+     */
+    protected function _getInplacePost()
+    {
+        if(!isset($_SERVER['REQUEST_METHOD']) || strtoupper($_SERVER['REQUEST_METHOD']) != 'POST')
+            return false;
+
+        $aData = json_decode((string)@file_get_contents('php://input'), true);
+        return is_array($aData) ? $aData : false;
+    }
+
+    /**
+     * The page of a block of the apps, when the viewer may edit blocks in place.
+     */
+    protected function _getInplaceEditPage($iBlockId)
+    {
+        if(!$iBlockId || !BxDolPage::isInplaceEditAllowed())
+            return false;
+
+        $aBlock = BxDolPageQuery::getPageBlockApi($iBlockId);
+        if(empty($aBlock['object']))
+            return false;
+
+        $oPage = BxDolPage::getObjectInstance($aBlock['object']);
+        return $oPage && method_exists($oPage, 'getInplaceEditBlock') ? $oPage : false;
+    }
+
+    protected function _getInplaceEditError($iBlockId)
+    {
+        return BxDolPage::isInplaceEditAllowed() ? ['code' => 2, 'msg' => _t('_sys_page_inplace_edit_err_not_found')] : ['code' => 1, 'msg' => _t('_sys_page_inplace_edit_err_not_allowed')];
+    }
+
     public function serviceGetPageBlockImageData($iImageId)
     {
         $iImageId = (int)$iImageId;

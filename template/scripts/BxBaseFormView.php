@@ -444,10 +444,20 @@ class BxBaseFormView extends BxDolForm
         $oIconset = BxDolIconset::getObjectInstance();
         $oFunctions = BxTemplFunctions::getInstanceWithTemplate($this->oTemplate);
 
+        // The operator's edit mode in the apps: the fields of a form from Studio move and open Studio by their ids,
+        // and their captions are edited in place, as on the site (_addInplaceTextAttr).
+        $bInplace = !empty($this->aParams['display']) && BxDolPage::isInplaceEditAllowed();
+
         // TODO: process inputs to translate titles, alerts, etc
 
         $aInputs = [];
         foreach($this->aInputs as $sKey => $aInput) {
+            if($bInplace && is_array($aInput) && !empty($aInput['id']) && is_numeric($aInput['id']))
+                $aInput['inplace'] = [
+                    'field' => (int)$aInput['id'],
+                    'caption' => !empty($aInput['caption']) && !empty($aInput['caption_src']) && $aInput['caption'] == _t($aInput['caption_src']),
+                ];
+
             if(isset($aInput['visible_for_levels']) && !self::isVisible($aInput)) 
                 continue;
 
@@ -456,7 +466,7 @@ class BxBaseFormView extends BxDolForm
                 continue;
 
 
-            if(isset($aInput['type']) && in_array($aInput['name'], ['captcha'])) 
+            if(isset($aInput['type']) && in_array($aInput['name'] ?? '', ['captcha']))
                 continue;
 
             list($sIcon, $sIconUrl, $sIconA, $sIconHtml) = $oFunctions->getIcon($aInput['icon'] ?? '');
@@ -631,7 +641,7 @@ class BxBaseFormView extends BxDolForm
         return [
             'inputs' => $aInputs, 
             'attrs' => $this->aFormAttrs, 
-            'params' => array_merge($this->aParams, ['label_style' => $this->getLabelStyle(), 'required_mark' => $this->getRequiredMark()])
+            'params' => array_merge($this->aParams, ['label_style' => $this->getLabelStyle(), 'required_mark' => $this->getRequiredMark(), 'inplace' => $bInplace])
         ];
     }
 
@@ -1310,6 +1320,7 @@ BLAH;
             if (!isset($aInput['tr_attrs']) || !is_array($aInput['tr_attrs']))
                 $aInput['tr_attrs'] = [];
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
+            $this->_addInplaceTextAttr($aInput, $sCaption);
         }
 
         /*
@@ -1440,6 +1451,29 @@ BLAH;
     }
 
     /**
+     * A field of a form from Studio, in the page's edit mode: the operator moves it among the form's other fields, and
+     * edits its caption in place when it is the one Studio has (BxBasePage::performActionInplaceText), which finds it
+     * by the field's id.
+     */
+    protected function _addInplaceTextAttr(&$aInput, $sCaption)
+    {
+        // the form's inputs are kept between renders: a mark from an earlier one goes
+        unset($aInput['tr_attrs']['data-bx-inplace-input'], $aInput['tr_attrs']['data-bx-inplace-field'], $aInput['tr_attrs']['data-bx-inplace-display']);
+
+        if ($this->_bGenFormApi || empty($aInput['id']) || !BxDolPage::isInplaceEditAllowed())
+            return;
+
+        // A field of the form's display moves among the others (BxBasePage::performActionInplaceOrder).
+        if (!empty($this->aParams['display'])) {
+            $aInput['tr_attrs']['data-bx-inplace-field'] = (int)$aInput['id'];
+            $aInput['tr_attrs']['data-bx-inplace-display'] = $this->aParams['display'];
+        }
+
+        if ($sCaption && !empty($aInput['caption_src']) && $aInput['caption'] == _t($aInput['caption_src']))
+            $aInput['tr_attrs']['data-bx-inplace-input'] = (int)$aInput['id'];
+    }
+
+    /**
      * Whether a row gets a floating label: only one-line text fields, and only in a form whose label style is adaptive.
      */
     public function isLabelAdaptive($aInput)
@@ -1494,6 +1528,7 @@ BLAH;
             if (!isset($aInput['tr_attrs']) || !is_array($aInput['tr_attrs']))
                 $aInput['tr_attrs'] = [];
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
+            $this->_addInplaceTextAttr($aInput, $sCaption);
         }
         $sTrAttrs = bx_convert_array2attrs(empty($aInput['tr_attrs']) ? array() : $aInput['tr_attrs'], "bx-form-element-wrapper bx-def-margin-top");
 

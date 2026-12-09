@@ -18,6 +18,7 @@ class BxJobsConfig extends BxBaseModGroupsConfig
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-job-profile' => 'checkAllowedView',
             'edit-job-profile' => 'checkAllowedEdit',
+            'edit-job-profile-status' => 'checkAllowedEdit',
             'job-manage' => 'checkAllowedEdit',
             'job-questionnaire' => 'checkAllowedEdit',
             'edit-job-cover' => 'checkAllowedChangeCover',
@@ -142,6 +143,7 @@ class BxJobsConfig extends BxBaseModGroupsConfig
             'OBJECT_FORM_ENTRY_DISPLAY_ADD' => 'bx_job_add',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT' => 'bx_job_edit',
             'OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER' => 'bx_job_edit_cover',
+            'OBJECT_FORM_ENTRY_DISPLAY_EDIT_STATUS' => 'bx_job_edit_status',
             'OBJECT_FORM_ENTRY_DISPLAY_DELETE' => 'bx_job_delete',
             'OBJECT_FORM_ENTRY_DISPLAY_INVITE' => 'bx_job_invite',
             'OBJECT_FORM_QUESTION' => 'bx_jobs_question',
@@ -215,6 +217,7 @@ class BxJobsConfig extends BxBaseModGroupsConfig
                     'map' => array (
                         BX_PROFILE_STATUS_PENDING => '_bx_jobs_txt_account_pending',
                         BX_PROFILE_STATUS_SUSPENDED => '_bx_jobs_txt_account_suspended',
+                        BX_PROFILE_STATUS_HIDDEN => '_bx_jobs_txt_status_hidden',
                     ),
                 ),
                 'approving' => array (

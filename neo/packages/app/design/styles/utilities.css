@@ -543,6 +543,15 @@
         line-height: 24px;
     }
 
+    .neo-editor-toolbar-scroll {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .neo-editor-toolbar-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
     .background-video {
         position: absolute;
         top: 50%;

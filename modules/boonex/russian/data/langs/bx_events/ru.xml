@@ -28,6 +28,7 @@
     <string name="_bx_events_form_profile_display_add"><![CDATA[Добавление события]]></string>
     <string name="_bx_events_form_profile_display_edit"><![CDATA[Редактирование события]]></string>
     <string name="_bx_events_form_profile_display_edit_cover"><![CDATA[Редактирование обложки]]></string>
+    <string name="_bx_events_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string>
     <string name="_bx_events_form_profile_display_delete"><![CDATA[Удаление события]]></string>
     <string name="_bx_events_form_profile_display_view"><![CDATA[Просмотр события]]></string>
     <string name="_bx_events_form_profile_display_view_full"><![CDATA[Полный просмотр события]]></string>
@@ -94,6 +95,9 @@
     <string name="_bx_events_form_input_repeat_day_of_month"><![CDATA[Повторять: число месяца]]></string>
     <string name="_bx_events_form_input_repeat_day_of_week"><![CDATA[Повторять: день недели]]></string>
     <string name="_bx_events_form_input_stop_repeating"><![CDATA[Отстановить повтор]]></string>
+    <string name="_bx_events_form_profile_input_sys_status"><![CDATA[Активно]]></string>
+    <string name="_bx_events_form_profile_input_status"><![CDATA[Активно]]></string>
+    <string name="_bx_events_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string> 
 
     <string name="_bx_events_form_price"><![CDATA[Цена]]></string>
     <string name="_bx_events_form_price_display_add"><![CDATA[Добавить]]></string>
@@ -197,6 +201,8 @@
     <string name="_bx_events_page_title_edit_profile"><![CDATA[Редактировать событие]]></string>
     <string name="_bx_events_page_title_sys_edit_profile_cover"><![CDATA[Редактировать обложку события]]></string>
     <string name="_bx_events_page_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_events_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string>
+    <string name="_bx_events_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_events_page_title_sys_questionnaire"><![CDATA[Анкета]]></string>
     <string name="_bx_events_page_title_questionnaire"><![CDATA[Анкета]]></string>
     <string name="_bx_events_page_title_manage_profile"><![CDATA[Управление]]></string>
@@ -265,6 +271,7 @@
     <string name="_bx_events_page_block_title_create_profile"><![CDATA[Создать событие]]></string>
     <string name="_bx_events_page_block_title_edit_profile"><![CDATA[Редактировать событие]]></string>
     <string name="_bx_events_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
+    <string name="_bx_events_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string>
     <string name="_bx_events_page_block_title_edit_questionnaire"><![CDATA[Анкета]]></string>
     <string name="_bx_events_page_block_title_delete_profile"><![CDATA[Удалить событие]]></string>
     <string name="_bx_events_page_block_title_profile_info_link"><![CDATA["<a href="{profile_link}">{display_name}</a>" - инфо]]></string>
@@ -349,6 +356,8 @@
     <string name="_bx_events_menu_item_title_edit_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_events_menu_item_title_system_edit_profile"><![CDATA[Редактировать событие]]></string>
     <string name="_bx_events_menu_item_title_edit_profile"><![CDATA[Редактировать событие]]></string>
+    <string name="_bx_events_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать событие]]></string>
+    <string name="_bx_events_menu_item_title_edit_profile_status"><![CDATA[Архивировать событие]]></string>
     <string name="_bx_events_menu_item_title_system_delete_profile"><![CDATA[Удалить событие]]></string>
     <string name="_bx_events_menu_item_title_delete_profile"><![CDATA[Удалить событие]]></string>
     <string name="_bx_events_menu_item_title_system_delete_account"><![CDATA[Удалить аккаунт]]></string>
@@ -499,7 +508,7 @@
     <string name="_bx_events_txt_account_pending"><![CDATA[Это событие ожидает одобрения. Пожалуйста, дождитесь ее активации.]]></string>
     <string name="_bx_events_txt_account_suspended"><![CDATA[Это событие заблокировано.]]></string>
     <string name="_bx_events_txt_scheduled_awaiting"><![CDATA[Дата публикации события: {date_publish_uf}]]></string>
-    <string name="_bx_events_txt_status_hidden"><![CDATA[Это событие было скрыто.]]></string>
+    <string name="_bx_events_txt_status_hidden"><![CDATA[Это событие было заархивировано.]]></string>
     <string name="_bx_events_txt_unit_view"><![CDATA[Смотреть событие]]></string>
     <string name="_bx_events_txt_N_fans"><![CDATA[{0} участников]]></string>
     <string name="_bx_events_txt_role"><![CDATA[Роль]]></string>

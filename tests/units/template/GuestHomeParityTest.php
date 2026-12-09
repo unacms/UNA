@@ -84,9 +84,9 @@ class GuestHomeParityTest extends BxDolTestCase
         $s = self::read('neo/packages/app/components/nav/menu-footer.tsx');
         $this->assertStringContainsString("export const MENU_FOOTER_CLASSES = 'flex w-full items-center border-t border-border/60 justify-center lg:justify-between flex-row flex-wrap gap-x-6 gap-y-4 p-4';", $s, 'No minimum height: 1px + 16px + 28px + 16px, as #bx-footer.');
         $this->assertStringContainsString("iconClassName: cn(legacy.containerClassName ?? '', isText ? '-mx-1' : ''),", $s, 'Icon triggers overlap the gaps by their 4px sides.');
-        $this->assertSame(4, substr_count($s, 'className: visualProps.iconClassName,'), 'Language, theme, sounds and accessibility.');
+        $this->assertSame(5, substr_count($s, 'visualProps.iconClassName'), 'Language, theme, sounds, accessibility and edit mode.');
         $this->assertStringContainsString("iconHitSlop: isText ? { top: 8, right: 4, bottom: 8, left: 4 } : undefined,", $s, 'Squares 8px apart: 36px hit areas that meet, not overlap.');
-        $this->assertSame(4, substr_count($s, 'hitSlop: visualProps.iconHitSlop,'));
+        $this->assertSame(5, substr_count($s, 'hitSlop: visualProps.iconHitSlop,'));
     }
 
     public function testCentredMenuHasEqualSidesFrom2xl(): void
