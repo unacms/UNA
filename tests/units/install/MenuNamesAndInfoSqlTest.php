@@ -3,7 +3,7 @@
 /**
  * The site's navigation menus are named by the place they have on the page (Main menu, Toolbar, Sidebar) and each has
  * a description, a language key in `sys_objects_menu`.`info`, which Studio > Navigation shows under the menu's name.
- * Read from the install SQL, the language files and the migrations themselves.
+ * Read from the install SQL and the language files.
  */
 class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
 {
@@ -107,25 +107,6 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
             $this->assertSame($aEn[$sMenu], $aEn[$sSet], $sSet . ' is named differently from its menu.');
     }
 
-    /** Installed sites get the same through migrations, which leave an operator's own name or description alone. */
-    public function testMigrationsCarryItToInstalledSites(): void
-    {
-        $this->assertStringContainsString("BxDolMigrationsHelper::addColumn('sys_objects_menu', 'info',", self::read('migrations/2026120250_install_menus_info.php'));
-
-        $sKeys = self::read('migrations/2026120251_install_menus_info_keys.sql');
-        $sNames = self::read('migrations/2026120252_install_menu_names.sql');
-        $sStrings = self::read('migrations/2026120253_install_menus_info_en.xml');
-        foreach (self::MENUS as $sObject => $a) {
-            $this->assertStringContainsString("SET `info` = '" . $a[0] . "' WHERE `object` = '" . $sObject . "' AND `info` = '';", $sKeys);
-            $this->assertStringContainsString('<string_add name="' . $a[0] . '">', $sStrings);
-        }
-
-        // every renamed string is changed only while it has its shipped text
-        $this->assertGreaterThan(30, substr_count($sNames, 'UPDATE `sys_localization_strings`'));
-        $this->assertSame(substr_count($sNames, 'UPDATE `sys_localization_strings`'), substr_count($sNames, 'AND BINARY `s`.`String` = '));
-        $this->assertStringContainsString("SET `s`.`String` = 'Main menu' WHERE `k`.`Key` = '_sys_menu_title_main' AND `l`.`Name` = 'en' AND BINARY `s`.`String` = 'Site Navigation';", $sNames);
-    }
-
     public function testTheCompactMenuOfArtificerHasItsNameAndDescription(): void
     {
         $aEn = self::strings('modules/boonex/artificer/install/langs/en.xml');
@@ -133,7 +114,6 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($aEn['_bx_artificer_menu_info_sidebar_site'] ?? '');
 
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `info` = '_bx_artificer_menu_info_sidebar_site' WHERE `object` = 'bx_artificer_sidebar_site';", self::read('modules/boonex/artificer/install/sql/enable.sql'));
-        $this->assertStringContainsString("AND `info` = '';", self::read('modules/boonex/artificer/migrations/2026120254_enable_menu_info.sql'));
     }
 
     /** Studio draws the description from a template, under the menu's name, and the menu's form has the field. */

@@ -2,8 +2,8 @@
 
 /**
  * The footer's Accessibility item goes to the apps too, where NEO draws its own button for it (Increase contrast, Reduce
- * motion): Studio's Navigation turns it on and off for the site and the apps together. Read from the app SQL, the
- * migration and NEO's footer.
+ * motion): Studio's Navigation turns it on and off for the site and the apps together. Read from the app SQL and
+ * NEO's footer.
  */
 class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
 {
@@ -27,14 +27,6 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($aLines);
         foreach ($aLines as $sLine)
             $this->assertStringNotContainsString('active_api', $sLine);
-    }
-
-    /** A site installed before gets it from an app migration, which changes only an item still off for the apps. */
-    public function testAnInstalledSiteGetsItFromTheMigration(): void
-    {
-        $s = self::read('migrations/2026120370_app_footer_accessibility.sql');
-        $this->assertStringContainsString('UNA-Migration-Scope: app', $s);
-        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api` = 1 WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'accessibility' AND `active_api` = 0;", $s);
     }
 
     /** NEO draws the item as its Accessibility button, not as a link, and only while UNA sends it. */

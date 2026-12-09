@@ -69,6 +69,8 @@ done
 
 if [ -n "$write" ]; then
     $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --write $accept
+    echo "== Hand edits recorded in scripts/release/fold-patches/$release"
+    scripts/release/fold-patches.sh "$release" || die "a recorded hand edit does not apply; see scripts/release/fold-patches/README.md"
     $php periodic/migration.php --check
     echo "Review the differences above (tmp/fold/check-*.txt, and check-migrations.txt above all), then commit migrations/ and modules/."
 else

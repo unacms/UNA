@@ -3,7 +3,7 @@
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Compact discussion rows: verifies EN/RU language strings and migrations, search-result fields,
+ * Compact discussion rows: verifies EN/RU language strings, search-result fields,
  * and shared template wiring between BxForumGrid (entry-preview.html) and BxForumSearchResult (unit.html).
  */
 #[Group('units')]
@@ -32,24 +32,14 @@ class ForumDiscussionRowInstallTest extends PHPUnit\Framework\TestCase
         return array_combine($aMatches[1], $aMatches[2]);
     }
 
-    public function testLanguageFilesAndMigrationsMatch(): void
+    public function testLanguageFilesMatch(): void
     {
         $aEn = self::strings('modules/boonex/forum/install/langs/en.xml');
         $aRu = self::strings('modules/boonex/russian/data/langs/bx_forum/ru.xml');
-        $aMigEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120610_install_discussion_row_en.xml'));
-        $aMigRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120610_install_discussion_row_ru.xml'));
-
-        $this->assertSame('en', $aMigEn['name']);
-        $this->assertSame('ru', $aMigRu['name']);
-        $this->assertSame('Discussions', $aMigRu['category']);
-        $this->assertSame(array_keys(self::KEYS), array_keys($aMigEn['add']));
-        $this->assertSame(array_keys(self::KEYS), array_keys($aMigRu['add']));
 
         foreach (self::KEYS as $sKey => $sExpectedEn) {
             $this->assertSame($sExpectedEn, $aEn[$sKey] ?? null, 'EN install lang: ' . $sKey);
-            $this->assertSame($sExpectedEn, $aMigEn['add'][$sKey] ?? null, 'EN migration: ' . $sKey);
             $this->assertNotEmpty($aRu[$sKey] ?? '', 'RU install lang: ' . $sKey);
-            $this->assertSame($aRu[$sKey], $aMigRu['add'][$sKey] ?? null, 'RU migration matches install lang: ' . $sKey);
         }
     }
 
