@@ -2198,8 +2198,8 @@ headroom.js@^0.12.0:
 
 "highlight.js@github:highlightjs/highlight.js":
   version "11.12.0"
-  uid f4e40ed8262dc26baf81a36d9baafd3731dc964a
-  resolved "https://codeload.github.com/highlightjs/highlight.js/tar.gz/f4e40ed8262dc26baf81a36d9baafd3731dc964a"
+  uid d483940ce587d1074b055024c30b7fa0ffff9b48
+  resolved "https://codeload.github.com/highlightjs/highlight.js/tar.gz/d483940ce587d1074b055024c30b7fa0ffff9b48"
 
 highlight.js@~11.11.0:
   version "11.11.2"
