@@ -20,7 +20,10 @@ use Firebase\JWT\JWT;
  */
 class BxMessengerLiveKit
 {
-    const TOKEN_TTL = 21600; // 6 hours: the longest call a token lets in; a call in progress is not cut when it expires
+    // 10 minutes: a token only lets the member in, and they join at once. LiveKit checks it when they connect and
+    // gives a member in the call fresh ones, so a call is not cut. The chat's room is the same for its every call, so
+    // a long token would let a member who has left the chat into its later calls.
+    const TOKEN_TTL = 600;
 
     protected $_sUrl;
     protected $_sApiKey;

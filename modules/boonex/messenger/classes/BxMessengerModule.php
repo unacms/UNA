@@ -3698,7 +3698,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $this->onJoinVC($iLotId);
 
         // The member's other devices stop ringing.
-        $this->pusherData('call_' . $this->_iProfileId, array('convo' => $iLotId, 'call' => 'joined'));
+        $this->sendCallEventTo(array($this->_iProfileId), $iLotId, 'joined');
         return $aResult;
     }
 
@@ -3778,8 +3778,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return array('code' => 1);
         }
 
-        $this->pusherData('call_' . $iAuthor, array('convo' => $iLotId, 'call' => 'declined'));
-        $this->pusherData('call_' . $this->_iProfileId, array('convo' => $iLotId, 'call' => 'joined'));
+        $this->sendCallEventTo(array($iAuthor), $iLotId, 'declined');
+        $this->sendCallEventTo(array($this->_iProfileId), $iLotId, 'joined');
         return array('code' => 0);
     }
 
@@ -3845,9 +3845,36 @@ class BxMessengerModule extends BxBaseModGeneralModule
      */
     public function sendCallEvent($iLotId, $sState)
     {
-        foreach ($this->_oDb->getParticipantsList($iLotId, true, $this->_iProfileId) as $iProfile) {
-            $this->pusherData('call_' . $iProfile, array('convo' => (int) $iLotId, 'call' => $sState));
+        $this->sendCallEventTo($this->_oDb->getParticipantsList($iLotId, true, $this->_iProfileId), $iLotId, $sState);
+    }
+
+    /**
+     * Sends 'call_<profile id>' with the call state to the profiles, all in one request to the sockets server.
+     * Only calls through LiveKit have these events: NEO answers them, and it cannot join a Jitsi call.
+     */
+    protected function sendCallEventTo($aProfiles, $iLotId, $sState)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $oSockets = BxDolSockets::getInstance();
+        if (empty($aProfiles) || !$CNF['ENABLE-JITSI'] || !$this->_oConfig->isLiveKit() || !$oSockets->isEnabled()) {
+            return;
         }
+
+        $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        $aData = array(
+            'convo' => (int) $iLotId,
+            'call' => $sState,
+            'id' => empty($aLotInfo) ? '' : mb_strtolower($aLotInfo[$CNF['FIELD_HASH']]),
+            'user_id' => $this->_iProfileId,
+        );
+
+        $aEvents = array();
+        foreach ($aProfiles as $iProfile) {
+            $aEvents['call_' . (int) $iProfile] = $aData;
+        }
+
+        $oSockets->sendEvents('bx', 'messenger', $aEvents);
     }
 
     public function actionLeaveJvc()

@@ -20,6 +20,8 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
     private int $iPriorProfile = 0;
     private bool $bProfileSet = false;
     private int $iLotId = 0;
+    private mixed $oPriorSockets = null;
+    private bool $bSocketsSet = false;
 
     protected function setUp(): void
     {
@@ -60,6 +62,9 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
                 if ($this->bProfileSet)
                     $oModule->setProfileId($this->iPriorProfile);
             }
+
+            if ($this->bSocketsSet)
+                $GLOBALS['bxDolClasses']['BxDolSockets'] = $this->oPriorSockets;
         }
         finally {
             parent::tearDown();
@@ -108,6 +113,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertTrue($oClaims->video->roomJoin);
         $this->assertTrue($oClaims->video->canPublish);
         $this->assertGreaterThan(time(), $oClaims->exp);
+        $this->assertLessThanOrEqual(time() + 600, $oClaims->exp, 'A token is for joining now: the room is the chat\'s for every later call too.');
         $this->assertSame('https://example.com/a.png', json_decode($oClaims->metadata, true)['avatar']);
 
         $this->assertSame('wss://example.livekit.cloud', (new BxMessengerLiveKit('https://example.livekit.cloud', 'k', 's'))->getUrl());
@@ -190,8 +196,53 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertFalse($oModule->_oDb->isParticipant($this->iLotId, $iProfileId), 'Nobody is added to a private chat by a call.');
     }
 
-    /** Signs the test member in and makes a private chat with them alone; returns their profile id. */
-    private function bxLoginInChat(): int
+    public function testCallEventsGoToTheOthersInOneRequest(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001, 990002]);
+        $this->bxUseLiveKit();
+        $oSockets = $this->bxRecordSockets();
+
+        $this->bxModule()->sendCallEvent($this->iLotId, 'start');
+
+        $this->assertCount(1, $oSockets->aSent, 'One request for all the members.');
+        $aEvents = $oSockets->aSent[0];
+        $this->assertSame(['call_990001', 'call_990002'], array_keys($aEvents), 'Everybody but the caller.');
+        $this->assertSame($this->iLotId, $aEvents['call_990001']['convo']);
+        $this->assertSame('start', $aEvents['call_990001']['call']);
+        $this->assertSame($iProfileId, $aEvents['call_990001']['user_id']);
+    }
+
+    public function testNoCallEventsWithJitsi(): void
+    {
+        $this->bxLoginInChat([990001]);
+        $this->bxUseLiveKit();
+        $this->bxModule()->_oConfig->CNF['CALLS-PROVIDER'] = 'jitsi';
+        $oSockets = $this->bxRecordSockets();
+
+        $this->bxModule()->sendCallEvent($this->iLotId, 'start');
+
+        $this->assertSame([], $oSockets->aSent, 'NEO would ring for a call it cannot join.');
+    }
+
+    /** Sockets that keep what is sent instead of sending it. */
+    private function bxRecordSockets(): object
+    {
+        $oSockets = new class extends BxDolSockets {
+            public array $aSent = [];
+            public function __construct() {}
+            public function isEnabled() { return true; }
+            public function sendEvent($sSocket, $iContentId, $sEvent, $sMessage) { $this->aSent[] = [$sEvent => $sMessage]; }
+            public function sendEvents($sSocket, $iContentId, $aEvents) { $this->aSent[] = $aEvents; }
+        };
+
+        $this->oPriorSockets = $GLOBALS['bxDolClasses']['BxDolSockets'] ?? null;
+        $this->bSocketsSet = true;
+        $GLOBALS['bxDolClasses']['BxDolSockets'] = $oSockets;
+        return $oSockets;
+    }
+
+    /** Signs the test member in and makes a private chat with them and the others; returns their profile id. */
+    private function bxLoginInChat(array $aOthers = []): int
     {
         $this->bxLoginAsUser();
         $iProfileId = (int)bx_get_logged_profile_id();
@@ -202,7 +253,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->iPriorProfile = $oModule->setProfileId($iProfileId);
         $this->bProfileSet = true;
 
-        $this->iLotId = (int)$oModule->_oDb->createNewLot($iProfileId, ['title' => 'Call test', 'type' => BX_IM_TYPE_PRIVATE], [$iProfileId]);
+        $this->iLotId = (int)$oModule->_oDb->createNewLot($iProfileId, ['title' => 'Call test', 'type' => BX_IM_TYPE_PRIVATE], array_merge([$iProfileId], $aOthers));
         $this->assertGreaterThan(0, $this->iLotId);
 
         return $iProfileId;

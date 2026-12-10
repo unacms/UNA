@@ -41,6 +41,26 @@ class BxDolSocketsSoketi extends BxDolSockets
     }
 
     /**
+     * Ten events a request (the batch limit of Pusher and of Soketi by default) instead of one.
+     */
+    public function sendEvents($sSocket, $iContentId, $aEvents)
+    {
+        $aBatch = array();
+        foreach ($aEvents as $sEvent => $sMessage) {
+            $aBatch[] = array('channel' => $sSocket . '_' . $iContentId, 'name' => $sEvent, 'data' => $sMessage);
+        }
+
+        foreach (array_chunk($aBatch, 10) as $aChunk) {
+            try {
+                $this->getPusher()->triggerBatch($aChunk);
+            }
+            catch (Exception $oException) {
+                $this->writeLog($oException->getFile() . ':' . $oException->getLine() . ' ' . $oException->getMessage(), BX_LOG_ERR);
+            }
+        }
+    }
+
+    /**
      * One client for all events of a request. The request waits while an event is sent, so it
      * waits BX_DOL_SOCKETS_TIMEOUT at most (the library's default is 30 s): a comment or a
      * follow sends two events, and a sockets server that doesn't answer held them for a minute.
