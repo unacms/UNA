@@ -597,6 +597,14 @@ class BxDolMigrations
     {
         $oDb = BxDolDb::getInstance();
         $oDb->cleanMemoryAll();
+
+        /**
+         * Take the db cache object while the params (and the engine among them) are still loaded. An update pack runs
+         * this in the process that started the update, which has the previous release's BxDolDb loaded: its
+         * cacheParams(true) empties the params before asking for the cache object, so it kept the base BxDolCache
+         * (clears nothing) and "clearing the db cache" failed.
+         */
+        $oDb->getDbCacheObject();
         $oDb->cacheParams(true, true);
 
         /**
