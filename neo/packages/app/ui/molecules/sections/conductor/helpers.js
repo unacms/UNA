@@ -13,6 +13,7 @@ import {
     deepEqual,
     LAYOUT_BREAKPOINTS,
     findElementBySource,
+    hasNonEmptyContent,
     getMenuHub,
     getMenuSectionListItems,
 } from 'app/lib/util'
@@ -1066,6 +1067,22 @@ export function getLeftColumnExcludedFromMainIds({
     )
 }
 
+/**
+ * Whether a conductor route actually has a right column to render: either
+ * explicit right-sidebar items, or a `browse_sidebar` block that exists with
+ * non-empty content in `route.pageData` (matching `BlockByName`). Prevents an
+ * empty right panel when UNA's legacy `config_api` names a disabled sidebar block.
+ */
+export function hasConductorRightColumn(route) {
+    if (route?.sidebar?.content?.length > 0) return true
+    const browseSidebar = route?.blocks?.browse_sidebar
+    if (!browseSidebar) return false
+    const source = typeof browseSidebar === 'string' ? browseSidebar : browseSidebar?.name
+    if (!source) return false
+    if (source.includes('static')) return true
+    return Boolean(findElementBySource(route?.pageData, source, hasNonEmptyContent))
+}
+
 /** Which side columns exist, as the `layouts` settings key suffix: 'c' | 'c-r' | 'l-c' | 'l-c-r'. */
 export function getConductorLayoutCols(hasLeft, hasRight) {
     if (hasLeft && hasRight) return 'l-c-r'
@@ -1077,9 +1094,20 @@ export function getConductorLayoutCols(hasLeft, hasRight) {
 /**
  * Web column config (sizes, `breakpoint`, `responsive`): the page's own
  * `layouts` entry, else the generic one for this column combination.
+ * If a page entry only declares 2 columns (`left` + `center`) on a site that
+ * enabled a right column (`l-c-r`), fall back to `cols-${layoutCols}` so the
+ * right panel is still configured cleanly.
  */
 export function getConductorColumnsConfig(uri, layoutCols) {
-    return appSetting('layouts', uri) || appSetting('layouts', `cols-${layoutCols}`)
+    const pageConfig = appSetting('layouts', uri)
+    if (pageConfig) {
+        const needsRight = Boolean(layoutCols?.includes('r'))
+        const hasRight = Boolean(pageConfig.cells?.right)
+        if (!pageConfig.cells || !needsRight || hasRight) {
+            return pageConfig
+        }
+    }
+    return appSetting('layouts', `cols-${layoutCols}`)
 }
 
 /**

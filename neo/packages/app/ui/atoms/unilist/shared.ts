@@ -85,6 +85,8 @@ export type UniListProps<T = any> = {
     paddingTop?: number | string
     /** Extra Virtuoso `components`. */
     components?: Record<string, any>
+    /** Extra className applied to the single-column list container (`mode="simple"` / `no_scroll`). */
+    listClassName?: string
     /** Plain column, no virtualization. */
     no_scroll?: boolean
     flowLayout?: boolean
@@ -125,7 +127,7 @@ export const REVEAL_DELAY_MS = 50
 /** Handled only by index.web.tsx; must never reach LegendList. */
 export const WEB_ONLY_PROPS = [
     'mode', 'height', 'useWindowScroll', 'sortable', 'onSort',
-    'scrollToLastItem', 'paddingTop', 'components', 'no_scroll', 'flowLayout',
+    'scrollToLastItem', 'paddingTop', 'components', 'listClassName', 'no_scroll', 'flowLayout',
 ]
 
 /**

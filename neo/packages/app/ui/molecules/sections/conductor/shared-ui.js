@@ -15,6 +15,11 @@ import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from '
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
 import { resolveBrowseEmptyState, shouldShowEmptyState } from 'app/lib/browse-query'
 import { layoutForList, paddingForList } from 'app/customization/functions'
+import {
+    isUnifiedCardListEndpoint,
+    UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS,
+    UNIFIED_CARD_LIST_SURFACE_CLASS,
+} from 'app/lib/list-layout'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
 import { useScreenTier } from 'app/context/measure'
 import { useInplacePage } from 'app/context/inplace-edit'
@@ -581,12 +586,36 @@ export function useListScene({
 
     // A list of cards lays its rows out as a grid (w-1/2, w-1/3...): the page's own blocks above
     // it (a search form, Featured Products) would each take one card's width there, so they go
-    // above the grid, full width.
+    // above the grid, full width. Unified card lists (e.g. Discussions) also keep pre-list page
+    // blocks (such as mobile horizontal categories) outside the rounded card surface.
     const isGridList = skeletonSlotsForLayout(layout) > 1
+    const isUnifiedCardList = isUnifiedCardListEndpoint(route?.endpoint, unitMode)
+    const hoistPreListBlocks = isGridList || isUnifiedCardList
     const blocksAboveGrid = useMemo(
-        () => (isGridList ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
-        [isGridList, route?.data]
+        () => (hoistPreListBlocks ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
+        [hoistPreListBlocks, route?.data]
     )
+
+    const feedType = route?.endpoint?.params?.type
+
+    const rows = useMemo(
+        () =>
+            buildConductorListRows({
+                pageBlocks: hoistPreListBlocks ? filterConductorPageBlocks(route?.data).filter((item) => item.afterList) : route?.data,
+                listItems,
+                sidebarContent: route?.sidebar?.content,
+                includeSidebar,
+                feedType,
+            }),
+        [hoistPreListBlocks, route?.data, route?.sidebar?.content, listItems, includeSidebar, feedType]
+    )
+
+    const hasBlockRows = useMemo(
+        () => rows.some((item) => item?.type === 'block'),
+        [rows]
+    )
+    const useUnifiedCardSurface = isWeb && isUnifiedCardList && !hasBlockRows
+    const unifiedRowCount = isUnifiedCardList ? rows.length : undefined
 
     const hasLeftColumnItems = mobileLeftColumnItems.length > 0
     const hasForm = !!route?.endpoint?.filters
@@ -620,6 +649,9 @@ export function useListScene({
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
+                    listIndex={isUnifiedCardList ? index : undefined}
+                    listCount={unifiedRowCount}
+                    inCompactList={useUnifiedCardSurface && !item?.skeleton ? true : undefined}
                 />
             )
         ),
@@ -630,6 +662,9 @@ export function useListScene({
             endpointModule,
             unitType,
             unitMode,
+            isUnifiedCardList,
+            unifiedRowCount,
+            useUnifiedCardSurface,
             firstRowBlockClassName,
             rowBlockClassName,
         ]
@@ -652,20 +687,6 @@ export function useListScene({
     const skeletonPreview = useMemo(
         () => getSkeletonPreview(skeletonKey, skeletonCount, layout, skeletonRenderItem, paddings),
         [skeletonKey, skeletonCount, layout, skeletonRenderItem, paddings]
-    )
-
-    const feedType = route?.endpoint?.params?.type
-
-    const rows = useMemo(
-        () =>
-            buildConductorListRows({
-                pageBlocks: isGridList ? filterConductorPageBlocks(route?.data).filter((item) => item.afterList) : route?.data,
-                listItems,
-                sidebarContent: route?.sidebar?.content,
-                includeSidebar,
-                feedType,
-            }),
-        [isGridList, route?.data, route?.sidebar?.content, listItems, includeSidebar, feedType]
     )
 
     const {
@@ -768,6 +789,8 @@ export function useListScene({
         emptyState,
         blockClassName,
         blockTopClassName,
+        isUnifiedCardList,
+        useUnifiedCardSurface,
     }
 }
 
@@ -809,9 +832,15 @@ function ListBody({
             ? noContent
             : (uniListProps.ListFooterComponent ?? null)
 
+    const unifiedListClassName =
+        isWeb && scene.isUnifiedCardList && !listRows.some((item) => item?.type === 'block')
+            ? (inShell ? UNIFIED_CARD_LIST_SURFACE_CLASS : UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS)
+            : undefined
+
     const list = (
         <UniList
             {...uniListProps}
+            listClassName={uniListProps.listClassName ?? unifiedListClassName}
             ListHeaderComponent={headerInList ? scene.chrome : undefined}
             data={listRows}
             route={route}
