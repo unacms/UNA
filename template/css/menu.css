@@ -670,6 +670,34 @@ ul.bx-menu-floating-blocks {
     white-space:nowrap;
 }
 
+/* Home page app grid: tiles share the row in as many 6.5rem columns as fit, so the columns of every row line
+   up. Inline tiles centred each row on its own, so a row with fewer tiles started half a tile off the row
+   above. The clearfix pseudo-elements would take grid cells, so they are dropped. A tile is wider than the
+   5rem it was, and the title keeps a small inset, so a long title is no longer cut at the tile's edge. The
+   icon is a block of its own width at the tile's left edge while the title is centred, so the icon gets
+   automatic side margins to sit over its title. */
+ul.bx-menu-floating-blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+ul.bx-menu-floating-blocks::before,
+ul.bx-menu-floating-blocks::after {
+    display: none;
+}
+ul.bx-menu-floating-blocks li {
+    width: auto;
+    height: auto;
+    min-height: 5rem;
+}
+ul.bx-menu-floating-blocks li .sys-icon,
+ul.bx-menu-floating-blocks li img {
+    margin-left: auto;
+    margin-right: auto;
+}
+ul.bx-menu-floating-blocks li .bx-menu-floating-blocks-title {
+    padding: 0 0.375rem;
+}
+
 .bx-menu-floating-blocks-dash li .bx-menu-floating-blocks-title {
     text-align:left;
     font-weight:bold;

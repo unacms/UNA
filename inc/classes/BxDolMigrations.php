@@ -599,6 +599,14 @@ class BxDolMigrations
         $oDb->cleanMemoryAll();
         $oDb->cacheParams(true, true);
 
+        /**
+         * Make the main languages instance first. An update pack runs this in the process that started the update,
+         * which has the previous release's BxDolLanguages loaded, and its init() (called at the end of
+         * compileLanguage()) reads that instance from $GLOBALS: with none made, as in cron, it fails with
+         * "Call to a member function getCurrentLangName() on null". Its getInstance() sets the global before init().
+         */
+        BxDolLanguages::getInstance();
+
         if (!BxDolStudioLanguagesUtils::getInstance()->compileLanguage())
             return 'compiling languages';
 
