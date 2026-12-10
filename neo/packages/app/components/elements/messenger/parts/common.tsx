@@ -33,6 +33,7 @@ import Confirm from 'app/ui/molecules/dialogs/confirm';
 import ConvoSettings from 'app/components/elements/messenger/parts/convo-settings';
 import ConvoFiles from 'app/components/elements/messenger/parts/convo-files';
 import ConvoSearchResults from 'app/components/elements/messenger/parts/convo-search';
+import { ConvoCallButton } from 'app/ui/molecules/call/call-button';
 import {
     PanelHeader,
     PANEL_HEADER_HEIGHT,
@@ -757,8 +758,8 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const isChatOpen = !!(panelsVisible.jots && selectedConvo);
     const chatHeader = useMemo(() => {
         if (!isSmallScreen || !isChatOpen || !selectedConvo) return null;
-        return <MobileChatHeader title={selectedConvo.title} onBack={showConvo} menu={selectedConvo.menu} menuKey={selectedConvo.id} onAction={handleConvoAction} searchOpen={searchOpen} onSearchToggle={toggleSearch} onSearch={handleSearchTerm} />;
-    }, [isSmallScreen, isChatOpen, selectedConvo?.id, selectedConvo?.title, showConvo, selectedConvo?.menu, handleConvoAction, searchOpen, toggleSearch, handleSearchTerm]);
+        return <MobileChatHeader title={selectedConvo.title} onBack={showConvo} menu={selectedConvo.menu} menuKey={selectedConvo.id} onAction={handleConvoAction} searchOpen={searchOpen} onSearchToggle={toggleSearch} onSearch={handleSearchTerm} lotId={selectedConvo.id2} />;
+    }, [isSmallScreen, isChatOpen, selectedConvo?.id, selectedConvo?.id2, selectedConvo?.title, showConvo, selectedConvo?.menu, handleConvoAction, searchOpen, toggleSearch, handleSearchTerm]);
     const listActions = useMemo(() => (
         isSmallScreen && !isChatOpen
             ? <MobileListActions searchOpen={listSearch.open} onSearchToggle={listSearch.toggle} addButtons={addButtons} />
@@ -946,7 +947,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                                 ) : null}
                                 <EdgeBlurView edge="top" config={edgeBlurConfig('footer')} className={CHAT_OVERLAY_HEADER} washClassName={CHAT_OVERLAY_HEADER_FADE} pointerEvents="box-none">
                                     <View pointerEvents="auto">
-                                        <PanelHeader title={selectedConvo.title || ''} search={searchOpen ? <ConvoSearchField onSearch={handleSearchTerm} /> : null} actions={<Row className="items-center gap-3"><ConvoSearchButton open={searchOpen} onPress={toggleSearch} style="glass" /><ConvoActionsMenu key={selectedConvo.id} menu={selectedConvo.menu} onAction={handleConvoAction} style="glass" /></Row>} />
+                                        <PanelHeader title={selectedConvo.title || ''} search={searchOpen ? <ConvoSearchField onSearch={handleSearchTerm} /> : null} actions={<Row className="items-center gap-3"><ConvoCallButton lotId={selectedConvo.id2} /><ConvoSearchButton open={searchOpen} onPress={toggleSearch} style="glass" /><ConvoActionsMenu key={selectedConvo.id} menu={selectedConvo.menu} onAction={handleConvoAction} style="glass" /></Row>} />
                                     </View>
                                 </EdgeBlurView>
                                 {listError ? (

@@ -8,6 +8,7 @@ import DropdownMenu, { type DropdownMenuItemData } from 'app/ui/atoms/dropdown-m
 import { getDataForMenu } from 'app/lib/util/menu';
 import { useTranslation } from 'react-i18next';
 import { MenuSwitcher, SearchInput, useDebouncedSearch } from 'app/components/elements/chat/parts/headers';
+import { ConvoCallButton } from 'app/ui/molecules/call/call-button';
 import type { AddButtons, ApiMenu, ConvoAction, MessengerMenuItem, ShortMenu } from 'app/components/elements/messenger/parts/messenger.types';
 
 const isWeb = Platform.OS === 'web';
@@ -256,10 +257,12 @@ type MobileChatHeaderProps = {
     searchOpen?: boolean;
     onSearchToggle?: () => void;
     onSearch: (term: string) => void;
+    /** Chat (lot) id for the video call button. */
+    lotId?: number | string;
 };
 
 /** Small screens, chat mode: injected page header (back + title + actions). */
-export function MobileChatHeader({ title, onBack, menu, menuKey, onAction, searchOpen = false, onSearchToggle, onSearch }: MobileChatHeaderProps) {
+export function MobileChatHeader({ title, onBack, menu, menuKey, onAction, searchOpen = false, onSearchToggle, onSearch, lotId }: MobileChatHeaderProps) {
     const { t } = useTranslation();
     return (
         <Row className={`${appSetting('layout', 'page_content_width_default')} ${messengerHeaderContentClass()} max-w-full`}>
@@ -285,6 +288,7 @@ export function MobileChatHeader({ title, onBack, menu, menuKey, onAction, searc
                 )}
             </Row>
             <Row className="shrink-0 items-center justify-center gap-3 pe-4">
+                <ConvoCallButton lotId={lotId} />
                 {onSearchToggle ? <ConvoSearchButton open={searchOpen} onPress={onSearchToggle} style="glass" /> : null}
                 <ConvoActionsMenu key={menuKey} menu={menu} onAction={onAction} style="glass" />
             </Row>

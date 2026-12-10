@@ -160,6 +160,9 @@ const expoConfig = {
             },
         ],
         "./plugins/with-expo-audio-no-foreground-services.js",
+        // Video calls of Messenger chats (LiveKit): WebRTC and the audio session.
+        "@livekit/react-native-expo-plugin",
+        "@config-plugins/react-native-webrtc",
         "./plugins/with-disable-enriched-markdown-math.js",
         "./plugins/with-stripe-disable-spm.js",
         // Lucide as native template images (iOS asset catalog, Android vector drawables)

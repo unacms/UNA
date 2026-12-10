@@ -78,6 +78,15 @@ export type Jot = Loose & {
     menu?: ApiMenu;
     reactions?: Loose;
     author_data?: ProfileData;
+    /** A video call message: who started the call, when (unix time), and whether it goes on. */
+    call?: JotCall | null;
+};
+
+export type JotCall = {
+    author: number;
+    start: number;
+    end: number;
+    active: number;
 };
 
 /** Unread on opening a talk: the 'new messages' line. */

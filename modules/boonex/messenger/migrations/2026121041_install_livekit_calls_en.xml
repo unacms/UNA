@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Messenger: video calls through LiveKit, its settings and the buttons of the call window. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_messenger_calls_provider"><![CDATA[Video call service]]></string_add>
+    <string_add name="_bx_messenger_livekit_url"><![CDATA[LiveKit server URL, such as wss://example.livekit.cloud]]></string_add>
+    <string_add name="_bx_messenger_livekit_api_key"><![CDATA[LiveKit API key]]></string_add>
+    <string_add name="_bx_messenger_livekit_api_secret"><![CDATA[LiveKit API secret]]></string_add>
+    <string_add name="_bx_messenger_call_mute"><![CDATA[Mute]]></string_add>
+    <string_add name="_bx_messenger_call_unmute"><![CDATA[Unmute]]></string_add>
+    <string_add name="_bx_messenger_call_camera_off"><![CDATA[Turn off camera]]></string_add>
+    <string_add name="_bx_messenger_call_camera_on"><![CDATA[Turn on camera]]></string_add>
+    <string_add name="_bx_messenger_call_leave"><![CDATA[Leave call]]></string_add>
+    <string_add name="_bx_messenger_call_not_available"><![CDATA[Video calls are not available in this chat.]]></string_add>
+    <string_upd name="_bx_messenger_cpt_category_jitsi"><![CDATA[Video calls]]></string_upd>
+    <string_upd name="_bx_messenger_jitsi_server"><![CDATA[Jitsi server domain, such as meet.example.com. Needed when the video call service is jitsi.]]></string_upd>
+</resources>

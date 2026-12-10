@@ -1,0 +1,250 @@
+<?php
+
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use PHPUnit\Framework\Attributes\Group;
+
+/**
+ * Video calls through LiveKit: the settings that turn them on, the access token the site signs for a room, and
+ * one call in a chat through the API that NEO uses (start, the call message, leave).
+ */
+#[Group('integration')]
+class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
+{
+    private const URL = 'wss://example.livekit.cloud';
+    private const KEY = 'APItestkey';
+    private const SECRET = 'test-secret-that-is-long-enough-for-hs256-signing';
+
+    private array $aPriorParams = [];
+    private array $aPriorCnf = [];
+    private int $iPriorProfile = 0;
+    private bool $bProfileSet = false;
+    private int $iLotId = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            $this->markTestSkipped('Messenger is not installed.');
+
+        foreach (['bx_messenger_jitsi_enable', 'bx_messenger_jitsi_server', 'bx_messenger_calls_provider', 'bx_messenger_livekit_url', 'bx_messenger_livekit_api_key', 'bx_messenger_livekit_api_secret'] as $sName)
+            $this->aPriorParams[$sName] = getParam($sName);
+
+        $CNF = $this->bxModule()->_oConfig->CNF;
+        foreach (['ENABLE-JITSI', 'CALLS-PROVIDER', 'LIVEKIT-URL', 'LIVEKIT-API-KEY', 'LIVEKIT-API-SECRET', 'JITSI-ONLY-FOR-PRIVATE'] as $sKey)
+            $this->aPriorCnf[$sKey] = $CNF[$sKey] ?? null;
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            if ($this->aPriorParams) {
+                foreach ($this->aPriorParams as $sName => $sValue)
+                    setParam($sName, $sValue);
+
+                $oModule = $this->bxModule();
+                foreach ($this->aPriorCnf as $sKey => $mixedValue)
+                    $oModule->_oConfig->CNF[$sKey] = $mixedValue;
+
+                if ($this->iLotId) {
+                    $CNF = $oModule->_oConfig->CNF;
+                    $oDb = $oModule->_oDb;
+                    $iJvc = (int)$oDb->getOne("SELECT `id` FROM `{$CNF['TABLE_JVC']}` WHERE `lot_id` = :lot", ['lot' => $this->iLotId]);
+                    if ($iJvc)
+                        $oDb->query("DELETE FROM `{$CNF['TABLE_JVCT']}` WHERE `jvc_id` = :id", ['id' => $iJvc]);
+                    $oDb->query("DELETE FROM `{$CNF['TABLE_JVC']}` WHERE `lot_id` = :lot", ['lot' => $this->iLotId]);
+                    $oDb->deleteLot($this->iLotId);
+                }
+
+                if ($this->bProfileSet)
+                    $oModule->setProfileId($this->iPriorProfile);
+            }
+        }
+        finally {
+            parent::tearDown();
+        }
+    }
+
+    /** Whether a config read from these options lets video calls start. */
+    private function callsAllowed(string $sUrl, string $sKey, string $sSecret): bool
+    {
+        setParam('bx_messenger_jitsi_enable', 'on');
+        setParam('bx_messenger_jitsi_server', '');
+        setParam('bx_messenger_calls_provider', 'livekit');
+        setParam('bx_messenger_livekit_url', $sUrl);
+        setParam('bx_messenger_livekit_api_key', $sKey);
+        setParam('bx_messenger_livekit_api_secret', $sSecret);
+
+        $oConfig = new BxMessengerConfig(BxDolModuleQuery::getInstance()->getModuleByName('bx_messenger'));
+        $this->assertTrue($oConfig->isLiveKit());
+        return (bool)$oConfig->CNF['ENABLE-JITSI'];
+    }
+
+    public function testLiveKitNeedsUrlKeyAndSecret(): void
+    {
+        $this->assertFalse($this->callsAllowed('', self::KEY, self::SECRET), 'No URL.');
+        $this->assertFalse($this->callsAllowed(self::URL, '', self::SECRET), 'No key.');
+        $this->assertFalse($this->callsAllowed(self::URL, self::KEY, ' '), 'A blank secret is no secret.');
+        $this->assertTrue($this->callsAllowed(self::URL, self::KEY, self::SECRET));
+    }
+
+    public function testTokenLetsTheProfileIntoTheRoom(): void
+    {
+        bx_import('LiveKit', $this->bxModule()->_aModule);
+
+        $this->assertFalse((new BxMessengerLiveKit(self::URL, self::KEY, ''))->getToken('room', 1), 'No token without a secret.');
+
+        $oLiveKit = new BxMessengerLiveKit(self::URL, self::KEY, self::SECRET);
+        $this->assertFalse($oLiveKit->getToken('', 1), 'No token without a room.');
+
+        $sToken = $oLiveKit->getToken('UNAroom', 42, 'Ann', ['avatar' => 'https://example.com/a.png']);
+        $oClaims = JWT::decode($sToken, new Key(self::SECRET, 'HS256'));
+
+        $this->assertSame(self::KEY, $oClaims->iss);
+        $this->assertSame('42', $oClaims->sub, 'The profile id is the participant identity.');
+        $this->assertSame('Ann', $oClaims->name);
+        $this->assertSame('UNAroom', $oClaims->video->room);
+        $this->assertTrue($oClaims->video->roomJoin);
+        $this->assertTrue($oClaims->video->canPublish);
+        $this->assertGreaterThan(time(), $oClaims->exp);
+        $this->assertSame('https://example.com/a.png', json_decode($oClaims->metadata, true)['avatar']);
+
+        $this->assertSame('wss://example.livekit.cloud', (new BxMessengerLiveKit('https://example.livekit.cloud', 'k', 's'))->getUrl());
+        $this->assertSame('ws://localhost:7880', (new BxMessengerLiveKit('http://localhost:7880', 'k', 's'))->getUrl());
+        $this->assertSame('wss://example.livekit.cloud', (new BxMessengerLiveKit('example.livekit.cloud', 'k', 's'))->getUrl());
+    }
+
+    public function testNoCallWhenCallsAreUnavailable(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+
+        $this->bxUseLiveKit();
+        $oModule->_oConfig->CNF['ENABLE-JITSI'] = false;
+        $aResult = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(3, $aResult['code'], 'Calls are off.');
+        $this->assertFalse($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['enabled']);
+
+        $this->bxUseLiveKit();
+        $oModule->_oConfig->CNF['CALLS-PROVIDER'] = 'jitsi';
+        $this->assertSame(3, $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]))['code'], 'The API serves LiveKit calls only.');
+
+        $this->assertNotEmpty($iProfileId);
+    }
+
+    public function testCallInAChat(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $CNF = $oModule->_oConfig->CNF;
+
+        $this->bxUseLiveKit();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+
+        $aConvo = $this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]));
+        $this->assertTrue($aConvo['lot']['call']['enabled'], 'The member can start a call here.');
+        $this->assertFalse($aConvo['lot']['call']['active']);
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $this->assertSame(1, $aStart['new'], 'The first member starts the call.');
+        $this->assertSame(self::URL, $aStart['url']);
+        $this->assertGreaterThan(0, $aStart['jot_id'], 'The call is a message in the chat.');
+
+        $aJVC = $oModule->_oDb->getJVC($this->iLotId);
+        $this->assertSame($aJVC[$CNF['FJVC_ROOM']], $aStart['room']);
+        $oClaims = JWT::decode($aStart['token'], new Key(self::SECRET, 'HS256'));
+        $this->assertSame($aStart['room'], $oClaims->video->room, 'The token opens the room of this chat only.');
+        $this->assertSame((string)$iProfileId, $oClaims->sub);
+
+        $this->assertTrue($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['active']);
+        $aCall = $this->bxCallOfMessage($aStart['jot_id']);
+        $this->assertSame(1, $aCall['active']);
+        $this->assertSame($iProfileId, $aCall['author']);
+
+        $this->assertSame(1, $this->bxServices()->serviceDeclineCall(json_encode(['lot' => $this->iLotId]))['code'], 'Nobody declines their own call.');
+
+        $aLeave = $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aLeave['code']);
+        $this->assertSame(1, $aLeave['ended'], 'The call ends when its last member leaves.');
+
+        $this->assertFalse($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['active']);
+        $this->assertSame(0, $this->bxCallOfMessage($aStart['jot_id'])['active'], 'The call message shows the call ended.');
+    }
+
+    public function testOthersCannotGetIntoAPrivateChatCall(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+
+        // The chat belongs to someone else, and the member is not in it.
+        $CNF = $oModule->_oConfig->CNF;
+        $oModule->_oDb->query("UPDATE `{$CNF['TABLE_ENTRIES']}` SET `{$CNF['FIELD_PARTICIPANTS']}` = '0', `{$CNF['FIELD_AUTHOR']}` = 0 WHERE `{$CNF['FIELD_ID']}` = :id", ['id' => $this->iLotId]);
+
+        $aResult = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertNotSame(0, $aResult['code']);
+        $this->assertArrayNotHasKey('token', $aResult);
+        $this->assertFalse($oModule->_oDb->isParticipant($this->iLotId, $iProfileId), 'Nobody is added to a private chat by a call.');
+    }
+
+    /** Signs the test member in and makes a private chat with them alone; returns their profile id. */
+    private function bxLoginInChat(): int
+    {
+        $this->bxLoginAsUser();
+        $iProfileId = (int)bx_get_logged_profile_id();
+        if (!$iProfileId)
+            $this->markTestSkipped('The test member has no profile.');
+
+        $oModule = $this->bxModule();
+        $this->iPriorProfile = $oModule->setProfileId($iProfileId);
+        $this->bProfileSet = true;
+
+        $this->iLotId = (int)$oModule->_oDb->createNewLot($iProfileId, ['title' => 'Call test', 'type' => BX_IM_TYPE_PRIVATE], [$iProfileId]);
+        $this->assertGreaterThan(0, $this->iLotId);
+
+        return $iProfileId;
+    }
+
+    private function bxUseLiveKit(): void
+    {
+        $oConfig = $this->bxModule()->_oConfig;
+        $oConfig->CNF['ENABLE-JITSI'] = true;
+        $oConfig->CNF['CALLS-PROVIDER'] = 'livekit';
+        $oConfig->CNF['LIVEKIT-URL'] = self::URL;
+        $oConfig->CNF['LIVEKIT-API-KEY'] = self::KEY;
+        $oConfig->CNF['LIVEKIT-API-SECRET'] = self::SECRET;
+        $oConfig->CNF['JITSI-ONLY-FOR-PRIVATE'] = false;
+    }
+
+    /** The 'call' of a message as the apps get it. */
+    private function bxCallOfMessage(int $iJotId): array
+    {
+        $oModule = $this->bxModule();
+        $aLot = $oModule->_oDb->getLotInfoById($this->iLotId);
+        $aResult = $this->bxServices()->serviceGetConvoMessages(json_encode([
+            'lot' => $aLot[$oModule->_oConfig->CNF['FIELD_HASH']],
+            'jot' => $iJotId,
+            'load' => 'ids',
+        ]));
+
+        $this->assertSame(0, $aResult['code'] ?? null);
+        $this->assertCount(1, $aResult['jots']);
+        $this->assertIsArray($aResult['jots'][0]['call']);
+        return $aResult['jots'][0]['call'];
+    }
+
+    /** A new services object: the one BxDolService keeps reads the viewer once, maybe another test's. */
+    private function bxServices(): BxMessengerServices
+    {
+        bx_import('Services', $this->bxModule()->_aModule);
+        return new BxMessengerServices();
+    }
+
+    private function bxModule(): BxMessengerModule
+    {
+        return BxDolModule::getInstance('bx_messenger');
+    }
+}

@@ -313,7 +313,12 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'EMOJI_SET' => getParam($aModule['db_prefix'] . 'emoji_set'),
             'REACTIONS_SIZE' => (int)getParam($aModule['db_prefix'] . 'reactions_size'),
             'EMOJI_PREVIEW' => getParam($aModule['db_prefix'] . 'show_emoji_preview') == 'on',
-            'ENABLE-JITSI' => getParam($aModule['db_prefix'] . 'jitsi_enable') == 'on' && trim((string)getParam($aModule['db_prefix'] . 'jitsi_server')) !== '', // video calls need a server the operator chose
+            // Video calls are on when they are ticked and the chosen service has its settings: a Jitsi server, or a LiveKit URL, key and secret.
+            'ENABLE-JITSI' => getParam($aModule['db_prefix'] . 'jitsi_enable') == 'on' && $this->isCallsServiceReady($aModule['db_prefix']),
+            'CALLS-PROVIDER' => $this->getCallsProvider($aModule['db_prefix']),
+            'LIVEKIT-URL' => trim((string)getParam($aModule['db_prefix'] . 'livekit_url')),
+            'LIVEKIT-API-KEY' => trim((string)getParam($aModule['db_prefix'] . 'livekit_api_key')),
+            'LIVEKIT-API-SECRET' => trim((string)getParam($aModule['db_prefix'] . 'livekit_api_secret')),
             'JITSI-SERVER' => getParam($aModule['db_prefix'] . 'jitsi_server'),
             'JITSI-CHAT' => getParam($aModule['db_prefix'] . 'jitsi_chat') == 'on',
             'JITSI-CHAT-SYNC' => getParam($aModule['db_prefix'] . 'jitsi_sync') == 'on',
@@ -560,6 +565,27 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
 
     public function getRoomId($mixedLotId = '', $mixedAuthor = ''){
         return 'UNA' . md5(BX_DOL_URL_ROOT . $mixedLotId . $mixedAuthor . BX_DOL_SECRET);
+    }
+
+    /**
+     * Video call service: 'livekit' or 'jitsi'. A site without the option (not updated yet) keeps Jitsi.
+     */
+    protected function getCallsProvider($sPrefix)
+    {
+        return getParam($sPrefix . 'calls_provider') == 'livekit' ? 'livekit' : 'jitsi';
+    }
+
+    protected function isCallsServiceReady($sPrefix)
+    {
+        if ($this->getCallsProvider($sPrefix) == 'livekit')
+            return trim((string)getParam($sPrefix . 'livekit_url')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_key')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_secret')) !== '';
+
+        return trim((string)getParam($sPrefix . 'jitsi_server')) !== '';
+    }
+
+    public function isLiveKit()
+    {
+        return $this->CNF['CALLS-PROVIDER'] == 'livekit';
     }
 
     public function isJitsiAllowed($iType){

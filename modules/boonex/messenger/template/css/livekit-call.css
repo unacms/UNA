@@ -1,0 +1,68 @@
+/* Video call window of a chat with LiveKit */
+.bx-messenger-livekit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: min(56rem, 92vw);
+    height: min(36rem, 80vh);
+    padding: 0.75rem;
+    box-sizing: border-box;
+}
+
+.bx-messenger-livekit-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bx-messenger-livekit-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-auto-rows: minmax(10rem, 1fr);
+    gap: 0.5rem;
+    overflow: auto;
+}
+
+.bx-messenger-livekit-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #1f2937;
+    color: #fff;
+}
+
+.bx-messenger-livekit-tile video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bx-messenger-livekit-tile audio {
+    display: none;
+}
+
+.bx-messenger-livekit-name {
+    font-size: 1rem;
+}
+
+.bx-messenger-livekit-tile.has-video .bx-messenger-livekit-name {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background: rgba(0, 0, 0, 0.5);
+    font-size: 0.875rem;
+}
+
+.bx-messenger-livekit-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}

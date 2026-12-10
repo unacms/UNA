@@ -633,5 +633,19 @@
     "replied": "respondió",
     "posted": "publicó",
     "Formatting": "Formato",
-    "Hide formatting": "Ocultar formato"
+    "Hide formatting": "Ocultar formato",
+    "call_start": "Iniciar videollamada",
+    "call_join": "Unirse",
+    "call_incoming": "Videollamada entrante",
+    "call_incoming_from": "{{name}} te está llamando",
+    "call_accept": "Aceptar",
+    "call_decline": "Rechazar",
+    "call_leave": "Salir de la llamada",
+    "call_mute": "Silenciar",
+    "call_unmute": "Activar micrófono",
+    "call_camera_off": "Apagar cámara",
+    "call_camera_on": "Encender cámara",
+    "call_message": "Videollamada",
+    "call_in_progress": "Videollamada en curso",
+    "call_failed": "No se puede conectar a la llamada. Inténtalo de nuevo."
 }

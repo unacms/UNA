@@ -1494,6 +1494,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 			'max_history' => (int)$CNF['MAX_JOTS_BY_DEFAULT'],
 			'quill_toolbar' => json_encode($this->_oConfig->CNF['QUILL_TOOLBAR'] ?? ''),
 			'jitsi_server' => $this->_oConfig->getValidUrl($CNF['JITSI-SERVER'], 'url'),
+			'calls_provider' => $CNF['CALLS-PROVIDER'],
 			'last_unread_jot' => $iLastUnreadJot,
 			'unread_jots' => $iUnreadJotsNumber,
             'unqiue_mode' => (int)$CNF['USE-UNIQUE-MODE'],
@@ -2379,6 +2380,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $aJVC = $this->_oDb->getJVC($iLotId);
         $sRoom = empty($aJVC) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
+        if ($this->_oConfig->isLiveKit())
+            return $this->getLiveKitCall($iLotId, $sRoom, $sTitle, $aOptions);
+
         $mixedJWT = $this->getJWTToken($sRoom, $iProfileId);
         $sCode = $this -> parseHtmlByName('jitsi_video_form.html', array(
             'id' => $iLotId,
@@ -2404,6 +2408,33 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
         return $sCode;
 	}
+
+    /**
+     * Call window of a chat for LiveKit: the client joins the room with the token signed here.
+     */
+    public function getLiveKitCall($iLotId, $sRoom, $sTitle, $aOptions = array())
+    {
+        $oModule = BxDolModule::getInstance($this->_oConfig->getName());
+        $aAccess = $oModule->getCallAccess($sRoom);
+        if (!$aAccess)
+            return BxBaseFunctions::getInstance()->msgBox(MsgBox(_t('_bx_messenger_jisti_connection_error')), 2.5);
+
+        // The window comes in an AJAX popup, so it loads its own scripts and styles.
+        return $this->parseHtmlByName('livekit_video_form.html', array(
+            'id' => (int)$iLotId,
+            'title' => bx_html_attribute(strmaxtextlen($sTitle)),
+            'css_link' => $this->getCssUrlWithRevision('livekit-call.css'),
+            'lib_link' => BX_DOL_URL_PLUGINS_PUBLIC . 'livekit-client/livekit-client.umd.js',
+            'call_link' => $this->getJsUrlWithRevision('livekit-call.js'),
+            'options' => json_encode(array(
+                'lot' => (int)$iLotId,
+                'url' => $aAccess['url'],
+                'token' => $aAccess['token'],
+                'audio_only' => !empty($aOptions['audio_only']),
+                'chat_sync' => false,
+            )),
+        ));
+    }
 
     public function getPublicJitsi($iProfileId, $sIdent, $sTitle = '', $sId = 'bx-messenger-jitsi', $aInterfaceConfig = array()){
         $CNF = &$this->_oConfig->CNF;

@@ -418,7 +418,67 @@ class BxMessengerServices extends BxDol
             'parts' => count($aPartList),
             'files' => $this->_oModule->_oDb->getLotFilesCount($iLotId),
             'messages' => $this->_oModule->_oDb->getJotsNumber($iLotId, 0),
+            'call' => $this->_oModule->getCallState($iLotId),
         ]];
+    }
+
+    /**
+     * Start a video call in the convo (lot), or join the one in progress.
+     * Returns the LiveKit server URL and the member's access token for the call's room.
+     */
+    public function serviceStartCall($sParams)
+    {
+        $aOptions = json_decode($sParams, true);
+        $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
+
+        if(!$iLotId || !$this->_oModule->_oDb->getLotInfoById($iLotId))
+            return ['code' => 1, 'message' => _t('_bx_messenger_not_found')];
+
+        if(!$this->_isAvailable($iLotId))
+            return ['code' => 2, 'message' => _t('_bx_messenger_not_participant')];
+
+        $aState = $this->_oModule->getCallState($iLotId);
+        if(!$aState['enabled'])
+            return ['code' => 3, 'message' => _t('_bx_messenger_call_not_available')];
+
+        $aResult = $this->_oModule->startCall($iLotId);
+        if(!empty($aResult['code']))
+            return ['code' => 4, 'message' => isset($aResult['message']) ? $aResult['message'] : _t('_bx_messenger_jitsi_err_can_join_conference')];
+
+        $sRoom = isset($aResult['room']) ? $aResult['room'] : '';
+        if(!($aAccess = $this->_oModule->getCallAccess($sRoom))) {
+            $this->_oModule->leaveCall($iLotId);
+            return ['code' => 5, 'message' => _t('_bx_messenger_jisti_connection_error')];
+        }
+
+        return array_merge([
+            'code' => 0,
+            'new' => !empty($aResult['new']) ? 1 : 0,
+            'jot_id' => isset($aResult['jot_id']) ? (int)$aResult['jot_id'] : 0,
+            'parts' => isset($aResult['parts']) ? (int)$aResult['parts'] : 0,
+        ], $aAccess);
+    }
+
+    /**
+     * Leave the video call of the convo (lot). The call ends when its last member leaves.
+     */
+    public function serviceLeaveCall($sParams)
+    {
+        $aOptions = json_decode($sParams, true);
+        $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
+
+        return $this->_oModule->leaveCall($iLotId);
+    }
+
+    /**
+     * Decline an incoming video call: the one who started it hears about it.
+     */
+    public function serviceDeclineCall($sParams)
+    {
+        $aOptions = json_decode($sParams, true);
+        $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
+
+        return $this->_oModule->declineCall($iLotId);
     }
 
     /**
@@ -615,7 +675,18 @@ class BxMessengerServices extends BxDol
                         $sReplyMessage = $aReply[$CNF['FIELD_MESSAGE']];
                 }
 
+                // A call message: who started the call, when, and whether it is still in progress.
+                $aCall = null;
+                if(($iCallItem = (int)($aJot[$CNF['FIELD_MESSAGE_VIDEOC']] ?? 0)) && ($aCallItem = $this->_oModule->_oDb->getJVCItem($iCallItem)))
+                    $aCall = [
+                        'author' => (int)$aCallItem[$CNF['FJVCT_AUTHOR_ID']],
+                        'start' => (int)$aCallItem[$CNF['FJVCT_START']],
+                        'end' => (int)$aCallItem[$CNF['FJVCT_END']],
+                        'active' => (int)$aCallItem[$CNF['FJVCT_END']] ? 0 : 1,
+                    ];
+
                 $aResult[] = array_merge($aJot, [
+                    'call' => $aCall,
                     $CNF['FIELD_MESSAGE_FK'] => isset($aOptions['lot']) ? $aOptions['lot'] : '',
                     $CNF['FIELD_MESSAGE'] => $aJot[$CNF['FIELD_MESSAGE']],
                     'author_data' => BxDolProfile::getData($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),

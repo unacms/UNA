@@ -211,7 +211,7 @@
 	<string name="_bx_messenger_allow_to_use_jitsi"><![CDATA[Видеозвонки]]></string>
 	<string name="_bx_messenger_jisti_connection_error"><![CDATA[Не могу подсоединиться в серверу конференций. Пожалуйста, проверьте интернет соединение или попробуете позже.]]></string>
 	<string name="_bx_messenger_jisti_not_active_conference"><![CDATA[Нет активных конференций. Пожалуйста, перезагрузите страницу или создайте собственную конференцию.]]></string>
-	<string name="_bx_messenger_jitsi_server"><![CDATA[Домен сервера Jitsi, например meet.example.com. Пока он не указан, видеозвонки выключены.]]></string>
+	<string name="_bx_messenger_jitsi_server"><![CDATA[Домен сервера Jitsi, например meet.example.com. Нужен, когда сервис видеозвонков jitsi.]]></string>
 	<string name="_bx_messenger_jitsi_chat_enable"><![CDATA[Включить встроенный Jitsi чат внутри Jitsi конференции]]></string>
 	<string name="_bx_messenger_jitsi_chat_sync"><![CDATA[Синхронизировать Jitsi чат с историей Месенджера (в этом случае все сообщение из Jitsi чата будут дублироваться в Месенджере)]]></string>
 	<string name="_bx_messenger_jitsi_hide_info"><![CDATA[Показывать информацию о чате (в этом случае пользователи смогут видеть ссылку на чат, зная которую, можно присоединиться к конференции не зарегистрированным пользователям)]]></string>
@@ -352,6 +352,9 @@
 	<string name="_bx_messenger_menu_item_title_messages"><![CDATA[Сообщения]]></string>
 	<string name="_bx_messenger_groups_talks_title"><![CDATA[Список разговоров]]></string>
 	<string name="_bx_messenger_list_area_inbox"><![CDATA[Сообщения]]></string>
+	<string name="_bx_messenger_livekit_api_key"><![CDATA[Ключ API LiveKit]]></string>
+	<string name="_bx_messenger_livekit_api_secret"><![CDATA[Секрет API LiveKit]]></string>
+	<string name="_bx_messenger_livekit_url"><![CDATA[Адрес сервера LiveKit, например wss://example.livekit.cloud]]></string>
 	<string name="_bx_messenger_text_area_topic_title"><![CDATA[Заголовок]]></string>
 	<string name="_bx_messenger_left_menu_item_direct_messages"><![CDATA[Разговоры]]></string>
 	<string name="_bx_messenger_left_menu_item_threads"><![CDATA[Связанные разговоры]]></string>
@@ -379,6 +382,16 @@
 	<string name="_bx_messenger_broadcast_profile_fields_title"><![CDATA[Пожалуйста выбирите поля для фильтрации]]></string>
 	<string name="_bx_messenger_broadcast_field_calculate"><![CDATA[Расчитать]]></string>
 	<string name="_bx_messenger_broadcast_total_profiles"><![CDATA[Сообщение получат {0} участников]]></string>
+	<string name="_bx_messenger_call_answer_audio"><![CDATA[Ответить без видео]]></string>
+	<string name="_bx_messenger_call_answer_video"><![CDATA[Ответить с видео]]></string>
+	<string name="_bx_messenger_call_camera_off"><![CDATA[Выключить камеру]]></string>
+	<string name="_bx_messenger_call_camera_on"><![CDATA[Включить камеру]]></string>
+	<string name="_bx_messenger_call_decline"><![CDATA[Отклонить]]></string>
+	<string name="_bx_messenger_call_leave"><![CDATA[Выйти из звонка]]></string>
+	<string name="_bx_messenger_call_mute"><![CDATA[Выключить микрофон]]></string>
+	<string name="_bx_messenger_call_not_available"><![CDATA[Видеозвонки в этом чате недоступны.]]></string>
+	<string name="_bx_messenger_call_unmute"><![CDATA[Включить микрофон]]></string>
+	<string name="_bx_messenger_calls_provider"><![CDATA[Сервис видеозвонков]]></string>
 	<string name="_bx_messenger_lots_menu_info"><![CDATA[Информация]]></string>
 
 	<string name="_bx_messenger_create_convo_menu_standard_system"><![CDATA[Группа]]></string>
@@ -429,7 +442,7 @@
 	<string name="_bx_messenger_cpt_category_moderation"><![CDATA[Модерация]]></string>
 	<string name="_bx_messenger_cpt_category_giphy"><![CDATA[Giphy]]></string>
 	<string name="_bx_messenger_cpt_category_emoji"><![CDATA[Emoji]]></string>
-	<string name="_bx_messenger_cpt_category_jitsi"><![CDATA[Jitsi]]></string>
+	<string name="_bx_messenger_cpt_category_jitsi"><![CDATA[Видеозвонки]]></string>
 	<string name="_bx_messenger_cpt_category_privacy"><![CDATA[Приватность]]></string>
 	<string name="_bx_messenger_cpt_category_view"><![CDATA[Вид]]></string>
 	<string name="_bx_messenger_cpt_category_search"><![CDATA[Поиск]]></string>

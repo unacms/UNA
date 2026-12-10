@@ -19,7 +19,8 @@ import emitter, { EVENTS } from 'app/context/emitter';
 import { Linking, TouchableWithoutFeedback } from 'react-native';
 import { formatFileSize } from 'app/lib/util/upload';
 import { ContentMore } from 'app/ui/molecules/content/content-more'
-import type { ApiMenuItem, Jot, JotAttachment } from 'app/components/elements/messenger/parts/messenger.types';
+import type { ApiMenuItem, Jot, JotAttachment, JotCall } from 'app/components/elements/messenger/parts/messenger.types';
+import { formatCallDuration, startCall } from 'app/lib/calls';
 
 const registry = components as Record<string, Record<string, any> | undefined>;
 // carousel.js is untyped: `memo` of a JS component infers no props.
@@ -216,6 +217,7 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
                                 />
                             </View>
                         ) : null}
+                        {item.call ? <JotCallRow call={item.call} lotId={item.lot_id} /> : null}
                         <ContentMore
                             content={item?.message}
                             embed={undefined}
@@ -251,4 +253,21 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
             {Jot}
         </View>
     )
+}
+
+/** A video call message: its length once it ended, Join while it goes on. */
+function JotCallRow({ call, lotId }: { call: JotCall; lotId?: number | string }) {
+    const { t } = useTranslation();
+    const ended = !call.active;
+    return (
+        <Row className="items-center gap-2 my-1">
+            <Icon icon={ended ? 'Video' : 'PhoneCall'} size={16} className="text-muted-foreground" />
+            <Text className="text-sm text-card-foreground">
+                {ended ? t('call_message') + ' · ' + formatCallDuration(call.start, call.end) : t('call_in_progress')}
+            </Text>
+            {!ended && Number(lotId) ? (
+                <NeoButton style="bordered" controlSize="mini" borderShape="capsule" label={t('call_join')} onPress={() => void startCall(Number(lotId))} />
+            ) : null}
+        </Row>
+    );
 }

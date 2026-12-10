@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Messenger: names of the answer and decline buttons of the incoming call window. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_messenger_call_decline"><![CDATA[Decline]]></string_add>
+    <string_add name="_bx_messenger_call_answer_audio"><![CDATA[Answer without video]]></string_add>
+    <string_add name="_bx_messenger_call_answer_video"><![CDATA[Answer with video]]></string_add>
+</resources>

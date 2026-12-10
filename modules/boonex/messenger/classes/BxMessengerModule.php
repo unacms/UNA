@@ -2788,7 +2788,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
      */
     public function serviceIsVideoConferenceAllowed($mixedObject)
     {
-        if (!$this->_oConfig->CNF['ENABLE-JITSI'])
+        // Public conferences (a call from a profile page) work with Jitsi only.
+        if (!$this->_oConfig->CNF['ENABLE-JITSI'] || $this->_oConfig->isLiveKit())
             return false;
 
         if (!$this->_iProfileId || !$this->onCheckContact($this->_iProfileId, (int) $mixedObject))
@@ -2866,7 +2867,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         header('Content-type: text/html; charset=utf-8');
 
         $sContent = '';
-        if (!$this->_oConfig->CNF['ENABLE-JITSI'])
+        if (!$this->_oConfig->CNF['ENABLE-JITSI'] || $this->_oConfig->isLiveKit())
             $sContent = MsgBox(_t('_bx_messenger_jitsi_err_can_join_conference'));
         else if (!$oProfile)
             $sContent = MsgBox(_t('_bx_messenger_profile_not_found'));
@@ -3583,22 +3584,57 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     public function actionCreateJitsiVideoConference()
     {
-        $CNF = $this->_oConfig->CNF;
+        return echoJson($this->startCall((int) bx_get('lot_id')));
+    }
+
+    public function actionStopJvc()
+    {
         $iLotId = (int) bx_get('lot_id');
         if (!$iLotId)
-            return echoJson(array('code' => 1, 'message' => _t('_bx_messenger_not_found')));
+            return echoJson(array('code' => 1, 'msg' => _t('_bx_messenger_not_found')));
+
+        return echoJson($this->leaveCall($iLotId));
+    }
+
+    /**
+     * The member does not take the call ringing in the chat: tells the one who started it (on the site
+     * and in the apps) and the member's other devices.
+     */
+    public function actionDeclineCall()
+    {
+        return echoJson($this->declineCall((int)bx_get('lot')));
+    }
+
+    /**
+     * Video calls. One flow for the site and for NEO: the call is a record of the chat (bx_messenger_jvc),
+     * its start is a message in the chat, and the other participants hear about it through the sockets
+     * server (event 'call_<profile id>' of the 'bx_messenger' channel, ids only).
+     */
+
+    /**
+     * Starts a call in the chat, or joins the one in progress.
+     * @return array 'code' 0 and 'new', 'jot_id', 'room', 'parts' (and 'opened': messages of calls closed now),
+     *               or 'code' 1 and 'message'
+     */
+    public function startCall($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iLotId = (int) $iLotId;
+        if (!$iLotId)
+            return array('code' => 1, 'message' => _t('_bx_messenger_not_found'));
 
         if (!$this->isLogged())
-            return echoJson(array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_can_join_conference')));
+            return array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_can_join_conference'));
 
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
         if (empty($aLotInfo))
-            return echoJson(array('code' => 1, 'message' => _t('_bx_messenger_not_found')));
+            return array('code' => 1, 'message' => _t('_bx_messenger_not_found'));
 
         $bIsParticipant = $this->_oDb->isParticipant($iLotId, $this->_iProfileId);
         if (!$bIsParticipant) {
             if ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
-                return echoJson(array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_can_join_conference')));
+                return array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_can_join_conference'));
 
             $this->_oDb->addMemberToParticipantsList($iLotId, $this->_iProfileId);
         }
@@ -3606,7 +3642,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $mixedAuthor = $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']);
         if ($mixedAuthor != $this->_iProfileId && ($mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC))) {
             if ($mixedResult !== true)
-                return echoJson(array('code' => 1, 'message' => $mixedResult));
+                return array('code' => 1, 'message' => $mixedResult);
         }
 
         $aJVC = $this->_oDb->getJVC($iLotId);
@@ -3617,34 +3653,140 @@ class BxMessengerModule extends BxBaseModGeneralModule
                 $aResult['jot_id'] = $this->_oDb->getJotIdByJitsiItem((int) $aJVC[$CNF['FJVC_ACTIVE']]);
                 $aResult[$CNF['FJVC_ROOM']] = $aJVC[$CNF['FJVC_ROOM']];
                 $this->onJoinVC($iLotId);
-                return echoJson($aResult);
+
+                // The member's other devices stop ringing.
+                $this->pusherData('call_' . $this->_iProfileId, array('convo' => $iLotId, 'call' => 'joined'));
+                return $aResult;
             } else
                 $this->_oDb->closeJVC($iLotId);
         }
 
+        // A new call needs the right to start one in this kind of chat.
+        if (!$this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']]))
+            return array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_cant_type_use'));
+
         $this->onCreateVC($iLotId);
-        return echoJson(
-            array_merge(
-                array('new' => 1),
-                $aResult,
-                $this->_oDb->createJVC($iLotId, $this->_iProfileId)
-            )
+        $aResult = array_merge(
+            array('new' => 1),
+            $aResult,
+            $this->_oDb->createJVC($iLotId, $this->_iProfileId)
         );
+
+        if (!empty($aResult['jot_id']))
+            $this->broadcastNewJot($iLotId, $aResult['jot_id']);
+
+        $this->sendCallEvent($iLotId, 'start');
+        return $aResult;
     }
 
-    public function actionStopJvc()
+    /**
+     * Leaves the call of the chat; the call ends when the last member leaves.
+     */
+    public function leaveCall($iLotId)
     {
-        $iLotId = (int) bx_get('lot_id');
-        if (!$iLotId)
-            return echoJson(array('code' => 1, 'msg' => _t('_bx_messenger_not_found')));
+        $CNF = &$this->_oConfig->CNF;
 
-        if (!$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
-            return echoJson(array('code' => 1));
+        $iLotId = (int) $iLotId;
+        if (!$iLotId || !$this->_iProfileId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return array('code' => 1);
 
-        if ($this->_oDb->stopJVC($iLotId, $this->_iProfileId))
-            return echoJson(array('code' => 0));
+        $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
+        if (!$this->_oDb->stopJVC($iLotId, $this->_iProfileId))
+            return array('code' => 1);
 
-        return echoJson(array('code' => 1));
+        $aJVC = $this->_oDb->getJVC($iLotId);
+        $bEnded = empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']];
+        if ($bEnded && $iItemId) {
+            // The call message now shows the duration.
+            if ($iJotId = (int) $this->_oDb->getJotIdByJitsiItem($iItemId))
+                $this->broadcastNewJot($iLotId, $iJotId, 'edited');
+
+            $this->sendCallEvent($iLotId, 'stop');
+        }
+
+        return array('code' => 0, 'ended' => (int) $bEnded);
+    }
+
+    /**
+     * Tells the one who started the call that the member does not take it.
+     */
+    public function declineCall($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iLotId = (int) $iLotId;
+        if (!$iLotId || !$this->_iProfileId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return array('code' => 1);
+
+        $iAuthor = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']);
+        if (!$iAuthor || $iAuthor == $this->_iProfileId)
+            return array('code' => 1);
+
+        $this->pusherData('call_' . $iAuthor, array('convo' => $iLotId, 'call' => 'declined'));
+        $this->pusherData('call_' . $this->_iProfileId, array('convo' => $iLotId, 'call' => 'joined'));
+        return array('code' => 0);
+    }
+
+    /**
+     * Server URL and access token of the LiveKit room for the logged member.
+     * @return array|false 'url', 'token', 'room'
+     */
+    public function getCallAccess($sRoom)
+    {
+        $oProfile = BxDolProfile::getInstance($this->_iProfileId);
+        if (!$oProfile || !$sRoom)
+            return false;
+
+        $oLiveKit = $this->getLiveKit();
+        $sToken = $oLiveKit->getToken($sRoom, $this->_iProfileId, $oProfile->getDisplayName(), array('avatar' => $oProfile->getThumb()));
+        if (!$sToken)
+            return false;
+
+        return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom);
+    }
+
+    public function getLiveKit()
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        bx_import('LiveKit', $this->_aModule);
+        return new BxMessengerLiveKit($CNF['LIVEKIT-URL'], $CNF['LIVEKIT-API-KEY'], $CNF['LIVEKIT-API-SECRET']);
+    }
+
+    /**
+     * Whether the logged member can start a call in the chat, or join the one in progress there.
+     * @return array 'enabled' (calls can be used here), 'active' (a call is in progress)
+     */
+    public function getCallState($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aResult = array('enabled' => false, 'active' => false);
+        if (!$CNF['ENABLE-JITSI'] || !$this->_oConfig->isLiveKit() || !$this->_iProfileId)
+            return $aResult;
+
+        $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        if (empty($aLotInfo))
+            return $aResult;
+
+        $aCall = $this->_oDb->getActiveJVCItem($iLotId);
+        $aResult['active'] = $aCall !== false;
+        $aResult['enabled'] = $aResult['active'] || $this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']]);
+
+        // Who started the call in progress: the incoming call window shows them.
+        if ($aCall && $this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            $aResult['author_data'] = BxDolProfile::getData((int) $aCall[$CNF['FJVCT_AUTHOR_ID']]);
+
+        return $aResult;
+    }
+
+    /**
+     * Sends 'call_<profile id>' with the call state to the other participants of the chat.
+     */
+    public function sendCallEvent($iLotId, $sState)
+    {
+        foreach ($this->_oDb->getParticipantsList($iLotId, true, $this->_iProfileId) as $iProfile)
+            $this->pusherData('call_' . $iProfile, array('convo' => (int) $iLotId, 'call' => $sState));
     }
 
     public function actionLeaveJvc()
@@ -4134,6 +4276,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
             'GetConvoSettings' => 'BxMessengerServices',
             'SaveConvoSettings' => 'BxMessengerServices',
             'GetConvo' => 'BxMessengerServices',
+            'StartCall' => 'BxMessengerServices',
+            'LeaveCall' => 'BxMessengerServices',
+            'DeclineCall' => 'BxMessengerServices',
             'GetConvoUrl' => 'BxMessengerServices',
             'GetConvosList' => 'BxMessengerServices',
             'GetConvoMessages' => 'BxMessengerServices',
@@ -4654,7 +4799,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         return echoJson(array('code' => 0, 'html' => $sContent));
     }
 
-    public function broadcastNewJot($iLotId, $iJotId)
+    /**
+     * Sends the message to NEO clients of the chat: 'added' for a new one (with a list refresh for the participants), 'edited' for a changed one.
+     */
+    public function broadcastNewJot($iLotId, $iJotId, $sAction = 'added')
     {
         $iLotId = (int)$iLotId;
         $iJotId = (int)$iJotId;
@@ -4672,7 +4820,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $oServices = new BxMessengerServices();
         $this->pusherData('convo_' . $sHash, [
             'convo' => $iLotId,
-            'action' => 'added',
+            'action' => $sAction,
             'data' => $oServices->serviceGetConvoMessages([
                 'load' => 'ids',
                 'lot' => $sHash,
@@ -4680,6 +4828,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
                 'broadcast' => true,
             ]),
         ]);
+
+        if ($sAction != 'added')
+            return true;
 
         $aParticipantsList = $this->_oDb->getParticipantsList($iLotId, true);
         foreach ($aParticipantsList as $iProfile) {

@@ -633,5 +633,19 @@
     "replied": "hat geantwortet",
     "posted": "hat gepostet",
     "Formatting": "Formatierung",
-    "Hide formatting": "Formatierung ausblenden"
+    "Hide formatting": "Formatierung ausblenden",
+    "call_start": "Videoanruf starten",
+    "call_join": "Beitreten",
+    "call_incoming": "Eingehender Videoanruf",
+    "call_incoming_from": "{{name}} ruft an",
+    "call_accept": "Annehmen",
+    "call_decline": "Ablehnen",
+    "call_leave": "Anruf verlassen",
+    "call_mute": "Stummschalten",
+    "call_unmute": "Stummschaltung aufheben",
+    "call_camera_off": "Kamera ausschalten",
+    "call_camera_on": "Kamera einschalten",
+    "call_message": "Videoanruf",
+    "call_in_progress": "Videoanruf läuft",
+    "call_failed": "Verbindung zum Anruf nicht möglich. Bitte versuche es erneut."
 }
