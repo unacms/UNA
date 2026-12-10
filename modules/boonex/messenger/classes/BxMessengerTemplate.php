@@ -1155,9 +1155,17 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 		$aVars['bx_repeat:jots'] = array();
 
         // Replies in the threads the messages start, for their "N replies" (not in the thread itself).
-        $aRepliesCounts = $iReplyThread ? [] : $this->_oDb->getReplyThreadCounts(array_column(array_filter($aJots, function($aJot) use ($CNF) {
-            return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
-        }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+        // A reply whose answered message is gone starts a thread too.
+        $aRepliesCounts = [];
+        if (!$iReplyThread) {
+            $aThreadRoots = $this->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
+                return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+            $aRepliesCounts = $this->_oDb->getReplyThreadCounts(array_column(array_filter($aJots, function($aJot) use ($CNF, $aThreadRoots) {
+                $iJotId = (int)$aJot[$CNF['FIELD_MESSAGE_ID']];
+                return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']] || ($aThreadRoots[$iJotId] ?? 0) === $iJotId;
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+        }
         $iFirstUnreadJot = $this->_oDb->getFirstUnreadJot($iProfileId, $iLotId);
         $iTimeFromToShift = $iPrevAuthor = 0;
 		foreach($aJots as $iKey => $aJot) {

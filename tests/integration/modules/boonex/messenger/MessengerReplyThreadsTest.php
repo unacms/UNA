@@ -167,6 +167,96 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('data-id="' . $aIds['deep'] . '"', $aLinked['content'], 'The reply linked to is in the feed.');
     }
 
+    public function testOrphanRepliesStayInAFeedThatHidesReplies(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oModule = $this->bxModule();
+        $oDb = $oModule->_oDb;
+        $oDb->setLotHideReplies($iLotId, true);
+
+        // the message 'reply' and 'second' answered is deleted for good: each now starts a thread of its own
+        $oDb->deleteJot($aIds['root'], $iProfileId, true);
+        // and one answers a message of another conversation
+        $iElsewhere = (int)$oDb->addJot($this->bxLot($iProfileId), 'Elsewhere', $iProfileId);
+        $oDb->updateJot($aIds['plain'], 'reply', $iElsewhere);
+
+        $aShown = array_map('intval', array_column($this->bxServices()->serviceGetConvoMessages(json_encode(['lot' => $this->bxHash($iLotId)]))['jots'], 'id'));
+        sort($aShown);
+        $this->assertSame([$aIds['reply'], $aIds['plain'], $aIds['second']], $aShown, 'Replies with nothing to go back to stay in the feed.');
+
+        $aFeed = $oModule->_oTemplate->getJotsOfLot($iProfileId, ['lot_id' => $iLotId, 'display' => true]);
+        $this->assertStringContainsString('data-id="' . $aIds['reply'] . '"', $aFeed['content']);
+        $this->assertStringNotContainsString('data-id="' . $aIds['deep'] . '"', $aFeed['content']);
+
+        $aJots = array_column($this->bxServices()->serviceGetConvoMessages(json_encode(['lot' => $this->bxHash($iLotId)]))['jots'], null, 'id');
+        $this->assertSame(1, (int)$aJots[$aIds['reply']]['replies'], 'It shows the replies of its own thread.');
+    }
+
+    public function testDeepChainsAndTheCap(): void
+    {
+        $this->bxLoginAsUser();
+        $iProfileId = (int)bx_get_logged_profile_id();
+        if (!$iProfileId)
+            $this->markTestSkipped('The test member has no profile.');
+
+        $oModule = $this->bxModule();
+        $oDb = $oModule->_oDb;
+        $CNF = &$oModule->_oConfig->CNF;
+        $aCaps = [$CNF['REPLY-THREAD-MAX-DEPTH'], $CNF['REPLY-THREAD-MAX-JOTS']];
+        try {
+            $CNF['REPLY-THREAD-MAX-DEPTH'] = 3;
+            $CNF['REPLY-THREAD-MAX-JOTS'] = 2;
+
+            // a chain four replies deep: deeper than the depth cap
+            $iLotId = $this->bxLot($iProfileId);
+            $aChain = [];
+            for ($i = 0; $i <= 4; $i++) {
+                $aChain[$i] = (int)$oDb->addJot($iLotId, 'Level ' . $i, $iProfileId);
+                if ($i)
+                    $oDb->updateJot($aChain[$i], 'reply', $aChain[$i - 1]);
+            }
+
+            // the deepest reply opens a thread that holds it
+            $iRoot = $oDb->getReplyThreadRoot($aChain[4], $iLotId);
+            $this->assertSame([$iRoot], array_values(array_unique($oDb->getReplyThreadRoots([$aChain[4]], $iLotId))));
+            $this->assertContains($aChain[4], $oDb->getReplyThreadIds($iRoot, $iLotId));
+
+            // a thread longer than the cap shows its newest replies
+            $this->assertSame([$aChain[2], $aChain[3]], $oDb->getReplyThreadIds($aChain[0], $iLotId));
+        }
+        finally {
+            [$CNF['REPLY-THREAD-MAX-DEPTH'], $CNF['REPLY-THREAD-MAX-JOTS']] = $aCaps;
+        }
+    }
+
+    public function testSaveConvoSettingsKeepsHideReplies(): void
+    {
+        [$iProfileId, $iLotId] = $this->bxThread();
+        $oDb = $this->bxModule()->_oDb;
+
+        $aSaved = $this->bxServices()->serviceSaveConvoSettings(json_encode(['lot' => $iLotId, 'options' => [], 'hide_replies' => 1]));
+        $this->assertSame(0, $aSaved['code'] ?? null);
+        $this->assertSame(1, $aSaved['hide_replies']);
+        $this->assertTrue($oDb->isLotHideReplies($iLotId));
+        $this->assertSame(1, $this->bxServices()->serviceGetConvoSettings(json_encode(['lot' => $iLotId]))['hide_replies']['value']);
+
+        // an app that doesn't know the setting leaves it as it is
+        $this->assertSame(0, $this->bxServices()->serviceSaveConvoSettings(json_encode(['lot' => $iLotId, 'options' => []]))['code']);
+        $this->assertTrue($oDb->isLotHideReplies($iLotId));
+
+        $this->bxServices()->serviceSaveConvoSettings(json_encode(['lot' => $iLotId, 'options' => [], 'hide_replies' => 0]));
+        $this->assertFalse($oDb->isLotHideReplies($iLotId));
+
+        // the site's form saves it with the actions, and keeps the actions it doesn't know
+        $_POST = $_REQUEST = ['lot' => $iLotId, 'options' => ['hide_replies']];
+        ob_start();
+        $this->bxModule()->actionSaveLotSettings();
+        $aSite = json_decode(ob_get_clean(), true);
+        $_POST = $_REQUEST = [];
+        $this->assertSame(0, $aSite['code'] ?? null);
+        $this->assertTrue($oDb->isLotHideReplies($iLotId));
+    }
+
     public function testThreadNeedsAParticipant(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();

@@ -835,7 +835,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
         // The conversation hides replies from its feed: they are in their threads only.
         if (!empty($aData['hide_replies']))
-            $aSWhere[] = "`m`.`{$this->CNF['FIELD_MESSAGE_REPLY']}` = 0 ";
+            $aSWhere[] = $this->getFeedReplyFilter('m');
 
         if ($iStart && $sMode !== 'all') {
             $sEqual = '';
@@ -901,6 +901,17 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
 
     /**
+     * What a feed that keeps replies in their threads lists: the messages that answer nothing, and the replies
+     * whose answered message isn't in the conversation (deleted for good, or elsewhere), which start a thread.
+     */
+    public function getFeedReplyFilter($sAlias = 'm')
+    {
+        $sReply = "`{$sAlias}`.`{$this->CNF['FIELD_MESSAGE_REPLY']}`";
+        return "({$sReply} = 0 OR NOT EXISTS (SELECT 1 FROM `{$this->CNF['TABLE_MESSAGES']}` AS `rp`
+            WHERE `rp`.`{$this->CNF['FIELD_MESSAGE_ID']}` = {$sReply} AND `rp`.`{$this->CNF['FIELD_MESSAGE_FK']}` = `{$sAlias}`.`{$this->CNF['FIELD_MESSAGE_FK']}`)) ";
+    }
+
+    /**
      * The message that starts the thread of a message of the conversation: the message itself when
      * it answers nothing. 0 when the message isn't in the conversation.
      */
@@ -915,7 +926,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
         $aSeen = [];
         $iMaxDepth = (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'];
-        for ($i = 0; $i <= $iMaxDepth; $i++) {
+        for ($i = 0; $i < $iMaxDepth; $i++) {
             $mixedReply = $this->getOne($sQuery, ['id' => $iJotId, 'lot' => $iLotId]);
             if ($mixedReply === false || $mixedReply === null)
                 return $i ? (int)end($aSeen) : 0; // the answered message is gone: the thread starts below it
@@ -950,7 +961,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
             $aWalks[$iJotId] = [$iJotId, []];
 
         $iMaxDepth = (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'];
-        for ($i = 0; $aWalks && $i <= $iMaxDepth; $i++) {
+        for ($i = 0; $aWalks && $i < $iMaxDepth; $i++) {
             $aReplies = $this->getPairs("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}`, `{$this->CNF['FIELD_MESSAGE_REPLY']}` FROM `{$this->CNF['TABLE_MESSAGES']}`
                 WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_ID']}` IN (" . $this->implode_escape(array_unique(array_column($aWalks, 0))) . ")",
                 $this->CNF['FIELD_MESSAGE_ID'], $this->CNF['FIELD_MESSAGE_REPLY'], ['lot' => $iLotId]);
@@ -993,15 +1004,17 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if (!$iRootId || !$iLotId)
             return [];
 
+        // A thread longer than the cap shows its newest replies; the walk itself reads at most ten times as many.
         $iMaxJots = (int)$this->CNF['REPLY-THREAD-MAX-JOTS'];
+        $iMaxScan = $iMaxJots * 10;
         $aIds = [];
         $aParents = [$iRootId];
         $aSeen = [$iRootId => true];
-        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aParents) && count($aIds) < $iMaxJots; $i++) {
+        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aParents) && count($aIds) < $iMaxScan; $i++) {
             $aChildren = $this->getColumn("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}` FROM `{$this->CNF['TABLE_MESSAGES']}`
                 WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` IN (" . $this->implode_escape($aParents) . ")
-                ORDER BY `{$this->CNF['FIELD_MESSAGE_ID']}`
-                LIMIT " . ($iMaxJots - count($aIds)), ['lot' => $iLotId]);
+                ORDER BY `{$this->CNF['FIELD_MESSAGE_ID']}` DESC
+                LIMIT " . ($iMaxScan - count($aIds)), ['lot' => $iLotId]);
 
             $aParents = [];
             foreach ($aChildren as $iChild) {
@@ -1016,7 +1029,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         }
 
         sort($aIds);
-        return $aIds;
+        return array_slice($aIds, -$iMaxJots);
     }
 
     /**
@@ -1463,9 +1476,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
             // A conversation that keeps replies in their threads counts only what its feed shows: replies after
             // the last message read there are read in their threads, and can't keep the conversation unread.
-            $sHidden = $this->isLotHideReplies($iLotId) ? " AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` = 0" : '';
-            $iCount = (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}`
-									WHERE `{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `{$this->CNF['FIELD_MESSAGE_ID']}` > :jot{$sHidden}
+            $sHidden = $this->isLotHideReplies($iLotId) ? " AND " . $this->getFeedReplyFilter('m') : '';
+            $iCount = (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}` AS `m`
+									WHERE `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `m`.`{$this->CNF['FIELD_MESSAGE_ID']}` > :jot{$sHidden}
 									", array('lot' => $iLotId, 'jot' => $iJotId));
             if ($iCount)
                 return $this->query("REPLACE INTO `{$this->CNF['TABLE_NEW_MESSAGES']}` 
@@ -3459,7 +3472,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
         // The conversation hides replies from its feed: they are in their threads only.
         if (!empty($aData['hide_replies']))
-            $sWhere .= "AND `m`.`{$this->CNF['FIELD_MESSAGE_REPLY']}` = 0 ";
+            $sWhere .= "AND " . $this->getFeedReplyFilter('m');
 
         $sJoinArea = $sWhereArea = '';
         if ($sArea)
