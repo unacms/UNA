@@ -941,6 +941,29 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
     }
 
     /**
+     * An update pack runs the rebuild in the process that started the update, with the previous release's
+     * BxDolLanguages loaded, whose init() needs the main instance in $GLOBALS and fails with "Call to a member function
+     * getCurrentLangName() on null" without it. The rebuild itself makes that instance before compiling.
+     */
+    public function testRefreshMakesTheMainLanguagesInstance(): void
+    {
+        $oBefore = $GLOBALS['bxDolClasses']['BxDolLanguages'] ?? null;
+        $sRevision = (string)getParam('sys_revision', false);
+        unset($GLOBALS['bxDolClasses']['BxDolLanguages']);
+
+        try {
+            $this->assertSame('', $this->_migrations()->refresh());
+            $this->assertInstanceOf(BxDolLanguages::class, $GLOBALS['bxDolClasses']['BxDolLanguages'] ?? null);
+            $this->assertNotSame('', (string)$GLOBALS['sCurrentLanguage']);
+        }
+        finally {
+            if ($oBefore !== null)
+                $GLOBALS['bxDolClasses']['BxDolLanguages'] = $oBefore;
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
+    /**
      * The rebuild reloads the params first. In a command line run nothing has asked for the database cache object
      * before that, and the params name its engine: asked for while they were empty, it was the base BxDolCache, which
      * clears nothing, and "clearing the db cache" failed after every run.
