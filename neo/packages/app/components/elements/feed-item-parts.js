@@ -469,19 +469,24 @@ const MenuManage_ = memo(({ id, menu, setViewState, defaultOpen }) => {
     )
 })
 
-export const ActionMenu = memo(({ data }) => {
+export const ActionMenu = memo(({ data, compact = false }) => {
     const settings = appSetting('feed', 'actions_menu');
     // The menu's Counters from UNA (Studio > Navigation): labels, counts or button groups; the feed's own
-    // settings where UNA sends none.
+    // settings where UNA sends none. Compact rows reuse the exact same button sizing, icon size, shape, and
+    // padding as regular feed cards — only omitting secondary share/repost items to fit on one list row.
     const mode = menuCountersMode(data)
     const params = settings && mode ? { ...settings, ...countersModeParams(mode) } : settings
+
+    const sourceItems = compact
+        ? (data?.items || []).filter((item) => item?.name !== 'item-share' && item?.name !== 'item-repost')
+        : data?.items
 
     // From the third item on, titles show from `sm` up. Items are copied, never written to, and keep UNA's
     // own params (`is_voted`, `t`).
     // Beside counts (`count`), an action without a count (Share) is its icon alone, as the counted ones are at 0.
     const iconOnly = mode === 'count'
-    const items = data?.items?.length > 2 || iconOnly
-        ? data.items.map((item, i) => {
+    const items = sourceItems?.length > 2 || iconOnly
+        ? sourceItems.map((item, i) => {
             // An object's element (reactions, comments) draws its own count; any other item is a plain action.
             if (iconOnly && item.display_type !== 'element')
                 return { ...item, button_icon_only: true } // an item's own flag: Menu gives every item the menu's params
@@ -489,7 +494,7 @@ export const ActionMenu = memo(({ data }) => {
                 return i < 2 || iconOnly ? item : { ...item, data: { ...item.data, params: { ...(item.data.params || {}), button_show_title_from_size: 'sm' } } }
             return i < 2 ? item : { ...item, params: { ...(item.params || {}), button_show_title_from_size: 'sm' } }
         })
-        : data?.items
+        : sourceItems
 
     const primaryItems = items?.filter(item => item.class == " bx-mi-primary" || item.primary == 1) || [];
     const otherItems = items?.filter(item => item.class != " bx-mi-primary" && item.primary != 1) || [];
@@ -664,7 +669,7 @@ function enrichFeedItem(data) {
     return { ...data, mainImage, comments, showMore: true };
 }
 
-export const UnitFeed = ({ data, mode, DefaultUnit, SmallUnit, feed_type }) => {
+export const UnitFeed = ({ data, mode, DefaultUnit, SmallUnit, feed_type, listIndex, listCount }) => {
     // Only the first item seeds the state; later edits arrive through setDatas.
     const [datas, setDatas] = useState(() => enrichFeedItem(data))
     const itemId = datas?.id
@@ -700,7 +705,7 @@ export const UnitFeed = ({ data, mode, DefaultUnit, SmallUnit, feed_type }) => {
     }, [itemId])
 
     return mode == 'small' ? (
-        <SmallUnit data={shown} />
+        <SmallUnit data={shown} listIndex={listIndex} listCount={listCount} />
     ) : (
         <DefaultUnit data={shown} />
     )

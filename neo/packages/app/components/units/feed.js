@@ -16,6 +16,7 @@ import {
     FeedEditForm,
 } from 'app/components/elements/feed-item-parts'
 
+import { CompactFeedRow } from 'app/components/units/compact-feed-row'
 import { CardFeed, CardHeader, CardTitle } from 'app/ui/molecules/page/card';
 import AnimatedBlock from 'app/ui/atoms/animated-block'
 import { components } from 'app/components/registry'
@@ -88,13 +89,13 @@ function DefaultUnit({ data }) {
     return <DefaultFeedUnit data={data} />
 }
 
-/** The compact feed (`feed_unit: small`): the same card with a short preview and no comments under it. */
-function SmallUnit({ data }) {
+/** The compact feed (`feed_unit: small`): Discussions-style scannable list rows inside one card surface. */
+function SmallUnit({ data, listIndex, listCount }) {
     if (data.type == 'timeline_recommendations') {
         return <TimelineRecommendations data={data} />
     }
 
-    return <DefaultFeedUnit data={data} compact />
+    return <CompactFeedRow data={data} listIndex={listIndex} listCount={listCount} />
 }
 
 function DefaultFeedUnit({ data, compact = false }) {
@@ -197,12 +198,14 @@ function SearchUnit({ data }) {
     return <View className="@lg/list:p-1.5"><UnitFeed_ data={{ ...data, cmts: {} }} /></View>
 }
 
-export default function UnitFeed_({ data, mode }) {
+export default function UnitFeed_({ data, mode, listIndex, listCount }) {
     const UnitView = mode == 'search' ? SearchUnit : UnitFeed
     return (
         <UnitView
             data={data}
             mode={mode}
+            listIndex={listIndex}
+            listCount={listCount}
             SmallUnit={SmallUnit}
             DefaultUnit={DefaultUnit}
         />
