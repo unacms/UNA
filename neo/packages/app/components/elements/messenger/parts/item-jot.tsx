@@ -256,7 +256,7 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
 }
 
 /** A video call message: its length once it ended, Join while it goes on. */
-function JotCallRow({ call, lotId }: { call: JotCall; lotId?: number | string }) {
+function JotCallRow({ call, lotId }: Readonly<{ call: JotCall; lotId?: number | string }>) {
     const { t } = useTranslation();
     const ended = !call.active;
     return (

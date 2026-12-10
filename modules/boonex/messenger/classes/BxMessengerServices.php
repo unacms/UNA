@@ -431,22 +431,47 @@ class BxMessengerServices extends BxDol
         $aOptions = json_decode($sParams, true);
         $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
 
-        if(!$iLotId || !$this->_oModule->_oDb->getLotInfoById($iLotId))
-            return ['code' => 1, 'message' => _t('_bx_messenger_not_found')];
+        $aResponse = $this->_getCallStartError($iLotId);
+        if(empty($aResponse)) {
+            $aResult = $this->_oModule->startCall($iLotId);
+            if(!empty($aResult['code'])) {
+                $aResponse = ['code' => 4, 'message' => isset($aResult['message']) ? $aResult['message'] : _t('_bx_messenger_jitsi_err_can_join_conference')];
+            }
+            else {
+                $aResponse = $this->_getCallAccessResponse($iLotId, $aResult);
+            }
+        }
 
-        if(!$this->_isAvailable($iLotId))
-            return ['code' => 2, 'message' => _t('_bx_messenger_not_participant')];
+        return $aResponse;
+    }
 
-        $aState = $this->_oModule->getCallState($iLotId);
-        if(!$aState['enabled'])
-            return ['code' => 3, 'message' => _t('_bx_messenger_call_not_available')];
+    /**
+     * Why the logged member cannot start or join a call in the convo (lot), or an empty array when they can.
+     */
+    protected function _getCallStartError($iLotId)
+    {
+        $aError = [];
+        if(!$iLotId || !$this->_oModule->_oDb->getLotInfoById($iLotId)) {
+            $aError = ['code' => 1, 'message' => _t('_bx_messenger_not_found')];
+        }
+        elseif(!$this->_isAvailable($iLotId)) {
+            $aError = ['code' => 2, 'message' => _t('_bx_messenger_not_participant')];
+        }
+        elseif(empty($this->_oModule->getCallState($iLotId)['enabled'])) {
+            $aError = ['code' => 3, 'message' => _t('_bx_messenger_call_not_available')];
+        }
 
-        $aResult = $this->_oModule->startCall($iLotId);
-        if(!empty($aResult['code']))
-            return ['code' => 4, 'message' => isset($aResult['message']) ? $aResult['message'] : _t('_bx_messenger_jitsi_err_can_join_conference')];
+        return $aError;
+    }
 
-        $sRoom = isset($aResult['room']) ? $aResult['room'] : '';
-        if(!($aAccess = $this->_oModule->getCallAccess($sRoom))) {
+    /**
+     * The LiveKit server URL and the member's token for the call the member is now in. Without a token the member
+     * leaves the call again.
+     */
+    protected function _getCallAccessResponse($iLotId, $aResult)
+    {
+        $aAccess = $this->_oModule->getCallAccess(isset($aResult['room']) ? $aResult['room'] : '');
+        if(!$aAccess) {
             $this->_oModule->leaveCall($iLotId);
             return ['code' => 5, 'message' => _t('_bx_messenger_jisti_connection_error')];
         }
@@ -457,6 +482,27 @@ class BxMessengerServices extends BxDol
             'jot_id' => isset($aResult['jot_id']) ? (int)$aResult['jot_id'] : 0,
             'parts' => isset($aResult['parts']) ? (int)$aResult['parts'] : 0,
         ], $aAccess);
+    }
+
+    /**
+     * A call message: who started the call, when, and whether it is still in progress; null for other messages.
+     */
+    protected function _getJotCall($aJot)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $iCallItem = (int)($aJot[$CNF['FIELD_MESSAGE_VIDEOC']] ?? 0);
+        $aCallItem = $iCallItem ? $this->_oModule->_oDb->getJVCItem($iCallItem) : [];
+        if(empty($aCallItem)) {
+            return null;
+        }
+
+        return [
+            'author' => (int)$aCallItem[$CNF['FJVCT_AUTHOR_ID']],
+            'start' => (int)$aCallItem[$CNF['FJVCT_START']],
+            'end' => (int)$aCallItem[$CNF['FJVCT_END']],
+            'active' => (int)$aCallItem[$CNF['FJVCT_END']] ? 0 : 1,
+        ];
     }
 
     /**
@@ -675,18 +721,8 @@ class BxMessengerServices extends BxDol
                         $sReplyMessage = $aReply[$CNF['FIELD_MESSAGE']];
                 }
 
-                // A call message: who started the call, when, and whether it is still in progress.
-                $aCall = null;
-                if(($iCallItem = (int)($aJot[$CNF['FIELD_MESSAGE_VIDEOC']] ?? 0)) && ($aCallItem = $this->_oModule->_oDb->getJVCItem($iCallItem)))
-                    $aCall = [
-                        'author' => (int)$aCallItem[$CNF['FJVCT_AUTHOR_ID']],
-                        'start' => (int)$aCallItem[$CNF['FJVCT_START']],
-                        'end' => (int)$aCallItem[$CNF['FJVCT_END']],
-                        'active' => (int)$aCallItem[$CNF['FJVCT_END']] ? 0 : 1,
-                    ];
-
                 $aResult[] = array_merge($aJot, [
-                    'call' => $aCall,
+                    'call' => $this->_getJotCall($aJot),
                     $CNF['FIELD_MESSAGE_FK'] => isset($aOptions['lot']) ? $aOptions['lot'] : '',
                     $CNF['FIELD_MESSAGE'] => $aJot[$CNF['FIELD_MESSAGE']],
                     'author_data' => BxDolProfile::getData($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),

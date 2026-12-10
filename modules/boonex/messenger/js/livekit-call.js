@@ -30,7 +30,10 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             _handlers: {},
             _disposed: false,
             on: function (sEvent, fHandler) {
-                (this._handlers[sEvent] = this._handlers[sEvent] || []).push(fHandler);
+                if (!this._handlers[sEvent])
+                    this._handlers[sEvent] = [];
+
+                this._handlers[sEvent].push(fHandler);
                 return this;
             },
             emit: function (sEvent, oData) {
@@ -152,7 +155,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                     oApi._jotId = jot_id;
                     oApi._participantsNumber = oData.parts;
-                    if (typeof opened !== 'undefined' && Array.isArray(opened))
+                    if (Array.isArray(opened))
                         oMessenger.updateJots(opened, 'vc');
 
                     oMessenger.initJitsi(oApi, oData.new, oOptions.chat_sync);

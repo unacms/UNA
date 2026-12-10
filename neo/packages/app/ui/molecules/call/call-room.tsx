@@ -23,7 +23,7 @@ registerGlobals();
  * The call window on iOS and Android: a full-screen sheet with everyone's camera (or name while
  * their camera is off) and the microphone, camera and leave buttons.
  */
-export default function CallRoom({ url, token, audioOnly, onLeave }: CallRoomProps) {
+export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<CallRoomProps>) {
     useEffect(() => {
         void AudioSession.startAudioSession();
         return () => {
@@ -40,7 +40,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave }: CallRoomPro
     );
 }
 
-function CallStage({ onLeave }: { onLeave: () => void }) {
+function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
     const { t } = useTranslation();
     const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
     // One tile per member: their camera, or a placeholder with their name while it is off.

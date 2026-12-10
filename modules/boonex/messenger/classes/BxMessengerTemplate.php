@@ -2380,8 +2380,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $aJVC = $this->_oDb->getJVC($iLotId);
         $sRoom = empty($aJVC) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
-        if ($this->_oConfig->isLiveKit())
+        if ($this->_oConfig->isLiveKit()) {
             return $this->getLiveKitCall($iLotId, $sRoom, $sTitle, $aOptions);
+        }
 
         $mixedJWT = $this->getJWTToken($sRoom, $iProfileId);
         $sCode = $this -> parseHtmlByName('jitsi_video_form.html', array(
@@ -2416,8 +2417,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
     {
         $oModule = BxDolModule::getInstance($this->_oConfig->getName());
         $aAccess = $oModule->getCallAccess($sRoom);
-        if (!$aAccess)
+        if (!$aAccess) {
             return BxBaseFunctions::getInstance()->msgBox(MsgBox(_t('_bx_messenger_jisti_connection_error')), 2.5);
+        }
 
         // The window comes in an AJAX popup, so it loads its own scripts and styles.
         return $this->parseHtmlByName('livekit_video_form.html', array(

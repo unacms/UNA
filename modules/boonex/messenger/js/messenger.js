@@ -2525,11 +2525,11 @@
      */
     oMessenger.prototype.initCallEvents = function () {
         const iProfileId = +this.oSettings.user_id;
-        if (!iProfileId || typeof window.oBxDolSockets === 'undefined' || typeof window.oBxDolSockets.subscribe !== 'function')
+        if (!iProfileId || typeof window.oBxDolSockets?.subscribe !== 'function')
             return;
 
         window.oBxDolSockets.subscribe('bx', 'messenger', 'call_' + iProfileId, (oData) => {
-            const iLot = +(oData && oData.convo);
+            const iLot = +oData?.convo;
             if (!iLot)
                 return;
 

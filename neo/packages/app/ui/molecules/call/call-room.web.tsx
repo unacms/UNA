@@ -8,7 +8,7 @@ import type { CallRoomProps } from './call-room.types';
  * The call window on the web: LiveKit's own conference view (participants' grid, microphone,
  * camera, screen sharing, leave) over the whole page.
  */
-export default function CallRoom({ url, token, audioOnly, onLeave }: CallRoomProps) {
+export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<CallRoomProps>) {
     return (
         <View data-lk-theme="default" className="fixed inset-0 z-[1000] bg-black">
             <LiveKitRoom

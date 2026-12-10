@@ -262,7 +262,7 @@ type MobileChatHeaderProps = {
 };
 
 /** Small screens, chat mode: injected page header (back + title + actions). */
-export function MobileChatHeader({ title, onBack, menu, menuKey, onAction, searchOpen = false, onSearchToggle, onSearch, lotId }: MobileChatHeaderProps) {
+export function MobileChatHeader({ title, onBack, menu, menuKey, onAction, searchOpen = false, onSearchToggle, onSearch, lotId }: Readonly<MobileChatHeaderProps>) {
     const { t } = useTranslation();
     return (
         <Row className={`${appSetting('layout', 'page_content_width_default')} ${messengerHeaderContentClass()} max-w-full`}>

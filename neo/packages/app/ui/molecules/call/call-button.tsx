@@ -9,7 +9,7 @@ import { getChatCallInfo, startCall, useCallState, type ChatCallInfo } from 'app
  * Video call button of a chat's header: starts a call, or joins the one in progress. Shown only
  * where UNA allows calls for the member (video calls on, LiveKit set up, the kind of chat allowed).
  */
-export function ConvoCallButton({ lotId, style = 'glass' }: { lotId?: number | string; style?: NeoButtonStyle }) {
+export function ConvoCallButton({ lotId, style = 'glass' }: Readonly<{ lotId?: number | string; style?: NeoButtonStyle }>) {
     const { t } = useTranslation();
     const lot = Number(lotId) || 0;
     const [info, setInfo] = useState<{ lot: number; call: ChatCallInfo | null } | null>(null);

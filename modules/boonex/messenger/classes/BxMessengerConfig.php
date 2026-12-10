@@ -577,8 +577,9 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
 
     protected function isCallsServiceReady($sPrefix)
     {
-        if ($this->getCallsProvider($sPrefix) == 'livekit')
+        if ($this->getCallsProvider($sPrefix) == 'livekit') {
             return trim((string)getParam($sPrefix . 'livekit_url')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_key')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_secret')) !== '';
+        }
 
         return trim((string)getParam($sPrefix . 'jitsi_server')) !== '';
     }

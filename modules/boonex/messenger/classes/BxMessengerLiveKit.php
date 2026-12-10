@@ -43,11 +43,13 @@ class BxMessengerLiveKit
      */
     public function getUrl()
     {
-        if (preg_match('/^https?:\/\//i', $this->_sUrl))
+        if (preg_match('/^https?:\/\//i', $this->_sUrl)) {
             return preg_replace('/^http/i', 'ws', $this->_sUrl);
+        }
 
-        if (!preg_match('/^wss?:\/\//i', $this->_sUrl))
+        if (!preg_match('/^wss?:\/\//i', $this->_sUrl)) {
             return 'wss://' . $this->_sUrl;
+        }
 
         return $this->_sUrl;
     }
@@ -61,8 +63,9 @@ class BxMessengerLiveKit
      */
     public function getToken($sRoom, $iProfileId, $sName = '', $aMetadata = [])
     {
-        if (!$this->isConfigured() || $sRoom === '' || !(int)$iProfileId)
+        if (!$this->isConfigured() || $sRoom === '' || !(int)$iProfileId) {
             return false;
+        }
 
         $iNow = time();
         $aClaims = [

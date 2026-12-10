@@ -50,7 +50,7 @@ export default function CallHost() {
     );
 }
 
-function IncomingCallDialog({ incoming }: { incoming: IncomingCall }) {
+function IncomingCallDialog({ incoming }: Readonly<{ incoming: IncomingCall }>) {
     const { t } = useTranslation();
     const [caller, setCaller] = useState('');
     const [busy, setBusy] = useState(false);
