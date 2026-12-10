@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_channels_form_profile_display_edit_status"><![CDATA[Enable Status]]></string_add>
+    <string_add name="_bx_channels_form_profile_input_status"><![CDATA[Active]]></string_add>
+    <string_add name="_bx_channels_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string_add>
+    <string_add name="_bx_channels_form_profile_input_sys_status"><![CDATA[Active]]></string_add>
+    <string_add name="_bx_channels_menu_item_title_edit_profile_status"><![CDATA[Archive Channel]]></string_add>
+    <string_add name="_bx_channels_menu_item_title_system_edit_profile_status"><![CDATA[Archive Channel]]></string_add>
+    <string_add name="_bx_channels_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_add name="_bx_channels_page_title_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_add name="_bx_channels_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_add name="_bx_channels_txt_status_hidden"><![CDATA[This channel was archived.]]></string_add>
+</resources>
