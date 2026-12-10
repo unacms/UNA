@@ -3584,16 +3584,18 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     public function actionCreateJitsiVideoConference()
     {
-        return echoJson($this->startCall((int) bx_get('lot_id')));
+        echoJson($this->startCall((int) bx_get('lot_id')));
     }
 
     public function actionStopJvc()
     {
         $iLotId = (int) bx_get('lot_id');
-        if (!$iLotId)
-            return echoJson(array('code' => 1, 'msg' => _t('_bx_messenger_not_found')));
+        if (!$iLotId) {
+            echoJson(array('code' => 1, 'msg' => _t('_bx_messenger_not_found')));
+            return;
+        }
 
-        return echoJson($this->leaveCall($iLotId));
+        echoJson($this->leaveCall($iLotId));
     }
 
     /**
@@ -3602,7 +3604,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
      */
     public function actionDeclineCall()
     {
-        return echoJson($this->declineCall((int)bx_get('lot')));
+        echoJson($this->declineCall((int)bx_get('lot')));
     }
 
     /**

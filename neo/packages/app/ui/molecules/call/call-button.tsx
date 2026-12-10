@@ -19,9 +19,13 @@ export function ConvoCallButton({ lotId, style = 'glass' }: { lotId?: number | s
     useEffect(() => {
         if (!lot) return;
         let cancelled = false;
-        getChatCallInfo(lot).then((call) => {
-            if (!cancelled) setInfo({ lot, call });
-        });
+        getChatCallInfo(lot)
+            .then((call) => {
+                if (!cancelled) setInfo({ lot, call });
+            })
+            .catch(() => {
+                if (!cancelled) setInfo({ lot, call: null });
+            });
         return () => {
             cancelled = true;
         };
@@ -32,9 +36,14 @@ export function ConvoCallButton({ lotId, style = 'glass' }: { lotId?: number | s
 
     const handlePress = async () => {
         setBusy(true);
-        const result = await startCall(lot);
-        setBusy(false);
-        if (result.error !== undefined) playCue('error');
+        try {
+            const result = await startCall(lot);
+            if (result.error !== undefined) playCue('error');
+        } catch {
+            playCue('error');
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (

@@ -59,9 +59,12 @@ function IncomingCallDialog({ incoming }: { incoming: IncomingCall }) {
     useEffect(() => {
         let cancelled = false;
         playCue('attention', { emphasis: 'strong' });
-        getChatCallInfo(incoming.lot).then((info) => {
-            if (!cancelled && info?.author_data?.display_name) setCaller(info.author_data.display_name);
-        });
+        // Without the caller's name the dialog still rings.
+        getChatCallInfo(incoming.lot)
+            .then((info) => {
+                if (!cancelled && info?.author_data?.display_name) setCaller(info.author_data.display_name);
+            })
+            .catch(() => undefined);
         return () => {
             cancelled = true;
         };
@@ -69,9 +72,14 @@ function IncomingCallDialog({ incoming }: { incoming: IncomingCall }) {
 
     const handleAccept = async () => {
         setBusy(true);
-        const result = await startCall(incoming.lot);
-        setBusy(false);
-        if (result.error !== undefined) setError(result.error || t('call_failed'));
+        try {
+            const result = await startCall(incoming.lot);
+            if (result.error !== undefined) setError(result.error || t('call_failed'));
+        } catch {
+            setError(t('call_failed'));
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
