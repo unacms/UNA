@@ -53,6 +53,43 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertSame([$aIds['root'] => 3], $oDb->getReplyThreadCounts([$aIds['root'], $aIds['plain']], $iLotId));
     }
 
+    public function testRootsOfAPageInOneWalk(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oDb = $this->bxModule()->_oDb;
+
+        $aRoots = $oDb->getReplyThreadRoots([$aIds['reply'], $aIds['deep'], $aIds['second'], $aIds['plain']], $iLotId);
+        ksort($aRoots);
+        $aExpected = [
+            $aIds['reply'] => $aIds['root'],
+            $aIds['deep'] => $aIds['root'],
+            $aIds['second'] => $aIds['root'],
+            $aIds['plain'] => $aIds['plain'],
+        ];
+        ksort($aExpected);
+        $this->assertSame($aExpected, $aRoots, 'The same roots as one message at a time.');
+        foreach ($aRoots as $iJotId => $iRoot)
+            $this->assertSame($oDb->getReplyThreadRoot($iJotId, $iLotId), $iRoot);
+
+        $this->assertSame([], $oDb->getReplyThreadRoots([$aIds['deep']], $iLotId + 100000));
+    }
+
+    public function testHiddenRepliesDoNotKeepTheConversationUnread(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oDb = $this->bxModule()->_oDb;
+
+        // the last message in the feed is read; a reply (in a thread) came after it
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['root']);
+        $oDb->readMessage($aIds['plain'], $iProfileId);
+        $this->assertSame(1, $oDb->getNewJots($iProfileId, $iLotId, true), 'In the feed the reply is still unread.');
+
+        $oDb->setLotHideReplies($iLotId, true);
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['root']);
+        $oDb->readMessage($aIds['plain'], $iProfileId);
+        $this->assertSame(0, $oDb->getNewJots($iProfileId, $iLotId, true), 'The feed shows no reply, so it keeps nothing unread.');
+    }
+
     public function testReplyFromAnotherConversationIsNotInTheThread(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();

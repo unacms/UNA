@@ -2962,9 +2962,11 @@
         if (this.iThreadId)
             return;
 
-        // A thread is shown in place of the feed: it is loaded again for a change in the conversation.
+        // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
+        // someone else (a socket event names its author) and after a reconnect, not when it is scrolled.
         if (this.iReplyThreadRoot) {
-            if (['new', 'edit', 'delete', 'reaction'].includes(sAction) && +user_id !== +_this.oSettings.user_id) {
+            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction'].includes(sAction);
+            if (bFromOthers || (action === 'msg' && !position)) {
                 clearTimeout(this.iReplyThreadReload);
                 this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);
             }

@@ -664,6 +664,10 @@ class BxMessengerServices extends BxDol
                 return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
             }), $CNF['FIELD_MESSAGE_ID']);
             $aRepliesCounts = $this->_oModule->_oDb->getReplyThreadCounts($aThreadStarts, $iLotId);
+            // The message each reply's thread starts with, one query per level for the whole page.
+            $aThreadRoots = $this->_oModule->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
+                return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
+            }), $CNF['FIELD_MESSAGE_ID']), $iLotId);
 
             foreach($aJots as &$aJot) {
                 $iJotId = $aJot[$CNF['FIELD_MESSAGE_ID']];
@@ -696,7 +700,7 @@ class BxMessengerServices extends BxDol
                     if(!empty($aReply) && is_array($aReply) && (int)$aReply[$CNF['FIELD_MESSAGE_FK']] === (int)$iLotId)
                         $sReplyMessage = $aReply[$CNF['FIELD_MESSAGE']];
 
-                    $iThread = $this->_oModule->_oDb->getReplyThreadRoot($iJotId, $iLotId);
+                    $iThread = $aThreadRoots[(int)$iJotId] ?? 0;
                 }
 
                 $aResult[] = array_merge($aJot, [
