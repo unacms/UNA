@@ -222,8 +222,8 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         // room for two 28px icon buttons 6px apart and 8px before them
         $this->assertStringContainsString($sScope . " .bx-base-pofile-card-info:has(.bx-menu-item-button + .bx-menu-item-button) {\n    padding-inline-end: 4.375rem;", $sUnitCardCss);
 
-        // the pager's buttons 8px from the block's bottom edge, as the rows' fill
-        $this->assertStringContainsString("html .bx-layout-column-thin .bx-content-padding-block > .bx-recommendation .bx-recommendation-paginate {\n    margin-bottom: -0.5rem;", $sUnitCardCss);
+        // the pager 12px from the block's bottom edge
+        $this->assertStringContainsString("html .bx-layout-column-thin .bx-content-padding-block > .bx-recommendation .bx-recommendation-paginate {\n    margin-bottom: -0.25rem;", $sUnitCardCss);
 
         // Friend suggestions on the members' home show 5 people a page, on new installs and, by the migration, installed sites
         $sSystemSql = self::read('install/sql/system.sql');
