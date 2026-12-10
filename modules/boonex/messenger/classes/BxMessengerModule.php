@@ -901,35 +901,36 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
-     * Loads messages for specified lot(conversation)
-     * @return array with json
-     */
-    /**
      * The thread of a message in place of the conversation's feed. A reply opens the thread it is in.
      */
     public function actionLoadReplyThread()
     {
+        echoJson($this->_getReplyThreadResult((int)bx_get('jot_id')));
+    }
+
+    protected function _getReplyThreadResult($iJotId)
+    {
         $CNF = &$this->_oConfig->CNF;
 
-        $iJotId = (int) bx_get('jot_id');
         if (!$this->isLogged() || !$iJotId)
-            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_logged'))]);
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_logged'))];
 
         $aJotInfo = $this->_oDb->getJotById($iJotId);
-        if (empty($aJotInfo))
-            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))]);
-
-        $iLotId = (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']];
-        if (!$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
-            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant'))]);
+        $iLotId = !empty($aJotInfo) ? (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']] : 0;
+        if (!$iLotId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant'))];
 
         $iRootId = $this->_oDb->getReplyThreadRoot($iJotId, $iLotId);
         if (!$iRootId)
-            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))]);
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))];
 
-        echoJson(['code' => 0, 'root' => $iRootId, 'lot' => $iLotId, 'html' => $this->_oTemplate->getReplyThread($this->_iProfileId, $iLotId, $iRootId)]);
+        return ['code' => 0, 'root' => $iRootId, 'lot' => $iLotId, 'html' => $this->_oTemplate->getReplyThread($this->_iProfileId, $iLotId, $iRootId)];
     }
 
+    /**
+     * Loads messages for specified lot(conversation)
+     * @return array with json
+     */
     public function actionLoadJots()
     {
         $iId = (int) bx_get('id');

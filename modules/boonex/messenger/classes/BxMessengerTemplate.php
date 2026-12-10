@@ -2796,7 +2796,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 	 * The link under a message to its thread: "N replies" of the messages that answer it. A message that had a
 	 * thread conversation made with "Reply in thread" before replies made the thread keeps the link to it.
 	 */
-	function getThreadReply($iJotId, $iReplies = 0){
+	public function getThreadReply($iJotId, $iReplies = 0){
         $CNF = &$this->_oConfig->CNF;
         if ($iReplies)
             return $this->parseHtmlByName('reply-thread-link.html', [
@@ -2816,7 +2816,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 	 * The thread of a message in place of the conversation's feed: a bar with Back, then the message that
 	 * starts the thread and its replies.
 	 */
-	function getReplyThread($iProfileId, $iLotId, $iRootId){
+	public function getReplyThread($iProfileId, $iLotId, $iRootId){
         $aJots = $this->getJotsOfLot($iProfileId, [
             'lot_id' => $iLotId,
             'reply_thread' => $iRootId,
