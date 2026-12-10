@@ -31,6 +31,7 @@ import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { layoutForList } from 'app/customization/functions'
+import { isUnifiedCardListEndpoint, UNIFIED_CARD_LIST_SURFACE_CLASS } from 'app/lib/list-layout'
 import Galery from 'app/ui/molecules/content/gallery'
 import { NeoButtonLink } from 'app/design/controls'
 import { useWindowHeight } from 'app/context/measure';
@@ -437,11 +438,14 @@ export default function Browse(props) {
         ListHeaderComponent = () => filterElement
     }
 
+    const isUnifiedCardList = isWeb && isUnifiedCardListEndpoint(data, unitMode) && numColumns <= 1
+
     const uniListProps = {
         preloadComponent: PreloadComponent,
         refer: uniRef,
         layout: layout,
         mode: layout == 'w-full' ? 'simple' : '',
+        listClassName: isUnifiedCardList ? UNIFIED_CARD_LIST_SURFACE_CLASS : undefined,
         data: dataItems,
         unit: data.unit,
         height: isWeb ? (props?.isInPanel ? windowHeight - 64 : props?.height) : props?.height,

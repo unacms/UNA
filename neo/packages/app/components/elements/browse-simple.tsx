@@ -20,6 +20,7 @@ import Galery from 'app/ui/molecules/content/gallery'
 import EmptyState from 'app/ui/molecules/misc/empty-state'
 import { View, Row } from 'app/design/view'
 import { layoutForList } from 'app/customization/functions'
+import { UNIFIED_CARD_LIST_SURFACE_CLASS } from 'app/lib/list-layout'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import {
     hasAnyBrowseSimpleItems,
@@ -139,7 +140,7 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
     } else if (isForumList) {
         content = (
-            <View className="@container/list w-full rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep overflow-hidden divide-y divide-border/60">
+            <View className={`@container/list ${UNIFIED_CARD_LIST_SURFACE_CLASS}`}>
                 {items}
             </View>
         );

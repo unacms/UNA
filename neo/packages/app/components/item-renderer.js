@@ -18,13 +18,22 @@ function isTasksListBlock(item) {
  * `routeIndex`: unit rows get it instead of `route` (see useListScene).
  * `blockClassName`: extra classes for a page block's wrapper (the conductor's inset for blocks in a list).
  */
-function ItemRenderer_({ route, routeIndex, item, unit, module, unitMode, unitType, sidebar, blockClassName }) {
+function ItemRenderer_({ route, routeIndex, item, unit, module, unitMode, unitType, sidebar, blockClassName, listIndex, listCount, inCompactList }) {
     if (item?.type === 'block') {
         return <BlockItemRenderer item={item} route={route} sidebar={sidebar} className={blockClassName} />;
     } else {
         return (
             <View key={`${routeIndex ?? route?.index}-${item.id}`} className="sm:h-full">
-                <Unit unitType={unitType} module={module} unit={unit} data={item} mode={unitMode} />
+                <Unit
+                    unitType={unitType}
+                    module={module}
+                    unit={unit}
+                    data={item}
+                    mode={unitMode}
+                    listIndex={listIndex}
+                    listCount={listCount}
+                    inCompactList={inCompactList}
+                />
             </View>
         );
     }

@@ -168,31 +168,38 @@ test('buildDiscussionMoreItems always includes Copy link when url exists plus vi
     assert.equal(ownerItems[2]?.icon, 'Trash2');
 });
 
-test('discussionRowSurfaceClass handles compact list wrapper vs stacked virtualized rows', () => {
+test('discussionRowSurfaceClass handles compact list wrapper vs stacked rows without doubled borders', () => {
     assert.equal(discussionRowSurfaceClass({ inCompactList: true, listIndex: 0, listCount: 3 }), '');
 
     const first = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 3 });
     assert.match(first, /bg-card\/60/);
-    assert.match(first, /shadow-card-outline/);
-    assert.match(first, /dark:shadow-card-outline-deep/);
     assert.match(first, /rounded-t-card/);
+    assert.match(first, /border-t/);
     assert.match(first, /border-b/);
+    assert.match(first, /border-x/);
     assert.doesNotMatch(first, /rounded-b-card/);
-    assert.doesNotMatch(first, /border-x/);
+    assert.doesNotMatch(first, /shadow-card-outline/);
 
     const middle = discussionRowSurfaceClass({ inCompactList: false, listIndex: 1, listCount: 3 });
     assert.match(middle, /bg-card\/60/);
     assert.match(middle, /border-b/);
+    assert.match(middle, /border-x/);
+    assert.doesNotMatch(middle, /border-t/);
     assert.doesNotMatch(middle, /rounded-t-card/);
     assert.doesNotMatch(middle, /rounded-b-card/);
+    assert.doesNotMatch(middle, /shadow-card-outline/);
 
     const last = discussionRowSurfaceClass({ inCompactList: false, listIndex: 2, listCount: 3 });
     assert.match(last, /rounded-b-card/);
-    assert.doesNotMatch(last, /border-b/);
+    assert.match(last, /border-b/);
+    assert.match(last, /border-x/);
+    assert.doesNotMatch(last, /border-t/);
+    assert.doesNotMatch(last, /shadow-card-outline/);
 
     const single = discussionRowSurfaceClass({ inCompactList: false, listIndex: 0, listCount: 1 });
-    assert.match(single, /rounded-t-card/);
-    assert.match(single, /rounded-b-card/);
+    assert.match(single, /rounded-card/);
+    assert.match(single, /shadow-card-outline/);
+    assert.match(single, /dark:shadow-card-outline-deep/);
     assert.doesNotMatch(single, /border-b/);
 });
 
@@ -219,17 +226,13 @@ test('extractResponseReactions handles array, single reaction, and empty respons
     assert.deepEqual(extractResponseReactions({ is_voted: false, reaction: 'like' }), []);
 });
 
-test('discussions layouts sync left-column breakpoint to md and keep panel sizes balanced', () => {
-    const overview = settingsLayout.layouts.discussions;
-    assert.equal(overview.cells.left.breakpoint, 'md');
-    assert.equal(overview.cells.left.defaultSize + overview.cells.center.defaultSize, 100);
-
-    for (const uri of ['discussions-home', 'discussions-category'] as const) {
+test('discussions layouts sync left-column breakpoint to md and keep 2-column panel sizes balanced', () => {
+    for (const uri of ['discussions', 'discussions-home', 'discussions-category'] as const) {
         const layout = settingsLayout.layouts[uri];
         assert.equal(layout.cells.left.breakpoint, 'md', `${uri} left breakpoint should be md`);
-        assert.equal(layout.cells.right.breakpoint, 'xl', `${uri} right breakpoint should be xl`);
+        assert.equal('right' in layout.cells, false, `${uri} should match 2-column layout without phantom right panel`);
         assert.equal(
-            layout.cells.left.defaultSize + layout.cells.center.defaultSize + layout.cells.right.defaultSize,
+            layout.cells.left.defaultSize + layout.cells.center.defaultSize,
             100,
             `${uri} panel sizes should sum to 100`,
         );

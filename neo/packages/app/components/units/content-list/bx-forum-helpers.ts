@@ -396,12 +396,18 @@ export function discussionRowSurfaceClass(opts: {
 
     const isFirst = opts.listIndex === 0;
     const isLast = typeof opts.listCount === 'number' && opts.listCount > 0 && opts.listIndex === opts.listCount - 1;
-    const classes = ['bg-card/60', 'shadow-card-outline', 'dark:shadow-card-outline-deep', 'overflow-hidden'];
+    if (isFirst && isLast) {
+        return 'bg-card/60 rounded-card shadow-card-outline dark:shadow-card-outline-deep overflow-hidden';
+    }
+
+    // Native / non-wrapped stack: avoid full-perimeter `shadow-card-outline` on every row
+    // (which doubles the inset highlight between stacked rows); draw clean single-pixel edges instead.
+    const classes = ['bg-card/60', 'border-x', 'border-border/60', 'overflow-hidden'];
     if (isFirst) {
-        classes.push('rounded-t-card');
+        classes.push('rounded-t-card', 'border-t', 'border-t-border/60');
     }
     if (isLast) {
-        classes.push('rounded-b-card');
+        classes.push('rounded-b-card', 'border-b', 'border-b-border/60');
     } else {
         classes.push('border-b', 'border-b-border/60');
     }

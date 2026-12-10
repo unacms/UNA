@@ -21,6 +21,7 @@ import {
     conductorHref,
     getConductorLayoutCols,
     getConductorColumnsConfig,
+    hasConductorRightColumn,
     isConductorColumnShown,
 } from './helpers'
 import {
@@ -293,7 +294,7 @@ export function Conductor({
     // (UNA's `section_nav`, getMenuSectionNav); otherwise the nav stays in the tab row, as on the site.
     const isSectionSidebar = layoutName === 'navigator' && getMenuSectionNav(menu) === 'sidebar'
     const hasLeftColumn = tabRoute?.leftbar?.content?.length > 0 || isSectionSidebar
-    const hasRightColumn = (tabRoute?.sidebar?.content?.length > 0) || !!tabRoute?.blocks?.browse_sidebar
+    const hasRightColumn = hasConductorRightColumn(tabRoute)
     // TabSceneColumns hides each side panel below its configured breakpoint,
     // which need not match the desktop switch (`tablet_mode_from`). The list
     // takes over the blocks of whichever panel is hidden right now.

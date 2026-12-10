@@ -4,6 +4,9 @@ import { FLUSH_LIST_MODULES } from '../components/units/flush-list.js';
 import {
     CONTENT_CARD_LIST_LAYOUT,
     PROFILE_CARD_LIST_LAYOUT,
+    UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS,
+    UNIFIED_CARD_LIST_SURFACE_CLASS,
+    isUnifiedCardListEndpoint,
     resolveLayoutForList,
 } from './list-layout.ts';
 
@@ -48,4 +51,17 @@ test('timeline, notifications, and forum keep full-width single-column layout', 
 test('timeline and comments search results keep two-column large layout', () => {
     assert.equal(resolveLayoutForList({ module: 'bx_timeline' }, 'search'), 'w-full @list-lg/list:w-1/2');
     assert.equal(resolveLayoutForList({ request_url: '/api.php?r=bx_posts_cmts/browse' }, 'search'), 'w-full @list-lg/list:w-1/2');
+});
+
+test('isUnifiedCardListEndpoint identifies bx_forum browse lists and excludes search mode', () => {
+    assert.equal(isUnifiedCardListEndpoint({ module: 'bx_forum' }), true);
+    assert.equal(isUnifiedCardListEndpoint({ request_url: '/api.php?r=bx_forum/browse_new' }), true);
+    assert.equal(isUnifiedCardListEndpoint({ params: { request_url: '/api.php?r=bx_forum/browse_category' } }), true);
+    assert.equal(isUnifiedCardListEndpoint({ module: 'bx_forum' }, 'search'), false);
+    assert.equal(isUnifiedCardListEndpoint({ module: 'bx_posts' }), false);
+    assert.equal(isUnifiedCardListEndpoint(null), false);
+    assert.match(UNIFIED_CARD_LIST_SURFACE_CLASS, /rounded-card/);
+    assert.match(UNIFIED_CARD_LIST_SURFACE_CLASS, /divide-y/);
+    assert.match(UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS, /sm:rounded-card/);
+    assert.match(UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS, /divide-y/);
 });

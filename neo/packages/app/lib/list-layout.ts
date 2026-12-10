@@ -26,6 +26,37 @@ export const CONTENT_CARD_LIST_LAYOUT =
     'w-full px-3 pt-3 @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4 @list-xl/list:w-1/4 @list-sm/list:p-2';
 
 /**
+ * Shared card surface for stacked single-column list rows (e.g. Discussions):
+ * one outer rounded card with crisp outline shadow and single 1px hairline dividers,
+ * preventing doubled per-row borders and matching `Overview` (`browse-simple`).
+ */
+export const UNIFIED_CARD_LIST_SURFACE_CLASS =
+    'w-full rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep overflow-hidden divide-y divide-border/60';
+
+/**
+ * Full-page variant for lists that sit edge-to-edge on phones (`< sm`) and inset `sm:m-4`
+ * from `sm` up: square where the list meets the phone screen edge, `rounded-card` once inset.
+ */
+export const UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS =
+    'w-full sm:rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep overflow-hidden divide-y divide-border/60';
+
+/**
+ * Whether a browse endpoint renders as a unified single-column card list (stacked rows
+ * sharing one outer card container with `divide-y` hairlines, rather than a card grid).
+ */
+export function isUnifiedCardListEndpoint(endpoint: ListLayoutEndpoint, unitMode = ''): boolean {
+    if (!endpoint || unitMode === 'search') return false;
+    const moduleName = typeof endpoint === 'string' ? endpoint : endpoint?.module;
+    const requestUrl = typeof endpoint === 'string' ? endpoint : endpoint?.request_url;
+    const paramsRequestUrl = typeof endpoint === 'string' ? undefined : endpoint?.params?.request_url;
+    return (
+        moduleName === 'bx_forum' ||
+        Boolean(requestUrl?.includes('r=bx_forum')) ||
+        Boolean(paramsRequestUrl?.includes('r=bx_forum'))
+    );
+}
+
+/**
  * Responsive grid/row width and padding classes for a browse list cell.
  * Shared by `default/functions.js#layoutForList`.
  */
