@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_spaces_form_profile_display_edit_status"><![CDATA[Enable Status]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_status"><![CDATA[Active]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_status_inf"><![CDATA[Deactivate to archive for possible future usage.]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_sys_status"><![CDATA[Active]]></string_add>
+    <string_add name="_bx_spaces_menu_item_title_edit_profile_status"><![CDATA[Archive Space]]></string_add>
+    <string_add name="_bx_spaces_menu_item_title_system_edit_profile_status"><![CDATA[Archive Space]]></string_add>
+    <string_add name="_bx_spaces_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_add name="_bx_spaces_page_title_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_add name="_bx_spaces_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string_add>
+    <string_upd name="_bx_spaces_txt_status_hidden" old_md5="2cd5108dc0403424b84d5b5db9e6cb96"><![CDATA[This space was archived.]]></string_upd>
+</resources>

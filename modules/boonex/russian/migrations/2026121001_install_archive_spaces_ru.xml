@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Spaces">
+    <string_add name="_bx_spaces_form_profile_display_edit_status"><![CDATA[Редактирование статуса]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_status"><![CDATA[Активно]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_status_inf"><![CDATA[Деактивируйте, чтобы поместить в архив для возможного использования в будущем.]]></string_add>
+    <string_add name="_bx_spaces_form_profile_input_sys_status"><![CDATA[Активно]]></string_add>
+    <string_add name="_bx_spaces_menu_item_title_edit_profile_status"><![CDATA[Архивировать пространство]]></string_add>
+    <string_add name="_bx_spaces_menu_item_title_system_edit_profile_status"><![CDATA[Архивировать пространство]]></string_add>
+    <string_add name="_bx_spaces_page_block_title_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_add name="_bx_spaces_page_title_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_add name="_bx_spaces_page_title_sys_edit_profile_status"><![CDATA[Редактировать статус]]></string_add>
+    <string_upd name="_bx_spaces_txt_status_hidden" old_md5="7c7dec6d51bf2ee6c84bdc235c207c9a"><![CDATA[Это пространство было заархивировано.]]></string_upd>
+</resources>
