@@ -1040,7 +1040,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         $oRv = null;
 
         if(($a['secret'] ?? false) && ($sValueInit = $a['value_init'] ?? false))
-            $a['db'] = array_merge($a['db'], [
+            $a['db'] = array_merge($a['db'] ?? [], [
                 'pass' => 'secret',
                 'params' => [$sValueInit]
             ]);
