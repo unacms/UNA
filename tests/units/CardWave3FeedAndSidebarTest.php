@@ -203,4 +203,23 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('text-sm leading-5 font-medium text-foreground', $sNeoHit);
         $this->assertStringContainsString('text-xs leading-4 text-muted-foreground', $sNeoHit);
     }
+
+    public function testUnaThinSidebarRecommendationRowsInsetOnceWithIconButtons(): void
+    {
+        $sUnitCardCss = self::read('modules/base/profile/template/css/unit_card.css');
+        $sScope = 'html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card';
+        $sFirst = $sScope . ' .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first';
+
+        // recommendation_block.html nests one units wrapper in another: the inner one takes no second -8px inset and stays as wide as the block
+        $this->assertMatchesRegularExpression('/html \.bx-layout-column-thin \.bx-base-pofile-units-wrapper \.bx-base-pofile-units-wrapper:not\(\.bx-base-unit-showcase-wrapper\) \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*margin-inline: 0;/', $sUnitCardCss);
+
+        // the main button is a 28px icon with its label for screen readers, unless it has no icon
+        $this->assertStringContainsString($sFirst . " .bx-btn:has(svg, i, img) {\n    width: 1.75rem;", $sUnitCardCss);
+        $this->assertStringContainsString($sFirst . ' .bx-btn:has(svg, i, img) u {' . "\n    position: absolute;", $sUnitCardCss);
+        $this->assertStringContainsString($sFirst . ' .bx-btn > u:only-child,', $sUnitCardCss);
+        $this->assertStringNotContainsString($sFirst . ' .bx-btn:has(u, .sys-action-do-text) > :is(i.sys-icon, svg.sys-icon, svg.lucide)', $sUnitCardCss);
+
+        // room for two 28px icon buttons 6px apart and 8px before them
+        $this->assertStringContainsString($sScope . " .bx-base-pofile-card-info:has(.bx-menu-item-button + .bx-menu-item-button) {\n    padding-inline-end: 4.375rem;", $sUnitCardCss);
+    }
 }
