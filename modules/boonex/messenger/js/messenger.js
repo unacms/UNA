@@ -2159,6 +2159,45 @@
     }
 
     /**
+     * Updates the "N replies" links of the messages in the feed, once the feed has taken the change.
+     */
+    oMessenger.prototype.refreshReplyCounts = function () {
+        const _this = this,
+            { conversationBody } = window.oMessengerSelectors.HISTORY,
+            { jotMain } = window.oMessengerSelectors.JOT,
+            sLink = '.bx-messenger-reply-thread-link';
+
+        clearTimeout(this.iReplyCountsTimer);
+        this.iReplyCountsTimer = setTimeout(() => {
+            const iLotId = _this.oSettings.lot,
+                aIds = $(`${conversationBody} ${jotMain}[data-id]`).map(function () { return +$(this).data('id'); }).get();
+
+            if (!iLotId || !aIds.length || _this.iReplyThreadRoot)
+                return;
+
+            $.post('modules/?r=messenger/get_reply_counts', { lot: iLotId, ids: aIds }, function ({ code, links }) {
+                if (+code || iLotId !== _this.oSettings.lot || _this.iReplyThreadRoot)
+                    return;
+
+                aIds.forEach((iJotId) => {
+                    const oContainer = $(`${conversationBody} ${jotMain}[data-id="${iJotId}"] .bx-messenger-jots-message-container`).first(),
+                        oLink = oContainer.children(sLink);
+
+                    if (!links || !links[iJotId]) {
+                        oLink.remove();
+                        return;
+                    }
+
+                    if (oLink.length)
+                        oLink.replaceWith(links[iJotId]);
+                    else
+                        $(links[iJotId]).insertAfter(oContainer.children('.bx-messenger-jot-reactions, .bx-messenger-jots-message-wrapper').last());
+                });
+            }, 'json');
+        }, 800);
+    }
+
+    /**
      * Back from a thread to the conversation's feed, at the message that starts the thread.
      */
     oMessenger.prototype.closeReplyThread = function () {
@@ -2425,6 +2464,10 @@
                                 }
                             });
                         }
+
+                        // an own reply adds to the "N replies" of its thread in the feed
+                        if (oParams.reply && !_this.iReplyThreadRoot)
+                            _this.refreshReplyCounts();
                         break;
 
                     default:
@@ -2962,10 +3005,16 @@
         if (this.iThreadId)
             return;
 
+        // The feed's "N replies" follow a new or deleted message (a reply may be anywhere in a thread).
+        // (a new message's event names no action: it is loaded as 'new')
+        const sChange = sAction || 'new';
+        if (!this.iReplyThreadRoot && ['new', 'delete'].includes(sChange) && (user_id !== undefined || action === 'msg'))
+            this.refreshReplyCounts();
+
         // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
         // someone else (a socket event names its author) and after a reconnect, not when it is scrolled.
         if (this.iReplyThreadRoot) {
-            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction'].includes(sAction);
+            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction'].includes(sChange);
             if (bFromOthers || (action === 'msg' && !position)) {
                 clearTimeout(this.iReplyThreadReload);
                 this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);

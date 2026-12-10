@@ -154,6 +154,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const hideRepliesRef = useRef(false);
     // Replies already counted under the message that starts their thread (a reply can arrive twice).
     const countedRepliesRef = useRef(new Set<string>());
+    // A reply => the message its thread starts with, for the replies seen in the feed, in threads and arriving:
+    // a deleted reply's event carries only its id.
+    const replyRootsRef = useRef(new Map<string, number>());
+    const rememberRoots = useCallback((list: Jot[]) => {
+        for (const jot of list) {
+            const root = Number(jot?.thread) || Number(jot?.reply);
+            if (jot?.id != null && root > 0) replyRootsRef.current.set(String(jot.id), root);
+        }
+    }, []);
     // iOS: one blur from the screen bottom up through the composer, instead of
     // the tab screen's bar blur plus a separate one behind the composer.
     const footerBlur = edgeBlurConfig('footer');
@@ -263,6 +272,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             }
 
             jotsPaginationRef.current = sResponse.data.params;
+            rememberRoots(newJots);
             removedJotsRef.current = 0;
             if (!isAddJots) hideRepliesRef.current = Number(sResponse.data?.hide_replies) === 1;
 
@@ -291,7 +301,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         } finally {
             isFetchingJots.current = false;
         }
-    }, [])
+    }, [rememberRoots])
 
     // The thread of a message, shown in place of the feed; a reply opens the thread it is in.
     const loadThread = useCallback(async (jotId: number | string) => {
@@ -302,8 +312,9 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             setShowMsg(response?.data?.message || t('Error'));
             return;
         }
+        rememberRoots(response.data.jots);
         setThread({ root: Number(response.data.root), jots: response.data.jots });
-    }, [t]);
+    }, [t, rememberRoots]);
 
     // ---------------------------------------------------------------------
     // URL / history sync (web). pushState for user navigation, replaceState
@@ -402,6 +413,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         jotsPaginationRef.current = null;
         removedJotsRef.current = 0;
         countedRepliesRef.current = new Set();
+        replyRootsRef.current = new Map();
         setThread(null);
         setJots(false);
         fetchItems(selectedConvo.id, false);
@@ -472,6 +484,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     });
                 }
                 // A reply counts under the message that starts its thread, once.
+                rememberRoots(incoming);
                 const newReplies = incoming.filter(jot => Number(jot?.reply) > 0 && !countedRepliesRef.current.has(String(jot.id)));
                 newReplies.forEach(jot => countedRepliesRef.current.add(String(jot.id)));
                 setJots(prevJots => {
@@ -517,6 +530,21 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             });
         }
         if (jotUpdated.action == 'deleted') {
+            // A deleted reply: its thread's "N replies" in the feed are asked for again.
+            const root = replyRootsRef.current.get(String(jotUpdated.data));
+            const lot = convoIdRef.current;
+            if (root && lot) {
+                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(JSON.stringify({ lot, jot: root, load: 'ids' })))
+                    .then((response) => {
+                        const fresh: Jot | undefined = Array.isArray(response?.data?.jots) ? response.data.jots[0] : undefined;
+                        if (!fresh || lot !== convoIdRef.current) return;
+                        setJots(prevJots => {
+                            if (!prevJots || !prevJots.data.jots.some(item => Number(item.id) === root)) return prevJots;
+                            return { ...prevJots, data: { ...prevJots.data, jots: prevJots.data.jots.map(item => Number(item.id) === root ? { ...item, replies: Number(fresh.replies || 0) } : item) } };
+                        });
+                    })
+                    .catch(() => undefined);
+            }
             const idToRemove = jotUpdated.data;
             setJots(prevJots => {
                 const prevList: Jot[] = prevJots ? prevJots.data?.jots || [] : [];

@@ -928,6 +928,36 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
+     * The "N replies" links of messages shown in a conversation's feed, for a change in the conversation:
+     * message id => the link, for the messages whose threads have replies.
+     */
+    public function actionGetReplyCounts()
+    {
+        echoJson($this->_getReplyCountsResult((int)bx_get('lot'), bx_get('ids')));
+    }
+
+    protected function _getReplyCountsResult($iLotId, $mixedIds)
+    {
+        if (!$this->isLogged() || !$iLotId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return ['code' => 1];
+
+        // the messages on screen, a page or a few of them
+        $aIds = array_slice(array_filter(array_map('intval', is_array($mixedIds) ? $mixedIds : [])), 0, 500);
+
+        // only the messages that start threads show the link (a reply whose answered message is gone starts one)
+        $aRoots = $this->_oDb->getReplyThreadRoots($aIds, $iLotId);
+        $aIds = array_keys(array_filter($aRoots, function($iRoot, $iJotId) {
+            return $iRoot === $iJotId;
+        }, ARRAY_FILTER_USE_BOTH));
+
+        $aLinks = [];
+        foreach ($this->_oDb->getReplyThreadCounts($aIds, $iLotId) as $iJotId => $iReplies)
+            $aLinks[$iJotId] = $this->_oTemplate->getThreadReply($iJotId, $iReplies);
+
+        return ['code' => 0, 'links' => (object)$aLinks];
+    }
+
+    /**
      * Loads messages for specified lot(conversation)
      * @return array with json
      */

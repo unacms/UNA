@@ -257,6 +257,37 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertTrue($oDb->isLotHideReplies($iLotId));
     }
 
+    public function testSiteRefreshesReplyCounts(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+
+        $aLinks = $this->bxReplyCounts($iLotId, array_values($aIds));
+        $this->assertSame(0, $aLinks['code'] ?? null);
+        $this->assertSame([$aIds['root']], array_keys($aLinks['links']), 'Only the message that starts the thread gets the link.');
+        $this->assertStringContainsString('3', $aLinks['links'][$aIds['root']]);
+
+        // a reply is deleted: the count goes down
+        $this->bxModule()->_oDb->deleteJot($aIds['second'], $iProfileId, true);
+        $aLinks = $this->bxReplyCounts($iLotId, [$aIds['root'], $aIds['plain']]);
+        $this->assertStringContainsString('2', $aLinks['links'][$aIds['root']]);
+
+        $this->bxBecomeGuest();
+        $this->assertSame(1, $this->bxReplyCounts($iLotId, [$aIds['root']])['code'], 'A guest gets no counts.');
+    }
+
+    protected function bxReplyCounts(int $iLotId, array $aIds): array
+    {
+        $_POST = $_REQUEST = ['lot' => $iLotId, 'ids' => $aIds];
+        try {
+            ob_start();
+            $this->bxModule()->actionGetReplyCounts();
+            return json_decode(ob_get_clean(), true);
+        }
+        finally {
+            $_POST = $_REQUEST = [];
+        }
+    }
+
     public function testThreadNeedsAParticipant(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();
