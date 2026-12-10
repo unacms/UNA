@@ -1113,6 +1113,15 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 		if (empty($aLotInfo))
 			return bx_is_api() ? [] : $aResult;
 
+		// The conversation keeps replies in their threads, out of its feed; a link to a reply (a notification, a
+		// search result) still opens the feed around it, with replies, so the message linked to is there.
+		$bHideReplies = !$sArea && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']]);
+		if ($bHideReplies && $bSelectJot && $iStart) {
+		    $aStartJot = $this->_oDb->getJotById($iStart);
+		    if (!empty($aStartJot) && (int)$aStartJot[$CNF['FIELD_MESSAGE_REPLY']])
+		        $bHideReplies = false;
+		}
+
 		if ($bSelectJot && $iStart){
 		    $aStartMiddleJot = $this -> _oDb -> getJotsByLotId([
 		        'lot' => $aLotInfo[$CNF['FIELD_ID']],
@@ -1135,8 +1144,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                                               'limit' => $iLimit,
                                               'include' => $bSelectJot && $iStart,
                                               'parent' => $iParent,
-                                              // the conversation keeps replies in their threads, out of its feed
-                                              'hide_replies' => !$sArea && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']])]);
+                                              'hide_replies' => $bHideReplies]);
 		if (bx_is_api())
             return $aJots;
                 

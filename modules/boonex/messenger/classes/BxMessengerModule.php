@@ -3759,10 +3759,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
             return echoJson($aResult);
 
-        // the form's own switch, not one of the allowed actions
+        // the form's own switch, not one of the allowed actions (which alert handlers may add to)
         $bHideReplies = is_array($aOptions) && in_array('hide_replies', $aOptions);
         if (is_array($aOptions))
-            $aOptions = array_values(array_intersect($aOptions, $this->_oConfig->CNF['LOT_OPTIONS']));
+            $aOptions = array_values(array_diff($aOptions, ['hide_replies']));
 
         $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
         if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies))

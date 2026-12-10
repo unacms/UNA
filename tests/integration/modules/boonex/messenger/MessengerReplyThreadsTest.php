@@ -153,6 +153,20 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertFalse($oModule->_oDb->isLotHideReplies($iLotId));
     }
 
+    public function testLinkToAHiddenReplyOpensTheFeedWithIt(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oModule = $this->bxModule();
+        $oModule->_oDb->setLotHideReplies($iLotId, true);
+
+        $aFeed = $oModule->_oTemplate->getJotsOfLot($iProfileId, ['lot_id' => $iLotId, 'display' => true]);
+        $this->assertStringContainsString('data-id="' . $aIds['root'] . '"', $aFeed['content']);
+        $this->assertStringNotContainsString('data-id="' . $aIds['deep'] . '"', $aFeed['content'], 'The feed keeps replies in their threads.');
+
+        $aLinked = $oModule->_oTemplate->getJotsOfLot($iProfileId, ['lot_id' => $iLotId, 'start' => $aIds['deep'], 'select' => true, 'display' => true]);
+        $this->assertStringContainsString('data-id="' . $aIds['deep'] . '"', $aLinked['content'], 'The reply linked to is in the feed.');
+    }
+
     public function testThreadNeedsAParticipant(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();
