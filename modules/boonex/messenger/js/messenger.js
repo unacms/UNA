@@ -77,6 +77,7 @@
         this.iLastReadJotId = 0;
         this.iReplyId = 0;
         this.iThreadId = 0;
+        this.iReplyThreadRoot = 0; // the message whose thread is shown in place of the feed
         this.iScrollDownPositionJotId = 0; // position of the scroll for down arrow on history page when user jump to reply
         this.oSendPool = new Map();
 
@@ -1394,6 +1395,8 @@
             const oJot = $(`${jotMain}[data-id="${iJotId}"]`);
             if (oJot.length)
                 this.updateScrollPosition('center', undefined, oJot, () => oJot.addClass(selectedJot.substr(1)));
+            else if (this.iReplyThreadRoot)
+                return; // a message out of the thread: the thread stays open
             else {
                 this.iSelectedJot = iJotId;
                 this.loadJotsForLot(this.oSettings.lot, iJotId, fCallback);
@@ -1930,6 +1933,8 @@
         if (!iLotId)
             return fEmpty;
 
+        _this.iReplyThreadRoot = 0; // another conversation opens with its feed
+
         if (_this.isBlockVersion()) {
             _this.oMenu.toggleBlockGroupsPanel();
             $(historyColumn).html('');
@@ -2115,6 +2120,58 @@
         }, 'json');
     }
     /**
+     * Shows the thread of a message in place of the conversation's feed: the message that starts it and its
+     * replies, with Back above them. A reply opens the thread it is in. Messages sent there answer the message
+     * that starts the thread, unless another one is picked to reply to.
+     */
+    oMessenger.prototype.openReplyThread = function (iJotId, fCallback) {
+        const _this = this,
+            { talkBlock, mainTalkBlock } = window.oMessengerSelectors.HISTORY,
+            iLotId = this.oSettings.lot;
+
+        if (!+iJotId)
+            return;
+
+        bx_loading($(mainTalkBlock), true);
+        $.post('modules/?r=messenger/load_reply_thread', { jot_id: iJotId }, function ({ code, html, root }) {
+            bx_loading($(mainTalkBlock), false);
+            if (+code || iLotId !== _this.oSettings.lot)
+                return;
+
+            const bOpening = !_this.iReplyThreadRoot;
+            _this.iReplyThreadRoot = +root;
+            if (bOpening)
+                _this.cleanReplayArea();
+
+            $(mainTalkBlock)
+                .find(talkBlock)
+                .html(html)
+                .initJotIcons()
+                .initAccordion()
+                .bxProcessHtml()
+                .end()
+                .bxMsgTime()
+                .waitForImages(() => _this.updateScrollPosition(+iJotId !== +root ? 'position' : 'bottom', 'fast', $(`[data-id="${iJotId}"]`)));
+
+            if (typeof fCallback === 'function')
+                fCallback();
+        }, 'json');
+    }
+
+    /**
+     * Back from a thread to the conversation's feed, at the message that starts the thread.
+     */
+    oMessenger.prototype.closeReplyThread = function () {
+        const iRootId = this.iReplyThreadRoot;
+        if (!iRootId)
+            return;
+
+        this.iReplyThreadRoot = 0;
+        this.cleanReplayArea();
+        this.loadJotsForLot(this.oSettings.lot, iRootId);
+    }
+
+    /**
      * Main send message function, occurs when member send message
      * @param string sMessage text of the message
      * @param object mixedObjects, it may be array of files or object with elements
@@ -2243,6 +2300,8 @@
             oParams.reply = +_this.iReplyId;
             _this.cleanReplayArea();
         }
+        else if (_this.iReplyThreadRoot)
+            oParams.reply = +_this.iReplyThreadRoot; // in a thread a message answers the message that starts it
 
         if (_this.bCreateNew) {
             oParams.lot = 0;
@@ -2902,6 +2961,15 @@
 
         if (this.iThreadId)
             return;
+
+        // A thread is shown in place of the feed: it is loaded again for a change in the conversation.
+        if (this.iReplyThreadRoot) {
+            if (['new', 'edit', 'delete', 'reaction'].includes(sAction) && +user_id !== +_this.oSettings.user_id) {
+                clearTimeout(this.iReplyThreadReload);
+                this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);
+            }
+            return;
+        }
 
         switch (sAction) {
             case 'update_attachment':
@@ -3956,6 +4024,8 @@
 
                 if (+code && msg)
                     bx_alert(msg);
+                else if (!+code && !_oMessenger.iReplyThreadRoot)
+                    _oMessenger.loadJotsForLot(_oMessenger.oSettings.lot); // the feed follows the thread setting
 
             }, 'json');
 
@@ -4585,6 +4655,13 @@
                 _oMessenger.loadTalk(iLotId, iJotId); // set previous area type value to allow to load new talk, because area should be different
                 _oMessenger.oHistory.pushState({ action: 'load_talk', lot: iLotId, jot: iJotId }, null);
             });
+        },
+        onOpenReplyThread: function (oObject, iJotId) {
+            const { jotMain } = window.oMessengerSelectors.JOT;
+            _oMessenger.openReplyThread(iJotId || +$(oObject).closest(jotMain).data('id'));
+        },
+        onCloseReplyThread: function () {
+            _oMessenger.closeReplyThread();
         },
         onReplyInThread: function (oObject) {
             const { jotMain } = window.oMessengerSelectors.JOT,

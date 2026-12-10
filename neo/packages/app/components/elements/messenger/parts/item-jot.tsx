@@ -29,6 +29,10 @@ type JotItemProps = {
     item: Jot;
     index?: number;
     handleReply: (item: Jot) => void;
+    /** Opens the thread this message starts or is in. */
+    onOpenThread?: (item: Jot) => void;
+    /** Shown in a thread: no "N replies" under its messages. */
+    inThread?: boolean;
     /** Above the first unread message: the 'new messages' line with this count. */
     unreadCount?: number;
     /** Saved / removed from saved by the viewer. */
@@ -74,7 +78,7 @@ function JotAttachmentRow({ file, jot }: { file: JotAttachment; jot: Jot }) {
 
 type ViewState = { view: '' | 'edited'; data?: Record<string, any> };
 
-export default function JotItem({ item, handleReply, unreadCount = 0, onSavedChange }: JotItemProps) {
+export default function JotItem({ item, handleReply, onOpenThread, inThread = false, unreadCount = 0, onSavedChange }: JotItemProps) {
     const Reactions = registry['molecule']?.['reactions'];
     const { t } = useTranslation();
     const [postData, setPostData] = useState<FormData | null>(null)
@@ -204,8 +208,14 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
 
 
                     ) : <View className="pb-2">
-                        {Number(item.reply) > 0 ? (
-                            <View className="border border-border/60 rounded-md p-2 my-1 bg-muted-foreground/20">
+                        {Number(item.reply) > 0 && item.reply_message ? (
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('View thread')}
+                                disabled={!onOpenThread || inThread}
+                                onPress={() => onOpenThread?.(item)}
+                                className="border border-border/60 rounded-md p-2 my-1 bg-muted-foreground/20"
+                            >
                                 <ContentMore
                                     content={item?.reply_message}
                                     embed={undefined}
@@ -214,7 +224,7 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
                                     openSmall={false}
                                     customClassName="u-vanilla-html-small"
                                 />
-                            </View>
+                            </Pressable>
                         ) : null}
                         <ContentMore
                             content={item?.message}
@@ -229,6 +239,20 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
                         {item.attachments?.length ? (
                             <View className="gap-y-1 mt-1">
                                 {item.attachments.map((file) => <JotAttachmentRow key={file.id} file={file} jot={item} />)}
+                            </View>
+                        ) : null}
+                        {!inThread && onOpenThread && Number(item.replies) > 0 ? (
+                            <View className="mt-1">
+                                <NeoButton
+                                    style="borderless"
+                                    controlSize="mini"
+                                    borderShape="capsule"
+                                    align="start"
+                                    image="MessagesSquare"
+                                    label={t('thread_replies', { count: Number(item.replies) })}
+                                    haptics={false}
+                                    onPress={() => onOpenThread(item)}
+                                />
                             </View>
                         ) : null}
                     </View>}

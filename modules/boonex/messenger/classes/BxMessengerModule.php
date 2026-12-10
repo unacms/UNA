@@ -904,6 +904,32 @@ class BxMessengerModule extends BxBaseModGeneralModule
      * Loads messages for specified lot(conversation)
      * @return array with json
      */
+    /**
+     * The thread of a message in place of the conversation's feed. A reply opens the thread it is in.
+     */
+    public function actionLoadReplyThread()
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iJotId = (int) bx_get('jot_id');
+        if (!$this->isLogged() || !$iJotId)
+            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_logged'))]);
+
+        $aJotInfo = $this->_oDb->getJotById($iJotId);
+        if (empty($aJotInfo))
+            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))]);
+
+        $iLotId = (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']];
+        if (!$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant'))]);
+
+        $iRootId = $this->_oDb->getReplyThreadRoot($iJotId, $iLotId);
+        if (!$iRootId)
+            return echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))]);
+
+        echoJson(['code' => 0, 'root' => $iRootId, 'lot' => $iLotId, 'html' => $this->_oTemplate->getReplyThread($this->_iProfileId, $iLotId, $iRootId)]);
+    }
+
     public function actionLoadJots()
     {
         $iId = (int) bx_get('id');
@@ -3732,8 +3758,13 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
             return echoJson($aResult);
 
+        // the form's own switch, not one of the allowed actions
+        $bHideReplies = is_array($aOptions) && in_array('hide_replies', $aOptions);
+        if (is_array($aOptions))
+            $aOptions = array_values(array_intersect($aOptions, $this->_oConfig->CNF['LOT_OPTIONS']));
+
         $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
-        if ($this->_oDb->saveLotSettings($iLotId, $aOptions))
+        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies))
             return echoJson(['code' => 0]);
 
         return echoJson($aResult);
@@ -4137,6 +4168,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             'GetConvoUrl' => 'BxMessengerServices',
             'GetConvosList' => 'BxMessengerServices',
             'GetConvoMessages' => 'BxMessengerServices',
+            'GetReplyThread' => 'BxMessengerServices',
             'GetSendForm' => 'BxMessengerServices',
             'RemoveJot' => 'BxMessengerServices',
             'SearchUsers' => 'BxMessengerServices',
