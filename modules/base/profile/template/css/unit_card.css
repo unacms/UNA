@@ -476,6 +476,10 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper .bx-base-pofile-units-
     max-width: 100%;
     margin-inline: 0;
 }
+/* the pager under the rows: its buttons 8px from the block's edge, as the rows' fill */
+html .bx-layout-column-thin .bx-content-padding-block > .bx-recommendation .bx-recommendation-paginate {
+    margin-bottom: -0.5rem;
+}
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
     -webkit-flex: 0 0 100%;
     flex: 0 0 100%;
