@@ -1,0 +1,73 @@
+<?php
+
+use PHPUnit\Framework\Attributes\Group;
+
+/**
+ * A page column whose cell has no blocks for the viewer (Discussions on a forum with no categories) is hidden on the
+ * site, and the main column takes its room, instead of leaving an empty third of the row.
+ */
+#[Group('units')]
+class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
+{
+    private const ROOT = __DIR__ . '/../../';
+
+    private static function read(string $sPath): string
+    {
+        $s = file_get_contents(self::ROOT . $sPath);
+        if ($s === false) {
+            self::fail($sPath . ' is not readable.');
+        }
+
+        return str_replace("\r\n", "\n", $s);
+    }
+
+    public function testEmptyColumnIsHiddenAndMainColumnGrows(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+
+        // Hidden on the site, kept in Studio's builder and while editing in place (a place to drop a block).
+        $this->assertStringContainsString(
+            "html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-col:not(:has(.bx-layout-cell > *)) {\n        @apply hidden;\n    }",
+            $sCss
+        );
+
+        // The cell may be wrapped (.theiaStickySidebar), so no child combinator from the column.
+        $this->assertStringNotContainsString('.bx-layout-col:not(:has(> .bx-layout-cell', $sCss);
+
+        // The main column may grow; it does only when a column beside it is gone. A column alone in its row
+        // (1 column half) never grows, or the centred half would fill the row.
+        $this->assertStringContainsString(
+            "    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half):not(:only-child),\n"
+            . "    html:not(.bx-page-inplace-edit-on) body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :is(.bx-layout-column-wide, .bx-layout-column-half)):not(:has(> :is(.bx-layout-column-wide, .bx-layout-column-half) .bx-layout-cell > *)) > .bx-layout-col {\n"
+            . "        flex-grow: 1;\n"
+            . "    }",
+            $sCss
+        );
+
+        // :has() cannot nest: a browser drops the whole rule with a nested one.
+        $this->assertDoesNotMatchRegularExpression('/:has\([^()]*:has\(/', $sCss);
+    }
+
+    public function testHalfColumnRowHasOneColumn(): void
+    {
+        // The :only-child exception above is what keeps this half centred.
+        $sHtml = self::read('template/_row_1_column_half.html');
+        $this->assertSame(1, substr_count($sHtml, 'class="bx-layout-col '));
+        $this->assertStringContainsString('bx-layout-column-half max-w-full md:w-1/2 mx-auto', $sHtml);
+    }
+
+    public function testTwoColumnLayoutsMarkTheirMainColumn(): void
+    {
+        foreach ([
+            'template/layout_bar_left.html',
+            'template/layout_bar_right.html',
+            'template/layout_top_area_bar_left.html',
+            'template/layout_top_area_bar_right.html',
+            'template/layout_topbottom_area_bar_left.html',
+            'template/layout_topbottom_area_bar_right.html',
+        ] as $sPath) {
+            $this->assertMatchesRegularExpression('/class="bx-layout-col [^"]*bx-layout-column-wide/', self::read($sPath), $sPath);
+            $this->assertMatchesRegularExpression('/class="bx-layout-col [^"]*bx-layout-column-thin/', self::read($sPath), $sPath);
+        }
+    }
+}
