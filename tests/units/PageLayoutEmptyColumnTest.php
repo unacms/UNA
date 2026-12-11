@@ -34,15 +34,26 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
         // The cell may be wrapped (.theiaStickySidebar), so no child combinator from the column.
         $this->assertStringNotContainsString('.bx-layout-col:not(:has(> .bx-layout-cell', $sCss);
 
-        // The main column may grow; it does only when a column beside it is gone.
+        // The main column may grow; it does only when a column beside it is gone. A column alone in its row
+        // (1 column half) never grows, or the centred half would fill the row.
         $this->assertStringContainsString(
-            'body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half),',
+            "    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half):not(:only-child),\n"
+            . "    html:not(.bx-page-inplace-edit-on) body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :is(.bx-layout-column-wide, .bx-layout-column-half)):not(:has(> :is(.bx-layout-column-wide, .bx-layout-column-half) .bx-layout-cell > *)) > .bx-layout-col {\n"
+            . "        flex-grow: 1;\n"
+            . "    }",
             $sCss
         );
-        $this->assertStringContainsString('flex-grow: 1;', $sCss);
 
         // :has() cannot nest: a browser drops the whole rule with a nested one.
         $this->assertDoesNotMatchRegularExpression('/:has\([^()]*:has\(/', $sCss);
+    }
+
+    public function testHalfColumnRowHasOneColumn(): void
+    {
+        // The :only-child exception above is what keeps this half centred.
+        $sHtml = self::read('template/_row_1_column_half.html');
+        $this->assertSame(1, substr_count($sHtml, 'class="bx-layout-col '));
+        $this->assertStringContainsString('bx-layout-column-half max-w-full md:w-1/2 mx-auto', $sHtml);
     }
 
     public function testTwoColumnLayoutsMarkTheirMainColumn(): void
