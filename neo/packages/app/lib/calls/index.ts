@@ -86,6 +86,16 @@ export async function leaveCall() {
     await fetcher(api('leave_call', lot), false, { silent: true });
 }
 
+/**
+ * Leaves the call as the page goes away (a closed tab): the request outlives the page, and nothing waits for it.
+ */
+export function leaveCallOnExit() {
+    const lot = state.active?.lot;
+    if (!lot) return;
+    setState({ ...state, active: null });
+    void fetcher(api('leave_call', lot), false, { silent: true, keepalive: true }).catch(() => undefined);
+}
+
 /** Declines the call ringing on this device. */
 export async function declineCall() {
     const lot = state.incoming?.lot;

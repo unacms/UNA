@@ -29,6 +29,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             _jotId: 0,
             _handlers: {},
             _disposed: false,
+            _inCall: false, // the messenger has the member in the call: leaving needs stop_jvc
             on: function (sEvent, fHandler) {
                 if (!this._handlers[sEvent])
                     this._handlers[sEvent] = [];
@@ -41,9 +42,23 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             },
             dispose: function () {
                 this._disposed = true;
+                oObserver.disconnect();
                 oRoom.disconnect();
             }
         };
+
+        // The window closed some other way than Leave (its close button, a page of the site opened in its place): the
+        // media stops and the member leaves the call, as Leave does.
+        const oObserver = new MutationObserver(() => {
+            if (oGrid.isConnected || oApi._disposed)
+                return;
+
+            const bInCall = oApi._inCall;
+            oApi.dispose();
+            if (bInCall)
+                oMessenger.onJitsiClose(null, oOptions.lot);
+        });
+        oObserver.observe(document.body, { childList: true, subtree: true });
 
         const fTile = (oParticipant) => {
             const sId = String(oParticipant.identity);
@@ -122,6 +137,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     break;
 
                 case 'leave':
+                    oApi._inCall = false; // closeJitsi leaves the call
                     oMessenger.onJitsiClose(oButton, oOptions.lot);
                     break;
             }
@@ -132,6 +148,14 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
         bx_loading('bx-messenger-jitsi', true);
         $.get('modules/?r=messenger/create_jitsi_video_conference/', { lot_id: oOptions.lot }, (oData) => {
             const { jot_id, opened, code, message, url, token } = oData;
+
+            // Closed while the call was starting: the member leaves it at once.
+            if (oApi._disposed) {
+                if (+code !== 1)
+                    oMessenger.onJitsiClose(null, oOptions.lot);
+                return;
+            }
+
             if (+code === 1 || !url || !token) {
                 bx_loading('bx-messenger-jitsi', false);
                 bx_alert(message || _t('_bx_messenger_jisti_connection_error'));
@@ -142,11 +166,18 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
             oApi._jotId = jot_id;
             oApi._participantsNumber = oData.parts;
+            oApi._inCall = true;
             if (Array.isArray(opened))
                 oMessenger.updateJots(opened, 'vc');
 
             oRoom.connect(url, token)
                 .then(async () => {
+                    // Closed while it was connecting: dispose() has left the call, the room goes too.
+                    if (oApi._disposed) {
+                        oRoom.disconnect();
+                        return;
+                    }
+
                     bx_loading('bx-messenger-jitsi', false);
                     fTile(oRoom.localParticipant);
 
@@ -164,6 +195,9 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     oMessenger.initJitsi(oApi, oData.new, oOptions.chat_sync);
                 })
                 .catch(() => {
+                    if (oApi._disposed)
+                        return;
+
                     // The member is in the call on the site's side: leaving it ends a call nobody else is in.
                     bx_loading('bx-messenger-jitsi', false);
                     bx_alert(_t('_bx_messenger_jisti_connection_error'));

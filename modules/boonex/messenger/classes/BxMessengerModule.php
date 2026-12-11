@@ -108,6 +108,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
     const BROADCAST_BATCH_SIZE = 200;
     const BROADCAST_BATCHES_PER_RUN = 5;
 
+    // Seconds a new LiveKit call has for its first member to get into its room before an empty room counts as left.
+    const CALL_CONNECT_TIME = 60;
+
     private $_iUserId = 0;
     private $_iJotId = 0;
     private $_iSelectedProfileId = 0;
@@ -3652,12 +3655,56 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aResult = array('code' => 0, 'parts' => count($this->_oDb->getParticipantsList($iLotId)));
 
+        $bLocked = $this->_oDb->lockCall($iLotId);
         $aJoined = $this->joinActiveCall($iLotId);
-        if ($aJoined !== false) {
-            return array_merge($aResult, $aJoined);
+        $aResult = $aJoined !== false ? array_merge($aResult, $aJoined) : $this->createCall($iLotId, $aLotInfo, $aResult);
+        if ($bLocked) {
+            $this->_oDb->unlockCall($iLotId);
         }
 
-        return $this->createCall($iLotId, $aLotInfo, $aResult);
+        return $aResult;
+    }
+
+    /**
+     * A LiveKit call that has been empty for a while: its members left without leaving it (a closed tab, an app that
+     * was stopped), so it would stay in progress for good and the chat's next calls would ring nobody.
+     */
+    protected function isCallAbandoned($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if (!$this->_oConfig->isLiveKit()) {
+            return false;
+        }
+
+        // Its first member is still connecting.
+        $iStart = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_START']);
+        if (!$iStart || time() - $iStart < self::CALL_CONNECT_TIME) {
+            return false;
+        }
+
+        $sRoom = $this->getCallRoom($iLotId);
+        return $sRoom !== '' && $this->getLiveKit()->getParticipantsCount($sRoom) === 0;
+    }
+
+    /**
+     * Ends the call in progress in the chat for everybody: its message shows its length, the ringing stops.
+     */
+    protected function endCall($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
+        if (!$this->_oDb->closeJVC($iLotId)) {
+            return;
+        }
+
+        $iJotId = $iItemId ? (int) $this->_oDb->getJotIdByJitsiItem($iItemId) : 0;
+        if ($iJotId) {
+            $this->broadcastNewJot($iLotId, $iJotId, 'edited');
+        }
+
+        $this->sendCallEvent($iLotId, 'stop');
     }
 
     /**
@@ -3697,6 +3744,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aJVC = $this->_oDb->getJVC($iLotId);
         if (empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']]) {
+            return false;
+        }
+
+        // Nobody is in it any more: it ends, and a new one starts.
+        if ($this->isCallAbandoned($iLotId)) {
+            $this->endCall($iLotId);
             return false;
         }
 
@@ -3790,6 +3843,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $iAuthor = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']);
         if (!$iAuthor || $iAuthor == $this->_iProfileId) {
+            return array('code' => 1);
+        }
+
+        // A ringing left on another device of a member who is in the call already does not hang up on the caller.
+        $sJoined = (string) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_JOINED']);
+        if (in_array((string) $this->_iProfileId, explode(',', $sJoined), true)) {
             return array('code' => 1);
         }
 
@@ -4952,10 +5011,16 @@ class BxMessengerModule extends BxBaseModGeneralModule
             ]),
         ]);
 
-        // A new message moves the chat up in its members' lists.
-        if ($sAction == 'added') {
+        // A new message moves the chat up in its members' lists: one request for all of them.
+        $oSockets = BxDolSockets::getInstance();
+        if ($sAction == 'added' && $oSockets->isEnabled()) {
+            $aEvents = [];
             foreach ($this->_oDb->getParticipantsList($iLotId, true) as $iProfile) {
-                $this->pusherData('profile_' . $iProfile, ['convo' => $iLotId]);
+                $aEvents['profile_' . $iProfile] = ['convo' => $iLotId, 'id' => $sHash, 'user_id' => $this->_iProfileId];
+            }
+
+            if ($aEvents) {
+                $oSockets->sendEvents('bx', 'messenger', $aEvents);
             }
         }
 

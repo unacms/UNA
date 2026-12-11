@@ -498,10 +498,14 @@ class BxMessengerServices extends BxDol
         }
 
         return [
+            // The chat's id, which start_call takes: the message's lot_id is the chat's hash in the apps.
+            'lot' => (int)$aJot[$CNF['FIELD_MESSAGE_FK']],
             'author' => (int)$aCallItem[$CNF['FJVCT_AUTHOR_ID']],
             'start' => (int)$aCallItem[$CNF['FJVCT_START']],
             'end' => (int)$aCallItem[$CNF['FJVCT_END']],
             'active' => (int)$aCallItem[$CNF['FJVCT_END']] ? 0 : 1,
+            // The apps join only LiveKit calls: a Jitsi call in progress shows no Join there.
+            'joinable' => !(int)$aCallItem[$CNF['FJVCT_END']] && $CNF['ENABLE-JITSI'] && $this->_oModule->_oConfig->isLiveKit() ? 1 : 0,
         ];
     }
 

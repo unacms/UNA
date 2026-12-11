@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,18 +24,30 @@ registerGlobals();
  * their camera is off) and the microphone, camera and leave buttons.
  */
 export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<CallRoomProps>) {
+    // The audio session starts before the room connects, or iOS can play the call through the earpiece.
+    const [audioReady, setAudioReady] = useState(false);
     useEffect(() => {
-        void AudioSession.startAudioSession();
+        let cancelled = false;
+        AudioSession.startAudioSession()
+            .catch(() => undefined)
+            .then(() => {
+                if (!cancelled) setAudioReady(true);
+            });
         return () => {
+            cancelled = true;
             void AudioSession.stopAudioSession();
         };
     }, []);
 
     return (
         <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onLeave}>
-            <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave}>
-                <CallStage onLeave={onLeave} />
-            </LiveKitRoom>
+            {audioReady ? (
+                <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave}>
+                    <CallStage onLeave={onLeave} />
+                </LiveKitRoom>
+            ) : (
+                <View className="flex-1 bg-black" />
+            )}
         </Modal>
     );
 }

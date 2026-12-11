@@ -217,7 +217,7 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
                                 />
                             </View>
                         ) : null}
-                        {item.call ? <JotCallRow call={item.call} lotId={item.lot_id} /> : null}
+                        {item.call ? <JotCallRow call={item.call} /> : null}
                         <ContentMore
                             content={item?.message}
                             embed={undefined}
@@ -256,17 +256,26 @@ export default function JotItem({ item, handleReply, unreadCount = 0, onSavedCha
 }
 
 /** A video call message: its length once it ended, Join while it goes on. */
-function JotCallRow({ call, lotId }: Readonly<{ call: JotCall; lotId?: number | string }>) {
+function JotCallRow({ call }: Readonly<{ call: JotCall }>) {
     const { t } = useTranslation();
     const ended = !call.active;
+    const lotId = call.joinable ? Number(call.lot) || 0 : 0;
+    const join = async () => {
+        try {
+            const result = await startCall(lotId);
+            if (result.error !== undefined) playCue('error');
+        } catch {
+            playCue('error');
+        }
+    };
     return (
         <Row className="items-center gap-2 my-1">
             <Icon icon={ended ? 'Video' : 'PhoneCall'} size={16} className="text-muted-foreground" />
             <Text className="text-sm text-card-foreground">
                 {ended ? t('call_message') + ' · ' + formatCallDuration(call.start, call.end) : t('call_in_progress')}
             </Text>
-            {!ended && Number(lotId) ? (
-                <NeoButton style="bordered" controlSize="mini" borderShape="capsule" label={t('call_join')} onPress={() => void startCall(Number(lotId))} />
+            {!ended && lotId ? (
+                <NeoButton style="bordered" controlSize="mini" borderShape="capsule" label={t('call_join')} onPress={() => void join()} />
             ) : null}
         </Row>
     );

@@ -29,6 +29,9 @@ class BxMessengerLiveKit
     // LiveKit's own secrets are longer.
     const SECRET_MIN_LENGTH = 32;
 
+    // Seconds the page waits for the LiveKit server when it asks it something.
+    const SERVER_TIMEOUT = 3;
+
     protected $_sUrl;
     protected $_sApiKey;
     protected $_sApiSecret;
@@ -82,11 +85,13 @@ class BxMessengerLiveKit
         $iNow = time();
         $aClaims = [
             'iss' => $this->_sApiKey,
-            'sub' => (string)(int)$iProfileId,
+            // One identity a connection: LiveKit drops a connection when the same identity joins again, so a member
+            // who joins on a second device would be thrown out on the first one (and leave the call there).
+            'sub' => (int)$iProfileId . '-' . bin2hex(random_bytes(4)),
             'nbf' => $iNow - 10,
             'exp' => $iNow + self::TOKEN_TTL,
             'name' => (string)$sName,
-            'metadata' => json_encode($aMetadata ? $aMetadata : new stdClass()),
+            'metadata' => json_encode(array_merge(['profile' => (int)$iProfileId], $aMetadata)),
             'video' => [
                 'room' => (string)$sRoom,
                 'roomJoin' => true,
@@ -96,6 +101,52 @@ class BxMessengerLiveKit
             ],
         ];
 
+        return $this->sign($aClaims);
+    }
+
+    /**
+     * How many are in the room now, asked from the server (RoomService ListParticipants).
+     * @param string $sRoom room name
+     * @return int|null 0 for a room the server doesn't have, null when the server didn't answer
+     */
+    public function getParticipantsCount($sRoom)
+    {
+        if (!$this->isConfigured() || $sRoom === '') {
+            return null;
+        }
+
+        $iNow = time();
+        $sToken = $this->sign([
+            'iss' => $this->_sApiKey,
+            'sub' => 'una-server',
+            'nbf' => $iNow - 10,
+            'exp' => $iNow + 60,
+            'video' => ['room' => (string)$sRoom, 'roomAdmin' => true],
+        ]);
+        if (!$sToken) {
+            return null;
+        }
+
+        $sHttpCode = null;
+        $sUrl = preg_replace('/^ws/i', 'http', $this->getUrl()) . '/twirp/livekit.RoomService/ListParticipants';
+        $sResponse = bx_file_get_contents($sUrl, ['room' => (string)$sRoom], 'post-json', ['Authorization: Bearer ' . $sToken], $sHttpCode, [], self::SERVER_TIMEOUT);
+        $aResponse = is_string($sResponse) ? json_decode($sResponse, true) : null;
+        if (!is_array($aResponse)) {
+            return null;
+        }
+
+        if ((int)$sHttpCode == 200) {
+            return isset($aResponse['participants']) && is_array($aResponse['participants']) ? count($aResponse['participants']) : 0;
+        }
+
+        return isset($aResponse['code']) && $aResponse['code'] === 'not_found' ? 0 : null;
+    }
+
+    /**
+     * @return string|false the signed token, false when the secret cannot sign one
+     */
+    protected function sign($aClaims)
+    {
         try {
             return JWT::encode($aClaims, $this->_sApiSecret, 'HS256');
         }

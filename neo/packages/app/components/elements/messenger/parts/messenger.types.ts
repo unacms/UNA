@@ -83,10 +83,14 @@ export type Jot = Loose & {
 };
 
 export type JotCall = {
+    /** The chat's id (start_call takes it); the message's lot_id is the chat's hash. */
+    lot?: number;
     author: number;
     start: number;
     end: number;
     active: number;
+    /** 1 while the call goes on and the apps can join it (a LiveKit call). */
+    joinable?: number;
 };
 
 /** Unread on opening a talk: the 'new messages' line. */

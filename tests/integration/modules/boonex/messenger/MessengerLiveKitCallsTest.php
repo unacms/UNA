@@ -109,7 +109,9 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $oClaims = JWT::decode($sToken, new Key(self::SECRET, 'HS256'));
 
         $this->assertSame(self::KEY, $oClaims->iss);
-        $this->assertSame('42', $oClaims->sub, 'The profile id is the participant identity.');
+        $this->assertMatchesRegularExpression('/^42-[0-9a-f]{8}$/', $oClaims->sub, 'The profile id and one of its connections.');
+        $this->assertNotSame($oClaims->sub, JWT::decode($oLiveKit->getToken('UNAroom', 42), new Key(self::SECRET, 'HS256'))->sub, 'A second device is not the same participant: LiveKit would drop the first.');
+        $this->assertSame(42, json_decode($oClaims->metadata, true)['profile']);
         $this->assertSame('Ann', $oClaims->name);
         $this->assertSame('UNAroom', $oClaims->video->room);
         $this->assertTrue($oClaims->video->roomJoin);
@@ -165,12 +167,14 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertSame($aJVC[$CNF['FJVC_ROOM']] . '-' . $aJVC[$CNF['FJVC_ACTIVE']], $aStart['room'], 'The room of this call: the chat\'s room and the call\'s id.');
         $oClaims = JWT::decode($aStart['token'], new Key(self::SECRET, 'HS256'));
         $this->assertSame($aStart['room'], $oClaims->video->room, 'The token opens the room of this chat only.');
-        $this->assertSame((string)$iProfileId, $oClaims->sub);
+        $this->assertStringStartsWith($iProfileId . '-', $oClaims->sub);
 
         $this->assertTrue($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['active']);
         $aCall = $this->bxCallOfMessage($aStart['jot_id']);
         $this->assertSame(1, $aCall['active']);
         $this->assertSame($iProfileId, $aCall['author']);
+        $this->assertSame($this->iLotId, $aCall['lot'], 'The chat\'s id, which Join starts the call with.');
+        $this->assertSame(1, $aCall['joinable'], 'The apps can join a LiveKit call.');
 
         $this->assertSame(1, $this->bxServices()->serviceDeclineCall(json_encode(['lot' => $this->iLotId]))['code'], 'Nobody declines their own call.');
 
@@ -179,7 +183,9 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertSame(1, $aLeave['ended'], 'The call ends when its last member leaves.');
 
         $this->assertFalse($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['active']);
-        $this->assertSame(0, $this->bxCallOfMessage($aStart['jot_id'])['active'], 'The call message shows the call ended.');
+        $aEnded = $this->bxCallOfMessage($aStart['jot_id']);
+        $this->assertSame(0, $aEnded['active'], 'The call message shows the call ended.');
+        $this->assertSame(0, $aEnded['joinable']);
     }
 
     public function testEachCallHasItsOwnRoom(): void
@@ -236,6 +242,61 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertNotSame(0, $aResult['code']);
         $this->assertArrayNotHasKey('token', $aResult);
         $this->assertFalse($oModule->_oDb->isParticipant($this->iLotId, $iProfileId), 'Nobody is added to a private chat by a call.');
+    }
+
+    public function testNoDeclineFromSomeoneInTheCall(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $CNF = $oModule->_oConfig->CNF;
+
+        // 990001 starts the call, then the test member joins it.
+        $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $this->assertTrue($oModule->_oDb->joinToActiveJVC($this->iLotId, $iProfileId));
+        $oSockets = $this->bxRecordSockets();
+
+        $this->assertSame(1, $oModule->declineCall($this->iLotId)['code'], 'A ringing left on another device does not hang up on the caller.');
+        $this->assertSame([], $oSockets->aSent);
+        $this->assertSame(990001, (int)$oModule->_oDb->getActiveJVCItem($this->iLotId, $CNF['FJVCT_AUTHOR_ID']));
+    }
+
+    public function testAnOldCallStaysWhenLiveKitDoesNotAnswer(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        // Nothing answers there: the page cannot tell whether the room is empty.
+        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
+        $CNF = $oModule->_oConfig->CNF;
+
+        $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $iItem = (int)$oModule->_oDb->getActiveJVCItem($this->iLotId, $CNF['FJVCT_ID']);
+        $oModule->_oDb->updateJVCItem($iItem, $CNF['FJVCT_START'], time() - 3600);
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $this->assertSame(0, $aStart['new'], 'The member joins the call in progress.');
+        $this->assertSame($iItem, (int)$oModule->_oDb->getActiveJVCItem($this->iLotId, $CNF['FJVCT_ID']));
+        $this->assertNull($oModule->getLiveKit()->getParticipantsCount('room'));
+
+        $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
+    }
+
+    public function testANewMessageMovesTheChatUpInOneRequest(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001, 990002]);
+        $oModule = $this->bxModule();
+        $oSockets = $this->bxRecordSockets();
+
+        $iJotId = (int)$oModule->_oDb->addJot($this->iLotId, 'Hello', $iProfileId);
+        $this->assertTrue($oModule->broadcastNewJot($this->iLotId, $iJotId));
+
+        $aProfiles = array_values(array_filter($oSockets->aSent, fn($a) => str_starts_with((string)array_key_first($a), 'profile_')));
+        $this->assertCount(1, $aProfiles, 'One request for every member\'s list.');
+        $this->assertCount(3, $aProfiles[0]);
+        $this->assertSame($this->iLotId, $aProfiles[0]['profile_990001']['convo']);
     }
 
     public function testCallEventsGoToTheOthersInOneRequest(): void
