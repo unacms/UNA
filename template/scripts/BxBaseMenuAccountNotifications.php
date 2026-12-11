@@ -56,7 +56,7 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
             return $sCode;
         }
 
-        $aLogout = self::hasItem($sCode, self::ITEM_LOGOUT) ? $this->getLogoutItem() : [];
+        $aLogout = self::getLogoutItemVars($sCode);
         $bLogout = !empty($aLogout);
         $sSwitcher = $this->getSwitchProfileCode($aLogout);
         if($sSwitcher !== '' && $bLogout)
@@ -113,7 +113,7 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
 
     /**
      * The account's other profiles (all of them: the list scrolls past about five rows) and the "Manage profiles"
-     * button, with Log Out beside it when $aLogout has the item (getLogoutItem), and inset separators aligned to the
+     * button, with Log Out beside it when $aLogout has the item (getLogoutItemVars), and inset separators aligned to the
      * menu rows; empty when the member has one profile and cannot create or manage multiple profiles.
      */
     protected function getSwitchProfileCode ($aLogout = [])
@@ -151,37 +151,34 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
     }
 
     /**
-     * The menu's own Log Out item, as the site configured it (its link, onclick, title and icon: an SSO logout keeps its
-     * URL), for the button beside Manage profiles; empty when the item is off for this viewer.
+     * The template's values for the Log Out button beside Manage profiles, taken from the menu's own Log Out item as
+     * rendered in $sCode (its link, onclick, title and icon, as the site configured them: an SSO logout keeps its URL),
+     * so a cached menu needs no query; empty when the menu has no Log Out item. The values are markup already.
      */
-    protected function getLogoutItem ()
+    public static function getLogoutItemVars ($sCode)
     {
-        foreach($this->getMenuItems() as $a) {
-            if(!isset($a['name']) || $a['name'] != self::ITEM_LOGOUT || !$this->_isActive($a) || !$this->_isVisible($a))
-                continue;
+        if(!preg_match(self::getItemPattern(self::ITEM_LOGOUT), (string)$sCode, $aItem))
+            return [];
 
-            $a = $this->_replaceMarkers($a);
+        if(!preg_match('#<a\s([^>]*)>(.*?)</a>#s', $aItem[0], $aLink))
+            return [];
 
-            return self::getLogoutItemVars($a);
-        }
+        $sTitle = trim(preg_replace('/\s+/u', ' ', strip_tags($aLink[2])));
 
-        return [];
+        return [
+            'url_logout' => self::getAttribute($aLink[1], 'href', 'javascript:void(0);'),
+            'onclick_logout' => self::getAttribute($aLink[1], 'onclick', ''),
+            'title_logout' => $sTitle !== '' ? $sTitle : bx_process_output(_t('_sys_menu_item_title_logout')),
+            'icon_logout' => preg_match('/\bsys-icon\s+([a-z0-9-]+)/', $aItem[0], $aIcon) ? $aIcon[1] : 'log-out',
+        ];
     }
 
     /**
-     * The template's values for the Log Out button from a menu item: a font icon name is kept, anything else (an image,
-     * an emoji) falls back to the log-out icon.
+     * The value of the attribute $sName (double-quoted, as menu templates write them) in a tag's attributes $sAttrs.
      */
-    public static function getLogoutItemVars ($a)
+    protected static function getAttribute ($sAttrs, $sName, $sDefault)
     {
-        $sIcon = isset($a['icon']) ? trim((string)$a['icon']) : '';
-
-        return [
-            'url_logout' => !empty($a['link']) ? BxDolPermalinks::getInstance()->permalink($a['link']) : 'javascript:void(0);',
-            'onclick_logout' => !empty($a['onclick']) ? bx_html_attribute($a['onclick']) : '',
-            'title_logout' => bx_process_output(_t(isset($a['title']) ? $a['title'] : '_sys_menu_item_title_logout')),
-            'icon_logout' => preg_match('/^[a-z0-9-]+$/', $sIcon) ? $sIcon : 'log-out',
-        ];
+        return preg_match('/(?<![\w-])' . preg_quote($sName, '/') . '="([^"]*)"/', $sAttrs, $a) ? $a[1] : $sDefault;
     }
 
     /**

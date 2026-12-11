@@ -129,6 +129,10 @@ class AccountMenuPopupTest extends BxDolTestCase
         $this->assertMatchesRegularExpression("/\\\$\\(this\\)\\.off\\('click\\.bx-popup-menu'\\);\\s*(\\/\\/[^\\n]*\\n\\s*)*if\\(\\\$\\(this\\)\\.is\\('\\[aria-haspopup\\]'\\)\\)\\s*return;/", $sJs);
         // Focus moving into another popup keeps the menu open only while one of its own items has its menu open.
         $this->assertStringContainsString("if(\$(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded=\"true\"]').length)", $sJs);
+        // ...so a switcher marks its item expanded before dolPopup focuses the switcher's first item (before onShow)
+        $this->assertMatchesRegularExpression("/aExpanded\\.onBeforeShow = function\\(oPopup\\) \\{\\s*if\\(bExpanded\\)\\s*\\\$\\(e\\)\\.attr\\('aria-expanded', 'true'\\);/", $sJs);
+        $sPopup = self::read('inc/js/jquery.dolPopup.js');
+        $this->assertLessThan(strpos($sPopup, '$(aFocusable[0]).focus();'), strpos($sPopup, 'o.onBeforeShow($el);'));
 
         $sFooter = self::read('template/scripts/BxBaseMenuFooter.php');
         $this->assertMatchesRegularExpression("/case 'switch_template':.*?\\\$aItems\\[\\\$iKey\\]\\['attrs'\\] \\.= ' aria-haspopup=\"menu\" aria-expanded=\"false\"';\\s*break;/s", $sFooter);

@@ -900,21 +900,23 @@ function bx_menu_popup (o, e, options, vars) {
     //--- aria-controls belongs to whatever it names - a sidebar, the search box - and that owner keeps
     //--- its state; writing to it from here would leave it describing the wrong thing.
     var bExpanded = e !== window && $(e).length != 0 && $(e).is('[aria-expanded]') && !$(e).is('[aria-controls]');
-    var fOnShow = options.onShow, fOnHide = options.onHide;
+    var fOnBeforeShow = options.onBeforeShow, fOnHide = options.onHide;
 
-    // a string onShow is handed back to dolPopup, which evaluates it; a string onHide has never been
+    // the trigger is marked expanded before the popup shows: dolPopup focuses the popup's first item before
+    // onShow, and a menu this one was opened from (bx_menu_popup_inline) reads the mark when focus leaves it.
+    // A string onBeforeShow is handed back to dolPopup, which evaluates it; a string onHide has never been
     // supported on this path, since dolPopupAjax replaces onHide before dolPopup sees it
     var aExpanded = {};
-    if(typeof fOnShow != 'string')
-        aExpanded.onShow = function(oPopup) {
+    if(typeof fOnBeforeShow != 'string')
+        aExpanded.onBeforeShow = function(oPopup) {
             if(bExpanded)
                 $(e).attr('aria-expanded', 'true');
 
             // remembered on the popup: the hide handler dolPopup keeps is the one from the first show, whichever trigger opened it since
             oPopup.data('bx-popup-trigger', bExpanded ? $(e) : null);
 
-            if(typeof fOnShow == 'function')
-                fOnShow(oPopup);
+            if(typeof fOnBeforeShow == 'function')
+                fOnBeforeShow(oPopup);
         };
 
     if(typeof fOnHide != 'string')

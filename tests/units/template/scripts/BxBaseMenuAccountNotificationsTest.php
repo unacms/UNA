@@ -167,23 +167,35 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
 
     public function testLogOutKeepsTheSitesOwnItem(): void
     {
-        // A site's own logout (an SSO URL, an onclick, a renamed title) is what the button beside Manage profiles does.
-        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars([
-            'link' => 'https://sso.example.com/logout',
-            'onclick' => "my_logout('a', \"b\");",
-            'title' => '_sys_menu_item_title_logout',
-            'icon' => 'door-open',
-        ]);
-        $this->assertSame('https://sso.example.com/logout', $aVars['url_logout']);
-        $this->assertSame(bx_html_attribute("my_logout('a', \"b\");"), $aVars['onclick_logout']);
-        $this->assertStringNotContainsString('"', $aVars['onclick_logout']);
-        $this->assertSame(bx_process_output(_t('_sys_menu_item_title_logout')), $aVars['title_logout']);
+        // A site's own logout (an SSO URL, an onclick, a renamed title, an icon) is what the button beside Manage
+        // profiles does; it is read from the rendered item, so a cached menu needs no query.
+        $sCode = '<ul><li class="bx-menu-item bx-menu-item-switch-profile"><a href="{switch_profile}">S</a></li>'
+            . '<li class="bx-menu-item bx-menu-item-logout bx-stl-mil-hover">' . "\n"
+            . '<a class="flex flex-1" href="https://sso.example.com/logout?a=1&amp;b=2" onclick="my_logout(\'a\', &quot;b&quot;);" data-href="x" title="Hint">'
+            . '<i class="sys-icon door-open"></i>' . "\n" . '<div class="bx-menu-floating-blocks-title">Sign  out</div></a></li></ul>';
+
+        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars($sCode);
+        $this->assertSame('https://sso.example.com/logout?a=1&amp;b=2', $aVars['url_logout']);
+        $this->assertSame('my_logout(\'a\', &quot;b&quot;);', $aVars['onclick_logout']);
+        $this->assertSame('Sign out', $aVars['title_logout']);
         $this->assertSame('door-open', $aVars['icon_logout']);
 
-        // An icon that is no font icon name falls back to log-out; no onclick stays empty.
-        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars(['link' => 'page.php?i=logout', 'title' => 'Out', 'icon' => 'logout.svg']);
-        $this->assertSame('log-out', $aVars['icon_logout']);
+        // No onclick stays empty, no font icon falls back to log-out.
+        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars('<ul><li class="bx-menu-item bx-menu-item-logout"><a href="page.php?i=logout"><img src="x.svg" />Out</a></li></ul>');
+        $this->assertSame('page.php?i=logout', $aVars['url_logout']);
         $this->assertSame('', $aVars['onclick_logout']);
+        $this->assertSame('log-out', $aVars['icon_logout']);
+
+        // A menu without Log Out (or with another item named like it) gets no button.
+        $this->assertSame([], BxBaseMenuAccountNotifications::getLogoutItemVars('<ul><li class="bx-menu-item bx-menu-item-logout-all"><a href="x">X</a></li></ul>'));
+    }
+
+    public function testGetCodeQueriesNothingForLogOut(): void
+    {
+        // The menu is cached per ACL: Log Out comes from its markup, not from the menu's items again.
+        $sClass = self::readFile('template/scripts/BxBaseMenuAccountNotifications.php');
+        $this->assertStringContainsString('$aLogout = self::getLogoutItemVars($sCode);', $sClass);
+        $this->assertStringNotContainsString('getMenuItems()', $sClass);
     }
 
     public function testTheSwitcherTemplateHasNoListItemOfItsOwn(): void
