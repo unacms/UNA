@@ -2460,7 +2460,8 @@
                         if (!_this.iAttachmentUpdate) {
                             _this.broadcastMessage({
                                 addon: {
-                                    jot_id: jot_id
+                                    jot_id: jot_id,
+                                    reply: +oParams.reply || 0 // the others' feeds update their "N replies" for a reply only
                                 }
                             });
                         }
@@ -3005,10 +3006,11 @@
         if (this.iThreadId)
             return;
 
-        // The feed's "N replies" follow a new or deleted message (a reply may be anywhere in a thread).
-        // (a new message's event names no action: it is loaded as 'new')
-        const sChange = sAction || 'new';
-        if (!this.iReplyThreadRoot && ['new', 'delete'].includes(sChange) && (user_id !== undefined || action === 'msg'))
+        // The feed's "N replies" follow a new reply (its event says it is one), a deleted message (it may be
+        // a reply anywhere in a thread) and a reconnect. A new message's event names no action: it is loaded as 'new'.
+        const sChange = sAction || 'new',
+            bNewReply = sChange === 'new' && user_id !== undefined && typeof addon === 'object' && addon !== null && +addon.reply > 0;
+        if (!this.iReplyThreadRoot && (bNewReply || (sChange === 'delete' && user_id !== undefined) || (action === 'msg' && !position)))
             this.refreshReplyCounts();
 
         // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
