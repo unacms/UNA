@@ -1115,7 +1115,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
 		// The conversation keeps replies in their threads, out of its feed; a link to a reply (a notification, a
 		// search result) still opens the feed around it, with replies, so the message linked to is there.
-		$bHideReplies = !$sArea && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']]);
+		// (the site names the talks list it came from, inbox, direct, groups: the feed is the same; the
+		// lists of messages, mentions, replies to me, saved, show every message they hold)
+		$bHideReplies = !in_array($sArea, $CNF['VIEW-IN-TALKS'], true) && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']]);
 		if ($bHideReplies && $bSelectJot && $iStart) {
 		    $aStartJot = $this->_oDb->getJotById($iStart);
 		    if (!empty($aStartJot) && (int)$aStartJot[$CNF['FIELD_MESSAGE_REPLY']])

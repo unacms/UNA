@@ -304,12 +304,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     }, [rememberRoots])
 
     // The thread of a message, shown in place of the feed; a reply opens the thread it is in.
-    const loadThread = useCallback(async (jotId: number | string) => {
+    // `reload`: the open thread follows a change; a thread that is gone (its first message deleted) closes quietly.
+    const loadThread = useCallback(async (jotId: number | string, reload = false) => {
         const lot = convoIdRef.current;
-        const response = await fetcher('/api.php?r=bx_messenger/get_reply_thread/Services&params=' + encodeURIComponent(JSON.stringify({ jot: jotId, lot })));
-        if (lot !== convoIdRef.current) return;
+        const response = await fetcher('/api.php?r=bx_messenger/get_reply_thread/Services&params=' + encodeURIComponent(JSON.stringify({ jot: jotId, lot })))
+            .catch(() => null);
+        if (lot !== convoIdRef.current || (reload && threadRef.current?.root !== Number(jotId))) return;
         if (response?.data?.code != 0 || !Array.isArray(response?.data?.jots)) {
-            setShowMsg(response?.data?.message || t('Error'));
+            if (reload) setThread(null);
+            else setShowMsg(response?.data?.message || t('Error'));
             return;
         }
         rememberRoots(response.data.jots);
@@ -462,7 +465,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
         // An open thread is loaded again for any change in the conversation: a reply may sit deep in its chain.
         if (threadRef.current && ['added', 'edited', 'deleted'].includes(String(jotUpdated.action)))
-            loadThread(threadRef.current.root);
+            loadThread(threadRef.current.root, true);
 
         // Saved section: the list holds the viewer's saved messages only, new ones aren't saved yet.
         if (jotUpdated.action == 'added' && selectedMenuRef.current !== 'saved') {
@@ -497,7 +500,8 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     for (const jot of incoming) {
                         if (jot?.id == null || seen.has(jot.id)) continue;
                         // Replies kept in their threads stay out of the feed.
-                        if (hideRepliesRef.current && Number(jot.reply) > 0) continue;
+                        // (a reply whose answered message is gone starts a thread: it has no `thread`, and stays)
+                        if (hideRepliesRef.current && Number(jot.thread) > 0) continue;
                         seen.add(jot.id);
                         merged.push(jot);
                     }

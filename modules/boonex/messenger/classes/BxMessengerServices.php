@@ -518,7 +518,8 @@ class BxMessengerServices extends BxDol
             $iLotId = (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']];
         }
 
-        $bHideReplies = $sArea === 'index' && $this->_oModule->_oDb->isLotHideReplies($iLotId);
+        // the lists of messages (mentions, replies to me, saved) show every message they hold
+        $bHideReplies = !in_array($sArea, $CNF['VIEW-IN-TALKS'], true) && $this->_oModule->_oDb->isLotHideReplies($iLotId);
 
         $sUrl = isset($aOptions['url']) ? $aOptions['url'] : '';
         if ($sUrl)

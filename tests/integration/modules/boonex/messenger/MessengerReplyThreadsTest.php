@@ -180,6 +180,24 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('data-id="' . $aIds['deep'] . '"', $aLinked['content'], 'The reply linked to is in the feed.');
     }
 
+    public function testSiteFeedHidesRepliesInEveryTalksList(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oModule = $this->bxModule();
+        $oModule->_oDb->setLotHideReplies($iLotId, true);
+
+        // the site names the talks list the conversation was opened from
+        foreach ([BX_MSG_TALK_TYPE_INBOX, BX_MSG_TALK_TYPE_DIRECT, BX_MSG_TALK_TYPE_GROUPS] as $sArea) {
+            $aFeed = $oModule->_oTemplate->getJotsOfLot($iProfileId, ['lot_id' => $iLotId, 'display' => true, 'area' => $sArea]);
+            $this->assertStringContainsString('data-id="' . $aIds['root'] . '"', $aFeed['content'], $sArea);
+            $this->assertStringNotContainsString('data-id="' . $aIds['reply'] . '"', $aFeed['content'], $sArea . ': the feed keeps replies in their threads.');
+        }
+
+        // the replies to the viewer's messages list them all
+        $aReplies = $oModule->_oTemplate->getJotsOfLot($iProfileId, ['lot_id' => $iLotId, 'display' => true, 'area' => BX_MSG_TALK_TYPE_REPLIES]);
+        $this->assertStringContainsString('data-id="' . $aIds['reply'] . '"', $aReplies['content']);
+    }
+
     public function testOrphanRepliesStayInAFeedThatHidesReplies(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();

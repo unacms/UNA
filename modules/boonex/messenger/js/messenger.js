@@ -3013,10 +3013,14 @@
         if (!this.iReplyThreadRoot && (bNewReply || (sChange === 'delete' && user_id !== undefined) || (action === 'msg' && !position)))
             this.refreshReplyCounts();
 
+        // A cleared history leaves no thread to show.
+        if (this.iReplyThreadRoot && sChange === 'clear')
+            this.iReplyThreadRoot = 0;
+
         // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
         // someone else (a socket event names its author) and after a reconnect, not when it is scrolled.
         if (this.iReplyThreadRoot) {
-            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction'].includes(sChange);
+            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction', 'update_attachment', 'vc'].includes(sChange);
             if (bFromOthers || (action === 'msg' && !position)) {
                 clearTimeout(this.iReplyThreadReload);
                 this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);
