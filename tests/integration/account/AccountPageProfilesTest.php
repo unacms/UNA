@@ -51,7 +51,7 @@ class AccountPageProfilesTest extends BxDolAccountTestCase
     protected function bxUserWithProfile(): array
     {
         $oAccount = $this->bxAccount('user');
-        $aProfiles = $oAccount->getProfilesIds(false);
+        $aProfiles = $oAccount->getProfilesIds();
         if (!$aProfiles)
             $this->markTestSkipped('The test user account has no profile of its own.');
 
@@ -106,7 +106,7 @@ class AccountPageProfilesTest extends BxDolAccountTestCase
         $this->assertArrayHasKey('account_id', $aResult, $aResult['error'] ?? '');
 
         $oAccount = BxDolAccount::getInstance((int)$aResult['account_id'], true);
-        $this->assertSame([], $oAccount->getProfilesIds(false));
+        $this->assertSame([], $oAccount->getProfilesIds());
 
         $aInfo = bx_login($oAccount->id());
         $this->bxSyncSessionCookie();

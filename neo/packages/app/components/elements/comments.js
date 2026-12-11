@@ -25,15 +25,20 @@ export default function ({browse, form, form_msg, url, blockWrapperProps}) {
     const module = browse?.data?.module || '';
     const objectId = browse?.data?.object_id;
     const countFrom = Number(browse?.data?.total_count ?? 0);
-    const [count, setCount] = useState(countFrom);
+    // The change since UNA's count, kept for one thread and one count: another entry, or a page that
+    // comes with a new count, starts from UNA's again.
+    const countKey = module + ':' + objectId + ':' + countFrom;
+    const [delta, setDelta] = useState({ key: countKey, value: 0 });
     useEffect(() => {
         if (!module || objectId == null) return undefined;
+        const step = (by) => setDelta((prev) => ({ key: countKey, value: (prev.key === countKey ? prev.value : 0) + by }));
         const subscription = emitter.addListener(EVENTS.commentThread(module, objectId), (data) => {
-            if (data?.action == 'new_content') setCount((prev) => prev + 1);
-            if (data?.action == 'remove_content') setCount((prev) => Math.max(0, prev - 1));
+            if (data?.action == 'new_content') step(1);
+            if (data?.action == 'remove_content') step(-1);
         });
         return () => subscription.remove();
-    }, [module, objectId]);
+    }, [module, objectId, countKey]);
+    const count = Math.max(0, countFrom + (delta.key === countKey ? delta.value : 0));
 
     const block = blockWrapperProps?.block;
     const title = titleWithCount(block?.title, countFrom, count);

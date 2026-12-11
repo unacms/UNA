@@ -162,7 +162,8 @@ class BxBasePageAccount extends BxTemplPage
     {
         if($this->_bHasOwnProfile === null) {
             $oAccount = BxDolAccount::getInstance();
-            $this->_bHasOwnProfile = $oAccount && $oAccount->getProfilesIds(false);
+            // a profile the member can act as (switch to): groups, events and other contexts the account owns don't count
+            $this->_bHasOwnProfile = $oAccount && $oAccount->getProfilesIds();
         }
 
         return $this->_bHasOwnProfile;

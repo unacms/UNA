@@ -197,6 +197,44 @@ class EmailConfirmationRevisitTest extends BxDolAccountMailTestCase
         $this->assertFalse(BxDolAccount::getInstance($a['id'], true)->isConfirmedEmail());
     }
 
+    public function testTheNewCodeEnteredOnAWrongLinksPageConfirms(): void
+    {
+        $a = $this->bxCreateLifecycleAccount('Confirm After Wrong Link');
+        $sFirstCode = $this->bxCodeFrom($this->bxMailsTo($a['email'])[0]);
+
+        $a['account']->sendConfirmationEmail();
+        $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM);
+        if ($oKey->isKeyExists($sFirstCode))
+            $oKey->removeKey($sFirstCode);
+        $aMails = $this->bxMailsTo($a['email']);
+        $sNewCode = $this->bxCodeFrom(end($aMails));
+        $this->assertNotSame($sFirstCode, $sNewCode);
+
+        // the wrong link's page posts its form to the page without the old code
+        $_GET['code'] = $sFirstCode;
+        $sSiteHtml = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+        $this->assertSame(1, preg_match('/<form[^>]+action="([^"]*)"/', $sSiteHtml, $m), 'The code form should be on the page.');
+        $this->assertStringContainsString('confirm-email', $m[1]);
+        $this->assertStringNotContainsString('code=', $m[1]);
+
+        // posted where the old code is still in the address, the new code wins (the apps' answer: the site's ends the
+        // request with its transition page)
+        BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        $aPostBackup = $_POST;
+        $_POST = ['code' => $sNewCode, 'do_submit' => '1'];
+        $_GET['api'] = 1;
+        try {
+            $aApiBlocks = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+            $this->assertSame('redirect', $aApiBlocks[0]['type'] ?? null, json_encode($aApiBlocks));
+        }
+        finally {
+            $_POST = $aPostBackup;
+            BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        }
+
+        $this->assertTrue(BxDolAccount::getInstance($a['id'], true)->isConfirmedEmail());
+    }
+
     public function testSignedInWrongCodeInTheFormSaysWrongCode(): void
     {
         $this->bxCreateLifecycleAccount('Confirm Wrong Form');

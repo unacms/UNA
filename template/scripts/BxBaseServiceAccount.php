@@ -648,9 +648,13 @@ class BxBaseServiceAccount extends BxDol
         if (!bx_get('code') && $this->_isLoggedAccountEmailAlreadyConfirmed())
             return $this->_emailAlreadyConfirmedResponse($bApi);
 
-        // if confirmation code is provided in the URL - perform email confirmation right away
-        if (bx_get('code') !== false)
-            return $this->confirmEmail(bx_process_input(bx_get('code')));
+        // if confirmation code is provided - perform email confirmation right away; a code entered in the form wins over
+        // the one in the URL, so a wrong link's page (which keeps ?code= in its address) takes the new code
+        $mixedCode = bx_get('code', 'post');
+        if ($mixedCode === false)
+            $mixedCode = bx_get('code', 'get');
+        if ($mixedCode !== false)
+            return $this->confirmEmail(bx_process_input($mixedCode));
 
         // if user requested to resend verification letter then send letter and display message
         if (bx_process_input(bx_get('resend')) && isLogged()) {
@@ -708,6 +712,9 @@ class BxBaseServiceAccount extends BxDol
             ]);
             return $aBlocks;
         }
+
+        // the form posts to the page without the code of the link that showed it
+        $oForm->aFormAttrs['action'] = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=confirm-email'));
 
         $sResend = '';
         if (isLogged()) {
