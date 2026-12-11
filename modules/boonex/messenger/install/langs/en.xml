@@ -257,6 +257,7 @@
 	<string name="_bx_messenger_jwt_app_secret"><![CDATA[JWT token App secret]]></string>
 	<string name="_bx_messenger_lot_action_not_allowed"><![CDATA[{0} action is not allowed for this chat]]></string>
 	<string name="_bx_messenger_lot_can_change_settings"><![CDATA[You cannot change settings of the chat]]></string>
+	<string name="_bx_messenger_lot_options_hide_replies"><![CDATA[Show replies only in threads]]></string>
 	<string name="_bx_messenger_lot_options_item_msg"><![CDATA[messages]]></string>
 	<string name="_bx_messenger_lot_options_item_giphy"><![CDATA[animation]]></string>
 	<string name="_bx_messenger_lot_options_item_files"><![CDATA[files]]></string>
@@ -340,6 +341,10 @@
 	<string name="_bx_messenger_jot_menu_reaction"><![CDATA[Add reaction]]></string>
 	<string name="_bx_messenger_jot_menu_reply"><![CDATA[Reply]]></string>
 	<string name="_bx_messenger_reply_audio_file"><![CDATA[Audio file - "{0}"]]></string>
+	<string name="_bx_messenger_reply_thread_back"><![CDATA[Back]]></string>
+	<string name="_bx_messenger_reply_thread_many"><![CDATA[{0} replies]]></string>
+	<string name="_bx_messenger_reply_thread_one"><![CDATA[1 reply]]></string>
+	<string name="_bx_messenger_reply_thread_title"><![CDATA[Thread]]></string>
 	<string name="_bx_messenger_jot_menu_edit"><![CDATA[Edit]]></string>
 	<string name="_bx_messenger_jot_menu_remove"><![CDATA[Delete]]></string>
 	<string name="_bx_messenger_jot_menu_thread"><![CDATA[Reply in thread]]></string>

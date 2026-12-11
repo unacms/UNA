@@ -647,5 +647,9 @@
     "call_camera_on": "Kamera einschalten",
     "call_message": "Videoanruf",
     "call_in_progress": "Videoanruf läuft",
-    "call_failed": "Verbindung zum Anruf nicht möglich. Bitte versuche es erneut."
+    "call_failed": "Verbindung zum Anruf nicht möglich. Bitte versuche es erneut.",
+    "Thread": "Thread",
+    "View thread": "Thread öffnen",
+    "thread_replies": "{{count}} Antwort",
+    "thread_replies_plural": "{{count}} Antworten"
 }

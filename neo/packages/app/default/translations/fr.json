@@ -647,5 +647,9 @@
     "call_camera_on": "Activer la caméra",
     "call_message": "Appel vidéo",
     "call_in_progress": "Appel vidéo en cours",
-    "call_failed": "Impossible de rejoindre l’appel. Veuillez réessayer."
+    "call_failed": "Impossible de rejoindre l’appel. Veuillez réessayer.",
+    "Thread": "Fil",
+    "View thread": "Voir le fil",
+    "thread_replies": "{{count}} réponse",
+    "thread_replies_plural": "{{count}} réponses"
 }

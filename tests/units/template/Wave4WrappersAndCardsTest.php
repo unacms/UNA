@@ -139,8 +139,11 @@ class Wave4WrappersAndCardsTest extends BxDolTestCase
         $this->assertStringContainsString('align="end"', $sForum);
         $this->assertStringNotContainsString('align="right"', $sForum);
 
+        $sListLayout = self::read('neo/packages/app/lib/list-layout.ts');
+        $this->assertStringContainsString('rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep', $sListLayout);
+
         $sBrowseSimple = self::read('neo/packages/app/components/elements/browse-simple.tsx');
-        $this->assertStringContainsString('rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep', $sBrowseSimple);
+        $this->assertStringContainsString('UNIFIED_CARD_LIST_SURFACE_CLASS', $sBrowseSimple);
 
         $sFlush = self::read('neo/packages/app/components/units/flush-list.js');
         foreach (['bx_persons', 'bx_organizations', 'bx_groups', 'bx_events', 'bx_spaces'] as $sMod)

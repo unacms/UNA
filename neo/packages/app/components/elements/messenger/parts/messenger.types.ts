@@ -70,6 +70,10 @@ export type Jot = Loose & {
     lot_hash?: string;
     reply?: number | string;
     reply_message?: string;
+    /** Replies in the thread this message starts (0 for a reply). */
+    replies?: number | string;
+    /** A reply: the message that starts its thread. */
+    thread?: number | string;
     saved?: number;
     /** Images, shown in the carousel. */
     files?: Loose[];

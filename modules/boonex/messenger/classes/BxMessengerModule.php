@@ -764,6 +764,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if ($iTmpId = bx_get('tmp_id'))
             $mixedResult['tmp_id'] = $iTmpId;
 
+        // a reply in a conversation that keeps replies in their threads: it leaves the feed it was sent from
+        if (!empty($aData['reply']) && !empty($aData['lot']) && $this->_oDb->isLotHideReplies((int)$aData['lot']))
+            $mixedResult['hidden'] = 1;
+
         echoJson($mixedResult);
     }
 
@@ -901,6 +905,63 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         echoJson(array('code' => 0, 'unread_jots' => $iUnreadJotsNumber, 'last_unread_jot' => $iLastUnreadJotId));
+    }
+
+    /**
+     * The thread of a message in place of the conversation's feed. A reply opens the thread it is in.
+     */
+    public function actionLoadReplyThread()
+    {
+        echoJson($this->_getReplyThreadResult((int)bx_get('jot_id')));
+    }
+
+    protected function _getReplyThreadResult($iJotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if (!$this->isLogged() || !$iJotId)
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_logged'))];
+
+        $aJotInfo = $this->_oDb->getJotById($iJotId);
+        $iLotId = !empty($aJotInfo) ? (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']] : 0;
+        if (!$iLotId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant'))];
+
+        $iRootId = $this->_oDb->getReplyThreadRoot($iJotId, $iLotId);
+        if (!$iRootId)
+            return ['code' => 1, 'html' => MsgBox(_t('_bx_messenger_nothing_found'))];
+
+        return ['code' => 0, 'root' => $iRootId, 'lot' => $iLotId, 'html' => $this->_oTemplate->getReplyThread($this->_iProfileId, $iLotId, $iRootId)];
+    }
+
+    /**
+     * The "N replies" links of messages shown in a conversation's feed, for a change in the conversation:
+     * message id => the link, for the messages whose threads have replies.
+     */
+    public function actionGetReplyCounts()
+    {
+        echoJson($this->_getReplyCountsResult((int)bx_get('lot'), bx_get('ids')));
+    }
+
+    protected function _getReplyCountsResult($iLotId, $mixedIds)
+    {
+        if (!$this->isLogged() || !$iLotId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId))
+            return ['code' => 1];
+
+        // the messages on screen, a page or a few of them
+        $aIds = array_slice(array_filter(array_map('intval', is_array($mixedIds) ? $mixedIds : [])), 0, 500);
+
+        // only the messages that start threads show the link (a reply whose answered message is gone starts one)
+        $aRoots = $this->_oDb->getReplyThreadRoots($aIds, $iLotId);
+        $aIds = array_keys(array_filter($aRoots, function($iRoot, $iJotId) {
+            return $iRoot === $iJotId;
+        }, ARRAY_FILTER_USE_BOTH));
+
+        $aLinks = [];
+        foreach ($this->_oDb->getReplyThreadCounts($aIds, $iLotId) as $iJotId => $iReplies)
+            $aLinks[$iJotId] = $this->_oTemplate->getThreadReply($iJotId, $iReplies);
+
+        return ['code' => 0, 'links' => (object)$aLinks];
     }
 
     /**
@@ -4082,22 +4143,41 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     function actionSaveLotSettings()
     {
-        $iLotId = (int) bx_get('lot');
-        $aOptions = bx_get('options');
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_not_found')];
-        if (!$iLotId || !isLogged() || !($aLotInfo = $this->_oDb->getLotInfoById($iLotId)))
-            return echoJson($aResult);
+        echoJson($this->_getSaveLotSettingsResult((int) bx_get('lot'), bx_get('options')));
+    }
 
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings')];
+    /**
+     * Saves the conversation's settings from the site's form: the allowed actions and the thread setting.
+     */
+    protected function _getSaveLotSettingsResult($iLotId, $aOptions)
+    {
+        if (!$iLotId || !isLogged() || !$this->_oDb->getLotInfoById($iLotId)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_not_found')];
+        }
+
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
-        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
-            return echoJson($aResult);
+        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings')];
+        }
 
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
-        if ($this->_oDb->saveLotSettings($iLotId, $aOptions))
-            return echoJson(['code' => 0]);
+        // the form's own switch, not one of the allowed actions (which alert handlers may add to)
+        $bHideReplies = is_array($aOptions) && in_array('hide_replies', $aOptions);
+        if (is_array($aOptions)) {
+            $aOptions = array_values(array_diff($aOptions, ['hide_replies']));
+        }
 
-        return echoJson($aResult);
+        $bWasHidden = $this->_oDb->isLotHideReplies($iLotId);
+        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) === false || !$this->_oDb->setLotHideReplies($iLotId, $bHideReplies)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
+        }
+
+        // the open feeds change only when the setting does
+        $bChanged = $bWasHidden !== $bHideReplies;
+        if ($bChanged) {
+            $this->broadcastLotSettings($iLotId);
+        }
+
+        return ['code' => 0, 'hide_replies_changed' => $bChanged ? 1 : 0];
     }
 
     function serviceSearch($sText = '', $iStart = 0, $iLimit = 10, $sOrder = 'DESC', $iLotId = 0)
@@ -4501,6 +4581,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             'GetConvoUrl' => 'BxMessengerServices',
             'GetConvosList' => 'BxMessengerServices',
             'GetConvoMessages' => 'BxMessengerServices',
+            'GetReplyThread' => 'BxMessengerServices',
             'GetSendForm' => 'BxMessengerServices',
             'RemoveJot' => 'BxMessengerServices',
             'SearchUsers' => 'BxMessengerServices',
@@ -5016,6 +5097,24 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $sContent = $this->_oTemplate->getInfoBlockContent($iLotId);
         return echoJson(array('code' => 0, 'html' => $sContent));
+    }
+
+    /**
+     * Tells the apps with the conversation open that its feed changed with its settings (replies in threads).
+     */
+    public function broadcastLotSettings($iLotId)
+    {
+        $iLotId = (int)$iLotId;
+        if (!$iLotId)
+            return false;
+
+        $CNF = &$this->_oConfig->CNF;
+        $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        if (empty($aLotInfo) || empty($aLotInfo[$CNF['FIELD_HASH']]))
+            return false;
+
+        $this->pusherData('convo_' . mb_strtolower($aLotInfo[$CNF['FIELD_HASH']]), ['convo' => $iLotId, 'action' => 'settings']);
+        return true;
     }
 
     /**

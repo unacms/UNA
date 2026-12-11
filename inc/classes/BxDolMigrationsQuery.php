@@ -395,6 +395,17 @@ class BxDolMigrationsQuery extends BxDolDb
         $this->runStatement("ALTER TABLE `$sTable` DROP INDEX `$sIndex`");
     }
 
+    /**
+     * The cache engine of the db cache as the options table has it, regardless of the loaded params.
+     */
+    public function getDbCacheEngine(): string
+    {
+        $oStatement = $this->_pdo()->query("SELECT `value` FROM `sys_options` WHERE `name` = 'sys_db_cache_engine'");
+        $sResult = (string)$oStatement->fetchColumn();
+        $oStatement->closeCursor();
+        return $sResult;
+    }
+
     public function getSystemVersion(): string
     {
         $oStatement = $this->_pdo()->query("SELECT `version` FROM `sys_modules` WHERE `name` = 'system'");

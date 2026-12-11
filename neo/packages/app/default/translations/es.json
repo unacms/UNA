@@ -647,5 +647,9 @@
     "call_camera_on": "Encender cámara",
     "call_message": "Videollamada",
     "call_in_progress": "Videollamada en curso",
-    "call_failed": "No se puede conectar a la llamada. Inténtalo de nuevo."
+    "call_failed": "No se puede conectar a la llamada. Inténtalo de nuevo.",
+    "Thread": "Hilo",
+    "View thread": "Ver el hilo",
+    "thread_replies": "{{count}} respuesta",
+    "thread_replies_plural": "{{count}} respuestas"
 }

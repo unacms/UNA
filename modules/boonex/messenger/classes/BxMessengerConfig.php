@@ -162,6 +162,7 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'FLS_ACTIONS' => 'actions',
             'FLS_SETTINGS' => 'settings',
             'FLS_ICON' => 'icon',
+            'FLS_HIDE_REPLIES' => 'hide_replies',
 
             // messenger lot settings
             'FSJ_ID' => 'jot_id',
@@ -289,6 +290,9 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
                 'video_rec',
                 'smiles'
             ),
+            // A reply thread: the first message of a chain of replies (`reply`) and every reply in it.
+            'REPLY-THREAD-MAX-DEPTH' => 50, // levels of replies to replies that are followed
+            'REPLY-THREAD-MAX-JOTS' => 500, // messages a thread shows at most
             'SEARCH-CRITERIA' => array('titles', 'participants', 'content'),
             'VIEW-IN-TALKS' => array(BX_MSG_TALK_TYPE_MR, BX_MSG_TALK_TYPE_REPLIES, BX_MSG_TALK_TYPE_SAVED),
             //options

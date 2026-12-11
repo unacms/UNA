@@ -359,7 +359,13 @@ class BxMessengerServices extends BxDol
             return ['code' => 2, 'message' => _t('_bx_messenger_lot_can_change_settings')];
         }
 
-        return array_merge(['code' => 0, 'title' => _t('_bx_messenger_lot_options_title')], $this->_oModule->_oTemplate->getLotSettingsOptions($iLotId));
+        return array_merge(['code' => 0, 'title' => _t('_bx_messenger_lot_options_title')], $this->_oModule->_oTemplate->getLotSettingsOptions($iLotId), [
+            // the feed lists the messages that start threads, replies are in their threads only
+            'hide_replies' => [
+                'title' => _t('_bx_messenger_lot_options_hide_replies'),
+                'value' => $this->_oModule->_oDb->isLotHideReplies($iLotId) ? 1 : 0,
+            ],
+        ]);
     }
 
     /**
@@ -388,7 +394,21 @@ class BxMessengerServices extends BxDol
             return ['code' => 3, 'message' => _t('_bx_messenger_nothing_has_been_saved')];
         }
 
-        return ['code' => 0, 'values' => $aValues];
+        // An app that doesn't know the setting sends nothing for it, and it stays as it is.
+        $aResult = ['code' => 0, 'values' => $aValues];
+        if(isset($aOptions['hide_replies'])) {
+            $iHideReplies = (int)(bool)$aOptions['hide_replies'];
+            $bChanged = $this->_oModule->_oDb->isLotHideReplies($iLotId) !== (bool)$iHideReplies;
+            if($this->_oModule->_oDb->setLotHideReplies($iLotId, $iHideReplies) === false)
+                return ['code' => 3, 'message' => _t('_bx_messenger_nothing_has_been_saved')];
+
+            $aResult['hide_replies'] = $iHideReplies;
+            // the open feeds change only when the setting does
+            if($bChanged)
+                $this->_oModule->broadcastLotSettings($iLotId);
+        }
+
+        return $aResult;
     }
 
     /**
@@ -613,6 +633,9 @@ class BxMessengerServices extends BxDol
             $iLotId = (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']];
         }
 
+        // the lists of messages (mentions, replies to me, saved) show every message they hold
+        $bHideReplies = !in_array($sArea, $CNF['VIEW-IN-TALKS'], true) && $this->_oModule->_oDb->isLotHideReplies($iLotId);
+
         $sUrl = isset($aOptions['url']) ? $aOptions['url'] : '';
         if ($sUrl)
             $sUrl = $this->_oModule->getPreparedUrl($sUrl);
@@ -663,6 +686,8 @@ class BxMessengerServices extends BxDol
                     'start' => $iStart,
                     'limit' => $CNF['MAX_JOTS_BY_DEFAULT'],
                     'area' => $sArea,
+                    // the conversation keeps replies in their threads: its feed lists the messages that start them
+                    'hide_replies' => $bHideReplies,
                 ];
 
                 $iLastUnreadJotId = $iUnreadJotsNumber = 0;
@@ -685,8 +710,65 @@ class BxMessengerServices extends BxDol
                 break;
         }
 
+        // `read` 0: the messages are asked for something else (a count), and read state stays where it is
+        $bRead = !isset($aOptions['read']) || (bool)$aOptions['read'];
+        $aResult = is_array($mixedContent) && $mixedContent ? $this->_getJotsApi($mixedContent, $iLotId, isset($aOptions['lot']) ? $aOptions['lot'] : '', $bBroadcast, $bRead) : [];
+
+        return [
+            'code' => 0,
+            'jots' => $aResult,
+            'params' => $aParamsBrowse,
+            'unread_jots' => $iUnreadJotsNumber,
+            'last_unread_jot' => $iLastUnreadJotId,
+            'hide_replies' => $bHideReplies ? 1 : 0,
+        ];
+    }
+
+    /**
+     * The thread of a message (`jot`): the message that starts it and every reply in it, oldest first.
+     * A reply opens the thread it is in. `lot` is the conversation's hash.
+     */
+    public function serviceGetReplyThread($sParams)
+    {
+        $aOptions = is_array($sParams) ? $sParams : json_decode($sParams, true);
+
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $iJot = isset($aOptions['jot']) ? (int)$aOptions['jot'] : 0;
+        $aJotInfo = $iJot ? $this->_oModule->_oDb->getJotById($iJot) : [];
+        if(empty($aJotInfo) || !$this->_isAvailable((int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']]))
+            return ['code' => 1, 'message' => _t('_bx_messenger_talk_is_not_allowed')];
+
+        $iLotId = (int)$aJotInfo[$CNF['FIELD_MESSAGE_FK']];
+        if(!empty($aOptions['lot']) && $this->_oModule->_oDb->getConvoByHash($aOptions['lot']) != $iLotId)
+            return ['code' => 1, 'message' => _t('_bx_messenger_talk_is_not_allowed')];
+
+        $iRootId = $this->_oModule->_oDb->getReplyThreadRoot($iJot, $iLotId);
+        $aJots = $this->_oModule->_oDb->getReplyThreadJots($iRootId, $iLotId);
+        if(empty($aJots))
+            return ['code' => 1, 'message' => _t('_bx_messenger_not_found')];
+
+        $aLotInfo = $this->_oModule->_oDb->getLotInfoById($iLotId);
+
+        return [
+            'code' => 0,
+            'root' => $iRootId,
+            // not read here: read state is a mark in the feed's order, which a thread doesn't follow
+            'jots' => $this->_getJotsApi($aJots, $iLotId, $this->_normalizeConvoHash($aLotInfo[$CNF['FIELD_HASH']]), false, false),
+            'hide_replies' => $this->_oModule->_oDb->isLotHideReplies($iLotId) ? 1 : 0,
+        ];
+    }
+
+    /**
+     * Messages of a conversation as the apps get them. A message that starts a thread has its
+     * replies' number (`replies`), a reply the message its thread starts with (`thread`).
+     */
+    protected function _getJotsApi($aJots, $iLotId, $sLotHash, $bBroadcast = false, $bRead = true)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
         $aResult = [];
-        if (is_array($mixedContent) && $mixedContent){
+        if (is_array($aJots) && $aJots){
             $oMenu = BxTemplMenu::getObjectInstance($CNF['OBJECT_MENU_JOT_MENU']);
 
             $sStorage = $CNF['OBJECT_STORAGE'];
@@ -694,12 +776,24 @@ class BxMessengerServices extends BxDol
             $oStorageEngine = BxDolStorage::getObjectInstance($sStorage);
 
             // Messages of the page saved by the viewer, one query for the page.
-            $aSavedJots = array_map('intval', $this->_oModule->_oDb->getSavedJotsByIds($this->_iProfileId, array_column($mixedContent, $CNF['FIELD_MESSAGE_ID'])));
+            $aSavedJots = array_map('intval', $this->_oModule->_oDb->getSavedJotsByIds($this->_iProfileId, array_column($aJots, $CNF['FIELD_MESSAGE_ID'])));
 
-            foreach($mixedContent as &$aJot) {
+            // The message each reply's thread starts with, one query per level for the whole page.
+            $aThreadRoots = $this->_oModule->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
+                return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
+            }), $CNF['FIELD_MESSAGE_ID']), $iLotId);
+            // Replies in the threads the page's messages start (a reply whose answered message is gone starts one).
+            $aThreadStarts = array_column(array_filter($aJots, function($aJot) use ($CNF, $aThreadRoots) {
+                $iJotId = (int)$aJot[$CNF['FIELD_MESSAGE_ID']];
+                return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']] || ($aThreadRoots[$iJotId] ?? 0) === $iJotId;
+            }), $CNF['FIELD_MESSAGE_ID']);
+            $aRepliesCounts = $this->_oModule->_oDb->getReplyThreadCounts($aThreadStarts, $iLotId);
+
+            foreach($aJots as &$aJot) {
                 $iJotId = $aJot[$CNF['FIELD_MESSAGE_ID']];
 
-                $this->_oModule->_oDb->readMessage($iJotId, $this->_iProfileId);
+                if ($bRead)
+                    $this->_oModule->_oDb->readMessage($iJotId, $this->_iProfileId);
 
                 // Images go to 'files' (the carousel), every other file to 'attachments'.
                 $aFiles = $aAttachments = [];
@@ -720,15 +814,19 @@ class BxMessengerServices extends BxDol
                 $oMenu->setContentId($iJotId);
 
                 $sReplyMessage = '';
-                if(($iReply = (int)$aJot['reply']) != 0) {
+                $iThread = 0;
+                if(($iReply = (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']]) != 0) {
+                    // the answered message is shown only from the same conversation
                     $aReply = $this->_oModule->_oDb->getJotById($iReply);
-                    if(!empty($aReply) && is_array($aReply))
+                    if(!empty($aReply) && is_array($aReply) && (int)$aReply[$CNF['FIELD_MESSAGE_FK']] === (int)$iLotId)
                         $sReplyMessage = $aReply[$CNF['FIELD_MESSAGE']];
+
+                    $iThread = $aThreadRoots[(int)$iJotId] ?? 0;
                 }
 
                 $aResult[] = array_merge($aJot, [
                     'call' => $this->_getJotCall($aJot),
-                    $CNF['FIELD_MESSAGE_FK'] => isset($aOptions['lot']) ? $aOptions['lot'] : '',
+                    $CNF['FIELD_MESSAGE_FK'] => $sLotHash,
                     $CNF['FIELD_MESSAGE'] => $aJot[$CNF['FIELD_MESSAGE']],
                     'author_data' => BxDolProfile::getData($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),
                     'reactions' => $aReactions,
@@ -736,18 +834,14 @@ class BxMessengerServices extends BxDol
                     'files' => $aFiles,
                     'attachments' => $aAttachments,
                     'reply_message' => $sReplyMessage,
+                    'replies' => $aRepliesCounts[(int)$iJotId] ?? 0,
+                    'thread' => $iThread && $iThread != $iJotId ? $iThread : 0,
                     'saved' => in_array((int)$iJotId, $aSavedJots) ? 1 : 0
                 ]);
             }
         }
 
-        return [
-            'code' => 0,
-            'jots' => $aResult,
-            'params' => $aParamsBrowse,
-            'unread_jots' => $iUnreadJotsNumber,
-            'last_unread_jot' => $iLastUnreadJotId
-        ];
+        return $aResult;
     }
 
     public function serviceGetSendForm($sParams = '')

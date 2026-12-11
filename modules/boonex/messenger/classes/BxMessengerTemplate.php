@@ -1105,11 +1105,24 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $bDynamic = isset($aParams['dynamic']);
         $iParent = isset($aParams['parent']) && $aParams['parent'] ? $aParams['parent'] : 0;
         $sArea = isset($aParams['area']) ? $aParams['area'] : 0;
+        // the thread of a message: the message that starts it and its replies
+        $iReplyThread = isset($aParams['reply_thread']) ? (int)$aParams['reply_thread'] : 0;
 
         $aResult = array('content' => '');
 		$aLotInfo = $this -> _oDb -> getLotByIdOrUrl($iLotId, $sUrl, $iProfileId);
 		if (empty($aLotInfo))
 			return bx_is_api() ? [] : $aResult;
+
+		// The conversation keeps replies in their threads, out of its feed; a link to a reply (a notification, a
+		// search result) still opens the feed around it, with replies, so the message linked to is there.
+		// (the site names the talks list it came from, inbox, direct, groups: the feed is the same; the
+		// lists of messages, mentions, replies to me, saved, show every message they hold)
+		$bHideReplies = !in_array($sArea, $CNF['VIEW-IN-TALKS'], true) && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']]);
+		if ($bHideReplies && $bSelectJot && $iStart) {
+		    $aStartJot = $this->_oDb->getJotById($iStart);
+		    if (!empty($aStartJot) && (int)$aStartJot[$CNF['FIELD_MESSAGE_REPLY']])
+		        $bHideReplies = false;
+		}
 
 		if ($bSelectJot && $iStart){
 		    $aStartMiddleJot = $this -> _oDb -> getJotsByLotId([
@@ -1123,13 +1136,17 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 			    $iStart = current($aStartMiddleJot)[$CNF['FIELD_MESSAGE_ID']];
 		}
 		
-		$aJots = $this->_oDb->getJotsByLotId(['lot' => $aLotInfo[$CNF['FIELD_ID']],
+		if ($iReplyThread)
+		    $aJots = $this->_oDb->getReplyThreadJots($iReplyThread, $aLotInfo[$CNF['FIELD_ID']]);
+		else
+		    $aJots = $this->_oDb->getJotsByLotId(['lot' => $aLotInfo[$CNF['FIELD_ID']],
                                               'start' => $iStart,
                                               'mode' => $sLoad,
                                               'area' => $sArea,
                                               'limit' => $iLimit,
                                               'include' => $bSelectJot && $iStart,
-                                              'parent' => $iParent]);
+                                              'parent' => $iParent,
+                                              'hide_replies' => $bHideReplies]);
 		if (bx_is_api())
             return $aJots;
                 
@@ -1138,6 +1155,19 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
         $iJotCount = count($aJots);
 		$aVars['bx_repeat:jots'] = array();
+
+        // Replies in the threads the messages start, for their "N replies" (not in the thread itself).
+        // A reply whose answered message is gone starts a thread too.
+        $aRepliesCounts = [];
+        if (!$iReplyThread) {
+            $aThreadRoots = $this->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
+                return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+            $aRepliesCounts = $this->_oDb->getReplyThreadCounts(array_column(array_filter($aJots, function($aJot) use ($CNF, $aThreadRoots) {
+                $iJotId = (int)$aJot[$CNF['FIELD_MESSAGE_ID']];
+                return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']] || ($aThreadRoots[$iJotId] ?? 0) === $iJotId;
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+        }
         $iFirstUnreadJot = $this->_oDb->getFirstUnreadJot($iProfileId, $iLotId);
         $iTimeFromToShift = $iPrevAuthor = 0;
 		foreach($aJots as $iKey => $aJot) {
@@ -1280,7 +1310,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                             ),
                         )
                     ),
-                    'thread_replies' => $this->getThreadReply($iJot),
+                    'thread_replies' => $this->getThreadReply($iJot, $aRepliesCounts[(int)$iJot] ?? 0),
                     'display' => !$bDisplay ? 'style="display:none;"' : '',
                     'bx_if:blink-jot' => array(
                         'condition' => $bSelectJot && $aParams['start'] == $iJot,
@@ -2635,6 +2665,12 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                         'value' => $aSelectedValues,
                         'values' => $aSettingsOptions
                     ],
+                    'hide_replies' => [
+                        'type' => 'checkbox_set',
+                        'name' => 'hide_replies',
+                        'value' => $this->_oDb->isLotHideReplies($iLotId) ? ['hide_replies'] : [],
+                        'values' => [['key' => 'hide_replies', 'value' => _t('_bx_messenger_lot_options_hide_replies')]],
+                    ],
                     'buttons' => [
                         'type' => 'input_set',
                         'attrs_wrapper' => ['class' => 'bx-messenger-options-buttons'],
@@ -2805,14 +2841,44 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         ));
 	}
 
-	function getThreadReply($iJotId){
+	/**
+	 * The link under a message to its thread: "N replies" of the messages that answer it. A message that had a
+	 * thread conversation made with "Reply in thread" before replies made the thread keeps the link to it.
+	 */
+	public function getThreadReply($iJotId, $iReplies = 0){
         $CNF = &$this->_oConfig->CNF;
+        if ($iReplies)
+            return $this->parseHtmlByName('reply-thread-link.html', [
+                'id' => (int)$iJotId,
+                'replies' => _t($iReplies == 1 ? '_bx_messenger_reply_thread_one' : '_bx_messenger_reply_thread_many', $iReplies),
+            ]);
+
         $aParentLotInfo = $this->_oDb->getLotByParentId($iJotId);
         $iReplies = !empty($aParentLotInfo) ? $this->_oDb->getJotReplies($aParentLotInfo[$CNF['FIELD_ID']], true) : 0;
 
         return $iReplies ? $this->parseHtmlByName('thread-reply.html', array(
             'replies' => $iReplies
         )) : '';
+    }
+
+	/**
+	 * The thread of a message in place of the conversation's feed: a bar with Back, then the message that
+	 * starts the thread and its replies.
+	 */
+	public function getReplyThread($iProfileId, $iLotId, $iRootId){
+        $aJots = $this->getJotsOfLot($iProfileId, [
+            'lot_id' => $iLotId,
+            'reply_thread' => $iRootId,
+            'display' => true,
+            // Read state is a mark in the feed's order: a thread holds messages from across the conversation,
+            // so reading it would mark as read the feed's messages between them. The feed reads them.
+            'read' => false,
+        ]);
+
+        return $this->parseHtmlByName('reply-thread.html', [
+            'root' => (int)$iRootId,
+            'jots' => is_array($aJots) && isset($aJots['content']) ? $aJots['content'] : '',
+        ]);
     }
 
     function getContacts($iProfileId, $aParams = []){

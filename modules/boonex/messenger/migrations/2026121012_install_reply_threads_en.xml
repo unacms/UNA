@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Reply threads: "N replies" under a message, the thread with Back, and the conversation setting that keeps replies out of the feed. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_messenger_lot_options_hide_replies"><![CDATA[Show replies only in threads]]></string_add>
+    <string_add name="_bx_messenger_reply_thread_back"><![CDATA[Back]]></string_add>
+    <string_add name="_bx_messenger_reply_thread_many"><![CDATA[{0} replies]]></string_add>
+    <string_add name="_bx_messenger_reply_thread_one"><![CDATA[1 reply]]></string_add>
+    <string_add name="_bx_messenger_reply_thread_title"><![CDATA[Thread]]></string_add>
+</resources>

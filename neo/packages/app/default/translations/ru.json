@@ -670,5 +670,10 @@
     "call_camera_on": "Включить камеру",
     "call_message": "Видеозвонок",
     "call_in_progress": "Идёт видеозвонок",
-    "call_failed": "Не удалось подключиться к звонку. Попробуйте ещё раз."
+    "call_failed": "Не удалось подключиться к звонку. Попробуйте ещё раз.",
+    "Thread": "Тред",
+    "View thread": "Открыть тред",
+    "thread_replies_0": "{{count}} ответ",
+    "thread_replies_1": "{{count}} ответа",
+    "thread_replies_2": "{{count}} ответов"
 }

@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS `bx_messenger_jots` (
    `reply` int(11) NOT NULL default 0,
    PRIMARY KEY (`id`),
    KEY `lot_id` (`lot_id`),
-   KEY `user_lot` (`user_id`,`lot_id`)
+   KEY `user_lot` (`user_id`,`lot_id`),
+   KEY `lot_reply` (`lot_id`,`reply`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_messenger_jot_reactions` (
@@ -132,6 +133,7 @@ CREATE TABLE IF NOT EXISTS `bx_messenger_lots_settings` (
     `actions` varchar(255) NOT NULL default '',
     `settings` varchar(255) NOT NULL default '',
     `icon` int(11) NOT NULL default '0',
+    `hide_replies` tinyint(1) NOT NULL default '0',
     PRIMARY KEY (`lot_id`)
 );
 

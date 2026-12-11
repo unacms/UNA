@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The other strings of this change came with 2026120810_install_strings_since_rc4_en; the final text of this one came later. -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_groups_form_profile_display_edit_status" old_md5="d0bfe14a3ef6309d74b2fda200ba01b5"><![CDATA[Edit Status]]></string_upd>
+</resources>
