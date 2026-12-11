@@ -3782,34 +3782,41 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     function actionSaveLotSettings()
     {
-        $iLotId = (int) bx_get('lot');
-        $aOptions = bx_get('options');
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_not_found')];
-        if (!$iLotId || !isLogged() || !($aLotInfo = $this->_oDb->getLotInfoById($iLotId)))
-            return echoJson($aResult);
+        echoJson($this->_getSaveLotSettingsResult((int) bx_get('lot'), bx_get('options')));
+    }
 
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings')];
+    /**
+     * Saves the conversation's settings from the site's form: the allowed actions and the thread setting.
+     */
+    protected function _getSaveLotSettingsResult($iLotId, $aOptions)
+    {
+        if (!$iLotId || !isLogged() || !$this->_oDb->getLotInfoById($iLotId)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_not_found')];
+        }
+
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
-        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
-            return echoJson($aResult);
+        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings')];
+        }
 
         // the form's own switch, not one of the allowed actions (which alert handlers may add to)
         $bHideReplies = is_array($aOptions) && in_array('hide_replies', $aOptions);
-        if (is_array($aOptions))
+        if (is_array($aOptions)) {
             $aOptions = array_values(array_diff($aOptions, ['hide_replies']));
-
-        $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
-        $bWasHidden = $this->_oDb->isLotHideReplies($iLotId);
-        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies)) {
-            // the open feeds change only when the setting does
-            $bChanged = $bWasHidden !== $bHideReplies;
-            if ($bChanged)
-                $this->broadcastLotSettings($iLotId);
-
-            return echoJson(['code' => 0, 'hide_replies_changed' => $bChanged ? 1 : 0]);
         }
 
-        return echoJson($aResult);
+        $bWasHidden = $this->_oDb->isLotHideReplies($iLotId);
+        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) === false || !$this->_oDb->setLotHideReplies($iLotId, $bHideReplies)) {
+            return ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
+        }
+
+        // the open feeds change only when the setting does
+        $bChanged = $bWasHidden !== $bHideReplies;
+        if ($bChanged) {
+            $this->broadcastLotSettings($iLotId);
+        }
+
+        return ['code' => 0, 'hide_replies_changed' => $bChanged ? 1 : 0];
     }
 
     function serviceSearch($sText = '', $iStart = 0, $iLimit = 10, $sOrder = 'DESC', $iLotId = 0)
