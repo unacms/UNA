@@ -153,7 +153,7 @@ class BxMessengerLotMenu extends BxBaseModTextMenu
                 if (!$oModule->_oConfig->CNF['ENABLE-JITSI'])
                     return false;
 
-                if (empty($aLotInfo) || $oModule->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']])) {
+                if (empty($aLotInfo) || $oModule->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']], false)) {
                     if (!empty($aLotInfo)) {
                         $aJVC = $oModule->_oDb->getJVC($this->_iContentId);
                         $sRoom = empty($aJVC) ? $oModule->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];

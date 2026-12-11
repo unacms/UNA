@@ -1659,7 +1659,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                             array(
                                 'info' => $sInfo,
                                 'bx_if:join' => array(
-                                    'condition' => !$aJVCItem[$CNF['FJVCT_END']] && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC) === true),
+                                    'condition' => !$aJVCItem[$CNF['FJVCT_END']] && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false) === true),
                                     'content' => array(
                                         'id' => $aLotInfo[$CNF['FIELD_ID']],
                                         'room' => $sRoom

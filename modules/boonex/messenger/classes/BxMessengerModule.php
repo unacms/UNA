@@ -3557,13 +3557,14 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aParams['audio_only'] = bx_get('startAudioOnly') ? 1 : 0;
         $mixedAuthor = $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']);
-        if (($mixedAuthor === false || ((int) $mixedAuthor == $this->_iProfileId)) && $this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']])) {
+        // The window only: the call counts against the member's limits when it starts or is joined (startCall).
+        if (($mixedAuthor === false || ((int) $mixedAuthor == $this->_iProfileId)) && $this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']], false)) {
             echo $this->_oTemplate->getJitsi($iLotId, $this->_iProfileId, $aParams);
             exit;
         }
 
         $sMessage = _t('_bx_messenger_jitsi_err_cant_type_use');
-        if ($mixedAuthor !== false && ((int) $mixedAuthor != $this->_iProfileId) && ($mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC))) {
+        if ($mixedAuthor !== false && ((int) $mixedAuthor != $this->_iProfileId) && ($mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false))) {
             if ($mixedResult !== true)
                 $sMessage = $mixedResult;
             else {
@@ -4042,7 +4043,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if (!$iLotId || !isLogged())
             return echoJson($aResult);
 
-        if ($this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC) !== true)
+        // The ringing only: joining counts when the member answers (startCall).
+        if ($this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false) !== true)
             $aResult = array('code' => 1);
         else {
             $mixedContent = $this->_oTemplate->getCallPopup($iLotId, $this->_iProfileId);
