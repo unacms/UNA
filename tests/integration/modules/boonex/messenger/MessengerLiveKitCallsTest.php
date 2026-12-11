@@ -284,6 +284,17 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
     }
 
+    public function testWhoIsInTheRoomFromLiveKitsAnswer(): void
+    {
+        $this->bxModule()->getLiveKit(); // loads the class
+        $this->assertSame(2, BxMessengerLiveKit::getParticipantsCountFromResponse(200, '{"participants":[{"identity":"1-a"},{"identity":"2-b"}]}'));
+        $this->assertSame(0, BxMessengerLiveKit::getParticipantsCountFromResponse(200, '{}'), 'An empty room: LiveKit leaves the empty list out.');
+        $this->assertSame(0, BxMessengerLiveKit::getParticipantsCountFromResponse(404, '{"code":"not_found","msg":"requested room does not exist"}'), 'A room LiveKit has closed.');
+        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(401, '{"code":"unauthenticated","msg":"invalid token"}'));
+        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(0, false), 'No answer.');
+        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(200, '<html>'));
+    }
+
     public function testANewMessageMovesTheChatUpInOneRequest(): void
     {
         $iProfileId = $this->bxLoginInChat([990001, 990002]);

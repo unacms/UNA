@@ -127,15 +127,28 @@ class BxMessengerLiveKit
             return null;
         }
 
-        $sHttpCode = null;
+        // Not null: bx_file_get_contents gives the status only to a variable that isn't.
+        $iHttpCode = 0;
         $sUrl = preg_replace('/^ws/i', 'http', $this->getUrl()) . '/twirp/livekit.RoomService/ListParticipants';
-        $sResponse = bx_file_get_contents($sUrl, ['room' => (string)$sRoom], 'post-json', ['Authorization: Bearer ' . $sToken], $sHttpCode, [], self::SERVER_TIMEOUT);
+        $sResponse = bx_file_get_contents($sUrl, ['room' => (string)$sRoom], 'post-json', ['Authorization: Bearer ' . $sToken], $iHttpCode, [], self::SERVER_TIMEOUT);
+
+        return self::getParticipantsCountFromResponse((int)$iHttpCode, $sResponse);
+    }
+
+    /**
+     * How many are in the room, from the server's answer to ListParticipants.
+     * @param int $iHttpCode HTTP status of the answer
+     * @param string|false $sResponse its body
+     * @return int|null 0 for a room the server doesn't have, null for an answer that doesn't say
+     */
+    public static function getParticipantsCountFromResponse($iHttpCode, $sResponse)
+    {
         $aResponse = is_string($sResponse) ? json_decode($sResponse, true) : null;
         if (!is_array($aResponse)) {
             return null;
         }
 
-        if ((int)$sHttpCode == 200) {
+        if ($iHttpCode == 200) {
             return isset($aResponse['participants']) && is_array($aResponse['participants']) ? count($aResponse['participants']) : 0;
         }
 
