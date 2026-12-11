@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Messenger: video calls through LiveKit, its settings and the buttons of the call window. -->
+<resources name="ru" flag="ru" title="Russian" category="Messenger">
+    <string_add name="_bx_messenger_calls_provider"><![CDATA[Сервис видеозвонков]]></string_add>
+    <string_add name="_bx_messenger_livekit_url"><![CDATA[Адрес сервера LiveKit, например wss://example.livekit.cloud]]></string_add>
+    <string_add name="_bx_messenger_livekit_api_key"><![CDATA[Ключ API LiveKit]]></string_add>
+    <string_add name="_bx_messenger_livekit_api_secret"><![CDATA[Секрет API LiveKit]]></string_add>
+    <string_add name="_bx_messenger_call_mute"><![CDATA[Выключить микрофон]]></string_add>
+    <string_add name="_bx_messenger_call_unmute"><![CDATA[Включить микрофон]]></string_add>
+    <string_add name="_bx_messenger_call_camera_off"><![CDATA[Выключить камеру]]></string_add>
+    <string_add name="_bx_messenger_call_camera_on"><![CDATA[Включить камеру]]></string_add>
+    <string_add name="_bx_messenger_call_leave"><![CDATA[Выйти из звонка]]></string_add>
+    <string_add name="_bx_messenger_call_not_available"><![CDATA[Видеозвонки в этом чате недоступны.]]></string_add>
+    <string_upd name="_bx_messenger_cpt_category_jitsi"><![CDATA[Видеозвонки]]></string_upd>
+    <string_upd name="_bx_messenger_jitsi_server"><![CDATA[Домен сервера Jitsi, например meet.example.com. Нужен, когда сервис видеозвонков jitsi.]]></string_upd>
+</resources>

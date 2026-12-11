@@ -101,6 +101,8 @@
         this.oActiveAudioInstance = null;
         this.oActiveEmojiObject = Object.create(null);
         this.sJitsiServerUrl = oOptions.jitsi_server;
+        this.sCallsProvider = oOptions.calls_provider || 'jitsi';
+        this.oRingingCalls = Object.create(null); // lot id => time its incoming call started ringing here
         this.aDatesItervals = [];
         this.aSearchJotsList = null;
         this.iScrollbarWidth = 0;
@@ -147,6 +149,7 @@
         this.quill = null;
 
         $(window).on('popstate', (e) => this.updateHistory(e));
+        this.initCallEvents();
 
         this.oNotifications = Object.assign({
             'inbox': 0,
@@ -2624,6 +2627,61 @@
         }
     };
 
+    /**
+     * Calls started, taken or ended elsewhere (in NEO, or on another device of the member) come from the
+     * sockets server as 'call_<profile id>' of the 'bx_messenger' channel; calls between site pages also
+     * come through the jot server (getVideoCall).
+     */
+    oMessenger.prototype.initCallEvents = function () {
+        const iProfileId = +this.oSettings.user_id;
+        if (!iProfileId || typeof window.oBxDolSockets?.subscribe !== 'function')
+            return;
+
+        window.oBxDolSockets.subscribe('bx', 'messenger', 'call_' + iProfileId, (oData) => {
+            const iLot = +oData?.convo;
+            if (!iLot)
+                return;
+
+            switch (oData.call) {
+                case 'start':
+                    this.getVideoCall({ lot: iLot, vc: 'start', user_id: +oData.user_id });
+                    break;
+
+                case 'stop':
+                case 'joined':
+                    this.hideCallPopup(iLot);
+                    break;
+
+                case 'declined':
+                    // A one-to-one call ends when the other member does not take it.
+                    if (this.oJitsi && +this.oJitsi._lotId === iLot && +this.oJitsi._participantsNumber <= 2) {
+                        this.closeJitsi(this.sJitsiMain, iLot);
+                        this.beep();
+                    }
+                    break;
+            }
+        });
+    };
+
+    /**
+     * Hides the incoming call window of the chat without telling the others.
+     */
+    oMessenger.prototype.hideCallPopup = function (iLotId) {
+        const oPopup = $(`div[data-conferance='${iLotId}']`);
+
+        this.stopActiveSound();
+        delete this.oRingingCalls[iLotId];
+        if (typeof (this.aJitisActiveUsers[iLotId]) !== 'undefined')
+            delete this.aJitisActiveUsers[iLotId];
+
+        if (oPopup.length)
+            oPopup
+                .closest('.bx-popup-active:visible')
+                .dolPopupHide({
+                    removeOnClose: true
+                });
+    };
+
     oMessenger.prototype.getVideoCall = function ({ lot, vc, user_id }) {
         const _this = this;
 
@@ -2632,6 +2690,11 @@
 
         switch (vc) {
             case 'start':
+                // The same call can arrive from the jot server and from the sockets server.
+                if (_this.oRingingCalls[lot] && Date.now() - _this.oRingingCalls[lot] < 15000)
+                    break;
+
+                _this.oRingingCalls[lot] = Date.now();
                 if (!$(_this.sJitsiMain).length && (!_oMessenger.isBlockVersion() || (_oMessenger.isBlockVersion() && _oMessenger.oSettings.lot === lot)))
                     $.get('modules/?r=messenger/get_call_popup', { lot },
                         function (oData) {
@@ -2653,6 +2716,8 @@
                         }, 'json');
                 break;
             case 'stop':
+                // The call ended: a new call in the chat rings again.
+                delete _this.oRingingCalls[lot];
                 if (typeof (_this.aJitisActiveUsers[lot]) !== 'undefined') {
                     if ($(`div[data-conferance='${lot}']`).length && _this.aJitisActiveUsers[lot].owner === user_id) {
                         _this.onCloseCallPopup($(`div[data-conferance='${lot}']`), lot);
@@ -3464,7 +3529,10 @@
                 return false;
             };
 
-        if (oMUtils.isMobileDevice()) {
+        // LiveKit calls run in the browser on every device.
+        if (this.sCallsProvider === 'livekit')
+            fDesktopCall();
+        else if (oMUtils.isMobileDevice()) {
             if (!oMUtils.isUnaMobileApp())
                 bx_confirm(_t('_bx_messenger_jitsi_mobile_warning'), fDesktopCall, fMobileCall);
             else
@@ -3474,6 +3542,9 @@
     };
 
     oMessenger.prototype.onCloseCallPopup = function (oEl, iLotId, sType = 'break', bClose = true) {
+        // Taken or declined here: a new call in the chat rings again.
+        delete this.oRingingCalls[iLotId];
+
         const oParams = {
             type: 'vc',
             vc: sType,
@@ -3506,7 +3577,9 @@
             });
     };
 
-    oMessenger.prototype.closeJitsi = function (oElement, iLotID) {
+    oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity) {
+        delete this.oRingingCalls[iLotID];
+
         const oJitsi = this.oJitsi,
             _this = this,
             { jotMain } = window.oMessengerSelectors.JOT,
@@ -3531,7 +3604,7 @@
                 };
 
                 _this.stopActiveSound();
-                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot }, (oData) => {
+                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot, identity: sIdentity || (oJitsi && oJitsi._identity) || '' }, (oData) => {
                     if (+oData.code && oData.msg)
                         bx_alert(oData.msg);
                     sFunc();
@@ -4360,7 +4433,7 @@
                 $(window)
                     .on('beforeunload', () => _t('_bx_messenger_are_you_sure_close_jisti'))
                     .on('unload', () => {
-                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId }, (oData) => {
+                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId, identity: oJitsi._identity || '' }, (oData) => {
                             const oInfo = {
                                 jot_id: oJitsi._jotId,
                                 addon: 'vc',
@@ -4389,8 +4462,8 @@
             }
         },
 
-        onJitsiClose: (oElement, iLotId) => {
-            _oMessenger.closeJitsi(oElement, iLotId);
+        onJitsiClose: (oElement, iLotId, sIdentity) => {
+            _oMessenger.closeJitsi(oElement, iLotId, sIdentity);
         },
 
         /**
@@ -4561,6 +4634,10 @@
                 }));
         },
         onHangUp: (oEl, iLotId) => {
+            // The one who started the call learns of it through the sockets server too, in NEO as well.
+            if (_oMessenger.sCallsProvider === 'livekit')
+                $.post('modules/?r=messenger/decline_call', { lot: iLotId });
+
             _oMessenger.onCloseCallPopup(oEl, iLotId);
         },
         stopActiveSound: () => _oMessenger.stopActiveSound(),
