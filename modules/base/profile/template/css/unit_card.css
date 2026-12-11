@@ -467,6 +467,19 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     margin-inline: -0.5rem;
     gap: 0.125rem;
 }
+/* a wrapper inside a wrapper (recommendation_block.html) takes the inset once: the rows' hover fill stays 8px from the block's
+   edges and their content 16px, as the menu rows', and the inner list is as wide as the block, not as its widest row */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    -webkit-flex: 1 1 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: 0;
+}
+/* the pager under the rows: 12px from the block's bottom edge, lined up with the rows' fill at the start */
+html .bx-layout-column-thin .bx-content-padding-block > .bx-recommendation .bx-recommendation-paginate {
+    margin-bottom: -0.25rem;
+}
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
     -webkit-flex: 0 0 100%;
     flex: 0 0 100%;
@@ -522,10 +535,17 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     min-width: 0;
     padding: 0;
 }
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button, .bx-base-pofile-card-view) {
-    padding-inline-end: 6.25rem;
+/* room for the buttons at the end: 28px icon buttons 6px apart, and 8px before them; a button with a label keeps up to 100px */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button) {
+    padding-inline-end: 2.25rem;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button + .bx-menu-item-button) {
+    padding-inline-end: 4.375rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-base-pofile-card-view, .bx-menu-item-button-first .bx-btn > u:only-child, .bx-menu-item-button-first .sys-action-do-text:only-child) {
+    padding-inline-end: 6.25rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button-first .bx-btn > u:only-child, .bx-menu-item-button-first .sys-action-do-text:only-child):has(.bx-menu-item-button + .bx-menu-item-button) {
     padding-inline-end: 8rem;
 }
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-name {
@@ -609,13 +629,18 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     min-width: 0;
     gap: 0.25rem;
 }
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(u, .sys-action-do-text) > :is(i.sys-icon, svg.sys-icon, svg.lucide),
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(u, .sys-action-do-text) .sys-action-do-icon,
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn:has(u) > :is(i.sys-icon, svg.sys-icon, svg.lucide) {
     display: none;
 }
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn .sys-action-do-text,
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn u,
+/* the main button is an icon, like the one beside it, with its label for screen readers; a button with no icon shows its label */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) {
+    width: 1.75rem;
+    min-width: 1.75rem;
+    max-width: 1.75rem;
+    padding: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn > u:only-child,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn .sys-action-do-text:only-child,
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn u {
     position: static;
     width: auto;
@@ -648,7 +673,9 @@ html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn .sys-action-do-text,
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn u,
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn .sys-action-do-text,
-html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn u {
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn u,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) .sys-action-do-text,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) u {
     position: absolute;
     width: 1px;
     height: 1px;
