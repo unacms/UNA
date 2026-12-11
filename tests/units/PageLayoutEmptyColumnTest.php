@@ -27,9 +27,12 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
 
         // Hidden on the site, kept in Studio's builder and while editing in place (a place to drop a block).
         $this->assertStringContainsString(
-            "html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-col:not(:has(> .bx-layout-cell > *)) {\n        @apply hidden;\n    }",
+            "html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-col:not(:has(.bx-layout-cell > *)) {\n        @apply hidden;\n    }",
             $sCss
         );
+
+        // The cell may be wrapped (.theiaStickySidebar), so no child combinator from the column.
+        $this->assertStringNotContainsString('.bx-layout-col:not(:has(> .bx-layout-cell', $sCss);
 
         // The main column may grow; it does only when a column beside it is gone.
         $this->assertStringContainsString(
