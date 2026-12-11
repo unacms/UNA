@@ -463,9 +463,17 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
         const incoming: Jot[] = Array.isArray(jotUpdated.data?.jots) ? jotUpdated.data.jots : [];
 
-        // An open thread is loaded again for any change in the conversation: a reply may sit deep in its chain.
-        if (threadRef.current && ['added', 'edited', 'deleted'].includes(String(jotUpdated.action)))
-            loadThread(threadRef.current.root, true);
+        // An open thread is loaded again for a change in it: a reply to one of its messages (at any depth), or
+        // one of its messages edited or deleted. Changes elsewhere in the conversation leave it as it is.
+        const openThread = threadRef.current;
+        if (openThread) {
+            const inThread = new Set(openThread.jots.map(item => Number(item.id)));
+            const touches = jotUpdated.action == 'deleted'
+                ? inThread.has(Number(jotUpdated.data))
+                : ['added', 'edited'].includes(String(jotUpdated.action)) && incoming.some(jot =>
+                    inThread.has(Number(jot?.id)) || inThread.has(Number(jot?.reply)) || Number(jot?.thread) === openThread.root);
+            if (touches) loadThread(openThread.root, true);
+        }
 
         // Saved section: the list holds the viewer's saved messages only, new ones aren't saved yet.
         if (jotUpdated.action == 'added' && selectedMenuRef.current !== 'saved') {

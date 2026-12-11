@@ -2839,7 +2839,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
             'lot_id' => $iLotId,
             'reply_thread' => $iRootId,
             'display' => true,
-            'read' => true,
+            // Read state is a mark in the feed's order: a thread holds messages from across the conversation,
+            // so reading it would mark as read the feed's messages between them. The feed reads them.
+            'read' => false,
         ]);
 
         return $this->parseHtmlByName('reply-thread.html', [

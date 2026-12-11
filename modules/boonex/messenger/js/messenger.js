@@ -3020,7 +3020,12 @@
         // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
         // someone else (a socket event names its author) and after a reconnect, not when it is scrolled.
         if (this.iReplyThreadRoot) {
-            const bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && ['new', 'edit', 'delete', 'reaction', 'update_attachment', 'vc'].includes(sChange);
+            // ... only for a change in this thread: a reply to one of its messages, or one of its messages changed
+            const oThread = $('[data-reply-thread]'),
+                bInThread = (iId) => +iId > 0 && $(`${jotMain}[data-id="${+iId}"]`, oThread).length > 0,
+                bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && (
+                    (sChange === 'new' && typeof addon === 'object' && addon !== null && bInThread(addon.reply)) ||
+                    (['edit', 'delete', 'reaction', 'update_attachment', 'vc'].includes(sChange) && bInThread(jot_id)));
             if (bFromOthers || (action === 'msg' && !position)) {
                 clearTimeout(this.iReplyThreadReload);
                 this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);

@@ -319,6 +319,24 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testOpeningAThreadReadsNothing(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oModule = $this->bxModule();
+        $oDb = $oModule->_oDb;
+
+        // everything after the first message is unread; the thread holds 'second', the newest message
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['reply']);
+        $aBefore = $oDb->getNewJots($iProfileId, $iLotId);
+        $this->assertNotEmpty($aBefore);
+
+        $this->assertSame(0, $this->bxServices()->serviceGetReplyThread(['jot' => $aIds['root']])['code']);
+        $this->assertEquals($aBefore, $oDb->getNewJots($iProfileId, $iLotId), 'The app\'s thread marks nothing read.');
+
+        $oModule->_oTemplate->getReplyThread($iProfileId, $iLotId, $aIds['root']);
+        $this->assertEquals($aBefore, $oDb->getNewJots($iProfileId, $iLotId), 'The site\'s thread marks nothing read: \'plain\' is still unread.');
+    }
+
     public function testThreadNeedsAParticipant(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();

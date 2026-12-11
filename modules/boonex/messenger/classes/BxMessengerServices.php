@@ -636,7 +636,8 @@ class BxMessengerServices extends BxDol
         return [
             'code' => 0,
             'root' => $iRootId,
-            'jots' => $this->_getJotsApi($aJots, $iLotId, $this->_normalizeConvoHash($aLotInfo[$CNF['FIELD_HASH']])),
+            // not read here: read state is a mark in the feed's order, which a thread doesn't follow
+            'jots' => $this->_getJotsApi($aJots, $iLotId, $this->_normalizeConvoHash($aLotInfo[$CNF['FIELD_HASH']]), false, false),
             'hide_replies' => $this->_oModule->_oDb->isLotHideReplies($iLotId) ? 1 : 0,
         ];
     }
@@ -645,7 +646,7 @@ class BxMessengerServices extends BxDol
      * Messages of a conversation as the apps get them. A message that starts a thread has its
      * replies' number (`replies`), a reply the message its thread starts with (`thread`).
      */
-    protected function _getJotsApi($aJots, $iLotId, $sLotHash, $bBroadcast = false)
+    protected function _getJotsApi($aJots, $iLotId, $sLotHash, $bBroadcast = false, $bRead = true)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
@@ -674,7 +675,8 @@ class BxMessengerServices extends BxDol
             foreach($aJots as &$aJot) {
                 $iJotId = $aJot[$CNF['FIELD_MESSAGE_ID']];
 
-                $this->_oModule->_oDb->readMessage($iJotId, $this->_iProfileId);
+                if ($bRead)
+                    $this->_oModule->_oDb->readMessage($iJotId, $this->_iProfileId);
 
                 // Images go to 'files' (the carousel), every other file to 'attachments'.
                 $aFiles = $aAttachments = [];
