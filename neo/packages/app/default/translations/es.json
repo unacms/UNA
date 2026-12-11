@@ -633,5 +633,9 @@
     "replied": "respondió",
     "posted": "publicó",
     "Formatting": "Formato",
-    "Hide formatting": "Ocultar formato"
+    "Hide formatting": "Ocultar formato",
+    "Thread": "Hilo",
+    "View thread": "Ver el hilo",
+    "thread_replies": "{{count}} respuesta",
+    "thread_replies_plural": "{{count}} respuestas"
 }

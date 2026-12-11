@@ -296,6 +296,10 @@
 	<string name="_bx_messenger_jot_menu_reaction"><![CDATA[Добавить реакцию]]></string>
 	<string name="_bx_messenger_jot_menu_reply"><![CDATA[Ответить]]></string>
 	<string name="_bx_messenger_reply_audio_file"><![CDATA[Аудио файл - "{0}"]]></string>
+	<string name="_bx_messenger_reply_thread_back"><![CDATA[Назад]]></string>
+	<string name="_bx_messenger_reply_thread_many"><![CDATA[Ответов: {0}]]></string>
+	<string name="_bx_messenger_reply_thread_one"><![CDATA[1 ответ]]></string>
+	<string name="_bx_messenger_reply_thread_title"><![CDATA[Тред]]></string>
 	<string name="_bx_messenger_jot_menu_edit"><![CDATA[Редактировать сообщение]]></string>
 	<string name="_bx_messenger_jot_menu_remove"><![CDATA[Удалить запись]]></string>
 	<string name="_bx_messenger_jot_menu_thread"><![CDATA[Ответить отдельно]]></string>
@@ -322,6 +326,7 @@
 	<string name="_bx_messenger_txt_email_message_in"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> прислал(а) сообщение в «{entry_caption}»]]></string>
 	<string name="_bx_messenger_txt_email_mention"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> упомянул(а) вас в сообщении]]></string>
 	<string name="_bx_messenger_txt_email_broadcast"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> прислал(а) рассылку]]></string>
+	<string name="_bx_messenger_lot_options_hide_replies"><![CDATA[Показывать ответы только в тредах]]></string>
 	<string name="_bx_messenger_lot_parts_empty"><![CDATA[Пожалуйста укажите хотя бы одного участника разговора!]]></string>
 	<string name="_bx_messenger_dont_update_title"><![CDATA[Не обновлять заголовок страницы при поступлении новых сообщений]]></string>
 	<string name="_bx_messenger_acl_action_edit_messages"><![CDATA[Редактировать сообщения]]></string>

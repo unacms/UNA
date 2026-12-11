@@ -633,5 +633,9 @@
     "replied": "hat geantwortet",
     "posted": "hat gepostet",
     "Formatting": "Formatierung",
-    "Hide formatting": "Formatierung ausblenden"
+    "Hide formatting": "Formatierung ausblenden",
+    "Thread": "Thread",
+    "View thread": "Thread öffnen",
+    "thread_replies": "{{count}} Antwort",
+    "thread_replies_plural": "{{count}} Antworten"
 }

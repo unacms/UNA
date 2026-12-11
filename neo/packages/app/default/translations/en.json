@@ -238,5 +238,9 @@
     "Could not resend verification email. Please try again.": "Could not resend verification email. Please try again.",
     "optional": "optional",
     "replied": "replied",
-    "posted": "posted"
+    "posted": "posted",
+    "Thread": "Thread",
+    "View thread": "View thread",
+    "thread_replies": "{{count}} reply",
+    "thread_replies_plural": "{{count}} replies"
 }

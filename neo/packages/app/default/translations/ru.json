@@ -656,5 +656,10 @@
     "The changes weren't saved. Try again.": "Изменения не сохранены. Попробуйте ещё раз.",
     "The order wasn't saved. Try again.": "Порядок не сохранён. Попробуйте ещё раз.",
     "Formatting": "Форматирование",
-    "Hide formatting": "Скрыть форматирование"
+    "Hide formatting": "Скрыть форматирование",
+    "Thread": "Тред",
+    "View thread": "Открыть тред",
+    "thread_replies_0": "{{count}} ответ",
+    "thread_replies_1": "{{count}} ответа",
+    "thread_replies_2": "{{count}} ответов"
 }
