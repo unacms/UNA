@@ -49,10 +49,10 @@ class BxDolSocketsSoketiTest extends BxDolTestCase
         $o = $this->sockets();
         $oPusher = new class {
             public array $aBatches = [];
-            public function triggerBatch(array $aBatch): object
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
             {
                 $this->aBatches[] = $aBatch;
-                return (object) [];
+                return \GuzzleHttp\Promise\Create::promiseFor((object) []);
             }
         };
         $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
@@ -73,15 +73,38 @@ class BxDolSocketsSoketiTest extends BxDolTestCase
         $o = $this->sockets();
         $oPusher = new class {
             public int $iCalls = 0;
-            public function triggerBatch(array $aBatch): object
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
             {
                 $this->iCalls++;
-                return (object) [];
+                return \GuzzleHttp\Promise\Create::promiseFor((object) []);
             }
         };
         $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
 
         $o->sendEvents('bx', 'messenger', []);
         $this->assertSame(0, $oPusher->iCalls);
+    }
+
+    public function testAFailedRequestDoesNotStopTheOthers(): void
+    {
+        $o = $this->sockets();
+        $oPusher = new class {
+            public int $iCalls = 0;
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
+            {
+                return ++$this->iCalls === 1
+                    ? \GuzzleHttp\Promise\Create::rejectionFor(new Exception('The sockets server did not answer.'))
+                    : \GuzzleHttp\Promise\Create::promiseFor((object) []);
+            }
+        };
+        $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
+
+        $aEvents = [];
+        for ($i = 1; $i <= 15; $i++) {
+            $aEvents['call_' . $i] = ['convo' => 7];
+        }
+        $o->sendEvents('bx', 'messenger', $aEvents);
+
+        $this->assertSame(2, $oPusher->iCalls, 'Both requests were sent; the failure is logged, not thrown.');
     }
 }

@@ -90,6 +90,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
     {
         $this->assertFalse($this->callsAllowed('', self::KEY, self::SECRET), 'No URL.');
         $this->assertFalse($this->callsAllowed(self::URL, '', self::SECRET), 'No key.');
+        $this->assertFalse($this->callsAllowed(self::URL, self::KEY, 'secret-of-31-bytes-is-too-short'), 'A secret too short to sign tokens: no call starts that could not be joined.');
         $this->assertFalse($this->callsAllowed(self::URL, self::KEY, ' '), 'A blank secret is no secret.');
         $this->assertTrue($this->callsAllowed(self::URL, self::KEY, self::SECRET));
     }
@@ -99,6 +100,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         bx_import('LiveKit', $this->bxModule()->_aModule);
 
         $this->assertFalse((new BxMessengerLiveKit(self::URL, self::KEY, ''))->getToken('room', 1), 'No token without a secret.');
+        $this->assertFalse((new BxMessengerLiveKit(self::URL, self::KEY, 'secret-of-31-bytes-is-too-short'))->getToken('room', 1), 'A short secret gives no token, and nothing is thrown.');
 
         $oLiveKit = new BxMessengerLiveKit(self::URL, self::KEY, self::SECRET);
         $this->assertFalse($oLiveKit->getToken('', 1), 'No token without a room.');

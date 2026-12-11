@@ -578,7 +578,10 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
     protected function isCallsServiceReady($sPrefix)
     {
         if ($this->getCallsProvider($sPrefix) == 'livekit') {
-            return trim((string)getParam($sPrefix . 'livekit_url')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_key')) !== '' && trim((string)getParam($sPrefix . 'livekit_api_secret')) !== '';
+            // The same rule the tokens are signed by, a secret too short for them included.
+            bx_import('LiveKit', array('class_prefix' => $this->_sClassPrefix, 'path' => $this->_sDirectory));
+            $oLiveKit = new BxMessengerLiveKit(getParam($sPrefix . 'livekit_url'), getParam($sPrefix . 'livekit_api_key'), getParam($sPrefix . 'livekit_api_secret'));
+            return $oLiveKit->isConfigured();
         }
 
         return trim((string)getParam($sPrefix . 'jitsi_server')) !== '';

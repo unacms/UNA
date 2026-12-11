@@ -41,7 +41,8 @@ class BxDolSocketsSoketi extends BxDolSockets
     }
 
     /**
-     * Ten events a request (the batch limit of Pusher and of Soketi by default) instead of one.
+     * Ten events a request (the batch limit of Pusher and of Soketi by default) instead of one, and the requests all
+     * at once: the page waits for the slowest of them, BX_DOL_SOCKETS_TIMEOUT at most, not for each in turn.
      */
     public function sendEvents($sSocket, $iContentId, $aEvents)
     {
@@ -50,12 +51,23 @@ class BxDolSocketsSoketi extends BxDolSockets
             $aBatch[] = array('channel' => $sSocket . '_' . $iContentId, 'name' => $sEvent, 'data' => $sMessage);
         }
 
+        $aRequests = array();
         foreach (array_chunk($aBatch, 10) as $aChunk) {
             try {
-                $this->getPusher()->triggerBatch($aChunk);
+                $aRequests[] = $this->getPusher()->triggerBatchAsync($aChunk);
             }
             catch (Exception $oException) {
                 $this->writeLog($oException->getFile() . ':' . $oException->getLine() . ' ' . $oException->getMessage(), BX_LOG_ERR);
+            }
+        }
+
+        if (empty($aRequests)) {
+            return;
+        }
+
+        foreach (\GuzzleHttp\Promise\Utils::settle($aRequests)->wait() as $aResult) {
+            if ($aResult['state'] === \GuzzleHttp\Promise\PromiseInterface::REJECTED) {
+                $this->writeLog($aResult['reason'] instanceof Throwable ? $aResult['reason']->getMessage() : (string)$aResult['reason'], BX_LOG_ERR);
             }
         }
     }

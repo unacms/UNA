@@ -25,6 +25,10 @@ class BxMessengerLiveKit
     // a long token would let a member who has left the chat into its later calls.
     const TOKEN_TTL = 600;
 
+    // Bytes: tokens are signed with HS256, whose key must be 256 bits at least (php-jwt refuses a shorter one).
+    // LiveKit's own secrets are longer.
+    const SECRET_MIN_LENGTH = 32;
+
     protected $_sUrl;
     protected $_sApiKey;
     protected $_sApiSecret;
@@ -36,9 +40,14 @@ class BxMessengerLiveKit
         $this->_sApiSecret = trim((string)$sApiSecret);
     }
 
+    /**
+     * The server and its key and secret are set, and the secret can sign tokens. Without that the chats have no
+     * calls, so a call never starts without a token for it.
+     */
     public function isConfigured()
     {
-        return $this->_sUrl !== '' && $this->_sApiKey !== '' && $this->_sApiSecret !== '';
+        // strlen: the key's length in bytes is what HS256 needs, not its length in characters.
+        return $this->_sUrl !== '' && $this->_sApiKey !== '' && strlen($this->_sApiSecret) >= self::SECRET_MIN_LENGTH;
     }
 
     /**
@@ -87,7 +96,13 @@ class BxMessengerLiveKit
             ],
         ];
 
-        return JWT::encode($aClaims, $this->_sApiSecret, 'HS256');
+        try {
+            return JWT::encode($aClaims, $this->_sApiSecret, 'HS256');
+        }
+        catch (Exception $oException) {
+            bx_log('bx_messenger', 'LiveKit token: ' . $oException->getMessage());
+            return false;
+        }
     }
 }
 
