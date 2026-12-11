@@ -168,7 +168,9 @@ jobs:
           if [ "$EVENT" = workflow_dispatch ]; then
             [ "$INPUT_RESET_DB" = true ] && reset_db=true
           elif [ "$EVENT" = push ]; then
-            gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | .labels[].name' | grep -qx 'reset-db' && reset_db=true
+            # Read first, so a failed API call fails this job instead of reading as "no label".
+            labels=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | .labels[].name')
+            printf '%s\n' "$labels" | grep -qx 'reset-db' && reset_db=true
           fi
           [ "$reset_db" = true ] && deploy_una=true
           if [ "$REF" != refs/heads/master ] || [ "$no_deploy" = true ]; then deploy_una=false; deploy_neo=false; reset_db=false; fi

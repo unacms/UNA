@@ -109,20 +109,20 @@ if [ "$rc" -eq 1 ]; then
     exit 1
 fi
 
-# A fresh install on request: set the service variable UNA_DB_RESET to a new value (a date will
-# do). When it differs from the value of the last reset, kept on the storage volume, this start
-# empties the database and the storage folder and installs again. The value is recorded only
-# after the install succeeds, so later starts with the same value leave the site alone, and a
-# failed install is tried again from scratch on the next start.
-RESET_MARK=storage/.una-db-reset
-RESET_TO=""
-if [ -n "${UNA_DB_RESET:-}" ] && [ "$UNA_DB_RESET" != "$(cat "$RESET_MARK" 2>/dev/null || true)" ]; then
+# A fresh install on request: CI sets the service variable UNA_DB_RESET to a new value (the
+# `reset-db` label, docs/ci.md), or anyone may set it by hand. When the database hasn't been
+# reset for that value yet, this start empties the database and the storage folder and installs
+# again. The value is recorded in the database only after the install succeeds, so later starts
+# leave the site alone, and a failed install is tried again from scratch on the next start.
+RESET_DONE=false
+if php /usr/local/lib/una-railway/reset.php pending; then
     echo "UNA_DB_RESET is '${UNA_DB_RESET}': emptying the database and storage for a fresh install..."
-    php /usr/local/lib/una-railway/reset.php
-    find storage -mindepth 1 -maxdepth 1 ! -name '.*' -exec rm -rf {} +  # keeps .htaccess and the mark
+    php /usr/local/lib/una-railway/reset.php drop
+    # Dotfiles (.htaccess) and the volume's lost+found stay.
+    find storage -mindepth 1 -maxdepth 1 ! -name '.*' ! -name lost+found -exec rm -rf {} +
     rm -rf cache/* cache_public/* tmp/*
     rm -f inc/header.inc.php
-    RESET_TO="$UNA_DB_RESET"
+    RESET_DONE=true
     rc=2
 fi
 
@@ -165,8 +165,8 @@ fi
 # the modules it depends on are current. A failed module is logged and tried again next start.
 php /usr/local/lib/una-railway/modules.php || echo "Installing missing modules failed (exit $?)" >&2
 
-if [ -n "$RESET_TO" ]; then
-    printf '%s' "$RESET_TO" > "$RESET_MARK"
+if [ "$RESET_DONE" = true ]; then
+    php /usr/local/lib/una-railway/reset.php mark
 fi
 
 # API key, origins and client URL for the NEO front end (idempotent, every start).
