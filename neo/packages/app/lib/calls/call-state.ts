@@ -17,6 +17,8 @@ export type ActiveCall = {
     /** Members of the chat when the call started: a one-to-one call ends when the other declines. */
     parts: number;
     audioOnly: boolean;
+    /** This device's participant in the room: leaving with it keeps the member's other devices in the call. */
+    identity?: string;
 };
 
 /** A call ringing on this device. */

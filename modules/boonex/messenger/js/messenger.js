@@ -3429,7 +3429,7 @@
             });
     };
 
-    oMessenger.prototype.closeJitsi = function (oElement, iLotID) {
+    oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity) {
         const oJitsi = this.oJitsi,
             _this = this,
             { jotMain } = window.oMessengerSelectors.JOT,
@@ -3454,7 +3454,7 @@
                 };
 
                 _this.stopActiveSound();
-                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot }, (oData) => {
+                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot, identity: sIdentity || (oJitsi && oJitsi._identity) || '' }, (oData) => {
                     if (+oData.code && oData.msg)
                         bx_alert(oData.msg);
                     sFunc();
@@ -4269,7 +4269,7 @@
                 $(window)
                     .on('beforeunload', () => _t('_bx_messenger_are_you_sure_close_jisti'))
                     .on('unload', () => {
-                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId }, (oData) => {
+                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId, identity: oJitsi._identity || '' }, (oData) => {
                             const oInfo = {
                                 jot_id: oJitsi._jotId,
                                 addon: 'vc',
@@ -4298,8 +4298,8 @@
             }
         },
 
-        onJitsiClose: (oElement, iLotId) => {
-            _oMessenger.closeJitsi(oElement, iLotId);
+        onJitsiClose: (oElement, iLotId, sIdentity) => {
+            _oMessenger.closeJitsi(oElement, iLotId, sIdentity);
         },
 
         /**

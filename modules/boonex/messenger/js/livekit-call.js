@@ -30,6 +30,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             _handlers: {},
             _disposed: false,
             _inCall: false, // the messenger has the member in the call: leaving needs stop_jvc
+            _identity: '', // this window's participant in the room: leaving it keeps the member's other devices in the call
             on: function (sEvent, fHandler) {
                 if (!this._handlers[sEvent])
                     this._handlers[sEvent] = [];
@@ -56,7 +57,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             const bInCall = oApi._inCall;
             oApi.dispose();
             if (bInCall)
-                oMessenger.onJitsiClose(null, oOptions.lot);
+                oMessenger.onJitsiClose(null, oOptions.lot, oApi._identity);
         });
         oObserver.observe(document.body, { childList: true, subtree: true });
 
@@ -138,7 +139,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                 case 'leave':
                     oApi._inCall = false; // closeJitsi leaves the call
-                    oMessenger.onJitsiClose(oButton, oOptions.lot);
+                    oMessenger.onJitsiClose(oButton, oOptions.lot, oApi._identity);
                     break;
             }
         }));
@@ -152,7 +153,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             // Closed while the call was starting: the member leaves it at once.
             if (oApi._disposed) {
                 if (+code !== 1)
-                    oMessenger.onJitsiClose(null, oOptions.lot);
+                    oMessenger.onJitsiClose(null, oOptions.lot, oData.identity);
                 return;
             }
 
@@ -160,12 +161,13 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 bx_loading('bx-messenger-jitsi', false);
                 bx_alert(message || _t('_bx_messenger_jisti_connection_error'));
                 oApi.dispose();
-                oMessenger.onJitsiClose(oGrid, oOptions.lot);
+                oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity);
                 return;
             }
 
             oApi._jotId = jot_id;
             oApi._participantsNumber = oData.parts;
+            oApi._identity = oData.identity || '';
             oApi._inCall = true;
             if (Array.isArray(opened))
                 oMessenger.updateJots(opened, 'vc');
@@ -202,7 +204,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     bx_loading('bx-messenger-jitsi', false);
                     bx_alert(_t('_bx_messenger_jisti_connection_error'));
                     oApi.dispose();
-                    oMessenger.onJitsiClose(oGrid, oOptions.lot);
+                    oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity);
                 });
         }, 'json')
             .fail(() => {

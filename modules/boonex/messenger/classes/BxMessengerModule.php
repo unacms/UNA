@@ -3615,7 +3615,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return;
         }
 
-        echoJson($this->leaveCall($iLotId));
+        echoJson($this->leaveCall($iLotId, (string) bx_get('identity')));
     }
 
     /**
@@ -3685,6 +3685,32 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $sRoom = $this->getCallRoom($iLotId);
         return $sRoom !== '' && $this->getLiveKit()->getParticipantsCount($sRoom) === 0;
+    }
+
+    /**
+     * Whether the logged member has another connection in the LiveKit room of the chat's call than the one that leaves
+     * (its identity, which the window got with its token). Without that identity, or an answer from LiveKit, no.
+     */
+    protected function isInCallElsewhere($iLotId, $sIdentity)
+    {
+        if (!$this->_oConfig->isLiveKit()) {
+            return false;
+        }
+
+        $oLiveKit = $this->getLiveKit();
+        if (!BxMessengerLiveKit::isIdentityOf($sIdentity, $this->_iProfileId)) {
+            return false;
+        }
+
+        $sRoom = $this->getCallRoom($iLotId);
+        $aIdentities = $sRoom !== '' ? $oLiveKit->getParticipants($sRoom) : null;
+        foreach ((array) $aIdentities as $sOther) {
+            if ($sOther !== $sIdentity && BxMessengerLiveKit::isIdentityOf($sOther, $this->_iProfileId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -3800,13 +3826,18 @@ class BxMessengerModule extends BxBaseModGeneralModule
     /**
      * Leaves the call of the chat; the call ends when the last member leaves.
      */
-    public function leaveCall($iLotId)
+    public function leaveCall($iLotId, $sIdentity = '')
     {
         $CNF = &$this->_oConfig->CNF;
 
         $iLotId = (int) $iLotId;
         if (!$iLotId || !$this->_iProfileId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             return array('code' => 1);
+        }
+
+        // One device of the member leaves; the member stays in the call while another of theirs is in it.
+        if ($this->isInCallElsewhere($iLotId, $sIdentity)) {
+            return array('code' => 0, 'ended' => 0);
         }
 
         $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
@@ -3872,12 +3903,14 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $oLiveKit = $this->getLiveKit();
-        $sToken = $oLiveKit->getToken($sRoom, $this->_iProfileId, $oProfile->getDisplayName(), array('avatar' => $oProfile->getThumb()));
+        $sIdentity = BxMessengerLiveKit::newIdentity($this->_iProfileId);
+        $sToken = $oLiveKit->getToken($sRoom, $this->_iProfileId, $oProfile->getDisplayName(), array('avatar' => $oProfile->getThumb()), $sIdentity);
         if (!$sToken) {
             return false;
         }
 
-        return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom);
+        // The window sends the identity back when it leaves: the member's other devices may still be in the call.
+        return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom, 'identity' => $sIdentity);
     }
 
     /**

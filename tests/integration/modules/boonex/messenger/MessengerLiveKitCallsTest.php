@@ -287,12 +287,38 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
     public function testWhoIsInTheRoomFromLiveKitsAnswer(): void
     {
         $this->bxModule()->getLiveKit(); // loads the class
-        $this->assertSame(2, BxMessengerLiveKit::getParticipantsCountFromResponse(200, '{"participants":[{"identity":"1-a"},{"identity":"2-b"}]}'));
-        $this->assertSame(0, BxMessengerLiveKit::getParticipantsCountFromResponse(200, '{}'), 'An empty room: LiveKit leaves the empty list out.');
-        $this->assertSame(0, BxMessengerLiveKit::getParticipantsCountFromResponse(404, '{"code":"not_found","msg":"requested room does not exist"}'), 'A room LiveKit has closed.');
-        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(401, '{"code":"unauthenticated","msg":"invalid token"}'));
-        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(0, false), 'No answer.');
-        $this->assertNull(BxMessengerLiveKit::getParticipantsCountFromResponse(200, '<html>'));
+        $this->assertSame(['1-0a0b0c0d', '2-0a0b0c0d'], BxMessengerLiveKit::getParticipantsFromResponse(200, '{"participants":[{"identity":"1-0a0b0c0d"},{"identity":"2-0a0b0c0d"}]}'));
+        $this->assertSame([], BxMessengerLiveKit::getParticipantsFromResponse(200, '{}'), 'An empty room: LiveKit leaves the empty list out.');
+        $this->assertSame([], BxMessengerLiveKit::getParticipantsFromResponse(404, '{"code":"not_found","msg":"requested room does not exist"}'), 'A room LiveKit has closed.');
+        $this->assertNull(BxMessengerLiveKit::getParticipantsFromResponse(401, '{"code":"unauthenticated","msg":"invalid token"}'));
+        $this->assertNull(BxMessengerLiveKit::getParticipantsFromResponse(0, false), 'No answer.');
+        $this->assertNull(BxMessengerLiveKit::getParticipantsFromResponse(200, '<html>'));
+    }
+
+    public function testEachConnectionIsAParticipantOfItsOwn(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $this->assertSame($aStart['identity'], JWT::decode($aStart['token'], new Key(self::SECRET, 'HS256'))->sub, 'The window learns its participant, to send it back when it leaves.');
+        $this->assertTrue(BxMessengerLiveKit::isIdentityOf($aStart['identity'], $iProfileId));
+        $this->assertFalse(BxMessengerLiveKit::isIdentityOf($aStart['identity'], $iProfileId + 1));
+        $this->assertFalse(BxMessengerLiveKit::isIdentityOf($iProfileId . '-x', $iProfileId));
+        $this->assertFalse(BxMessengerLiveKit::isIdentityOf((string)$iProfileId, $iProfileId));
+
+        $aAgain = $oModule->getCallAccess($this->iLotId);
+        $this->assertNotSame($aStart['identity'], $aAgain['identity'], 'A second device is another participant.');
+
+        // LiveKit doesn't answer here (nothing listens there), so the member's leaving ends the call as before.
+        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
+        $aLeave = $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'identity' => $aStart['identity']]));
+        $this->assertSame(0, $aLeave['code']);
+        $this->assertSame(1, $aLeave['ended']);
     }
 
     public function testANewMessageMovesTheChatUpInOneRequest(): void

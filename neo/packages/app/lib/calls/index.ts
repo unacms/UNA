@@ -41,14 +41,18 @@ export function useCallState(): CallState {
     return useSyncExternalStore(subscribeState, getCallState, getCallState);
 }
 
-const api = (method: string, lot: number) =>
-    '/api.php?r=bx_messenger/' + method + '/Services&params=' + encodeURIComponent(JSON.stringify({ lot }));
+const api = (method: string, lot: number, extra: Record<string, string> = {}) =>
+    '/api.php?r=bx_messenger/' + method + '/Services&params=' + encodeURIComponent(JSON.stringify({ lot, ...extra }));
+
+/** The leave_call request of this device's call: its identity, so the member's other devices stay in the call. */
+const leaveRequest = (lot: number, identity?: string) => api('leave_call', lot, identity ? { identity } : {});
 
 /** An event of the member's `call_<profile id>` channel. */
 export function handleCallEvent(event: CallEvent) {
+    const identity = state.active?.identity;
     const { state: next, leave } = nextCallState(state, event);
     setState(next);
-    if (leave) void fetcher(api('leave_call', leave), false, { silent: true });
+    if (leave) void fetcher(leaveRequest(leave, identity), false, { silent: true });
 }
 
 export async function getChatCallInfo(lot: number): Promise<ChatCallInfo | null> {
@@ -73,7 +77,14 @@ export async function startCall(lot: number, { audioOnly = false } = {}): Promis
 
     setState({
         incoming: state.incoming?.lot === lot ? null : state.incoming,
-        active: { lot, url: data.url, token: data.token, parts: Number(data.parts) || 0, audioOnly },
+        active: {
+            lot,
+            url: data.url,
+            token: data.token,
+            parts: Number(data.parts) || 0,
+            audioOnly,
+            identity: typeof data.identity === 'string' ? data.identity : undefined,
+        },
     });
     return {};
 }
@@ -82,8 +93,9 @@ export async function startCall(lot: number, { audioOnly = false } = {}): Promis
 export async function leaveCall() {
     const lot = state.active?.lot;
     if (!lot) return;
+    const identity = state.active?.identity;
     setState({ ...state, active: null });
-    await fetcher(api('leave_call', lot), false, { silent: true });
+    await fetcher(leaveRequest(lot, identity), false, { silent: true });
 }
 
 /**
@@ -92,8 +104,9 @@ export async function leaveCall() {
 export function leaveCallOnExit() {
     const lot = state.active?.lot;
     if (!lot) return;
+    const identity = state.active?.identity;
     setState({ ...state, active: null });
-    void fetcher(api('leave_call', lot), false, { silent: true, keepalive: true }).catch(() => undefined);
+    void fetcher(leaveRequest(lot, identity), false, { silent: true, keepalive: true }).catch(() => undefined);
 }
 
 /** Declines the call ringing on this device. */

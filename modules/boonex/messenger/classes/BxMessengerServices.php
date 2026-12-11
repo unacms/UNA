@@ -516,8 +516,9 @@ class BxMessengerServices extends BxDol
     {
         $aOptions = json_decode($sParams, true);
         $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
+        $sIdentity = isset($aOptions['identity']) && is_string($aOptions['identity']) ? $aOptions['identity'] : '';
 
-        return $this->_oModule->leaveCall($iLotId);
+        return $this->_oModule->leaveCall($iLotId, $sIdentity);
     }
 
     /**
