@@ -2150,12 +2150,12 @@ class BxMessengerDb extends BxBaseModGeneralDb
      * the same call, not in two that close each other.
      * @return bool false when the lock was not taken in time
      */
-    function lockCall($iLotId)
+    public function lockCall($iLotId)
     {
         return (int)$this->getOne("SELECT GET_LOCK(CONCAT(DATABASE(), '.bx_messenger_call_', :lot_id), 5)", array('lot_id' => (int)$iLotId)) === 1;
     }
 
-    function unlockCall($iLotId)
+    public function unlockCall($iLotId)
     {
         $this->getOne("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.bx_messenger_call_', :lot_id))", array('lot_id' => (int)$iLotId));
     }
