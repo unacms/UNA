@@ -43,4 +43,68 @@ class BxDolSocketsSoketiTest extends BxDolTestCase
         $this->bxSetProtected($o, '_sJsObject', 'oBxDolSockets', BxDolSocketsSoketi::class);
         $this->assertStringContainsString('var oBxDolSockets = new BxDolSockets(', $o->getJsCode());
     }
+
+    public function testEventsGoTenARequest(): void
+    {
+        $o = $this->sockets();
+        $oPusher = new class {
+            public array $aBatches = [];
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
+            {
+                $this->aBatches[] = $aBatch;
+                return \GuzzleHttp\Promise\Create::promiseFor((object) []);
+            }
+        };
+        $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
+
+        $aEvents = [];
+        for ($i = 1; $i <= 23; $i++) {
+            $aEvents['call_' . $i] = ['convo' => 7, 'call' => 'start'];
+        }
+        $o->sendEvents('bx', 'messenger', $aEvents);
+
+        $this->assertSame([10, 10, 3], array_map('count', $oPusher->aBatches), 'One request for each ten events.');
+        $this->assertSame(['channel' => 'bx_messenger', 'name' => 'call_1', 'data' => ['convo' => 7, 'call' => 'start']], $oPusher->aBatches[0][0]);
+        $this->assertSame('call_23', $oPusher->aBatches[2][2]['name']);
+    }
+
+    public function testNoRequestWithoutEvents(): void
+    {
+        $o = $this->sockets();
+        $oPusher = new class {
+            public int $iCalls = 0;
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
+            {
+                $this->iCalls++;
+                return \GuzzleHttp\Promise\Create::promiseFor((object) []);
+            }
+        };
+        $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
+
+        $o->sendEvents('bx', 'messenger', []);
+        $this->assertSame(0, $oPusher->iCalls);
+    }
+
+    public function testAFailedRequestDoesNotStopTheOthers(): void
+    {
+        $o = $this->sockets();
+        $oPusher = new class {
+            public int $iCalls = 0;
+            public function triggerBatchAsync(array $aBatch): \GuzzleHttp\Promise\PromiseInterface
+            {
+                return ++$this->iCalls === 1
+                    ? \GuzzleHttp\Promise\Create::rejectionFor(new Exception('The sockets server did not answer.'))
+                    : \GuzzleHttp\Promise\Create::promiseFor((object) []);
+            }
+        };
+        $this->bxSetProtected($o, '_oPusher', $oPusher, BxDolSocketsSoketi::class);
+
+        $aEvents = [];
+        for ($i = 1; $i <= 15; $i++) {
+            $aEvents['call_' . $i] = ['convo' => 7];
+        }
+        $o->sendEvents('bx', 'messenger', $aEvents);
+
+        $this->assertSame(2, $oPusher->iCalls, 'Both requests were sent; the failure is logged, not thrown.');
+    }
 }

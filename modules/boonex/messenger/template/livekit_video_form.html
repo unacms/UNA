@@ -1,0 +1,13 @@
+<link rel="stylesheet" type="text/css" href="__css_link__" />
+<div class="bx-messenger-jitsi-area bx-messenger-livekit">
+    <div class="bx-messenger-livekit-title">__title__</div>
+    <div class="bx-messenger-livekit-grid" id="bx-messenger-jitsi" data-lot="__id__"></div>
+    <div class="bx-messenger-livekit-buttons">
+        <button type="button" class="bx-btn" data-lk-action="mic" data-on="<bx_text_attribute:_bx_messenger_call_mute />" data-off="<bx_text_attribute:_bx_messenger_call_unmute />"><bx_text:_bx_messenger_call_mute /></button>
+        <button type="button" class="bx-btn" data-lk-action="camera" data-on="<bx_text_attribute:_bx_messenger_call_camera_off />" data-off="<bx_text_attribute:_bx_messenger_call_camera_on />"><bx_text:_bx_messenger_call_camera_off /></button>
+        <button type="button" class="bx-btn bx-btn-primary" data-lk-action="leave"><bx_text:_bx_messenger_call_leave /></button>
+    </div>
+</div>
+<script>
+    bx_get_scripts(['__lib_link__', '__call_link__'], () => oMessengerLiveKitCall.start(__options__));
+</script>

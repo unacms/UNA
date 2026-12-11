@@ -6,6 +6,7 @@ import Informer from 'app/components/elements/informer';
 import Suggestions from 'app/ui/molecules/misc/suggestions';
 import AsyncWorker from 'app/ui/molecules/system/async-worker';
 import PushPrompt from 'app/ui/molecules/system/push-prompt-host';
+import CallHost from 'app/ui/molecules/call/call-host';
 import { View } from 'app/design/view';
 import { useCurrentUser } from 'app/context/user'
 import BottomSheet from 'app/ui/molecules/dialogs/bottomsheet-content';
@@ -76,6 +77,7 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
             <Suggestions />
             <AsyncWorker />
             <PushPrompt />
+            <CallHost />
             {hasSidebar && <AppSidebar pageData={data} />}
             {!isDesktop && <Informer />}
             <HeaderOptionsProvider>

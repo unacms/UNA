@@ -11,6 +11,7 @@ import AsyncWorker from 'app/ui/molecules/system/async-worker';
 import Subscriber from 'app/ui/molecules/system/subscriber';
 import InterfaceSounds from 'app/ui/molecules/system/interface-sounds';
 import PushPrompt from 'app/ui/molecules/system/push-prompt-host';
+import CallHost from 'app/ui/molecules/call/call-host';
 import { useFonts } from 'expo-font';
 import { enableFreeze, enableScreens } from 'react-native-screens';
 import fonts from 'app/customization/design/fonts/fonts';
@@ -274,6 +275,7 @@ export default function Tabs() {
             <Subscriber />
             <InterfaceSounds />
             <PushPrompt />
+            <CallHost />
             <View className="flex-1">
                 {nativeTabs ? null : (
                     <View className="w-full z-50"><AsyncWorker /></View>

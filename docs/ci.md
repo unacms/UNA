@@ -30,6 +30,12 @@ Every push to master runs the whole PHPUnit suite, on PHP 8.3 and 8.5, whatever 
 
 These deploys (production and previews) are demos, so they stay out of search engines: UNA's image sends `X-Robots-Tag: noindex` (`scripts/railway/entrypoint.sh`) and NEO's builds with `NEO_NOINDEX=1` (`scripts/railway/neo/Dockerfile`), which adds the same header, a `noindex` on every page and no sitemap in robots.txt. A service variable `UNA_NOINDEX=0` or `NEO_NOINDEX=0` turns it off.
 
+## The production database
+
+Every start of UNA on Railway (`scripts/railway/entrypoint.sh`) brings an existing database up to the code it runs: the migrations, then every module of the image that the database doesn't have yet (`scripts/railway/modules.php`, which leaves out deprecated and hidden modules and those in the service variable `UNA_SKIP_MODULES`, by default `bx_elasticsearch,bx_opencv`; `-` skips none), then missing language strings. Content and accounts stay.
+
+For a full reinstall, add the **`reset-db`** label to a PR before merging it, or press **Run workflow** on `master` with **reset database** ticked. The production deploy then sets `UNA_DB_RESET` on the `una` service to the run's id. On the next start, a value the database has not been reset for (the last one is kept in the database, in the hidden option `sys_railway_db_reset`) makes it drop every table, empty `storage/`, and install UNA with every module and, with `UNA_DEMO_SEED=1`, the demo content. All accounts, content and settings are lost; the site is down for about 10 minutes. Later starts with the same value leave the database alone. A failed install records nothing, so the next start tries the reset again.
+
 ## Previews
 
 - A PR gets a Railway preview only when it has the **`preview`** label. Adding the label starts a full CI run that tests the PR and deploys both UNA and NEO into the environment `pr-<number>`. The PR comment lists the URLs. A fresh UNA install takes about 10 minutes.
