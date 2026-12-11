@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110930_rc4_shopify 2026110990_rc4_shopify_version 2026112079_english_grammar_en 2026112093_menu_title_en 2026112581_add_icon 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120220_install_leftover_words_en 2026120233_install_sentence_case_member_4 -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_shopify_form_entry_input_code_err"><![CDATA[Product ID is required. Please fill in this field.]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_title_err"><![CDATA[Title is required. Please fill in this field]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string_upd>
+    <string_upd name="_bx_shopify_menu_item_title_system_entries_home"><![CDATA[Shopify]]></string_upd>
+    <string_upd name="_bx_shopify_menu_item_title_entries_home"><![CDATA[Shopify]]></string_upd>
+    <string_upd name="_bx_shopify_option_enable_auto_approve"><![CDATA[Approve new shop items automatically]]></string_upd>
+    <string_upd name="_bx_shopify_msg_save_settings"><![CDATA[Settings saved.]]></string_upd>
+</resources>

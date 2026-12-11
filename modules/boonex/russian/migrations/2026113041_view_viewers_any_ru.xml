@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- Views: the ACL action for who viewed any content. -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_acl_action_view_view_viewers"><![CDATA[Просмотры - Просматривать смотревших для любого контента]]></string_add>
-</resources>

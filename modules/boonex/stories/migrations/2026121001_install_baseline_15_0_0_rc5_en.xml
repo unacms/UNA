@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112200_wording_modules_en 2026112581_add_icon 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120232_install_sentence_case_member_3 -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_stories_grid_action_title_adm_clear_reports"><![CDATA[Clear reports]]></string_upd>
+    <string_upd name="_bx_stories_form_entry_input_title_err"><![CDATA[Caption is required min 3 max 160.]]></string_upd>
+    <string_upd name="_bx_stories_form_entry_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string_upd>
+    <string_upd name="_bx_stories_form_entry_input_pictures_err"><![CDATA[Content is required. Please select at least one photo or video.]]></string_upd>
+    <string_upd name="_bx_stories_txt_err_cannot_perform_action"><![CDATA[The action could not be completed. Please try again.]]></string_upd>
+    <string_upd name="_bx_stories_option_enable_auto_approve"><![CDATA[Approve new stories automatically]]></string_upd>
+</resources>

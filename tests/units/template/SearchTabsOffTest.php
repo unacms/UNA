@@ -3,12 +3,11 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * One search window: a module's "Search" tab is off as installed (its page stays for projects that use it), and sites
- * that are installed get it off by their module's migration, only where the tab is still as installed.
+ * One search window: a module's "Search" tab is off as installed (its page stays for projects that use it).
  */
 class SearchTabsOffTest extends TestCase
 {
-    public function testEveryModuleSearchTabIsOffAndHasItsMigration(): void
+    public function testEveryModuleSearchTabIsOff(): void
     {
         $sRoot = dirname(__DIR__, 3) . '/';
         $iFound = 0;
@@ -29,11 +28,6 @@ class SearchTabsOffTest extends TestCase
 
                 $sApp = @file_get_contents($sModuleDir . '/install/sql/enable-app.sql');
                 $this->assertStringNotContainsString("`name`='" . $a[3] . "'", (string)$sApp, $a[3] . ' is not turned on for the apps');
-
-                $sMigration = @file_get_contents($sModuleDir . '/migrations/2026112595_search_tab_off.sql');
-                $this->assertIsString($sMigration, $a[3] . ': migration');
-                $this->assertStringContainsString("SET `active` = 0 WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `name` = '" . $a[3] . "' AND `active` = 1;", $sMigration);
-                $this->assertStringContainsString("AND `active_api` = 1;", $sMigration);
             }
         }
 

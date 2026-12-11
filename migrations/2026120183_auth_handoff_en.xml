@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- Sign-in hand-off from connect apps to the apps (BxDolAuthHandoff): its error messages. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_sys_txt_auth_handoff_invalid"><![CDATA[This sign-in has expired or was already used. Please try again.]]></string_add>
-    <string_add name="_sys_txt_auth_handoff_return"><![CDATA[This app cannot sign in here: its address is not in Studio > API > Origins.]]></string_add>
-    <string_add name="_sys_txt_auth_handoff_unavailable"><![CDATA[This sign-in method is not available in the app.]]></string_add>
-</resources>

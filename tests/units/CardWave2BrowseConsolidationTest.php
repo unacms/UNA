@@ -5,7 +5,7 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * Card Wave 2 (Browse Content & Profile Cards — UNA + NEO):
  * Verifies canvas-direct browse home pages (designbox_id = 0), 2-col Content Card
- * gallery view for Posts & Videos, idempotent SQL migrations, empty-state safety
+ * gallery view for Posts & Videos, empty-state safety
  * on designbox_id = 0, unclipped card shadows, unified dark-frosted duration
  * capsules, photo/video snippet meta cleanup, Organizations Join + Follow ordering,
  * Profile/Group/Event/Space/Course/Job/Channel Showcase card parity, always-on
@@ -78,32 +78,6 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
             "/'bx_photos_home',\s*1,\s*'bx_photos',\s*'',\s*'_bx_photos_page_block_title_featured_entries',\s*11,.*browse_featured/",
             $aPhotos
         );
-    }
-
-    public function testWave2SqlMigrationsExistWithValidHeadersAndIdempotentUpdates(): void
-    {
-        $aMigrations = [
-            'modules/boonex/posts/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
-            'modules/boonex/persons/migrations/2026120700_enable_browse_home_canvas.sql' => 'enable',
-            'modules/boonex/organizations/migrations/2026120700_enable_browse_home_and_card_actions.sql' => 'enable',
-            'modules/boonex/photos/migrations/2026120700_enable_browse_home_and_card_meta.sql' => 'enable',
-            'modules/boonex/photos/migrations/2026120701_app_card_meta.sql' => 'app',
-            'modules/boonex/videos/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
-            'modules/boonex/videos/migrations/2026120701_app_card_meta.sql' => 'app',
-        ];
-
-        $sVersionFile = self::read('inc/version.inc.php');
-        preg_match("/define\('BX_DOL_VERSION',\s*'([^']+)'\)/", $sVersionFile, $aMatch);
-        $sCurrentVersion = $aMatch[1] ?? '';
-        $this->assertNotEmpty($sCurrentVersion);
-
-        foreach ($aMigrations as $sPath => $sScope) {
-            $sSql = self::read($sPath);
-            $this->assertStringContainsString('-- UNA-Migration-Min-System-Version: ' . $sCurrentVersion, $sSql, $sPath);
-            $this->assertStringContainsString('-- UNA-Migration-Scope: ' . $sScope, $sSql, $sPath);
-            $this->assertStringContainsString('UPDATE ', $sSql, $sPath);
-            $this->assertStringNotContainsString('DELETE FROM', $sSql, $sPath . ' must never delete and reinsert rows.');
-        }
     }
 
     public function testCanvasDirectEmptyStateAndCardShadowOverflowAreStyledCleanly(): void

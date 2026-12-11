@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111206_empty_title_en 2026111207_empty_title_ru 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112172_context_wording_en 2026112180_wording_system_en 2026112200_wording_modules_en 2026120210_install_option_captions_en 2026120231_install_sentence_case_member_2 -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_classes_txt_empty_title"><![CDATA[Занятий пока нет]]></string_add>
+</resources>

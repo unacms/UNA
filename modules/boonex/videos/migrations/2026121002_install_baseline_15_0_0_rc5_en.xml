@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111206_empty_title_en 2026111207_empty_title_ru 2026111209_search_form_filter 2026112079_english_grammar_en 2026112195_lucide_icon_names 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112331_home_empty_categories 2026112581_add_icon 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120230_install_sentence_case_member_1 2026120700_enable_browse_home_gallery_canvas 2026120701_app_card_meta -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_videos_txt_empty_title"><![CDATA[No videos yet]]></string_add>
+    <string_upd name="_bx_videos_form_entry_input_title_err"><![CDATA[Title is required min 3 max 160.]]></string_upd>
+    <string_upd name="_bx_videos_form_entry_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string_upd>
+    <string_upd name="_bx_videos_form_entry_input_videos_error"><![CDATA[Video is required. Please upload a video file.]]></string_upd>
+    <string_upd name="_bx_videos_form_entry_input_video_source"><![CDATA[Video source]]></string_upd>
+    <string_upd name="_bx_videos_form_entry_input_video_embed"><![CDATA[Video embed link]]></string_upd>
+    <string_upd name="_bx_videos_page_title_create_entry"><![CDATA[New video]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_create_entry"><![CDATA[New video]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_featured_entries_view_extended"><![CDATA[Featured videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_recent_entries_view_extended"><![CDATA[Latest videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_entry_all_actions"><![CDATA[All actions]]></string_upd>
+    <string_upd name="_bx_videos_page_title_entries_popular"><![CDATA[Popular videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_entries_top"><![CDATA[Top videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_entries_updated"><![CDATA[Updated videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_entries_favorites"><![CDATA[Favorite videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_search_form"><![CDATA[Search form]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_search_results"><![CDATA[Search results]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_popular_entries"><![CDATA[Popular videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_top_entries"><![CDATA[Top videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_updated_entries"><![CDATA[Updated videos]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_favorites_entries"><![CDATA[{title} list]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_favorites_entries_actions"><![CDATA[Favorite list actions]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_popular_keywords"><![CDATA[Popular hashtags]]></string_upd>
+    <string_upd name="_bx_videos_page_block_title_cats"><![CDATA[Video categories]]></string_upd>
+    <string_upd name="_bx_videos_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+    <string_upd name="_bx_videos_option_auto_activation_for_categories"><![CDATA[Auto-activation for categories]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_create_entry"><![CDATA[New video]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_view_entry"><![CDATA[View video]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_home"><![CDATA[Videos home]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_entries_popular"><![CDATA[Popular videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_entries_top"><![CDATA[Top videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_entries_updated"><![CDATA[Updated videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_entries_favorites"><![CDATA[Favorite videos]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_view_entry_comments"><![CDATA[Video comments]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_manage"><![CDATA[Manage own]]></string_upd>
+    <string_upd name="_bx_videos_page_title_sys_manage_administration"><![CDATA[Manage all]]></string_upd>
+    <string_upd name="_bx_videos_option_enable_auto_approve"><![CDATA[Approve new videos automatically]]></string_upd>
+</resources>

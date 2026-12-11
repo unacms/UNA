@@ -2,7 +2,7 @@
 
 /**
  * The `/network` section, its links and menu are titled "Network" (was "Connections") and its friends tab is titled
- * "Friends" (was "All friends"). Verified from the install language files, guarded XML migrations and install SQL,
+ * "Friends" (was "All friends"). Verified from the install language files and install SQL,
  * keeping all internal object names, language keys and page URIs intact.
  */
 class NetworkSectionTitlesTest extends \PHPUnit\Framework\TestCase
@@ -53,39 +53,12 @@ class NetworkSectionTitlesTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('All friends', $aEn['_sys_ps_all_friends'] ?? null);
     }
 
-    public function testEnglishMigrationGuardsEveryUpdatedKey(): void
-    {
-        $aEn = BxDolMigrations::readLanguageFile(self::read('migrations/2026120595_install_network_section_titles_en.xml'));
-
-        $this->assertSame('en', $aEn['name']);
-        $this->assertSame('', $aEn['category']);
-        $this->assertSame([], $aEn['add']);
-        $this->assertSame([], $aEn['del']);
-        $this->assertSame(array_keys(self::KEYS), array_keys($aEn['upd']));
-
-        foreach (self::KEYS as $sKey => [$sOld, $sNew]) {
-            $this->assertSame($sNew, $aEn['upd'][$sKey], $sKey . ' new text');
-            $this->assertSame([md5($sOld)], $aEn['old'][$sKey] ?? null, $sKey . ' old guard');
-        }
-    }
-
-    public function testRussianLanguageFileAndMigrationMatch(): void
+    public function testRussianLanguageFileHasEveryKey(): void
     {
         $aRu = self::strings('modules/boonex/russian/data/langs/system/ru.xml');
-        $aMig = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120595_install_network_section_titles_ru.xml'));
 
-        $this->assertSame('ru', $aMig['name']);
-        $this->assertSame('System', $aMig['category']);
-        $this->assertSame([], $aMig['add']);
-        $this->assertSame([], $aMig['del']);
-        $this->assertSame(array_keys(self::KEYS), array_keys($aMig['upd']));
-
-        foreach (array_keys(self::KEYS) as $sKey) {
+        foreach (array_keys(self::KEYS) as $sKey)
             $this->assertNotEmpty($aRu[$sKey] ?? '', $sKey . ' in ru.xml');
-            $this->assertSame($aRu[$sKey], $aMig['upd'][$sKey], $sKey . ' migration matches ru.xml');
-            $this->assertCount(1, $aMig['old'][$sKey] ?? [], $sKey . ' has an old guard');
-            $this->assertNotSame(md5($aMig['upd'][$sKey]), $aMig['old'][$sKey][0], $sKey . ' old guard differs from new text');
-        }
     }
 
     public function testInstallSqlKeepsInternalNamesAndWiresTheKeys(): void

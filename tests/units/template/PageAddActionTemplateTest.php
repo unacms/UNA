@@ -62,8 +62,7 @@ class PageAddActionTemplateTest extends BxDolTestCase
     }
 
     /**
-     * Each module's create item in its "My" menu has its own Lucide icon, not the site's Add menu plus, and sites that are
-     * already installed get it from the module's migration.
+     * Each module's create item in its "My" menu has its own Lucide icon, not the site's Add menu plus.
      */
     public function testEveryModuleCreateItemHasItsOwnIcon(): void
     {
@@ -77,10 +76,6 @@ class PageAddActionTemplateTest extends BxDolTestCase
                 $iFound++;
                 $this->assertNotSame('plus', $a[4], $sModule . ': its own add icon, not the Add menu\'s plus.');
                 $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $a[4], $sModule . ': a Lucide name.');
-
-                $sMigration = __DIR__ . '/../../../modules/boonex/' . $sModule . '/migrations/2026112581_add_icon.sql';
-                $this->assertFileExists($sMigration, $sModule . ': installed sites get it too.');
-                $this->assertStringContainsString("SET `icon` = '" . $a[4] . "' WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `link` = '" . $a[3] . "' AND `icon` = 'plus';", file_get_contents($sMigration), $sModule);
             }
         }
         $this->assertGreaterThanOrEqual(20, $iFound);

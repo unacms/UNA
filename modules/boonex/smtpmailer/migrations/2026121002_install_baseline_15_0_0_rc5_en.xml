@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026112201_studio_icon_module_name 2026120220_install_leftover_words_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_smtp_send_ok"><![CDATA[The email was sent.]]></string_upd>
+</resources>
