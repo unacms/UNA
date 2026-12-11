@@ -159,10 +159,31 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
 
         $sTmpl = self::readFile('template/menu_account_switch_profile.html');
         $this->assertStringContainsString('<div class="bx-map-switch-list bx-menu-no-highlight">', $sTmpl);
-        $this->assertMatchesRegularExpression('/<bx_if:manage_profiles>.*bx-map-manage-btn.*<bx_if:logout>.*href="__url_logout__".*_sys_menu_item_title_logout.*<\/bx_if:logout>.*<\/bx_if:manage_profiles>/s', $sTmpl);
+        $this->assertMatchesRegularExpression('/<bx_if:manage_profiles>.*bx-map-manage-btn.*<bx_if:logout>.*href="__url_logout__" onclick="__onclick_logout__".*__icon_logout__.*__title_logout__.*<\/bx_if:logout>.*<\/bx_if:manage_profiles>/s', $sTmpl);
 
         $sCss = self::readFile('template/css/tailwind.css');
         $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-map-switch-list \{[^}]*max-height:[^}]*overflow-y: auto;/', $sCss);
+    }
+
+    public function testLogOutKeepsTheSitesOwnItem(): void
+    {
+        // A site's own logout (an SSO URL, an onclick, a renamed title) is what the button beside Manage profiles does.
+        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars([
+            'link' => 'https://sso.example.com/logout',
+            'onclick' => "my_logout('a', \"b\");",
+            'title' => '_sys_menu_item_title_logout',
+            'icon' => 'door-open',
+        ]);
+        $this->assertSame('https://sso.example.com/logout', $aVars['url_logout']);
+        $this->assertSame(bx_html_attribute("my_logout('a', \"b\");"), $aVars['onclick_logout']);
+        $this->assertStringNotContainsString('"', $aVars['onclick_logout']);
+        $this->assertSame(bx_process_output(_t('_sys_menu_item_title_logout')), $aVars['title_logout']);
+        $this->assertSame('door-open', $aVars['icon_logout']);
+
+        // An icon that is no font icon name falls back to log-out; no onclick stays empty.
+        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars(['link' => 'page.php?i=logout', 'title' => 'Out', 'icon' => 'logout.svg']);
+        $this->assertSame('log-out', $aVars['icon_logout']);
+        $this->assertSame('', $aVars['onclick_logout']);
     }
 
     public function testTheSwitcherTemplateHasNoListItemOfItsOwn(): void

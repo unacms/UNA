@@ -981,8 +981,9 @@ function bx_menu_popup_inline (jSel, e, options) {
                     if(!oTarget || oPopup.get(0).contains(oTarget) || (bElement && $(e).get(0).contains && $(e).get(0).contains(oTarget)))
                         return;
 
-                    // nor does focus moving into a menu opened from one of its items
-                    if($(oTarget).closest('.bx-popup-applied').length)
+                    // nor does focus moving into a menu opened from one of its items (that item is expanded); any
+                    // other popup doesn't keep it open
+                    if($(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded="true"]').length)
                         return;
 
                     $(jSel).dolPopupHide();

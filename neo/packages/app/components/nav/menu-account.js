@@ -1,4 +1,4 @@
-import { Row, Pressable, ScrollView } from 'app/design/view'
+import { Row, Pressable, ScrollView, View } from 'app/design/view'
 import { NeoButton } from 'app/design/controls'
 import { useCurrentUser } from 'app/context/user'
 import {
@@ -273,14 +273,17 @@ export default function MenuAccount({ buttonProps, children }) {
                                     />
                                 </ProfileSwitcher>
                                 {logoutItem ? (
-                                    <NeoButton
-                                        controlSize="small"
-                                        width="fill"
-                                        role="destructive"
-                                        image={logoutItem.icon || 'LogOut'}
-                                        label={t(logoutItem.title)}
-                                        onPress={handleLogout}
-                                    />
+                                    // Shares the row with Manage profiles: a fill-width button needs a shrinking wrapper.
+                                    <View className="flex-auto min-w-0">
+                                        <NeoButton
+                                            controlSize="small"
+                                            width="fill"
+                                            role="destructive"
+                                            image={logoutItem.icon || 'LogOut'}
+                                            label={t(logoutItem.title)}
+                                            onPress={handleLogout}
+                                        />
+                                    </View>
                                 ) : null}
                             </Row>
                         )

@@ -127,7 +127,8 @@ class AccountMenuPopupTest extends BxDolTestCase
         // menu stays open under them, or the item would be gone and the menu placed at the window's corner.
         $sJs = self::read('inc/js/functions.js');
         $this->assertMatchesRegularExpression("/\\\$\\(this\\)\\.off\\('click\\.bx-popup-menu'\\);\\s*(\\/\\/[^\\n]*\\n\\s*)*if\\(\\\$\\(this\\)\\.is\\('\\[aria-haspopup\\]'\\)\\)\\s*return;/", $sJs);
-        $this->assertStringContainsString("if(\$(oTarget).closest('.bx-popup-applied').length)", $sJs);
+        // Focus moving into another popup keeps the menu open only while one of its own items has its menu open.
+        $this->assertStringContainsString("if(\$(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded=\"true\"]').length)", $sJs);
 
         $sFooter = self::read('template/scripts/BxBaseMenuFooter.php');
         $this->assertMatchesRegularExpression("/case 'switch_template':.*?\\\$aItems\\[\\\$iKey\\]\\['attrs'\\] \\.= ' aria-haspopup=\"menu\" aria-expanded=\"false\"';\\s*break;/s", $sFooter);

@@ -56,8 +56,9 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
             return $sCode;
         }
 
-        $bLogout = self::hasItem($sCode, self::ITEM_LOGOUT);
-        $sSwitcher = $this->getSwitchProfileCode($bLogout);
+        $aLogout = self::hasItem($sCode, self::ITEM_LOGOUT) ? $this->getLogoutItem() : [];
+        $bLogout = !empty($aLogout);
+        $sSwitcher = $this->getSwitchProfileCode($aLogout);
         if($sSwitcher !== '' && $bLogout)
             $sCode = self::replaceItem($sCode, self::ITEM_LOGOUT, '');
 
@@ -112,10 +113,10 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
 
     /**
      * The account's other profiles (all of them: the list scrolls past about five rows) and the "Manage profiles"
-     * button, with Log Out beside it when $bLogout, and inset separators aligned to the menu rows; empty when the
-     * member has one profile and cannot create or manage multiple profiles.
+     * button, with Log Out beside it when $aLogout has the item (getLogoutItem), and inset separators aligned to the
+     * menu rows; empty when the member has one profile and cannot create or manage multiple profiles.
      */
-    protected function getSwitchProfileCode ($bLogout = false)
+    protected function getSwitchProfileCode ($aLogout = [])
     {
         $iProfileId = bx_get_logged_profile_id();
         if(!$iProfileId)
@@ -141,14 +142,46 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
                 'content' => [
                     'url_switch_profile' => BxDolPermalinks::getInstance()->permalink('page.php?i=account-profile-switcher'),
                     'bx_if:logout' => [
-                        'condition' => $bLogout,
-                        'content' => [
-                            'url_logout' => BxDolPermalinks::getInstance()->permalink('page.php?i=logout'),
-                        ],
+                        'condition' => !empty($aLogout),
+                        'content' => !empty($aLogout) ? $aLogout : ['url_logout' => '', 'onclick_logout' => '', 'title_logout' => '', 'icon_logout' => ''],
                     ],
                 ],
             ],
         ]);
+    }
+
+    /**
+     * The menu's own Log Out item, as the site configured it (its link, onclick, title and icon: an SSO logout keeps its
+     * URL), for the button beside Manage profiles; empty when the item is off for this viewer.
+     */
+    protected function getLogoutItem ()
+    {
+        foreach($this->getMenuItems() as $a) {
+            if(!isset($a['name']) || $a['name'] != self::ITEM_LOGOUT || !$this->_isActive($a) || !$this->_isVisible($a))
+                continue;
+
+            $a = $this->_replaceMarkers($a);
+
+            return self::getLogoutItemVars($a);
+        }
+
+        return [];
+    }
+
+    /**
+     * The template's values for the Log Out button from a menu item: a font icon name is kept, anything else (an image,
+     * an emoji) falls back to the log-out icon.
+     */
+    public static function getLogoutItemVars ($a)
+    {
+        $sIcon = isset($a['icon']) ? trim((string)$a['icon']) : '';
+
+        return [
+            'url_logout' => !empty($a['link']) ? BxDolPermalinks::getInstance()->permalink($a['link']) : 'javascript:void(0);',
+            'onclick_logout' => !empty($a['onclick']) ? bx_html_attribute($a['onclick']) : '',
+            'title_logout' => bx_process_output(_t(isset($a['title']) ? $a['title'] : '_sys_menu_item_title_logout')),
+            'icon_logout' => preg_match('/^[a-z0-9-]+$/', $sIcon) ? $sIcon : 'log-out',
+        ];
     }
 
     /**
