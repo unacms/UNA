@@ -1,14 +1,11 @@
 <?php
 
 /**
- * The discussion lists (bx_forum, bx_forum_favorite, bx_forum_feature) are drawn by the classic grid on a new site and
- * on an updated one. AG Grid gives every row one fixed height, so a discussion's preview overlapped the row under it,
- * and its rows do not run the votes' and replies' scripts. The forum's moderation grids keep the default engine.
+ * The discussion lists (bx_forum, bx_forum_favorite, bx_forum_feature) are drawn by the classic grid. AG Grid gives every row
+ * one fixed height, so a discussion's preview overlapped the row under it, and its rows do not run the votes' and replies' scripts. The forum's moderation grids keep the default engine.
  */
 class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
 {
-    private const LISTS = ['bx_forum', 'bx_forum_favorite', 'bx_forum_feature'];
-
     private static function read(string $sPath): string
     {
         $s = file_get_contents(__DIR__ . '/../../../' . $sPath);
@@ -36,15 +33,5 @@ class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, substr_count($sSql, 'SET `engine` ='), 'enable.sql sets the engine of another grid.');
         $this->assertSame(1, preg_match("/-- GRIDS: moderation tools\\nINSERT INTO `sys_objects_grid` \\(([^)]*)\\) VALUES/", $sSql, $aModeration), 'The moderation grids are not found in enable.sql.');
         $this->assertStringNotContainsString('`engine`', $aModeration[1], 'The moderation grids name an engine of their own.');
-    }
-
-    public function testAnUpdatedSiteMovesTheDiscussionListsBack(): void
-    {
-        $aFiles = glob(__DIR__ . '/../../../modules/boonex/forum/migrations/*_enable_list_classic_grid.sql');
-        $this->assertCount(1, $aFiles);
-
-        $sSql = str_replace("\r\n", "\n", file_get_contents($aFiles[0]));
-        $this->assertStringContainsString('UNA-Migration-Scope: enable', $sSql);
-        $this->assertStringContainsString("UPDATE `sys_objects_grid` SET `engine` = '' WHERE `object` IN ('" . implode("', '", self::LISTS) . "') AND `engine` = 'ag';", $sSql);
     }
 }

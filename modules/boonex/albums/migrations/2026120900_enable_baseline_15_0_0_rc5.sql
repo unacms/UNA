@@ -1,0 +1,64 @@
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: enable
+-- UNA-Migration-Baseline-Covers: 2026110990_rc4_albums_version 2026111206_empty_title_en 2026111207_empty_title_ru 2026111209_search_form_filter 2026111600_homepage_menu_apps 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112195_lucide_icon_names 2026112200_wording_modules_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112581_add_icon 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120230_install_sentence_case_member_1
+-- 15.0.0-RC4 to 15.0.0-RC5: what the enable SQL of the two releases differs in, written by scripts/release/fold.php.
+
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_create_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_add_images' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_edit_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_delete_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_view_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_view_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_edit_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_move_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_delete_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_view_entry_comments' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_popular' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_popular_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_top' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_top_media' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_author' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_favorites' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_context' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_home' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_search' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `layout_id` = (SELECT `id` FROM (SELECT `id` FROM `sys_pages_layouts` WHERE `name` = 'bar_left' ORDER BY `id` LIMIT 1) AS `ref`) WHERE `object` = 'bx_albums_search' AND `layout_id` = (SELECT `id` FROM (SELECT `id` FROM `sys_pages_layouts` WHERE `name` = 'bottom_area_2_columns' ORDER BY `id` LIMIT 1) AS `ref`);
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_manage' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_albums_administration' AND `cover` = '1';
+UPDATE `sys_pages_blocks` SET `cell_id` = '1' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_form' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:8:\"get_form\";s:6:\"params\";a:1:{i:0;a:1:{s:6:\"object\";s:9:\"bx_albums\";}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '2';
+UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_results' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:11:\"get_results\";s:6:\"params\";a:1:{i:0;a:2:{s:6:\"object\";s:9:\"bx_albums\";s:10:\"show_empty\";b:0;}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '1';
+UPDATE `sys_pages_blocks` SET `cell_id` = '1' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_form_media' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:8:\"get_form\";s:6:\"params\";a:1:{i:0;a:1:{s:6:\"object\";s:15:\"bx_albums_media\";}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '3';
+UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_results_media' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:11:\"get_results\";s:6:\"params\";a:1:{i:0;a:2:{s:6:\"object\";s:15:\"bx_albums_media\";s:10:\"show_empty\";b:0;}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '1';
+UPDATE `sys_pages_blocks` SET `cell_id` = '1' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_form_cmts' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:8:\"get_form\";s:6:\"params\";a:1:{i:0;a:1:{s:6:\"object\";s:14:\"bx_albums_cmts\";}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '2';
+UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_results_cmts' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:11:\"get_results\";s:6:\"params\";a:1:{i:0;a:2:{s:6:\"object\";s:14:\"bx_albums_cmts\";s:10:\"show_empty\";b:0;}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '1';
+UPDATE `sys_pages_blocks` SET `cell_id` = '1' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_form_media_cmts' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:8:\"get_form\";s:6:\"params\";a:1:{i:0;a:1:{s:6:\"object\";s:20:\"bx_albums_media_cmts\";}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '3';
+UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_albums_search' AND `module` = 'bx_albums' AND `title_system` = '' AND `title` = '_bx_albums_page_block_title_search_results_media_cmts' AND `type` = 'service' AND `content` = 'a:4:{s:6:\"module\";s:6:\"system\";s:6:\"method\";s:11:\"get_results\";s:6:\"params\";a:1:{i:0;a:2:{s:6:\"object\";s:20:\"bx_albums_media_cmts\";s:10:\"show_empty\";b:0;}}s:5:\"class\";s:27:\"TemplSearchExtendedServices\";}' AND `cell_id` = '1';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'sys_site' AND `module` = 'bx_albums' AND `name` = 'albums-home' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_albums' AND `name` = 'albums-home' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_albums' AND `name` = 'create-album' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_albums_view' AND `module` = 'bx_albums' AND `name` = 'edit-album' AND `icon` = 'pencil-alt';
+UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_albums_view' AND `module` = 'bx_albums' AND `name` = 'delete-album' AND `icon` = 'remove';
+UPDATE `sys_menu_items` SET `icon` = 'circle-check' WHERE `set_name` = 'bx_albums_view_actions' AND `module` = 'bx_albums' AND `name` = 'set-badges' AND `icon` = 'check-circle';
+UPDATE `sys_menu_items` SET `icon` = 'triangle-exclamation-point' WHERE `set_name` = 'bx_albums_view_actions' AND `module` = 'bx_albums' AND `name` = 'notes' AND `icon` = 'exclamation-triangle';
+UPDATE `sys_menu_items` SET `icon` = 'rotate-ccw-clock' WHERE `set_name` = 'bx_albums_view_actions' AND `module` = 'bx_albums' AND `name` = 'audit' AND `icon` = 'history';
+UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_albums_view_actions' AND `module` = 'bx_albums' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_albums_view_media' AND `module` = 'bx_albums' AND `name` = 'edit-album' AND `icon` = 'pencil-alt';
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_albums_view_media' AND `module` = 'bx_albums' AND `name` = 'edit-image' AND `icon` = 'pencil-alt';
+UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_albums_view_media' AND `module` = 'bx_albums' AND `name` = 'delete-image' AND `icon` = 'remove';
+UPDATE `sys_menu_items` SET `icon` = 'repeat' WHERE `set_name` = 'bx_albums_view_media' AND `module` = 'bx_albums' AND `name` = 'move-image' AND `icon` = 'exchange-alt';
+UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_albums_view_actions_media' AND `module` = 'bx_albums' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
+UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_albums_view_actions_media_unit' AND `module` = 'bx_albums' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
+UPDATE `sys_menu_items` SET `icon` = 'layers-plus' WHERE `set_name` = 'bx_albums_my' AND `module` = 'bx_albums' AND `name` = 'create-album' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_albums_submenu' AND `module` = 'bx_albums' AND `name` = 'albums-search' AND `active` = '1';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_albums' AND `name` = 'profile-stats-my-albums' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_albums' AND `name` = 'albums-administration' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'trigger_profile_view_submenu' AND `module` = 'bx_albums' AND `name` = 'albums-author' AND `icon` = 'far image';
+UPDATE `sys_menu_items` SET `icon` = 'image' WHERE `set_name` = 'trigger_group_view_submenu' AND `module` = 'bx_albums' AND `name` = 'albums-context' AND `icon` = 'far image';
+UPDATE `sys_statistics` SET `icon` = 'image' WHERE `name` = 'bx_albums' AND `icon` = 'far image';
+UPDATE `sys_statistics` SET `icon` = 'image' WHERE `name` = 'bx_albums_media' AND `icon` = 'far image';
+UPDATE `sys_grid_actions` SET `icon` = 'pencil-line' WHERE `object` = 'bx_albums_administration' AND `type` = 'single' AND `name` = 'edit' AND `icon` = 'pencil-alt';
+UPDATE `sys_grid_actions` SET `icon` = 'x' WHERE `object` = 'bx_albums_administration' AND `type` = 'single' AND `name` = 'delete' AND `icon` = 'remove';
+UPDATE `sys_grid_actions` SET `icon` = 'settings' WHERE `object` = 'bx_albums_administration' AND `type` = 'single' AND `name` = 'settings' AND `icon` = 'cog';
+UPDATE `sys_grid_actions` SET `icon` = 'pencil-line' WHERE `object` = 'bx_albums_common' AND `type` = 'single' AND `name` = 'edit' AND `icon` = 'pencil-alt';
+UPDATE `sys_grid_actions` SET `icon` = 'x' WHERE `object` = 'bx_albums_common' AND `type` = 'single' AND `name` = 'delete' AND `icon` = 'remove';
+UPDATE `sys_grid_actions` SET `icon` = 'settings' WHERE `object` = 'bx_albums_common' AND `type` = 'single' AND `name` = 'settings' AND `icon` = 'cog';

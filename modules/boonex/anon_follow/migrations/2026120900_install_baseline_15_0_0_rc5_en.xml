@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026112077_naming_defects_en 2026112170_vocabulary_en 2026112710_module_title_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_anon_follow_persons_fields"><![CDATA[People fields]]></string_upd>
+    <string_upd name="_bx_anon_follow_orgs_fields"><![CDATA[Organizations fields]]></string_upd>
+    <string_upd name="_bx_anon_follow_fields_separator"><![CDATA[Fields separator]]></string_upd>
+    <string_upd name="_sys_module_anon_follow"><![CDATA[Guest follow]]></string_upd>
+    <string_upd name="_bx_anon_follow"><![CDATA[Guest follow]]></string_upd>
+</resources>

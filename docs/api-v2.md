@@ -1858,7 +1858,7 @@ within an hour or when the cache is cleared.
   left out, "Active in apps" and "Hidden on"), the ETag, the queries of an answer, the helpers'
   rules, and that the site's own menus (`sys_site`, `sys_profile_stats`, `sys_site_panel`) have
   none of the apps' items. `tests/units/install/AppsSidebarSqlTest.php` checks the same in the
-  install SQL and the migrations.
+  install SQL.
 - `tests/integration/api/ApiV2LayoutTest.php`: GET /layout/resolve on the home page with
   blocks the test puts there and deletes after: a member's blocks (Friend Suggestions with its
   `limit`, the viewer's Friends, in their order) and a guest's (none of the members' ones, and

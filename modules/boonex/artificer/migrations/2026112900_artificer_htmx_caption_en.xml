@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<resources name="en" flag="gb" title="English">
-    <string_upd name="_bx_artificer_stg_cpt_option_use_htmx"><![CDATA[Use HTMX in the top menu and page submenu]]></string_upd>
-</resources>

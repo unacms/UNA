@@ -1,0 +1,11 @@
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: enable
+-- UNA-Migration-Baseline-Covers: 2026110900_apps_menu_messages 2026110901_apps_menu_messages_en 2026110990_rc4_convos_version 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en 2026112715_module_title_key_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1
+-- 15.0.0-RC4 to 15.0.0-RC5: what the enable SQL of the two releases differs in, written by scripts/release/fold.php.
+
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_convos_create_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_convos_edit_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_convos_view_entry' AND `cover` = '1';
+UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_convos_home' AND `cover` = '1';
+UPDATE `sys_menu_items` SET `order` = '10' WHERE `set_name` = 'sys_account_notifications' AND `module` = 'bx_convos' AND `name` = 'notifications-convos' AND `order` = '9999';
+INSERT INTO `sys_menu_items` (`parent_id`, `set_name`, `module`, `name`, `title_system`, `title`, `title_attr`, `info`, `link`, `onclick`, `target`, `area_label`, `icon`, `icon_only`, `addon`, `addon_cache`, `markers`, `submenu_object`, `submenu_popup`, `visible_for_levels`, `visibility_custom`, `hidden_on`, `hidden_on_cxt`, `hidden_on_pt`, `hidden_on_col`, `config_api`, `primary`, `collapsed`, `persistent`, `active`, `active_api`, `copyable`, `editable`, `order`) SELECT '0', 'sys_apps_menu', 'bx_convos', 'convos-messages', '_bx_cnv_menu_item_title_system_messages', '_bx_cnv_menu_item_title_messages', '', '', 'modules/?r=convos/folder/1', '', '', '', 'comment', '0', 'a:2:{s:6:\"module\";s:9:\"bx_convos\";s:6:\"method\";s:23:\"get_unread_messages_num\";}', '0', '', '', '0', '2147483646', 'a:2:{s:6:\"module\";s:9:\"bx_convos\";s:6:\"method\";s:27:\"is_messages_menu_item_shown\";}', '', '', '0', '0', '', '0', '0', '0', '1', '0', '1', '1', '4' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name` = 'sys_apps_menu' AND `module` = 'bx_convos' AND `name` = 'convos-messages');

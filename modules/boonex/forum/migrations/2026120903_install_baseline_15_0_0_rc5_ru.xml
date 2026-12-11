@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110990_rc4_forum_version 2026111206_empty_title_en 2026111207_empty_title_ru 2026111911_email_layout_en 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112180_wording_system_en 2026112195_lucide_icon_names 2026112200_wording_modules_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112331_home_empty_popular 2026112383_explore_block 2026112581_add_icon 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120220_install_leftover_words_en 2026120230_install_sentence_case_member_1 2026120490_enable_list_classic_grid 2026120591_enable_home_categories_no_title 2026120592_install_categories_block_title_en 2026120596_enable_discussions_overview 2026120597_app_discussions_overview 2026120598_install_discussions_overview_en 2026120601_enable_discussions_overview_layout 2026120602_app_discussions_overview_layout 2026120603_install_categories_hor_en 2026120610_install_discussion_row_en 2026120611_enable_discussions_categories_breakpoints 2026120810_install_strings_since_rc4_en -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_forum_txt_empty_title"><![CDATA[Обсуждений пока нет]]></string_add>
+</resources>

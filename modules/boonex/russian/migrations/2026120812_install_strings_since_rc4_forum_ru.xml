@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Strings that the Russian language files changed after 15.0.0-RC4 without a migration. -->
-<resources name="ru" flag="ru" title="Russian" category="Discussions">
-    <string_upd name="_bx_forum_page_title_browse_latest" old_md5="3944db18d097d16474f106f493471254"><![CDATA[Обсуждения с последними сообщениями]]></string_upd>
-</resources>
