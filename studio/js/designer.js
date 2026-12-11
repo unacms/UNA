@@ -680,4 +680,92 @@ BxDolStudioDesigner.prototype.previewAccent = function(oSelect) {
     for(var sStep in oScale)
         document.documentElement.style.setProperty('--bx-accent-' + sStep, oScale[sStep]);
 };
+
+/**
+ * Designer > Settings > Glass buttons (web): preset selection, slider readouts, reset, and live CSS preview.
+ */
+BxDolStudioDesigner.prototype._formatGlassValue = function(fValue, sUnit) {
+    var sFormatted = String(Math.round(parseFloat(fValue) * 100) / 100);
+    return sUnit ? (sFormatted + ' ' + sUnit) : sFormatted;
+};
+
+BxDolStudioDesigner.prototype._syncGlassPreview = function(oRoot) {
+    if(!oRoot)
+        return;
+
+    var oSelect = oRoot.querySelector('select[name="sys_design_glass_web_preset"]');
+    var bStandard = oSelect && oSelect.value === 'standard';
+    oRoot.classList.toggle('adm-dsg-glass-disabled', !!bStandard);
+
+    var aRanges = oRoot.querySelectorAll('input[type="range"][data-glass-key]');
+    for(var i = 0; i < aRanges.length; i++) {
+        var oInput = aRanges[i];
+        var sKey = oInput.getAttribute('data-glass-key');
+        var sUnit = oInput.getAttribute('data-glass-unit') || '';
+        var sVal = oInput.value;
+        var oValEl = oRoot.querySelector('[data-glass-value="' + sKey + '"]');
+        if(oValEl)
+            oValEl.textContent = this._formatGlassValue(sVal, sUnit);
+
+        if(sKey === 'blur')
+            oRoot.style.setProperty('--dsg-glass-blur', sVal + 'px');
+        else if(sKey === 'tint')
+            oRoot.style.setProperty('--dsg-glass-tint', sVal);
+        else if(sKey === 'highlight')
+            oRoot.style.setProperty('--dsg-glass-highlight', sVal);
+        else if(sKey === 'border')
+            oRoot.style.setProperty('--dsg-glass-border', sVal);
+        else if(sKey === 'shadow')
+            oRoot.style.setProperty('--dsg-glass-shadow', sVal);
+        else if(sKey === 'shadow_softness')
+            oRoot.style.setProperty('--dsg-glass-softness', sVal);
+    }
+};
+
+BxDolStudioDesigner.prototype.applyGlassPreset = function(oSelect) {
+    var oRoot = oSelect ? oSelect.closest('.adm-dsg-glass') : null;
+    if(!oRoot)
+        return;
+
+    var oPresets = {};
+    try {
+        oPresets = JSON.parse(oRoot.getAttribute('data-presets') || '{}');
+    }
+    catch(e) {
+        return;
+    }
+
+    var oPreset = oPresets[oSelect.value];
+    if(oPreset) {
+        var aRanges = oRoot.querySelectorAll('input[type="range"][data-glass-key]');
+        for(var i = 0; i < aRanges.length; i++) {
+            var sKey = aRanges[i].getAttribute('data-glass-key');
+            if(oPreset[sKey] !== undefined)
+                aRanges[i].value = String(oPreset[sKey]);
+        }
+    }
+
+    this._syncGlassPreview(oRoot);
+};
+
+BxDolStudioDesigner.prototype.updateGlassSlider = function(oInput) {
+    var oRoot = oInput ? oInput.closest('.adm-dsg-glass') : null;
+    if(!oRoot)
+        return;
+
+    this._syncGlassPreview(oRoot);
+};
+
+BxDolStudioDesigner.prototype.resetGlassSettings = function(oButton) {
+    var oRoot = oButton ? oButton.closest('.adm-dsg-glass') : null;
+    if(!oRoot)
+        return;
+
+    var oSelect = oRoot.querySelector('select[name="sys_design_glass_web_preset"]');
+    var sDefault = oRoot.getAttribute('data-default-preset') || 'liquid';
+    if(oSelect) {
+        oSelect.value = sDefault;
+        this.applyGlassPreset(oSelect);
+    }
+};
 /** @} */

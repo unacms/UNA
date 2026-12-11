@@ -2,6 +2,7 @@
 // (neo-button-expoui.{ios,android}.tsx + the web / fallback stubs).
 import type { ComponentType, ReactElement, ReactNode, Ref } from 'react'
 import type { PressCue } from 'app/lib/sound'
+import type { LiquidGlassOptics } from 'app/ui/atoms/liquid-glass-bridge.types'
 
 export type NeoButtonStyle =
     | 'plain'
@@ -140,6 +141,14 @@ export type NeoButtonProps = {
     transition?: any
     pressAnimation?: boolean
     glassEffect?: string
+    /** Web Liquid Glass fine-tuning (documented `GlassOptics`). */
+    glassOptics?: LiquidGlassOptics
+    /** Web Liquid Glass clear backdrop frost in px. */
+    glassBlur?: number
+    /** Web Liquid Glass clear tint opacity 0–1. */
+    glassTint?: number
+    /** Web Liquid Glass vertical top/bottom specular rim intensity 0–1. */
+    glassVerticalHighlight?: number
 
     // Style escape hatches
     className?: string

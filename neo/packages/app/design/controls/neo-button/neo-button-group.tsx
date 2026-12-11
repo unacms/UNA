@@ -22,6 +22,7 @@ import { Platform } from 'react-native';
 import { Row, View } from 'app/design/view';
 import { GlassSurface } from 'app/ui/atoms/glass-surface';
 import { appSetting, cn, hasLiquidGlass } from 'app/lib/util';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import {
     NeoButtonStyleProvider,
     NeoControlSizeProvider,
@@ -31,6 +32,7 @@ import {
     useResolvedNeoButton,
 } from 'app/design/controls/neo-button/neo-button-resolver';
 import type { NeoBorderShape, NeoButtonStyle, NeoControlSize } from 'app/design/controls/neo-button/neo-button.types';
+import type { LiquidGlassOptics } from 'app/ui/atoms/liquid-glass-bridge.types';
 
 type SegmentPosition = 'only' | 'first' | 'middle' | 'last';
 
@@ -98,6 +100,11 @@ export type NeoButtonGroupProps = {
     separators?: boolean;
     /** Names the group for assistive technology (`role="group"`). */
     accessibilityLabel?: string;
+    /** Web Liquid Glass fine-tuning (documented `GlassOptics`). */
+    glassOptics?: LiquidGlassOptics;
+    glassBlur?: number;
+    glassTint?: number;
+    glassVerticalHighlight?: number;
     className?: string;
     children?: ReactNode;
 };
@@ -111,6 +118,10 @@ export function NeoButtonGroup({
     width = 'auto',
     separators = true,
     accessibilityLabel,
+    glassOptics,
+    glassBlur,
+    glassTint,
+    glassVerticalHighlight,
     className,
     children,
 }: NeoButtonGroupProps) {
@@ -120,13 +131,17 @@ export function NeoButtonGroup({
     const requested = normalizeStyleProp(styleProp) ?? normalizeStyleProp(providerStyle) ?? theme.defaultStyle ?? 'bordered';
     const style = groupStyles[requested] ? requested : (theme.defaultStyle ?? 'bordered');
     const resolved = useResolvedNeoButton({ style, controlSize, borderShape, role, tint });
+    const webGlass = useWebGlassConfig();
 
     // Drops falsy children; a single child renders as `only`.
     const items = React.Children.toArray(children).filter(React.isValidElement);
     if (!items.length) return null;
 
+    const buttonDefaults = appSetting('theme', 'neo_button', 'defaults');
     const groupStyle = groupStyles[style] || {};
-    const liquidGlass = hasLiquidGlass && style === 'glass';
+    const iosLiquidGlass = hasLiquidGlass && style === 'glass';
+    const webLiquidGlass = PLATFORM === 'web' && webGlass.effect === 'liquid' && (style === 'glass' || style === 'glassProminent');
+    const liquidGlass = iosLiquidGlass || webLiquidGlass;
     // A prominent group is filled with its tint: a role's fill class (it may
     // be a CSS variable, which native can't read inline), or a `tint` colour.
     const prominent = PROMINENT_STYLES.has(style);
@@ -138,7 +153,8 @@ export function NeoButtonGroup({
     const roleFill = prominent && !tint && !glassFill ? appSetting('theme', 'neo_button', 'roles')?.[role ?? '']?.fillClass : null;
     const tintFill = prominent && !roleFill && !glassFill && resolved.tint ? resolved.tint : null;
     // A container may differ per platform (`{ default, web }`), like the segments' states.
-    const containerCls = resolveScoped(liquidGlass ? groupStyle.liquidContainer : groupStyle.container, { platform: PLATFORM });
+    // On web, keep `container` as the SSR/fallback look & tint source (`GLASS_CSS` clears it once ready).
+    const containerCls = resolveScoped(iosLiquidGlass ? groupStyle.liquidContainer : groupStyle.container, { platform: PLATFORM });
     const fill = width === 'fill';
     const corners = SEGMENT_ROUNDED[resolved.rounded] ?? SEGMENT_ROUNDED['rounded-xl']!;
 
@@ -149,6 +165,7 @@ export function NeoButtonGroup({
                     role="group"
                     aria-label={accessibilityLabel}
                     accessibilityLabel={accessibilityLabel}
+                    {...(webLiquidGlass ? { 'data-glass-host': '' } : null)}
                     className={cn(
                         'relative flex-row items-stretch',
                         fill ? 'w-full' : 'self-start max-w-full',
@@ -159,7 +176,22 @@ export function NeoButtonGroup({
                     )}
                     style={groupFillStyle(tintFill, glassFill)}
                 >
-                    {liquidGlass ? <GlassSurface rounded={resolved.rounded} /> : null}
+                    {liquidGlass ? (
+                        <GlassSurface
+                            rounded={resolved.rounded}
+                            material={style === 'glassProminent' ? 'tinted' : 'clear'}
+                            tint={glassTint ?? buttonDefaults?.glassTint ?? webGlass.tint}
+                            blur={glassBlur ?? buttonDefaults?.glassBlur ?? webGlass.blur}
+                            optics={glassOptics ?? buttonDefaults?.glassOptics ?? webGlass.optics}
+                            verticalHighlight={
+                                glassVerticalHighlight
+                                ?? buttonDefaults?.glassVerticalHighlight
+                                ?? webGlass.verticalHighlight
+                            }
+                            swell
+                            pull={false}
+                        />
+                    ) : null}
                     {items.map((child, i) => {
                         const position: SegmentPosition = items.length === 1
                             ? 'only'

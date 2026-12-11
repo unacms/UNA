@@ -590,7 +590,9 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_footer_width_standard_visitor', '_adm_stg_cpt_option_sys_footer_width_standard_visitor', 'page', 'select', 'page,full', '', '', 29),
 (@iCategoryId, 'sys_footer_width_standard_member', '_adm_stg_cpt_option_sys_footer_width_standard_member', 'page', 'select', 'page,full', '', '', 30),
 (@iCategoryId, 'sys_footer_width_application_visitor', '_adm_stg_cpt_option_sys_footer_width_application_visitor', 'full', 'select', 'page,full', '', '', 31),
-(@iCategoryId, 'sys_footer_width_application_member', '_adm_stg_cpt_option_sys_footer_width_application_member', 'full', 'select', 'page,full', '', '', 32);
+(@iCategoryId, 'sys_footer_width_application_member', '_adm_stg_cpt_option_sys_footer_width_application_member', 'full', 'select', 'page,full', '', '', 32),
+-- Glass buttons (web) optics (Studio > Designer > Settings): JSON settings of BxDolDesigns::getWebGlassSettings for NEO web.
+(@iCategoryId, 'sys_design_glass_web', '_adm_stg_cpt_option_sys_design_glass_web', '', 'text', '', '', '', 33);
 
 --
 -- CATEGORY: General (Site Settings)

@@ -285,15 +285,15 @@ export const settingsButtons = {
             // `haptics={false}` on a button opts out.
             haptics: 'Medium',
             // How `glass` / `glassProminent` render on web:
-            //   'standard'  — flat surface: theme fill + `shadow-btn-glass*` tokens.
-            //   'realistic' — layered glass: conic rim, light sweep, blurred
-            //                 ground shadow, tilt on press (`.neo-glass*` in
-            //                 `design/styles/global.css`). Fills come from
-            //                 `styles.<glass>.realistic`, merged over the style.
-            // Web only: Expo UI draws real liquid glass on iOS, and the native
-            // JS fallback has no mask / backdrop-filter to build it with.
+            //   'liquid'    — WebGL2 refracting liquid glass (`bilalgursen/liquid-glass`
+            //                 `GlassLayer`): optical refraction, specular rims, spring
+            //                 hover/press swell and gel pull, with CSS fallback when
+            //                 WebGL2 is unavailable.
+            //   'standard'  — flat CSS surface: theme fill + `shadow-btn-glass*` tokens.
+            //   'realistic' — legacy CSS layered glass (`.neo-glass*` in `global.css`).
+            // Web only: Expo UI draws native SwiftUI Liquid Glass on iOS 26+.
             // Per button: `<NeoButton glassEffect="standard" />`.
-            glassEffect: { default: 'standard', web: 'standard' },
+            glassEffect: { default: 'standard', web: 'liquid' },
             // Behavioral flags. The resolver gates event handlers on these so
             // web-only hover code does not run on native, etc.
             behaviors: {

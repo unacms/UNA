@@ -42,6 +42,7 @@ import { Platform } from 'react-native';
 import { useWindowWidth, useIsDesktop } from 'app/context/measure';
 import { appSetting, getBreakpoint, isExpoUI } from 'app/lib/util';
 import { ThemeName, useThemeValue } from 'app/design/theme';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import type { NeoButtonAddon, NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
 import { LEGACY_TO_CONTROL_SIZE, MIN_TARGET, hitSlopForHeight } from 'app/design/controls/neo-button/control-scale';
 
@@ -494,6 +495,7 @@ export function parseNeoButtonAddon(addon: NeoButtonAddon): { text: string; vari
  */
 export function useResolvedNeoButton(props: NeoButtonProps = {}) {
     const env = useNeoEnv();
+    const webGlass = useWebGlassConfig();
     const themeKey = useThemeValue('light', 'dark');
     const providerStyle = useNeoButtonStyle();
     const providerSize = useNeoControlSize();
@@ -573,9 +575,11 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
         // 5) Resolve style slot maps. State is computed by the renderer; we
         //    return resolver functions so the renderer can call them per
         //    state without re-resolving the whole tree.
-        //    `glassFx` swaps in the style's `realistic` slots (web only — see
-        //    `defaults.glassEffect` in the theme).
-        const glassEffect = props.glassEffect ?? resolveScoped(defaults.glassEffect, ctx);
+        //    `liquidGlass` enables the WebGL2 `GlassLayer` (default on web for
+        //    `glass` / `glassProminent`); `glassFx` swaps in legacy CSS `realistic` slots.
+        const themeGlassEffect = resolveScoped(defaults.glassEffect, ctx);
+        const glassEffect = props.glassEffect ?? (isWeb && themeGlassEffect === 'liquid' ? webGlass.effect : themeGlassEffect);
+        const liquidGlass = isWeb && GLASS_STYLES.has(style) && glassEffect === 'liquid';
         const glassFx = isWeb && GLASS_STYLES.has(style) && glassEffect === 'realistic';
         const styleDef = glassFx
             ? mergeOrReplace(stylesTree[style], stylesTree[style]?.realistic)
@@ -666,7 +670,7 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
             // Slot resolvers (call with current state)
             containerCls, segmentCls, textCls,
             // Behaviour
-            transition, behaviors, haptics, glassFx,
+            transition, behaviors, haptics, glassFx, liquidGlass,
             // Visuals
             tint, defaultImage,
             // Env (for debugging / ad-hoc consumers)
@@ -678,7 +682,7 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
                 ?? 'rgba(0,0,0,0.5)',
         };
     }, [
-        env, themeKey, providerStyle, providerSize, tree,
+        env, themeKey, providerStyle, providerSize, tree, webGlass.effect,
         props.role, props.style, props.buttonStyle, props.controlSize, props.borderShape,
         props.imagePlacement, props.align, props.width,
         props.tint, props.transition, props.focusRing, props.pressAnimation,

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Designer > Settings > Glass buttons (web) Russian labels. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_design_glass_web"><![CDATA[Стеклянные кнопки (веб)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_section_glass"><![CDATA[Стеклянные кнопки (веб)]]></string_add>
+    <string_add name="_adm_dsg_inf_settings_section_glass"><![CDATA[Настраивает оптику матового стекла для кнопок, вкладок и панелей NEO в веб-версии. В приложении для iOS используется системное стекло.]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset"><![CDATA[Пресет стиля]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass (по умолчанию)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 вертикальное матовое]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Матовое (наклонный блик)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Прозрачное чёткое]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Обычный CSS (без WebGL)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_blur"><![CDATA[Размытие матовости, px]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_tint"><![CDATA[Непрозрачность поверхности]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_highlight"><![CDATA[Блик кромки]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_border"><![CDATA[Контур кромки]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Преломление]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_shadow"><![CDATA[Глубина тени]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_shadow_softness"><![CDATA[Мягкость тени]]></string_add>
+    <string_add name="_adm_dsg_btn_settings_glass_reset"><![CDATA[Сбросить по умолчанию]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Светлая]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Тёмная]]></string_add>
+</resources>
