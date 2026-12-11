@@ -31,7 +31,7 @@ class MessengerCallWindowTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('oParticipant.metadata', $sJs, 'The picture and the colour come from the token the site signs.');
     }
 
-    public function testTheVideoShowsOnlyWhileTheCameraSendsIt(): void
+    public function testTheVideoShowsOnlyWhileTheMemberSendsIt(): void
     {
         $sCss = self::read('template/css/livekit-call.css');
         $this->assertMatchesRegularExpression('#\.bx-messenger-livekit-tile video \{[^}]*display: none;#', $sCss, 'A muted or missing camera leaves no black area.');
@@ -42,7 +42,10 @@ class MessengerCallWindowTest extends \PHPUnit\Framework\TestCase
         $sJs = self::read('js/livekit-call.js');
         $this->assertStringContainsString('RoomEvent.TrackMuted', $sJs);
         $this->assertStringContainsString('RoomEvent.TrackUnmuted', $sJs);
-        $this->assertStringContainsString('!oCamera.isMuted', $sJs);
+        // A shared screen (NEO web shares one) is video too: its tile shows it, though the camera is off.
+        $this->assertStringContainsString('oParticipant.videoTrackPublications', $sJs);
+        $this->assertStringContainsString('oPublication.track && !oPublication.isMuted', $sJs);
+        $this->assertStringNotContainsString('getTrackPublication(Track.Source.Camera)', $sJs);
     }
 
     public function testTheTokenCarriesThePictureAndTheColour(): void
@@ -61,6 +64,9 @@ class MessengerCallWindowTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("(int) bx_get('call')", self::read('classes/BxMessengerModule.php'));
         $this->assertStringContainsString("call: iCall || (oJitsi && oJitsi._callId) || 0", self::read('js/messenger.js'));
+
+        // The site's Jitsi window keeps its call too, so closing an old window touches no newer call of the chat.
+        $this->assertStringContainsString('oApi._callId = +oData.call || 0;', self::read('template/jitsi_video_form.html'));
     }
 
     public function testACallKeepsItsService(): void

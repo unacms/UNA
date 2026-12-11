@@ -97,14 +97,16 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             }
         };
 
-        // The video shows while the member's camera sends it; otherwise the picture or the letter does, never a black area.
+        // The video shows while the member sends one (the camera or a shared screen, which NEO web can share); otherwise
+        // the picture or the letter does, never a black area.
         const fUpdateVideo = (oParticipant) => {
             const oTile = fFindTile(oParticipant);
             if (!oTile)
                 return;
 
-            const oCamera = oParticipant.getTrackPublication(Track.Source.Camera);
-            const bVideo = !!(oCamera && oCamera.track && !oCamera.isMuted && oTile.querySelector('video'));
+            const aVideos = oParticipant.videoTrackPublications ? Array.from(oParticipant.videoTrackPublications.values()) : [];
+            const bSending = aVideos.some((oPublication) => oPublication.track && !oPublication.isMuted);
+            const bVideo = bSending && !!oTile.querySelector('video');
             oTile.classList.toggle('has-video', bVideo);
         };
 

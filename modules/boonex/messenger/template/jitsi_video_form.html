@@ -129,6 +129,8 @@
                     }
 
                     oApi._jotId = jot_id;
+                    // the call this window is in: leaving it touches no other call of the chat
+                    oApi._callId = +oData.call || 0;
                     oApi._participantsNumber = parts;
                     if ( typeof opened !== 'undefined' && Array.isArray(opened))
                         oMessenger.updateJots(opened, 'vc');

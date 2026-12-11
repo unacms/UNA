@@ -1784,20 +1784,30 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         return $aResult;
     }
 
+    /**
+     * "Page not found" for the redirect page. The site gets the 404 page; the apps (api.php) get it as an API message,
+     * since ending the request here would leave api.php without a body.
+     */
+    protected function _getRedirectNotFound()
+    {
+        if (bx_is_api())
+            return [bx_api_get_msg('_sys_request_page_not_found_cpt')];
+
+        BxDolTemplate::getInstance()->displayPageNotFound();
+        exit;
+    }
+
     public function serviceRedirect($sUrl = false)
     {
-        if (!getParam('sys_confirmation_before_redirect')) {
-            BxDolTemplate::getInstance()->displayPageNotFound();
-            exit;
-        }
+        if (!getParam('sys_confirmation_before_redirect'))
+            return $this->_getRedirectNotFound();
 
         if (false === $sUrl)
             $sUrl = bx_get('url');
 
         // nothing to go to (no url, or not a web address): the page doesn't exist, it isn't a server error
         if (!$sUrl || !is_string($sUrl) || !preg_match('@^https?://@', $sUrl)) {
-            BxDolTemplate::getInstance()->displayPageNotFound();
-            exit;
+            return $this->_getRedirectNotFound();
         }
         else {
 
