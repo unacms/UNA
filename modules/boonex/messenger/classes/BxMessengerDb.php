@@ -2334,7 +2334,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
      * @param bool $bEndUnknown when it ended is not known (a call left open): it ends at its start, so its message
      *                          shows no duration rather than the time since it started
      */
-    function closeJVC($iLotId, $bEndUnknown = false)
+    public function closeJVC($iLotId, $bEndUnknown = false)
     {
         $aJVC = $this->getJVC($iLotId);
         if (empty($aJVC) || !(int) $aJVC[$this->CNF['FJVC_ACTIVE']])
