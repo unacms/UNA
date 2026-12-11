@@ -415,6 +415,8 @@
     <string name="_bx_timeline_alert_action_added"><![CDATA[add]]></string>
     <string name="_bx_timeline_alert_action_post_common"><![CDATA[add post]]></string>
     <string name="_bx_timeline_alert_action_repost"><![CDATA[repost]]></string>
+    <string name="_bx_timeline_alert_action_added_question"><![CDATA[add question]]></string>
+    <string name="_bx_timeline_alert_action_added_answer"><![CDATA[add answer]]></string>
     <string name="_bx_timeline_alert_action_post_common_personal"><![CDATA[New content]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_member"><![CDATA[New content]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_context"><![CDATA[New content]]></string>

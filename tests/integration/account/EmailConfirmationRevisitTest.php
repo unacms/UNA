@@ -135,19 +135,20 @@ class EmailConfirmationRevisitTest extends BxDolAccountMailTestCase
         $this->assertFalse(isLogged(), 'A stale confirmation key must never auto-login a guest.');
     }
 
-    public function testUnconfirmedAccountWithInvalidCodeStillGetsError(): void
+    public function testSignedInUnconfirmedAccountWithInvalidCodeGetsWrongCode(): void
     {
         $a = $this->bxCreateLifecycleAccount('Confirm Invalid');
         $this->assertFalse($a['account']->isConfirmedEmail());
+        $this->assertTrue(isLogged());
 
         $_GET['api'] = 1;
         $aApiBlocks = (new BxTemplServiceAccount())->serviceConfirmEmail('000000');
         $this->assertIsArray($aApiBlocks);
-        $this->assertSame(_t('_sys_txt_confirm_email_error_occured'), $aApiBlocks[0]['data'] ?? null);
+        $this->assertSame(_t('_sys_txt_confirm_email_code_wrong'), $aApiBlocks[0]['data'] ?? null);
         $this->assertArrayNotHasKey('already_confirmed', $aApiBlocks[0]);
     }
 
-    public function testConfirmedAccountWithPendingEmailChangeStillGetsErrorForInvalidCode(): void
+    public function testConfirmedAccountWithPendingEmailChangeGetsWrongCodeForInvalidCode(): void
     {
         $a = $this->bxCreateLifecycleAccount('Confirm Pending Change');
         $a['account']->updateEmailConfirmed(true, false);
@@ -161,7 +162,97 @@ class EmailConfirmationRevisitTest extends BxDolAccountMailTestCase
         $_GET['api'] = 1;
         $aApiBlocks = (new BxTemplServiceAccount())->serviceConfirmEmail('000000');
         $this->assertIsArray($aApiBlocks);
-        $this->assertSame(_t('_sys_txt_confirm_email_error_occured'), $aApiBlocks[0]['data'] ?? null);
+        $this->assertSame(_t('_sys_txt_confirm_email_code_wrong'), $aApiBlocks[0]['data'] ?? null);
         $this->assertArrayNotHasKey('already_confirmed', $aApiBlocks[0]);
+    }
+
+    public function testSignedInWrongCodeLinkShowsTheCodeFormAgain(): void
+    {
+        $a = $this->bxCreateLifecycleAccount('Confirm Wrong Link');
+        $sFirstCode = $this->bxCodeFrom($this->bxMailsTo($a['email'])[0]);
+
+        // a new letter invalidates the code of the first one
+        $a['account']->sendConfirmationEmail();
+        $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM);
+        if ($oKey->isKeyExists($sFirstCode))
+            $oKey->removeKey($sFirstCode);
+
+        // the site: the message, the code field and the link to send it again, no "sign in" advice
+        $_GET['code'] = $sFirstCode;
+        $sSiteHtml = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+        $this->assertIsString($sSiteHtml);
+        $this->assertStringContainsString(_t('_sys_txt_confirm_email_code_wrong'), $sSiteHtml);
+        $this->assertStringNotContainsString(_t('_sys_txt_confirm_email_error_occured'), $sSiteHtml);
+        $this->assertMatchesRegularExpression('/<input[^>]+name="code"/', $sSiteHtml);
+        $this->assertStringContainsString('resend=1', $sSiteHtml);
+
+        // the apps: the message, then the form
+        $_GET['api'] = 1;
+        $aApiBlocks = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+        $this->assertIsArray($aApiBlocks);
+        $this->assertSame('msg', $aApiBlocks[0]['type'] ?? null);
+        $this->assertSame(_t('_sys_txt_confirm_email_code_wrong'), $aApiBlocks[0]['data'] ?? null);
+        $this->assertSame('form', $aApiBlocks[1]['type'] ?? null);
+
+        $this->assertFalse(BxDolAccount::getInstance($a['id'], true)->isConfirmedEmail());
+    }
+
+    public function testTheNewCodeEnteredOnAWrongLinksPageConfirms(): void
+    {
+        $a = $this->bxCreateLifecycleAccount('Confirm After Wrong Link');
+        $sFirstCode = $this->bxCodeFrom($this->bxMailsTo($a['email'])[0]);
+
+        $a['account']->sendConfirmationEmail();
+        $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM);
+        if ($oKey->isKeyExists($sFirstCode))
+            $oKey->removeKey($sFirstCode);
+        $aMails = $this->bxMailsTo($a['email']);
+        $sNewCode = $this->bxCodeFrom(end($aMails));
+        $this->assertNotSame($sFirstCode, $sNewCode);
+
+        // the wrong link's page posts its form to the page without the old code
+        $_GET['code'] = $sFirstCode;
+        $sSiteHtml = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+        $this->assertSame(1, preg_match('/<form[^>]+action="([^"]*)"/', $sSiteHtml, $m), 'The code form should be on the page.');
+        $this->assertStringContainsString('confirm-email', $m[1]);
+        $this->assertStringNotContainsString('code=', $m[1]);
+
+        // posted where the old code is still in the address, the new code wins (the apps' answer: the site's ends the
+        // request with its transition page)
+        BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        $aPostBackup = $_POST;
+        $_POST = ['code' => $sNewCode, 'do_submit' => '1'];
+        $_GET['api'] = 1;
+        try {
+            $aApiBlocks = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+            $this->assertSame('redirect', $aApiBlocks[0]['type'] ?? null, json_encode($aApiBlocks));
+        }
+        finally {
+            $_POST = $aPostBackup;
+            BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        }
+
+        $this->assertTrue(BxDolAccount::getInstance($a['id'], true)->isConfirmedEmail());
+    }
+
+    public function testSignedInWrongCodeInTheFormSaysWrongCode(): void
+    {
+        $this->bxCreateLifecycleAccount('Confirm Wrong Form');
+
+        BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        $aPostBackup = $_POST;
+        $_POST = ['code' => '000000', 'do_submit' => '1'];
+        try {
+            $sSiteHtml = (new BxTemplServiceAccount())->serviceEmailConfirmation();
+        }
+        finally {
+            $_POST = $aPostBackup;
+            BxDolForm::unSetObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        }
+
+        $this->assertIsString($sSiteHtml);
+        $this->assertStringContainsString(_t('_sys_txt_confirm_email_code_wrong'), $sSiteHtml);
+        $this->assertStringNotContainsString('sign in', $sSiteHtml);
+        $this->assertStringContainsString('resend=1', $sSiteHtml);
     }
 }

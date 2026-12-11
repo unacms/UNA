@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Create product without a payment provider: a link to the payment settings, no menu path with arrows -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_market_err_not_accept_payments" old_md5="a7bedded068e1ce12b984a663b0a7a5a"><![CDATA[To sell products, turn on at least one payment provider in your <a href="{0}">payment settings</a>.]]></string_upd>
+</resources>

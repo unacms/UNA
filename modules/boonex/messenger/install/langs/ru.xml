@@ -201,6 +201,7 @@
 	<string name="_bx_messenger_jitsi_err_vc_was_not_found"><![CDATA[Видео конференция не найдена.]]></string>
 	<string name="_bx_messenger_jitsi_has_started"><![CDATA[Видео конференция началась <b>{0}</b>]]></string>
 	<string name="_bx_messenger_jitsi_conference"><![CDATA[<b>Видео конференция</b>, длительность - <b>{0}</b>]]></string>
+	<string name="_bx_messenger_jitsi_conference_ended"><![CDATA[<b>Видео конференция</b> завершена]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration"><![CDATA[{0} мин, {0} s.]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration_h"><![CDATA[{0} ч, {1} мин, {2} сек.]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration_m"><![CDATA[{0} мин, {1} сек.]]></string>

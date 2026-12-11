@@ -3496,7 +3496,7 @@
 
                             window.glBxVideoCallTerminated.push(function (e) {
                                 _this.stopActiveSound();
-                                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotId }, (oData) => {
+                                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotId, call: oData.call || 0 }, (oData) => {
                                     const oInfo = {
                                         jot_id: jot_id,
                                         addon: 'vc',
@@ -3577,14 +3577,15 @@
             });
     };
 
-    oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity) {
+    oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity, iCall) {
         delete this.oRingingCalls[iLotID];
 
         const oJitsi = this.oJitsi,
             _this = this,
             { jotMain } = window.oMessengerSelectors.JOT,
             fClose = function () {
-                const jotId = $(_this.sJitsiJoinButton)
+                // The message of this call, not of another call left open in the chat.
+                const jotId = (oJitsi && oJitsi._jotId) || $(_this.sJitsiJoinButton)
                     .last()
                     .closest(jotMain)
                     .data('id');
@@ -3604,7 +3605,8 @@
                 };
 
                 _this.stopActiveSound();
-                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot, identity: sIdentity || (oJitsi && oJitsi._identity) || '' }, (oData) => {
+                // The call this window was in: leaving it touches no other call of the chat.
+                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot, identity: sIdentity || (oJitsi && oJitsi._identity) || '', call: iCall || (oJitsi && oJitsi._callId) || 0 }, (oData) => {
                     if (+oData.code && oData.msg)
                         bx_alert(oData.msg);
                     sFunc();
@@ -4433,7 +4435,7 @@
                 $(window)
                     .on('beforeunload', () => _t('_bx_messenger_are_you_sure_close_jisti'))
                     .on('unload', () => {
-                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId, identity: oJitsi._identity || '' }, (oData) => {
+                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId, identity: oJitsi._identity || '', call: oJitsi._callId || 0 }, (oData) => {
                             const oInfo = {
                                 jot_id: oJitsi._jotId,
                                 addon: 'vc',
@@ -4462,8 +4464,8 @@
             }
         },
 
-        onJitsiClose: (oElement, iLotId, sIdentity) => {
-            _oMessenger.closeJitsi(oElement, iLotId, sIdentity);
+        onJitsiClose: (oElement, iLotId, sIdentity, iCall) => {
+            _oMessenger.closeJitsi(oElement, iLotId, sIdentity, iCall);
         },
 
         /**

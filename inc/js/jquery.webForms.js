@@ -378,6 +378,12 @@ function bx_form_textarea_init(e) {
 			if (this.getAttribute("type") == "date" || this.getAttribute("type") == "date_calendar" || this.getAttribute("type") == "datetime" || this.getAttribute("type") == "date_time" || this.getAttribute("type") == "datepicker" || this.getAttribute("type") == "dateselect") {
                 if ($(this).hasClass('bx-form-datepicker-processed'))
                     return;
+
+                // The browser's own picker: a field that asks for it (data-native-picker, the search window's date
+                // panel), or a page without flatpickr, where one missing library must not stop the other fields.
+                if (this.hasAttribute('data-native-picker') || (this.getAttribute("type") != "dateselect" && 'undefined' === typeof(flatpickr)))
+                    return;
+
                 $(this).addClass('bx-form-datepicker-processed');
 
                 var sYearMin = '1900';

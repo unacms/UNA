@@ -654,6 +654,7 @@
     <string name="_bx_tasks_txt_list_inbox"><![CDATA[Входящие]]></string>
     <string name="_bx_tasks_txt_new_task_list"><![CDATA[Новый список заданий]]></string>
     <string name="_bx_tasks_txt_new_task"><![CDATA[Новое Задание]]></string>
+    <string name="_bx_tasks_txt_home_empty"><![CDATA[У вас пока нет задач. Задачи хранятся в группах и других сообществах: откройте вкладку «Задачи» того, где вы участник, или нажмите «Новое задание».]]></string>
     <string name="_bx_tasks_txt_total"><![CDATA[Потрачено времени: {0}]]></string>
     <string name="_bx_tasks_txt_estimate"><![CDATA[Выделено времени: {0}]]></string>
     <string name="_bx_tasks_txt_set"><![CDATA[set...]]></string>

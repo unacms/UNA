@@ -1,7 +1,7 @@
 <div class="bx-menu-item-switch-profile-cnt">
     <bx_if:has_profiles>
         <hr class="bx-map-sep bx-menu-no-highlight" />
-        <div class="bx-map-switch-list">__profiles__</div>
+        <div class="bx-map-switch-list bx-menu-no-highlight">__profiles__</div>
     </bx_if:has_profiles>
     <bx_if:manage_profiles>
         <div class="bx-map-manage-wrap bx-menu-no-highlight">
@@ -9,6 +9,12 @@
                 <i class="sys-icon circle-user-round"></i>
                 <span><bx_text:_sys_txt_manage_profiles /></span>
             </a>
+            <bx_if:logout>
+                <a class="bx-btn bx-map-manage-btn bx-map-logout-btn" href="__url_logout__" onclick="__onclick_logout__">
+                    <i class="sys-icon __icon_logout__"></i>
+                    <span>__title_logout__</span>
+                </a>
+            </bx_if:logout>
         </div>
     </bx_if:manage_profiles>
     <hr class="bx-map-sep bx-menu-no-highlight" />

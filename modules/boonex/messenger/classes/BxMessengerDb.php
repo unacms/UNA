@@ -2197,13 +2197,14 @@ class BxMessengerDb extends BxBaseModGeneralDb
                         ", array('lot_id' => $iLotId));
         }
 
+        $iJotId = $iJVCItemId = 0;
         if ($iJVCId && ($iJVCItemId = $this->addJVCItem($iJVCId, $iProfileId))) {
             $this->updateJVC($iLotId, $this->CNF['FJVC_ACTIVE'], $iJVCItemId);
             $iJotId = $this->addJot($iLotId, '', $iProfileId);
             $this->updateJot($iJotId, $this->CNF['FIELD_MESSAGE_VIDEOC'], $iJVCItemId);
         }
 
-        return array('jitsi_id' => $iJVCId, 'jot_id' => $iJotId, $this->CNF['FJVC_ROOM'] => $sRoom, 'opened' => array_values($aOpened));
+        return array('jitsi_id' => $iJVCId, 'call' => (int) $iJVCItemId, 'jot_id' => $iJotId, $this->CNF['FJVC_ROOM'] => $sRoom, 'opened' => array_values($aOpened));
     }
 
     public function getJotIdByJitsiItem($iJitsiId)
@@ -2224,18 +2225,25 @@ class BxMessengerDb extends BxBaseModGeneralDb
                             `{$this->CNF['FJVCT_FK']}`= :id,
                             `{$this->CNF['FJVCT_PART']}`= :part,
                             `{$this->CNF['FJVCT_JOINED']}`= :part,
-                            `{$this->CNF['FJVCT_START']}` = UNIX_TIMESTAMP()
+                            `{$this->CNF['FJVCT_START']}` = UNIX_TIMESTAMP(),
+                            `{$this->CNF['FJVCT_PROVIDER']}` = :provider
                             ",
             array(
                 'author' => $iProfileId,
                 'id' => $iId,
-                'part' => $iProfileId
+                'part' => $iProfileId,
+                'provider' => (string) $this->CNF['CALLS-PROVIDER'],
             )
         );
 
         return $this->lastId();
     }
 
+    /**
+     * Closes the chat's calls that were left open (a call nobody ended, of a window closed long ago) when a new call
+     * starts. When they really ended is not known, so they end at their start: their messages show no duration.
+     * @return array the messages of those calls, by call ids
+     */
     function closeAllOpenedConversations($iJVCId)
     {
         $aAllOpenedChats = $this->getPairs("SELECT  `j`.`{$this->CNF['FIELD_MESSAGE_ID']}`, `v`.`{$this->CNF['FJVCT_ID']}` as `jot_id` 
@@ -2249,7 +2257,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         $this->query(
             "UPDATE `{$this->CNF['TABLE_JVCT']}`
                                   SET
-                                        `{$this->CNF['FJVCT_END']}`= UNIX_TIMESTAMP()                                        
+                                        `{$this->CNF['FJVCT_END']}`= `{$this->CNF['FJVCT_START']}`
                                   WHERE `{$this->CNF['FJVCT_FK']}`= :id AND `{$this->CNF['FJVCT_END']}`= 0",
             array('id' => $iJVCId)
         );
@@ -2321,18 +2329,24 @@ class BxMessengerDb extends BxBaseModGeneralDb
         );
     }
 
-    function closeJVC($iLotId)
+    /**
+     * Ends the chat's call in progress, only that one.
+     * @param bool $bEndUnknown when it ended is not known (a call left open): it ends at its start, so its message
+     *                          shows no duration rather than the time since it started
+     */
+    public function closeJVC($iLotId, $bEndUnknown = false)
     {
         $aJVC = $this->getJVC($iLotId);
         if (empty($aJVC) || !(int) $aJVC[$this->CNF['FJVC_ACTIVE']])
             return false;
 
+        $sEnd = $bEndUnknown ? "`{$this->CNF['FJVCT_START']}`" : 'UNIX_TIMESTAMP()';
         $this->query(
-            "UPDATE `{$this->CNF['TABLE_JVCT']}` 
-                                        SET                                                    
+            "UPDATE `{$this->CNF['TABLE_JVCT']}`
+                                        SET
                                         `{$this->CNF['FJVCT_JOINED']}`=:joined,
-                                        `{$this->CNF['FJVCT_END']}`= UNIX_TIMESTAMP()                                              
-                                        WHERE `{$this->CNF['FJVCT_ID']}`= :id",
+                                        `{$this->CNF['FJVCT_END']}`= {$sEnd}
+                                        WHERE `{$this->CNF['FJVCT_ID']}`= :id AND `{$this->CNF['FJVCT_END']}` = 0",
             array(
                 'id' => $aJVC[$this->CNF['FJVC_ACTIVE']],
                 'joined' => '',

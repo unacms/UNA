@@ -489,7 +489,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 return [bx_api_get_block('form', $oForm->getCodeAPI(), [
                     'ext' => [
                         'name' => $this->_aModule['name'], 
-                        'request' => ['url' => '/api.php?r=' . $this->_aModule['name'] . '/process_task_form/&params[]=' . $iContextId . '&params[]=' . $sProperty, 'immutable' => true]
+                        'request' => ['url' => '/api.php?r=' . $this->_aModule['name'] . '/process_task_form_edit_property/&params[]=' . $iContentId . '&params[]=' . $sProperty, 'immutable' => true]
                     ]
                 ])];
 

@@ -1647,12 +1647,18 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
                 if ($iVC && ($aJVCItem = $this->_oDb->getJVCItem($iVC)))
                 {
+                    $aLotInfo = $this->_oDb->getLotByJotId($iJotId, false);
+                    $aJVC = empty($aLotInfo) ? array() : $this->_oDb->getJVC($aLotInfo[$CNF['FIELD_ID']]);
+
+                    // In progress while it is the chat's call: a call left open (a window closed long ago) has ended.
+                    $bActive = !$aJVCItem[$CNF['FJVCT_END']] && !empty($aJVC) && (int)$aJVC[$CNF['FJVC_ACTIVE']] === (int)$iVC;
                     $aParticipants = explode(',', $aJVCItem[$CNF['FJVCT_PART']]);
-                    if (!$aJVCItem[$CNF['FJVCT_END']])
+                    if ($bActive)
                        $sInfo = _t('_bx_messenger_jitsi_has_started', bx_time_js($aJVCItem[$CNF['FJVCT_START']]));
                     else
                     {
-                            $iDiff = $aJVCItem[$CNF['FJVCT_END']] - $aJVCItem[$CNF['FJVCT_START']];
+                            // A call whose end is not known ends at its start: no duration then.
+                            $iDiff = max(0, (int)$aJVCItem[$CNF['FJVCT_END']] - (int)$aJVCItem[$CNF['FJVCT_START']]);
                             $iH = floor( $iDiff / 3600 );
                             $iM = floor( (int)( $iDiff / 60 ) % 60 );
                             $iS = $iDiff % 60;
@@ -1678,18 +1684,16 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                                 'bx_repeat:viewed' => $aIcons
                             )) : '';
 
-                            $sInfo = _t('_bx_messenger_jitsi_conference', $sDate);
+                            $sInfo = $iDiff ? _t('_bx_messenger_jitsi_conference', $sDate) : _t('_bx_messenger_jitsi_conference_ended');
                      }
 
-                        $aLotInfo = $this->_oDb->getLotByJotId($iJotId, false);
-                        $aJVC = $this->_oDb->getJVC($aLotInfo[$CNF['FIELD_ID']]);
                         $sRoom = empty($aJVC) && !empty($aLotInfo) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
                         $sContent = $this -> parseHtmlByName('vc-message.html',
                             array(
                                 'info' => $sInfo,
                                 'bx_if:join' => array(
-                                    'condition' => !$aJVCItem[$CNF['FJVCT_END']] && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false) === true),
+                                    'condition' => $bActive && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false) === true),
                                     'content' => array(
                                         'id' => $aLotInfo[$CNF['FIELD_ID']],
                                         'room' => $sRoom

@@ -22,6 +22,9 @@ class BxBaseServiceAccount extends BxDol
     /** The last confirmation attempt was for a logged-in account whose email is already confirmed, @see _confirmEmail */
     protected $_bEmailAlreadyConfirmed = false;
 
+    /** The last confirmation attempt of a signed-in account had a wrong or expired code, @see _confirmEmail */
+    protected $_bEmailCodeWrong = false;
+
     public function __construct()
     {
         parent::__construct();
@@ -645,9 +648,13 @@ class BxBaseServiceAccount extends BxDol
         if (!bx_get('code') && $this->_isLoggedAccountEmailAlreadyConfirmed())
             return $this->_emailAlreadyConfirmedResponse($bApi);
 
-        // if confirmation code is provided in the URL - perform email confirmation right away
-        if (bx_get('code') !== false)
-            return $this->confirmEmail(bx_process_input(bx_get('code')));
+        // if confirmation code is provided - perform email confirmation right away; a code entered in the form wins over
+        // the one in the URL, so a wrong link's page (which keeps ?code= in its address) takes the new code
+        $mixedCode = bx_get('code', 'post');
+        if ($mixedCode === false)
+            $mixedCode = bx_get('code', 'get');
+        if ($mixedCode !== false)
+            return $this->confirmEmail(bx_process_input($mixedCode));
 
         // if user requested to resend verification letter then send letter and display message
         if (bx_process_input(bx_get('resend')) && isLogged()) {
@@ -665,6 +672,10 @@ class BxBaseServiceAccount extends BxDol
         if (!$oForm)
             return $bApi ? [bx_api_get_msg(_t("_sys_txt_confirm_email_error_occured"))] : MsgBox(_t("_sys_txt_confirm_email_error_occured"));
 
+        // a signed-in member enters the code again or sends a new one, there is nothing to sign in to
+        if (isLogged() && isset($oForm->aInputs['code']['checker']))
+            $oForm->aInputs['code']['checker']['error'] = _t('_sys_txt_confirm_email_code_wrong');
+
         $oForm->initChecker();
 
         if ($oForm->isSubmittedAndValid()) {
@@ -677,21 +688,66 @@ class BxBaseServiceAccount extends BxDol
                 $oRv = $this->confirmEmail(trim($oForm->getCleanValue('code')));
                 if (!$bApi)
                     return $oRv;
-                
+
                 return $oRv;
             }
 
         }
-        
+
+        return $this->_getEmailConfirmationForm($oForm, $bApi);
+    }
+
+    /**
+     * The code form of the email confirmation page, with a message above it, and for a signed-in member a link to send
+     * the code again.
+     */
+    protected function _getEmailConfirmationForm($oForm, $bApi, $sMsg = '')
+    {
         if ($bApi){
-            return [bx_api_get_block('form', $oForm->getCodeAPI(), [
+            $aBlocks = $sMsg !== '' ? [bx_api_get_msg($sMsg)] : [];
+            $aBlocks[] = bx_api_get_block('form', $oForm->getCodeAPI(), [
                 'ext' => [
                     'request' => ['url' => '/api.php?r=system/email_confirmation/TemplServiceAccount', 'immutable' => true]
                 ]
-            ])];
+            ]);
+            return $aBlocks;
         }
 
-        return '<div class="bx-def-padding-sec-bottom">' . _t("_sys_txt_confirm_email_desc") . '</div>' . $oForm->getCode();
+        // the form posts to the page without the code of the link that showed it
+        $oForm->aFormAttrs['action'] = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=confirm-email'));
+
+        $sResend = '';
+        if (isLogged()) {
+            $sUrl = bx_append_url_params(BxDolPermalinks::getInstance()->permalink('page.php?i=confirm-email'), ['resend' => 1]);
+            $sResend = _t('_sys_txt_confirm_email_resend', $sUrl);
+        }
+
+        return BxDolTemplate::getInstance()->parseHtmlByName('email_confirmation.html', [
+            'bx_if:show_msg' => [
+                'condition' => $sMsg !== '',
+                'content' => ['msg' => $sMsg !== '' ? MsgBox($sMsg) : ''],
+            ],
+            'desc' => _t('_sys_txt_confirm_email_desc'),
+            'form' => $oForm->getCode(),
+            'bx_if:show_resend' => [
+                'condition' => $sResend !== '',
+                'content' => ['resend' => $sResend],
+            ],
+        ]);
+    }
+
+    /**
+     * A wrong or expired code of a signed-in member: say so and show the code form again.
+     */
+    protected function _emailCodeWrongResponse($bApi)
+    {
+        $sMsg = _t('_sys_txt_confirm_email_code_wrong');
+
+        $oForm = BxDolForm::getObjectInstance('sys_confirm_email', 'sys_confirm_email');
+        if (!$oForm)
+            return $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
+
+        return $this->_getEmailConfirmationForm($oForm, $bApi, $sMsg);
     }
     
     /**
@@ -809,6 +865,9 @@ class BxBaseServiceAccount extends BxDol
         if(is_string($mixedAccountId) && !is_numeric($mixedAccountId)) {
             if ($this->_bEmailAlreadyConfirmed)
                 return $this->_emailAlreadyConfirmedResponse($bApi);
+
+            if ($this->_bEmailCodeWrong)
+                return $this->_emailCodeWrongResponse($bApi);
 
             return $bApi ? [bx_api_get_msg($mixedAccountId)] : MsgBox($mixedAccountId);
         }
@@ -1270,6 +1329,7 @@ class BxBaseServiceAccount extends BxDol
     {
         $this->_bEmailChangeConfirmed = false;
         $this->_bEmailAlreadyConfirmed = false;
+        $this->_bEmailCodeWrong = false;
         $sKey = trim((string)$sKey);
 
         // check if key exists
@@ -1278,6 +1338,12 @@ class BxBaseServiceAccount extends BxDol
             if ($this->_isLoggedAccountEmailAlreadyConfirmed()) {
                 $this->_bEmailAlreadyConfirmed = true;
                 return _t("_sys_txt_confirm_email_already_confirmed");
+            }
+
+            // a mistyped code or one of an earlier letter: a signed-in member enters it again or sends a new one
+            if ($oKey && isLogged()) {
+                $this->_bEmailCodeWrong = true;
+                return _t("_sys_txt_confirm_email_code_wrong");
             }
 
             return _t("_sys_txt_confirm_email_error_occured");

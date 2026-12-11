@@ -87,14 +87,14 @@ class AccountMenuPopupTest extends BxDolTestCase
         $this->assertStringContainsString('circle-user-round', $sSwitchCnt);
         $this->assertStringContainsString('_sys_txt_manage_profiles', $sSwitchCnt);
 
-        // Compact switcher service caps alternative profiles at 3 and uses the new language key.
+        // Compact switcher service lists every other profile (the list scrolls) and uses the new language key.
         $sService = self::read('template/scripts/BxBaseServiceProfiles.php');
         $this->assertStringContainsString('function serviceAccountProfileSwitcherCompact', $sService);
         $this->assertStringContainsString('_sys_txt_switch_to_profile', $sService);
         $this->assertStringContainsString("parseHtmlByName('map_profile_switch_row.html'", $sService);
 
         $sNotifMenu = self::read('template/scripts/BxBaseMenuAccountNotifications.php');
-        $this->assertStringContainsString("'account_profile_switcher_compact', [false, \$iProfileId, 3]", $sNotifMenu);
+        $this->assertStringContainsString("'account_profile_switcher_compact', [false, \$iProfileId, 0]", $sNotifMenu);
 
         // Notifications template uses inset separator instead of edge-to-edge <hr class="bx-def-hr" />.
         $sNotifTmpl = self::read('template/map_profile_notifications.html');
@@ -119,6 +119,25 @@ class AccountMenuPopupTest extends BxDolTestCase
         $sTailwind = self::read('template/css/tailwind.css');
         foreach (['.bx-map-sep', '.bx-map-switch-row', '.bx-map-switch-tip', '.bx-map-manage-btn', '.bx-map-footer-cnt'] as $sSel)
             $this->assertStringContainsString($sSel, $sTailwind);
+    }
+
+    public function testASwitcherInThePopupOpensItsMenuAtItself(): void
+    {
+        // The footer's language and Design items in the account menu open their menus at themselves: the account
+        // menu stays open under them, or the item would be gone and the menu placed at the window's corner.
+        $sJs = self::read('inc/js/functions.js');
+        $this->assertMatchesRegularExpression("/\\\$\\(this\\)\\.off\\('click\\.bx-popup-menu'\\);\\s*(\\/\\/[^\\n]*\\n\\s*)*if\\(\\\$\\(this\\)\\.is\\('\\[aria-haspopup\\]'\\)\\)\\s*return;/", $sJs);
+        // Focus moving into another popup keeps the menu open only while one of its own items has its menu open.
+        $this->assertStringContainsString("if(\$(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded=\"true\"]').length)", $sJs);
+        // ...so a switcher marks its item expanded before dolPopup focuses the switcher's first item (before onShow)
+        $this->assertMatchesRegularExpression("/aExpanded\\.onBeforeShow = function\\(oPopup\\) \\{\\s*if\\(bExpanded\\)\\s*\\\$\\(e\\)\\.attr\\('aria-expanded', 'true'\\);/", $sJs);
+        // as do the inline switchers (Theme, Sounds, Edit mode, Accessibility)
+        $this->assertMatchesRegularExpression("/aBeforeShow\\.onBeforeShow = function\\(oPopup\\) \\{\\s*if\\(bExpanded\\)\\s*\\\$\\(e\\)\\.attr\\('aria-expanded', 'true'\\);/", $sJs);
+        $sPopup = self::read('inc/js/jquery.dolPopup.js');
+        $this->assertLessThan(strpos($sPopup, '$(aFocusable[0]).focus();'), strpos($sPopup, 'o.onBeforeShow($el);'));
+
+        $sFooter = self::read('template/scripts/BxBaseMenuFooter.php');
+        $this->assertMatchesRegularExpression("/case 'switch_template':.*?\\\$aItems\\[\\\$iKey\\]\\['attrs'\\] \\.= ' aria-haspopup=\"menu\" aria-expanded=\"false\"';\\s*break;/s", $sFooter);
     }
 
     public function testNeoAccountDropdownOptionAParity(): void

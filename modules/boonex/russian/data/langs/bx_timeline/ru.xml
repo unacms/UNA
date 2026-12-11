@@ -409,6 +409,8 @@
     <string name="_bx_timeline_alert_action_added"><![CDATA[добавить]]></string>
     <string name="_bx_timeline_alert_action_post_common"><![CDATA[добавить сообщение]]></string>
     <string name="_bx_timeline_alert_action_repost"><![CDATA[добавить репост]]></string>
+    <string name="_bx_timeline_alert_action_added_question"><![CDATA[добавить вопрос]]></string>
+    <string name="_bx_timeline_alert_action_added_answer"><![CDATA[добавить ответ]]></string>
     <string name="_bx_timeline_alert_action_post_common_personal"><![CDATA[Новый контент]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_member"><![CDATA[Новый контент]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_context"><![CDATA[Новый контент]]></string>

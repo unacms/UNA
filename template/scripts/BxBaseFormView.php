@@ -1486,6 +1486,11 @@ BLAH;
 
     function genWrapperInput($aInput, $sContent)
     {
+        // In the API a custom input (Labels, Usernames suggestions) returns its description as an array, and getCodeAPI
+        // runs genForm only to see that the form is not empty: such an input has no markup here.
+        if(!is_string($sContent))
+            $sContent = is_scalar($sContent) ? (string)$sContent : '';
+
         $aAttrs = $this->_genWrapperInputAttrs($aInput);
 
         $sClass = "bx-form-input-wrapper bx-form-input-wrapper-{$aInput['type']}";

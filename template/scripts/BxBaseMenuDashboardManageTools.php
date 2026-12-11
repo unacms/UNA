@@ -66,9 +66,22 @@ class BxBaseMenuDashboardManageTools extends BxTemplMenu
             ),
         );
         return array(
-            'addon' => (trim($aValues['counter1_value']) != '' || trim($aValues['counter2_value']) != ''),
+            'addon' => self::hasAddonCounters($aValues),
             'addonf' => $this->_oTemplate->parseHtmlByName('menu_item_dashboard_manage_tools_addon.html', $aTmp)
         );
+    }
+
+    /**
+     * Whether an item's addon has anything to show: the template shows a counter only when it is above 0, so with
+     * all of them at 0 (or empty) the addon would be an empty pill.
+     */
+    public static function hasAddonCounters($aValues)
+    {
+        foreach(['counter1_value', 'counter2_value', 'counter3_value'] as $sKey)
+            if(isset($aValues[$sKey]) && (int)$aValues[$sKey] > 0)
+                return true;
+
+        return false;
     }
 }
 

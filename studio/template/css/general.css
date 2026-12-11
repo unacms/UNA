@@ -428,3 +428,78 @@ img.bx-std-api {
     font-size: 0.75rem;
     line-height: 1;
 }
+
+/* Code editors (CodeMirror: Polyglot's email texts, Designer's custom CSS, Builders' code blocks) follow the dark scheme.
+   codemirror.css draws a white editor with light-scheme token colours and comes later on the page, so every rule here is one
+   step more specific than its own. */
+.dark .CodeMirror {
+    background: #18181b; /* zinc-900 */
+    color: #e4e4e7;
+}
+.dark .CodeMirror-gutters {
+    border-right-color: #3f3f46;
+    background-color: #18181b;
+}
+.dark .CodeMirror .CodeMirror-scrollbar-filler,
+.dark .CodeMirror .CodeMirror-gutter-filler {
+    background-color: #18181b;
+}
+.dark .CodeMirror .CodeMirror-linenumber,
+.dark .CodeMirror .CodeMirror-guttermarker-subtle {
+    color: #71717a;
+}
+.dark .CodeMirror .CodeMirror-guttermarker {
+    color: #e4e4e7;
+}
+.dark .CodeMirror .CodeMirror-cursor {
+    border-left-color: #f4f4f5;
+}
+.dark .CodeMirror div.CodeMirror-secondarycursor {
+    border-left-color: #a1a1aa;
+}
+.dark .CodeMirror .CodeMirror-selected {
+    background: #3f3f46;
+}
+.dark .CodeMirror.CodeMirror-focused .CodeMirror-selected {
+    background: #52525b;
+}
+.dark .CodeMirror .CodeMirror-line::selection,
+.dark .CodeMirror .CodeMirror-line > span::selection,
+.dark .CodeMirror .CodeMirror-line > span > span::selection {
+    background: #52525b;
+}
+.dark .CodeMirror .CodeMirror-activeline-background {
+    background: rgb(255 255 255 / 0.04);
+}
+.dark .CodeMirror .CodeMirror-matchingtag {
+    background: rgb(250 204 21 / 0.2);
+}
+.dark .CodeMirror .cm-searching {
+    background-color: rgb(250 204 21 / 0.3);
+}
+.dark .cm-s-default .cm-header { color: #93c5fd; }
+.dark .cm-s-default .cm-quote { color: #86efac; }
+.dark .CodeMirror .cm-negative { color: #fca5a5; }
+.dark .CodeMirror .cm-positive { color: #86efac; }
+.dark .cm-s-default .cm-keyword { color: #d8b4fe; }
+.dark .cm-s-default .cm-atom { color: #fdba74; }
+.dark .cm-s-default .cm-number { color: #fdba74; }
+.dark .cm-s-default .cm-def { color: #93c5fd; }
+.dark .cm-s-default .cm-variable-2 { color: #7dd3fc; }
+.dark .cm-s-default .cm-variable-3,
+.dark .cm-s-default .cm-type { color: #5eead4; }
+.dark .cm-s-default .cm-comment { color: #a1a1aa; }
+.dark .cm-s-default .cm-string { color: #86efac; }
+.dark .cm-s-default .cm-string-2 { color: #fcd34d; }
+.dark .cm-s-default .cm-meta,
+.dark .cm-s-default .cm-qualifier { color: #d4d4d8; }
+.dark .cm-s-default .cm-builtin { color: #d8b4fe; }
+.dark .cm-s-default .cm-bracket { color: #a1a1aa; }
+.dark .cm-s-default .cm-tag { color: #fca5a5; }
+.dark .cm-s-default .cm-attribute { color: #fdba74; }
+.dark .cm-s-default .cm-hr { color: #71717a; }
+.dark .cm-s-default .cm-link { color: #93c5fd; }
+.dark .cm-s-default .cm-error,
+.dark .CodeMirror .cm-invalidchar { color: #f87171; }
+.dark div.CodeMirror span.CodeMirror-matchingbracket { color: #4ade80; }
+.dark div.CodeMirror span.CodeMirror-nonmatchingbracket { color: #f87171; }

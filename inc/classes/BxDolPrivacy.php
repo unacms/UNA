@@ -589,6 +589,10 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
                 if (!($o = BxDolProfile::getInstance($iProfileId)))
                     continue;
 
+                // an archived context (#6035) takes no new content; content already in it keeps its value, see _validatePrivacyField
+                if ($o->getStatus() == BX_PROFILE_STATUS_HIDDEN)
+                    continue;
+
                 // check whether a profile is allowed to post this type of content to a context
                 $oConnectedProfile = BxDolProfile::getInstance($iProfileId);
                 if (bx_srv($aModule['name'], 'check_allowed_post_in_profile', array($oConnectedProfile->getContentId(), $this->_aObject['module'])) !== CHECK_ACTION_RESULT_ALLOWED)

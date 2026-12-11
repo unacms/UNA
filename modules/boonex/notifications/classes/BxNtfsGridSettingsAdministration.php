@@ -350,7 +350,21 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
     {
         return $this->_oModule->_oDb->updateSetting(array('title' => $sTitle), array('id' => $aRow['id']));
     }
-    
+
+    /**
+     * Settings share order numbers (New comments and Mentions are both 1), and MySQL returns equal rows in any
+     * order, which changed after a switch was turned. So equal orders go by the group, then by the setting, and a
+     * group takes the lowest order of its settings.
+     */
+    protected function _getDataSqlOrderClause ($sOrderByFilter, $sOrderField, $sOrderDir, $bFieldsOnly = false)
+    {
+        $sOrderClause = parent::_getDataSqlOrderClause($sOrderByFilter, $sOrderField, $sOrderDir, true);
+        if($sOrderClause == '`' . $this->_aOptions['field_order'] . '` ' . $this->_sDefaultSortingOrder)
+            $sOrderClause = $this->_bGrouped ? "MIN(`ts`.`order`) ASC, `ts`.`group` ASC" : "`ts`.`order` ASC, `ts`.`group` ASC, `ts`.`id` ASC";
+
+        return $bFieldsOnly || empty($sOrderClause) ? $sOrderClause : " ORDER BY " . $sOrderClause;
+    }
+
     protected function _isSettingsGroupValid(&$aRow)
     {
         if(!$this->_bGrouped)

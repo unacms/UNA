@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Studio: the module's tile is not a second "API" next to the system one; a typo in the help -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_api" old="API"><![CDATA[API endpoints]]></string_upd>
+    <string_upd name="_bx_api_help" old="This module doesn't provide any functionality to the end user, instead it provides additional API endpoints. It works oly with OAuth2 module."><![CDATA[This module doesn't provide any functionality to the end user, instead it provides additional API endpoints. It works only with the OAuth2 Server module.]]></string_upd>
+</resources>

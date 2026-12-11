@@ -35,6 +35,9 @@ class BxDolInformer extends BxDolFactory implements iBxDolSingleton
     /** Messages this page leaves out (hide): its content says the same. */
     protected static $aHidden = array();
 
+    /** Cookie that names a message for the next page, see addNextPage. */
+    const NEXT_PAGE_COOKIE = 'bx_informer_next';
+
     /**
      * Constructor
      */
@@ -127,6 +130,50 @@ class BxDolInformer extends BxDolFactory implements iBxDolSingleton
     public static function resetHidden ()
     {
         self::$aHidden = array();
+    }
+
+    /**
+     * Show a message once, on the next page the browser opens, also when that page is a guest's: after deleting their
+     * account a member is signed out and their session is gone, so a short-lived cookie carries the message id. Only the
+     * ids getNextPageMessages lists are taken, the cookie never carries text.
+     * @param $sId - message id from getNextPageMessages
+     * @return true when the message is set for the next page
+     */
+    public static function addNextPage ($sId)
+    {
+        if(!isset(static::getNextPageMessages()[$sId]))
+            return false;
+
+        bx_setcookie(self::NEXT_PAGE_COOKIE, $sId, time() + 600, 'auto', '', 'auto', true);
+
+        return true;
+    }
+
+    /**
+     * The messages addNextPage can leave: id => [language key, type].
+     */
+    public static function getNextPageMessages ()
+    {
+        return [
+            'sys-account-deleted' => ['_DELETE_SUCCESS', BX_INFORMER_INFO],
+        ];
+    }
+
+    /**
+     * Add the message addNextPage left for this page, and forget it.
+     */
+    protected function _addNextPageMessage ()
+    {
+        $sId = $_COOKIE[self::NEXT_PAGE_COOKIE] ?? '';
+        if($sId === '')
+            return;
+
+        bx_setcookie(self::NEXT_PAGE_COOKIE, '', time() - 3600, 'auto', '', 'auto', true);
+        unset($_COOKIE[self::NEXT_PAGE_COOKIE]);
+
+        $aMessages = static::getNextPageMessages();
+        if(is_string($sId) && isset($aMessages[$sId]))
+            $this->add($sId, _t($aMessages[$sId][0]), $aMessages[$sId][1]);
     }
 
     /**

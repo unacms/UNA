@@ -83,6 +83,11 @@ html[data-motion="reduce"] #bx_timeline_post .bx-form-section-content {
     overflow-wrap: anywhere;
     word-break: break-word;
 }
+/* Quill (the system editor) rings its wrapper, not the editor (template/css/tailwind.css), so the wrapper draws none either. */
+#bx_timeline_post #bx-form-element-text .bx-form-input-wrapper {
+    box-shadow: none !important;
+    outline: none !important;
+}
 #bx_timeline_post .bx-form-input-html-editor-empty .codex-editor__redactor {
     margin-right: 0 !important;
 }

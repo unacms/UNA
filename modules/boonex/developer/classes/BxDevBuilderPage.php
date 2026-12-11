@@ -25,7 +25,7 @@ class BxDevBuilderPage extends BxTemplStudioBuilderPage
         $this->aParams = $aParams;
         $this->sBaseUrl = $this->aParams['url'];
         $this->sTypeUrl = $this->sBaseUrl . '&bp_type=%s';
-        $this->sPageUrl = $this->sTypeUrl . '&bp_page=%s';
+        $this->sBuilderPageUrl = $this->sTypeUrl . '&bp_page=%s';
 
         $this->oModule = BxDolModule::getInstance('bx_developer');
 
@@ -53,7 +53,7 @@ class BxDevBuilderPage extends BxTemplStudioBuilderPage
         $sFormDisplay = $this->oModule->_oConfig->getObject('form_display_bp_page_add');
 
         $oForm = BxDolForm::getObjectInstance($sFormObject, $sFormDisplay, $this->oModule->_oTemplate);
-        $oForm->aFormAttrs['action'] = sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageCreate;
+        $oForm->aFormAttrs['action'] = sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageCreate;
         $oForm->aInputs['module']['values'] = array_merge(array('' => _t('_bx_dev_bp_txt_select_module')), BxDolStudioUtils::getModules());
 
         $oForm->aInputs['layout_id']['values'] = array(
@@ -408,7 +408,7 @@ class BxDevBuilderPage extends BxTemplStudioBuilderPage
 
     protected function onLoadBlock(&$oForm, &$aBlock)
     {
-        $oForm->aFormAttrs['action'] = sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionBlockEdit;
+        $oForm->aFormAttrs['action'] = sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionBlockEdit;
         $oForm->aInputs['module']['values'] = array_merge(array('' => _t('_bx_dev_bp_txt_select_module')), BxDolStudioUtils::getModules());
 
         if(($sKey = 'icon') && isset($oForm->aInputs[$sKey]))

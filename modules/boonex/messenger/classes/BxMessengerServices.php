@@ -506,8 +506,10 @@ class BxMessengerServices extends BxDol
 
     /**
      * A call message: who started the call, when, and whether it is still in progress; null for other messages.
+     * A call is in progress while it is the chat's call ($aActiveCalls, call ids by chat ids): one left open is not.
+     * 'end' is 0, or the same as 'start', when it is not known how long the call went on.
      */
-    protected function _getJotCall($aJot, $aCallItems)
+    protected function _getJotCall($aJot, $aCallItems, $aActiveCalls = [])
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
@@ -517,15 +519,19 @@ class BxMessengerServices extends BxDol
             return null;
         }
 
+        $iLotId = (int)$aJot[$CNF['FIELD_MESSAGE_FK']];
+        $bActive = !(int)$aCallItem[$CNF['FJVCT_END']] && ($aActiveCalls[$iLotId] ?? 0) === $iCallItem;
+        $sProvider = (string)($aCallItem[$CNF['FJVCT_PROVIDER']] ?? '');
+
         return [
             // The chat's id, which start_call takes: the message's lot_id is the chat's hash in the apps.
-            'lot' => (int)$aJot[$CNF['FIELD_MESSAGE_FK']],
+            'lot' => $iLotId,
             'author' => (int)$aCallItem[$CNF['FJVCT_AUTHOR_ID']],
             'start' => (int)$aCallItem[$CNF['FJVCT_START']],
             'end' => (int)$aCallItem[$CNF['FJVCT_END']],
-            'active' => (int)$aCallItem[$CNF['FJVCT_END']] ? 0 : 1,
+            'active' => $bActive ? 1 : 0,
             // The apps join only LiveKit calls: a Jitsi call in progress shows no Join there.
-            'joinable' => !(int)$aCallItem[$CNF['FJVCT_END']] && $CNF['ENABLE-JITSI'] && $this->_oModule->_oConfig->isLiveKit() ? 1 : 0,
+            'joinable' => $bActive && $CNF['ENABLE-JITSI'] && $this->_oModule->_oConfig->isLiveKit() && in_array($sProvider, ['', 'livekit'], true) ? 1 : 0,
         ];
     }
 
@@ -537,8 +543,10 @@ class BxMessengerServices extends BxDol
         $aOptions = json_decode($sParams, true);
         $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
         $sIdentity = isset($aOptions['identity']) && is_string($aOptions['identity']) ? $aOptions['identity'] : '';
+        // The call the device was in: leaving does not touch a call that started since.
+        $iCallId = isset($aOptions['call']) ? (int)$aOptions['call'] : 0;
 
-        return $this->_oModule->leaveCall($iLotId, $sIdentity);
+        return $this->_oModule->leaveCall($iLotId, $sIdentity, $iCallId);
     }
 
     /**
@@ -791,6 +799,15 @@ class BxMessengerServices extends BxDol
 
             // The calls of the page's call messages, one query for the page.
             $aCallItems = $this->_oModule->_oDb->getJVCItemsByIds(array_column($aJots, $CNF['FIELD_MESSAGE_VIDEOC']));
+            // The chats' calls in progress, one query a chat: the message of a call left open shows it as ended.
+            $aActiveCalls = [];
+            foreach($aJots as $aCallJot) {
+                $iCallLot = (int)$aCallJot[$CNF['FIELD_MESSAGE_FK']];
+                if((int)($aCallJot[$CNF['FIELD_MESSAGE_VIDEOC']] ?? 0) && !isset($aActiveCalls[$iCallLot])) {
+                    $aJVC = $this->_oModule->_oDb->getJVC($iCallLot);
+                    $aActiveCalls[$iCallLot] = empty($aJVC) ? 0 : (int)$aJVC[$CNF['FJVC_ACTIVE']];
+                }
+            }
 
             foreach($aJots as &$aJot) {
                 $iJotId = $aJot[$CNF['FIELD_MESSAGE_ID']];
@@ -828,7 +845,7 @@ class BxMessengerServices extends BxDol
                 }
 
                 $aResult[] = array_merge($aJot, [
-                    'call' => $this->_getJotCall($aJot, $aCallItems),
+                    'call' => $this->_getJotCall($aJot, $aCallItems, $aActiveCalls),
                     $CNF['FIELD_MESSAGE_FK'] => $sLotHash,
                     $CNF['FIELD_MESSAGE'] => $aJot[$CNF['FIELD_MESSAGE']],
                     'author_data' => BxDolProfile::getData($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),

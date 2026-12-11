@@ -191,6 +191,7 @@
     <string name="_bx_events_page_title_joined"><![CDATA[События профиля]]></string>
     <string name="_bx_events_page_title_sys_joined_entries"><![CDATA[События профиля]]></string>
     <string name="_bx_events_page_title_joined_entries"><![CDATA[События профиля]]></string>
+    <string name="_bx_events_page_title_followed_entries"><![CDATA[Отслеживаемые события]]></string>
     <string name="_bx_events_page_title_followed"><![CDATA[Подписанные События]]></string>
     <string name="_bx_events_page_title_sys_followed"><![CDATA[Подписанные События]]></string>
     <string name="_bx_events_page_title_sys_entries_in_context"><![CDATA[События в контексте]]></string>
@@ -464,7 +465,7 @@
     <string name="_bx_events_grid_filter_item_title_adm_select_one_filter1"><![CDATA[Все статусы]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Любая аудитория]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_active"><![CDATA[Активные]]></string>
-    <string name="_bx_events_grid_filter_item_title_adm_hidden"><![CDATA[Спрятанные]]></string>
+    <string name="_bx_events_grid_filter_item_title_adm_hidden"><![CDATA[Архивные]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_pending"><![CDATA[В ожидании]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_suspended"><![CDATA[Заблокированные]]></string>
     <string name="_bx_events_grid_column_title_adm_active"><![CDATA[Активные]]></string>

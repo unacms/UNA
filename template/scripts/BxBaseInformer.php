@@ -53,6 +53,10 @@ class BxBaseInformer extends BxDolInformer
     	if(!$this->_bEnabled)
             return '';
 
+        // a page the browser shows, not an API answer, takes the message the previous page left for it
+        if (!bx_is_api())
+            $this->_addNextPageMessage();
+
         // "Accounts without a profile" set to "Ask after sign-in": the first page after sign-in opens the "Create your
         // profile" window, and the informer leaves out its own "create a profile" message under it.
         $sProfilePrompt = !bx_is_api() ? $this->_getProfilePrompt() : '';
