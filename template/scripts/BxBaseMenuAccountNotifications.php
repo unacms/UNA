@@ -20,6 +20,12 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
     const ITEM_SWITCH_PROFILE = 'switch-profile';
     const LINK_SWITCH_PROFILE = '{switch_profile}';
 
+    /**
+     * The Log Out item: with the profile switcher it moves up next to Manage profiles (getCode), so a long menu
+     * doesn't hide it at its end.
+     */
+    const ITEM_LOGOUT = 'logout';
+
     public function __construct ($aObject, $oTemplate)
     {
         parent::__construct ($aObject, $oTemplate);
@@ -50,7 +56,12 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
             return $sCode;
         }
 
-        return self::replaceSwitchProfileItem($sCode, $this->getSwitchProfileCode());
+        $bLogout = self::hasItem($sCode, self::ITEM_LOGOUT);
+        $sSwitcher = $this->getSwitchProfileCode($bLogout);
+        if($sSwitcher !== '' && $bLogout)
+            $sCode = self::replaceItem($sCode, self::ITEM_LOGOUT, '');
+
+        return self::replaceSwitchProfileItem($sCode, $sSwitcher);
     }
 
     /**
@@ -58,7 +69,15 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
      */
     public static function hasSwitchProfileItem ($sCode)
     {
-        return (bool)preg_match(self::getSwitchProfileItemPattern(), (string)$sCode);
+        return self::hasItem($sCode, self::ITEM_SWITCH_PROFILE);
+    }
+
+    /**
+     * Whether the menu's markup has the item $sName (its `li`, marked `bx-menu-item-<name>`).
+     */
+    public static function hasItem ($sCode, $sName)
+    {
+        return (bool)preg_match(self::getItemPattern($sName), (string)$sCode);
     }
 
     /**
@@ -67,8 +86,17 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
      */
     public static function replaceSwitchProfileItem ($sCode, $sSwitcher)
     {
-        $sResult = preg_replace_callback(self::getSwitchProfileItemPattern(), function ($aMatch) use ($sSwitcher) {
-            return $sSwitcher === '' ? '' : $aMatch[1] . $sSwitcher . $aMatch[2];
+        return self::replaceItem($sCode, self::ITEM_SWITCH_PROFILE, $sSwitcher);
+    }
+
+    /**
+     * The menu's markup with the content of the item $sName replaced by $sContent, inside the item's own `li`; an
+     * empty $sContent removes the item.
+     */
+    public static function replaceItem ($sCode, $sName, $sContent)
+    {
+        $sResult = preg_replace_callback(self::getItemPattern($sName), function ($aMatch) use ($sContent) {
+            return $sContent === '' ? '' : $aMatch[1] . $sContent . $aMatch[2];
         }, (string)$sCode, 1);
 
         return $sResult === null ? (string)$sCode : $sResult;
@@ -77,23 +105,23 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
     /**
      * The item's `li`: group 1 is its opening tag, group 2 its closing one.
      */
-    protected static function getSwitchProfileItemPattern ()
+    protected static function getItemPattern ($sName)
     {
-        return '#(<li class="[^"]*\bbx-menu-item-' . preg_quote(self::ITEM_SWITCH_PROFILE, '#') . '(?=[\s"])[^>]*>).*?(</li>)#s';
+        return '#(<li class="[^"]*\bbx-menu-item-' . preg_quote($sName, '#') . '(?=[\s"])[^>]*>).*?(</li>)#s';
     }
 
     /**
-     * The account's other profiles (up to 3 clickable switch rows) and the "Manage profiles" button,
-     * with inset separators aligned to the menu rows; empty when the member has one profile and cannot
-     * create or manage multiple profiles.
+     * The account's other profiles (all of them: the list scrolls past about five rows) and the "Manage profiles"
+     * button, with Log Out beside it when $bLogout, and inset separators aligned to the menu rows; empty when the
+     * member has one profile and cannot create or manage multiple profiles.
      */
-    protected function getSwitchProfileCode ()
+    protected function getSwitchProfileCode ($bLogout = false)
     {
         $iProfileId = bx_get_logged_profile_id();
         if(!$iProfileId)
             return '';
 
-        $aSwitcher = bx_srv('system', 'account_profile_switcher_compact', [false, $iProfileId, 3], 'TemplServiceProfiles');
+        $aSwitcher = bx_srv('system', 'account_profile_switcher_compact', [false, $iProfileId, 0], 'TemplServiceProfiles');
         $sProfiles = is_array($aSwitcher) && !empty($aSwitcher['content']) ? trim($aSwitcher['content']) : '';
         $bHasProfiles = $sProfiles !== '';
         $bCanManage = $bHasProfiles || BxDolAccount::isAllowedCreateMultiple($iProfileId);
@@ -112,6 +140,12 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
                 'condition' => $bCanManage,
                 'content' => [
                     'url_switch_profile' => BxDolPermalinks::getInstance()->permalink('page.php?i=account-profile-switcher'),
+                    'bx_if:logout' => [
+                        'condition' => $bLogout,
+                        'content' => [
+                            'url_logout' => BxDolPermalinks::getInstance()->permalink('page.php?i=logout'),
+                        ],
+                    ],
                 ],
             ],
         ]);

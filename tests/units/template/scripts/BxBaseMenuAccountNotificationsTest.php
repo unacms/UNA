@@ -135,6 +135,36 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
         );
     }
 
+    public function testLogOutLeavesItsRowForTheSwitcher(): void
+    {
+        // With the switcher, Log Out moves up next to Manage profiles (getCode): its own row goes.
+        $sCode = '<ul><li class="bx-menu-item bx-menu-item-switch-profile"><a href="{switch_profile}">S</a></li>'
+            . '<li class="bx-menu-item bx-menu-item-dashboard"><a href="d">Dashboard</a></li>'
+            . '<li class="bx-menu-item bx-menu-item-logout bx-stl-mil-hover"><a href="page.php?i=logout">Sign out</a></li></ul>';
+
+        $this->assertTrue(BxBaseMenuAccountNotifications::hasItem($sCode, BxBaseMenuAccountNotifications::ITEM_LOGOUT));
+        $this->assertSame(
+            '<ul><li class="bx-menu-item bx-menu-item-switch-profile"><a href="{switch_profile}">S</a></li>'
+            . '<li class="bx-menu-item bx-menu-item-dashboard"><a href="d">Dashboard</a></li></ul>',
+            BxBaseMenuAccountNotifications::replaceItem($sCode, BxBaseMenuAccountNotifications::ITEM_LOGOUT, '')
+        );
+        $this->assertFalse(BxBaseMenuAccountNotifications::hasItem('<ul><li class="bx-menu-item bx-menu-item-logout-all"><a href="x">X</a></li></ul>', 'logout'));
+    }
+
+    public function testTheSwitcherListsEveryProfileAndHasLogOutBesideManageProfiles(): void
+    {
+        $sClass = self::readFile('template/scripts/BxBaseMenuAccountNotifications.php');
+        $this->assertStringContainsString("'account_profile_switcher_compact', [false, \$iProfileId, 0]", $sClass);
+        $this->assertMatchesRegularExpression('/if\(\$sSwitcher !== \'\' && \$bLogout\)\s*\$sCode = self::replaceItem\(\$sCode, self::ITEM_LOGOUT, \'\'\);/', $sClass);
+
+        $sTmpl = self::readFile('template/menu_account_switch_profile.html');
+        $this->assertStringContainsString('<div class="bx-map-switch-list bx-menu-no-highlight">', $sTmpl);
+        $this->assertMatchesRegularExpression('/<bx_if:manage_profiles>.*bx-map-manage-btn.*<bx_if:logout>.*href="__url_logout__".*_sys_menu_item_title_logout.*<\/bx_if:logout>.*<\/bx_if:manage_profiles>/s', $sTmpl);
+
+        $sCss = self::readFile('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-map-switch-list \{[^}]*max-height:[^}]*overflow-y: auto;/', $sCss);
+    }
+
     public function testTheSwitcherTemplateHasNoListItemOfItsOwn(): void
     {
         // The item's own `li` holds the list, so the template is its content only.

@@ -189,6 +189,11 @@ class BxBaseMenuFooter extends BxTemplMenu
                     $aItems[$iKey]['title'] = $sTitle;
                     $aItems[$iKey]['bx_if:title']['condition'] = (bool)$sTitle;
                     $aItems[$iKey]['bx_if:title']['content']['title'] = $sTitle;
+
+                    // Opens its menu at itself, as the language switcher (bx_menu_popup marks it expanded); in the
+                    // account menu that menu stays open under it (bx_menu_popup_inline).
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
                     break;
 
                 /**

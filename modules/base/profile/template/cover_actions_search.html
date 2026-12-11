@@ -1,2 +1,3 @@
-<!-- The page's Search before a profile's actions (BxBaseModProfileTemplate::prepareCover): the actions keep the rest of the row. -->
-__search__<div class="relative flex-1 min-w-0 self-stretch">__actions__</div>
+<!-- The page's Search with a profile's actions (BxBaseModProfileTemplate::prepareCover), after them as in a section's title row (cover.html):
+     the actions keep the rest of the row and line up at its end, so Search stays beside the last of them, not in the row's middle. -->
+<div class="flex flex-1 min-w-0 self-stretch items-start"><div class="relative flex-1 min-w-0 self-stretch">__actions__</div>__search__</div>

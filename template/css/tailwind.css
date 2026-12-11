@@ -4603,9 +4603,42 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
     opacity: 1;
     transform: translateY(0) scale(1);
 }
+/* The other profiles, all of them: past about five rows (44px, 4px apart) the list scrolls, a cut row showing there are
+   more. Padded inside so the rows' focus rings aren't clipped, the padding cancelled outside. The menu's sliding
+   highlight can't follow a scroller (bx-menu-no-highlight on the list), so the rows have their own hover. */
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-list {
+    width: auto;
+    align-self: stretch;
+    max-height: calc(5.5 * 2.75rem + 5 * 0.25rem + 0.5rem);
+    margin: -0.25rem;
+    padding: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-list.bx-menu-no-highlight .bx-map-switch-row:hover {
+    @apply bg-gray-950/[0.06] dark:bg-gray-50/[0.08];
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-switch-list.bx-menu-no-highlight .bx-map-switch-row:active {
+    @apply bg-gray-950/[0.11] dark:bg-gray-50/[0.14];
+}
+/* Manage profiles and Log Out share one row, each as wide as its label and the rest of the row split between them. */
 .bx-artificer #bx-sliding-menu-account .bx-map-manage-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     padding: 0.125rem 0;
     width: 100%;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-wrap > .bx-map-manage-btn {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .bx-artificer #bx-sliding-menu-account .bx-map-manage-btn {
     display: inline-flex;
@@ -4642,6 +4675,23 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
 .bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover > .lucide,
 .bx-artificer #bx-sliding-menu-account .bx-map-manage-btn:hover > .sys-icon {
     @apply text-gray-950 dark:text-gray-50;
+}
+/* Log Out beside Manage profiles: the Sign out row's red (a soft red fill, red label and icon). */
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn,
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn > .sys-icon {
+    @apply text-red-600 dark:text-red-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn {
+    @apply bg-red-500/10 dark:bg-red-400/15;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn:hover {
+    @apply bg-red-500/20 dark:bg-red-400/25 text-red-600 dark:text-red-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn:hover > .sys-icon {
+    @apply text-red-600 dark:text-red-400;
+}
+.bx-artificer #bx-sliding-menu-account .bx-map-manage-btn.bx-map-logout-btn:active {
+    @apply bg-red-500/25 dark:bg-red-400/30;
 }
 .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt {
     @apply mx-2 border-t border-gray-950/[0.08] dark:border-gray-50/[0.10] pt-2 pb-1.5 px-1;
@@ -4927,6 +4977,11 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt,
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
     @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+}
+/* Dashboard Manage rows: the glyph in the middle of its 32px circle, without the 24px box and end margin `.bx-stl-mii > *`
+   gives an icon beside its label, which pushed it off the circle. */
+.bx-artificer .bx-menu-floating-blocks-dash .bx-stl-mii > * {
+    @apply w-5 h-5 m-0;
 }
 .bx-artificer .bx-menu-floating-blocks-dash .bx-menu-floating-blocks-dash-item:is(.bx-menu-tab-active, .bx-menu-item-active) {
     @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;

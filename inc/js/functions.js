@@ -965,6 +965,11 @@ function bx_menu_popup_inline (jSel, e, options) {
 
                 oPopup.find('a').each(function () {
                     $(this).off('click.bx-popup-menu');
+                    // an item that opens a menu of its own (the footer's language or design switcher in the account
+                    // menu) keeps this one open: that menu is placed at the item, which must still be on the page
+                    if($(this).is('[aria-haspopup]'))
+                        return;
+
                     $(this).on('click.bx-popup-menu', function() {
                         $(jSel).dolPopupHide();
                     });
@@ -974,6 +979,10 @@ function bx_menu_popup_inline (jSel, e, options) {
                 oPopup.off('focusout.bx-popup-menu').on('focusout.bx-popup-menu', function(oEvent) {
                     var oTarget = oEvent.relatedTarget;
                     if(!oTarget || oPopup.get(0).contains(oTarget) || (bElement && $(e).get(0).contains && $(e).get(0).contains(oTarget)))
+                        return;
+
+                    // nor does focus moving into a menu opened from one of its items
+                    if($(oTarget).closest('.bx-popup-applied').length)
                         return;
 
                     $(jSel).dolPopupHide();

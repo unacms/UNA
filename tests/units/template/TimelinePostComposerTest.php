@@ -35,6 +35,8 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
     {
         $sCss = str_replace("\r", '', file_get_contents(__DIR__ . '/../../../modules/boonex/timeline/template/css/post.css'));
         $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-html-editor \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
+        // Quill rings its wrapper (template/css/tailwind.css), which sat as a second ring inside the text box's.
+        $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-wrapper \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
     }
 
     public function testComposerRendersItsCloseButtonOnEveryFormRender(): void

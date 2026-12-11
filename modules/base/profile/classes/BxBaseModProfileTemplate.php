@@ -771,11 +771,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 $sActionsMenu = $oMenu->getCode();
         }
 
-        //--- The page's Search (a group's: in the group; a person's: what they created), before the actions,
+        //--- The page's Search (a group's: in the group; a person's: what they created), after the actions,
         //--- as a section's Search is in its title row.
         if(!$bUseAsBlock && !empty($aParams['page']) && $aParams['page'] instanceof BxDolPage && ($aSearch = $aParams['page']->getSearchAction()))
             $sActionsMenu = $this->parseHtmlByName('cover_actions_search.html', [
-                'search' => BxDolCover::getInstance(BxDolTemplate::getInstance())->getSearchButton($aSearch, 'self-start me-2'),
+                'search' => BxDolCover::getInstance(BxDolTemplate::getInstance())->getSearchButton($aSearch, 'self-start ms-2'),
                 'actions' => $sActionsMenu,
             ]);
 
