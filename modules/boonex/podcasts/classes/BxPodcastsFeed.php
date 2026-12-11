@@ -77,7 +77,8 @@ class BxPodcastsFeed
         $sImage = $this->_coverUrl((int)($aContent[$CNF['FIELD_THUMB']] ?? 0));
         $sCategory = $this->_categoryTitle((string)($aContent['category'] ?? ''));
 
-        return $this->_oTemplate->parseHtmlByName('feed.xml', [
+        // The template is compiled into PHP, where an XML declaration in it would be read as a PHP tag.
+        return '<?xml version="1.0" encoding="UTF-8"?>' . $this->_oTemplate->parseHtmlByName('feed.xml', [
             'title' => $this->_cdata((string)$aContent[$CNF['FIELD_TITLE']]),
             'link' => $this->_cdata($sLink),
             'description' => $this->_cdata($this->_plain($sText)),

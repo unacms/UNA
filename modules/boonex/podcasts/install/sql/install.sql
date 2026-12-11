@@ -432,8 +432,8 @@ CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_media_track` (
 SET @sStorageEngine = (SELECT `value` FROM `sys_options` WHERE `name` = 'sys_storage_default');
 
 INSERT INTO `sys_objects_storage` (`object`, `engine`, `params`, `token_life`, `cache_control`, `levels`, `table_files`, `ext_mode`, `ext_allow`, `ext_deny`, `quota_size`, `current_size`, `quota_number`, `current_number`, `max_file_size`, `ts`) VALUES
-('bx_podcasts_files', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_files', 'allow-deny', '{image}{video}{audio}', '', 0, 0, 0, 0, 0, 0),
-('bx_podcasts_photos_resized', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_photos_resized', 'allow-deny', '{image}{video}{audio}', '', 0, 0, 0, 0, 0, 0),
+('bx_podcasts_files', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_files', 'allow-deny', '{image},{video},{audio}', '', 0, 0, 0, 0, 0, 0),
+('bx_podcasts_photos_resized', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_photos_resized', 'allow-deny', '{image},{video},{audio}', '', 0, 0, 0, 0, 0, 0),
 ('bx_podcasts_sounds_resized', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_sounds_resized', 'allow-deny', '{audio}', '', 0, 0, 0, 0, 0, 0);
 
 INSERT INTO `sys_objects_transcoder` (`object`, `storage_object`, `source_type`, `source_params`, `private`, `atime_tracking`, `atime_pruning`, `ts`, `override_class_name`, `override_class_file`) VALUES

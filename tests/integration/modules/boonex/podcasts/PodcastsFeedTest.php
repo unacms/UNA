@@ -62,8 +62,12 @@ class PodcastsFeedTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         $oDb = BxDolDb::getInstance();
-        $oDb->query("DELETE FROM `bx_podcasts_files2podcasts` WHERE `content_id` IN (:a, :b)", ['a' => $this->_iPodcastId, 'b' => $this->_iPrivateId]);
-        $oDb->query("DELETE FROM `bx_podcasts_podcasts` WHERE `id` IN (:a, :b)", ['a' => $this->_iPodcastId, 'b' => $this->_iPrivateId]);
+
+        // A setUp that skipped (Podcasts is not installed) made nothing, and its tables are not there.
+        if ($this->_iPodcastId || $this->_iPrivateId) {
+            $oDb->query("DELETE FROM `bx_podcasts_files2podcasts` WHERE `content_id` IN (:a, :b)", ['a' => $this->_iPodcastId, 'b' => $this->_iPrivateId]);
+            $oDb->query("DELETE FROM `bx_podcasts_podcasts` WHERE `id` IN (:a, :b)", ['a' => $this->_iPodcastId, 'b' => $this->_iPrivateId]);
+        }
 
         $oStorage = BxDolStorage::getObjectInstance('bx_podcasts_files');
         if ($oStorage && $this->_iFileId && $oStorage->getFile($this->_iFileId))
