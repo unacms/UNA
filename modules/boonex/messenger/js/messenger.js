@@ -1395,9 +1395,9 @@
             const oJot = $(`${jotMain}[data-id="${iJotId}"]`);
             if (oJot.length)
                 this.updateScrollPosition('center', undefined, oJot, () => oJot.addClass(selectedJot.substr(1)));
-            else if (this.iReplyThreadRoot)
-                return; // a message out of the thread: the thread stays open
             else {
+                // a message out of the open thread (search, scroll down): back to the feed, at that message
+                this.iReplyThreadRoot = 0;
                 this.iSelectedJot = iJotId;
                 this.loadJotsForLot(this.oSettings.lot, iJotId, fCallback);
             }
@@ -4144,7 +4144,15 @@
             _oMessenger.cleanReplayArea();
         },
         jumpToParentMessage: function (oElement, iJumpJotId) {
-            const { jotMain } = window.oMessengerSelectors.JOT;
+            const { jotMain } = window.oMessengerSelectors.JOT,
+                iReplyJotId = oElement ? +$(oElement).closest(jotMain).data('id') : 0;
+
+            // the quote in a reply in the feed opens its thread; in the thread it goes to the answered message
+            if (iReplyJotId && !_oMessenger.iReplyThreadRoot) {
+                _oMessenger.openReplyThread(iReplyJotId);
+                return;
+            }
+
             if (iJumpJotId && oElement)
                 _oMessenger.iScrollDownPositionJotId = $(oElement).closest(jotMain).data('id');
 
