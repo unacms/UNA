@@ -186,6 +186,10 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
         $this->assertSame('', $aVars['onclick_logout']);
         $this->assertSame('log-out', $aVars['icon_logout']);
 
+        // An inline SVG icon (BxBaseFunctions::getIcon) is no font icon name: log-out.
+        $aVars = BxBaseMenuAccountNotifications::getLogoutItemVars('<ul><li class="bx-menu-item bx-menu-item-logout"><a href="page.php?i=logout"><svg class="sys-icon sys-icon-svg w-5"></svg><i class="sys-icon sys-icon-svg"></i>Out</a></li></ul>');
+        $this->assertSame('log-out', $aVars['icon_logout']);
+
         // A menu without Log Out (or with another item named like it) gets no button.
         $this->assertSame([], BxBaseMenuAccountNotifications::getLogoutItemVars('<ul><li class="bx-menu-item bx-menu-item-logout-all"><a href="x">X</a></li></ul>'));
     }

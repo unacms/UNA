@@ -169,7 +169,7 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
             'url_logout' => self::getAttribute($aLink[1], 'href', 'javascript:void(0);'),
             'onclick_logout' => self::getAttribute($aLink[1], 'onclick', ''),
             'title_logout' => $sTitle !== '' ? $sTitle : bx_process_output(_t('_sys_menu_item_title_logout')),
-            'icon_logout' => preg_match('/\bsys-icon\s+([a-z0-9-]+)/', $aItem[0], $aIcon) ? $aIcon[1] : 'log-out',
+            'icon_logout' => preg_match('/<i\b[^>]*\bclass="(?:[^"]*\s)?sys-icon\s+(?!sys-icon-)([a-z0-9-]+)/', $aItem[0], $aIcon) ? $aIcon[1] : 'log-out',
         ];
     }
 

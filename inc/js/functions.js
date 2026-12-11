@@ -953,18 +953,28 @@ function bx_menu_popup_inline (jSel, e, options) {
         var bElement = e != undefined && $(e).length != 0;
 
         var bExpanded = bElement && $(e).is('[aria-expanded]');
-        var fOnShow = options.onShow, fOnHide = options.onHide;
+        var fOnBeforeShow = options.onBeforeShow, fOnShow = options.onShow, fOnHide = options.onHide;
 
-        var o = $.extend({}, $.fn.dolPopupDefaultOptions, options, {
-            pointer: bElement ? $.extend({}, options.pointer, {el:$(e)}) : false, 
-            cssClass: 'bx-popup-menu',
-            onShow: function(oPopup) {
+        // the trigger is marked expanded before the popup shows: dolPopup focuses the popup's first item before
+        // onShow, and a menu this one was opened from (the account menu) reads the mark when focus leaves it.
+        // A string onBeforeShow is left to dolPopup, which evaluates it
+        var aBeforeShow = {};
+        if(typeof fOnBeforeShow != 'string')
+            aBeforeShow.onBeforeShow = function(oPopup) {
                 if(bExpanded)
                     $(e).attr('aria-expanded', 'true');
 
                 // remembered on the popup: the hide handler dolPopup keeps is the one from the first show, whichever trigger opened it since
                 oPopup.data('bx-popup-trigger', bExpanded ? $(e) : null);
 
+                if(typeof fOnBeforeShow == 'function')
+                    fOnBeforeShow(oPopup);
+            };
+
+        var o = $.extend({}, $.fn.dolPopupDefaultOptions, options, aBeforeShow, {
+            pointer: bElement ? $.extend({}, options.pointer, {el:$(e)}) : false,
+            cssClass: 'bx-popup-menu',
+            onShow: function(oPopup) {
                 oPopup.find('a').each(function () {
                     $(this).off('click.bx-popup-menu');
                     // an item that opens a menu of its own (the footer's language or design switcher in the account

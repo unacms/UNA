@@ -131,6 +131,8 @@ class AccountMenuPopupTest extends BxDolTestCase
         $this->assertStringContainsString("if(\$(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded=\"true\"]').length)", $sJs);
         // ...so a switcher marks its item expanded before dolPopup focuses the switcher's first item (before onShow)
         $this->assertMatchesRegularExpression("/aExpanded\\.onBeforeShow = function\\(oPopup\\) \\{\\s*if\\(bExpanded\\)\\s*\\\$\\(e\\)\\.attr\\('aria-expanded', 'true'\\);/", $sJs);
+        // as do the inline switchers (Theme, Sounds, Edit mode, Accessibility)
+        $this->assertMatchesRegularExpression("/aBeforeShow\\.onBeforeShow = function\\(oPopup\\) \\{\\s*if\\(bExpanded\\)\\s*\\\$\\(e\\)\\.attr\\('aria-expanded', 'true'\\);/", $sJs);
         $sPopup = self::read('inc/js/jquery.dolPopup.js');
         $this->assertLessThan(strpos($sPopup, '$(aFocusable[0]).focus();'), strpos($sPopup, 'o.onBeforeShow($el);'));
 
