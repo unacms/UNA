@@ -106,6 +106,7 @@
     <string name="_bx_groups_page_title_entries_in_context"><![CDATA[Groups in {display_name}]]></string>
     <string name="_bx_groups_page_title_sys_joined_entries"><![CDATA[Profile groups]]></string>
     <string name="_bx_groups_page_title_joined_entries"><![CDATA[Profile groups]]></string>
+    <string name="_bx_groups_page_title_followed_entries"><![CDATA[Followed groups]]></string>
     <string name="_bx_groups_page_title_sys_create_profile"><![CDATA[Create group]]></string>
     <string name="_bx_groups_page_title_create_profile"><![CDATA[Create group]]></string>
     <string name="_bx_groups_page_title_sys_edit_profile"><![CDATA[Edit group]]></string>
@@ -364,7 +365,7 @@
     <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
-    <string name="_bx_groups_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
+    <string name="_bx_groups_grid_filter_item_title_adm_hidden"><![CDATA[Archived]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
     <string name="_bx_groups_grid_filter_item_title_adm_suspended"><![CDATA[Suspended]]></string>
     <string name="_bx_groups_grid_column_title_adm_active"><![CDATA[Active]]></string>

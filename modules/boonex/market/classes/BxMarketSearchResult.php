@@ -107,15 +107,16 @@ class BxMarketSearchResult extends BxBaseModTextSearchResult
                 
              case 'category':
                 $iCategory = (int)$aParams['category'];
+                $sCategoryName = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->getCategoryTitle($iCategory);
                 $this->addMarkers([
                     'category_id' => $iCategory,
-                    'category_name' => BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->getCategoryTitle($iCategory),
+                    'category_name' => $sCategoryName,
                 ]);
 
                 $this->aCurrent['restriction']['category']['value'] = $iCategory;
 
                 $this->sBrowseUrl = $CNF['URL_CATEGORY'] . '&category={category_id}';
-                $this->aCurrent['title'] = _t('_bx_market_page_title_browse_by_category');
+                $this->aCurrent['title'] = _t('_bx_market_page_title_browse_category', $sCategoryName);
                 $this->aCurrent['rss']['link'] = 'modules/?r=market/rss/' . $sMode . '/' . $iCategory;
                 break;
 

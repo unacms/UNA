@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- My profiles: "Add another profile" for an account that has a profile. Email confirmation: a wrong or expired code of a signed-in member, and the link to send it again. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_page_block_title_account_profile_add"><![CDATA[Добавьте ещё один профиль]]></string_add>
+    <string_add name="_sys_page_block_desc_account_profile_add"><![CDATA[Выберите тип профиля, чтобы добавить к учётной записи ещё один профиль. Переключаться между профилями можно в любой момент.]]></string_add>
+    <string_add name="_sys_txt_confirm_email_code_wrong"><![CDATA[Код неверный или устарел. Введите код из последнего письма.]]></string_add>
+    <string_add name="_sys_txt_confirm_email_resend"><![CDATA[Не получили письмо? Проверьте папку «Спам» или <a href="{0}">отправьте его ещё раз</a>.]]></string_add>
+</resources>

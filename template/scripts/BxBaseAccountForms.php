@@ -310,9 +310,15 @@ class BxBaseAccountForms extends BxDolProfileForms
         if (($oAccount = BxDolAccount::getInstance($aAccountInfo['id'])) !== false && !$oAccount->delete(false === bx_get('delete_content') ? true : (int)$oForm->getCleanValue('delete_content') != 0, true))
             return $bIsApi ? _t('_sys_txt_error_account_delete') : MsgBox(_t('_sys_txt_error_account_delete'));
 
-        // logout from deleted account
-        if ($iAccountId == getLoggedId())
+        // a member who deleted their own account gets an email, is signed out and sees "Your account was deleted" on the next page
+        if ($iAccountId == getLoggedId()) {
+            $oAccount->sendAccountDeletedEmail();
+
             bx_logout();
+
+            if(!$bIsApi)
+                BxDolInformer::addNextPage('sys-account-deleted');
+        }
 
         // redirect to homepage (API: /logout clears client session, then goes home)
         if($bIsApi)

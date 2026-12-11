@@ -1,15 +1,44 @@
 import { View } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CommentsBrowse, CommentsForm } from 'app/components/elements/comments-browse'
 import { BlockWrapper } from 'app/components/block-wrapper'
+import emitter, { EVENTS } from 'app/context/emitter'
+
+/**
+ * The block title with the count UNA put in it ("Comments (0)") changed to `count`. A title
+ * without that count, such as a translation that puts it elsewhere, stays as it is.
+ */
+export function titleWithCount(title, countFrom, count) {
+    if (typeof title !== 'string' || countFrom === count) return title;
+    const sFrom = '(' + countFrom + ')';
+    return title.includes(sFrom) ? title.replace(sFrom, '(' + count + ')') : title;
+}
 
 // The comments of a page as a block. The block (or the row a page layout puts it in) pads its
 // content, so the list and the composer are `flush`: without it they were inset twice.
 export default function ({browse, form, form_msg, url, blockWrapperProps}) {
     const aItems = [];
     const [addData, setAddData] = useState({});
- 
+
+    // The count in the block title follows the comments posted and deleted here, as on UNA's site.
+    const module = browse?.data?.module || '';
+    const objectId = browse?.data?.object_id;
+    const countFrom = Number(browse?.data?.total_count ?? 0);
+    const [count, setCount] = useState(countFrom);
+    useEffect(() => {
+        if (!module || objectId == null) return undefined;
+        const subscription = emitter.addListener(EVENTS.commentThread(module, objectId), (data) => {
+            if (data?.action == 'new_content') setCount((prev) => prev + 1);
+            if (data?.action == 'remove_content') setCount((prev) => Math.max(0, prev - 1));
+        });
+        return () => subscription.remove();
+    }, [module, objectId]);
+
+    const block = blockWrapperProps?.block;
+    const title = titleWithCount(block?.title, countFrom, count);
+    const wrapperProps = block && title !== block.title ? { ...blockWrapperProps, block: { ...block, title } } : blockWrapperProps;
+
     const handleForm = async (data) => {
         setAddData(data)
     }
@@ -31,7 +60,7 @@ export default function ({browse, form, form_msg, url, blockWrapperProps}) {
     const wrappedForm = formContent;
 
     return (
-        <BlockWrapper {...blockWrapperProps}>
+        <BlockWrapper {...wrapperProps}>
             <View>
                 <CommentsBrowse 
                     commentsTitle="Reviews" 

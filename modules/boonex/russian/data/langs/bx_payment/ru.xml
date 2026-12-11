@@ -397,6 +397,8 @@
     <string name="_bx_payment_err_wrong_vendor"><![CDATA[Неверный продавец.]]></string>
     <string name="_bx_payment_err_wrong_data"><![CDATA[Неверные входные данные.]]></string>
     <string name="_bx_payment_err_not_found_pending"><![CDATA[Обрабатываемый заказ не найден.]]></string>
+    <string name="_bx_payment_err_not_allowed"><![CDATA[Нет ожидающего платежа для завершения регистрации.]]></string>
+    <string name="_bx_payment_err_not_processed"><![CDATA[Платёж за регистрацию не завершён.]]></string>
     <string name="_bx_payment_err_cannot_perform"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>
     <string name="_bx_payment_err_wrong_quantity"><![CDATA[Указано неправильное количество.]]></string>
     <string name="_bx_payment_err_already_processed"><![CDATA[Этот платеж уже обработан.]]></string>

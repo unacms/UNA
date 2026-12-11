@@ -37,7 +37,7 @@ class BxTasksMenuViewActions extends BxBaseModTextMenuViewActions
             $aResult = array_merge($aResult, [
                 'display_type' => 'callback',
                 'data' => [
-                    'request_url' => $this->_sModule . '/process_task_form_edit_property/&params[]=' . $this->_iContentId . '&params[]=1', 
+                    'request_url' => $this->_sModule . '/process_task_form_edit_property/&params[]=' . $this->_iContentId . '&params[]=' . $this->_oModule->_oConfig->CNF['FIELD_STATE'], 
                     'on_callback' => 'modal'
                 ]
             ]);

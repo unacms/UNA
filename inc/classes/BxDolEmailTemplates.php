@@ -214,6 +214,10 @@ class BxDolEmailTemplates extends BxDolFactory implements iBxDolSingleton
         if(!isset($aResultKeys['site_logo_caption']) && bx_mb_strpos($sContent, '{site_logo_caption}') !== false)
             $aResultKeys['site_logo_caption'] = BxTemplFunctions::getInstance()->getEmailLogoCaption();
 
+        // "Reset your password" says how long its link works, whichever code sends it
+        if(!isset($aResultKeys['reset_password_link_hours']) && bx_mb_strpos($sContent, '{reset_password_link_hours}') !== false)
+            $aResultKeys['reset_password_link_hours'] = max(1, (int)ceil(bx_get_reset_password_key_lifetime() / 3600));
+
         return BxDolTemplate::getInstance()->parseHtmlByContent($sContent, $aResultKeys, $aKeyWrapper);
     }
 }

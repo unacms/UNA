@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources name="en" flag="gb" title="English">
     <string name="_sys_module_api"><![CDATA[API]]></string>
-    <string name="_bx_api"><![CDATA[API]]></string>
-    <string name="_bx_api_help"><![CDATA[This module doesn't provide any functionality to the end user, instead it provides additional API endpoints. It works oly with OAuth2 module.]]></string>
+    <string name="_bx_api"><![CDATA[API endpoints]]></string>
+    <string name="_bx_api_help"><![CDATA[This module doesn't provide any functionality to the end user, instead it provides additional API endpoints. It works only with the OAuth2 Server module.]]></string>
 
     <!-- EMAIL TEMPLATES -->
     <string name="_bx_api_et_txt_name_password_reset"><![CDATA[New password message]]></string>

@@ -57,9 +57,7 @@ class BxBaseStudioFunctions extends BxBaseFunctions implements iBxDolSingleton
     {
         $oTemplate = BxDolStudioTemplate::getInstance();
 
-        $sUrlRelocate = bx_get('relocate');
-        if (empty($sUrlRelocate) || basename($sUrlRelocate) == 'index.php')
-            $sUrlRelocate = '';
+        $sUrlRelocate = $this->getLoginRelocateUrl();
 
         $sHtml = $oTemplate->parseHtmlByName('login_form.html', array (
             'role' => BX_DOL_ROLE_ADMIN,
@@ -80,6 +78,29 @@ class BxBaseStudioFunctions extends BxBaseFunctions implements iBxDolSingleton
         ));
         $oTemplate->setPageContent ('page_main_code', $sHtml);
         $oTemplate->getPageCode();
+    }
+
+    /**
+     * Where the Studio sign-in form returns to: the `relocate` parameter, otherwise the Studio page that asked to sign in
+     * (studio/module.php?name=...&page=settings), so a guest lands where they were going, not on the launcher. Only a
+     * Studio page of this site is taken, never another site's address; an empty result makes member.php open the launcher.
+     */
+    public function getLoginRelocateUrl()
+    {
+        $sUrl = bx_get('relocate');
+        if (!is_string($sUrl) || $sUrl === '')
+            $sUrl = isset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']) && $_SERVER['REQUEST_METHOD'] == 'GET' ? bx_get_self_url() : '';
+
+        if ($sUrl === '' || 0 !== strncmp($sUrl, BX_DOL_URL_STUDIO, strlen(BX_DOL_URL_STUDIO)) || preg_match('/[\x00-\x1F\x7F\\\\]/', $sUrl))
+            return '';
+
+        // the launcher is where member.php goes anyway, and ajax.php or api.php answer scripts, not a person
+        $sPath = parse_url($sUrl, PHP_URL_PATH);
+        $sFile = is_string($sPath) ? basename($sPath) : '';
+        if (in_array($sFile, ['', 'index.php', 'launcher.php', 'ajax.php', 'api.php']))
+            return '';
+
+        return $sUrl;
     }
 
     public function getWidget($mixedWidget, $aParams = array())

@@ -151,15 +151,16 @@ class BxSpacesSearchResult extends BxBaseModGroupsSearchResult
 
             case 'category':
                 $iCategory = (int)$aParams['category'];
+                $sCategoryName = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->getCategoryTitle($iCategory);
                 $this->addMarkers([
                     'category_id' => $iCategory,
-                    'category_name' => BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->getCategoryTitle($iCategory),
+                    'category_name' => $sCategoryName,
                 ]);
 
                 $this->aCurrent['restriction']['category']['value'] = $iCategory;
 
                 $this->sBrowseUrl = $CNF['URL_CATEGORY'] . '&category={category_id}';
-                $this->aCurrent['title'] = _t('_bx_spaces_page_title_browse_category');
+                $this->aCurrent['title'] = _t('_bx_spaces_page_title_browse_category', $sCategoryName);
                 $this->aCurrent['rss']['link'] = 'modules/?r=spaces/rss/' . $sMode . '/' . $iCategory;
                 break;
 
@@ -173,7 +174,7 @@ class BxSpacesSearchResult extends BxBaseModGroupsSearchResult
                 $this->setCustomSearchCondition(['keyword' => $sCategory]);
 
                 $this->sBrowseUrl = $CNF['URL_MULTI_CATEGORY'] . '&category={category}';
-                $this->aCurrent['title'] = _t('_bx_spaces_page_title_browse_category');
+                $this->aCurrent['title'] = _t('_bx_spaces_page_title_browse_category', $sCategory);
                 break;
 
             case '': // search results

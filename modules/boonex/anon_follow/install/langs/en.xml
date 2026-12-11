@@ -12,7 +12,7 @@
   <string name="_bx_anon_follow_orgs_fields"><![CDATA[Organizations fields]]></string>
   <string name="_bx_anon_follow_fields_separator"><![CDATA[Fields separator]]></string>
   
-  <string name="_bx_anon_follow_txt_button"><![CDATA[Follow anonimus]]></string>
+  <string name="_bx_anon_follow_txt_button"><![CDATA[Follow anonymously]]></string>
   <string name="_bx_anon_follow_txt_grid_title_default"><![CDATA[Anonimus ]]></string>
   <string name="_bx_anon_follow_txt_followers_count_info"><![CDATA[Followers count - {0}]]></string>
   <string name="_bx_anon_follow_txt_following_count_info"><![CDATA[Following count - {0}]]></string>

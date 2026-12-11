@@ -128,6 +128,7 @@
     <string name="_bx_jobs_page_title_entries_in_context"><![CDATA[Задания в {display_name}]]></string>
     <string name="_bx_jobs_page_title_sys_joined_entries"><![CDATA[Задания профиля]]></string>
     <string name="_bx_jobs_page_title_joined_entries"><![CDATA[Задания профиля]]></string>
+    <string name="_bx_jobs_page_title_followed_entries"><![CDATA[Отслеживаемые задания]]></string>
     <string name="_bx_jobs_page_title_sys_create_profile"><![CDATA[Создать задание]]></string>
     <string name="_bx_jobs_page_title_create_profile"><![CDATA[Создать задание]]></string>
     <string name="_bx_jobs_page_title_sys_edit_profile"><![CDATA[Редактировать задание]]></string>
@@ -393,7 +394,7 @@
     <string name="_bx_jobs_grid_filter_item_title_adm_select_one_filter1"><![CDATA[Все статусы]]></string>
     <string name="_bx_jobs_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Любая аудитория]]></string>
     <string name="_bx_jobs_grid_filter_item_title_adm_active"><![CDATA[Активные]]></string>
-    <string name="_bx_jobs_grid_filter_item_title_adm_hidden"><![CDATA[Спрятанные]]></string>
+    <string name="_bx_jobs_grid_filter_item_title_adm_hidden"><![CDATA[Архивные]]></string>
     <string name="_bx_jobs_grid_filter_item_title_adm_pending"><![CDATA[В ожидании]]></string>
     <string name="_bx_jobs_grid_filter_item_title_adm_suspended"><![CDATA[Заблокированные]]></string>
     <string name="_bx_jobs_grid_column_title_adm_active"><![CDATA[Активные]]></string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Posts: the author block counts posts in the plural form the number needs. -->
+<resources name="ru" flag="ru" title="Russian" category="Posts">
+    <string_add name="_bx_posts_txt_all_entries_by_one"><![CDATA[{0} публикация]]></string_add>
+    <string_add name="_bx_posts_txt_all_entries_by_few"><![CDATA[{0} публикации]]></string_add>
+</resources>

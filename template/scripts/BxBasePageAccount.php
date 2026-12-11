@@ -13,6 +13,7 @@
 class BxBasePageAccount extends BxTemplPage
 {
     protected $_oInformer;
+    protected $_bHasOwnProfile = null;
     protected $_aMapStatus2LangKey = array (
         BX_PROFILE_STATUS_PENDING => '_sys_txt_account_pending',
         BX_PROFILE_STATUS_SUSPENDED => '_sys_txt_account_suspended',
@@ -46,12 +47,9 @@ class BxBasePageAccount extends BxTemplPage
             ));
         }
 
-        // display message if profile isn't active
-        if ($oProfile) {
-            $sStatus = $oProfile->getStatus();
-            if(isset($this->_aMapStatus2LangKey[$sStatus]))
-                $this->_oInformer->add('sys-account-status-not-active', _t($this->_aMapStatus2LangKey[$sStatus]), BX_INFORMER_ALERT);
-        }
+        // display message if the account or the current profile isn't active
+        if ($oProfile && ($sStatusMsg = $this->getStatusMessage($oProfile)) !== '')
+            $this->_oInformer->add('sys-account-status-not-active', $sStatusMsg, BX_INFORMER_ALERT);
 
         // switch profile context
         if ($iSwitchToProfileId = (int)bx_get('switch_to_profile')) {
@@ -99,6 +97,75 @@ class BxBasePageAccount extends BxTemplPage
                 $this->_oInformer->add('sys-account-profile-context-change-result', $sInformerMsg ? $sInformerMsg : _t('_error occured'), true === $mixedRes ? BX_INFORMER_INFO : BX_INFORMER_ERROR);
             }
         }
+    }
+
+    /**
+     * The banner about a status that isn't active. The account's one ("Your account is pending approval") only when the
+     * account itself, its system profile, has that status. A profile of a module with manual activation waits for
+     * approval while the account is active: then the profile's module says so ("This profile is pending approval"), as
+     * its profile page does. Empty when both are active.
+     */
+    public function getStatusMessage($oProfile)
+    {
+        $oAccountProfile = BxDolProfile::getInstanceAccountProfile($oProfile->getAccountId());
+        $sStatus = ($oAccountProfile ? $oAccountProfile : $oProfile)->getStatus();
+        if(isset($this->_aMapStatus2LangKey[$sStatus]))
+            return _t($this->_aMapStatus2LangKey[$sStatus]);
+
+        if(!$oAccountProfile || $oAccountProfile->id() == $oProfile->id())
+            return '';
+
+        $sModule = $oProfile->getModule();
+        $oModule = $sModule && $sModule != 'system' ? BxDolModule::getInstance($sModule) : null;
+        $oConfig = $oModule ? $oModule->_oConfig : null; // a lazy property: isset() doesn't see it
+        $CNF = $oConfig && isset($oConfig->CNF) && is_array($oConfig->CNF) ? $oConfig->CNF : [];
+
+        $sStatus = $oProfile->getStatus();
+        if(!empty($CNF['INFORMERS']['status']['map'][$sStatus]))
+            return _t($CNF['INFORMERS']['status']['map'][$sStatus]);
+
+        return '';
+    }
+
+    /**
+     * "Create your profile" on the account's profiles page (account-profile-switcher) is for an account without a
+     * profile. An account that has one adds another one there, so the block says that, on the site and in the apps.
+     */
+    public function getBlockTitle ($aBlock)
+    {
+        if($this->_isProfileCreateBlock($aBlock, 'title') && $this->_hasOwnProfile())
+            $aBlock['title'] = '_sys_page_block_title_account_profile_add';
+
+        return parent::getBlockTitle($aBlock);
+    }
+
+    public function getBlockDescription ($aBlock)
+    {
+        if($this->_isProfileCreateBlock($aBlock, 'description') && $this->_hasOwnProfile())
+            $aBlock['description'] = '_sys_page_block_desc_account_profile_add';
+
+        return parent::getBlockDescription($aBlock);
+    }
+
+    protected function _isProfileCreateBlock($aBlock, $sField)
+    {
+        $aKeys = [
+            'title' => '_sys_page_block_title_account_profile_create',
+            'description' => '_sys_page_block_desc_account_profile_create',
+        ];
+
+        // an admin's own title or description stays as it is
+        return $this->_sObject == 'sys_account_profile_switcher' && isset($aBlock[$sField]) && $aBlock[$sField] === $aKeys[$sField];
+    }
+
+    protected function _hasOwnProfile()
+    {
+        if($this->_bHasOwnProfile === null) {
+            $oAccount = BxDolAccount::getInstance();
+            $this->_bHasOwnProfile = $oAccount && $oAccount->getProfilesIds(false);
+        }
+
+        return $this->_bHasOwnProfile;
     }
 
     /**

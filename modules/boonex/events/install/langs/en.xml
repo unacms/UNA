@@ -194,6 +194,7 @@
     <string name="_bx_events_page_title_followed"><![CDATA[Events I follow]]></string>
     <string name="_bx_events_page_title_sys_followed"><![CDATA[Events I follow]]></string>
     <string name="_bx_events_page_title_joined_entries"><![CDATA[Profile events]]></string>
+    <string name="_bx_events_page_title_followed_entries"><![CDATA[Followed events]]></string>
     <string name="_bx_events_page_title_sys_entries_in_context"><![CDATA[Events in context]]></string>
     <string name="_bx_events_page_title_entries_in_context"><![CDATA[Events in {display_name}]]></string>
     <string name="_bx_events_page_title_sys_create_profile"><![CDATA[Create event]]></string>
@@ -482,7 +483,7 @@
     <string name="_bx_events_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_select_one_filter2"><![CDATA[Any audience]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_active"><![CDATA[Active]]></string>
-    <string name="_bx_events_grid_filter_item_title_adm_hidden"><![CDATA[Hidden]]></string>
+    <string name="_bx_events_grid_filter_item_title_adm_hidden"><![CDATA[Archived]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_pending"><![CDATA[Pending]]></string>
     <string name="_bx_events_grid_filter_item_title_adm_suspended"><![CDATA[Suspended]]></string>
     <string name="_bx_events_grid_column_title_adm_active"><![CDATA[Active]]></string>

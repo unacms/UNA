@@ -26,9 +26,9 @@
     <string name="_bx_albums_form_entry_input_author"><![CDATA[Author]]></string>
     <string name="_bx_albums_form_entry_input_sys_do_submit"><![CDATA[Submit]]></string>
     <string name="_bx_albums_form_entry_input_do_submit"><![CDATA[Submit]]></string>
-    <string name="_bx_albums_form_entry_input_sys_title"><![CDATA[Caption]]></string>
-    <string name="_bx_albums_form_entry_input_title"><![CDATA[Caption]]></string>
-    <string name="_bx_albums_form_entry_input_title_err"><![CDATA[Caption is required min 3 max 160.]]></string>
+    <string name="_bx_albums_form_entry_input_sys_title"><![CDATA[Title]]></string>
+    <string name="_bx_albums_form_entry_input_title"><![CDATA[Title]]></string>
+    <string name="_bx_albums_form_entry_input_title_err"><![CDATA[Title is required min 3 max 160.]]></string>
     <string name="_bx_albums_form_entry_input_sys_text"><![CDATA[Album Description]]></string>
     <string name="_bx_albums_form_entry_input_text"><![CDATA[Album description]]></string>
     <string name="_bx_albums_form_entry_input_sys_delete_confirm"><![CDATA[Delete confirmation]]></string>
