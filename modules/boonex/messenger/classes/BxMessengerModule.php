@@ -3750,7 +3750,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $sError = _t('_bx_messenger_not_found');
         } elseif ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             $sError = _t('_bx_messenger_jitsi_err_can_join_conference');
-        } elseif ($this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']) != $this->_iProfileId) {
+        } elseif (($mixedAuthor = $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID'])) !== false && (int) $mixedAuthor != $this->_iProfileId) {
+            // Joining someone's call; starting one counts as 'create vc' in createCall instead.
             $mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC);
             if ($mixedResult && $mixedResult !== true) {
                 $sError = $mixedResult;
@@ -3957,7 +3958,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aCall = $this->_oDb->getActiveJVCItem($iLotId);
         $aResult['active'] = $aCall !== false;
-        $aResult['enabled'] = $aResult['active'] || $this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']]);
+        // Only a check: the action counts against the member's limit when the call is started (createCall).
+        $aResult['enabled'] = $aResult['active'] || $this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']], false);
 
         // Who started the call in progress: the incoming call window shows them.
         if ($aCall && $this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {

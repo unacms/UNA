@@ -295,6 +295,52 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertNull(BxMessengerLiveKit::getParticipantsFromResponse(200, '<html>'));
     }
 
+    public function testOpeningAChatUsesNoneOfTheCallLimit(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+
+        // A config that allows everything and keeps the actions counted against the member's limits.
+        $oConfig = $oModule->_oConfig;
+        $oSpy = new class($oModule->_aModule) extends BxMessengerConfig {
+            public array $aPerformed = [];
+            public function isAllowedAction($sAction = BX_MSG_ACTION_SEND_MESSAGE, $iProfileId = 0, $bPerform = true)
+            {
+                if ($bPerform)
+                    $this->aPerformed[] = $sAction;
+                return true;
+            }
+        };
+        $oSpy->CNF = $oConfig->CNF;
+        $this->bxSetModuleConfig($oSpy);
+
+        try {
+            $this->assertTrue($oModule->getCallState($this->iLotId)['enabled']);
+            $this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]));
+            $this->assertSame([], $oSpy->aPerformed, 'Opening a chat only checks: nothing counts.');
+
+            $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+            $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+            $this->assertSame([BX_MSG_ACTION_CREATE_VC], array_values(array_filter($oSpy->aPerformed, fn($s) => $s === BX_MSG_ACTION_CREATE_VC || $s === BX_MSG_ACTION_JOIN_TALK_VC)), 'Starting a call counts once, as starting one.');
+
+            $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
+        }
+        finally {
+            $this->bxSetModuleConfig($oConfig);
+        }
+    }
+
+    /** The module keeps its config in a private store that has no setter. */
+    private function bxSetModuleConfig(BxMessengerConfig $oConfig): void
+    {
+        $oStore = new ReflectionProperty(BxDolModule::class, '_aInstancesStorage');
+        $aStore = $oStore->getValue($this->bxModule());
+        $aStore['_oConfig'] = $oConfig;
+        $oStore->setValue($this->bxModule(), $aStore);
+    }
+
     public function testEachConnectionIsAParticipantOfItsOwn(): void
     {
         $iProfileId = $this->bxLoginInChat();
