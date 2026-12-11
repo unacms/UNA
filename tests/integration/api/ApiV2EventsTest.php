@@ -132,8 +132,12 @@ class ApiV2EventsTest extends ApiV2TestCase
         $this->assertSchema('Event', $a['json']);
         $this->assertSame(['going', 'active', 'member', 2], [$a['json']['viewer']['rsvp'], $a['json']['viewer']['status'], $a['json']['viewer']['role'], $a['json']['going_count']]);
         $this->assertSame(200, $this->http('PUT', 'events/' . $iOpen . '/rsvp', $aJson, '{"status":"going"}')['status'], 'again is not an error');
-        // no Item for them (the site's is the organiser's alone): nothing to react or comment on
-        $this->assertSame([null, false, false], [$a['json']['content_id'], $a['json']['viewer']['can_react'], $a['json']['viewer']['can_comment']]);
+        // the site's Item of an added event has the event's own privacy (not the organiser's alone), so a
+        // member who sees the event gets its Item too, and reacts and comments there
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline')) {
+            $this->assertNotNull($a['json']['content_id'], 'a public event\'s Item is everyone\'s');
+            $this->assertSame([true, true], [$a['json']['viewer']['can_react'], $a['json']['viewer']['can_comment']]);
+        }
 
         // a list reads the page's going counts and the viewer's answers at once: the same as one by one
         $a = $this->http('GET', 'events?from=2037-04-01T00:00:00Z&to=2037-04-03T00:00:00Z', $aAuth);
@@ -224,10 +228,10 @@ class ApiV2EventsTest extends ApiV2TestCase
         $bAllowed = BxDolModule::getInstance('bx_events')->serviceCheckAllowedAddInContext('bx_groups') === CHECK_ACTION_RESULT_ALLOWED;
         $this->assertSame($bAllowed, in_array('events', $this->http('GET', 'groups/' . $iGroup, $aAuth)['json']['content_kinds'], true), 'a group\'s events');
 
-        // the Item that shows it in the feeds, whose comments and reactions are the event's: the
-        // site's Item of an added event is its author's alone, so only they get it, on single answers
-        $this->assertNull($this->http('GET', 'events/' . $iPublic, $aAuth)['json']['content_id'], 'not the author\'s');
+        // the Item that shows it in the feeds, whose comments and reactions are the event's: the site's
+        // Item of an added event has the event's privacy, so a public event's is the viewer's too, on single answers
         if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline')) {
+            $this->assertNotNull($this->http('GET', 'events/' . $iPublic, $aAuth)['json']['content_id'], 'a public event\'s Item is everyone\'s');
             $aOwner = ['Authorization' => 'Bearer ' . $this->profileToken($iOwner)];
             $a = $this->http('GET', 'events/' . $iPublic, $aOwner);
             $this->assertNotNull($a['json']['content_id'], 'the Timeline shows an added event to its author');

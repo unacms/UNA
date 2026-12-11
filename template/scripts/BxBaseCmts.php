@@ -209,7 +209,7 @@ class BxBaseCmts extends BxDolCmts
      * The block title for a web page: the number is an element that the comments JS
      * (BxDolCmts::_updateCountLabels) changes when a comment is added or removed.
      */
-    function getCommentsBlockTitleHtml()
+    public function getCommentsBlockTitleHtml()
     {
         return _t($this->_aT['block_comments_title'], $this->_oTemplate->parseHtmlByName('comments_block_title_count.html', [
             'js_object' => $this->_sJsObjName,
