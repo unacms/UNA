@@ -10,7 +10,7 @@ import type { CallRoomProps } from './call-room.types';
  * The call window on the web: LiveKit's own conference view (participants' grid, microphone,
  * camera, screen sharing, leave) over the whole page.
  */
-export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<CallRoomProps>) {
+export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Readonly<CallRoomProps>) {
     // A closed tab leaves the call, or it would stay in progress for the others.
     useEffect(() => {
         window.addEventListener('pagehide', leaveCallOnExit);
@@ -26,6 +26,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<Ca
                 audio
                 video={!audioOnly}
                 onDisconnected={onLeave}
+                onError={onError}
                 style={{ height: '100%' }}
             >
                 <VideoConference />

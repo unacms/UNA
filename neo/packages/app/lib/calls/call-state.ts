@@ -31,6 +31,8 @@ export type IncomingCall = {
 export type CallState = {
     active: ActiveCall | null;
     incoming: IncomingCall | null;
+    /** A call that failed on this device: UNA's message to show, '' for the general one, null when none. */
+    error?: string | null;
 };
 
 export type CallEvent = {

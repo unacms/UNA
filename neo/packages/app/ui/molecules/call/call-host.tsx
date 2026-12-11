@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo } from 'react-native';
 import { View } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { Modal, NeoButton } from 'app/design/controls';
@@ -8,11 +9,15 @@ import { useCurrentUser } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { playCue } from 'app/lib/sound';
 import { lazyComponent } from 'app/lib/lazy-component';
+import Snackbar from 'app/ui/atoms/snackbar';
 import {
+    clearCallError,
     declineCall,
+    failCall,
     getChatCallInfo,
     handleCallEvent,
     leaveCall,
+    resetCalls,
     startCall,
     useCallState,
     type IncomingCall,
@@ -28,24 +33,35 @@ const CallRoom = lazyComponent(() => import('./call-room'), { name: 'CallRoom' }
 export default function CallHost() {
     const { currentUser } = useCurrentUser();
     const memberId = currentUser ? currentUser.id : undefined;
-    const { active, incoming } = useCallState();
+    const { active, incoming, error } = useCallState();
+    const { t } = useTranslation();
+    const hasError = error !== undefined && error !== null;
 
     useEffect(() => {
         if (!memberId) return;
         return subscribe('bx_messenger', 'call_' + memberId, handleCallEvent);
     }, [memberId]);
 
-    // Signing out ends the call on this device.
+    // Signing out ends the call on this device, and a ringing call stays with the member who signed out.
     useEffect(() => {
-        if (!memberId) void leaveCall();
+        if (!memberId) resetCalls();
     }, [memberId]);
+
+    // An error shows for a few seconds, and screen readers say it.
+    useEffect(() => {
+        if (!hasError) return;
+        AccessibilityInfo.announceForAccessibility(error || t('call_failed'));
+        const timer = setTimeout(clearCallError, 6000);
+        return () => clearTimeout(timer);
+    }, [hasError, error, t]);
 
     if (!memberId) return null;
 
     return (
         <>
             {incoming && !active ? <IncomingCallDialog key={incoming.lot} incoming={incoming} /> : null}
-            {active ? <CallRoom url={active.url} token={active.token} audioOnly={active.audioOnly} onLeave={() => void leaveCall()} /> : null}
+            {active ? <CallRoom url={active.url} token={active.token} audioOnly={active.audioOnly} onLeave={() => void leaveCall()} onError={failCall} /> : null}
+            <Snackbar visible={hasError} title={error || t('call_failed')} icon="CircleAlert" position="top" showButton={false} dismissible onPress={clearCallError} onDismiss={clearCallError} />
         </>
     );
 }

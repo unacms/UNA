@@ -507,12 +507,12 @@ class BxMessengerServices extends BxDol
     /**
      * A call message: who started the call, when, and whether it is still in progress; null for other messages.
      */
-    protected function _getJotCall($aJot)
+    protected function _getJotCall($aJot, $aCallItems)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $iCallItem = (int)($aJot[$CNF['FIELD_MESSAGE_VIDEOC']] ?? 0);
-        $aCallItem = $iCallItem ? $this->_oModule->_oDb->getJVCItem($iCallItem) : [];
+        $aCallItem = $iCallItem && isset($aCallItems[$iCallItem]) ? $aCallItems[$iCallItem] : [];
         if(empty($aCallItem)) {
             return null;
         }
@@ -789,6 +789,9 @@ class BxMessengerServices extends BxDol
             }), $CNF['FIELD_MESSAGE_ID']);
             $aRepliesCounts = $this->_oModule->_oDb->getReplyThreadCounts($aThreadStarts, $iLotId);
 
+            // The calls of the page's call messages, one query for the page.
+            $aCallItems = $this->_oModule->_oDb->getJVCItemsByIds(array_column($aJots, $CNF['FIELD_MESSAGE_VIDEOC']));
+
             foreach($aJots as &$aJot) {
                 $iJotId = $aJot[$CNF['FIELD_MESSAGE_ID']];
 
@@ -825,7 +828,7 @@ class BxMessengerServices extends BxDol
                 }
 
                 $aResult[] = array_merge($aJot, [
-                    'call' => $this->_getJotCall($aJot),
+                    'call' => $this->_getJotCall($aJot, $aCallItems),
                     $CNF['FIELD_MESSAGE_FK'] => $sLotHash,
                     $CNF['FIELD_MESSAGE'] => $aJot[$CNF['FIELD_MESSAGE']],
                     'author_data' => BxDolProfile::getData($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),

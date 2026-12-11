@@ -3710,21 +3710,64 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return array('code' => 1, 'message' => $sError);
         }
 
-        // A member of the site joins a public chat with the call.
+        // One request at a time decides whether the chat's call is joined or a new one starts.
+        $bLocked = $this->_oDb->lockCall($iLotId);
+        try {
+            return $this->startOrJoinCall($iLotId, $aLotInfo);
+        }
+        finally {
+            if ($bLocked) {
+                $this->_oDb->unlockCall($iLotId);
+            }
+        }
+    }
+
+    /**
+     * startCall under the chat's lock. The member's limits are checked and counted once, for what happens: joining
+     * someone's call ('join talk vc') or starting one ('create vc').
+     */
+    protected function startOrJoinCall($iLotId, $aLotInfo)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        // A call its members left without leaving ends first: the member starts a new one instead of joining it.
+        if ($this->isCallAbandoned($iLotId)) {
+            $this->endCall($iLotId);
+        }
+
+        $mixedAuthor = $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID']);
+        if ($mixedAuthor !== false) {
+            if ((int) $mixedAuthor != $this->_iProfileId) {
+                $mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC);
+                if ($mixedResult !== true) {
+                    return array('code' => 1, 'message' => $mixedResult ? $mixedResult : _t('_bx_messenger_jitsi_err_can_join_conference'));
+                }
+            }
+
+            $this->addCallMember($iLotId);
+            $aJoined = $this->joinActiveCall($iLotId);
+            if ($aJoined !== false) {
+                return array_merge(array('code' => 0, 'parts' => count($this->_oDb->getParticipantsList($iLotId))), $aJoined);
+            }
+        }
+
+        // A new call needs the right to start one in this kind of chat.
+        if (!$this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']])) {
+            return array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_cant_type_use'));
+        }
+
+        $this->addCallMember($iLotId);
+        return $this->createCall($iLotId, array('code' => 0, 'parts' => count($this->_oDb->getParticipantsList($iLotId))));
+    }
+
+    /**
+     * A member of the site joins a public chat with its call, once allowed to.
+     */
+    protected function addCallMember($iLotId)
+    {
         if (!$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             $this->_oDb->addMemberToParticipantsList($iLotId, $this->_iProfileId);
         }
-
-        $aResult = array('code' => 0, 'parts' => count($this->_oDb->getParticipantsList($iLotId)));
-
-        $bLocked = $this->_oDb->lockCall($iLotId);
-        $aJoined = $this->joinActiveCall($iLotId);
-        $aResult = $aJoined !== false ? array_merge($aResult, $aJoined) : $this->createCall($iLotId, $aLotInfo, $aResult);
-        if ($bLocked) {
-            $this->_oDb->unlockCall($iLotId);
-        }
-
-        return $aResult;
     }
 
     /**
@@ -3739,7 +3782,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return false;
         }
 
-        // Its first member is still connecting.
+        // No call, or its first member is still connecting.
         $iStart = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_START']);
         if (!$iStart || time() - $iStart < self::CALL_CONNECT_TIME) {
             return false;
@@ -3812,14 +3855,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $sError = _t('_bx_messenger_not_found');
         } elseif ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             $sError = _t('_bx_messenger_jitsi_err_can_join_conference');
-        } elseif (($mixedAuthor = $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_AUTHOR_ID'])) !== false && (int) $mixedAuthor != $this->_iProfileId) {
-            // Joining someone's call; starting one counts as 'create vc' in createCall instead.
-            $mixedResult = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC);
-            if ($mixedResult && $mixedResult !== true) {
-                $sError = $mixedResult;
-            }
         }
 
+        // The member's limits are checked under the chat's lock, once it's known whether they join or start a call.
         return $sError;
     }
 
@@ -3833,12 +3871,6 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aJVC = $this->_oDb->getJVC($iLotId);
         if (empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']]) {
-            return false;
-        }
-
-        // Nobody is in it any more: it ends, and a new one starts.
-        if ($this->isCallAbandoned($iLotId)) {
-            $this->endCall($iLotId);
             return false;
         }
 
@@ -3862,15 +3894,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
     /**
      * Starts a new call in the chat: its message in the chat, and the other members' phones ring.
      */
-    protected function createCall($iLotId, $aLotInfo, $aResult)
+    protected function createCall($iLotId, $aResult)
     {
-        $CNF = &$this->_oConfig->CNF;
-
-        // A new call needs the right to start one in this kind of chat.
-        if (!$this->_oConfig->isJitsiAllowed($aLotInfo[$CNF['FIELD_TYPE']])) {
-            return array('code' => 1, 'message' => _t('_bx_messenger_jitsi_err_cant_type_use'));
-        }
-
         $this->onCreateVC($iLotId);
         $aResult = array_merge(
             array('new' => 1),
@@ -3903,12 +3928,22 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return array('code' => 0, 'ended' => 0);
         }
 
-        $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
-        if (!$this->_oDb->stopJVC($iLotId, $this->_iProfileId)) {
-            return array('code' => 1);
+        // Under the chat's lock: a member who joins meanwhile is not lost from the call's members.
+        $bLocked = $this->_oDb->lockCall($iLotId);
+        try {
+            $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
+            if (!$this->_oDb->stopJVC($iLotId, $this->_iProfileId)) {
+                return array('code' => 1);
+            }
+
+            $aJVC = $this->_oDb->getJVC($iLotId);
+        }
+        finally {
+            if ($bLocked) {
+                $this->_oDb->unlockCall($iLotId);
+            }
         }
 
-        $aJVC = $this->_oDb->getJVC($iLotId);
         $bEnded = empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']];
         if ($bEnded && $iItemId) {
             // The call message now shows the duration.

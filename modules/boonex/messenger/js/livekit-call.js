@@ -99,6 +99,16 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
         const fStopSound = () => typeof oMessenger !== 'undefined' && typeof oMessenger.stopActiveSound === 'function' && oMessenger.stopActiveSound();
 
+        // The call didn't start (refused, or no answer): the window closes, and there is no call to leave. The
+        // messenger has already left the call it could not give a token for.
+        const fFailed = (sMessage) => {
+            bx_loading('bx-messenger-jitsi', false);
+            bx_alert(sMessage || _t('_bx_messenger_jisti_connection_error'));
+            fStopSound();
+            oApi.dispose();
+            $(oGrid).closest('.bx-popup-applied').dolPopupHide({ removeOnClose: true });
+        };
+
         oRoom
             .on(RoomEvent.TrackSubscribed, (oTrack, oPublication, oParticipant) => fAttach(oTrack, oParticipant))
             .on(RoomEvent.TrackUnsubscribed, (oTrack) => fDetach(oTrack))
@@ -158,10 +168,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             }
 
             if (+code === 1 || !url || !token) {
-                bx_loading('bx-messenger-jitsi', false);
-                bx_alert(message || _t('_bx_messenger_jisti_connection_error'));
-                oApi.dispose();
-                oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity);
+                fFailed(message);
                 return;
             }
 
@@ -182,6 +189,8 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                     bx_loading('bx-messenger-jitsi', false);
                     fTile(oRoom.localParticipant);
+                    // Those in the call already, also without a camera or microphone on.
+                    oRoom.remoteParticipants.forEach((oParticipant) => fTile(oParticipant));
 
                     // A missing camera or microphone, or a refused permission, leaves the call without it.
                     await oRoom.localParticipant.setMicrophoneEnabled(true).catch(() => {});
@@ -208,8 +217,8 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 });
         }, 'json')
             .fail(() => {
-                bx_loading('bx-messenger-jitsi', false);
-                bx_alert(_t('_bx_messenger_jisti_connection_error'));
+                if (!oApi._disposed)
+                    fFailed();
             });
     }
 };

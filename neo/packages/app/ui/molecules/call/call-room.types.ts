@@ -6,4 +6,6 @@ export type CallRoomProps = {
     audioOnly: boolean;
     /** The member left, or the connection ended. */
     onLeave: () => void;
+    /** The room could not connect (server, address or token): the window closes. */
+    onError: () => void;
 };

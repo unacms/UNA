@@ -302,19 +302,8 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->bxUseLiveKit();
         $this->bxRecordSockets();
 
-        // A config that allows everything and keeps the actions counted against the member's limits.
         $oConfig = $oModule->_oConfig;
-        $oSpy = new class($oModule->_aModule) extends BxMessengerConfig {
-            public array $aPerformed = [];
-            public function isAllowedAction($sAction = BX_MSG_ACTION_SEND_MESSAGE, $iProfileId = 0, $bPerform = true)
-            {
-                if ($bPerform)
-                    $this->aPerformed[] = $sAction;
-                return true;
-            }
-        };
-        $oSpy->CNF = $oConfig->CNF;
-        $this->bxSetModuleConfig($oSpy);
+        $oSpy = $this->bxSpyConfig();
 
         try {
             $this->assertTrue($oModule->getCallState($this->iLotId)['enabled']);
@@ -330,6 +319,86 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         finally {
             $this->bxSetModuleConfig($oConfig);
         }
+    }
+
+    public function testJoiningSomeonesCallCountsAsJoiningOnly(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        $oModule->_oDb->createJVC($this->iLotId, 990001);
+
+        $oConfig = $oModule->_oConfig;
+        $oSpy = $this->bxSpyConfig();
+        try {
+            $aStart = $oModule->startCall($this->iLotId);
+            $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+            $this->assertSame([BX_MSG_ACTION_JOIN_TALK_VC], $oSpy->aPerformed);
+
+            $oSpy->aPerformed = [];
+            $oSpy->aDenied = [BX_MSG_ACTION_JOIN_TALK_VC];
+            $oModule->_oDb->stopJVC($this->iLotId, $iProfileId);
+            $this->assertSame(1, $oModule->startCall($this->iLotId)['code'], 'Not allowed to join: no call.');
+        }
+        finally {
+            $this->bxSetModuleConfig($oConfig);
+        }
+    }
+
+    public function testARefusedCallAddsNobodyToAPublicChat(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        $CNF = $oModule->_oConfig->CNF;
+
+        // A public chat the member is not in.
+        $oModule->_oDb->query("UPDATE `{$CNF['TABLE_ENTRIES']}` SET `{$CNF['FIELD_TYPE']}` = :type, `{$CNF['FIELD_PARTICIPANTS']}` = '0', `{$CNF['FIELD_AUTHOR']}` = 0 WHERE `{$CNF['FIELD_ID']}` = :id", ['type' => BX_IM_TYPE_PUBLIC, 'id' => $this->iLotId]);
+        $this->assertFalse($oModule->_oDb->isParticipant($this->iLotId, $iProfileId));
+
+        $oConfig = $oModule->_oConfig;
+        $oSpy = $this->bxSpyConfig([BX_MSG_ACTION_CREATE_VC]);
+        try {
+            $this->assertSame(1, $oModule->startCall($this->iLotId)['code']);
+            $this->assertFalse($oModule->_oDb->isParticipant($this->iLotId, $iProfileId), 'Not allowed to start a call: not added to the chat either.');
+        }
+        finally {
+            $this->bxSetModuleConfig($oConfig);
+        }
+    }
+
+    public function testATrailingSlashOfTheServerIsDropped(): void
+    {
+        $this->bxModule()->getLiveKit(); // loads the class
+        $this->assertSame('wss://example.livekit.cloud', (new BxMessengerLiveKit('https://example.livekit.cloud/', 'k', self::SECRET))->getUrl());
+        $this->assertSame('wss://example.livekit.cloud', (new BxMessengerLiveKit(' wss://example.livekit.cloud// ', 'k', self::SECRET))->getUrl());
+    }
+
+    /**
+     * A config in the module's place that allows every action but the denied ones and keeps those counted against
+     * the member's limits.
+     */
+    private function bxSpyConfig(array $aDenied = []): object
+    {
+        $oModule = $this->bxModule();
+        $oSpy = new class($oModule->_aModule) extends BxMessengerConfig {
+            public array $aPerformed = [];
+            public array $aDenied = [];
+            public function isAllowedAction($sAction = BX_MSG_ACTION_SEND_MESSAGE, $iProfileId = 0, $bPerform = true)
+            {
+                if (in_array($sAction, $this->aDenied, true))
+                    return 'Not allowed.';
+                if ($bPerform)
+                    $this->aPerformed[] = $sAction;
+                return true;
+            }
+        };
+        $oSpy->CNF = $oModule->_oConfig->CNF;
+        $oSpy->aDenied = $aDenied;
+        $this->bxSetModuleConfig($oSpy);
+        return $oSpy;
     }
 
     /** The module keeps its config in a private store that has no setter. */

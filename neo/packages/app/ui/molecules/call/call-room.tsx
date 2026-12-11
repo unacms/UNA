@@ -14,6 +14,7 @@ import { Track } from 'livekit-client';
 import { View, Row, ScrollView } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { NeoButton } from 'app/design/controls';
+import { playCue } from 'app/lib/sound';
 import type { CallRoomProps } from './call-room.types';
 
 // WebRTC for LiveKit: once, before the first room. This module loads only when a call opens.
@@ -23,7 +24,7 @@ registerGlobals();
  * The call window on iOS and Android: a full-screen sheet with everyone's camera (or name while
  * their camera is off) and the microphone, camera and leave buttons.
  */
-export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<CallRoomProps>) {
+export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Readonly<CallRoomProps>) {
     // The audio session starts before the room connects, or iOS can play the call through the earpiece.
     const [audioReady, setAudioReady] = useState(false);
     useEffect(() => {
@@ -42,7 +43,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave }: Readonly<Ca
     return (
         <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onLeave}>
             {audioReady ? (
-                <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave}>
+                <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave} onError={onError}>
                     <CallStage onLeave={onLeave} />
                 </LiveKitRoom>
             ) : (
@@ -86,7 +87,7 @@ function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
                     borderShape="circle"
                     image={isMicrophoneEnabled ? 'Mic' : 'MicOff'}
                     accessibilityLabel={isMicrophoneEnabled ? t('call_mute') : t('call_unmute')}
-                    onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
+                    onPress={() => void localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => playCue('error'))}
                 />
                 <NeoButton
                     style="glass"
@@ -94,7 +95,7 @@ function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
                     borderShape="circle"
                     image={isCameraEnabled ? 'Video' : 'VideoOff'}
                     accessibilityLabel={isCameraEnabled ? t('call_camera_off') : t('call_camera_on')}
-                    onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled)}
+                    onPress={() => void localParticipant.setCameraEnabled(!isCameraEnabled).catch(() => playCue('error'))}
                 />
                 <NeoButton
                     style="borderedProminent"

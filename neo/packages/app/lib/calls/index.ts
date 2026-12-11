@@ -61,19 +61,39 @@ export async function getChatCallInfo(lot: number): Promise<ChatCallInfo | null>
     return call && typeof call === 'object' ? call as ChatCallInfo : null;
 }
 
+let starting: { lot: number; promise: Promise<{ error?: string }> } | null = null;
+
 /**
- * Starts a call in the chat, or joins the one in progress. Returns UNA's message when it refuses.
+ * Starts a call in the chat, or joins the one in progress. Returns UNA's message when it refuses, and shows it.
+ * A second press while the first is on its way gets the same answer.
  */
-export async function startCall(lot: number, { audioOnly = false } = {}): Promise<{ error?: string }> {
+export function startCall(lot: number, options: { audioOnly?: boolean } = {}): Promise<{ error?: string }> {
+    if (starting?.lot === lot) return starting.promise;
+
+    const promise = requestCall(lot, options).finally(() => {
+        if (starting?.promise === promise) starting = null;
+    });
+    starting = { lot, promise };
+    return promise;
+}
+
+async function requestCall(lot: number, { audioOnly = false }: { audioOnly?: boolean }): Promise<{ error?: string }> {
     if (state.active) {
         if (state.active.lot === lot) return {};
         await leaveCall();
     }
 
-    const response = await fetcher(api('start_call', lot));
-    const data = response?.data;
-    if (!data || Number(data.code) !== 0 || !data.url || !data.token)
-        return { error: typeof data?.message === 'string' ? data.message : '' };
+    let data: { code?: unknown; message?: unknown; url?: string; token?: string; parts?: unknown; identity?: unknown } | undefined;
+    try {
+        data = (await fetcher(api('start_call', lot)))?.data;
+    } catch {
+        data = undefined;
+    }
+    if (!data || Number(data.code) !== 0 || !data.url || !data.token) {
+        const error = typeof data?.message === 'string' ? data.message : '';
+        setState({ ...state, error });
+        return { error };
+    }
 
     setState({
         incoming: state.incoming?.lot === lot ? null : state.incoming,
@@ -87,6 +107,23 @@ export async function startCall(lot: number, { audioOnly = false } = {}): Promis
         },
     });
     return {};
+}
+
+/** The call window could not connect: it closes, the member leaves the call, and the error shows. */
+export function failCall() {
+    setState({ ...state, error: '' });
+    void leaveCall();
+}
+
+/** The error was seen. */
+export function clearCallError() {
+    if (state.error !== undefined && state.error !== null) setState({ ...state, error: null });
+}
+
+/** Signing out: this device leaves its call, and nothing of the member's calls is left for the next one. */
+export function resetCalls() {
+    void leaveCall();
+    setState(emptyCallState);
 }
 
 /** Leaves the call this device is in. */

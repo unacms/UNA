@@ -2420,6 +2420,20 @@ class BxMessengerDb extends BxBaseModGeneralDb
         );
     }
 
+    /**
+     * Calls of the messages, by their ids, in one query.
+     * @param array $aIds call item ids
+     * @return array the call items keyed by their ids
+     */
+    public function getJVCItemsByIds($aIds)
+    {
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if (empty($aIds))
+            return array();
+
+        return $this->getAllWithKey("SELECT * FROM `{$this->CNF['TABLE_JVCT']}` WHERE `{$this->CNF['FJVCT_ID']}` IN (" . $this->implode_escape($aIds) . ")", $this->CNF['FJVCT_ID']);
+    }
+
     function getActiveJVCItem($iLotId, $sFiled = '')
     {
         $aJVC = $this->getJVC($iLotId);

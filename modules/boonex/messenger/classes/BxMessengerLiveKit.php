@@ -21,8 +21,8 @@ use Firebase\JWT\JWT;
 class BxMessengerLiveKit
 {
     // 10 minutes: a token only lets the member in, and they join at once. LiveKit checks it when they connect and
-    // gives a member in the call fresh ones, so a call is not cut. The chat's room is the same for its every call, so
-    // a long token would let a member who has left the chat into its later calls.
+    // gives a member in the call fresh ones, so a call is not cut. Each call has a room of its own, and a short token
+    // keeps one from being used long after it was given.
     const TOKEN_TTL = 600;
 
     // Bytes: tokens are signed with HS256, whose key must be 256 bits at least (php-jwt refuses a shorter one).
@@ -38,15 +38,12 @@ class BxMessengerLiveKit
 
     public function __construct($sUrl, $sApiKey, $sApiSecret)
     {
-        $this->_sUrl = trim((string)$sUrl);
+        // Without a trailing slash: the server's API path is added to it (getParticipants).
+        $this->_sUrl = rtrim(trim((string)$sUrl), '/');
         $this->_sApiKey = trim((string)$sApiKey);
         $this->_sApiSecret = trim((string)$sApiSecret);
     }
 
-    /**
-     * The server and its key and secret are set, and the secret can sign tokens. Without that the chats have no
-     * calls, so a call never starts without a token for it.
-     */
     /**
      * A new participant identity for one connection of the profile: its id and a random part. LiveKit drops a
      * connection when the same identity joins again, so a member on two devices needs two.
@@ -64,6 +61,10 @@ class BxMessengerLiveKit
         return is_string($sIdentity) && (int)$iProfileId > 0 && preg_match('/^' . (int)$iProfileId . '-[0-9a-f]{8}$/', $sIdentity) === 1;
     }
 
+    /**
+     * The server and its key and secret are set, and the secret can sign tokens. Without that the chats have no
+     * calls, so a call never starts without a token for it.
+     */
     public function isConfigured()
     {
         // strlen: the key's length in bytes is what HS256 needs, not its length in characters.
