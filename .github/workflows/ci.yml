@@ -10,6 +10,9 @@ name: UNA CI
 #   changed. Master deploys the half that changed to production.
 # - "[no deploy]" in a PR title or in the head commit on master skips every deploy; the tests
 #   still run. "Run workflow" on master deploys both halves by hand.
+# - A PR merged with the `reset-db` label, or "Run workflow" on master with "reset database"
+#   ticked, wipes the production database and storage and installs UNA afresh with every module
+#   (UNA_DB_RESET in scripts/railway/entrypoint.sh).
 
 on:
   push:
@@ -26,6 +29,10 @@ on:
         description: Deploy the PR's preview (false only runs the checks)
         type: boolean
         default: true
+      reset_db:
+        description: On master, wipe the production database and install UNA afresh (all accounts and content are lost)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +64,7 @@ jobs:
       lint_neo: ${{ steps.plan.outputs.lint_neo }}
       deploy_una: ${{ steps.plan.outputs.deploy_una }}
       deploy_neo: ${{ steps.plan.outputs.deploy_neo }}
+      reset_db: ${{ steps.plan.outputs.reset_db }}
       deps_key: ${{ steps.plan.outputs.deps_key }}
       timings_key: ${{ steps.timings.outputs.cache-matched-key }}
     steps:
@@ -96,6 +104,8 @@ jobs:
         REPO: ${{ github.repository }}
         GH_TOKEN: ${{ github.token }}
         INPUT_DEPLOY: ${{ inputs.deploy }}
+        INPUT_RESET_DB: ${{ inputs.reset_db }}
+        SHA: ${{ github.sha }}
       run: |
         # No pipefail: `grep -q` may close the pipe before printf is done.
         set -eu
@@ -152,7 +162,17 @@ jobs:
           out lint_neo false
           deploy_una=$una; deploy_neo=$neo_deploy
           if [ "$EVENT" = workflow_dispatch ]; then deploy_una=true; deploy_neo=true; fi
-          if [ "$REF" != refs/heads/master ] || [ "$no_deploy" = true ]; then deploy_una=false; deploy_neo=false; fi
+          # A full reinstall: "reset database" ticked on "Run workflow", or the PR this push
+          # merged has the `reset-db` label. It deploys UNA even when only neo/ changed.
+          reset_db=false
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [ "$INPUT_RESET_DB" = true ] && reset_db=true
+          elif [ "$EVENT" = push ]; then
+            gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | .labels[].name' | grep -qx 'reset-db' && reset_db=true
+          fi
+          [ "$reset_db" = true ] && deploy_una=true
+          if [ "$REF" != refs/heads/master ] || [ "$no_deploy" = true ]; then deploy_una=false; deploy_neo=false; reset_db=false; fi
+          out reset_db "$reset_db"
         else
           out test_una "$una"
           out lint_neo "$neo"
@@ -821,6 +841,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_TEAM: yasko
       UNA_API_KEY: ${{ secrets.UNA_API_KEY }}
+      RESET_DB: ${{ needs.changes.outputs.reset_db }}
     steps:
     - uses: actions/checkout@v6
       with:
@@ -849,6 +870,13 @@ jobs:
         railway variable set --service una --environment "$RAILWAY_ENVIRONMENT" --skip-deploys \
           UNA_CLIENT_URL=https://unacms.app \
           ${UNA_API_KEY:+UNA_API_KEY="$UNA_API_KEY"}
+        # A new value makes the next start wipe the database and install afresh, once
+        # (scripts/railway/entrypoint.sh); this run's id is new every time.
+        if [ "$RESET_DB" = true ]; then
+          echo "Full reinstall requested: the production database and storage will be wiped."
+          railway variable set --service una --environment "$RAILWAY_ENVIRONMENT" --skip-deploys \
+            UNA_DB_RESET="github-run-$GITHUB_RUN_ID"
+        fi
 
     - name: Deploy artefact
       run: railway up ./deploy --path-as-root --no-gitignore --verbose --ci --service una --environment "$RAILWAY_ENVIRONMENT" --project "$RAILWAY_PROJECT_ID"
@@ -858,9 +886,11 @@ jobs:
       run: scripts/railway/domains.sh railway-domain api.unacms.app "$RAILWAY_ENVIRONMENT" una
 
     - name: Smoke test
-      # A fresh production install takes about 4 minutes; allow 10.
+      # A fresh production install takes about 4 minutes, more with every module; allow 10, or 20
+      # after a reset.
       run: |
-        for i in $(seq 1 60); do
+        tries=60; [ "$RESET_DB" = true ] && tries=120
+        for i in $(seq 1 "$tries"); do
           code=$(curl -s -o /dev/null -w '%{http_code}' https://api.unacms.app/ || true)
           [ "$code" = "200" ] && { echo "api.unacms.app is up"; exit 0; }
           # Until the certificate is issued, check the Railway hostname instead.
