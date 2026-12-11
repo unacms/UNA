@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+    <channel>
+        <title><![CDATA[__title__]]></title>
+        <link><![CDATA[__link__]]></link>
+        <description><![CDATA[__description__]]></description>
+        <copyright><![CDATA[__copyright__]]></copyright>
+        <lastBuildDate>__last_build_date__</lastBuildDate>
+        <atom:link href="__self__" rel="self" type="application/rss+xml" />
+        <itunes:author><![CDATA[__author__]]></itunes:author>
+        <itunes:subtitle><![CDATA[__subtitle__]]></itunes:subtitle>
+        <itunes:summary><![CDATA[__summary__]]></itunes:summary>
+        <itunes:type>__type__</itunes:type>
+        <bx_if:owner>
+            <itunes:owner>
+                <itunes:name><![CDATA[__owner_name__]]></itunes:name>
+                <itunes:email><![CDATA[__owner_email__]]></itunes:email>
+            </itunes:owner>
+        </bx_if:owner>
+        <bx_if:image>
+            <itunes:image href="__image__" />
+        </bx_if:image>
+        <bx_if:category>
+            <itunes:category text="__category__" />
+        </bx_if:category>
+        __items__
+    </channel>
+</rss>

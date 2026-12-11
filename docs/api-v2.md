@@ -160,7 +160,7 @@ what the site is and how to sign in.
   `discussion`), else `content`; `module` names the module. `Item.entry_id` (v2 only) is the
   entry's id in its module's own paths for a module whose class says they take its content ids
   (`apiV2ItemEntry($sModule)`: the text and files bases, so Posts, Videos, Photos, Albums,
-  Files, Polls, Tasks and Discussions): `GET /posts/{entry_id}` opens the post an item shows.
+  Files, Polls, Tasks, Discussions and Podcasts): `GET /posts/{entry_id}` opens the post an item shows.
   It is left out for feed posts and for contexts (whose paths take profile ids). `Item.links` is
   `LinkPreview[]`, from a feed post's attached links (`state` always `ready`, `site_name` the
   host, an `image` of 0 by 0: the site keeps no name or size); `[]` for other content.
@@ -805,6 +805,37 @@ what the site is and how to sign in.
   alone; it is a page of one now).
   `apiV2ItemKind` makes an album's Item `album`, and `apiV2ContextContent` puts `albums` in
   `content_kinds` of contexts the module's privacy lets albums into.
+- Podcasts (tag `podcasts`, `BxPodcastsApiV2` on the text base, only while the Podcasts module is
+  enabled) have `GET /podcasts`, `GET /podcasts/{id}`, `POST /podcasts`, `PATCH` and
+  `DELETE /podcasts/{id}`, `GET` and `POST /podcasts/{id}/episodes`, with `GET /search/podcasts`
+  (v2 only). A podcast is a `Podcast` (title, excerpt, `text_html` on single answers, `preview`:
+  the media of its first four episodes in its order, the first its cover, author, audience,
+  context_id, state, moderation, links always empty, comments_enabled, featured, `stats` with
+  `episodes`, comments, reactions and views, viewer, dates) plus `module`, `content_id` (its Item:
+  comments and reactions) and `url`. Its episodes are `Episode`s in the order its page shows them
+  (newest first by their publication date, `published`, then by id), audio (the file itself) or
+  videos (the module's mp4 and stills), the original only for its owner; each has `kind`,
+  `season`, `episode` and its own `published_at`. `POST /podcasts` goes through the
+  module's add form with up to 50 uploads of purpose `podcast` (its storage) as its episodes, each
+  titled with its file name; `POST /podcasts/{id}/episodes` through its Add episodes form (the
+  uploads become the podcast's ghosts after its others: `BxPodcastsDb::setGhostsOrderLast`), only
+  by the podcast's author where their level lets them edit it (403 for anyone else, moderators
+  too, before anything changes: the site's form takes its author's uploads only, and a
+  moderator's would be left with nowhere to go), answering the new episodes; when the form does
+  not take them all it is 422 and the uploads it left are the viewer's again, taken by nothing.
+  Uploads of purpose `podcast` are open to who may make a podcast or has one
+  (`apiV2UploadAllowed`) and take audio and video files only (415 for anything else; the site's
+  own pages take images too); the module queues an episode's mp3, mp4 and stills copies itself
+  when its form takes the file (`BxPodcastsModule::queueMediaTranscoders`). **v2 differs:** an
+  episode's `id` is the podcast's own media id (`podcast_id` the podcast's), so `GET /photos/{id}`
+  does not answer for it; an episode has no Item (`content_id` null), so its comments and likes
+  stay on the site (`stats.reactions` is its likes); its viewer's `can_edit` and `can_delete` are
+  the podcast's, and v2 has no path to edit or delete one episode yet. An episode is seen by whom
+  its podcast is: `GET /podcasts/{id}/episodes` answers as `GET /podcasts/{id}` (403, and 404 in a
+  secret context). A page of podcasts reads its previews and counts of episodes and the previews'
+  files and copies at once, as albums do (`BxPodcastsDb::getMediaPreviews`, `getMediaCounts`).
+  `apiV2ItemKind` makes a podcast's Item `podcast`, and `apiV2ContextContent` puts `podcasts` in
+  `content_kinds` of contexts the module's privacy lets podcasts into.
 - Tasks (tag `tasks`, `BxTasksApiV2` on the text base, only while the Tasks module is
   enabled). A task is an entry of the module
   in a context (its privacy is the context's negative profile id), in one of the context's task
@@ -1829,6 +1860,13 @@ within an hour or when the cache is cleared.
   refused adding to it before anything changed (their upload then makes an album of their
   own), and only the audiences the site offers (`members` 422 while its group is off, on POST
   and PATCH, the same value again 200). Albums are made through the API and deleted after.
+- `tests/integration/api/ApiV2PodcastsTest.php`: the podcasts paths and the `modules` entry only
+  while bx_podcasts is enabled (an `Episode` there without Photos and Videos), a title needed and
+  guests refused, an upload that is no audio or video file (415), a podcast with two audio
+  episodes (its count, `preview`, text and Item), its episodes newest first with the original for
+  its owner only and `season` and `episode` on each, adding at its end in the order
+  given (not by others, an upload once), a private podcast's episodes 403, and deleting with its
+  episodes. Podcasts are made through the API and deleted after.
 - `tests/integration/api/ApiV2TasksTest.php`: the tasks paths and the `modules` entry only
   while bx_tasks is enabled; a group's lists (the Inbox, counts, the choices, adding, renaming by
   a member, deleting for its administrators only), adding tasks (a context and a title needed,

@@ -1,0 +1,37 @@
+<script>
+    window.glBxPodcastsItems = __media_items__;
+</script>
+<div class="bx-podcasts-media-view">
+    <div class="bx-podcasts-media-title bx-def-margin-sec-bottom">
+        <h2>__podcast__</h2>
+        <p>__title__</p>
+        <div class="bx-podcasts-media-controls bx-btn-group">
+            <bx_if:prev>
+                <a class="bx-btn" onclick="bx_podcasts_reload_page('__url__', '__title_js_string__'); return false;" href="__url__" title="__title_attr__"><i class="sys-icon chevrons-left"></i></a>
+            </bx_if:prev>
+            <bx_if:prev-na>
+                <a class="bx-btn bx-btn-disabled" href="javascript:void(0);"><i class="sys-icon chevrons-left"></i></a>
+            </bx_if:prev-na>
+            <bx_if:next>
+                <a class="bx-btn" onclick="bx_podcasts_reload_page('__url__', '__title_js_string__'); return false;" href="__url__" title="__title_attr__"><i class="sys-icon chevrons-right"></i></a>
+            </bx_if:next>
+            <bx_if:next-na>
+                <a class="bx-btn bx-btn-disabled" href="javascript:void(0);"><i class="sys-icon chevrons-right"></i></a>
+            </bx_if:next-na>
+        </div>
+    </div>
+    <div class="bx-podcasts-media-file">
+        <bx_if:image>
+            <a href="javascript:void(0);"  onclick="bx_podcasts_open_gallery(event || window.event, this, '__context__', window.glBxPodcastsItems)" data-media-id="__media_id__" data-url="__url__" data-src="__url_img__" data-width="__w__" data-height="__h__" data-alt="__title_attr__">
+                <img src="__url_img__" alt="__title_attr__" />
+            </a>
+        </bx_if:image>
+        <bx_if:video>
+            __video__
+        </bx_if:video>
+        <bx_if:audio>
+            <audio class="bx-podcasts-media-audio-player" controls preload="none" src="__audio__"></audio>
+        </bx_if:audio>
+    </div>
+</div>
+__js_code__
