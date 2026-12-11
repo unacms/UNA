@@ -2378,7 +2378,8 @@
                 code,
                 time,
                 lot_id,
-                separator
+                separator,
+                hidden
             }) {
                 switch (parseInt(code)) {
                     case 0:
@@ -2466,9 +2467,14 @@
                             });
                         }
 
-                        // an own reply adds to the "N replies" of its thread in the feed
-                        if (oParams.reply && !_this.iReplyThreadRoot)
+                        // an own reply adds to the "N replies" of its thread in the feed; where replies are kept
+                        // in threads, it leaves the feed (with files it stays until they are uploaded to it)
+                        if (oParams.reply && !_this.iReplyThreadRoot) {
+                            if (+hidden && iJotId && !(oParams.files && oParams.files.length) && typeof oParams.giphy === 'undefined')
+                                $(`${jotMain}[data-id="${iJotId}"]`, conversationBody).fadeOut('fast', function () { $(this).remove(); });
+
                             _this.refreshReplyCounts();
+                        }
                         break;
 
                     default:
@@ -3005,6 +3011,13 @@
 
         if (this.iThreadId)
             return;
+
+        // Someone changed the conversation's settings (replies in threads): its feed is loaded again.
+        if (sAction === 'reload_feed') {
+            if (+user_id !== +_this.oSettings.user_id && !this.iReplyThreadRoot)
+                this.loadJotsForLot(this.oSettings.lot);
+            return;
+        }
 
         // The feed's "N replies" follow a new reply (its event says it is one), a deleted message (it may be
         // a reply anywhere in a thread) and a reconnect. A new message's event names no action: it is loaded as 'new'.
@@ -4086,8 +4099,12 @@
 
                 if (+code && msg)
                     bx_alert(msg);
-                else if (!+code && !_oMessenger.iReplyThreadRoot)
-                    _oMessenger.loadJotsForLot(_oMessenger.oSettings.lot); // the feed follows the thread setting
+                else if (!+code) {
+                    if (!_oMessenger.iReplyThreadRoot)
+                        _oMessenger.loadJotsForLot(_oMessenger.oSettings.lot); // the feed follows the thread setting
+
+                    _oMessenger.broadcastMessage({ action: 'msg', addon: 'reload_feed' }); // and the others' feeds too
+                }
 
             }, 'json');
 

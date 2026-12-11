@@ -402,6 +402,7 @@ class BxMessengerServices extends BxDol
                 return ['code' => 3, 'message' => _t('_bx_messenger_nothing_has_been_saved')];
 
             $aResult['hide_replies'] = $iHideReplies;
+            $this->_oModule->broadcastLotSettings($iLotId);
         }
 
         return $aResult;
@@ -595,7 +596,9 @@ class BxMessengerServices extends BxDol
                 break;
         }
 
-        $aResult = is_array($mixedContent) && $mixedContent ? $this->_getJotsApi($mixedContent, $iLotId, isset($aOptions['lot']) ? $aOptions['lot'] : '', $bBroadcast) : [];
+        // `read` 0: the messages are asked for something else (a count), and read state stays where it is
+        $bRead = !isset($aOptions['read']) || (bool)$aOptions['read'];
+        $aResult = is_array($mixedContent) && $mixedContent ? $this->_getJotsApi($mixedContent, $iLotId, isset($aOptions['lot']) ? $aOptions['lot'] : '', $bBroadcast, $bRead) : [];
 
         return [
             'code' => 0,

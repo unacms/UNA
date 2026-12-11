@@ -463,6 +463,16 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
         const incoming: Jot[] = Array.isArray(jotUpdated.data?.jots) ? jotUpdated.data.jots : [];
 
+        // Someone changed the conversation's settings: replies may now be in the feed or out of it.
+        if (jotUpdated.action == 'settings') {
+            if (jotUpdated.user_id != currentUserId && convoIdRef.current && !threadRef.current) {
+                hasMoreJots.current = true;
+                jotsPaginationRef.current = null;
+                fetchItems(convoIdRef.current, false);
+            }
+            return;
+        }
+
         // An open thread is loaded again for a change in it: a reply to one of its messages (at any depth), or
         // one of its messages edited or deleted. Changes elsewhere in the conversation leave it as it is.
         const openThread = threadRef.current;
@@ -546,7 +556,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             const root = replyRootsRef.current.get(String(jotUpdated.data));
             const lot = convoIdRef.current;
             if (root && lot) {
-                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(JSON.stringify({ lot, jot: root, load: 'ids' })))
+                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(JSON.stringify({ lot, jot: root, load: 'ids', read: 0 })))
                     .then((response) => {
                         const fresh: Jot | undefined = Array.isArray(response?.data?.jots) ? response.data.jots[0] : undefined;
                         if (!fresh || lot !== convoIdRef.current) return;

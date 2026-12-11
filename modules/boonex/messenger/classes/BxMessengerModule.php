@@ -761,6 +761,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if ($iTmpId = bx_get('tmp_id'))
             $mixedResult['tmp_id'] = $iTmpId;
 
+        // a reply in a conversation that keeps replies in their threads: it leaves the feed it was sent from
+        if (!empty($aData['reply']) && !empty($aData['lot']) && $this->_oDb->isLotHideReplies((int)$aData['lot']))
+            $mixedResult['hidden'] = 1;
+
         echoJson($mixedResult);
     }
 
@@ -3795,8 +3799,13 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $aOptions = array_values(array_diff($aOptions, ['hide_replies']));
 
         $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
-        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies))
+        $bWasHidden = $this->_oDb->isLotHideReplies($iLotId);
+        if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies)) {
+            if ($bWasHidden !== $bHideReplies)
+                $this->broadcastLotSettings($iLotId);
+
             return echoJson(['code' => 0]);
+        }
 
         return echoJson($aResult);
     }
@@ -4715,6 +4724,24 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $sContent = $this->_oTemplate->getInfoBlockContent($iLotId);
         return echoJson(array('code' => 0, 'html' => $sContent));
+    }
+
+    /**
+     * Tells the apps with the conversation open that its feed changed with its settings (replies in threads).
+     */
+    public function broadcastLotSettings($iLotId)
+    {
+        $iLotId = (int)$iLotId;
+        if (!$iLotId)
+            return false;
+
+        $CNF = &$this->_oConfig->CNF;
+        $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        if (empty($aLotInfo) || empty($aLotInfo[$CNF['FIELD_HASH']]))
+            return false;
+
+        $this->pusherData('convo_' . mb_strtolower($aLotInfo[$CNF['FIELD_HASH']]), ['convo' => $iLotId, 'action' => 'settings']);
+        return true;
     }
 
     public function broadcastNewJot($iLotId, $iJotId)

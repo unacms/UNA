@@ -337,6 +337,20 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $this->assertEquals($aBefore, $oDb->getNewJots($iProfileId, $iLotId), 'The site\'s thread marks nothing read: \'plain\' is still unread.');
     }
 
+    public function testCountRefetchReadsNothing(): void
+    {
+        [$iProfileId, $iLotId, $aIds] = $this->bxThread();
+        $oDb = $this->bxModule()->_oDb;
+
+        // 'reply' and later are unread; the app asks for the first message of the thread for its count
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['reply']);
+        $aBefore = $oDb->getNewJots($iProfileId, $iLotId);
+
+        $aOne = $this->bxServices()->serviceGetConvoMessages(json_encode(['lot' => $this->bxHash($iLotId), 'jot' => $aIds['plain'], 'load' => 'ids', 'read' => 0]));
+        $this->assertSame(0, $aOne['code']);
+        $this->assertEquals($aBefore, $oDb->getNewJots($iProfileId, $iLotId), 'Asking for a message with read 0 marks nothing read.');
+    }
+
     public function testThreadNeedsAParticipant(): void
     {
         [$iProfileId, $iLotId, $aIds] = $this->bxThread();

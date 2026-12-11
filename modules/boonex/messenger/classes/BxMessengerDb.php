@@ -15,6 +15,8 @@
 class BxMessengerDb extends BxBaseModGeneralDb
 {
     private $CNF;
+    // conversation id => it keeps replies in their threads (read on every message read)
+    private $_aHideReplies = [];
     function __construct(&$oConfig)
     {
         parent::__construct($oConfig);
@@ -1095,10 +1097,14 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function isLotHideReplies($iLotId)
     {
-        if (!(int)$iLotId)
+        $iLotId = (int)$iLotId;
+        if (!$iLotId)
             return false;
 
-        return (bool)$this->getOne("SELECT `{$this->CNF['FLS_HIDE_REPLIES']}` FROM `{$this->CNF['TABLE_LOT_SETTINGS']}` WHERE `{$this->CNF['FLS_ID']}` = :id", ['id' => (int)$iLotId]);
+        if (!isset($this->_aHideReplies[$iLotId]))
+            $this->_aHideReplies[$iLotId] = (bool)$this->getOne("SELECT `{$this->CNF['FLS_HIDE_REPLIES']}` FROM `{$this->CNF['TABLE_LOT_SETTINGS']}` WHERE `{$this->CNF['FLS_ID']}` = :id", ['id' => $iLotId]);
+
+        return $this->_aHideReplies[$iLotId];
     }
 
     public function setLotHideReplies($iLotId, $bHide)
@@ -1106,6 +1112,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if (!(int)$iLotId)
             return false;
 
+        unset($this->_aHideReplies[(int)$iLotId]);
         return $this->query("INSERT INTO `{$this->CNF['TABLE_LOT_SETTINGS']}` (`{$this->CNF['FLS_ID']}`, `{$this->CNF['FLS_HIDE_REPLIES']}`) VALUES (:id, :hide)
             ON DUPLICATE KEY UPDATE `{$this->CNF['FLS_HIDE_REPLIES']}` = VALUES(`{$this->CNF['FLS_HIDE_REPLIES']}`)", ['id' => (int)$iLotId, 'hide' => $bHide ? 1 : 0]) !== false;
     }
