@@ -31,6 +31,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             _disposed: false,
             _inCall: false, // the messenger has the member in the call: leaving needs stop_jvc
             _identity: '', // this window's participant in the room: leaving it keeps the member's other devices in the call
+            _callId: 0, // the call this window is in: leaving it touches no other call of the chat
             on: function (sEvent, fHandler) {
                 if (!this._handlers[sEvent])
                     this._handlers[sEvent] = [];
@@ -57,22 +58,62 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             const bInCall = oApi._inCall;
             oApi.dispose();
             if (bInCall)
-                oMessenger.onJitsiClose(null, oOptions.lot, oApi._identity);
+                oMessenger.onJitsiClose(null, oOptions.lot, oApi._identity, oApi._callId);
         });
         oObserver.observe(document.body, { childList: true, subtree: true });
 
-        const fTile = (oParticipant) => {
-            const sId = String(oParticipant.identity);
-            let oTile = Array.from(oGrid.children).find((o) => o.dataset.identity === sId);
-            if (!oTile) {
-                oTile = document.createElement('div');
-                oTile.className = 'bx-messenger-livekit-tile';
-                oTile.dataset.identity = sId;
+        const oTileTemplate = oArea.querySelector('.bx-messenger-livekit-tile-tpl');
+        const fFindTile = (oParticipant) => Array.from(oGrid.children).find((o) => o.dataset.identity === String(oParticipant.identity));
 
-                const oName = document.createElement('div');
-                oName.className = 'bx-messenger-livekit-name';
-                oName.textContent = oParticipant.name || '';
-                oTile.appendChild(oName);
+        // Who the tile is while their camera is off: their picture, or the first letter of their name on their colour,
+        // as the site draws a member without a picture. The site puts both in the participant's metadata.
+        const fSetPerson = (oTile, oParticipant) => {
+            let oMeta = {};
+            try {
+                oMeta = JSON.parse(oParticipant.metadata || '{}') || {};
+            }
+            catch (e) {
+                oMeta = {};
+            }
+
+            const sName = oParticipant.name || '';
+            oTile.querySelector('.bx-messenger-livekit-name').textContent = sName;
+
+            const oAvatar = oTile.querySelector('.bx-messenger-livekit-avatar');
+            const oLetter = oTile.querySelector('.bx-messenger-livekit-letter');
+            if (oMeta.avatar) {
+                oAvatar.src = oMeta.avatar;
+                oAvatar.alt = sName;
+                oAvatar.hidden = false;
+                oLetter.hidden = true;
+            }
+            else {
+                oAvatar.removeAttribute('src');
+                oAvatar.hidden = true;
+                oLetter.hidden = false;
+                oLetter.textContent = (Array.from(sName.trim())[0] || '').toUpperCase();
+                if (oMeta.color)
+                    oLetter.style.backgroundColor = oMeta.color;
+            }
+        };
+
+        // The video shows while the member's camera sends it; otherwise the picture or the letter does, never a black area.
+        const fUpdateVideo = (oParticipant) => {
+            const oTile = fFindTile(oParticipant);
+            if (!oTile)
+                return;
+
+            const oCamera = oParticipant.getTrackPublication(Track.Source.Camera);
+            const bVideo = !!(oCamera && oCamera.track && !oCamera.isMuted && oTile.querySelector('video'));
+            oTile.classList.toggle('has-video', bVideo);
+        };
+
+        const fTile = (oParticipant) => {
+            let oTile = fFindTile(oParticipant);
+            if (!oTile) {
+                oTile = oTileTemplate.content.firstElementChild.cloneNode(true);
+                oTile.dataset.identity = String(oParticipant.identity);
+                fSetPerson(oTile, oParticipant);
                 oGrid.appendChild(oTile);
             }
 
@@ -82,20 +123,19 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
         const fAttach = (oTrack, oParticipant) => {
             const oTile = fTile(oParticipant);
             const oElement = oTrack.attach();
-            if (oTrack.kind === Track.Kind.Video) {
-                oTile.classList.add('has-video');
+            if (oTrack.kind === Track.Kind.Video)
                 oTile.prepend(oElement);
-            }
             else
                 oTile.appendChild(oElement);
+
+            fUpdateVideo(oParticipant);
         };
 
-        const fDetach = (oTrack) => oTrack.detach().forEach((oElement) => {
-            const oTile = oElement.closest('.bx-messenger-livekit-tile');
-            oElement.remove();
-            if (oTile && oTrack.kind === Track.Kind.Video)
-                oTile.classList.remove('has-video');
-        });
+        const fDetach = (oTrack, oParticipant) => {
+            oTrack.detach().forEach((oElement) => oElement.remove());
+            if (oParticipant)
+                fUpdateVideo(oParticipant);
+        };
 
         const fStopSound = () => typeof oMessenger !== 'undefined' && typeof oMessenger.stopActiveSound === 'function' && oMessenger.stopActiveSound();
 
@@ -111,16 +151,21 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
         oRoom
             .on(RoomEvent.TrackSubscribed, (oTrack, oPublication, oParticipant) => fAttach(oTrack, oParticipant))
-            .on(RoomEvent.TrackUnsubscribed, (oTrack) => fDetach(oTrack))
+            .on(RoomEvent.TrackUnsubscribed, (oTrack, oPublication, oParticipant) => fDetach(oTrack, oParticipant))
             // Own camera only: own sound would echo.
             .on(RoomEvent.LocalTrackPublished, (oPublication, oParticipant) => oPublication.track && oPublication.track.kind === Track.Kind.Video && fAttach(oPublication.track, oParticipant))
-            .on(RoomEvent.LocalTrackUnpublished, (oPublication) => oPublication.track && fDetach(oPublication.track))
+            .on(RoomEvent.LocalTrackUnpublished, (oPublication, oParticipant) => oPublication.track && fDetach(oPublication.track, oParticipant))
+            // A camera turned off is muted, not unpublished: its last frame or a black area would stay.
+            .on(RoomEvent.TrackMuted, (oPublication, oParticipant) => fUpdateVideo(oParticipant))
+            .on(RoomEvent.TrackUnmuted, (oPublication, oParticipant) => fUpdateVideo(oParticipant))
+            .on(RoomEvent.ParticipantMetadataChanged, (sPrior, oParticipant) => oParticipant && fFindTile(oParticipant) && fSetPerson(fFindTile(oParticipant), oParticipant))
+            .on(RoomEvent.ParticipantNameChanged, (sName, oParticipant) => oParticipant && fFindTile(oParticipant) && fSetPerson(fFindTile(oParticipant), oParticipant))
             .on(RoomEvent.ParticipantConnected, (oParticipant) => {
                 fTile(oParticipant);
                 fStopSound();
             })
             .on(RoomEvent.ParticipantDisconnected, (oParticipant) => {
-                const oTile = Array.from(oGrid.children).find((o) => o.dataset.identity === String(oParticipant.identity));
+                const oTile = fFindTile(oParticipant);
                 if (oTile)
                     oTile.remove();
             })
@@ -145,11 +190,12 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 case 'camera':
                     await oLocal.setCameraEnabled(!oLocal.isCameraEnabled).catch(() => {});
                     fSetLabel(oButton, oLocal.isCameraEnabled);
+                    fUpdateVideo(oLocal);
                     break;
 
                 case 'leave':
                     oApi._inCall = false; // closeJitsi leaves the call
-                    oMessenger.onJitsiClose(oButton, oOptions.lot, oApi._identity);
+                    oMessenger.onJitsiClose(oButton, oOptions.lot, oApi._identity, oApi._callId);
                     break;
             }
         }));
@@ -163,7 +209,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             // Closed while the call was starting: the member leaves it at once.
             if (oApi._disposed) {
                 if (+code !== 1)
-                    oMessenger.onJitsiClose(null, oOptions.lot, oData.identity);
+                    oMessenger.onJitsiClose(null, oOptions.lot, oData.identity, oData.call);
                 return;
             }
 
@@ -175,6 +221,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             oApi._jotId = jot_id;
             oApi._participantsNumber = oData.parts;
             oApi._identity = oData.identity || '';
+            oApi._callId = +oData.call || 0;
             oApi._inCall = true;
             if (Array.isArray(opened))
                 oMessenger.updateJots(opened, 'vc');
@@ -199,6 +246,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                     fSetLabel(oArea.querySelector('[data-lk-action="mic"]'), oRoom.localParticipant.isMicrophoneEnabled);
                     fSetLabel(oArea.querySelector('[data-lk-action="camera"]'), oRoom.localParticipant.isCameraEnabled);
+                    fUpdateVideo(oRoom.localParticipant);
 
                     if (oRoom.remoteParticipants.size)
                         fStopSound();
@@ -213,7 +261,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     bx_loading('bx-messenger-jitsi', false);
                     bx_alert(_t('_bx_messenger_jisti_connection_error'));
                     oApi.dispose();
-                    oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity);
+                    oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity, oApi._callId);
                 });
         }, 'json')
             .fail(() => {

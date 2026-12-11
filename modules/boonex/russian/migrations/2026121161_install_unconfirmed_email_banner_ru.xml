@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The unconfirmed email banner after sign-up, reworded together with the English one. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_txt_account_unconfirmed_email" old_md5="2162b30aa32deff2b0660b27bc9643ae"><![CDATA[Ваш адрес эл. почты ещё не подтверждён. Найдите в почтовом ящике ({1}) письмо с подтверждением и перейдите по ссылке из него или введите 6-значный код подтверждения, чтобы <a href="{2}">подтвердить адрес эл. почты</a>. <br />Не можете найти письмо? Проверьте папку «Спам» или <a href="{0}">отправьте письмо ещё раз</a>.]]></string_upd>
+</resources>

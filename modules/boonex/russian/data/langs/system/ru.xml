@@ -5317,7 +5317,7 @@
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_changed_success"><![CDATA[Текущий профиль удачно изменён на: <b>{0}</b>]]></string>
     <string name="_sys_txt_account_suspended"><![CDATA[Ваш аккаунт заблокирован.]]></string>
-    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Ваш email не подтверждён. Пожалуйста, проверьте свой эл. ящик ({1}) на наличие письма подтверждения и перейдите по ссылке в нём или используйте код подтверждения (6 цифр), чтобы <a href="{2}">подтвердить свой адрес эл. почты</a>. <br />Не можете найти письмо? Проверьте папку "спам" или <a href="{0}">снова запросите письмо верификации</a>.]]></string>
+    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Ваш адрес эл. почты ещё не подтверждён. Найдите в почтовом ящике ({1}) письмо с подтверждением и перейдите по ссылке из него или введите 6-значный код подтверждения, чтобы <a href="{2}">подтвердить адрес эл. почты</a>. <br />Не можете найти письмо? Проверьте папку «Спам» или <a href="{0}">отправьте письмо ещё раз</a>.]]></string>
     <string name="_sys_txt_account_unconfirmed_phone"><![CDATA[Ваш телефон не подтверждён. Пожалуйста, подтвердите его на  <a href="{0}">странице верификации</a>.]]></string>
     <string name="_sys_txt_account_profile_system"><![CDATA[У вас ещё нет профиля.]]></string>
     <string name="_sys_txt_account_profile_system_action"><![CDATA[Создать профиль]]></string>

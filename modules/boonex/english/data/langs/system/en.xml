@@ -5392,7 +5392,7 @@
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[You can <a href="{0}">change your current profile</a> to this profile]]></string>
     <string name="_sys_txt_account_profile_context_changed_success"><![CDATA[You switched to <b>{0}</b>.]]></string>
     <string name="_sys_txt_account_suspended"><![CDATA[Your account is suspended.]]></string>
-    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Your email address is unconfirmed. Please check your email ({1}) for a confirmation letter and click email confirmation link or use confirmation code (6 digit) to <a href="{2}">confirm your email</a>. Can't find the letter? Check your SPAM folder or <a href="{0}">send the verification letter again</a>.]]></string>
+    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Your email address is not confirmed yet. Please check your inbox ({1}) for the confirmation email, then click the link in it or enter the 6-digit confirmation code to <a href="{2}">confirm your email</a>. Can't find the email? Check your spam folder or <a href="{0}">send it again</a>.]]></string>
     <string name="_sys_txt_account_unconfirmed_phone"><![CDATA[Your phone is unconfirmed. Please confirm it on <a href="{0}">verification page</a>.]]></string>
     <string name="_sys_txt_account_profile_system"><![CDATA[You don't have a profile yet.]]></string>
     <string name="_sys_txt_account_profile_system_action"><![CDATA[Create profile]]></string>

@@ -3696,7 +3696,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return;
         }
 
-        echoJson($this->leaveCall($iLotId, (string) bx_get('identity')));
+        echoJson($this->leaveCall($iLotId, (string) bx_get('identity'), (int) bx_get('call')));
     }
 
     /**
@@ -3716,7 +3716,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     /**
      * Starts a call in the chat, or joins the one in progress.
-     * @return array 'code' 0 and 'new', 'jot_id', 'room', 'parts' (and 'opened': messages of calls closed now),
+     * @return array 'code' 0 and 'new', 'call' (its id), 'jot_id', 'room', 'parts' (and 'opened': messages of calls
+     *               closed now),
      *               or 'code' 1 and 'message'
      */
     public function startCall($iLotId)
@@ -3805,32 +3806,47 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
-     * The chat's LiveKit call if it has been empty for a while: its members left without leaving it (a closed tab, an
-     * app that was stopped), so it would stay in progress for good and the chat's next calls would ring nobody. The
-     * call is read once, before LiveKit is asked about its room, so the id is of the call LiveKit answered for.
+     * The chat's call in progress if nobody can be in it any more, so it would stay in progress for good and the
+     * chat's next calls would ring nobody:
+     * - a call of the other call service (a Jitsi call left open, while calls now go through LiveKit, or the reverse):
+     *   nobody joins it here;
+     * - a LiveKit call that has been empty for a while: its members left without leaving it (a closed tab, an app
+     *   that was stopped). A call of before the service was kept with it counts only while LiveKit shows someone in
+     *   its room.
+     * The call is read once, before LiveKit is asked about its room, so the id is of the call LiveKit answered for.
      * @return int the call's id, 0 when the chat has no such call
      */
     protected function getAbandonedCallId($iLotId)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        if (!$this->_oConfig->isLiveKit()) {
+        $aJVC = $this->_oDb->getJVC((int) $iLotId);
+        $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$CNF['FJVC_ACTIVE']];
+        $aCall = $iCallId ? $this->_oDb->getJVCItem($iCallId) : array();
+        if (empty($aCall)) {
             return 0;
         }
 
-        $aJVC = $this->_oDb->getJVC((int) $iLotId);
-        $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$CNF['FJVC_ACTIVE']];
-        if (!$iCallId || $aJVC[$CNF['FJVC_ROOM']] === '') {
+        $sProvider = (string) ($aCall[$CNF['FJVCT_PROVIDER']] ?? '');
+        if ($sProvider !== '' && $sProvider !== $CNF['CALLS-PROVIDER']) {
+            return $iCallId;
+        }
+
+        if (!$this->_oConfig->isLiveKit() || $aJVC[$CNF['FJVC_ROOM']] === '') {
             return 0;
         }
 
         // Its first member is still connecting.
-        $aCall = $this->_oDb->getJVCItem($iCallId);
-        if (empty($aCall) || time() - (int) $aCall[$CNF['FJVCT_START']] < self::CALL_CONNECT_TIME) {
+        if ($sProvider !== '' && time() - (int) $aCall[$CNF['FJVCT_START']] < self::CALL_CONNECT_TIME) {
             return 0;
         }
 
-        return $this->getLiveKit()->getParticipantsCount($this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], $iCallId)) === 0 ? $iCallId : 0;
+        $mixedCount = $this->getLiveKit()->getParticipantsCount($this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], $iCallId));
+        if ($sProvider === '') {
+            return $mixedCount ? 0 : $iCallId;
+        }
+
+        return $mixedCount === 0 ? $iCallId : 0;
     }
 
     /**
@@ -3860,14 +3876,15 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
-     * Ends the call in progress in the chat for everybody: its message shows its length, the ringing stops.
+     * Ends the call in progress in the chat for everybody, a call nobody is in any more: the ringing stops. When it
+     * really ended is not known, so its message shows no duration (not the time since it started).
      */
     protected function endCall($iLotId)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
-        if (!$this->_oDb->closeJVC($iLotId)) {
+        if (!$this->_oDb->closeJVC($iLotId, true)) {
             return;
         }
 
@@ -3919,11 +3936,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         // A call nobody can join any more is closed, and a new one starts.
         if (!$this->_oDb->joinToActiveJVC($iLotId, $this->_iProfileId)) {
-            $this->_oDb->closeJVC($iLotId);
+            $this->_oDb->closeJVC($iLotId, true);
             return false;
         }
 
         $aResult = array(
+            'call' => (int) $aJVC[$CNF['FJVC_ACTIVE']],
             'jot_id' => $this->_oDb->getJotIdByJitsiItem((int) $aJVC[$CNF['FJVC_ACTIVE']]),
             $CNF['FJVC_ROOM'] => $aJVC[$CNF['FJVC_ROOM']],
         );
@@ -3959,14 +3977,21 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     /**
      * Leaves the call of the chat; the call ends when the last member leaves.
+     * @param int $iCallId the call the window was in: when the chat's call in progress is another one (that call has
+     *                     ended, another has started since), the member has nothing to leave and no call is touched
      */
-    public function leaveCall($iLotId, $sIdentity = '')
+    public function leaveCall($iLotId, $sIdentity = '', $iCallId = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $iLotId = (int) $iLotId;
+        $iCallId = (int) $iCallId;
         if (!$iLotId || !$this->_iProfileId || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             return array('code' => 1);
+        }
+
+        if ($iCallId && !$this->isCallInProgress($iLotId, $iCallId)) {
+            return array('code' => 0, 'ended' => 1);
         }
 
         // One device of the member leaves; the member stays in the call while another of theirs is in it.
@@ -3982,6 +4007,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         try {
             $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
+            if ($iCallId && $iItemId !== $iCallId) {
+                return array('code' => 0, 'ended' => 1);
+            }
+
             if (!$this->_oDb->stopJVC($iLotId, $this->_iProfileId)) {
                 return array('code' => 1);
             }
@@ -4043,20 +4072,35 @@ class BxMessengerModule extends BxBaseModGeneralModule
     {
         $iLotId = (int) $iLotId;
         $oProfile = BxDolProfile::getInstance($this->_iProfileId);
-        $sRoom = $this->getCallRoom($iLotId);
+        $aJVC = $this->_oDb->getJVC($iLotId);
+        $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$this->_oConfig->CNF['FJVC_ACTIVE']];
+        $sRoom = $iCallId && $aJVC[$this->_oConfig->CNF['FJVC_ROOM']] !== '' ? $this->makeCallRoom($aJVC[$this->_oConfig->CNF['FJVC_ROOM']], $iCallId) : '';
         if (!$oProfile || $sRoom === '' || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             return false;
         }
 
         $oLiveKit = $this->getLiveKit();
         $sIdentity = BxMessengerLiveKit::newIdentity($this->_iProfileId);
-        $sToken = $oLiveKit->getToken($sRoom, $this->_iProfileId, $oProfile->getDisplayName(), array('avatar' => $oProfile->getThumb()), $sIdentity);
+        $sToken = $oLiveKit->getToken($sRoom, $this->_iProfileId, $oProfile->getDisplayName(), $this->getCallMetadata($oProfile), $sIdentity);
         if (!$sToken) {
             return false;
         }
 
-        // The window sends the identity back when it leaves: the member's other devices may still be in the call.
-        return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom, 'identity' => $sIdentity);
+        // The window sends the identity back when it leaves: the member's other devices may still be in the call. And
+        // the call's id: leaving touches that call only.
+        return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom, 'identity' => $sIdentity, 'call' => $iCallId);
+    }
+
+    /**
+     * What the others in the call show for the member while their camera is off: their picture (none when they have
+     * not uploaded one: the initials then) and the colour of their initials, as the site draws them.
+     */
+    protected function getCallMetadata($oProfile)
+    {
+        return array(
+            'avatar' => $oProfile->hasImage() ? (string) $oProfile->getAvatar() : '',
+            'color' => BxDolTemplate::getColorHex($oProfile->id()),
+        );
     }
 
     /**
@@ -4074,6 +4118,15 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         return $this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], (int) $aJVC[$CNF['FJVC_ACTIVE']]);
+    }
+
+    /**
+     * Whether the call is the one in progress in the chat.
+     */
+    public function isCallInProgress($iLotId, $iCallId)
+    {
+        $aJVC = $this->_oDb->getJVC((int) $iLotId);
+        return !empty($aJVC) && (int) $iCallId && (int) $aJVC[$this->_oConfig->CNF['FJVC_ACTIVE']] === (int) $iCallId;
     }
 
     /**

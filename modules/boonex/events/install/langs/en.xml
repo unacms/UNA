@@ -28,7 +28,7 @@
     <string name="_bx_events_form_profile_display_add"><![CDATA[Add Event]]></string>
     <string name="_bx_events_form_profile_display_edit"><![CDATA[Edit Event]]></string>
     <string name="_bx_events_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_events_form_profile_display_edit_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_events_form_profile_display_edit_status"><![CDATA[Edit status]]></string>
     <string name="_bx_events_form_profile_display_delete"><![CDATA[Delete Event]]></string>
     <string name="_bx_events_form_profile_display_view"><![CDATA[View Event]]></string>
     <string name="_bx_events_form_profile_display_view_full"><![CDATA[Full View Event]]></string>
@@ -202,8 +202,8 @@
     <string name="_bx_events_page_title_edit_profile"><![CDATA[Edit event]]></string>
     <string name="_bx_events_page_title_sys_edit_profile_cover"><![CDATA[Edit Event Cover]]></string>
     <string name="_bx_events_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
-    <string name="_bx_events_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
-    <string name="_bx_events_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_events_page_title_sys_edit_profile_status"><![CDATA[Edit status]]></string>
+    <string name="_bx_events_page_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_events_page_title_sys_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_title_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -282,7 +282,7 @@
     <string name="_bx_events_page_block_title_create_profile"><![CDATA[Create event]]></string>
     <string name="_bx_events_page_block_title_edit_profile"><![CDATA[Edit event]]></string>
     <string name="_bx_events_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
-    <string name="_bx_events_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_events_page_block_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_events_page_block_title_edit_questionnaire"><![CDATA[Questionnaire]]></string>
     <string name="_bx_events_page_block_title_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_page_block_title_join_profile"><![CDATA[Join event]]></string>
@@ -372,8 +372,8 @@
     <string name="_bx_events_menu_item_title_edit_pricing"><![CDATA[Pricing]]></string>
     <string name="_bx_events_menu_item_title_system_edit_profile"><![CDATA[Edit event]]></string>
     <string name="_bx_events_menu_item_title_edit_profile"><![CDATA[Edit event]]></string>
-    <string name="_bx_events_menu_item_title_system_edit_profile_status"><![CDATA[Archive Event]]></string>
-    <string name="_bx_events_menu_item_title_edit_profile_status"><![CDATA[Archive Event]]></string>
+    <string name="_bx_events_menu_item_title_system_edit_profile_status"><![CDATA[Archive event]]></string>
+    <string name="_bx_events_menu_item_title_edit_profile_status"><![CDATA[Archive event]]></string>
     <string name="_bx_events_menu_item_title_system_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_menu_item_title_delete_profile"><![CDATA[Delete event]]></string>
     <string name="_bx_events_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>

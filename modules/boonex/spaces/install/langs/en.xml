@@ -22,7 +22,7 @@
     <string name="_bx_spaces_form_profile_display_edit"><![CDATA[Edit Space]]></string>
     <string name="_bx_spaces_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_spaces_form_profile_display_edit_settings"><![CDATA[Edit Settings]]></string>
-    <string name="_bx_spaces_form_profile_display_edit_status"><![CDATA[Enable Status]]></string>
+    <string name="_bx_spaces_form_profile_display_edit_status"><![CDATA[Edit status]]></string>
     <string name="_bx_spaces_form_profile_display_delete"><![CDATA[Delete Space]]></string>
     <string name="_bx_spaces_form_profile_display_view"><![CDATA[View Space]]></string>
     <string name="_bx_spaces_form_profile_display_view_full"><![CDATA[Full View Space]]></string>
@@ -117,8 +117,8 @@
     <string name="_bx_spaces_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_spaces_page_title_sys_edit_profile_settings"><![CDATA[Edit Space Settings]]></string>
     <string name="_bx_spaces_page_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
-    <string name="_bx_spaces_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
-    <string name="_bx_spaces_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_spaces_page_title_sys_edit_profile_status"><![CDATA[Edit status]]></string>
+    <string name="_bx_spaces_page_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_spaces_page_title_manage_profile"><![CDATA[Manage]]></string>
     <string name="_bx_spaces_page_title_sys_manage_profile"><![CDATA[Manage]]></string>
     <string name="_bx_spaces_page_title_sys_delete_profile"><![CDATA[Delete Space]]></string>
@@ -180,7 +180,7 @@
     <string name="_bx_spaces_page_block_title_edit_profile"><![CDATA[Edit space]]></string>
     <string name="_bx_spaces_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_spaces_page_block_title_edit_profile_settings"><![CDATA[Edit settings]]></string>
-    <string name="_bx_spaces_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_spaces_page_block_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_spaces_page_block_title_delete_profile"><![CDATA[Delete space]]></string>
     <string name="_bx_spaces_page_block_title_join_profile"><![CDATA[Join space]]></string>
     <string name="_bx_spaces_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
@@ -267,8 +267,8 @@
     <string name="_bx_spaces_menu_item_title_edit_profile"><![CDATA[Edit space]]></string>
     <string name="_bx_spaces_menu_item_title_system_edit_settings"><![CDATA[Edit Settings]]></string>
     <string name="_bx_spaces_menu_item_title_edit_settings"><![CDATA[Edit settings]]></string>
-    <string name="_bx_spaces_menu_item_title_system_edit_profile_status"><![CDATA[Archive Space]]></string>
-    <string name="_bx_spaces_menu_item_title_edit_profile_status"><![CDATA[Archive Space]]></string>
+    <string name="_bx_spaces_menu_item_title_system_edit_profile_status"><![CDATA[Archive space]]></string>
+    <string name="_bx_spaces_menu_item_title_edit_profile_status"><![CDATA[Archive space]]></string>
     <string name="_bx_spaces_menu_item_title_system_delete_profile"><![CDATA[Delete Space]]></string>
     <string name="_bx_spaces_menu_item_title_delete_profile"><![CDATA[Delete space]]></string>
     <string name="_bx_spaces_menu_item_title_system_delete_account"><![CDATA[Delete Account]]></string>

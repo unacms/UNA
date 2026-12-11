@@ -202,6 +202,7 @@
 	<string name="_bx_messenger_jitsi_err_vc_was_not_found"><![CDATA[Video conference was not found.]]></string>
 	<string name="_bx_messenger_jitsi_has_started"><![CDATA[Video conference has been started <b>{0}</b>]]></string>
 	<string name="_bx_messenger_jitsi_conference"><![CDATA[<b>Video conference</b>, duration - <b>{0}</b>]]></string>
+	<string name="_bx_messenger_jitsi_conference_ended"><![CDATA[<b>Video conference</b> has ended]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration"><![CDATA[{0} min, {0} s.]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration_h"><![CDATA[{0} h, {1} min, {2} s.]]></string>
 	<string name="_bx_messenger_jitsi_vc_duration_m"><![CDATA[{0} min, {1} s.]]></string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The unconfirmed email banner after sign-up: "6-digit confirmation code", "spam folder", plain wording. -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_txt_account_unconfirmed_email" old_md5="09120f34553dcfc9c7abaf4d1b4192f3 9803b1d28cedde81001c2a63e8968ae6"><![CDATA[Your email address is not confirmed yet. Please check your inbox ({1}) for the confirmation email, then click the link in it or enter the 6-digit confirmation code to <a href="{2}">confirm your email</a>. Can't find the email? Check your spam folder or <a href="{0}">send it again</a>.]]></string_upd>
+</resources>

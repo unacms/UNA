@@ -20,7 +20,7 @@
     <string name="_bx_jobs_form_profile_display_add"><![CDATA[Add Job]]></string>
     <string name="_bx_jobs_form_profile_display_edit"><![CDATA[Edit Job]]></string>
     <string name="_bx_jobs_form_profile_display_edit_cover"><![CDATA[Edit Cover]]></string>
-    <string name="_bx_jobs_form_profile_display_edit_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_jobs_form_profile_display_edit_status"><![CDATA[Edit status]]></string>
     <string name="_bx_jobs_form_profile_display_delete"><![CDATA[Delete Job]]></string>
     <string name="_bx_jobs_form_profile_display_view"><![CDATA[View Job]]></string>
     <string name="_bx_jobs_form_profile_display_view_full"><![CDATA[Full View Job]]></string>
@@ -138,8 +138,8 @@
     <string name="_bx_jobs_page_title_edit_profile"><![CDATA[Edit job]]></string>
     <string name="_bx_jobs_page_title_sys_edit_profile_cover"><![CDATA[Edit Job Cover]]></string>
     <string name="_bx_jobs_page_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
-    <string name="_bx_jobs_page_title_sys_edit_profile_status"><![CDATA[Edit Status]]></string>
-    <string name="_bx_jobs_page_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_jobs_page_title_sys_edit_profile_status"><![CDATA[Edit status]]></string>
+    <string name="_bx_jobs_page_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_jobs_page_title_sys_questionnaire"><![CDATA[Application Questions]]></string>
     <string name="_bx_jobs_page_title_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_page_title_manage_profile"><![CDATA[Manage]]></string>
@@ -208,7 +208,7 @@
     <string name="_bx_jobs_page_block_title_create_profile"><![CDATA[Create job]]></string>
     <string name="_bx_jobs_page_block_title_edit_profile"><![CDATA[Edit job]]></string>
     <string name="_bx_jobs_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
-    <string name="_bx_jobs_page_block_title_edit_profile_status"><![CDATA[Edit Status]]></string>
+    <string name="_bx_jobs_page_block_title_edit_profile_status"><![CDATA[Edit status]]></string>
     <string name="_bx_jobs_page_block_title_edit_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_page_block_title_delete_profile"><![CDATA[Delete job]]></string>
     <string name="_bx_jobs_page_block_title_join_profile"><![CDATA[Join job]]></string>
@@ -294,8 +294,8 @@
     <string name="_bx_jobs_menu_item_title_clear_reports"><![CDATA[Clear reports]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_cover"><![CDATA[Edit Cover]]></string>
     <string name="_bx_jobs_menu_item_title_edit_cover"><![CDATA[Edit cover]]></string>
-    <string name="_bx_jobs_menu_item_title_system_edit_profile_status"><![CDATA[Archive Job]]></string>
-    <string name="_bx_jobs_menu_item_title_edit_profile_status"><![CDATA[Archive Job]]></string>
+    <string name="_bx_jobs_menu_item_title_system_edit_profile_status"><![CDATA[Archive job]]></string>
+    <string name="_bx_jobs_menu_item_title_edit_profile_status"><![CDATA[Archive job]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_questionnaire"><![CDATA[Application Questions]]></string>
     <string name="_bx_jobs_menu_item_title_edit_questionnaire"><![CDATA[Application questions]]></string>
     <string name="_bx_jobs_menu_item_title_system_edit_pricing"><![CDATA[Edit Pricing]]></string>

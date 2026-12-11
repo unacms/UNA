@@ -211,6 +211,9 @@ class BxDolEmailTemplates extends BxDolFactory implements iBxDolSingleton
         if(!isset($aResultKeys['site_logo']) && bx_mb_strpos($sContent, '{site_logo}') !== false)
             $aResultKeys['site_logo'] = BxTemplFunctions::getInstance()->getEmailLogo();
 
+        if(!isset($aResultKeys['site_logo_caption']) && bx_mb_strpos($sContent, '{site_logo_caption}') !== false)
+            $aResultKeys['site_logo_caption'] = BxTemplFunctions::getInstance()->getEmailLogoCaption();
+
         return BxDolTemplate::getInstance()->parseHtmlByContent($sContent, $aResultKeys, $aKeyWrapper);
     }
 }

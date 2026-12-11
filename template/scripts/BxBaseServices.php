@@ -1794,9 +1794,10 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         if (false === $sUrl)
             $sUrl = bx_get('url');
 
-        if (!$sUrl || !preg_match('@^https?://@', $sUrl)) {
-            http_response_code(500);
-            return MsgBox(_t('_error occured'));
+        // nothing to go to (no url, or not a web address): the page doesn't exist, it isn't a server error
+        if (!$sUrl || !is_string($sUrl) || !preg_match('@^https?://@', $sUrl)) {
+            BxDolTemplate::getInstance()->displayPageNotFound();
+            exit;
         }
         else {
 

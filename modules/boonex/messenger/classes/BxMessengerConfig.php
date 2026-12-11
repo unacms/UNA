@@ -149,6 +149,8 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'FJVCT_END' => 'end',
             'FJVCT_PART' => 'participants',
             'FJVCT_JOINED' => 'joined',
+            // the call service the call went through (livekit, jitsi), '' for calls older than this field
+            'FJVCT_PROVIDER' => 'provider',
 
             // jitsi public video conference fields
             'FPJVC_ID' => 'id',

@@ -37,6 +37,17 @@ class LoginPageTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/@media \(max-height: 32rem\) \{\s*body > #bx-std-login-form-box \{\s*max-height: 100dvh;\s*overflow-y: auto;/', $s, 'A short screen scrolls the box: the page behind it is locked.');
     }
 
+    public function testLoginCardShowsWithoutFadeIn(): void
+    {
+        // dolPopup starts a popup at opacity 0 (.bx-popup-inactive) and adds .bx-popup-active from a timer: until then the
+        // form was pale and its Sign in button looked disabled
+        $this->assertMatchesRegularExpression(
+            '/body > #bx-std-login-form-box\.bx-popup-inactive,\s*body > #bx-std-login-form-box\.bx-popup-active \{\s*opacity: 1;\s*transform: none;\s*transition: none;/',
+            self::read('studio/template/css/login.css')
+        );
+        $this->assertMatchesRegularExpression('/\.bx-popup-inactive \{\s*opacity: 0;/', self::read('template/css/common.css'));
+    }
+
     public function testFieldsHaveLabelsAndAutocomplete(): void
     {
         $s = self::read('studio/template/login_form.html');

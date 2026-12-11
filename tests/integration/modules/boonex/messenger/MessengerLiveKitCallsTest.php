@@ -492,6 +492,122 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertSame([], $oSockets->aSent, 'NEO would ring for a call it cannot join.');
     }
 
+    public function testAJitsiCallLeftOpenEndsWithoutADuration(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+        // LiveKit does not answer: a Jitsi call has no room there anyway.
+        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
+        $CNF = $oModule->_oConfig->CNF;
+
+        // A Jitsi call of 21 hours ago that nobody ended.
+        $oModule->_oConfig->CNF['CALLS-PROVIDER'] = 'jitsi';
+        $aOld = $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $oModule->_oConfig->CNF['CALLS-PROVIDER'] = 'livekit';
+        $iStart = time() - 21 * 3600 - 22 * 60;
+        $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_START'], $iStart);
+        $this->assertSame('jitsi', $oModule->_oDb->getJVCItem($aOld['call'])[$CNF['FJVCT_PROVIDER']], 'A call keeps the service it went through.');
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $this->assertSame(1, $aStart['new'], 'A Jitsi call is not joined through LiveKit: a new call starts.');
+        $this->assertNotSame($aOld['call'], $aStart['call']);
+        $this->assertSame((int)$oModule->_oDb->getActiveJVCItem($this->iLotId, $CNF['FJVCT_ID']), $aStart['call'], 'The answer names the call the member is in.');
+
+        $aOldItem = $oModule->_oDb->getJVCItem($aOld['call']);
+        $this->assertSame($iStart, (int)$aOldItem[$CNF['FJVCT_END']], 'When it really ended is not known: no 21-hour duration.');
+        $aOldCall = $this->bxCallOfMessage((int)$aOld['jot_id']);
+        $this->assertSame(0, $aOldCall['active']);
+        $this->assertSame($aOldCall['start'], $aOldCall['end']);
+
+        // Leaving the new call ends that call, and the old one stays as it is.
+        $aLeave = $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'call' => $aStart['call']]));
+        $this->assertSame(1, $aLeave['ended']);
+        $this->assertSame($aOldItem, $oModule->_oDb->getJVCItem($aOld['call']));
+        $this->assertGreaterThan(0, (int)$oModule->_oDb->getJVCItem($aStart['call'])[$CNF['FJVCT_END']]);
+    }
+
+    public function testACallOfBeforeTheServiceWasKeptEndsWhenLiveKitShowsNobody(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
+        $CNF = $oModule->_oConfig->CNF;
+
+        $aOld = $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_PROVIDER'], '');
+        $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_START'], time() - 3600);
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $this->assertSame(1, $aStart['new'], 'An old call (a Jitsi one, most likely) is joined only while LiveKit shows someone in its room.');
+        $aOldItem = $oModule->_oDb->getJVCItem($aOld['call']);
+        $this->assertSame((int)$aOldItem[$CNF['FJVCT_START']], (int)$aOldItem[$CNF['FJVCT_END']]);
+
+        $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'call' => $aStart['call']]));
+    }
+
+    public function testACallLeftOpenEndsWithoutADurationWhenTheNextOneStarts(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+        $CNF = $oModule->_oConfig->CNF;
+
+        // A call nobody ended, no longer the chat's call.
+        $aOld = $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_START'], time() - 7200);
+        $oModule->_oDb->updateJVC($this->iLotId, $CNF['FJVC_ACTIVE'], 0);
+
+        $aOldCall = $this->bxCallOfMessage((int)$aOld['jot_id']);
+        $this->assertSame(0, $aOldCall['active'], 'Its message shows no call in progress, so no Join.');
+        $this->assertSame(0, $aOldCall['joinable']);
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+        $aOldItem = $oModule->_oDb->getJVCItem($aOld['call']);
+        $this->assertSame((int)$aOldItem[$CNF['FJVCT_START']], (int)$aOldItem[$CNF['FJVCT_END']], 'Closed with no duration, not the two hours since it started.');
+
+        $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'call' => $aStart['call']]));
+    }
+
+    public function testLeavingTouchesOnlyTheCallTheWindowWasIn(): void
+    {
+        $iProfileId = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        $CNF = $oModule->_oConfig->CNF;
+
+        // The member's call has ended, and 990001 has started another one since.
+        $aMine = $oModule->_oDb->createJVC($this->iLotId, $iProfileId);
+        $oModule->_oDb->closeJVC($this->iLotId);
+        $aTheirs = $oModule->_oDb->createJVC($this->iLotId, 990001);
+        $aBefore = $oModule->_oDb->getJVCItem($aTheirs['call']);
+
+        $aLeave = $oModule->leaveCall($this->iLotId, '', $aMine['call']);
+        $this->assertSame(['code' => 0, 'ended' => 1], $aLeave, 'The window\'s call is over: nothing to leave.');
+        $this->assertSame($aBefore, $oModule->_oDb->getJVCItem($aTheirs['call']), 'The call in progress is not touched.');
+        $this->assertSame($aTheirs['call'], (int)$oModule->_oDb->getActiveJVCItem($this->iLotId, $CNF['FJVCT_ID']));
+
+        $this->assertFalse($oModule->_oDb->closeJVC(0), 'No chat, no call.');
+        $iMineEnd = (int)$oModule->_oDb->getJVCItem($aMine['call'])[$CNF['FJVCT_END']];
+        $oModule->_oDb->updateJVC($this->iLotId, $CNF['FJVC_ACTIVE'], $aMine['call']);
+        $oModule->_oDb->closeJVC($this->iLotId, true);
+        $this->assertSame($iMineEnd, (int)$oModule->_oDb->getJVCItem($aMine['call'])[$CNF['FJVCT_END']], 'A call that has ended keeps its end.');
+    }
+
     /** Sockets that keep what is sent instead of sending it. */
     private function bxRecordSockets(): object
     {

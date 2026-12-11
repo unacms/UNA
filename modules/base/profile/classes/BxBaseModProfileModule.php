@@ -1633,8 +1633,18 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
     {
         $mixedResult = parent::serviceGetTimelinePost($aEvent, $aBrowseParams);
 
-        if($mixedResult !== false && ($oAuthor = BxDolProfile::getInstanceByContentAndType($aEvent['object_id'], $this->_aModule['name'])) !== false)
+        if($mixedResult !== false && ($oAuthor = BxDolProfile::getInstanceByContentAndType($aEvent['object_id'], $this->_aModule['name'])) !== false) {
             $mixedResult['object_owner_id'] = $oAuthor->id();
+
+            /*
+             * At sign-up the event owner is the account's own (system) profile, and the feed
+             * would print "joined to <account>". The new profile is the owner of its post then.
+             * A profile someone created (an organization, a group) keeps its creator.
+             */
+            $oOwner = !empty($aEvent['owner_id']) ? BxDolProfile::getInstance($aEvent['owner_id']) : false;
+            if($oOwner && $oOwner->getModule() == 'system')
+                $mixedResult['owner_id'] = $oAuthor->id();
+        }
 
         // a new profile "joined", rather than "added person"
         if($mixedResult !== false)
