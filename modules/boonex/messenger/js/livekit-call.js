@@ -127,41 +127,51 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             }
         }));
 
+        // First the call (a new one, or the one in progress), then its room: each call has a room of its own, and the
+        // token the messenger gives with the call opens that room only.
         bx_loading('bx-messenger-jitsi', true);
-        oRoom.connect(oOptions.url, oOptions.token)
-            .then(async () => {
+        $.get('modules/?r=messenger/create_jitsi_video_conference/', { lot_id: oOptions.lot }, (oData) => {
+            const { jot_id, opened, code, message, url, token } = oData;
+            if (+code === 1 || !url || !token) {
                 bx_loading('bx-messenger-jitsi', false);
-                fTile(oRoom.localParticipant);
+                bx_alert(message || _t('_bx_messenger_jisti_connection_error'));
+                oApi.dispose();
+                oMessenger.onJitsiClose(oGrid, oOptions.lot);
+                return;
+            }
 
-                // A missing camera or microphone, or a refused permission, leaves the call without it.
-                await oRoom.localParticipant.setMicrophoneEnabled(true).catch(() => {});
-                if (!oOptions.audio_only)
-                    await oRoom.localParticipant.setCameraEnabled(true).catch(() => {});
+            oApi._jotId = jot_id;
+            oApi._participantsNumber = oData.parts;
+            if (Array.isArray(opened))
+                oMessenger.updateJots(opened, 'vc');
 
-                fSetLabel(oArea.querySelector('[data-lk-action="mic"]'), oRoom.localParticipant.isMicrophoneEnabled);
-                fSetLabel(oArea.querySelector('[data-lk-action="camera"]'), oRoom.localParticipant.isCameraEnabled);
+            oRoom.connect(url, token)
+                .then(async () => {
+                    bx_loading('bx-messenger-jitsi', false);
+                    fTile(oRoom.localParticipant);
 
-                if (oRoom.remoteParticipants.size)
-                    fStopSound();
+                    // A missing camera or microphone, or a refused permission, leaves the call without it.
+                    await oRoom.localParticipant.setMicrophoneEnabled(true).catch(() => {});
+                    if (!oOptions.audio_only)
+                        await oRoom.localParticipant.setCameraEnabled(true).catch(() => {});
 
-                $.get('modules/?r=messenger/create_jitsi_video_conference/', { lot_id: oOptions.lot }, (oData) => {
-                    const { jot_id, opened, code, message } = oData;
-                    if (+code === 1) {
-                        bx_alert(message);
-                        oApi.dispose();
-                        oMessenger.onJitsiClose(oGrid, oOptions.lot);
-                        return;
-                    }
+                    fSetLabel(oArea.querySelector('[data-lk-action="mic"]'), oRoom.localParticipant.isMicrophoneEnabled);
+                    fSetLabel(oArea.querySelector('[data-lk-action="camera"]'), oRoom.localParticipant.isCameraEnabled);
 
-                    oApi._jotId = jot_id;
-                    oApi._participantsNumber = oData.parts;
-                    if (Array.isArray(opened))
-                        oMessenger.updateJots(opened, 'vc');
+                    if (oRoom.remoteParticipants.size)
+                        fStopSound();
 
                     oMessenger.initJitsi(oApi, oData.new, oOptions.chat_sync);
-                }, 'json');
-            })
-            .catch(() => {
+                })
+                .catch(() => {
+                    // The member is in the call on the site's side: leaving it ends a call nobody else is in.
+                    bx_loading('bx-messenger-jitsi', false);
+                    bx_alert(_t('_bx_messenger_jisti_connection_error'));
+                    oApi.dispose();
+                    oMessenger.onJitsiClose(oGrid, oOptions.lot);
+                });
+        }, 'json')
+            .fail(() => {
                 bx_loading('bx-messenger-jitsi', false);
                 bx_alert(_t('_bx_messenger_jisti_connection_error'));
             });

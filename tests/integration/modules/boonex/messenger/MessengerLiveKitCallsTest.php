@@ -160,7 +160,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertGreaterThan(0, $aStart['jot_id'], 'The call is a message in the chat.');
 
         $aJVC = $oModule->_oDb->getJVC($this->iLotId);
-        $this->assertSame($aJVC[$CNF['FJVC_ROOM']], $aStart['room']);
+        $this->assertSame($aJVC[$CNF['FJVC_ROOM']] . '-' . $aJVC[$CNF['FJVC_ACTIVE']], $aStart['room'], 'The room of this call: the chat\'s room and the call\'s id.');
         $oClaims = JWT::decode($aStart['token'], new Key(self::SECRET, 'HS256'));
         $this->assertSame($aStart['room'], $oClaims->video->room, 'The token opens the room of this chat only.');
         $this->assertSame((string)$iProfileId, $oClaims->sub);
@@ -178,6 +178,46 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
 
         $this->assertFalse($this->bxServices()->serviceGetConvo(json_encode(['lot' => $this->iLotId]))['lot']['call']['active']);
         $this->assertSame(0, $this->bxCallOfMessage($aStart['jot_id'])['active'], 'The call message shows the call ended.');
+    }
+
+    public function testEachCallHasItsOwnRoom(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+
+        $this->assertFalse($oModule->getCallAccess($this->iLotId), 'No token without a call in progress.');
+
+        $aFirst = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aFirst['code'], $aFirst['message'] ?? '');
+        $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertFalse($oModule->getCallAccess($this->iLotId), 'No token once the call has ended.');
+
+        $aSecond = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aSecond['code'], $aSecond['message'] ?? '');
+        $this->assertNotSame($aFirst['room'], $aSecond['room'], 'A token of the first call does not open the second.');
+        $this->assertSame($aSecond['room'], JWT::decode($aSecond['token'], new Key(self::SECRET, 'HS256'))->video->room);
+
+        $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
+    }
+
+    public function testNoTokenForSomeoneOutsideTheChat(): void
+    {
+        $iProfileId = $this->bxLoginInChat();
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        if ($oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $iProfileId) !== true)
+            $this->markTestSkipped('The test member cannot start video calls.');
+
+        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
+
+        // The member is taken out of the chat while its call goes on.
+        $CNF = $oModule->_oConfig->CNF;
+        $oModule->_oDb->query("UPDATE `{$CNF['TABLE_ENTRIES']}` SET `{$CNF['FIELD_PARTICIPANTS']}` = '0', `{$CNF['FIELD_AUTHOR']}` = 0 WHERE `{$CNF['FIELD_ID']}` = :id", ['id' => $this->iLotId]);
+        $this->assertFalse($oModule->getCallAccess($this->iLotId));
     }
 
     public function testOthersCannotGetIntoAPrivateChatCall(): void

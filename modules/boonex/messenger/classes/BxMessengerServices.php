@@ -470,7 +470,7 @@ class BxMessengerServices extends BxDol
      */
     protected function _getCallAccessResponse($iLotId, $aResult)
     {
-        $aAccess = $this->_oModule->getCallAccess(isset($aResult['room']) ? $aResult['room'] : '');
+        $aAccess = $this->_oModule->getCallAccess($iLotId);
         if(!$aAccess) {
             $this->_oModule->leaveCall($iLotId);
             return ['code' => 5, 'message' => _t('_bx_messenger_jisti_connection_error')];

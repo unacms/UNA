@@ -3586,7 +3586,22 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     public function actionCreateJitsiVideoConference()
     {
-        echoJson($this->startCall((int) bx_get('lot_id')));
+        $iLotId = (int) bx_get('lot_id');
+        $aResult = $this->startCall($iLotId);
+
+        // The LiveKit window joins the room of this call once the call is there.
+        if (empty($aResult['code']) && $this->_oConfig->isLiveKit()) {
+            $aAccess = $this->getCallAccess($iLotId);
+            if ($aAccess) {
+                $aResult = array_merge($aResult, $aAccess);
+            }
+            else {
+                $this->leaveCall($iLotId);
+                $aResult = array('code' => 1, 'message' => _t('_bx_messenger_jisti_connection_error'));
+            }
+        }
+
+        echoJson($aResult);
     }
 
     public function actionStopJvc()
@@ -3784,13 +3799,16 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
-     * Server URL and access token of the LiveKit room for the logged member.
+     * Server URL and access token of the LiveKit room of the call in progress in the chat, for the logged member
+     * in it. Only a member of the chat gets one, and only while the call goes on.
      * @return array|false 'url', 'token', 'room'
      */
-    public function getCallAccess($sRoom)
+    public function getCallAccess($iLotId)
     {
+        $iLotId = (int) $iLotId;
         $oProfile = BxDolProfile::getInstance($this->_iProfileId);
-        if (!$oProfile || !$sRoom) {
+        $sRoom = $this->getCallRoom($iLotId);
+        if (!$oProfile || $sRoom === '' || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             return false;
         }
 
@@ -3801,6 +3819,23 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         return array('url' => $oLiveKit->getUrl(), 'token' => $sToken, 'room' => $sRoom);
+    }
+
+    /**
+     * The LiveKit room of the call in progress in the chat: the chat's room and the call's id. Each call has a room of
+     * its own, so a token given for one call does not let anybody into the chat's later calls.
+     * @return string '' when the chat has no call in progress
+     */
+    public function getCallRoom($iLotId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aJVC = $this->_oDb->getJVC((int) $iLotId);
+        if (empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']] || $aJVC[$CNF['FJVC_ROOM']] === '') {
+            return '';
+        }
+
+        return $aJVC[$CNF['FJVC_ROOM']] . '-' . (int) $aJVC[$CNF['FJVC_ACTIVE']];
     }
 
     public function getLiveKit()

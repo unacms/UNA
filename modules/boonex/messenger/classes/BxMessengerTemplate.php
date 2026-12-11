@@ -2381,7 +2381,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $sRoom = empty($aJVC) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
         if ($this->_oConfig->isLiveKit()) {
-            return $this->getLiveKitCall($iLotId, $sRoom, $sTitle, $aOptions);
+            return $this->getLiveKitCall($iLotId, $sTitle, $aOptions);
         }
 
         $mixedJWT = $this->getJWTToken($sRoom, $iProfileId);
@@ -2413,11 +2413,11 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
     /**
      * Call window of a chat for LiveKit: the client joins the room with the token signed here.
      */
-    public function getLiveKitCall($iLotId, $sRoom, $sTitle, $aOptions = array())
+    public function getLiveKitCall($iLotId, $sTitle, $aOptions = array())
     {
+        // The window gets the server and its token when it has started or joined the call: each call has its own room.
         $oModule = BxDolModule::getInstance($this->_oConfig->getName());
-        $aAccess = $oModule->getCallAccess($sRoom);
-        if (!$aAccess) {
+        if (!$oModule->getLiveKit()->isConfigured()) {
             return BxBaseFunctions::getInstance()->msgBox(MsgBox(_t('_bx_messenger_jisti_connection_error')), 2.5);
         }
 
@@ -2430,8 +2430,6 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
             'call_link' => $this->getJsUrlWithRevision('livekit-call.js'),
             'options' => json_encode(array(
                 'lot' => (int)$iLotId,
-                'url' => $aAccess['url'],
-                'token' => $aAccess['token'],
                 'audio_only' => !empty($aOptions['audio_only']),
                 'chat_sync' => false,
             )),
