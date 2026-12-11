@@ -111,6 +111,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
     // Seconds a new LiveKit call has for its first member to get into its room before an empty room counts as left.
     const CALL_CONNECT_TIME = 60;
 
+    /**
+     * What a call change tells others (sockets events, alerts) while the chat's lock is held: done once it's released,
+     * so the lock is held for the database only. Null when no lock is held: done at once.
+     */
+    protected $_aCallDeferred = null;
+
     private $_iUserId = 0;
     private $_iJotId = 0;
     private $_iSelectedProfileId = 0;
@@ -3640,13 +3646,26 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
     public function onCreateVC($iLotId)
     {
-        bx_alert($this->_oConfig->getObject('alert'), 'create_vc', $iLotId, $this->_iUserId);
+        $this->deferCallNotice(fn() => bx_alert($this->_oConfig->getObject('alert'), 'create_vc', $iLotId, $this->_iUserId));
     }
 
     public function onJoinVC($iLotId)
     {
         $aItem = $this->_oDb->getActiveJVCItem($iLotId);
-        bx_alert($this->_oConfig->getObject('alert'), 'join_vc', $iLotId, $this->_iUserId, array('object_author_id' => $aItem[$this->_oConfig->CNF['FJVCT_AUTHOR_ID']]));
+        $this->deferCallNotice(fn() => bx_alert($this->_oConfig->getObject('alert'), 'join_vc', $iLotId, $this->_iUserId, array('object_author_id' => $aItem[$this->_oConfig->CNF['FJVCT_AUTHOR_ID']])));
+    }
+
+    /**
+     * Tells others about a call change: at once, or once the chat's lock is released.
+     */
+    protected function deferCallNotice(callable $fNotice)
+    {
+        if ($this->_aCallDeferred === null) {
+            $fNotice();
+        }
+        else {
+            $this->_aCallDeferred[] = $fNotice;
+        }
     }
 
     public function actionCreateJitsiVideoConference()
@@ -3710,28 +3729,43 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return array('code' => 1, 'message' => $sError);
         }
 
-        // One request at a time decides whether the chat's call is joined or a new one starts.
-        $bLocked = $this->_oDb->lockCall($iLotId);
+        // Asked from LiveKit before the lock: a call its members left without leaving it.
+        $iAbandoned = $this->isCallAbandoned($iLotId) ? (int) $this->_oDb->getActiveJVCItem($iLotId, $this->_oConfig->CNF['FJVCT_ID']) : 0;
+
+        // One request at a time decides whether the chat's call is joined or a new one starts. The lock is held for
+        // the database only: what the change tells others goes once it's released.
+        if (!$this->_oDb->lockCall($iLotId)) {
+            return array('code' => 1, 'message' => _t('_sys_txt_error_occured'));
+        }
+
+        $this->_aCallDeferred = array();
         try {
-            return $this->startOrJoinCall($iLotId, $aLotInfo);
+            $aResult = $this->startOrJoinCall($iLotId, $aLotInfo, $iAbandoned);
         }
         finally {
-            if ($bLocked) {
-                $this->_oDb->unlockCall($iLotId);
-            }
+            $this->_oDb->unlockCall($iLotId);
+            $aDeferred = $this->_aCallDeferred;
+            $this->_aCallDeferred = null;
         }
+
+        foreach ($aDeferred as $fNotice) {
+            $fNotice();
+        }
+
+        return $aResult;
     }
 
     /**
      * startCall under the chat's lock. The member's limits are checked and counted once, for what happens: joining
      * someone's call ('join talk vc') or starting one ('create vc').
      */
-    protected function startOrJoinCall($iLotId, $aLotInfo)
+    protected function startOrJoinCall($iLotId, $aLotInfo, $iAbandoned = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        // A call its members left without leaving ends first: the member starts a new one instead of joining it.
-        if ($this->isCallAbandoned($iLotId)) {
+        // A call its members left without leaving ends first, if it's still the one LiveKit was asked about: the
+        // member starts a new one instead of joining it.
+        if ($iAbandoned && (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']) === $iAbandoned) {
             $this->endCall($iLotId);
         }
 
@@ -3831,11 +3865,13 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $iJotId = $iItemId ? (int) $this->_oDb->getJotIdByJitsiItem($iItemId) : 0;
-        if ($iJotId) {
-            $this->broadcastNewJot($iLotId, $iJotId, 'edited');
-        }
+        $this->deferCallNotice(function () use ($iLotId, $iJotId) {
+            if ($iJotId) {
+                $this->broadcastNewJot($iLotId, $iJotId, 'edited');
+            }
 
-        $this->sendCallEvent($iLotId, 'stop');
+            $this->sendCallEvent($iLotId, 'stop');
+        });
     }
 
     /**
@@ -3887,7 +3923,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $this->onJoinVC($iLotId);
 
         // The member's other devices stop ringing.
-        $this->sendCallEventTo(array($this->_iProfileId), $iLotId, 'joined');
+        $this->deferCallNotice(fn() => $this->sendCallEventTo(array($this->_iProfileId), $iLotId, 'joined'));
         return $aResult;
     }
 
@@ -3903,11 +3939,14 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $this->_oDb->createJVC($iLotId, $this->_iProfileId)
         );
 
-        if (!empty($aResult['jot_id'])) {
-            $this->broadcastNewJot($iLotId, $aResult['jot_id']);
-        }
+        $iJotId = (int) ($aResult['jot_id'] ?? 0);
+        $this->deferCallNotice(function () use ($iLotId, $iJotId) {
+            if ($iJotId) {
+                $this->broadcastNewJot($iLotId, $iJotId);
+            }
 
-        $this->sendCallEvent($iLotId, 'start');
+            $this->sendCallEvent($iLotId, 'start');
+        });
         return $aResult;
     }
 
@@ -3928,8 +3967,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return array('code' => 0, 'ended' => 0);
         }
 
-        // Under the chat's lock: a member who joins meanwhile is not lost from the call's members.
-        $bLocked = $this->_oDb->lockCall($iLotId);
+        // Under the chat's lock: a member who joins meanwhile is not lost from the call's members. A call left
+        // without the lock is not left: an empty LiveKit room ends it later.
+        if (!$this->_oDb->lockCall($iLotId)) {
+            return array('code' => 1);
+        }
+
         try {
             $iItemId = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_ID']);
             if (!$this->_oDb->stopJVC($iLotId, $this->_iProfileId)) {
@@ -3939,9 +3982,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $aJVC = $this->_oDb->getJVC($iLotId);
         }
         finally {
-            if ($bLocked) {
-                $this->_oDb->unlockCall($iLotId);
-            }
+            $this->_oDb->unlockCall($iLotId);
         }
 
         $bEnded = empty($aJVC) || !(int) $aJVC[$CNF['FJVC_ACTIVE']];

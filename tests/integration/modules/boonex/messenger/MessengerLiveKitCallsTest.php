@@ -369,6 +369,19 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testOthersHearOfTheCallOnceTheChatIsUnlocked(): void
+    {
+        $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $oSockets = $this->bxRecordSockets();
+        $oSockets->iLockLot = $this->iLotId;
+
+        $this->assertSame(0, $oModule->startCall($this->iLotId)['code']);
+        $this->assertNotEmpty($oSockets->aLockHeld, 'The call was announced.');
+        $this->assertNotContains(true, $oSockets->aLockHeld, 'No event went while the chat was locked.');
+    }
+
     public function testATrailingSlashOfTheServerIsDropped(): void
     {
         $this->bxModule()->getLiveKit(); // loads the class
@@ -484,10 +497,18 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
     {
         $oSockets = new class extends BxDolSockets {
             public array $aSent = [];
+            /** The chat whose lock is checked as each event goes: whether it was held then. */
+            public int $iLockLot = 0;
+            public array $aLockHeld = [];
             public function __construct() {}
             public function isEnabled() { return true; }
-            public function sendEvent($sSocket, $iContentId, $sEvent, $sMessage) { $this->aSent[] = [$sEvent => $sMessage]; }
-            public function sendEvents($sSocket, $iContentId, $aEvents) { $this->aSent[] = $aEvents; }
+            public function sendEvent($sSocket, $iContentId, $sEvent, $sMessage) { $this->bxLock(); $this->aSent[] = [$sEvent => $sMessage]; }
+            public function sendEvents($sSocket, $iContentId, $aEvents) { $this->bxLock(); $this->aSent[] = $aEvents; }
+            private function bxLock()
+            {
+                if ($this->iLockLot)
+                    $this->aLockHeld[] = BxDolDb::getInstance()->getOne("SELECT IS_USED_LOCK(CONCAT(DATABASE(), '.bx_messenger_call_', :lot))", ['lot' => $this->iLockLot]) !== null;
+            }
         };
 
         $this->oPriorSockets = $GLOBALS['bxDolClasses']['BxDolSockets'] ?? null;

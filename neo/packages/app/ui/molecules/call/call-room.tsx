@@ -47,7 +47,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Re
                     <CallStage onLeave={onLeave} />
                 </LiveKitRoom>
             ) : (
-                <View className="flex-1 bg-black" />
+                <View className="flex-1 bg-background" />
             )}
         </Modal>
     );
@@ -60,19 +60,19 @@ function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
     const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
 
     return (
-        <View className="flex-1 bg-black pt-12 pb-8">
+        <View className="flex-1 bg-background pt-12 pb-8">
             <ScrollView className="flex-1" contentContainerClassName="flex-row flex-wrap gap-2 px-2">
                 {tracks.map((trackRef) => {
                     const muted = !isTrackReference(trackRef) || !trackRef.publication || trackRef.publication.isMuted;
                     return (
                         <View
                             key={trackRef.participant.identity + ':' + trackRef.source}
-                            className="w-[48%] aspect-[3/4] grow rounded-xl overflow-hidden bg-neutral-800 items-center justify-center"
+                            className="basis-5/12 aspect-3/4 grow rounded-xl overflow-hidden bg-muted items-center justify-center"
                         >
                             {!muted && isTrackReference(trackRef) ? (
                                 <VideoTrack trackRef={trackRef} objectFit="cover" style={{ width: '100%', height: '100%' }} />
                             ) : (
-                                <Text className="text-base text-white px-3 text-center" numberOfLines={2}>
+                                <Text className="text-base text-foreground px-3 text-center" numberOfLines={2}>
                                     {trackRef.participant.name || trackRef.participant.identity}
                                 </Text>
                             )}
