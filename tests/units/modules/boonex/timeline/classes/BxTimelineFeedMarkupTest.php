@@ -37,7 +37,26 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $s = self::read('modules/boonex/artificer/data/template/bx_timeline/css/view.css');
 
         $this->assertMatchesRegularExpression('/div\.bx-tl-item-cnt \{\s*container-type: inline-size;/', $s);
-        $this->assertMatchesRegularExpression('/@container \(max-width: 24rem\) \{\s*\.bx-menu-object-bx_timeline_menu_item_actions \.bx-menu-item-title,\s*\.bx-menu-object-bx_timeline_menu_item_actions \.sys-action-do-text \{[^}]*clip: rect\(0, 0, 0, 0\);/', $s, 'Labels are visually hidden, not removed, so they still name the controls.');
+        $this->assertMatchesRegularExpression('/@container \(max-width: 24rem\) \{\s*\.bx-menu-object-bx_timeline_menu_item_actions a:not\(\[data-cmt-count\]\) \.bx-menu-item-title,\s*\.bx-menu-object-bx_timeline_menu_item_actions \.sys-action-do-text \{[^}]*clip: rect\(0, 0, 0, 0\);/', $s, 'Text labels are visually hidden on narrow cards while numeric comment counts stay visible.');
+    }
+
+    public function testFeedManagePopupReusesConsolidatedMenuRows(): void
+    {
+        $sList = self::read('modules/boonex/artificer/data/template/bx_timeline/menu_custom_ver.html');
+        $this->assertStringContainsString('bx-stl-mil-wo-gaps rounded-xl group', $sList);
+        $this->assertStringNotContainsString('rounded-full', $sList);
+
+        foreach ([
+            'modules/boonex/artificer/data/template/bx_timeline/menu_custom_item_ver.html',
+            'modules/boonex/artificer/data/template/system/menu_custom_item_sys_cmts_item_manage.html',
+        ] as $sPath) {
+            $sItem = self::read($sPath);
+            $this->assertStringContainsString('bx-stl-mil-gaps', $sItem, "$sPath uses consolidated popup row link class.");
+            $this->assertStringContainsString('bx-menu-item-icon bx-stl-mii flex-none', $sItem, "$sPath uses consolidated 32px icon circle class.");
+            $this->assertStringContainsString('bx-menu-item-title bx-stl-mit', $sItem, "$sPath uses consolidated label class.");
+            $this->assertStringNotContainsString('bx-stl-mii-sm', $sItem, "$sPath does not use legacy small icon wrapper.");
+            $this->assertStringNotContainsString('menu-custom-item-ver', $sItem, "$sPath omits redundant outer span so > li > a rules match.");
+        }
     }
 
     public function testFooterButtonsAreSmall36pxWith20pxIcons(): void
