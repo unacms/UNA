@@ -1047,6 +1047,14 @@
     body:not(.bx-std) .bx-layout-row:not(:has(.bx-layout-cell > *)) {
         @apply hidden;
     }
+    /* A column whose cell is empty (Discussions on a forum with no categories) is hidden too, and the main column (wide or half) takes its room: it may grow, which it does only when a column beside it is gone, since the columns' widths and gaps otherwise fill the row. When the main column is the empty one, the others grow instead. In-place editing keeps empty columns as places to drop a block. (:has() cannot nest, hence no "row with an empty column" selector.) */
+    html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-col:not(:has(> .bx-layout-cell > *)) {
+        @apply hidden;
+    }
+    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half),
+    html:not(.bx-page-inplace-edit-on) body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :is(.bx-layout-column-wide, .bx-layout-column-half)):not(:has(> :is(.bx-layout-column-wide, .bx-layout-column-half) > .bx-layout-cell > *)) > .bx-layout-col {
+        flex-grow: 1;
+    }
     .bx-layout-col{
         @apply max-w-full w-full min-w-0;
         flex-shrink: 2 !important;

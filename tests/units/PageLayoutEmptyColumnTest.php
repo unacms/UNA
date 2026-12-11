@@ -1,0 +1,59 @@
+<?php
+
+use PHPUnit\Framework\Attributes\Group;
+
+/**
+ * A page column whose cell has no blocks for the viewer (Discussions on a forum with no categories) is hidden on the
+ * site, and the main column takes its room, instead of leaving an empty third of the row.
+ */
+#[Group('units')]
+class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
+{
+    private const ROOT = __DIR__ . '/../../';
+
+    private static function read(string $sPath): string
+    {
+        $s = file_get_contents(self::ROOT . $sPath);
+        if ($s === false) {
+            self::fail($sPath . ' is not readable.');
+        }
+
+        return str_replace("\r\n", "\n", $s);
+    }
+
+    public function testEmptyColumnIsHiddenAndMainColumnGrows(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+
+        // Hidden on the site, kept in Studio's builder and while editing in place (a place to drop a block).
+        $this->assertStringContainsString(
+            "html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-col:not(:has(> .bx-layout-cell > *)) {\n        @apply hidden;\n    }",
+            $sCss
+        );
+
+        // The main column may grow; it does only when a column beside it is gone.
+        $this->assertStringContainsString(
+            'body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half),',
+            $sCss
+        );
+        $this->assertStringContainsString('flex-grow: 1;', $sCss);
+
+        // :has() cannot nest: a browser drops the whole rule with a nested one.
+        $this->assertDoesNotMatchRegularExpression('/:has\([^()]*:has\(/', $sCss);
+    }
+
+    public function testTwoColumnLayoutsMarkTheirMainColumn(): void
+    {
+        foreach ([
+            'template/layout_bar_left.html',
+            'template/layout_bar_right.html',
+            'template/layout_top_area_bar_left.html',
+            'template/layout_top_area_bar_right.html',
+            'template/layout_topbottom_area_bar_left.html',
+            'template/layout_topbottom_area_bar_right.html',
+        ] as $sPath) {
+            $this->assertMatchesRegularExpression('/class="bx-layout-col [^"]*bx-layout-column-wide/', self::read($sPath), $sPath);
+            $this->assertMatchesRegularExpression('/class="bx-layout-col [^"]*bx-layout-column-thin/', self::read($sPath), $sPath);
+        }
+    }
+}
