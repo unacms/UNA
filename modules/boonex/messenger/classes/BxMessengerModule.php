@@ -3801,10 +3801,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $aResult = ['code' => 1, 'msg' => _t('_bx_messenger_nothing_has_been_saved')];
         $bWasHidden = $this->_oDb->isLotHideReplies($iLotId);
         if ($this->_oDb->saveLotSettings($iLotId, $aOptions) !== false && $this->_oDb->setLotHideReplies($iLotId, $bHideReplies)) {
-            if ($bWasHidden !== $bHideReplies)
+            // the open feeds change only when the setting does
+            $bChanged = $bWasHidden !== $bHideReplies;
+            if ($bChanged)
                 $this->broadcastLotSettings($iLotId);
 
-            return echoJson(['code' => 0]);
+            return echoJson(['code' => 0, 'hide_replies_changed' => $bChanged ? 1 : 0]);
         }
 
         return echoJson($aResult);

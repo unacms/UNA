@@ -398,11 +398,14 @@ class BxMessengerServices extends BxDol
         $aResult = ['code' => 0, 'values' => $aValues];
         if(isset($aOptions['hide_replies'])) {
             $iHideReplies = (int)(bool)$aOptions['hide_replies'];
+            $bChanged = $this->_oModule->_oDb->isLotHideReplies($iLotId) !== (bool)$iHideReplies;
             if($this->_oModule->_oDb->setLotHideReplies($iLotId, $iHideReplies) === false)
                 return ['code' => 3, 'message' => _t('_bx_messenger_nothing_has_been_saved')];
 
             $aResult['hide_replies'] = $iHideReplies;
-            $this->_oModule->broadcastLotSettings($iLotId);
+            // the open feeds change only when the setting does
+            if($bChanged)
+                $this->_oModule->broadcastLotSettings($iLotId);
         }
 
         return $aResult;

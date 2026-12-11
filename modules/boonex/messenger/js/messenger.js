@@ -4092,14 +4092,14 @@
             $.post('modules/?r=messenger/save_lot_settings', {
                 lot: _oMessenger.oSettings.lot,
                 options: aOptions
-            }, ({ code, msg }) => {
+            }, ({ code, msg, hide_replies_changed }) => {
                 $(oEl)
                     .closest('.bx-popup-applied:visible')
                     .dolPopupHide();
 
                 if (+code && msg)
                     bx_alert(msg);
-                else if (!+code) {
+                else if (!+code && +hide_replies_changed) {
                     if (!_oMessenger.iReplyThreadRoot)
                         _oMessenger.loadJotsForLot(_oMessenger.oSettings.lot); // the feed follows the thread setting
 

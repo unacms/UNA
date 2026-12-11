@@ -286,6 +286,14 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $_POST = $_REQUEST = [];
         $this->assertSame(0, $aSite['code'] ?? null);
         $this->assertTrue($oDb->isLotHideReplies($iLotId));
+        $this->assertSame(1, $aSite['hide_replies_changed'], 'The feeds reload when the setting changes.');
+
+        $_POST = $_REQUEST = ['lot' => $iLotId, 'options' => ['hide_replies']];
+        ob_start();
+        $this->bxModule()->actionSaveLotSettings();
+        $aSame = json_decode(ob_get_clean(), true);
+        $_POST = $_REQUEST = [];
+        $this->assertSame(0, $aSame['hide_replies_changed'], 'Saving it unchanged reloads nothing.');
     }
 
     public function testSiteRefreshesReplyCounts(): void
