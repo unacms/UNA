@@ -88,6 +88,19 @@ class MessengerReplyThreadsTest extends BxDolIntegrationTestCase
         $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['root']);
         $oDb->readMessage($aIds['plain'], $iProfileId);
         $this->assertSame(0, $oDb->getNewJots($iProfileId, $iLotId, true), 'The feed shows no reply, so it keeps nothing unread.');
+
+        // the first unread message is a hidden reply, after the last message of the feed
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['second']);
+        $oDb->readMessage($aIds['plain'], $iProfileId);
+        $this->assertSame(0, $oDb->getNewJots($iProfileId, $iLotId, true), 'Reading the feed reads the conversation.');
+
+        // a message of the feed after it stays unread
+        $iLater = (int)$oDb->addJot($iLotId, 'Later', $iProfileId);
+        $oDb->markAsNewJot($iProfileId, $iLotId, $aIds['second']);
+        $oDb->readMessage($aIds['plain'], $iProfileId);
+        $this->assertNotEmpty($oDb->getNewJots($iProfileId, $iLotId), 'A message the feed shows keeps it unread.');
+        $oDb->readMessage($iLater, $iProfileId);
+        $this->assertSame(0, $oDb->getNewJots($iProfileId, $iLotId, true));
     }
 
     public function testReplyFromAnotherConversationIsNotInTheThread(): void

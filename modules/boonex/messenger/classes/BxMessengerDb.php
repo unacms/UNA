@@ -1060,12 +1060,17 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if (empty($aJotIds) || !$iLotId)
             return [];
 
+        // The walk reads as many replies as ten full threads at most; a page of huge threads shows that much.
+        $iMaxScan = (int)$this->CNF['REPLY-THREAD-MAX-JOTS'] * 10;
+        $iScanned = 0;
         $aCounts = [];
         $aRootOf = array_combine($aJotIds, $aJotIds); // a message of the current level => the message its thread starts with
-        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aRootOf); $i++) {
+        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aRootOf) && $iScanned < $iMaxScan; $i++) {
             $aChildren = $this->getAll("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}` AS `id`, `{$this->CNF['FIELD_MESSAGE_REPLY']}` AS `reply`, `{$this->CNF['FIELD_MESSAGE_TRASH']}` AS `trash`
                 FROM `{$this->CNF['TABLE_MESSAGES']}`
-                WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` IN (" . $this->implode_escape(array_keys($aRootOf)) . ")", ['lot' => $iLotId]);
+                WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` IN (" . $this->implode_escape(array_keys($aRootOf)) . ")
+                LIMIT " . ($iMaxScan - $iScanned), ['lot' => $iLotId]);
+            $iScanned += count($aChildren);
 
             $aNext = [];
             foreach ($aChildren as $aChild) {
@@ -1471,12 +1476,24 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if ($iJotId) {
             $iLotId = $iLotId ? $iLotId : $this->getLotByJotId($iJotId);
             $aNewJotInfo = $this->getNewJots($iProfileId, $iLotId);
-            if (empty($aNewJotInfo) || ((int) $aNewJotInfo[$this->CNF['FIELD_NEW_JOT']] > (int) $iJotId))
+            if (empty($aNewJotInfo))
                 return false;
 
             // A conversation that keeps replies in their threads counts only what its feed shows: replies after
             // the last message read there are read in their threads, and can't keep the conversation unread.
-            $sHidden = $this->isLotHideReplies($iLotId) ? " AND " . $this->getFeedReplyFilter('m') : '';
+            $bHideReplies = $this->isLotHideReplies($iLotId);
+            $sHidden = $bHideReplies ? " AND " . $this->getFeedReplyFilter('m') : '';
+
+            $iFirstNew = (int) $aNewJotInfo[$this->CNF['FIELD_NEW_JOT']];
+            if ($iFirstNew > (int) $iJotId) {
+                // the first unread message may be a hidden reply: with nothing unread in the feed, all is read
+                if (!$bHideReplies || (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}` AS `m`
+                        WHERE `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `m`.`{$this->CNF['FIELD_MESSAGE_ID']}` >= :first{$sHidden}", ['lot' => $iLotId, 'first' => $iFirstNew]))
+                    return false;
+
+                $iJotId = $iFirstNew;
+            }
+
             $iCount = (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}` AS `m`
 									WHERE `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `m`.`{$this->CNF['FIELD_MESSAGE_ID']}` > :jot{$sHidden}
 									", array('lot' => $iLotId, 'jot' => $iJotId));
