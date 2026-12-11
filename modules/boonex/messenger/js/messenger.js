@@ -2716,6 +2716,8 @@
                         }, 'json');
                 break;
             case 'stop':
+                // The call ended: a new call in the chat rings again.
+                delete _this.oRingingCalls[lot];
                 if (typeof (_this.aJitisActiveUsers[lot]) !== 'undefined') {
                     if ($(`div[data-conferance='${lot}']`).length && _this.aJitisActiveUsers[lot].owner === user_id) {
                         _this.onCloseCallPopup($(`div[data-conferance='${lot}']`), lot);
@@ -3540,6 +3542,9 @@
     };
 
     oMessenger.prototype.onCloseCallPopup = function (oEl, iLotId, sType = 'break', bClose = true) {
+        // Taken or declined here: a new call in the chat rings again.
+        delete this.oRingingCalls[iLotId];
+
         const oParams = {
             type: 'vc',
             vc: sType,
@@ -3573,6 +3578,8 @@
     };
 
     oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity) {
+        delete this.oRingingCalls[iLotID];
+
         const oJitsi = this.oJitsi,
             _this = this,
             { jotMain } = window.oMessengerSelectors.JOT,

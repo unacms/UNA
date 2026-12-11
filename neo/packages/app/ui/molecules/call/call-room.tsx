@@ -16,6 +16,7 @@ import { Text } from 'app/design/typography';
 import { NeoButton } from 'app/design/controls';
 import { playCue } from 'app/lib/sound';
 import type { CallRoomProps } from './call-room.types';
+import { roomErrorHandler } from './call-errors';
 
 // WebRTC for LiveKit: once, before the first room. This module loads only when a call opens.
 registerGlobals();
@@ -43,7 +44,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Re
     return (
         <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onLeave}>
             {audioReady ? (
-                <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave} onError={onError}>
+                <LiveKitRoom serverUrl={url} token={token} connect audio video={!audioOnly} onDisconnected={onLeave} onError={roomErrorHandler(onError)}>
                     <CallStage onLeave={onLeave} />
                 </LiveKitRoom>
             ) : (

@@ -6,6 +6,7 @@ import { LiveKitRoom, VideoConference } from '@livekit/components-react';
 import { leaveCallOnExit } from 'app/lib/calls';
 import { View } from 'app/design/view';
 import type { CallRoomProps } from './call-room.types';
+import { roomErrorHandler } from './call-errors';
 
 /**
  * The call window on the web: LiveKit's own conference view (participants' grid, microphone,
@@ -18,10 +19,11 @@ export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Re
         return () => window.removeEventListener('pagehide', leaveCallOnExit);
     }, []);
 
-    // A modal of its own over the page (a portal), so no layer of the page covers it.
+    // A modal of its own over the page (a portal at the end of the page), on the page chrome's top layer (z-50): the
+    // later one of the same layer is drawn over the others.
     return (
         <Modal visible transparent animationType="none" onRequestClose={onLeave}>
-            <View data-lk-theme="default" className="flex-1 bg-background">
+            <View data-lk-theme="default" className="fixed inset-0 z-50 bg-background">
                 <LiveKitRoom
                     serverUrl={url}
                     token={token}
@@ -29,7 +31,7 @@ export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Re
                     audio
                     video={!audioOnly}
                     onDisconnected={onLeave}
-                    onError={onError}
+                    onError={roomErrorHandler(onError)}
                     style={{ height: '100%' }}
                 >
                     <VideoConference />

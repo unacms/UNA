@@ -3730,7 +3730,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         // Asked from LiveKit before the lock: a call its members left without leaving it.
-        $iAbandoned = $this->isCallAbandoned($iLotId) ? (int) $this->_oDb->getActiveJVCItem($iLotId, $this->_oConfig->CNF['FJVCT_ID']) : 0;
+        $iAbandoned = $this->getAbandonedCallId($iLotId);
 
         // One request at a time decides whether the chat's call is joined or a new one starts. The lock is held for
         // the database only: what the change tells others goes once it's released.
@@ -3805,25 +3805,32 @@ class BxMessengerModule extends BxBaseModGeneralModule
     }
 
     /**
-     * A LiveKit call that has been empty for a while: its members left without leaving it (a closed tab, an app that
-     * was stopped), so it would stay in progress for good and the chat's next calls would ring nobody.
+     * The chat's LiveKit call if it has been empty for a while: its members left without leaving it (a closed tab, an
+     * app that was stopped), so it would stay in progress for good and the chat's next calls would ring nobody. The
+     * call is read once, before LiveKit is asked about its room, so the id is of the call LiveKit answered for.
+     * @return int the call's id, 0 when the chat has no such call
      */
-    protected function isCallAbandoned($iLotId)
+    protected function getAbandonedCallId($iLotId)
     {
         $CNF = &$this->_oConfig->CNF;
 
         if (!$this->_oConfig->isLiveKit()) {
-            return false;
+            return 0;
         }
 
-        // No call, or its first member is still connecting.
-        $iStart = (int) $this->_oDb->getActiveJVCItem($iLotId, $CNF['FJVCT_START']);
-        if (!$iStart || time() - $iStart < self::CALL_CONNECT_TIME) {
-            return false;
+        $aJVC = $this->_oDb->getJVC((int) $iLotId);
+        $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$CNF['FJVC_ACTIVE']];
+        if (!$iCallId || $aJVC[$CNF['FJVC_ROOM']] === '') {
+            return 0;
         }
 
-        $sRoom = $this->getCallRoom($iLotId);
-        return $sRoom !== '' && $this->getLiveKit()->getParticipantsCount($sRoom) === 0;
+        // Its first member is still connecting.
+        $aCall = $this->_oDb->getJVCItem($iCallId);
+        if (empty($aCall) || time() - (int) $aCall[$CNF['FJVCT_START']] < self::CALL_CONNECT_TIME) {
+            return 0;
+        }
+
+        return $this->getLiveKit()->getParticipantsCount($this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], $iCallId)) === 0 ? $iCallId : 0;
     }
 
     /**
@@ -4066,7 +4073,15 @@ class BxMessengerModule extends BxBaseModGeneralModule
             return '';
         }
 
-        return $aJVC[$CNF['FJVC_ROOM']] . '-' . (int) $aJVC[$CNF['FJVC_ACTIVE']];
+        return $this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], (int) $aJVC[$CNF['FJVC_ACTIVE']]);
+    }
+
+    /**
+     * The LiveKit room of a call: the chat's room and the call's id.
+     */
+    protected function makeCallRoom($sChatRoom, $iCallId)
+    {
+        return $sChatRoom . '-' . (int) $iCallId;
     }
 
     public function getLiveKit()
