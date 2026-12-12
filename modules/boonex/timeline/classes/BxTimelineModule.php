@@ -6341,11 +6341,21 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $aResult = $this->_oTemplate->getViewBlock($aParams);
 
+        /*
+         * The first page of a home feed carries the feeds the apps switch between and the one they
+         * open on, the same as the site's switcher (BxTimelineTemplate::getFeedsSwitcher). Further
+         * pages (get_posts) and profile feeds don't need it.
+         */
+        $aFeeds = null;
+        if($this->_bIsApi && (int)$aParams['start'] <= 0 && in_array($aParams['type'], [BX_BASE_MOD_NTFS_TYPE_PUBLIC, BX_TIMELINE_TYPE_FEED, BX_TIMELINE_TYPE_HOT, BX_TIMELINE_TYPE_FOR_YOU, BX_TIMELINE_TYPE_CHANNELS], true))
+            $aFeeds = $this->_oTemplate->getFeedsSwitcher();
+
         return $this->_bIsApi ? [bx_api_get_block('browse', array_merge([
             'unit' => 'feed',  
             'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
             'params' => $aParams,
             'data' => $aResult,
+            'feeds' => $aFeeds,
             'filter_form' => $aParams['filter'] == 'panel' ? ['name' => 'filterform', 'data' => $this->_oTemplate->getViewFilters($aParams)]: null
         ], $this->_oTemplate->getHasMoreApi(), ['empty_state' => $this->getEmptyStateApi()]))] : $aResult;
     }

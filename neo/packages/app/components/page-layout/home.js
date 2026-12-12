@@ -25,6 +25,7 @@ import { NeoButtonLink } from 'app/design/controls';
 import HomeCover from 'app/components/elements/covers/home-cover';
 import { PageFooter } from 'app/components/nav/menu-footer';
 import { hasMenuProfile } from 'app/components/elements/profile-menu';
+import { pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from 'app/lib/feed-switcher';
 
 const getTimelineBlock = (name, timelineBlocks) => {
     const map = {
@@ -200,10 +201,12 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
 
-    // Stored preference is applied after hydration; SSR and first paint use the default.
-    const feedType = usePref('feedType') ?? appSetting('feed', 'default_feed')
-
-    const feedList = appSetting('feed', 'list')
+    // The feeds and the one to open come from UNA's "Timeline view" menu, as on the site (lib/feed-switcher.ts);
+    // `feed.list` and `feed.default_feed` are for a UNA that sends none. The stored preference is applied after
+    // hydration (SSR and first paint use the default) and only while that feed is still offered.
+    const unaFeeds = useMemo(() => unaFeedsFromPage(data), [data])
+    const feedList = useMemo(() => resolveFeedList(unaFeeds, appSetting('feed', 'list'), appSetting('feed', 'follow_una') !== false), [unaFeeds])
+    const feedType = pickFeedType(usePref('feedType'), feedList, (appSetting('feed', 'follow_una') !== false && unaDefaultFeed(unaFeeds)) || appSetting('feed', 'default_feed'))
 
     function setFeedTypeEx(mode) {
         setPref('feedType', mode)
