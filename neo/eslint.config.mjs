@@ -12,6 +12,8 @@ export default [
             '**/next-env.d.ts',
             '**/uniwind-types.d.ts',
             '**/md4c-emscripten.cjs',
+            // Vendored verbatim from bilalgursen/liquid-glass (never edited locally).
+            'packages/app/ui/atoms/liquid-glass/**',
         ],
     },
     ...nextConfig,

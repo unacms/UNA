@@ -1622,6 +1622,87 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
         ];
     }
 
+    /**
+     * Designer > Settings > Glass buttons (web): preset and optics sliders for NEO web Liquid Glass surfaces
+     * (BxDolDesigns::getWebGlassConfig). Native iOS apps keep system Expo UI Liquid Glass.
+     */
+    protected function getSettingsGlassInputs($oTemplate)
+    {
+        $aConfig = BxDolDesigns::getWebGlassConfig();
+        $aPresets = BxDolDesigns::getWebGlassPresets();
+        $aSliders = BxDolDesigns::getWebGlassSliders();
+        $sJsObj = $this->getPageJsObject();
+
+        $aPresetOptions = [];
+        foreach($this->getSettingsGlassPresetList() as $sValue => $sTitle) {
+            $aPresetOptions[] = [
+                'value' => bx_html_attribute($sValue),
+                'title' => bx_process_output($sTitle),
+                'selected' => $aConfig['preset'] === $sValue ? 'selected="selected"' : '',
+            ];
+        }
+
+        $aSliderRows = [];
+        foreach($aSliders as $sKey => $aBounds) {
+            $fVal = (float)$aConfig[$sKey];
+            $sFormatted = rtrim(rtrim(number_format($fVal, 2, '.', ''), '0'), '.');
+            if($sFormatted === '')
+                $sFormatted = '0';
+            $sUnit = $aBounds['unit'] !== '' ? ' ' . $aBounds['unit'] : '';
+
+            $aSliderRows[] = [
+                'key' => bx_html_attribute($sKey),
+                'input_id' => bx_html_attribute('adm-dsg-glass-' . $sKey),
+                'input_name' => bx_html_attribute('sys_design_glass_web_' . $sKey),
+                'label' => bx_process_output(_t('_adm_dsg_txt_settings_glass_' . $sKey)),
+                'min' => bx_html_attribute((string)$aBounds['min']),
+                'max' => bx_html_attribute((string)$aBounds['max']),
+                'step' => bx_html_attribute((string)$aBounds['step']),
+                'unit' => bx_html_attribute($aBounds['unit']),
+                'value' => bx_html_attribute($sFormatted),
+                'display' => bx_process_output($sFormatted . $sUnit),
+                'js_object' => $sJsObj,
+            ];
+        }
+
+        return [
+            'glass_section' => [
+                'type' => 'block_header',
+                'name' => 'glass_section',
+                'caption' => _t('_adm_dsg_txt_settings_section_glass'),
+            ],
+            'glass_info' => [
+                'type' => 'custom',
+                'name' => 'glass_info',
+                'content' => $oTemplate->parseHtmlByName('dsr_logo_section_info.html', [
+                    'text' => _t('_adm_dsg_inf_settings_section_glass')
+                ]),
+            ],
+            'sys_design_glass_web' => [
+                'type' => 'custom',
+                'name' => 'sys_design_glass_web',
+                'content' => $oTemplate->parseHtmlByName('dsr_settings_glass.html', [
+                    'js_object' => $sJsObj,
+                    'preset_label' => bx_process_output(_t('_adm_dsg_txt_settings_glass_preset')),
+                    'presets_json' => bx_html_attribute(json_encode($aPresets)),
+                    'default_preset' => bx_html_attribute(BxDolDesigns::GLASS_WEB_DEFAULT_PRESET),
+                    'is_standard' => $aConfig['preset'] === 'standard' ? 'adm-dsg-glass-disabled' : '',
+                    'reset_label' => bx_process_output(_t('_adm_dsg_btn_settings_glass_reset')),
+                    'preview_light' => bx_process_output(_t('_adm_dsg_txt_settings_glass_preview_light')),
+                    'preview_dark' => bx_process_output(_t('_adm_dsg_txt_settings_glass_preview_dark')),
+                    'blur' => bx_html_attribute((string)$aConfig['blur']),
+                    'tint' => bx_html_attribute((string)$aConfig['tint']),
+                    'highlight' => bx_html_attribute((string)$aConfig['highlight']),
+                    'border' => bx_html_attribute((string)$aConfig['border']),
+                    'shadow' => bx_html_attribute((string)$aConfig['shadow']),
+                    'shadow_softness' => bx_html_attribute((string)$aConfig['shadow_softness']),
+                    'bx_repeat:presets' => $aPresetOptions,
+                    'bx_repeat:sliders' => $aSliderRows,
+                ]),
+            ],
+        ];
+    }
+
     protected function getSettings()
     {
         $oTemplate = BxDolStudioTemplate::getInstance();
@@ -1726,6 +1807,7 @@ class BxBaseStudioDesigner extends BxDolStudioDesigner
 
         $aForm['inputs'] += $this->getSettingsCornersInputs($oTemplate);
         $aForm['inputs'] += $this->getSettingsAccentInputs($oTemplate);
+        $aForm['inputs'] += $this->getSettingsGlassInputs($oTemplate);
 
         $aForm['inputs'] += [
             'header_note' => [ // the note under the sections, in a section of its own

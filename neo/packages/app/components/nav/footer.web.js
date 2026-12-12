@@ -13,6 +13,8 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { cueAttributes } from 'app/lib/sound';
 import { isTabBarLabelsEnabled } from 'app/lib/util';
 import DropdownMenu, { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
+import { LiquidGlassLayer, LiquidGlassLens } from 'app/ui/atoms/liquid-glass-bridge';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import { cn } from 'app/lib/util';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 import {
@@ -90,6 +92,8 @@ export default function () {
     );
     const isAvatarTab = avatarTabPredicate(TabList, currentUser);
     const { t } = useTranslation();
+    const webGlass = useWebGlassConfig();
+    const useLiquidGlass = webGlass.effect === 'liquid';
     const notifCount = currentUser ? currentUser.notifications : 0;
     const iFrCounter = getFriendsCounter(currentUser);
     const pathname = usePathname();
@@ -127,6 +131,22 @@ export default function () {
     if (shouldHide)
         return null
 
+    const shownVisibleTabs = visibleTabs.filter(item => !item.hide);
+    let activeBottomTabValue = null;
+    if (tabListReady) {
+        for (let i = 0; i < shownVisibleTabs.length; i++) {
+            const tabKey = `/tab${i}`;
+            const root = resolveTabUrl(shownVisibleTabs[i], currentUser);
+            if (selectedTabKey === tabKey || isTabBarUrlActive(locationPath, root)) {
+                activeBottomTabValue = tabKey;
+                break;
+            }
+        }
+        if (!activeBottomTabValue && overflowTabs.length > 0 && overflowTabs.some((tab) => isTabBarUrlActive(locationPath, resolveTabUrl(tab, currentUser)))) {
+            activeBottomTabValue = 'more';
+        }
+    }
+
     return (
         <View
             className={
@@ -135,16 +155,29 @@ export default function () {
             onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
         >
             <View
-                className={`z-50 bg-card shadow-btn-glass dark:shadow-btn-glass-deep rounded-full w-full pb-0 ${isInStandaloneMode() ? "h-12" : ""}`}
+                {...(useLiquidGlass ? { 'data-glass-host': '' } : null)}
+                className={`z-50 bg-popover/80 dark:bg-card/80 shadow-btn-glass dark:shadow-btn-glass-deep rounded-full w-full pb-0 ${isInStandaloneMode() ? "h-12" : ""}`}
             >
-                <Row className="flex-auto items-center flex-row w-full p-1.5 gap-1">
+                {useLiquidGlass ? (
+                    <LiquidGlassLayer
+                        material="clear"
+                        blur={webGlass.barBlur}
+                        tint={webGlass.barTint}
+                        optics={webGlass.optics}
+                        verticalHighlight={webGlass.verticalHighlight}
+                        swell={false}
+                        pull={false}
+                    />
+                ) : null}
+                <Row className="relative isolate flex-auto items-center flex-row w-full p-1.5 gap-1">
+                    {tabListReady && useLiquidGlass ? <LiquidGlassLens value={activeBottomTabValue} /> : null}
                     {/* Placeholders until UNA's tab bar menu (or its cached copy) is known, like the navbar. */}
                     {!tabListReady ? Array.from({ length: TAB_BAR_VISIBLE_LIMIT }, (_, index) => (
                         <View key={`bmi-skeleton-${index}`} className="flex-1 h-12 items-center justify-center">
                             <View className="h-6 w-6 rounded-full bg-muted animate-pulse" />
                         </View>
                     )) : null}
-                    {tabListReady && visibleTabs.filter(item => !item.hide).map((tab, index) => {
+                    {tabListReady && shownVisibleTabs.map((tab, index) => {
                         const tabKey = `/tab${index}`;
                         const root = resolveTabUrl(tab, currentUser);
                         const isActive = selectedTabKey === tabKey || isTabBarUrlActive(locationPath, root);
@@ -226,16 +259,25 @@ function MenuBottomItem({ link, tabKey, rootUrl, title, badge, icon, isActive, i
                  onClick={handlePress}
             >
                 <View
+                    role="tab"
+                    aria-selected={isActive}
                     {...cueAttributes({ cue: 'select', emphasis: 'subtle', group: 'navigation' })}
-                    className={` my-auto items-center rounded-full min-h-12 justify-center p-1.5 text-center gap-1.5 web:hover:bg-muted/50 ${isActive && 'bg-accent/60'}`}
+                    className="relative my-auto items-center rounded-full min-h-12 justify-center p-1.5 text-center gap-1.5 web:hover:bg-muted/50"
                 >
-                    <View className="items-center justify-center">
+                    {isActive ? (
+                        <span
+                            aria-hidden
+                            data-glass-highlight=""
+                            className="pointer-events-none absolute inset-0 rounded-full bg-accent/60 [[data-glass-moving]_&]:opacity-0"
+                        />
+                    ) : null}
+                    <View className="relative z-20 items-center justify-center">
                         <TabItemIcon isAvatar={isAvatar} currentUser={currentUser} rootUrl={rootUrl} icon={icon} animated={useAnimatedIcon} isActive={isActive} className={iconClassName} />
                     </View>
                     {isTabBarLabelsEnabled() && title ? (
-                        <Text className={` web:group-hover:text-accent-foreground text-[11px] tracking-tight leading-none font-medium whitespace-nowrap ${isActive ? 'text-accent-foreground' : 'text-secondary-foreground web:group-hover:text-foreground'}`}>{title}</Text>
+                        <Text className={`relative z-20 web:group-hover:text-accent-foreground text-[11px] tracking-tight leading-none font-medium whitespace-nowrap ${isActive ? 'text-accent-foreground' : 'text-secondary-foreground web:group-hover:text-foreground'}`}>{title}</Text>
                     ) : null}
-                    {badgeText !== null && <View className={`absolute bg-destructive border-2 border-card rounded-full px-1.5 min-w-6 items-center justify-center  -top-1 left-1/2 -translate-x-1/2 ml-4`}><Text className="text-white text-xs font-medium tracking-tight leading-5 ">{badgeText}</Text></View>}
+                    {badgeText !== null && <View className={`absolute z-30 bg-destructive border-2 border-card rounded-full px-1.5 min-w-6 items-center justify-center  -top-1 left-1/2 -translate-x-1/2 ml-4`}><Text className="text-white text-xs font-medium tracking-tight leading-5 ">{badgeText}</Text></View>}
                 </View>
                 
             </Link>
@@ -382,9 +424,18 @@ function MoreBottomTrigger({ isOverflowActive, avatarUser, icon, title }) {
 
     return (
         <View
-            className={`w-full my-auto items-center rounded-full min-h-12 justify-center p-1.5 text-center gap-1.5 web:hover:bg-muted/50 ${isActive ? 'bg-accent/60' : ''}`}
+            role="tab"
+            aria-selected={isActive}
+            className="relative w-full my-auto items-center rounded-full min-h-12 justify-center p-1.5 text-center gap-1.5 web:hover:bg-muted/50"
         >
-            <View className="items-center justify-center">
+            {isActive ? (
+                <span
+                    aria-hidden
+                    data-glass-highlight=""
+                    className="pointer-events-none absolute inset-0 rounded-full bg-accent/60 [[data-glass-moving]_&]:opacity-0"
+                />
+            ) : null}
+            <View className="relative z-20 items-center justify-center">
                 {avatarUser ? (
                     <TabAvatar currentUser={avatarUser} url={avatarUser.url} />
                 ) : (
@@ -399,7 +450,7 @@ function MoreBottomTrigger({ isOverflowActive, avatarUser, icon, title }) {
             </View>
             {isTabBarLabelsEnabled() ? (
                 <Text
-                    className={`web:group-hover:text-accent-foreground text-[11px] tracking-tight leading-none font-medium whitespace-nowrap ${isActive ? 'text-accent-foreground' : 'text-secondary-foreground web:group-hover:text-foreground'}`}
+                    className={`relative z-20 web:group-hover:text-accent-foreground text-[11px] tracking-tight leading-none font-medium whitespace-nowrap ${isActive ? 'text-accent-foreground' : 'text-secondary-foreground web:group-hover:text-foreground'}`}
                 >
                     {title || t('More')}
                 </Text>

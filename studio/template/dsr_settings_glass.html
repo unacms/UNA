@@ -1,0 +1,54 @@
+<div class="adm-dsg-glass __is_standard__" data-presets="__presets_json__" data-default-preset="__default_preset__" style="--dsg-glass-blur:__blur__px;--dsg-glass-tint:__tint__;--dsg-glass-highlight:__highlight__;--dsg-glass-border:__border__;--dsg-glass-shadow:__shadow__;--dsg-glass-softness:__shadow_softness__;">
+    <div class="adm-dsg-glass-toolbar">
+        <div class="adm-dsg-glass-preset-wrap">
+            <label class="adm-dsg-glass-label" for="adm-dsg-glass-preset">__preset_label__</label>
+            <select id="adm-dsg-glass-preset" name="sys_design_glass_web_preset" class="bx-def-font-inputs bx-form-input-select" onchange="__js_object__.applyGlassPreset(this)">
+<bx_repeat:presets>
+                <option value="__value__" __selected__>__title__</option>
+</bx_repeat:presets>
+            </select>
+        </div>
+        <button type="button" class="bx-btn bx-btn-small adm-dsg-glass-reset" onclick="__js_object__.resetGlassSettings(this)">__reset_label__</button>
+    </div>
+
+    <div class="adm-dsg-glass-preview" aria-hidden="true">
+        <div class="adm-dsg-glass-stage adm-dsg-glass-stage-light">
+            <span class="adm-dsg-glass-stage-label">__preview_light__</span>
+            <div class="adm-dsg-glass-pills">
+                <span class="adm-dsg-glass-pill">Overview</span>
+                <span class="adm-dsg-glass-pill adm-dsg-glass-pill-circle">+</span>
+            </div>
+        </div>
+        <div class="adm-dsg-glass-stage adm-dsg-glass-stage-dark">
+            <span class="adm-dsg-glass-stage-label">__preview_dark__</span>
+            <div class="adm-dsg-glass-pills">
+                <span class="adm-dsg-glass-pill">Overview</span>
+                <span class="adm-dsg-glass-pill adm-dsg-glass-pill-circle">+</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="adm-dsg-glass-sliders">
+<bx_repeat:sliders>
+        <div class="adm-dsg-glass-slider">
+            <div class="adm-dsg-glass-slider-head">
+                <label class="adm-dsg-glass-slider-label" for="__input_id__">__label__</label>
+                <span class="adm-dsg-glass-slider-value" data-glass-value="__key__">__display__</span>
+            </div>
+            <input
+                id="__input_id__"
+                type="range"
+                name="__input_name__"
+                min="__min__"
+                max="__max__"
+                step="__step__"
+                value="__value__"
+                data-glass-key="__key__"
+                data-glass-unit="__unit__"
+                class="adm-dsg-glass-range"
+                oninput="__js_object__.updateGlassSlider(this)"
+            />
+        </div>
+</bx_repeat:sliders>
+    </div>
+</div>
