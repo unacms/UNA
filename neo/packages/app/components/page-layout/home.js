@@ -204,8 +204,14 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     // The feeds and the one to open come from UNA's "Timeline view" menu, as on the site (lib/feed-switcher.ts);
     // `feed.list` and `feed.default_feed` are for a UNA that sends none. The stored preference is applied after
     // hydration (SSR and first paint use the default) and only while that feed is still offered.
+    // A feed whose home block is off for the apps (Studio > Pages > Home) has nothing to draw, so it gets no tab and
+    // is never opened, even while its menu item is on.
+    const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks, timelineBlocks } = useMemo(() => defineCells(blocks, data), [blocks, data]);
     const unaFeeds = useMemo(() => unaFeedsFromPage(data), [data])
-    const feedList = useMemo(() => resolveFeedList(unaFeeds, appSetting('feed', 'list'), appSetting('feed', 'follow_una') !== false), [unaFeeds])
+    const feedList = useMemo(() => {
+        const list = resolveFeedList(unaFeeds, appSetting('feed', 'list'), appSetting('feed', 'follow_una') !== false)
+        return timelineBlocks.length ? list.filter(item => getTimelineBlock(item.name, timelineBlocks)) : list
+    }, [unaFeeds, timelineBlocks])
     const feedType = pickFeedType(usePref('feedType'), feedList, (appSetting('feed', 'follow_una') !== false && unaDefaultFeed(unaFeeds)) || appSetting('feed', 'default_feed'))
 
     function setFeedTypeEx(mode) {
@@ -224,7 +230,6 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
         setAsideWidth(prevWidth => (prevWidth === nextWidth ? prevWidth : nextWidth));
     }, []);
 
-    const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks, timelineBlocks } = defineCells(blocks, data);
     const profileFromUna = leftCellHasProfile(data);
 
 
