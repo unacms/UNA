@@ -1050,7 +1050,7 @@ html:has(dialog.adm-dsg-fullscreen[open]) {
     align-items: flex-start;
     gap: 0.625rem;
     padding: 0.875rem 1rem 1rem;
-    border-radius: var(--bx-radius-lg, 0.75rem);
+    border-radius: var(--bx-radius-lg);
     overflow: hidden;
     border: 1px solid rgba(0, 0, 0, 0.08);
 }
