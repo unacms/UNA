@@ -1383,6 +1383,18 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * The site name beside the email header's logo ({site_logo_caption} marker): only next to an image logo.
+     * Without one, {site_logo} is the site title already, and the header would show the name twice.
+     * @return string the site title as {site_name} gives it, or an empty string
+     */
+    public function getEmailLogoCaption()
+    {
+        $aSources = $this->getEmailLogoSources();
+
+        return $aSources['logo']['url'] !== '' ? (string)getParam('site_title') : '';
+    }
+
+    /**
      * Where the email header's logos come from: the email logos uploaded in Designer (sys_site_logo_email*) when they
      * are a PNG, JPEG or GIF, else the site's logos. Without a light logo there is no dark one either, and a light email
      * logo is never paired with the site's dark logo.

@@ -720,6 +720,26 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * "Your account was deleted" to a member who deleted their own account. Sent while the account is still there:
+     * the deletion itself is a background job.
+     */
+    public function sendAccountDeletedEmail($iAccountId = false)
+    {
+        $iAccountId = (int)$iAccountId;
+        if(!$iAccountId)
+            $iAccountId = $this->_iAccountID;
+
+        $aAccountInfo = $this->getInfo($iAccountId);
+        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+            return false;
+
+        return sendMailTemplate('t_AccountDeleted', $iAccountId, 0, [
+            'name' => $this->getDisplayName($iAccountId),
+            'email' => $aAccountInfo['email'],
+        ], BX_EMAIL_SYSTEM);
+    }
+
+    /**
      * Get account info
      */
     public function getInfo($iAccountId = false)

@@ -38,7 +38,7 @@ class BxPaymentCommissions extends BxBaseModPaymentCommissions
     public function serviceGetBlockInvoices($iUserId = BX_PAYMENT_EMPTY_ID)
     {
         if(!$this->_oModule->isLogged())
-            return MsgBox(_t($this->_sLangsPrefix . 'err_required_login'));
+            return MsgBox(_t($this->_oModule->_oConfig->getPrefix('langs') . 'err_required_login'));
 
         $this->_oModule->setSiteSubmenu('menu_dashboard', 'system', 'dashboard-invoices');
 

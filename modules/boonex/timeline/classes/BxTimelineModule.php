@@ -1366,7 +1366,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
      *
      * @code bx_srv('bx_timeline', 'has_posts_by', [[12, 14]]); @endcode
      *
-     * Whether any of the profiles has written a post. The homepage setup checklist uses it (BxDolTours).
+     * Whether any of the profiles has put content in the feed (a post in the feed or content of another module). The homepage setup checklist uses it (BxDolTours).
      *
      * @param $aProfileIds array of profile IDs.
      * @return boolean
@@ -1378,7 +1378,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
      */
     public function serviceHasPostsBy($aProfileIds)
     {
-        return $this->_oDb->hasCommonPostsBy(array_map('intval', (array)$aProfileIds));
+        return $this->_oDb->hasContentPostsBy(array_map('intval', (array)$aProfileIds));
     }
 
     /**
@@ -1406,7 +1406,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(empty($aProfileIds))
             return BxDolTours::STEP_LOCKED;
 
-        return $this->_oDb->hasCommonPostsBy(array_map('intval', $aProfileIds)) ? BxDolTours::STEP_DONE : BxDolTours::STEP_TODO;
+        return $this->_oDb->hasContentPostsBy(array_map('intval', $aProfileIds)) ? BxDolTours::STEP_DONE : BxDolTours::STEP_TODO;
     }
 
     /**

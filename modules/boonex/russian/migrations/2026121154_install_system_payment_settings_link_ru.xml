@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Paid joining of a group or event without a payment provider: a link to the payment settings, no menu path with arrows -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_payments_err_not_accept_payments" old_md5="a90789cfa2a4deae3b3b1b6001935c79"><![CDATA[Чтобы принимать платежи, включите хотя бы одну платёжную систему в <a href="{0}">настройках платежей</a>.]]></string_upd>
+</resources>

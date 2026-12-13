@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Tasks home: where tasks are created, when there are none to show. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_tasks_txt_home_empty"><![CDATA[You have no tasks yet. Tasks are kept in groups and other communities: open the Tasks tab of one you are a member of, or use New task.]]></string_add>
+</resources>

@@ -38,4 +38,14 @@ class CompactModeTest extends BxDolTestCase
         $this->assertStringContainsString('.bx-tl-view-timeline.bx-tl-view-compact', $sCss);
         $this->assertStringContainsString('function bx_tl_set_feed_density', $sJs);
     }
+
+    /** Compact hides media, attachments and link previews and clamps the text, in the module's and Artificer's styles. */
+    public function testCompactFeedHidesMediaAndClampsText()
+    {
+        foreach (['boonex/timeline/template/css/view.css', 'boonex/artificer/data/template/bx_timeline/css/view.css'] as $sPath) {
+            $sCss = str_replace("\r", '', file_get_contents(BX_DIRECTORY_PATH_MODULES . $sPath));
+            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-images,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-attachments,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-links,[^{]*\{\s*display: none !important;/', $sCss, $sPath);
+            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-text \.bx-tl-content > div:first-child \{[^}]*-webkit-line-clamp: 2;/', $sCss, $sPath);
+        }
+    }
 }

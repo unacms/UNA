@@ -387,6 +387,80 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $this->assertSame(trim($sTitle), $fnTitle->call($this->template(), $aEvent));
     }
 
+    public function testFailedDeliveryKeepsTheSnapshotAndLaterEnqueuesSurviveSuccess(): void
+    {
+        bx_import('CronNotify', BxDolModuleQuery::getInstance()->getModuleByName('bx_notifications'));
+        $oCron = new class extends BxNtfsCronNotify {
+            public $bSuccess = false;
+            public $iAdded;
+            public $aBatches = [];
+            protected function _getDigestEvents($iProfile, $aEventIds, $sDelivery)
+            {
+                $this->aBatches[] = $aEventIds;
+                return $aEventIds;
+            }
+            protected function _deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder)
+            {
+                if ($this->bSuccess === null)
+                    return parent::_deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder);
+                if ($this->bSuccess)
+                    $this->_oModule->_oDb->digestAdd($iProfile, $this->iAdded, time(), $sDelivery);
+                return $this->bSuccess;
+            }
+        };
+        $oDb = $this->oModule->_oDb;
+        $iProfile = 2000000004;
+        $sChannel = BX_BASE_MOD_NTFS_DTYPE_EMAIL;
+        $iNow = time();
+        $aIds = [];
+        try {
+            foreach ([1, 2, 3] as $i) {
+                $oDb->query("INSERT INTO bx_notifications_events (type, action, object_id, content, processed, date) VALUES ('test', 'digest', ?, '', 1, ?)", [$i, $iNow]);
+                $aIds[] = (int)$oDb->lastId();
+            }
+            $oCron->iAdded = $aIds[0];
+            $oDb->digestSetSettings($iProfile, $this->settings(BX_NTFS_DIGEST_HOURLY), $sChannel);
+            $oDb->digestAdd($iProfile, $aIds[1], $iNow);
+            $oDb->digestAdd($iProfile, $aIds[2], $iNow);
+            $iMax = $oDb->digestSnapshot($iProfile, $sChannel, $iNow);
+            $this->assertSame([$aIds[2]], $oDb->digestReadBatch($iProfile, $sChannel, $iMax, 0, PHP_INT_MAX, 1));
+            $this->assertSame(1, $oDb->digestReadBatch($iProfile, $sChannel, $iMax, 0, $aIds[2], 0));
+            $this->assertFalse($oCron->sendDigest($iProfile, $iNow));
+            $this->assertSame(2, $oDb->digestCountItems($iProfile));
+            $this->assertSame(0, (int)$oDb->digestGetSettings($iProfile)['last_sent']);
+            $oCron->bSuccess = true;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iNow + 1));
+            $this->assertTrue($oCron->sendDigest($iProfile, $iNow + 900));
+            $this->assertSame($iNow + 900, (int)$oDb->digestGetSettings($iProfile)['last_sent']);
+            $this->assertSame(1, $oDb->digestCountItems($iProfile));
+            $this->assertSame($aIds[0], (int)$oDb->digestGetItems($iProfile, 1)[0]['digest_event_id']);
+            $this->assertCount(2, $oCron->aBatches);
+
+            $oCron->bSuccess = false;
+            // A new instant event makes the whole batch due during the older item's retry delay.
+            $iExpiry = $iNow + 2 * 86400;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry - 1));
+            $this->assertSame(1, $oDb->digestCountItems($iProfile));
+            $oDb->query("UPDATE bx_notifications_events SET date = ? WHERE id = ?", [$iExpiry, $aIds[1]]);
+            $oDb->digestAdd($iProfile, $aIds[1], $iExpiry);
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry));
+            $this->assertSame(1, $oDb->digestCountItems($iProfile));
+            $this->assertSame($aIds[1], (int)$oDb->digestGetItems($iProfile, 1)[0]['digest_event_id']);
+
+            // A missing account is terminal and must not advance last_sent.
+            $oCron->bSuccess = null;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry + 900));
+            $this->assertSame(0, $oDb->digestCountItems($iProfile));
+            $this->assertSame($iNow + 900, (int)$oDb->digestGetSettings($iProfile)['last_sent']);
+        }
+        finally {
+            $oDb->digestReschedule($iProfile, false);
+            $oDb->query("DELETE FROM bx_notifications_digest WHERE profile_id = ?", [$iProfile]);
+            foreach ($aIds as $iId)
+                $oDb->query("DELETE FROM bx_notifications_events WHERE id = ?", [$iId]);
+        }
+    }
+
     public function testOneDigestTakesEverythingTheNewestShown(): void
     {
         $oDb = $this->oModule->_oDb;

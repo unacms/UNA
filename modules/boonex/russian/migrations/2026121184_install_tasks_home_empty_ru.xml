@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Tasks home: where tasks are created, when there are none to show. -->
+<resources name="ru" flag="ru" title="Russian" category="Tasks">
+    <string_add name="_bx_tasks_txt_home_empty"><![CDATA[У вас пока нет задач. Задачи хранятся в группах и других сообществах: откройте вкладку «Задачи» того, где вы участник, или нажмите «Новое задание».]]></string_add>
+</resources>

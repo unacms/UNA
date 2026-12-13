@@ -20,7 +20,24 @@ class BxDolStudioSettings extends BxTemplStudioWidget
 
         $this->sParamPrefix = 'stg';
 
-        $this->oOptions = new BxTemplStudioOptions($this->getTypeOfCategory($sType, $mixedCategory), $mixedCategory);
+        // a page that doesn't exist (settings.php?page=account) opens the first one, not an empty form with a Save button
+        $sType = $this->getTypeOfCategory($sType, $mixedCategory);
+        if(!$this->isTypeShown($sType))
+            $sType = $mixedCategory = '';
+
+        $this->oOptions = new BxTemplStudioOptions($sType, $mixedCategory);
+    }
+
+    /**
+     * Whether settings.php has a page for the type: empty is the first page, and an unknown type has none.
+     */
+    protected function isTypeShown($sType)
+    {
+        if(!is_string($sType) || $sType === '')
+            return true;
+
+        $aType = [];
+        return $this->oDb->getTypes(['type' => 'by_name', 'value' => $sType], $aType, false);
     }
 
     public function checkAction()

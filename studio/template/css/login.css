@@ -19,6 +19,16 @@ body > #bx-std-login-form-box {
     }
 }
 
+/* The sign-in card is the page itself, not a popup someone opened: it shows at once. dolPopup's fade-in starts it at
+   opacity 0 (.bx-popup-inactive) and only adds .bx-popup-active from a timer, so a slow or background tab showed a pale
+   form with a grey Sign in button that looked disabled. */
+body > #bx-std-login-form-box.bx-popup-inactive,
+body > #bx-std-login-form-box.bx-popup-active {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
 /* It stays a card on phones too (login.js keeps it out of the full screen popup rules), and there is nothing to close it to. */
 #bx-std-login-form-box .bx-popup-close-wrapper {
     display: none;

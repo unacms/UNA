@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Context archiving (#6035): sentence case for the status page and the archive menu item -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_spaces_form_profile_display_edit_status" old="Enable Status"><![CDATA[Edit status]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_sys_edit_profile_status" old="Edit Status"><![CDATA[Edit status]]></string_upd>
+    <string_upd name="_bx_spaces_page_title_edit_profile_status" old="Edit Status"><![CDATA[Edit status]]></string_upd>
+    <string_upd name="_bx_spaces_page_block_title_edit_profile_status" old="Edit Status"><![CDATA[Edit status]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_system_edit_profile_status" old="Archive Space"><![CDATA[Archive space]]></string_upd>
+    <string_upd name="_bx_spaces_menu_item_title_edit_profile_status" old="Archive Space"><![CDATA[Archive space]]></string_upd>
+</resources>

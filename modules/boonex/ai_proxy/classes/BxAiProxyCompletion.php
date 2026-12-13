@@ -52,8 +52,21 @@ class BxAiProxyCompletion
         [$oProvider, $aMessages] = $this->prepare($aBody, $iConfiguredId, $fFactory);
         $sId = 'chatcmpl-' . bin2hex(random_bytes(8));
         if (!empty($aBody['stream'])) {
-            $this->streamTo($oProvider, $aMessages, $sId, $fEmit ?? static function (string $sEvent) {
-            });
+            $bStarted = false;
+            try {
+                $this->streamTo($oProvider, $aMessages, $sId, static function (string $sEvent) use ($fEmit, &$bStarted) {
+                    if ($fEmit) {
+                        $fEmit($sEvent);
+                        $bStarted = true;
+                    }
+                });
+            }
+            catch (Throwable $oError) {
+                // The HTTP response is committed. The OpenAI reader throws on this event.
+                if ($bStarted)
+                    $fEmit($this->sse(['error' => ['type' => 'server_error', 'message' => 'The proxy stream was interrupted.']]));
+                throw $oError;
+            }
             return null;
         }
 

@@ -1,5 +1,10 @@
 {
+    "wiki_empty_page": "Nothing here yet",
     "app_name": "UNA",
+    "poll_show_poll": "Show poll",
+    "poll_show_results": "Show results",
+    "poll_vote_count": "{{count}} vote",
+    "poll_vote_count_plural": "{{count}} votes",
     "USD": "$",
     "price-period-lifetime": "Lifetime",
     "price-period-month": "Monthly",

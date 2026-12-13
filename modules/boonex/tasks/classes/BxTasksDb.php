@@ -917,6 +917,42 @@ class BxTasksDb extends BxBaseModTextDb
         return $this->query("UPDATE `" . $CNF['TABLE_TIMERS'] . "` SET " . $this->arrayToSQL($aParamsSet) . " WHERE " . $this->arrayToSQL($aParamsWhere, " AND "));
     }
 
+    /** Claim exactly the paused run we read. A retry or a concurrent resume must not log it again. */
+    public function logPausedTimer(array $aTimer, array $aTrack, callable $fReport, ?callable $fInsert = null): bool
+    {
+        $oLink = self::getLink();
+        if($oLink->inTransaction() || !$oLink->beginTransaction())
+            return false;
+
+        try {
+            if($this->deleteTimer([
+                'id' => (int)$aTimer['id'],
+                'content_id' => (int)$aTrack['object_id'],
+                'profile_id' => (int)$aTrack['author_id'],
+                'started' => 0,
+                'duration' => (int)$aTimer['duration']
+            ]) !== 1)
+                return false;
+
+            $iTrack = $fInsert ? (int)$fInsert($aTrack) : $this->insertTimeTrack($aTrack);
+            if(!$iTrack)
+                return false;
+
+            $iContext = $this->getContextId($aTrack['object_id']);
+            if($iContext && !$this->insertBudget($iContext, 0, $aTrack['value'], 0, $aTrack['points']))
+                return false;
+
+            if(!$fReport($iTrack))
+                return false;
+
+            return $oLink->commit();
+        }
+        finally {
+            if($oLink->inTransaction())
+                $oLink->rollBack();
+        }
+    }
+
     public function deleteTimer($aParamsWhere)
     {
         $CNF = &$this->_oConfig->CNF;

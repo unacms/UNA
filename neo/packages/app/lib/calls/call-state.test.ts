@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyCallState, formatCallDuration, nextCallState, type CallState } from './call-state.ts';
+import { callMessageDuration, emptyCallState, formatCallDuration, nextCallState, parseCallParticipant, type CallState } from './call-state.ts';
 
 const active = (lot: number, parts = 2): CallState => ({
     active: { lot, url: 'wss://x', token: 't', parts, audioOnly: false },
@@ -45,4 +45,18 @@ test('call length', () => {
     assert.equal(formatCallDuration(0, 754), '12:34');
     assert.equal(formatCallDuration(0, 3725), '1:02:05');
     assert.equal(formatCallDuration(10, 5), '0:00');
+});
+
+test('who a participant is, from the metadata UNA signs', () => {
+    assert.deepEqual(parseCallParticipant('{"profile":42,"avatar":"https://example.com/a.jpg","color":"#aabbcc"}'), { id: 42, avatar: 'https://example.com/a.jpg', color: '#aabbcc' });
+    assert.deepEqual(parseCallParticipant('{"profile":42,"avatar":""}'), { id: 42, avatar: '', color: '' }, 'No picture: the initial shows.');
+    assert.deepEqual(parseCallParticipant(''), { id: 0, avatar: '', color: '' });
+    assert.deepEqual(parseCallParticipant('not json'), { id: 0, avatar: '', color: '' });
+    assert.deepEqual(parseCallParticipant('[1]'), { id: 0, avatar: '', color: '' });
+});
+
+test('a call left open shows no length, not the time since it started', () => {
+    assert.equal(callMessageDuration(100, 100), '', 'Closed when the chat\'s next call started: its end is not known.');
+    assert.equal(callMessageDuration(100, 0), '', 'Still open, though not the chat\'s call any more.');
+    assert.equal(callMessageDuration(0, 754), '12:34');
 });

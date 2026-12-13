@@ -675,6 +675,17 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
         if(array_key_exists($sAccent, $this->getSettingsAccentList()))
             $aValues['sys_design_accent'] = $sAccent;
 
+        $sGlassPreset = bx_get('sys_design_glass_web_preset');
+        if($sGlassPreset !== false) {
+            $aGlassInput = ['preset' => bx_process_input($sGlassPreset)];
+            foreach(array_keys(BxDolDesigns::getWebGlassSliders()) as $sKey) {
+                $mixedVal = bx_get('sys_design_glass_web_' . $sKey);
+                if($mixedVal !== false)
+                    $aGlassInput[$sKey] = bx_process_input($mixedVal);
+            }
+            $aValues['sys_design_glass_web'] = BxDolDesigns::encodeWebGlassSettings($aGlassInput);
+        }
+
         $this->saveSettingValues($aValues);
 
         return $this->getJsToast('_adm_dsg_scs_save', BX_DOL_URL_STUDIO . 'designer.php?page=' . BX_DOL_STUDIO_DSG_TYPE_SETTINGS);
@@ -736,6 +747,18 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
         $aResult = [];
         foreach(array_keys(BxDolDesigns::getAccentPresets()) as $sName)
             $aResult[$sName] = _t('_adm_dsg_txt_settings_accent_' . $sName);
+
+        return $aResult;
+    }
+
+    /**
+     * The Web Liquid Glass presets by name (BxDolDesigns::getWebGlassPresets), with their titles.
+     */
+    public function getSettingsGlassPresetList()
+    {
+        $aResult = [];
+        foreach(array_keys(BxDolDesigns::getWebGlassPresets()) as $sName)
+            $aResult[$sName] = _t('_adm_dsg_txt_settings_glass_preset_' . $sName);
 
         return $aResult;
     }

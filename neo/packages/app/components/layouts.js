@@ -5,6 +5,7 @@ import { components } from 'app/components/registry';
 import { appSetting, getLayoutName, getPageContentPaddingTiers, getPageContentWidth, getPageData, getPageSettings, isSplashPage, strToObj } from 'app/lib/util'
 import PageWidthStyle from 'app/ui/molecules/page/page-width-style'
 import PageAccentStyle from 'app/ui/molecules/page/page-accent-style'
+import PageGlassStyle from 'app/ui/molecules/page/page-glass-style'
 import { PageFooterWidth } from 'app/ui/molecules/page/page-footer-width'
 import { SiteAuthsProvider } from 'app/context/site-auths'
 import { InplacePageContext, useInplaceEditBlock } from 'app/context/inplace-edit'
@@ -123,6 +124,7 @@ export default function Layouts({ path, data }) {
         <Layout layout={layout} data={pageData}>
             <PageWidthStyle data={pageData} />
             <PageAccentStyle data={pageData} />
+            <PageGlassStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
                     <InplacePageContext.Provider value={inplacePage}>

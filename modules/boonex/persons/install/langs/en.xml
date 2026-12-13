@@ -107,8 +107,8 @@
     <string name="_bx_persons_acl_action_edit_any_profile"><![CDATA[Edit Any Person's Profile]]></string>
     <string name="_bx_persons_acl_action_delete_any_profile"><![CDATA[Delete Any Person's Profile]]></string>
 
-    <string name="_bx_persons_page_title_sys_create_profile"><![CDATA[Create a profile - person]]></string>
-    <string name="_bx_persons_page_title_create_profile"><![CDATA[Create a profile - person]]></string>
+    <string name="_bx_persons_page_title_sys_create_profile"><![CDATA[Create personal profile]]></string>
+    <string name="_bx_persons_page_title_create_profile"><![CDATA[Create personal profile]]></string>
     <string name="_bx_persons_page_title_sys_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_page_title_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_page_title_sys_edit_profile_cover"><![CDATA[Edit Cover]]></string>
@@ -159,7 +159,7 @@
 
     <string name="_bx_persons_page_block_title_profile_private"><![CDATA[Private profile]]></string>
     <string name="_bx_persons_page_block_title_choose_type"><![CDATA[Choose profile type]]></string>
-    <string name="_bx_persons_page_block_title_create_profile"><![CDATA[Create a profile - person]]></string>
+    <string name="_bx_persons_page_block_title_create_profile"><![CDATA[Create personal profile]]></string>
     <string name="_bx_persons_page_block_title_edit_profile"><![CDATA[Edit profile]]></string>
     <string name="_bx_persons_page_block_title_edit_profile_cover"><![CDATA[Edit cover]]></string>
     <string name="_bx_persons_page_block_title_edit_profile_badge"><![CDATA[Edit badge]]></string>

@@ -1,4 +1,7 @@
 <div id="__html_id__" class="bx-def-margin-top">
+    <bx_if:show_empty_home>
+        <div class="bx-tasks-home-empty bx-def-font-grayed"><bx_text:_bx_tasks_txt_home_empty /></div>
+    </bx_if:show_empty_home>
     <bx_repeat:task_lists>
         <div class="bx-tasks-tasklist mt-2 pb-2" id="bx-tasks-tasklist-__list_id__" data-list="__list_by_viewer__">
             <div class="bx-tasks-tasklist-header bx-def-color-bg-hl p-2" onclick="javascript:__object__.toggle('__list_by_viewer__', this)">

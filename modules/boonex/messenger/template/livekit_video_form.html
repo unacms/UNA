@@ -2,6 +2,15 @@
 <div class="bx-messenger-jitsi-area bx-messenger-livekit">
     <div class="bx-messenger-livekit-title">__title__</div>
     <div class="bx-messenger-livekit-grid" id="bx-messenger-jitsi" data-lot="__id__"></div>
+    <template class="bx-messenger-livekit-tile-tpl">
+        <div class="bx-messenger-livekit-tile">
+            <div class="bx-messenger-livekit-person">
+                <img class="bx-messenger-livekit-avatar" alt="" hidden />
+                <div class="bx-messenger-livekit-letter" aria-hidden="true"></div>
+            </div>
+            <div class="bx-messenger-livekit-name"></div>
+        </div>
+    </template>
     <div class="bx-messenger-livekit-buttons">
         <button type="button" class="bx-btn" data-lk-action="mic" data-on="<bx_text_attribute:_bx_messenger_call_mute />" data-off="<bx_text_attribute:_bx_messenger_call_unmute />"><bx_text:_bx_messenger_call_mute /></button>
         <button type="button" class="bx-btn" data-lk-action="camera" data-on="<bx_text_attribute:_bx_messenger_call_camera_off />" data-off="<bx_text_attribute:_bx_messenger_call_camera_on />"><bx_text:_bx_messenger_call_camera_off /></button>

@@ -610,7 +610,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
      */
     public function digestGetProfilesDue($iTime, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
+        return $this->getColumn("SELECT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time GROUP BY `profile_id` ORDER BY MIN(`send_at`), `profile_id`" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
             'delivery' => $sDelivery,
             'time' => (int)$iTime
         ]);
@@ -649,6 +649,57 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         return $this->query("UPDATE `" . $this->_sTableAggregator . "` SET `send_at`=:send_at WHERE `profile_id`=:profile_id AND `delivery`=:delivery AND `send_at`>0", array_merge($aBindings, [
             'send_at' => (int)$mixedSendAt
         ])) !== false;
+    }
+
+    /** One sender per member and channel. Different sites may share a database server. */
+    public function digestLock($iProfile, $sDelivery, $bRelease = false)
+    {
+        $sKey = "SHA1(CONCAT(DATABASE(), '.bx_ntfs.', :profile, '.', :delivery))";
+        $sSql = $bRelease ? "SELECT RELEASE_LOCK($sKey)" : "SELECT GET_LOCK($sKey, 0)";
+        return (int)$this->getOne($sSql, ['profile' => (int)$iProfile, 'delivery' => $sDelivery]) === 1;
+    }
+
+    /** Use the queue id, since an older event can be enqueued during a send. */
+    public function digestSnapshot($iProfile, $sDelivery, $iTime)
+    {
+        return (int)$this->getOne("SELECT MAX(id) FROM `{$this->_sTableAggregator}`
+            WHERE profile_id=:profile AND delivery=:delivery AND send_at>0
+            HAVING MIN(send_at)<=:now", ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'now' => (int)$iTime]);
+    }
+
+    public function digestReadBatch($iProfile, $sDelivery, $iSnapshot, $iAfter, $iBefore, $iLimit)
+    {
+        $sQuery = " FROM `{$this->_sTableAggregator}` a INNER JOIN `{$this->_sTable}` e ON e.id=a.event_id
+            WHERE a.profile_id=:profile AND a.delivery=:delivery AND a.send_at>0 AND a.id<=:snapshot
+            AND e.id>:after AND e.id<:before";
+        $aBindings = ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot,
+            'after' => (int)$iAfter, 'before' => (int)$iBefore];
+        if(!$iLimit)
+            return (int)$this->getOne("SELECT COUNT(*)" . $sQuery, $aBindings);
+
+        return array_map('intval', $this->getColumn("SELECT e.id" . $sQuery . " ORDER BY e.id DESC LIMIT " . (int)$iLimit, $aBindings));
+    }
+
+    // Allow a full day for the first daily delivery and one more day for transport outages.
+    // The whole snapshot was attempted, even if a new arrival brought the next retry forward.
+    // Expire each event independently so new arrivals cannot keep a failed batch alive.
+    public function digestRetry($iProfile, $sDelivery, $iSnapshot, $iTime)
+    {
+        $this->query("DELETE a FROM `{$this->_sTableAggregator}` a LEFT JOIN `{$this->_sTable}` e ON e.id=a.event_id
+            WHERE a.profile_id=:profile AND a.delivery=:delivery AND a.id<=:snapshot
+            AND a.send_at>0 AND (e.id IS NULL OR e.date<=:cutoff)", [
+            'profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot,
+            'cutoff' => (int)$iTime - 2 * 86400
+        ]);
+        return $this->digestFinish($iProfile, $sDelivery, $iSnapshot, $iTime + 900);
+    }
+
+    public function digestFinish($iProfile, $sDelivery, $iSnapshot, $iRetryAt = 0)
+    {
+        $sTable = "`{$this->_sTableAggregator}`";
+        $sQuery = $iRetryAt ? "UPDATE $sTable SET send_at=GREATEST(send_at, " . (int)$iRetryAt . ")" : "DELETE FROM $sTable";
+        return $this->query($sQuery . " WHERE profile_id=:profile AND delivery=:delivery AND send_at>0 AND id<=:snapshot",
+            ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot]) !== false;
     }
 
     /**

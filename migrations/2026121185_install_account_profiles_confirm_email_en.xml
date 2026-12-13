@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- My profiles: "Add another profile" for an account that has a profile. Email confirmation: a wrong or expired code of a signed-in member, and the link to send it again. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_page_block_title_account_profile_add"><![CDATA[Add another profile]]></string_add>
+    <string_add name="_sys_page_block_desc_account_profile_add"><![CDATA[Choose a profile type to add one more profile to your account. You can switch between your profiles at any time.]]></string_add>
+    <string_add name="_sys_txt_confirm_email_code_wrong"><![CDATA[The code is wrong or expired. Please enter the code from the latest email.]]></string_add>
+    <string_add name="_sys_txt_confirm_email_resend"><![CDATA[Didn't get the email? Check your spam folder or <a href="{0}">send it again</a>.]]></string_add>
+</resources>

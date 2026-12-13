@@ -211,6 +211,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
 
         $this->addCss(['timer.css']);
         $this->addJs(['timer.js']);
+        $this->addJsTranslation(['_sys_txt_error_occured']);
         return $mixedResult . $this->getJsCodeTimer('timer', [], [
             'content_id' => $iContentId,
             'profile_id' => $iProfileId,
@@ -299,6 +300,7 @@ class BxTasksTemplate extends BxBaseModTextTemplate
 
         $this->addCss(['forms.css', 'timer.css']);
         $this->addJs(['timer.js']);
+        $this->addJsTranslation(['_sys_txt_error_occured']);
         return $this->parseHtmlByName('browse_timers.html', [
             'js_code' => $this->getJsCode('timer', [
                 'sName' => $sTimerName,
@@ -827,6 +829,8 @@ class BxTasksTemplate extends BxBaseModTextTemplate
 
         $bContext = !empty($iContextId);
         $bAllowAdd = $bContext && $oModule->isAllowAdd($iContextId);
+        //--- Tasks home: a new task is posted to a community chosen in its form.
+        $bAllowCreate = !$bContext && $iLoggedId && $oModule->checkAllowedAdd() === CHECK_ACTION_RESULT_ALLOWED;
 
         $aFilters = [];
         if(($sFilters = $_COOKIE[$CNF['COOKIE_SETTING_KEY']] ?? false))
@@ -893,6 +897,12 @@ class BxTasksTemplate extends BxBaseModTextTemplate
                 'content' => [
                     'context_id' => $iContextId,
                     'object' => $sJsObject,
+                ]
+            ],
+            'bx_if:allow_create_task' => [
+                'condition' => $bAllowCreate,
+                'content' => [
+                    'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_ADD_ENTRY'])),
                 ]
             ],
             'task_lists' => $aEntries,
@@ -1164,6 +1174,11 @@ class BxTasksTemplate extends BxBaseModTextTemplate
         return $this->parseHtmlByName('tasks.html', [
             'html_id' => $this->_oConfig->getHtmlIds('tasks'),
             'bx_repeat:task_lists' => $aTmplVarsLists,
+            //--- Tasks home: nothing to show yet, say where tasks are created.
+            'bx_if:show_empty_home' => [
+                'condition' => !$bContext && empty($aTmplVarsLists),
+                'content' => []
+            ],
         ]);
     }
 

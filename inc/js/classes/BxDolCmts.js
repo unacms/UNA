@@ -94,20 +94,34 @@ BxDolCmts.prototype.cmtInitFormPost = function(oCmtForm)
 BxDolCmts.prototype.cmtShowForm = function(oElement)
 {
     var oForm = $(oElement).parents('.cmt-reply.cmt-reply-min:first');
-    oForm.find('.cmt-body-min').bx_anim('hide', this._sAnimationEffect, this._iAnimationSpeed, function() {
-        oForm.find('.cmt-body').show(function() {
-            var oTextarea = oForm.find("[name='cmt_text']");
-            if(oTextarea && oTextarea.hasClass('bx-form-input-html') && typeof bx_editor_get_htmleditable === 'function')
-                oTextarea = bx_editor_get_htmleditable(oTextarea);
 
-            if(!oTextarea || oTextarea.length == 0)
-                return;
-            
-            if (oTextarea.attr('object_editor'))
-                eval('bx_editor_activate(' + oTextarea.attr('object_editor') + ')');
-            else
-                oTextarea.focus();
-        });
+    // The placeholder keeps the focus it got from the click: give it up, so the editor can take it.
+    $(oElement).blur();
+
+    oForm.find('.cmt-body-min').bx_anim('hide', this._sAnimationEffect, this._iAnimationSpeed, function() {
+        // Shown at once, not animated: the editor takes the focus and the caret only while it is visible.
+        oForm.find('.cmt-body').show();
+
+        var oTextarea = oForm.find("[name='cmt_text']").first();
+        if(oTextarea.length && oTextarea.hasClass('bx-form-input-html') && typeof bx_editor_get_htmleditable === 'function')
+            oTextarea = bx_editor_get_htmleditable(oTextarea);
+
+        if(!oTextarea || oTextarea.length == 0)
+            return;
+
+        var sEditor = oTextarea.attr('object_editor');
+        var oEditor = sEditor ? window[sEditor] : undefined;
+        if(oEditor && typeof bx_editor_activate === 'function') {
+            bx_editor_activate(oEditor);
+
+            // Quill: the caret at the end of what is already there (a quote, a saved draft).
+            if(typeof oEditor.setSelection === 'function' && typeof oEditor.getLength === 'function')
+                oEditor.setSelection(Math.max(0, oEditor.getLength() - 1), 0);
+        }
+        else if(sEditor)
+            oTextarea.siblings('.ql-container').find('[contenteditable]').first().focus();
+        else
+            oTextarea.focus();
     });
 };
 
@@ -257,6 +271,9 @@ BxDolCmts.prototype._updateCountLabels = function (iCount)
     iCount = parseInt(iCount);
     if(isNaN(iCount))
         return;
+
+    // The number in the block title, "Comments (1)".
+    $('[data-cmt-title-count="' + this._sObjName + '"]').text(iCount);
 
     $('[data-cmt-count="' + this._sObjName + '"]').each(function() {
         var sLabel = $(this).attr('data-cmt-label');

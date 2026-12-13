@@ -178,6 +178,7 @@ CREATE TABLE IF NOT EXISTS `bx_messenger_jvc_track` (
    `end` int(11) NOT NULL,
    `participants` varchar(255) NOT NULL default '',
    `joined` varchar(255) NOT NULL default '',
+   `provider` varchar(16) NOT NULL default '',
     PRIMARY KEY (`id`)
 );
 

@@ -1615,3 +1615,32 @@ webview {
     --spacing: 0.21875rem;
 }
 
+/* iOS 27 vertical top/bottom specular highlight for WebGL2 Liquid Glass surfaces.
+ * Shown only once WebGL2 glass is ready; scales with the host during hover swell,
+ * press bounce, and pointer gel pull. Intensity is scaled by --neo-glass-vh (0..1). */
+.neo-glass-vertical-rim {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.85 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.38 * var(--neo-glass-vh, 1)));
+}
+[data-glass-ready] > .neo-glass-vertical-rim {
+    opacity: 1;
+}
+:where(.dark, [data-theme='dark']) [data-glass-ready] > .neo-glass-vertical-rim,
+[data-glass-ready][data-glass-tone='dark'] > .neo-glass-vertical-rim {
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.34 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.14 * var(--neo-glass-vh, 1)));
+}
+[data-glass-ready] > .neo-glass-vertical-rim[data-glass-material='tinted'] {
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.45 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.20 * var(--neo-glass-vh, 1)));
+}
+
+

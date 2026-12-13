@@ -2132,13 +2132,20 @@ function encryptUserId($sId)
     return sha1(md5($sId) . md5($aAccountInfo['salt']) . BX_DOL_SECRET);
 }
 
+/**
+ * How long a reset password link works, in seconds: the `sys_account_reset_password_key_lifetime` setting, a day when it is empty.
+ */
+function bx_get_reset_password_key_lifetime()
+{
+    $iLifetime = (int)getParam('sys_account_reset_password_key_lifetime');
+
+    return $iLifetime > 0 ? $iLifetime : 86400;
+}
+
 function bx_get_reset_password_key($sValue, $sField = 'email', $iLifetime = 0)
 {
-    if(empty($iLifetime)) {
-        $iLifetime = (int)getParam('sys_account_reset_password_key_lifetime');
-        if(empty($iLifetime)) 
-            $iLifetime = 86400;
-    }
+    if(empty($iLifetime))
+        $iLifetime = bx_get_reset_password_key_lifetime();
 
     $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET);
     if(!$oKey)

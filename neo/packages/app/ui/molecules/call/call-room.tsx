@@ -15,6 +15,8 @@ import { View, Row, ScrollView } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { NeoButton } from 'app/design/controls';
 import { playCue } from 'app/lib/sound';
+import { parseCallParticipant } from 'app/lib/calls/call-state';
+import Profile from 'app/ui/molecules/profile/profile';
 import type { CallRoomProps } from './call-room.types';
 import { roomErrorHandler } from './call-errors';
 
@@ -22,8 +24,8 @@ import { roomErrorHandler } from './call-errors';
 registerGlobals();
 
 /**
- * The call window on iOS and Android: a full-screen sheet with everyone's camera (or name while
- * their camera is off) and the microphone, camera and leave buttons.
+ * The call window on iOS and Android: a full-screen sheet with everyone's camera (or their picture
+ * and name while their camera is off) and the microphone, camera and leave buttons.
  */
 export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Readonly<CallRoomProps>) {
     // The audio session starts before the room connects, or iOS can play the call through the earpiece.
@@ -54,6 +56,26 @@ export default function CallRoom({ url, token, audioOnly, onLeave, onError }: Re
     );
 }
 
+/** A member whose camera is off or missing: their picture (or initial on their colour) and name, never a blank tile. */
+function CallPerson({ name, metadata }: Readonly<{ name: string; metadata?: string }>) {
+    const person = parseCallParticipant(metadata);
+    return (
+        <View className="items-center gap-2 px-3">
+            <Profile
+                id={person.id}
+                display_name={name}
+                url_avatar={person.avatar}
+                color={person.color || undefined}
+                displayType="unit_wo_info"
+                displaySize="2xl"
+            />
+            <Text className="text-base text-foreground text-center" numberOfLines={2}>
+                {name}
+            </Text>
+        </View>
+    );
+}
+
 function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
     const { t } = useTranslation();
     const { localParticipant, isMicrophoneEnabled, isCameraEnabled } = useLocalParticipant();
@@ -73,9 +95,7 @@ function CallStage({ onLeave }: Readonly<{ onLeave: () => void }>) {
                             {!muted && isTrackReference(trackRef) ? (
                                 <VideoTrack trackRef={trackRef} objectFit="cover" style={{ width: '100%', height: '100%' }} />
                             ) : (
-                                <Text className="text-base text-foreground px-3 text-center" numberOfLines={2}>
-                                    {trackRef.participant.name || trackRef.participant.identity}
-                                </Text>
+                                <CallPerson name={trackRef.participant.name || ''} metadata={trackRef.participant.metadata} />
                             )}
                         </View>
                     );

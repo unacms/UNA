@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The title of the followed list (BxXxSearchResult, followed_entries) had no string. Manage: the filter of archived items says "Archived", as the item's "This ... was archived." (#6879) -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_groups_page_title_followed_entries"><![CDATA[Followed groups]]></string_add>
+    <string_upd name="_bx_groups_grid_filter_item_title_adm_hidden" old="Hidden"><![CDATA[Archived]]></string_upd>
+</resources>

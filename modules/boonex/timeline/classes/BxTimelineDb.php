@@ -773,6 +773,21 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         ]) == 1;
     }
 
+    /**
+     * Whether any of the profiles has put content in the feed: a post written in the feed, or content of another
+     * module (a post, a photo...) whose "added" event is in the feed. The "added" event of a profile itself (a new
+     * profile's "joined" event, a created group or event) doesn't count: its object is a profile in sys_profiles.
+     */
+    public function hasContentPostsBy($aProfileIds)
+    {
+        if(empty($aProfileIds) || !is_array($aProfileIds))
+            return false;
+
+        return (int)$this->getOne("SELECT 1 FROM `" . $this->_sTable . "` AS `te` WHERE `te`.`object_owner_id` IN (" . $this->implode_escape($aProfileIds) . ") AND `te`.`status` = 'active' AND (`te`.`type` LIKE :type OR (`te`.`action` = 'added' AND NOT EXISTS (SELECT 1 FROM `sys_profiles` AS `tp` WHERE `tp`.`content_id` = `te`.`object_id` AND `tp`.`type` = `te`.`type`))) LIMIT 1", [
+            'type' => $this->_oConfig->getPrefix('common_post') . '%',
+        ]) == 1;
+    }
+
     public function getEvents($aParams)
     {
         /**

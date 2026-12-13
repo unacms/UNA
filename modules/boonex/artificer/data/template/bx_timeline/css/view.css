@@ -768,33 +768,28 @@ div.bx-tl-item-cnt {
     flex-shrink: 0;
 }
 
-/*--- Compact feed cards (.bx-tl-view-timeline.bx-tl-view-compact, matching NEO CompactView) ---*/
+/*--- Compact feed cards (.bx-tl-view-timeline.bx-tl-view-compact): the title and two or three lines of text, no media,
+      attachments, link previews or comments, and tighter insets; the actions stay. ---*/
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item {
-    padding-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-owner {
-    padding-top: 0.75rem;
+    padding-top: 0.625rem;
     margin-top: 0;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-footer {
-    padding: 0.5rem 0.75rem 0.75rem;
+    padding: 0.25rem 0.75rem 0.5rem;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-content {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.625rem 1rem 0;
+    padding: 0.375rem 1rem 0;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text {
-    order: 1;
-    flex: 1 1 0%;
-    min-width: 0;
     margin: 0 !important;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text .bx-tl-title {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.125rem;
     font-size: 1rem;
-    line-height: 1.35;
+    line-height: 1.375rem;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text .bx-tl-title-cnt {
     display: -webkit-box;
@@ -802,11 +797,15 @@ div.bx-tl-item-cnt {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+/* Two lines under a title, three without one; max-height holds where the clamp can't (text in several blocks). */
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text .bx-tl-content {
     font-size: 0.875rem;
-    line-height: 1.4;
-    max-height: 3.75rem !important;
+    line-height: 1.25rem;
+    max-height: 2.5rem !important;
     overflow: hidden;
+}
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text:not(:has(.bx-tl-title)) .bx-tl-content {
+    max-height: 3.75rem !important;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text .bx-tl-content > div:first-child {
     display: -webkit-box;
@@ -814,29 +813,16 @@ div.bx-tl-item-cnt {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text:not(:has(.bx-tl-title)) .bx-tl-content > div:first-child {
+    -webkit-line-clamp: 3;
+}
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-text .bx-tl-content > div:first-child > * {
+    margin-block: 0;
+}
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-content-overflow,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-content-show-more {
-    display: none !important;
-}
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-content-show-more,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-images,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachments:has(img) {
-    order: 2;
-    flex: none;
-    width: 4rem;
-    height: 4rem;
-    margin: 0 !important;
-    padding: 0 !important;
-    border-radius: calc(12px * var(--bx-radius-scale, 1));
-    overflow: hidden;
-    background-color: rgb(10 10 12 / 0.06);
-}
-:where(.dark) .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-images,
-:where(.dark) .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachments:has(img) {
-    background-color: rgb(250 250 252 / 0.08);
-}
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-images ~ .bx-tl-item-attachments,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-image:not(:first-child),
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachment:not(:first-child),
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachments,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-videos,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-files,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-links,
@@ -844,21 +830,7 @@ div.bx-tl-item-cnt {
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-raw,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-top-raw,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-location,
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-fields,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-comments-holder {
     display: none !important;
 }
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-image,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachment {
-    width: 100%;
-    height: 100%;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-image img,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachment img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-

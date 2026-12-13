@@ -19,6 +19,8 @@ export type ActiveCall = {
     audioOnly: boolean;
     /** This device's participant in the room: leaving with it keeps the member's other devices in the call. */
     identity?: string;
+    /** The call's id: leaving touches this call only, not one started in the chat since. */
+    call?: number;
 };
 
 /** A call ringing on this device. */
@@ -68,6 +70,36 @@ export function nextCallState(state: CallState, event: CallEvent | null | undefi
     }
 
     return { state };
+}
+
+/** Who a participant of a call is, from the metadata UNA signs into their token. */
+export type CallParticipantInfo = { id: number; avatar: string; color: string };
+
+/**
+ * The participant's profile id, picture ('' when they have not uploaded one: their initial shows then) and the colour
+ * of their initial, from their LiveKit metadata; empty values for metadata that is missing or not UNA's.
+ */
+export function parseCallParticipant(metadata: string | null | undefined): CallParticipantInfo {
+    let data: unknown = null;
+    try {
+        data = metadata ? JSON.parse(metadata) : null;
+    } catch {
+        data = null;
+    }
+    const value = data && typeof data === 'object' ? data as Record<string, unknown> : {};
+    return {
+        id: Number(value.profile) || 0,
+        avatar: typeof value.avatar === 'string' ? value.avatar : '',
+        color: typeof value.color === 'string' ? value.color : '',
+    };
+}
+
+/**
+ * The length of an ended call for its message, '' when it is not known: a call left open (nobody ended it) is closed
+ * with its end at its start, and an older one may still have no end at all.
+ */
+export function callMessageDuration(start: number, end: number): string {
+    return end > start ? formatCallDuration(start, end) : '';
 }
 
 /** Call length for a call message: `m:ss`, or `h:mm:ss` from an hour. */

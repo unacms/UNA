@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, useMemo, useCallback, useId, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { getFormFieldByData, isFormResponseComplete, normalizeFormResponseData, updateFormDirtyState, isFormUnsavedCloseGuardSkipped, formHasPendingUploads, clearFormPendingUploads, formResponseHasFieldErrors, FILES_FIELD_MIRRORS } from 'app/lib/form/form-helpers'
-import { dispatchFormSubmit, finishFormResponseEffect } from 'app/lib/form/submit-lifecycle'
+import { dispatchFormSubmit, finishFormResponseEffect, formRedirectPath } from 'app/lib/form/submit-lifecycle'
 import { getDefaultPasteStorageKey } from 'app/components/form-fields/media-attachments'
 import { markFormBaseline } from 'app/lib/form/use-form-field'
 import { getFormInitialValues } from 'app/lib/form/form-initial-values'
@@ -26,13 +26,6 @@ import { inplaceField, useInplaceFormDisplay } from 'app/components/elements/inp
 
 const isWeb = Platform.OS === 'web';
 const EMPTY_WATCH = {};
-
-/** Resolve UNA redirect block URI (same rules as elements/redirect). */
-function resolveRedirectUri(redirectItem) {
-    const rawUri = redirectItem?.data?.uri;
-    if (!rawUri || rawUri === '/') return '/home';
-    return rawUri;
-}
 
 function FormProviders({ instanceId, methods, children }) {
     return (
@@ -261,7 +254,12 @@ function FormContent({
                 const hideOnMsg = !!(appSetting('forms', name) || {}).hide_on_msg;
 
                 if (redirectItem) {
-                    const uri = resolveRedirectUri(redirectItem);
+                    const uri = formRedirectPath(
+                        redirectItem.data?.uri,
+                        name,
+                        isWeb && name === 'sys_login' ? window.location.search : '',
+                        appSetting('messenger', 'url')
+                    );
                     if (redirectedUriRef.current !== uri) {
                         redirectedUriRef.current = uri;
                         redirectTo(router, uri, getTabKeyFromPathname(pathname));

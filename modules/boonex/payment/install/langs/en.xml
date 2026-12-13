@@ -395,6 +395,8 @@
     <string name="_bx_payment_err_wrong_vendor"><![CDATA[Incorrect vendor.]]></string>
     <string name="_bx_payment_err_wrong_data"><![CDATA[Incorrect input data.]]></string>
     <string name="_bx_payment_err_not_found_pending"><![CDATA[Pending order was not found.]]></string>
+    <string name="_bx_payment_err_not_allowed"><![CDATA[There is no pending payment to complete your sign-up.]]></string>
+    <string name="_bx_payment_err_not_processed"><![CDATA[The payment for your sign-up has not been completed.]]></string>
     <string name="_bx_payment_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>
     <string name="_bx_payment_err_wrong_quantity"><![CDATA[Incorrect quantity specified.]]></string>
     <string name="_bx_payment_err_already_processed"><![CDATA[This payment has already processed.]]></string>

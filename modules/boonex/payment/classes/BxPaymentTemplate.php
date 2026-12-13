@@ -67,7 +67,7 @@ class BxPaymentTemplate extends BxBaseModPaymentTemplate
         $sTxtQt = _t('_bx_payment_txt_checkout_qt');
 
         $aTmplVarsItems = array();
-        foreach($aData['items'] as $iIndex => $aItem)
+        foreach($aData['items'] ?? [] as $iIndex => $aItem)
             $aTmplVarsItems[] = array(
                 'item_index' => $iIndex + 1,
                 'item_title' => $aItem['title'],

@@ -116,6 +116,9 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
             if ($sName == 'switch_language')
                 $this->assertSame("bx_menu_popup(''sys_switch_language_popup'', this, {pointer: {flip: true}});", $aMatch[2], 'The language menu opens at the footer item, above it like Theme and Sounds.');
 
+            if ($sName == 'switch_template')
+                $this->assertSame("bx_menu_popup(''sys_switch_template'', this, {pointer: {flip: true}});", $aMatch[2], 'The Design menu opens at the footer item, as the language menu does, not in the middle of the window.');
+
             if ($sName == 'copyright') {
                 $this->assertSame('', $aMatch[1], 'The copyright notice has no link.');
                 $this->assertSame('', $aMatch[2], 'Nor a script: no popup.');

@@ -86,8 +86,12 @@ class BxPaymentCart extends BxBaseModPaymentCart
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-    	if(!$this->_bSingleSeller && bx_get('seller_id') === false)
-            return $this->_bIsApi ? [bx_api_get_msg('')] : '';
+        if(!$this->_bSingleSeller && bx_get('seller_id') === false) {
+            return $this->_bIsApi ? [
+                'title' => _t('_bx_payment_page_block_title_carts'),
+                'content' => [bx_api_get_msg('_Empty')]
+            ] : '';
+        }
 
     	$iUserId = $this->_oModule->getProfileId();
         if(empty($iUserId))

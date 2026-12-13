@@ -120,8 +120,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         
         $iProfile = $oProfile->id();
 
-        // try to get template variables from cache
-        $sCacheKey = 'sprofile_unit_vars:' . $iProfile . ':' . $sTemplateSize . ':onl' . ($oProfile->isOnline() ? 1 : 0) . ':' . $sTemplate . ':avci' . ($isAllowedViewCoverImage ? '1' : '0') . ':avpi' . ($isAllowedViewProfileImage ? '1' : '0') . ':pp' . ($isProfilePublic ? '1' : '0');
+        // try to get template variables from cache; an API request builds them differently (badges as an array), so it has its own entry
+        $sCacheKey = 'sprofile_unit_vars:' . $iProfile . ':' . $sTemplateSize . ':onl' . ($oProfile->isOnline() ? 1 : 0) . ':' . $sTemplate . ':avci' . ($isAllowedViewCoverImage ? '1' : '0') . ':avpi' . ($isAllowedViewProfileImage ? '1' : '0') . ':pp' . ($isProfilePublic ? '1' : '0') . ':api' . ($this->_bIsApi ? '1' : '0');
         $aVars = bx_content_cache_get($sCacheKey);
         if (null === $aVars) {
             // get template variables if not found in cache
@@ -296,6 +296,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         if(empty($sCoverUrl))
             $sCoverUrl = $this->getImageUrl('cover.svg');
 
+        // the unit is HTML: badges an API request gets as an array would be parsed as an error text
+        $mixedBadges = $oModule->serviceGetBadges($iContentId, false, true);
+        $sBadges = is_string($mixedBadges) ? $mixedBadges : '';
+
         $sThumbUrl = '';
         if($this->_isUnitThumb($aData, $sTemplate) && (!$isCheckPrivateContent || ($aParams['is_allowed_view_profile_img'] ?? false)))
             $sThumbUrl = $this->_getUnitThumbUrl($sTemplateSize, $aData, false);
@@ -331,7 +335,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 'content' => array()
             ),
             'size' => $sTemplateSize,
-            'badges' => $oModule->serviceGetBadges($iContentId, false, true),
+            'badges' => $sBadges,
             'thumb_url' => $bThumbUrl ? $sThumbUrl : $this->getImageUrl('no-picture-thumb.png'),
         );
 
@@ -771,11 +775,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 $sActionsMenu = $oMenu->getCode();
         }
 
-        //--- The page's Search (a group's: in the group; a person's: what they created), before the actions,
+        //--- The page's Search (a group's: in the group; a person's: what they created), after the actions,
         //--- as a section's Search is in its title row.
         if(!$bUseAsBlock && !empty($aParams['page']) && $aParams['page'] instanceof BxDolPage && ($aSearch = $aParams['page']->getSearchAction()))
             $sActionsMenu = $this->parseHtmlByName('cover_actions_search.html', [
-                'search' => BxDolCover::getInstance(BxDolTemplate::getInstance())->getSearchButton($aSearch, 'self-start me-2'),
+                'search' => BxDolCover::getInstance(BxDolTemplate::getInstance())->getSearchButton($aSearch, 'self-start ms-2'),
                 'actions' => $sActionsMenu,
             ]);
 

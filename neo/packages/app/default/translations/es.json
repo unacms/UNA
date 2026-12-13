@@ -1,5 +1,10 @@
 {
+    "wiki_empty_page": "Todavía no hay nada aquí",
     "app_name": "UNA",
+    "poll_show_poll": "Mostrar encuesta",
+    "poll_show_results": "Mostrar resultados",
+    "poll_vote_count": "{{count}} voto",
+    "poll_vote_count_plural": "{{count}} votos",
     "USD": "$",
     "price-period-lifetime": "De por vida",
     "price-period-month": "Mensual",

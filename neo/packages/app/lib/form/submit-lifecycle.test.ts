@@ -6,6 +6,7 @@ import {
     dispatchFormSubmit,
     finishFormResponseEffect,
     getSubmitClearDelay,
+    formRedirectPath,
     responseHasFieldErrors,
     type FormSubmitEvent,
 } from './submit-lifecycle.ts';
@@ -266,4 +267,16 @@ test('responseHasFieldErrors and getSubmitClearDelay handle string, tuple, and e
     assert.equal(responseHasFieldErrors([{ type: 'form', data: { inputs: { email: { error: ['Email is required.', '/help'] } } } }]), true);
     assert.equal(getSubmitClearDelay({ action: 'received' }), 0);
     assert.equal(getSubmitClearDelay({ action: 'received', data: [{ type: 'redirect', data: { uri: '/home' } }] }), FORM_SUBMIT_SETTLE_DELAY_MS);
+});
+
+test('login returns to the configured inbox only on a default success redirect', () => {
+    const query = '?relocate=%2Fmy-inbox';
+    assert.equal(formRedirectPath('/', 'sys_login', query, '/my-inbox'), '/my-inbox');
+    assert.equal(formRedirectPath('/login-step2', 'sys_login', query, '/my-inbox'), '/login-step2');
+    assert.equal(formRedirectPath('/', 'sys_join', query, '/my-inbox'), '/home');
+    assert.equal(formRedirectPath(undefined, 'sys_login', query, '/my-inbox'), '/home');
+    assert.equal(formRedirectPath('/', 'sys_login', query), '/home');
+    for (const search of ['', '?relocate=/other', '?relocate=//example.org', query + '&relocate=/other']) {
+        assert.equal(formRedirectPath('/', 'sys_login', search, '/my-inbox'), '/home');
+    }
 });

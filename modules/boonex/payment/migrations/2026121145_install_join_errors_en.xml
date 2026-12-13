@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- /payment-join without a pending payment, or with one that was not completed (BxPaymentJoin), had no strings -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_payment_err_not_allowed"><![CDATA[There is no pending payment to complete your sign-up.]]></string_add>
+    <string_add name="_bx_payment_err_not_processed"><![CDATA[The payment for your sign-up has not been completed.]]></string_add>
+</resources>

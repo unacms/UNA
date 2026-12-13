@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Messenger: the message of a call that was left open and closed later shows it ended, with no duration. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_messenger_jitsi_conference_ended"><![CDATA[<b>Video conference</b> has ended]]></string_add>
+</resources>

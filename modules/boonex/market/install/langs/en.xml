@@ -464,7 +464,7 @@
     <string name="_bx_market_txt_msg_status_pending"><![CDATA[This product is pending approval.]]></string>
     <string name="_bx_market_err_access_denied"><![CDATA[Access denied.]]></string>
     <string name="_bx_market_err_no_payments"><![CDATA[There is no installed payment processing module.]]></string>
-    <string name="_bx_market_err_not_accept_payments"><![CDATA[You need to activate at least one payment provider. You may do it via My Account menu -> Settings page -> <a href="{0}">Payments</a> tab.]]></string>
+    <string name="_bx_market_err_not_accept_payments"><![CDATA[To sell products, turn on at least one payment provider in your <a href="{0}">payment settings</a>.]]></string>
     <string name="_bx_market_err_not_accept_payments_single"><![CDATA[You need to activate at least one payment provider, which is working with Shopping Cart. You may do it via My Account menu -> Settings page -> <a href="{0}">Payments</a> tab.]]></string>
     <string name="_bx_market_err_not_accept_payments_recurring"><![CDATA[You need to activate at least one payment provider, which is working with Subscriptions. You may do it via My Account menu -> Settings page -> <a href="{0}">Payments</a> tab.]]></string>
 

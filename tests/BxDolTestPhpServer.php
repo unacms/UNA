@@ -48,6 +48,11 @@ class BxDolTestPhpServer
         throw new RuntimeException('The server is not listening on port ' . $this->_iPort . '.');
     }
 
+    public function url(): string
+    {
+        return 'http://127.0.0.1:' . $this->_iPort;
+    }
+
     public function stop(): void
     {
         if (!is_resource($this->_rProcess))

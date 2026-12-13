@@ -34,7 +34,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
     protected $sBaseUrl;
     protected $sTypeUrl;
-    protected $sPageUrl;
+    protected $sBuilderPageUrl;
 
     protected $aHtmlIds = array(
         'add_popup_id' => 'adm-bp-add-popup',
@@ -87,7 +87,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
         $this->sBaseUrl = BX_DOL_URL_STUDIO . 'builder_page.php';
         $this->sTypeUrl = $this->sBaseUrl . '?type=%s';
-        $this->sPageUrl = $this->sTypeUrl . '&page=%s';
+        $this->sBuilderPageUrl = $this->sTypeUrl . '&page=%s';
     }
 
     function getPageCss()
@@ -178,7 +178,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         $aTmplVars = array(
             'js_object' => $sJsObject,
             'action_url' => $this->sBaseUrl,
-            'page_url' => sprintf($this->sPageUrl, '{0}', '{1}'),
+            'page_url' => sprintf($this->sBuilderPageUrl, '{0}', '{1}'),
             'type' => $this->sType,
             'page' => $this->sPage,
             'html_ids' => json_encode($this->aHtmlIds),
@@ -476,7 +476,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         $aForm = array(
             'form_attrs' => array(
                 'id' => 'adm-bp-block-create',
-                'action' => sprintf($this->sPageUrl, $this->sType, $this->sPage) .  '&bp_action=' . $this->sActionBlockCreate,
+                'action' => sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) .  '&bp_action=' . $this->sActionBlockCreate,
                 'method' => 'post'
             ),
             'params' => array (
@@ -659,7 +659,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         $aForm = array(
             'form_attrs' => array(
                 'id' => 'adm-bp-block-edit',
-                'action' => sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionBlockEdit,
+                'action' => sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionBlockEdit,
                 'method' => 'post'
             ),
             'params' => array (
@@ -1781,7 +1781,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         $aForm = array(
             'form_attrs' => array(
                 'id' => 'adm-bp-section-edit',
-                'action' => sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=section_edit',
+                'action' => sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=section_edit',
                 'method' => 'post'
             ),
             'params' => array (
@@ -2751,7 +2751,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             'form_attrs' => array(
                 'id' => $sForm,
                 'name' => $sForm,
-                'action' => sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageCreate,
+                'action' => sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageCreate,
                 'method' => 'post'
             ),
             'params' => array (
@@ -2801,7 +2801,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             'form_attrs' => array(
                 'id' => $sForm,
                 'name' => $sForm,
-                'action' => sprintf($this->sPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageEdit,
+                'action' => sprintf($this->sBuilderPageUrl, $this->sType, $this->sPage) . '&bp_action=' . $this->sActionPageEdit,
                 'method' => 'post'
             ),
             'params' => array (

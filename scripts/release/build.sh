@@ -41,7 +41,8 @@ git -C "$root" archive "$commit" | docker run -i --name "$container" \
         rm -rf .git
         # The yarn build chains its steps with ";", so a failed step does not stop it. A missing bundle would
         # end up in the next patch as a file to delete.
-        for built in plugins_public/highlight/highlight.min.js plugins_public/bundle.js plugins/autoload.php; do
+        for built in plugins_public/highlight/highlight.min.js plugins_public/bundle.js plugins/autoload.php \
+                plugins_public/ovenplayer/ovenplayer.js plugins_public/ovenplayer/dash.all.min.js plugins_public/ovenplayer/hls.min.js; do
             test -s "$built" || { echo "build.sh: $built was not built" >&2; exit 1; }
         done
         test -f plugins/ffmpeg/ffmpeg.exe && chmod 0755 plugins/ffmpeg/ffmpeg.exe

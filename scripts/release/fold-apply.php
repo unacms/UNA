@@ -22,14 +22,16 @@ $_SERVER['REQUEST_URI'] = '/';
 
 // The database has the modules' alert handlers without the modules being set up: none while UNA starts.
 $oPdo = new PDO((getenv('FOLD_DSN') ?: 'mysql:host=mysql') . ';dbname=' . getenv('UNA_DB_NAME'), getenv('UNA_DB_USER') ?: 'root', getenv('UNA_DB_PWD') ?: 'root');
-$oPdo->exec('RENAME TABLE `sys_alerts_handlers` TO `fold_held_handlers`');
-$oPdo->exec('CREATE TABLE `sys_alerts_handlers` LIKE `fold_held_handlers`');
+// Hide the alert registrations with their handlers. Otherwise startup dispatches to missing IDs.
+$oPdo->exec('RENAME TABLE `sys_alerts_handlers` TO `fold_held_handlers`, `sys_alerts` TO `fold_held_alerts`');
 try {
+    $oPdo->exec('CREATE TABLE `sys_alerts_handlers` LIKE `fold_held_handlers`');
+    $oPdo->exec('CREATE TABLE `sys_alerts` LIKE `fold_held_alerts`');
     require_once __DIR__ . '/../../inc/header.inc.php';
 }
 finally {
-    $oPdo->exec('DROP TABLE `sys_alerts_handlers`');
-    $oPdo->exec('RENAME TABLE `fold_held_handlers` TO `sys_alerts_handlers`');
+    $oPdo->exec('DROP TABLE IF EXISTS `sys_alerts_handlers`, `sys_alerts`');
+    $oPdo->exec('RENAME TABLE `fold_held_handlers` TO `sys_alerts_handlers`, `fold_held_alerts` TO `sys_alerts`');
 }
 
 $aSources = [];

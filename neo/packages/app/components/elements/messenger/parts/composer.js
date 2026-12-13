@@ -28,8 +28,11 @@ const Composer = memo(function Composer({ form, replyItem, onFormSubmit, handleC
                         <Row className="items-start justify-between max-w-full relative">
                             <View className="flex-auto pr-4">
                                 <Row className="max-w-full">
-                                    <Text className="text-xs text-popover-foreground">{t('Reply to:')} </Text>
-                                    <Text className="font-semibold text-xs text-popover-foreground">{replyItem.author_data.display_name}</Text>
+                                    {/* One text run: a trailing space in a separate flex item is dropped on web. */}
+                                    <Text className="text-xs text-popover-foreground">
+                                        {t('Reply to:')}{' '}
+                                        <Text className="font-semibold text-xs text-popover-foreground">{replyItem.author_data.display_name}</Text>
+                                    </Text>
                                 </Row>
                                 <View className="overflow-hidden">
                                     <ContentMore

@@ -489,7 +489,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 return [bx_api_get_block('form', $oForm->getCodeAPI(), [
                     'ext' => [
                         'name' => $this->_aModule['name'], 
-                        'request' => ['url' => '/api.php?r=' . $this->_aModule['name'] . '/process_task_form/&params[]=' . $iContextId . '&params[]=' . $sProperty, 'immutable' => true]
+                        'request' => ['url' => '/api.php?r=' . $this->_aModule['name'] . '/process_task_form_edit_property/&params[]=' . $iContentId . '&params[]=' . $sProperty, 'immutable' => true]
                     ]
                 ])];
 
@@ -766,14 +766,17 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                 if(!$aTimer || !is_array($aTimer) || !$aTimer['duration'])
                     break;
 
-                list($iH, $iM) = $this->_oConfig->timeI2A($aTimer['duration'], true);
+                $oTime = BxDolReport::getObjectInstance($CNF['OBJECT_REPORTS_TIME'], $iContentId);
+                if(!$oTime || !$oTime->isEnabled() || $aTimer['started'])
+                    break;
 
-                $aTime = [(int)$iH, (int)$iM + 1];
-                $iSpent = $this->_oConfig->timeA2I($aTime);
-                $fPoints = $this->getPointsByTime($aTime, $iContentId, $iProfileId);
+                $iSpent = $this->_oConfig->timerMinutes((int)$aTimer['duration']);
+                if(!$iSpent)
+                    break;
 
+                $fPoints = $this->getPointsByTime($this->_oConfig->timeI2A($iSpent), $iContentId, $iProfileId);
                 $iNow = time();
-                $iTrackId = $this->_oDb->insertTimeTrack([
+                $aTrack = [
                     'object_id' => $iContentId,
                     'author_id' => $iProfileId,
                     'author_nip' => $iProfileId == $this->_iProfileId ? bx_get_ip_hash(getVisitorIP()) : 0,
@@ -783,23 +786,15 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
                     'value_date' => $iNow,
                     'points' => $fPoints,
                     'date' => $iNow
-                ]);
-                if(!$iTrackId)
+                ];
+                $fReport = function($iId) use ($oTime, $iContentId, $iProfileId, &$aReport) {
+                    $aReport = $oTime->storeReport($iContentId, $iProfileId, $iId);
+                    return (bool)$aReport;
+                };
+                if(!$this->_oDb->logPausedTimer($aTimer, $aTrack, $fReport))
                     break;
 
-                $oTime = BxDolReport::getObjectInstance($CNF['OBJECT_REPORTS_TIME'], $iContentId);
-                if(!$oTime || !$oTime->isEnabled())
-                    break;
-
-                if(!$oTime->putReport($iContentId, $iProfileId, $iTrackId))
-                    break;
-
-                $this->_oDb->deleteTimer([
-                    'content_id' => $iContentId, 
-                    'profile_id' => $iProfileId
-                ]);
-
-                $this->spendBudgetByContentId($iContentId, $iSpent, $fPoints);
+                $oTime->publishReport($iContentId, $iProfileId, $aReport);
 
                 $aResult = $this->_bIsApi ? $this->_oTemplate->getTimer($iContentId, $iProfileId) : ['code' => 0];
                 break;

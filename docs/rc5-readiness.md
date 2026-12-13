@@ -1,0 +1,80 @@
+# UNA 15 RC5 readiness
+
+**Hold the release.** On 13 December 2026 the proposed fixes are under review. The integration run used master `ab52dfe583` plus the changes below. The release owner still needs to freeze a reviewed master, regenerate the fold and rehearse the resulting packages. Use [#6627](https://github.com/unacms/UNA/pull/6627) for comparison only.
+
+The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives, three fresh RC5 installs and a restore. Both upgrades reached RC5. Compare the variant-specific schema and missing translations before approval. A populated upgrade of the full module set and the device checks remain open.
+
+## Review and merge order
+
+| Review items | Changes to review | Evidence and remaining checks |
+|---|---|---|
+| 2–4, 7 | [#6921](https://github.com/unacms/UNA/pull/6921) checks PHP, module coverage, installed versions and the migration ledger | 95 trial packs. Repeat coverage after the fold, verify Media and Podcasts distribution, and run the version checks on the upgraded site. |
+| 8–9 | [#6923](https://github.com/unacms/UNA/pull/6923) makes paused timer accounting transactional on the web and API. [#6922](https://github.com/unacms/UNA/pull/6922) fixes the archived group chooser uncovered in Tasks testing. | Rollback, retry and rounding covered. Allow disk space and measure locks when converting four tables to InnoDB. Verify concurrent stops on a populated copy. |
+| 10–11 | [#6924](https://github.com/unacms/UNA/pull/6924) isolates each digest, drops ineligible deliveries and retries transport failures for events under 48 hours old | Queue tests pass. Simulate two workers and interrupt a delivery. An accepted send followed by a crash before acknowledgement can still produce a duplicate. |
+| 12–13 | [#6925](https://github.com/unacms/UNA/pull/6925) protects active calls on provider failure. [#6929](https://github.com/unacms/UNA/pull/6929) preserves Jitsi settings during the fold. | Local outage, thread and six provider settings cases covered. Check historical threads and real calls on two devices. |
+| 14–15 | [#6926](https://github.com/unacms/UNA/pull/6926) reports interrupted AI streams and ties agent replies to the originating message | Partial stream and reply tests pass. Verify an interrupted provider session in the client. |
+| 16, 19 | [#6932](https://github.com/unacms/UNA/pull/6932) adds account, sign-in, legacy image and privacy checks | Verified public and private RC4 uploads after upgrade. Check real external identity providers and app handoff. |
+| 17 | Merge [#6928](https://github.com/unacms/UNA/pull/6928) into [#6919](https://github.com/unacms/UNA/pull/6919) before merging the feed changes | Verified the website and API in one suite. Repeat with a customised Timeline menu. |
+| 18 | [#6927](https://github.com/unacms/UNA/pull/6927) includes both commits from [#6878](https://github.com/unacms/UNA/pull/6878) and adds filtering and tests. Use [#6927](https://github.com/unacms/UNA/pull/6927) in place of [#6878](https://github.com/unacms/UNA/pull/6878). | Check request and unread counts after deletion, read and refresh across clients. |
+| 20 | Review [#6918](https://github.com/unacms/UNA/pull/6918) for responsive columns. [#6916](https://github.com/unacms/UNA/pull/6916) landed on master. [#6930](https://github.com/unacms/UNA/pull/6930) proposes standard CSS by default with WebGL available in Studio. | Deploy the web client and backend together. Empty settings would change to CSS. Test narrow viewports, keyboard focus, reduced motion and saved presets. |
+| 1, 5 | Merge [#6929](https://github.com/unacms/UNA/pull/6929) before [#6931](https://github.com/unacms/UNA/pull/6931) so the dry run tests all four refreshed patches. Regenerate [#6891](https://github.com/unacms/UNA/pull/6891) from frozen master. | The existing fold predates these migrations. Do not merge that version or cut from the trial branch. |
+| 6 | Rehearse a packaged RC4 upgrade, a fresh RC5 installation and recovery | Trial complete with differences. Repeat on the final packs. |
+
+Also include the three fixes found during packaging. [#6933](https://github.com/unacms/UNA/pull/6933) checks the requested modules, [#6934](https://github.com/unacms/UNA/pull/6934) restores DASH playback assets and [#6935](https://github.com/unacms/UNA/pull/6935) tracks the built Messenger files in Git.
+
+## Local UNA and NEO trial, 13 December
+
+The pre-fold integration checkout includes the groups above. The operator completed all five onboarding steps. Two members signed up through different clients, confirmed their accounts using local mail and received active personal profiles. The trial covered 150 guest routes per client at 1440, 820 and 390 pixels, including direct URL probes and sample content. It also covered 74 Studio entries including the system dashboard. Some entries only have settings or need an external provider. No live payments, provider sign-ins or mail campaigns were attempted.
+
+| First use | Fix to include before the freeze |
+| --- | --- |
+| Credits and Market | #6937 handles the empty catalog and cart errors. #6946 handles an empty cart without a seller. #6939 sends setup instructions as an API message. |
+| Editor and polls | #6938 loads missing tooltips. #6941 localizes vote counts and result controls. |
+| Membership and classes | #6940 handles restricted guests and empty plans. #6942 applies community prerequisites to the class creation form. |
+| Media | #6943 loads the shipped player icons locally. Playback worked in both clients after transcoding. |
+| Files and Wiki | #6944 routes browser downloads through the existing module endpoint. The downloaded bytes matched the UNA upload. #6945 offers page creation only for a permitted Wiki URI. #6947 renders Markdown and pages without a sidebar. |
+| Messenger and forms | #6948 sends signed-out visitors to login for Messenger. #6949 displays the server's character limit and live count on plain text areas. |
+| Sign-in and layout | #6950 returns a member to the configured Messenger inbox after sign-in. Checked on all three viewport sizes. Direct sign-in still opens Home. #6951 fills the row when only one uncapped column is present on the standard Wiki layout. |
+
+Of the 74 Studio entries, 46 had additional member or display observations and 28 were checked in Studio only. The operator selected a growth chart and opened the new quote form. A separate guest session switched to Lucid and Russian. The route inventory includes 19 paths without enabled API blocks and six probes that require object identifiers. Preserve those access and display settings.
+
+The focused run passed 58 PHP tests with 259 assertions and 22 NEO tests. No cases were skipped. The first-use fixes have no database migrations.
+
+Repeat the affected journeys on the packaged installation and an upgraded site. Verify each review and check result at the selected commit before freezing master. Browser viewport checks cover NEO web only. The local run leaves web-only blocks disabled in the app.
+
+## What the final fold must include
+
+The [review of #6891](https://github.com/unacms/UNA/pull/6891#issuecomment-7664232009) counted 87 new migration files at `881bcba0f8`. Relative to the same merge base (`433803dd8d`), master at `ab52dfe583` has 90. The integration trial has 93 with #6923 and #6930. Recount on frozen master. Merging master into the old fold leaves later files outside the baselines.
+
+- Regenerate in a separate PR. Compare the four patches, the generated results and the test and fixture changes in [#6891](https://github.com/unacms/UNA/pull/6891/files). Preserve coverage when tests refer to files consumed by the fold.
+- Account for all legacy files before retiring `BxDolMigrations::SCOPE_REQUIRED_AFTER`. Update the `packs.py folded` guard in the same change so that preparation still rejects an incomplete fold.
+- Check existing tour progress in the system PHP baseline. Record the dev-channel outcome for `search_tab_off` separately. A clean RC4 upgrade cannot show the effect on a site that ran earlier dev migrations.
+
+## Trial evidence
+
+The initial review started at `881bcba0f8`. For the runs below, the local integration included [#6918](https://github.com/unacms/UNA/pull/6918), [#6919](https://github.com/unacms/UNA/pull/6919) and [#6921](https://github.com/unacms/UNA/pull/6921)–[#6931](https://github.com/unacms/UNA/pull/6931). These local commits identify trial runs only. Repeat them on the final reviewed SHA.
+
+- On `b222ff8a45`, the RC4 to RC5 dry run covered 1,416 migration files with 325 baselines. The runner applied 1,313 executable originals twice on the RC4 scratch database, then ran the 325 patched baselines twice each on the RC4 and current schemas. All four patches passed the repeat check. No tracked baselines were written.
+- The 15 differences in `tmp/fold/check-migrations.txt` were 3 Media options, 10 Podcasts options, the time-dependent unsigned image cutoff and CRLF in the splash code. The latter matched after normalising line endings. The Messenger provider mismatch disappeared. Public, private, disabled, blank, whitespace and preselected provider scenarios passed two applications each.
+- Keep the 55 old-schema and 25 current-schema comparison rows for review. The latter are all submenu section rows. The old-schema rows include 25 section rows, 16 blocks, 13 settings and the home page. Inspect retained site choices on a populated upgrade.
+- RC4 fixture warnings affect Charts, Invites, Notifications and Timeline SQL. Confirm those modules on a real RC4 installation. The warning for `2026112083_onboarding_checklist.sql` concerns a tour rename and cleanup also carried by `2026120470_install_onboarding_tours.php`. Verify an account with existing tour progress. Review language warnings against installed languages before accepting them.
+- The trial generated 95 module packs with strict coverage. Media and Podcasts are new since RC4. A generated preflight rejected PHP 8.2.36 before database access and accepted PHP 8.3.37 with a simulated RC4 version. The NEO comparison on [#6930](https://github.com/unacms/UNA/pull/6930) found the same 297 lint errors and one type error on both sides.
+- [#6932](https://github.com/unacms/UNA/pull/6932) runs `scripts/release/check/rc5.sh` on an installed and seeded disposable checkout. Local integration `0e5e9f5af0` used PHP 8.3.37 and MariaDB 11.8. A single PHP process stopped early, so the runner splits groups at the existing 192 MB limit and keeps separate JUnit reports. Record distinct cases because one invitation test matches two groups.
+
+| Trial group | Passed | Assertions |
+|---|---:|---:|
+| Migrations | 43 | 260 |
+| Accounts and sign-in | 209 | 1,609 |
+| Media and privacy | 46 | 133 |
+| Features | 197 | 1,966 |
+
+494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. Merge the runner after #6918, #6928 into #6919, #6919 and #6921–#6923 so that all required tests are present.
+
+## Release sign-off
+
+1. [ ] Record included PRs and a frozen master SHA with passing PHP 8.3 and 8.5, migration, NEO and required CI checks. Re-run the acceptance command and retain the reports.
+2. [ ] Follow the [release instructions](../scripts/release/README.md). Give the dedicated fold process sufficient memory. The trial exceeded 1 GB and used `php -d memory_limit=-1` only for the isolated fold. Review all warnings and difference files before writing. Run `fold-patches.sh 15.0.0-RC5 --scratch --check` and check the written baselines as well. Validate migrations, run MigrationsDbTest, review and merge the fold once. Record the fold PR and merged SHA.
+3. [ ] Cut RC5 from folded master. Record the candidate SHA, system and module manifests, coverage, package and patch SHA-256 hashes. Carry subsequent changes as new migrations. Never rewrite merged baselines.
+4. [ ] Repeat the [94-module rehearsal](https://github.com/unacms/UNA/issues/6652) on a disposable, populated RC4 snapshot. Keep one module disabled and another enabled with `sync_app=0`. Include customised menus, languages, content and retained settings. Record the installed modules and compare the packaged upgrade with a fresh RC5 install.
+5. [ ] Verify the saved update channel, versions and ledger. Expect only install migrations for a disabled module and no app migrations when sync is off. Check the resulting state after enabling and syncing, then rerun migrations. A failed or waiting migration must prevent the pack from advancing its version. Verify recovery after interruption and a restore from snapshot.
+6. [ ] Complete the package journeys in `scripts/release/check/rc5.md`. Record the operator's first session, onboarding, member sign-up and profile creation, first use of installed modules and the corresponding NEO experience. Record browser, device, app build, reviewer and evidence. Resolve unexplained differences and record the release owner's decision before tagging.

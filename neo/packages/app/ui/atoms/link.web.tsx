@@ -5,6 +5,7 @@ import { useRouter } from 'app/lib/hooks/router'
 import { useCallback, type CSSProperties } from 'react';
 import { appSetting, cn, sanitazeUrl, isExternalUrl, decodeTextNode } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter';
+import { unaFileDownloadHref } from 'app/lib/navigation/una-app-path';
 import { opensInThisTab } from 'app/lib/navigation/same-tab-click';
 import type { LinkProps } from './link.types';
 
@@ -120,6 +121,16 @@ export default function ElementLink({
     // Early return for non-emulated links with empty href
     if (!href && emulate !== true) {
         return children;
+    }
+
+    const downloadHref = unaFileDownloadHref(href);
+    if (downloadHref) {
+        return (
+            <a {...domProps} href={downloadHref} download className={mode === 'plain' ? className : composedClassName}
+                onClick={handleLinkClick} onPointerDown={onPointerDown} aria-label={accessibleLabel}>
+                {children}
+            </a>
+        );
     }
 
     if (emulate === true){

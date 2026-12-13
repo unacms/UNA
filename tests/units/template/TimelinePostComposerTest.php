@@ -35,6 +35,8 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
     {
         $sCss = str_replace("\r", '', file_get_contents(__DIR__ . '/../../../modules/boonex/timeline/template/css/post.css'));
         $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-html-editor \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
+        // Quill rings its wrapper (template/css/tailwind.css), which sat as a second ring inside the text box's.
+        $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-wrapper \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
     }
 
     public function testComposerRendersItsCloseButtonOnEveryFormRender(): void
@@ -49,6 +51,15 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
             '#sys-cpf-form .bx-tl-composer-actions .sys-cpf-close',
             self::read('modules/boonex/timeline/template/css/post.css')
         );
+    }
+
+    public function testQuillLoadsTheTooltipsUsedByItsToolbar(): void
+    {
+        $sEditor = self::read('template/scripts/BxBaseEditorQuill.php');
+        preg_match_all("/_t\('(_sys_txt_quill_tooltip_[a-z0-9_]+)'\)/", self::read('inc/js/editor.quill.js'), $aKeys);
+        $this->assertContains('_sys_txt_quill_tooltip_align_left', $aKeys[1]);
+        foreach (array_unique($aKeys[1]) as $sKey)
+            $this->assertStringContainsString("'$sKey'", $sEditor);
     }
 
     public function testEmptyToolbarEditorJsHidesBlockToolbar(): void

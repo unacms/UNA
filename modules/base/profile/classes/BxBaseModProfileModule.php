@@ -1633,12 +1633,28 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
     {
         $mixedResult = parent::serviceGetTimelinePost($aEvent, $aBrowseParams);
 
-        if($mixedResult !== false && ($oAuthor = BxDolProfile::getInstanceByContentAndType($aEvent['object_id'], $this->_aModule['name'])) !== false)
+        /*
+         * A context (a group, an event, a space...) doesn't act as a profile: its creation post
+         * keeps its author, its own privacy and the module's text. Only a new member "joins".
+         */
+        if($mixedResult === false || !$this->serviceActAsProfile())
+            return $mixedResult;
+
+        if(($oAuthor = BxDolProfile::getInstanceByContentAndType($aEvent['object_id'], $this->_aModule['name'])) !== false) {
             $mixedResult['object_owner_id'] = $oAuthor->id();
 
+            /*
+             * At sign-up the event owner is the account's own (system) profile, and the feed
+             * would print "joined to <account>". The new profile is the owner of its post then.
+             * A profile someone created (an organization, a group) keeps its creator.
+             */
+            $oOwner = !empty($aEvent['owner_id']) ? BxDolProfile::getInstance($aEvent['owner_id']) : false;
+            if($oOwner && $oOwner->getModule() == 'system')
+                $mixedResult['owner_id'] = $oAuthor->id();
+        }
+
         // a new profile "joined", rather than "added person"
-        if($mixedResult !== false)
-            $mixedResult['sample_action'] = '_sys_txt_profile_joined_sample';
+        $mixedResult['sample_action'] = '_sys_txt_profile_joined_sample';
 
         /*
          * Item should be shown to the author only as a 'welcome' item just after join.

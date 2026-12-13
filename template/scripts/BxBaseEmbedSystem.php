@@ -94,8 +94,8 @@ class BxBaseEmbedSystem extends BxDolEmbed
         ]);
 
         $a = array_merge($a, [
-            'image' => $a['OGImage'] ? $a['OGImage'] : $a['thumbnailUrl'],
-            'logo' => $a['icon2'] ? $a['icon2'] : ($a['icon3'] ? $a['icon3'] : $a['icon']),
+            'image' => !empty($a['OGImage']) ? $a['OGImage'] : ($a['thumbnailUrl'] ?? ''),
+            'logo' => !empty($a['icon2']) ? $a['icon2'] : (!empty($a['icon3']) ? $a['icon3'] : ($a['icon'] ?? '')),
             'url' => $sUrl,
             'domain' => parse_url($sUrl, PHP_URL_HOST)
         ]);

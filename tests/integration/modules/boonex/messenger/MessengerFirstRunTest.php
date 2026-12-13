@@ -47,6 +47,23 @@ class MessengerFirstRunTest extends BxDolAccountTestCase
         parent::tearDown();
     }
 
+    public function testGuestMessengerPageOffersSignInWithoutInboxData(): void
+    {
+        $this->bxBecomeGuest();
+        $oPage = BxDolPage::getObjectInstance('bx_messenger_main');
+        $aPage = $oPage->getPageAPI();
+        $this->assertArrayNotHasKey('elements', $aPage);
+        $this->assertFalse($oPage->isAvailablePage());
+        if (BxDolPage::isLockedFromUnauthenticated('messenger')) {
+            $this->assertSame(403, $aPage['page_status']);
+        } else {
+            $this->assertSame(['redirect'], array_keys($aPage));
+            $this->assertSame('/login', parse_url($aPage['redirect'], PHP_URL_PATH));
+            parse_str(parse_url($aPage['redirect'], PHP_URL_QUERY), $aParams);
+            $this->assertSame('/messenger', $aParams['relocate']);
+        }
+    }
+
     public function testAccountWithoutProfileIsAskedToCreateOne(): void
     {
         $this->bxSignInMemberWithoutProfile();
