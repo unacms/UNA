@@ -79,7 +79,7 @@ class BxTasksTimeSummaryTest extends BxDolTestCase
     public function testManualIsWhatIsLeftOfLoggedAfterTheTimer()
     {
         //--- An entry logged from a 60 minutes timer and changed to 90 minutes, and one entered by hand: 45 minutes.
-        $aSummary = ['minutes' => 0, 'timer' => 0, 'billed' => 0];
+        $aSummary = $this->call('_getTimeSummaryTotals', []);
         $this->call('_addTimeSummaryTrack', [&$aSummary, ['value' => 90, 'timer' => 60, 'billed' => 90]]);
         $this->call('_addTimeSummaryTrack', [&$aSummary, ['value' => 45, 'timer' => 0, 'billed' => 45]]);
 

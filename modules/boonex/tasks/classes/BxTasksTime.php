@@ -133,6 +133,16 @@ class BxTasksTime extends BxTemplReport
 
     public function putReport($iObjectId, $iAuthorId, $mixedTrack, $bUndo = false)
     {
+        $aTrack = $this->storeReport($iObjectId, $iAuthorId, $mixedTrack, $bUndo);
+        if(!$aTrack)
+            return false;
+
+        $this->publishReport($iObjectId, $iAuthorId, $aTrack);
+        return true;
+    }
+
+    public function storeReport($iObjectId, $iAuthorId, $mixedTrack, $bUndo = false)
+    {
         if(!$this->_oQuery->putReport($iObjectId, $iAuthorId, $bUndo))
             return false;
 
@@ -146,6 +156,12 @@ class BxTasksTime extends BxTemplReport
         if(!$this->_oQuery->updateReport($iObjectId, $aTrack['value'], $bUndo))
             return false;
 
+        return $aTrack;
+    }
+
+    /** Publish activity and alerts only after the timer transaction has committed. */
+    public function publishReport($iObjectId, $iAuthorId, array $aTrack)
+    {
         $iObjectAuthorId = $this->_oQuery->getObjectAuthorId($iObjectId);
 
         /*

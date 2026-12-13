@@ -44,6 +44,42 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testTimerRoundsUpOnceAcrossHours(): void
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        foreach ([0 => 0, 1 => 1, 600 => 10, 3570 => 60, 3600 => 60, 3601 => 61, 7199 => 120] as $iSeconds => $iMinutes) {
+            $iActual = $oConfig->timerMinutes($iSeconds);
+            $this->assertSame($iMinutes, $iActual);
+            $this->assertEquals($iMinutes, $oConfig->time2points($oConfig->timeI2A($iActual), 60));
+        }
+    }
+
+    public function testFailedReportRestoresPausedTimerAndRetryChargesOnce(): void
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iTask = $this->_addTask([]);
+        $iContext = $oDb->getContextId($iTask);
+        $aTimer = ['content_id' => $iTask, 'profile_id' => 1, 'duration' => 60];
+        $aTrack = ['object_id' => $iTask, 'author_id' => 1, 'value' => 1, 'value_original' => 1,
+            'value_date' => time(), 'date' => time(), 'points' => 0.5, 'by_timer' => 1, 'author_nip' => 0];
+        try {
+            $aTimer['id'] = $oDb->insertTimer($aTimer);
+            $this->assertGreaterThan(0, $iContext);
+            $this->assertFalse($oDb->logPausedTimer($aTimer, $aTrack, fn() => false));
+            $this->assertFalse($oDb->isBudgetByContext($iContext));
+            $this->assertTrue($oDb->logPausedTimer($aTimer, $aTrack, fn() => true));
+            $this->assertFalse($oDb->logPausedTimer($aTimer, $aTrack, fn() => true));
+            $this->assertSame(1, (int)$oDb->getOne("SELECT COUNT(*) FROM bx_tasks_time_track WHERE object_id = ?", [$iTask]));
+            $this->assertEquals(0.5, $oDb->getOne("SELECT points_spent FROM bx_tasks_budget WHERE context_id = ?", [$iContext]));
+        }
+        finally {
+            $oDb->deleteTimer(['content_id' => $iTask]);
+            $oDb->query("DELETE FROM bx_tasks_time_track WHERE object_id = ?", [$iTask]);
+            if ($iContext)
+                $oDb->query("DELETE FROM bx_tasks_budget WHERE context_id = ?", [$iContext]);
+        }
+    }
+
     public function testBudgetInPointsSchemaIsThere()
     {
         $oDb = BxDolDb::getInstance();

@@ -411,7 +411,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_time` (
   `sum` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `bx_tasks_time_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -427,7 +427,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_time_track` (
   `points` float NOT NULL default '0',
   `date` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`)
-);
+) ENGINE=InnoDB;
 
 -- TABLE: timers
 CREATE TABLE IF NOT EXISTS `bx_tasks_timers` (
@@ -438,7 +438,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_timers` (
   `duration` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `timer` (`content_id`, `profile_id`)
-);
+) ENGINE=InnoDB;
 
 -- TABLE: budget
 CREATE TABLE IF NOT EXISTS `bx_tasks_budget` (
@@ -450,7 +450,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_budget` (
   `points_spent` float NOT NULL default '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `context_id` (`context_id`)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `bx_tasks_budget_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
