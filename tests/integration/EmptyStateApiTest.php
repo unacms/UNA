@@ -15,6 +15,27 @@ class EmptyStateApiTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testRestrictedPaidLevelsOfferGuestSignInInTheApi(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_acl'))
+            $this->markTestSkipped('Paid Levels is not installed.');
+
+        $this->bxBecomeGuest();
+        $oModule = clone BxDolModule::getInstance('bx_acl');
+        $bShow = $oModule->_oConfig->isShowToUnauthenticated();
+        $this->bxSetProtected($oModule, '_bIsApi', true, BxBaseModGeneralModule::class);
+
+        try {
+            $this->bxSetProtected($oModule->_oConfig, '_bShowToUnauthenticated', false, BxAclConfig::class);
+            $aBlocks = $oModule->serviceGetBlockView();
+        } finally {
+            $this->bxSetProtected($oModule->_oConfig, '_bShowToUnauthenticated', $bShow, BxAclConfig::class);
+        }
+        $this->assertCount(1, $aBlocks);
+        $this->assertSame('msg', $aBlocks[0]['type']);
+        $this->assertSame(['/login', '/create-account'], array_column($aBlocks[0]['empty_state']['buttons'], 'link'));
+    }
+
     public function testKeysAreResolvedAndOnlySiteLinksKept(): void
     {
         $a = BxDolEmptyState::resolve([
