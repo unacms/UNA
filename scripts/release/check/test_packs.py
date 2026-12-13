@@ -24,6 +24,10 @@ class ReleaseTests(unittest.TestCase):
         args = SimpleNamespace(since='old', to_ref='new', exclude=[])
         with patch.object(packs, 'git', return_value='modules/boonex/chat/migrations/test.php'), \
              patch.object(packs, 'git_has', return_value=True):
+            self.assertEqual(['modules/boonex/chat/migrations/test.php'],
+                             packs.module_changes('old', 'new', 'modules/boonex/chat'))
+            packs.git.assert_called_once_with('diff', '--name-only', 'old', 'new', '--',
+                                              'modules/boonex/chat', ':!modules/boonex/chat/updates')
             with self.assertRaisesRegex(SystemExit, 'chat'):
                 packs.check_coverage(args, [], ['chat'])
             packs.check_coverage(args, [('chat',)], ['chat'])

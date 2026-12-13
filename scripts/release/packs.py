@@ -427,6 +427,11 @@ def release_config(config, version, system_version):
     return re.sub(r"('compatible_with'\s*=>\s*array\(\s*)'[^']*'", lambda m: m.group(1) + "'%s'" % system_version, config, count=1)
 
 
+def module_changes(start, end, home):
+    # A migration alone needs a pack. Ignore only the packs themselves.
+    return git('diff', '--name-only', start, end, '--', home, ':!' + home + '/updates').splitlines()
+
+
 def check_coverage(args, built, modules):
     """Include migration-only changes even when the version already has a pack."""
     delivered = {row[0] for row in built}
@@ -437,7 +442,7 @@ def check_coverage(args, built, modules):
     missing = []
     for module in sorted(set(modules) - delivered):
         home = MODULES_DIR + '/' + module
-        files = git('diff', '--name-only', args.since, args.to_ref, '--', home, ':!' + home + '/updates').splitlines()
+        files = module_changes(args.since, args.to_ref, home)
         config = home + '/install/config.php'
         if not files:
             continue
@@ -474,12 +479,12 @@ def module_packs(args):
         from_ref = (args.from_ref or pack_commit(to_ref, module, last)) if last else None
         released = [n for n in git('ls-tree', '-d', '--name-only', to_ref, home + '/updates/').split() if n.endswith('_' + v_to)]
         if released and not args.rebuild:
-            if git('diff', '--name-only', pack_commit(to_ref, module, os.path.basename(released[0]).split('_')), to_ref, '--', home, ':!%s/updates' % home, ':!%s/migrations' % home).strip():
+            if module_changes(pack_commit(to_ref, module, os.path.basename(released[0]).split('_')), to_ref, home):
                 skipped.append((module, 'changed after its %s pack was made: raise the version in install/config.php, or pass --rebuild to make that pack again' % v_to))
             continue
         first = False
         if not from_ref:
-            if not git('diff', '--name-only', args.since, to_ref, '--', home, ':!%s/updates' % home, ':!%s/migrations' % home).strip():
+            if not module_changes(args.since, to_ref, home):
                 continue
             has_packs = bool(git('ls-tree', '-d', '--name-only', to_ref, home + '/updates/').split())
             if not args.first_packs or has_packs or module in (args.exclude or []) or not git_has(args.since, home + '/install/config.php'):
