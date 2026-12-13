@@ -270,8 +270,6 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     public function getViewsBlock($aParams)
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
-        $sJsObject = $this->_oConfig->getJsObjectView($aParams);
-        
         $sType = isset($aParams['type']) ? $aParams['type'] : '';
 
         $sMenu = $this->_oConfig->getObject('menu_view');
@@ -281,10 +279,19 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     	if(empty($aMenuItems) || !is_array($aMenuItems))
             return '';
 
-    	if(empty($sType)) {
-            $aMenuItem = array_shift($aMenuItems);
-            $sType = $aMenuItem['name'];
-    	}
+        /*
+         * The feeds are the items of the "Timeline view" menu that are on (Studio > Navigation), in its
+         * order, the same list the apps get with their home feed (getFeedsSwitcher). A type that is off
+         * there opens the first feed instead, and one feed needs no switcher.
+         */
+        $aFeeds = $this->getFeedsSwitcher($sType, $aMenuItems);
+        if($aFeeds['default'] !== $sType)
+            $aParams = $this->_setViewsType($aFeeds['default'], $aParams);
+        $sType = $aFeeds['default'];
+        $bSwitcher = count($aFeeds['items']) > 1;
+
+        $sJsObject = $this->_oConfig->getJsObjectView($aParams);
+
     	$oMenu->setSelected($this->_oConfig->getName(), $sType);
         $oMenu->addMarkers(array(
             'js_object_view' => $sJsObject
@@ -295,8 +302,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if ($this->_bIsApi) {
             $aData = $this->getViewBlock($aParams);
             return [
-                'content' => [bx_api_get_block('browse', array_merge(['unit' => 'feed', 'data' => $aData], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
-                'menu' => $oMenu->getCodeAPI()
+                'content' => [bx_api_get_block('browse', array_merge(['unit' => 'feed', 'data' => $aData, 'feeds' => $aFeeds], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
+                'menu' => $bSwitcher ? $oMenu->getCodeAPI() : ''
             ];
         }
 
@@ -305,10 +312,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             'hide_density_toggle' => $bWithDensityInHeader,
         ]));
 
-        $mixedMenu = $oMenu;
+        $mixedMenu = $bSwitcher ? $oMenu : '';
         if($bWithDensityInHeader && is_object($oMenu) && is_a($oMenu, 'BxTemplMenu')) {
             $oMenu->setTemplateById(BX_DB_MENU_TEMPLATE_TABS);
-            $mixedMenu = $oMenu->getCode() . $this->getDensityToggle();
+            $mixedMenu = ($bSwitcher ? $oMenu->getCode() : '') . $this->getDensityToggle();
         }
 
         return [
@@ -322,6 +329,52 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             ]),
             'menu' => $mixedMenu
         ];
+    }
+
+    /**
+     * The home feeds and their switcher, for the site and the apps alike: the items of the "Timeline
+     * view" menu (Studio > Navigation) that are on for the client asking (Site or Apps switch), in the
+     * menu's order. The default is the requested type when it is one of them, else the first.
+     * @param string $sSelected the type the block or the viewer's last choice asks for
+     * @param array|false $aMenuItems the menu's shown items, when the caller already has them
+     * @return array ['items' => [['name' => ..., 'title' => ...], ...], 'default' => name or '']
+     */
+    public function getFeedsSwitcher($sSelected = '', $aMenuItems = false)
+    {
+        if($aMenuItems === false) {
+            $oMenu = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_view'));
+            $aMenuItems = $oMenu ? $oMenu->getMenuItems() : [];
+        }
+
+        $aItems = [];
+        foreach((is_array($aMenuItems) ? $aMenuItems : []) as $aItem) {
+            if(empty($aItem['name']))
+                continue;
+
+            $aItems[] = [
+                'name' => $aItem['name'],
+                'title' => isset($aItem['title']) ? strip_tags((string)$aItem['title']) : ''
+            ];
+        }
+
+        $aNames = array_column($aItems, 'name');
+        return [
+            'items' => $aItems,
+            'default' => in_array($sSelected, $aNames, true) ? $sSelected : ($aNames[0] ?? '')
+        ];
+    }
+
+    protected function _setViewsType($sType, $aParams)
+    {
+        if($sType === '')
+            return $aParams;
+
+        $iPerPage = $this->_oConfig->getPerPage($sType);
+        return array_merge($aParams, [
+            'type' => $sType,
+            'per_page' => $iPerPage,
+            'per_page_default' => $iPerPage
+        ]);
     }
 
     public function getDensityToggle()

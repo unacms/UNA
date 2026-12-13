@@ -376,6 +376,10 @@ Push goes through a provider in `app/lib/push`: an object with `isConfigured`, `
 - The older `notifications.onesignal_prompt_delay_ms` and `onesignal_request_on_load` (`notifications` or `native`; `false` turns the dialog off) still apply where a fork sets them.
 - Sign-out calls `logoutPush()` (`lib/platform/session-cleanup.ts`), so the next account isn't sent the previous one's notifications. The same cleanup runs when a session starts, so a provider's `logout()` must be cheap when nothing is linked; OneSignal's only unlinks once its SDK is loaded in this run. A link belongs to the session it was asked for in (`pushSession()`, passed to `linkPushMember`): once that session has ended it is dropped, and an unlink waits for a link already on its way (`lib/push/sessions.ts`, with tests), so a member who answers the system's request after signing out is not linked again.
 
+### Home feeds
+
+The home page's feeds and their switcher are UNA's: the items of the "Timeline view" menu (Studio > Navigation, `bx_timeline_menu_view`) that are on, in the menu's order, with a Site and an Apps switch each. The site's Feed block draws them as tabs; the first page of each home feed block carries the ones on for the apps as `feeds` (`{ items: [{ name, title }], default }`, `BxTimelineTemplate::getFeedsSwitcher`). `lib/feed-switcher.ts` (with tests) maps UNA's types to the home layout's feeds (`feed` is `account`, `feed_and_hot` is `foryou`), takes icons from `feed.list` or its own defaults, and keeps the viewer's saved feed only while it is still offered, else UNA's default, as the site does. One feed shows no switcher, on either side. `feed.list` and `feed.default_feed` apply to a UNA that sends no `feeds`, or everywhere with `feed.follow_una: false`.
+
 ### Page header
 
 The page header is mounted once per `Layout` (`ui/molecules/header/page-header.js` / `.web.js`). A page never writes header state from an effect; it declares what it needs in its render tree with `PageHeaderOptions` from `app/ui/molecules/header/options`:
