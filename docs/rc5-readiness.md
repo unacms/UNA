@@ -33,6 +33,9 @@ The pre-fold integration checkout includes the groups above. The operator comple
 | Membership and classes | #6940 handles restricted guests and empty plans. #6942 applies community prerequisites to the class creation form. |
 | Media | #6943 loads the shipped player icons locally. Playback worked in both clients after transcoding. |
 | Files and Wiki | #6944 routes browser downloads through the existing module endpoint. The downloaded bytes matched the UNA upload. #6945 offers page creation only for a permitted Wiki URI. #6947 renders Markdown and pages without a sidebar. |
+| Messenger and forms | #6948 sends signed-out visitors to login for Messenger. #6949 displays the server's character limit and live count on plain text areas. |
+
+Of the 74 Studio entries, 42 had additional member or display observations and 32 were checked in Studio only. The route inventory includes 19 paths without enabled API blocks and six probes that require object identifiers. Preserve those access and display settings. Check the intended landing page after login from Messenger. NEO currently opens Home and the member can then open Messenger.
 
 Repeat the affected journeys on the packaged installation and an upgraded site. Verify each review and check result at the selected commit before freezing master. Browser viewport checks cover NEO web only. The local run leaves web-only blocks disabled in the app.
 
