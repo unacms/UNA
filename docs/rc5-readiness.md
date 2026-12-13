@@ -2,6 +2,8 @@
 
 **Hold the release.** On 13 December 2026 the proposed fixes are under review. The integration run used master `ab52dfe583` plus the changes below. The release owner still needs to freeze a reviewed master, regenerate the fold and rehearse the resulting packages. Use [#6627](https://github.com/unacms/UNA/pull/6627) for comparison only.
 
+The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives, three fresh RC5 installs and a restore. Both upgrades reached RC5. Compare the variant-specific schema and missing translations before approval. A populated upgrade of the full module set and the device checks remain open.
+
 ## Review and merge order
 
 | Review items | Changes to review | Evidence and remaining checks |
@@ -11,12 +13,14 @@
 | 10–11 | [#6924](https://github.com/unacms/UNA/pull/6924) isolates each digest and retries failed delivery | Queue tests pass. Simulate two workers and interrupt a delivery. An accepted send followed by a crash before acknowledgement can still produce a duplicate. |
 | 12–13 | [#6925](https://github.com/unacms/UNA/pull/6925) protects active calls on provider failure. [#6929](https://github.com/unacms/UNA/pull/6929) preserves Jitsi settings during the fold. | Local outage, thread and six provider settings cases covered. Check historical threads and real calls on two devices. |
 | 14–15 | [#6926](https://github.com/unacms/UNA/pull/6926) reports interrupted AI streams and ties agent replies to the originating message | Partial stream and reply tests pass. Verify an interrupted provider session in the client. |
-| 16, 19 | [#6932](https://github.com/unacms/UNA/pull/6932) adds account, sign-in, legacy image and privacy checks | Fixtures include a simulated old editor upload. Test actual pre-upgrade content, external identity providers and app handoff. |
+| 16, 19 | [#6932](https://github.com/unacms/UNA/pull/6932) adds account, sign-in, legacy image and privacy checks | Verified public and private RC4 uploads after upgrade. Check real external identity providers and app handoff. |
 | 17 | Merge [#6928](https://github.com/unacms/UNA/pull/6928) into [#6919](https://github.com/unacms/UNA/pull/6919) before merging the feed changes | Verified the website and API in one suite. Repeat with a customised Timeline menu. |
 | 18 | [#6927](https://github.com/unacms/UNA/pull/6927) includes both commits from [#6878](https://github.com/unacms/UNA/pull/6878) and adds filtering and tests. Use [#6927](https://github.com/unacms/UNA/pull/6927) in place of [#6878](https://github.com/unacms/UNA/pull/6878). | Check request and unread counts after deletion, read and refresh across clients. |
 | 20 | Review [#6918](https://github.com/unacms/UNA/pull/6918) for responsive columns. [#6916](https://github.com/unacms/UNA/pull/6916) landed on master. [#6930](https://github.com/unacms/UNA/pull/6930) proposes standard CSS by default with WebGL available in Studio. | Deploy the web client and backend together. Empty settings would change to CSS. Test narrow viewports, keyboard focus, reduced motion and saved presets. |
 | 1, 5 | Merge [#6929](https://github.com/unacms/UNA/pull/6929) before [#6931](https://github.com/unacms/UNA/pull/6931) so the dry run tests all four refreshed patches. Regenerate [#6891](https://github.com/unacms/UNA/pull/6891) from frozen master. | The existing fold predates these migrations. Do not merge that version or cut from the trial branch. |
-| 6 | Rehearse a packaged RC4 upgrade, a fresh RC5 installation and recovery | Waiting for final packs. Follow the checklist below. |
+| 6 | Rehearse a packaged RC4 upgrade, a fresh RC5 installation and recovery | Trial complete with differences. Repeat on the final packs. |
+
+Also include the three fixes found during packaging. [#6933](https://github.com/unacms/UNA/pull/6933) checks the requested modules, [#6934](https://github.com/unacms/UNA/pull/6934) restores DASH playback assets and [#6935](https://github.com/unacms/UNA/pull/6935) tracks the built Messenger files in Git.
 
 ## Trial evidence
 
