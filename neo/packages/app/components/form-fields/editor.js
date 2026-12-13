@@ -30,6 +30,10 @@ function PlainText(props) {
         onFocus,
         onBlur,
         inputRef,
+        inputId,
+        errorId,
+        invalid,
+        required,
     } = useFormField(props, {
         rules: getValidationRules(props),
         returnKey: false,
@@ -58,6 +62,7 @@ function PlainText(props) {
         <>
             <InputMulti
                 ref={inputRef}
+                id={inputId}
                 multiline
                 name={name}
                 placeholder={placeholder}
@@ -70,7 +75,9 @@ function PlainText(props) {
                 readOnly={readOnly}
                 editable={!readOnly}
                 aria-label={accessibility}
-                aria-describedby={showCount ? counterId : undefined}
+                aria-invalid={invalid || undefined}
+                aria-required={required || undefined}
+                aria-describedby={[errorId, showCount ? counterId : undefined].filter(Boolean).join(' ') || undefined}
                 onContentSizeChange={e => {
                     if (isAutoHeight) {
                         const next = Math.min(
