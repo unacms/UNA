@@ -9,8 +9,8 @@ The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives
 | Review items | Changes to review | Evidence and remaining checks |
 |---|---|---|
 | 2–4, 7 | [#6921](https://github.com/unacms/UNA/pull/6921) checks PHP, module coverage, installed versions and the migration ledger | 95 trial packs. Repeat coverage after the fold, verify Media and Podcasts distribution, and run the version checks on the upgraded site. |
-| 8–9 | [#6923](https://github.com/unacms/UNA/pull/6923) makes paused timer accounting transactional. [#6922](https://github.com/unacms/UNA/pull/6922) fixes the archived group chooser uncovered in Tasks testing. | Rollback, retry and rounding covered. Allow disk space and measure locks when converting four tables to InnoDB. Verify concurrent stops on a populated copy. |
-| 10–11 | [#6924](https://github.com/unacms/UNA/pull/6924) isolates each digest and retries failed delivery | Queue tests pass. Simulate two workers and interrupt a delivery. An accepted send followed by a crash before acknowledgement can still produce a duplicate. |
+| 8–9 | [#6923](https://github.com/unacms/UNA/pull/6923) makes paused timer accounting transactional on the web and API. [#6922](https://github.com/unacms/UNA/pull/6922) fixes the archived group chooser uncovered in Tasks testing. | Rollback, retry and rounding covered. Allow disk space and measure locks when converting four tables to InnoDB. Verify concurrent stops on a populated copy. |
+| 10–11 | [#6924](https://github.com/unacms/UNA/pull/6924) isolates each digest, drops ineligible deliveries and retries transport failures for events under 48 hours old | Queue tests pass. Simulate two workers and interrupt a delivery. An accepted send followed by a crash before acknowledgement can still produce a duplicate. |
 | 12–13 | [#6925](https://github.com/unacms/UNA/pull/6925) protects active calls on provider failure. [#6929](https://github.com/unacms/UNA/pull/6929) preserves Jitsi settings during the fold. | Local outage, thread and six provider settings cases covered. Check historical threads and real calls on two devices. |
 | 14–15 | [#6926](https://github.com/unacms/UNA/pull/6926) reports interrupted AI streams and ties agent replies to the originating message | Partial stream and reply tests pass. Verify an interrupted provider session in the client. |
 | 16, 19 | [#6932](https://github.com/unacms/UNA/pull/6932) adds account, sign-in, legacy image and privacy checks | Verified public and private RC4 uploads after upgrade. Check real external identity providers and app handoff. |
@@ -48,7 +48,7 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 | Media and privacy | 46 | 133 |
 | Features | 197 | 1,966 |
 
-494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See the [acceptance instructions](https://github.com/unacms/UNA/blob/4becda3660/scripts/release/check/rc5.md).
+494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. Merge the runner after #6918, #6928 into #6919, #6919 and #6921–#6923 so that all required tests are present.
 
 ## Release sign-off
 
