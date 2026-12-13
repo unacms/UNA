@@ -22,6 +22,19 @@ The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives
 
 Also include the three fixes found during packaging. [#6933](https://github.com/unacms/UNA/pull/6933) checks the requested modules, [#6934](https://github.com/unacms/UNA/pull/6934) restores DASH playback assets and [#6935](https://github.com/unacms/UNA/pull/6935) tracks the built Messenger files in Git.
 
+## Local UNA and NEO trial, 13 December
+
+The pre-fold integration checkout includes the groups above. The operator completed all five onboarding steps. Two members signed up through different clients, confirmed their accounts using local mail and received active personal profiles. The trial covered 144 guest routes per client at 1440, 820 and 390 pixels, including direct URL probes and sample content. It also covered 74 Studio entries including the system dashboard. Some entries only have settings or need an external provider. No live payments, provider sign-ins or mail campaigns were attempted.
+
+| First use | Fix to include before the freeze |
+| --- | --- |
+| Credits and Market | #6937 handles the empty catalog and cart errors. #6939 sends setup instructions as an API message. |
+| Editor and polls | #6938 loads missing tooltips. #6941 localizes vote counts and result controls. |
+| Membership and classes | #6940 handles restricted guests and empty plans. #6942 applies community prerequisites to the class creation form. |
+| Media | #6943 loads the shipped player icons locally. Playback worked in both clients after transcoding. |
+
+Repeat the affected journeys on the packaged installation and an upgraded site. Verify each review and check result at the selected commit before freezing master. Browser viewport checks cover NEO web only. The local run leaves web-only blocks disabled in the app.
+
 ## What the final fold must include
 
 The [review of #6891](https://github.com/unacms/UNA/pull/6891#issuecomment-7664232009) counted 87 new migration files at `881bcba0f8`. Relative to the same merge base (`433803dd8d`), master at `ab52dfe583` has 90. The integration trial has 93 with #6923 and #6930. Recount on frozen master. Merging master into the old fold leaves later files outside the baselines.
