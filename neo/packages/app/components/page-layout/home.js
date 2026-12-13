@@ -25,7 +25,7 @@ import { NeoButtonLink } from 'app/design/controls';
 import HomeCover from 'app/components/elements/covers/home-cover';
 import { PageFooter } from 'app/components/nav/menu-footer';
 import { hasMenuProfile } from 'app/components/elements/profile-menu';
-import { pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from 'app/lib/feed-switcher';
+import { hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from 'app/lib/feed-switcher';
 
 const getTimelineBlock = (name, timelineBlocks) => {
     const map = {
@@ -98,7 +98,7 @@ const homeColumns = ({ isWeb, currentUser, feedList, blocks, navBarBlocks, sideB
     const hasProfile = Boolean(appSetting('layout', 'show_profile_info') && currentUser)
     const hasLeftColumn = (hasProfile || feedList.length > 1 || navBarBlocks.length > 0)
     const hasSideColumns = isWeb && (hasLeftColumn || sideBarBlocks.length > 0)
-    const hasFeed = timelineBlocks.length > 0 || feedList.some(item => blocks?.[item.name + '_feed'])
+    const hasFeed = hasHomeFeed(feedList, timelineBlocks, blocks)
     // Native: the feed list owns the scrolling and the space under the floating header, so the cover and the center
     // blocks go at the top of the list (centerInFeed). Above the list they would sit under the header.
     const centerInFeed = !isWeb && hasFeed && !hasSideColumns

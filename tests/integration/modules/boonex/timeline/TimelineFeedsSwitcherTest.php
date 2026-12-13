@@ -12,10 +12,12 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
 {
     protected $_oModule;
     protected $_aApiBackup = [];
+    protected $_aGetBackup;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->_aGetBackup = $_GET;
 
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
             $this->markTestSkipped('Timeline is not installed.');
@@ -28,6 +30,7 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
 
     protected function tearDown(): void
     {
+        $_GET = $this->_aGetBackup;
         foreach (array_reverse($this->_aApiBackup) as $a)
             $this->bxSetProtected($a[0], '_bIsApi', $a[1], $a[2]);
         unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_timeline_menu_view']);
@@ -44,6 +47,12 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
 
     protected function setApi(bool $bApi): void
     {
+        if ($bApi)
+            $_GET['api'] = 1;
+        else
+            unset($_GET['api']);
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_timeline_menu_view']);
+
         foreach ([[$this->_oModule, BxBaseModGeneralModule::class], [$this->template(), BxBaseModGeneralTemplate::class]] as [$o, $sClass]) {
             $this->_aApiBackup[] = [$o, $this->bxGetProtected($o, '_bIsApi', $sClass), $sClass];
             $this->bxSetProtected($o, '_bIsApi', $bApi, $sClass);
@@ -62,7 +71,7 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
         $aRows = BxDolDb::getInstance()->getAll("SELECT * FROM `sys_menu_items` WHERE `set_name` = 'bx_timeline_menu_view' ORDER BY `order`");
         $aRows = array_values(array_filter($aRows, fn($a) => in_array($a['name'], $aNames, true)));
         foreach ($aRows as $i => $a)
-            $aRows[$i] = array_merge($a, ['active' => 1, 'active_api' => 1]);
+            $aRows[$i] = array_merge($a, ['active' => empty($_GET['api']) ? 1 : 0, 'active_api' => empty($_GET['api']) ? 0 : 1]);
 
         $aObject = $this->bxGetProtected($oMenu, '_aObject', BxDolMenu::class);
         $aObject['menu_items'] = $aRows;
@@ -141,7 +150,7 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
         $this->onlyFeeds(['hot']);
         $a = $this->template()->getViewsBlock($aParams);
         $this->assertSame('', $a['menu'], 'No switcher in the apps.');
-        $this->assertSame(['items' => [['name' => 'hot', 'title' => $a['content'][0]['data']['feeds']['items'][0]['title']]], 'default' => 'hot'], $a['content'][0]['data']['feeds']);
+        $this->assertSame(['items' => [['name' => 'hot', 'title' => _t('_bx_timeline_menu_item_title_hot')]], 'default' => 'hot'], $a['content'][0]['data']['feeds']);
     }
 
     public function testApiFeedBlocksSendTheFeedsOnTheirFirstPageOnly(): void

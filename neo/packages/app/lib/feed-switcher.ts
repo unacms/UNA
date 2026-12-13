@@ -100,3 +100,8 @@ export function pickFeedType(saved: string | null | undefined, list: FeedListIte
     if (fallback && names.includes(fallback)) return fallback;
     return names[0] ?? fallback ?? '';
 }
+
+/** After filtering the menu, a Timeline block alone cannot host the home cover or the top blocks. */
+export function hasHomeFeed(list: FeedListItem[], timelineBlocks: unknown[], blocks?: Record<string, unknown>): boolean {
+    return list.length > 0 && (timelineBlocks.length > 0 || list.some(item => blocks?.[item.name + '_feed']));
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
+import { hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
 
 const ownList = [{ name: 'foryou', icon: 'Sparkle', title: 'For you', showTitle: true }];
 
@@ -63,4 +63,11 @@ test('the feeds are read from the first home feed block that has them', () => {
     assert.equal(unaFeedsFromPage(data), una);
     assert.equal(unaFeedsFromPage({ elements: { cell_center: [{ source: 'bx_timeline:x', content: [{ data: {} }] }] } }), null);
     assert.equal(unaFeedsFromPage(null), null);
+});
+
+test('home keeps its content outside the feed when no menu feed can be rendered', () => {
+    assert.equal(hasHomeFeed([], [{}]), false);
+    assert.equal(hasHomeFeed(ownList, [{}]), true);
+    assert.equal(hasHomeFeed(ownList, [], {}), false);
+    assert.equal(hasHomeFeed(ownList, [], { foryou_feed: {} }), true);
 });
