@@ -37,7 +37,7 @@ function getServerSnapshot(): ResolvedWebGlass {
 
 /**
  * Apply raw `data.glass` from UNA's page API on the browser.
- * Passing `null` or `undefined` resets to the built-in iOS 27 Vertical Frosted default.
+ * Passing `null` or `undefined` resets to the standard CSS default.
  */
 export function applyWebGlassConfig(raw: Partial<Record<string, unknown>> | null | undefined): void {
     if (!isBrowser) return;

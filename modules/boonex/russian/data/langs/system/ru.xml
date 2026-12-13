@@ -968,8 +968,8 @@
 	<string name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Прозрачное чёткое]]></string>
 	<string name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Матовое (наклонный блик)]]></string>
 	<string name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 вертикальное матовое]]></string>
-	<string name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass (по умолчанию)]]></string>
-	<string name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Обычный CSS (без WebGL)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Обычный CSS (по умолчанию, без WebGL)]]></string>
 	<string name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Тёмная]]></string>
 	<string name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Светлая]]></string>
 	<string name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Преломление]]></string>

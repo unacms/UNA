@@ -8,8 +8,15 @@ import {
     resolveWebGlassConfig,
 } from './web-glass-config.ts';
 
-test('default preset is stock Liquid Glass A with pointer-following rim', () => {
+test('unconfigured sites use standard CSS without WebGL', () => {
     const resolved = resolveWebGlassConfig(null);
+    assert.equal(resolved.effect, 'standard');
+    assert.deepEqual(resolved, DEFAULT_RESOLVED_WEB_GLASS);
+    assert.deepEqual(resolveWebGlassConfig(WEB_GLASS_DEFAULTS), DEFAULT_RESOLVED_WEB_GLASS);
+});
+
+test('explicit Liquid Glass uses stock optics with pointer-following rim', () => {
+    const resolved = resolveWebGlassConfig({ preset: 'liquid' });
     assert.equal(resolved.preset, 'liquid');
     assert.equal(resolved.effect, 'liquid');
     assert.equal(resolved.blur, 0);
@@ -22,8 +29,6 @@ test('default preset is stock Liquid Glass A with pointer-following rim', () => 
     assert.equal(resolved.optics.shadowSoftness, 1);
     assert.equal(resolved.barBlur, 3);
     assert.equal(resolved.barTint, 0.72);
-    assert.deepEqual(resolved, DEFAULT_RESOLVED_WEB_GLASS);
-    assert.deepEqual(resolveWebGlassConfig(WEB_GLASS_DEFAULTS), DEFAULT_RESOLVED_WEB_GLASS);
 });
 
 test('ios27 preset uses strictly vertical frosted lighting', () => {
@@ -39,7 +44,7 @@ test('ios27 preset uses strictly vertical frosted lighting', () => {
     assert.equal(resolved.optics.shadowFlush, true);
 });
 
-test('unknown preset falls back to liquid and clamps out-of-range numeric values', () => {
+test('unknown preset falls back to standard and clamps out-of-range numeric values', () => {
     const normalized = normalizeWebGlassSettings({
         preset: 'unknown' as any,
         blur: 99,
@@ -50,7 +55,7 @@ test('unknown preset falls back to liquid and clamps out-of-range numeric values
         shadow: 10,
         shadow_softness: 0.01,
     });
-    assert.equal(normalized.preset, 'liquid');
+    assert.equal(normalized.preset, 'standard');
     assert.equal(normalized.blur, 8);
     assert.equal(normalized.tint, 0.1);
     assert.equal(normalized.highlight, 1);
