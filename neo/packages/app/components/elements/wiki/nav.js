@@ -141,7 +141,7 @@ export function ActiveBranchExpander({ currentPathComparable, items, setExpanded
 // `className`: the list's classes. The wiki sidebar passes `conductor.sidebar_nav`, so its
 // items line up with the sidebar title as in conductor sidebars.
 export function MenuWiki({ onNavigate, block, url, className = 'gap-0.5 lg:-mx-2' }) {
-    const data = block.content[0].data;
+    const data = block?.content?.[0]?.data;
     const routePathComparable = useCurrentPathComparable();
     // Prefer pageData.url so sidebar pushState (web) and in-layout swaps (native)
     // keep the active item in sync without waiting on the router.

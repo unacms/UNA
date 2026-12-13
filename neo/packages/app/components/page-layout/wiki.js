@@ -12,6 +12,7 @@ import {
 } from 'app/ui/molecules/page/resizable-panels'
 import { useBreakpoint, useBreakpointName, useIsDesktop } from 'app/context/measure'
 import { BlockWrapper } from 'app/components/block-wrapper'
+import EmptyState from 'app/ui/molecules/misc/empty-state'
 import { SidebarTitle } from 'app/ui/molecules/sidebar-title'
 import { BlockByData } from 'app/components/block'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
@@ -135,11 +136,11 @@ function PageContentWiki({ data, scrollRef, url }) {
     // Do not fall back to cell_right[0] — that cell may hold unrelated blocks.
     const rightBlock = findWikiTocBlock(pageData?.data)
     const breadcrumbs = useMemo(
-        () => buildWikiBreadcrumbs(
+        () => !leftMenu && !wikiCenterBlocks.length ? [] : buildWikiBreadcrumbs(
             leftMenu?.content?.[0]?.data?.content?.items,
             pageData.url || routeUrl,
         ),
-        [leftMenu, pageData.url, routeUrl],
+        [leftMenu, pageData.url, routeUrl, wikiCenterBlocks.length],
     )
 
     // TOC entries derived from the Markdown source (see extractMarkdownHeadings).
@@ -428,7 +429,14 @@ function PageContentWiki({ data, scrollRef, url }) {
                                     </View>
                                 </View>
                             ) : null}
-                           {wikiCenterBlocks.map((block) => (
+                            {!wikiCenterBlocks.length ? (
+                                <EmptyState
+                                    state={{ title: stripTags(pageData.data?.title), text: t('wiki_empty_page') }}
+                                    fallbackTitle={t('wiki_empty_page')}
+                                    fill={false}
+                                />
+                            ) : null}
+                            {wikiCenterBlocks.map((block) => (
                                 isWikiActionBlock(block) ? (
                                     <BlockByData
                                         key={`wiki-action-${block.id || block.source}`}
