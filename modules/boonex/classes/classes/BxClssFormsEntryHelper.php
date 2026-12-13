@@ -19,6 +19,11 @@ class BxClssFormsEntryHelper extends BxBaseModTextFormsEntryHelper
         parent::__construct($oModule);
     }
 
+    protected function getAddFormError($oForm)
+    {
+        return $oForm->getClassContextError();
+    }
+
     protected function redirectAfterDelete($aContentInfo, $sUrl = '')
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
