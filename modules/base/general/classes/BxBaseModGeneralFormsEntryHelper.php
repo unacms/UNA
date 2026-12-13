@@ -282,6 +282,12 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
         return array('code' => 0, 'message' => '', 'content' => $aContentInfo);
     }
 
+    // Module-specific prerequisites that depend on the initialized form, such as its context.
+    protected function getAddFormError($oForm)
+    {
+        return '';
+    }
+
     public function addDataForm ($sDisplay = false, $sCheckFunction = false)
     {
         if (!$sCheckFunction)
@@ -307,6 +313,9 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
 
         // check and display form
         $oForm->initChecker();
+        if (($sError = $this->getAddFormError($oForm)) !== '')
+            return $this->_bIsApi ? $this->prepareResponseAPI('msg', $sError) : $this->prepareResponse(MsgBox($sError), $bAsJson, 'msg');
+
         if (!$oForm->isSubmittedAndValid()) {
             if(!$oForm->isSubmitted() && isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($oProfile = BxDolProfile::getInstance()) !== false && ($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW'])) !== false)
                 $oPrivacy->deleteGroupCustomByProfileIdUnused($oProfile->id());
