@@ -2524,6 +2524,8 @@ class BxBasePage extends BxDolPage
             'logo' => BxBaseApiV2System::logos(),
             // The accent Designer picked (step => "r g b", NEO's --accent-*), or null for the default blue.
             'accent' => BxDolDesigns::getAccentScale() ?: null,
+            // Web Liquid Glass optics Designer set (Studio > Designer > Settings > Glass buttons), or null for the default iOS 27 vertical frosted preset.
+            'glass' => BxDolDesigns::getWebGlassSettings() ?: null,
             // The other sign-in methods turned on in Studio, for the apps' sign-in buttons (empty for a member).
             'auths' => BxDolService::call('system', 'get_auths_api', [], 'TemplServiceLogin'),
             'layout' => $bSplash ? 'splash' : str_replace('.html', '', $this->_aObject['template']),

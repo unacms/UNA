@@ -827,6 +827,7 @@
 	<string name="_adm_dsg_btn_logo_remove_mark"><![CDATA[Удалить знак светлой темы]]></string>
 	<string name="_adm_dsg_btn_logo_remove_mark_dark"><![CDATA[Удалить знак тёмной темы]]></string>
 	<string name="_adm_dsg_btn_make_default"><![CDATA[Сделать основным]]></string>
+	<string name="_adm_dsg_btn_settings_glass_reset"><![CDATA[Сбросить по умолчанию]]></string>
 	<string name="_adm_dsg_btn_splash_preview"><![CDATA[Показать изменения]]></string>
 	<string name="_adm_dsg_btn_splash_preview_fullscreen"><![CDATA[Просмотр на весь экран]]></string>
 	<string name="_adm_dsg_btn_tmpl_choose_default"><![CDATA[Выбрать шаблон по умолчанию]]></string>
@@ -887,6 +888,7 @@
 	<string name="_adm_dsg_inf_settings_section_accent"><![CDATA[Цвет ссылок, кнопок, переключателей и рамки фокуса на сайте, в Студии и в приложениях. Каждый вариант сохраняет читаемость текста (WCAG AA) в светлой и тёмной теме.]]></string>
 	<string name="_adm_dsg_inf_settings_section_corners"><![CDATA[Насколько скруглены углы блоков, кнопок, полей и всплывающих окон на сайте и в Студии. Капсулы и круги сохраняют форму.]]></string>
 	<string name="_adm_dsg_inf_settings_section_forms"><![CDATA[Как формы подписывают однострочные текстовые поля на сайте и в приложениях. Отдельному виду формы можно задать свой стиль в разделе <a href="{0}">Формы</a>. Приложение без плавающих подписей показывает их над полями.]]></string>
+	<string name="_adm_dsg_inf_settings_section_glass"><![CDATA[Настраивает оптику матового стекла для кнопок, вкладок и панелей NEO в веб-версии. В приложении для iOS используется системное стекло.]]></string>
 	<string name="_adm_dsg_inf_settings_section_header"><![CDATA[Ширина страниц, ширина шапки и подвала и место главного меню в шапке для каждого макета страницы, отдельно для гостей и для участников. Им следуют сайт и приложения; шаблон может задать свои в своих настройках.]]></string>
 	<string name="_adm_dsg_inf_settings_section_layout"><![CDATA[Где вокруг содержимого страницы стоят шапка, меню и подвал. Страницы со своим макетом в разделе <a href="{0}">Страницы</a> сохраняют его, остальные используют макеты ниже.]]></string>
 	<string name="_adm_dsg_inf_settings_section_template"><![CDATA[Шаблон отвечает за весь вид сайта: шапку, меню, цвета и шрифты. Все видят этот шаблон, если сами не выбрали другой включённый.]]></string>
@@ -959,6 +961,21 @@
 	<string name="_adm_dsg_txt_settings_footer_width"><![CDATA[Ширина подвала]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Во всю ширину]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[По ширине страницы]]></string>
+	<string name="_adm_dsg_txt_settings_glass_blur"><![CDATA[Размытие матовости, px]]></string>
+	<string name="_adm_dsg_txt_settings_glass_border"><![CDATA[Контур кромки]]></string>
+	<string name="_adm_dsg_txt_settings_glass_highlight"><![CDATA[Блик кромки]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset"><![CDATA[Пресет стиля]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Прозрачное чёткое]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Матовое (наклонный блик)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 вертикальное матовое]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass (по умолчанию)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Обычный CSS (без WebGL)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Тёмная]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Светлая]]></string>
+	<string name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Преломление]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow"><![CDATA[Глубина тени]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow_softness"><![CDATA[Мягкость тени]]></string>
+	<string name="_adm_dsg_txt_settings_glass_tint"><![CDATA[Непрозрачность поверхности]]></string>
 	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Выравнивание меню]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[Нет]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Меню сайта]]></string>
@@ -990,6 +1007,7 @@
 	<string name="_adm_dsg_txt_settings_section_accent"><![CDATA[Цвета]]></string>
 	<string name="_adm_dsg_txt_settings_section_corners"><![CDATA[Углы]]></string>
 	<string name="_adm_dsg_txt_settings_section_forms"><![CDATA[Формы]]></string>
+	<string name="_adm_dsg_txt_settings_section_glass"><![CDATA[Стеклянные кнопки (веб)]]></string>
 	<string name="_adm_dsg_txt_settings_section_header"><![CDATA[Страница, шапка и подвал]]></string>
 	<string name="_adm_dsg_txt_settings_section_layout"><![CDATA[Макет страниц]]></string>
 	<string name="_adm_dsg_txt_settings_section_template"><![CDATA[Шаблон сайта]]></string>
@@ -2280,6 +2298,7 @@
     <string name="_adm_stg_cpt_option_sys_default_curl_timeout"><![CDATA[cURL - Таймаут по умолчанию]]></string>
     <string name="_adm_stg_cpt_option_sys_default_socket_timeout"><![CDATA[Таймаут чтения HTTP контекста (в секундах, -1 - неограниченно)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_accent"><![CDATA[Акцентный цвет]]></string>
+    <string name="_adm_stg_cpt_option_sys_design_glass_web"><![CDATA[Стеклянные кнопки (веб)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius"><![CDATA[Размер скругления]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Плавные углы]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Множитель плавных углов]]></string>

@@ -42,6 +42,75 @@ class BxDolDesigns extends BxDolFactory implements iBxDolSingleton
     const ACCENT_DEFAULT = 'blue';
 
     /**
+     * Default preset for Web Liquid Glass buttons (Studio > Designer > Settings > Glass buttons (web)).
+     * Must stay in sync with NEO's `packages/app/lib/web-glass-config.ts`.
+     */
+    const GLASS_WEB_DEFAULT_PRESET = 'liquid';
+
+    protected static $_aWebGlassPresets = [
+        'liquid' => [
+            'preset' => 'liquid',
+            'blur' => 0.0,
+            'tint' => 0.6,
+            'highlight' => 1.0,
+            'border' => 0.0,
+            'refraction' => 1.0,
+            'shadow' => 1.0,
+            'shadow_softness' => 1.0,
+        ],
+        'ios27' => [
+            'preset' => 'ios27',
+            'blur' => 3.5,
+            'tint' => 0.72,
+            'highlight' => 0.85,
+            'border' => 0.16,
+            'refraction' => 0.9,
+            'shadow' => 0.85,
+            'shadow_softness' => 0.7,
+        ],
+        'frosted' => [
+            'preset' => 'frosted',
+            'blur' => 3.5,
+            'tint' => 0.74,
+            'highlight' => 0.35,
+            'border' => 0.14,
+            'refraction' => 1.0,
+            'shadow' => 0.9,
+            'shadow_softness' => 0.7,
+        ],
+        'crisp' => [
+            'preset' => 'crisp',
+            'blur' => 0.0,
+            'tint' => 0.5,
+            'highlight' => 0.75,
+            'border' => 0.28,
+            'refraction' => 1.0,
+            'shadow' => 0.7,
+            'shadow_softness' => 0.45,
+        ],
+        'standard' => [
+            'preset' => 'standard',
+            'blur' => 0.0,
+            'tint' => 0.6,
+            'highlight' => 1.0,
+            'border' => 0.0,
+            'refraction' => 1.0,
+            'shadow' => 1.0,
+            'shadow_softness' => 1.0,
+        ],
+    ];
+
+    protected static $_aWebGlassSliders = [
+        'blur' => ['min' => 0.0, 'max' => 8.0, 'step' => 0.1, 'unit' => 'px'],
+        'tint' => ['min' => 0.1, 'max' => 0.95, 'step' => 0.02, 'unit' => ''],
+        'highlight' => ['min' => 0.0, 'max' => 1.0, 'step' => 0.05, 'unit' => ''],
+        'border' => ['min' => 0.0, 'max' => 0.5, 'step' => 0.02, 'unit' => ''],
+        'refraction' => ['min' => 0.0, 'max' => 1.8, 'step' => 0.05, 'unit' => ''],
+        'shadow' => ['min' => 0.0, 'max' => 1.5, 'step' => 0.05, 'unit' => ''],
+        'shadow_softness' => ['min' => 0.2, 'max' => 1.5, 'step' => 0.05, 'unit' => ''],
+    ];
+
+    /**
      * Accent presets (sys_design_accent): a scale of 11 steps each, as "r g b", that every blue-* class of the site and
      * Studio reads (--bx-accent-*, template/css/tailwind.css) and that NEO gets as its --accent-* (`accent` of the page
      * JSON). Tailwind's own scales, except Orange, Green and Teal, whose 500-950 are one step darker: their 600 is too
@@ -148,6 +217,102 @@ class BxDolDesigns extends BxDolFactory implements iBxDolSingleton
     {
         $sAccent = self::getAccent();
         return $sAccent != self::ACCENT_DEFAULT ? self::$_aAccentPresets[$sAccent] : [];
+    }
+
+    /**
+     * Preset definitions for Web Liquid Glass buttons (Studio > Designer > Settings > Glass buttons (web)).
+     */
+    public static function getWebGlassPresets()
+    {
+        return self::$_aWebGlassPresets;
+    }
+
+    /**
+     * Slider bounds and steps for Web Liquid Glass optics.
+     */
+    public static function getWebGlassSliders()
+    {
+        return self::$_aWebGlassSliders;
+    }
+
+    /**
+     * Default Web Liquid Glass optics (iOS 27 vertical frosted).
+     */
+    public static function getWebGlassDefaults()
+    {
+        return self::$_aWebGlassPresets[self::GLASS_WEB_DEFAULT_PRESET];
+    }
+
+    /**
+     * Validate and clamp a Web Liquid Glass config array. Unknown presets fall back to GLASS_WEB_DEFAULT_PRESET.
+     */
+    public static function sanitizeWebGlassSettings($aInput)
+    {
+        $aInput = is_array($aInput) ? $aInput : [];
+        $sPreset = isset($aInput['preset']) && is_string($aInput['preset']) ? trim($aInput['preset']) : self::GLASS_WEB_DEFAULT_PRESET;
+        if(!isset(self::$_aWebGlassPresets[$sPreset]))
+            $sPreset = self::GLASS_WEB_DEFAULT_PRESET;
+
+        $aBase = self::$_aWebGlassPresets[$sPreset];
+        $aResult = ['preset' => $sPreset];
+
+        foreach(self::$_aWebGlassSliders as $sKey => $aBounds) {
+            $mixedRaw = $aInput[$sKey] ?? null;
+            if(is_string($mixedRaw))
+                $mixedRaw = str_replace(',', '.', trim($mixedRaw));
+
+            $fVal = is_numeric($mixedRaw) ? (float)$mixedRaw : (float)$aBase[$sKey];
+            $fVal = max($aBounds['min'], min($aBounds['max'], $fVal));
+            $aResult[$sKey] = round($fVal, 2);
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * Full normalized Web Liquid Glass config (for Studio Designer controls).
+     */
+    public static function getWebGlassConfig()
+    {
+        $sRaw = trim((string)getParam('sys_design_glass_web'));
+        if($sRaw === '')
+            return self::getWebGlassDefaults();
+
+        $aDecoded = json_decode($sRaw, true);
+        if(!is_array($aDecoded))
+            return self::getWebGlassDefaults();
+
+        return self::sanitizeWebGlassSettings($aDecoded);
+    }
+
+    /**
+     * Custom Web Liquid Glass config for the page API (`glass`), or an empty array when defaults apply so the
+     * payload carries `null` for uncustomized sites.
+     */
+    public static function getWebGlassSettings()
+    {
+        $sRaw = trim((string)getParam('sys_design_glass_web'));
+        if($sRaw === '')
+            return [];
+
+        $aDecoded = json_decode($sRaw, true);
+        if(!is_array($aDecoded))
+            return [];
+
+        $aConfig = self::sanitizeWebGlassSettings($aDecoded);
+        return $aConfig == self::getWebGlassDefaults() ? [] : $aConfig;
+    }
+
+    /**
+     * Encode sanitized Web Liquid Glass config for `sys_design_glass_web` ('' when matching defaults).
+     */
+    public static function encodeWebGlassSettings($aInput)
+    {
+        $aConfig = self::sanitizeWebGlassSettings($aInput);
+        if($aConfig == self::getWebGlassDefaults())
+            return '';
+
+        return json_encode($aConfig);
     }
 
     public static function getAspectRatioDefault($sType)

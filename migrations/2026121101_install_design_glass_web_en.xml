@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Designer > Settings > Glass buttons (web) English labels. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_design_glass_web"><![CDATA[Glass buttons (web)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_section_glass"><![CDATA[Glass buttons (web)]]></string_add>
+    <string_add name="_adm_dsg_inf_settings_section_glass"><![CDATA[Controls the frosted glass optics of NEO buttons, tabs, and floating bars on the web. Native iOS apps use system Liquid Glass.]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset"><![CDATA[Style preset]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass (default)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 vertical frosted]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Frosted (angled rim)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Clear crisp]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Standard CSS (no WebGL)]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_blur"><![CDATA[Frost blur, px]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_tint"><![CDATA[Surface tint]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_highlight"><![CDATA[Specular highlight]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_border"><![CDATA[Edge hairline]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Refraction]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_shadow"><![CDATA[Shadow depth]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_shadow_softness"><![CDATA[Shadow softness]]></string_add>
+    <string_add name="_adm_dsg_btn_settings_glass_reset"><![CDATA[Reset to defaults]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Light]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Dark]]></string_add>
+</resources>

@@ -43,6 +43,7 @@ import { Text } from 'app/design/typography';
 import { Icon } from 'app/ui/atoms/icon';
 import Link from 'app/ui/atoms/link';
 import Tooltip from 'app/ui/atoms/tooltip';
+import { LiquidGlassLayer } from 'app/ui/atoms/liquid-glass-bridge';
 import Loading from 'app/ui/atoms/loading';
 import { useIconClassColor } from 'app/ui/atoms/icon-class-color';
 import { useWindowWidth } from 'app/context/measure';
@@ -76,6 +77,7 @@ import { useNeoButtonGroupItem } from 'app/design/controls/neo-button/neo-button
 import type { NeoButtonAddon, NeoButtonClassNames, NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
 import { cueAttributes, usePressCueOverride, type PressCue } from 'app/lib/sound';
 import { useThemeName } from 'app/design/theme';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import { hexToRgba } from 'app/lib/reaction-display';
 
 export type { NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
@@ -561,6 +563,10 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
         transition,
         pressAnimation,
         glassEffect,
+        glassOptics,
+        glassBlur,
+        glassTint,
+        glassVerticalHighlight,
 
         // Style escape hatches
         className = '', textClassName = '', classNames = {},
@@ -938,12 +944,41 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
         });
     const addonContent = getAddon(addon, isTitle);
 
+    const webGlass = useWebGlassConfig();
     const glassFx = resolved.glassFx;
+    const liquidGlass = resolved.liquidGlass && !segment;
+    const liquidGlassMaterial =
+        resolved.style === 'glassProminent' || (resolved.style === 'glass' && !!selected && selectedState === 'pressedToggle')
+            ? 'tinted'
+            : 'clear';
+    const liquidGlassSwell = isInteractive && resolved.behaviors.pressAnimation;
+    const buttonDefaults = appSetting('theme', 'neo_button', 'defaults');
+    const resolvedGlassOptics = glassOptics ?? buttonDefaults?.glassOptics ?? webGlass.optics;
+    const resolvedGlassBlur = glassBlur ?? buttonDefaults?.glassBlur ?? webGlass.blur;
+    const resolvedGlassTint = glassTint ?? buttonDefaults?.glassTint ?? webGlass.tint;
+    const resolvedGlassVerticalHighlight =
+        glassVerticalHighlight ?? buttonDefaults?.glassVerticalHighlight ?? webGlass.verticalHighlight;
     // Consumers are this button's own label content, which re-renders with it.
     const contentValue = { textCls, iconSize: resolved.iconSize };
 
     const buttonElement = (
-        <Cnt {...cntProps} className={cn(cntProps.className, containerCls)}>
+        <Cnt
+            {...cntProps}
+            {...(liquidGlass ? { 'data-glass-host': '' } : null)}
+            className={cn(cntProps.className, containerCls)}
+        >
+            {liquidGlass ? (
+                <LiquidGlassLayer
+                    material={liquidGlassMaterial}
+                    tint={resolvedGlassTint}
+                    blur={resolvedGlassBlur}
+                    optics={resolvedGlassOptics}
+                    verticalHighlight={resolvedGlassVerticalHighlight}
+                    swell={liquidGlassSwell}
+                    pull={liquidGlassSwell}
+                    disabled={Boolean(disabled)}
+                />
+            ) : null}
             {glassFx ? <View className="neo-glass-rim" aria-hidden /> : null}
             <NeoButtonContentContext.Provider value={contentValue}>
                 {labelContent}
@@ -957,10 +992,10 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
                 isTitle ? <View className="z-10 ml-1">{addonContent}</View> : <View className="absolute top-0 right-0 w-full h-full z-20 pointer-events-none">{addonContent}</View>
             )}
             {/* press highlight overlay (visual feedback, runs in addition to
-                the per-style transition). Glass effect draws its own. */}
+                the per-style transition). Glass effect and WebGL2 Liquid Glass draw their own. */}
             {glassFx ? (
                 <View className="neo-glass-shine" aria-hidden />
-            ) : (resolved.style !== 'plain' && resolved.style !== 'link') ? (
+            ) : (!liquidGlass && resolved.style !== 'plain' && resolved.style !== 'link') ? (
                 <PressHighlight
                     active={isPressed}
                     rounded={roundedCls}
@@ -1005,6 +1040,10 @@ const NeoButtonStyled = (props: NeoButtonProps & { titleHidden?: boolean }) => {
             data-neo-glass={stateKey}
         >
             <View className={cn('neo-glass-shadow', resolved.rounded)} aria-hidden />
+            {buttonElement}
+        </View>
+    ) : liquidGlass ? (
+        <View className={wrapperClass}>
             {buttonElement}
         </View>
     ) : (

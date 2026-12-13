@@ -26,6 +26,8 @@ import {
     TABS_SELECTION_WEB_EASING,
 } from 'app/ui/molecules/tabs/tabs-selection-constants';
 import { cueAttributes } from 'app/lib/sound';
+import { LiquidGlassLayer, LiquidGlassLens } from 'app/ui/atoms/liquid-glass-bridge';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 
 /** Skip scrolling the active tab into view on the first paint only (tab changes after that scroll). */
 function useScrollActiveTabIntoView(
@@ -100,6 +102,7 @@ export default function Tabs({
     /** `fullWidth` is deprecated — same as `equalWidth` (first wins if both are set). */
     const useEqualWidth = equalWidth ?? fullWidth ?? false;
     const { t } = useTranslation();
+    const webGlass = useWebGlassConfig();
     const resolvedMoreMenuTitle = moreMenuTitle ?? moreLabel ?? t('More');
 
     const [currentTab, setCurrentTab] = useState(
@@ -275,14 +278,29 @@ export default function Tabs({
     const { moreIsActive, moreTriggerEndAlign, collapseHugStrip, tabBarWidthClass } =
         getTabsBarLayout({ overflow, hug, equalWidth: useEqualWidth, collapseLayout, currentTab });
 
+    const isGlassVariant = variant === 'glass' && indicator === 'pill' && webGlass.effect === 'liquid';
+
     const trackView = (
         <View
+            {...(isGlassVariant ? { 'data-glass-host': '' } : null)}
             className={cn(
                 variantCfg.track,
                 radiusTrack,
                 trackClassName
             )}
-        />
+        >
+            {isGlassVariant ? (
+                <LiquidGlassLayer
+                    material="clear"
+                    blur={webGlass.barBlur}
+                    tint={webGlass.barTint}
+                    optics={webGlass.optics}
+                    verticalHighlight={webGlass.verticalHighlight}
+                    swell={false}
+                    pull={false}
+                />
+            ) : null}
+        </View>
     );
 
     const selectionLayer = (
@@ -325,7 +343,10 @@ export default function Tabs({
     const scrollRow = (
         <View
             ref={listRef}
-            className="relative z-[1] w-full min-w-0 overflow-x-auto overflow-y-hidden"
+            className={cn(
+                'relative z-[1] w-full min-w-0',
+                isGlassVariant ? 'overflow-x-auto overflow-y-visible' : 'overflow-x-auto overflow-y-hidden'
+            )}
         >
             <View
                 className={cn(
@@ -336,10 +357,11 @@ export default function Tabs({
                 ref={headerWrapperRef}
                 onLayout={onHeaderLayout}
             >
-                {selectionLayer}
+                {!isGlassVariant && selectionLayer}
                 <TabsPrimitive.List
                     className={cn(
                         tabsTheme['u-controls-tabs-header-row'],
+                        isGlassVariant && 'isolate overflow-visible',
                         variantCfg.row,
                         radiusRow,
                         sizeCfg.header,
@@ -353,40 +375,56 @@ export default function Tabs({
                         listClassName
                     )}
                 >
-                    {tabs.map((tab) => (
-                        <TabsPrimitive.Trigger
-                            ref={(node) => {
-                                if (node) triggerRefs.current[tab.key] = node;
-                            }}
-                            key={tab.key}
-                            value={tab.key}
-                            onMouseDown={focusTriggerOnMouseDown}
-                            {...cueAttributes('select')}
-                            {...(hasTabContent(tab) ? null : NO_PANEL_PROPS)}
-                            style={{
-                                scrollMarginInline: scrollInset,
-                            }}
-                            className={cn(
-                                'relative z-[3]',
-                                tabsTheme['u-controls-tabs-header-item'],
-                                sizeCfg.item,
-                                radiusPill,
-                                tabStretch,
-                                tab.key === currentTab
-                                    ? variantCfg.trigger_active
-                                    : variantCfg.trigger_inactive,
-                                triggerClassName
-                            )}
-                        >
-                            <View className="min-w-0" onLayout={onHeaderLayout}>
-                                <Text
-                                    className={getTabTextClass(tab.key === currentTab, sizeCfg, variantCfg)}
-                                >
-                                    {tab.title}
-                                </Text>
-                            </View>
-                        </TabsPrimitive.Trigger>
-                    ))}
+                    {isGlassVariant ? <LiquidGlassLens value={currentTab ?? null} /> : null}
+                    {tabs.map((tab) => {
+                        const isSelected = tab.key === currentTab;
+                        return (
+                            <TabsPrimitive.Trigger
+                                ref={(node) => {
+                                    if (node) triggerRefs.current[tab.key] = node;
+                                }}
+                                key={tab.key}
+                                value={tab.key}
+                                onMouseDown={focusTriggerOnMouseDown}
+                                {...cueAttributes('select')}
+                                {...(hasTabContent(tab) ? null : NO_PANEL_PROPS)}
+                                style={{
+                                    scrollMarginInline: scrollInset,
+                                }}
+                                className={cn(
+                                    'relative z-[3]',
+                                    tabsTheme['u-controls-tabs-header-item'],
+                                    sizeCfg.item,
+                                    radiusPill,
+                                    tabStretch,
+                                    isSelected
+                                        ? variantCfg.trigger_active
+                                        : variantCfg.trigger_inactive,
+                                    triggerClassName
+                                )}
+                            >
+                                {isGlassVariant && isSelected ? (
+                                    <span
+                                        aria-hidden
+                                        data-glass-highlight=""
+                                        className={cn(
+                                            'pointer-events-none absolute inset-0 [[data-glass-moving]_&]:opacity-0',
+                                            radiusPill,
+                                            variantCfg.pill,
+                                            pillClassName
+                                        )}
+                                    />
+                                ) : null}
+                                <View className={cn('min-w-0', isGlassVariant && 'relative z-20')} onLayout={onHeaderLayout}>
+                                    <Text
+                                        className={getTabTextClass(isSelected, sizeCfg, variantCfg)}
+                                    >
+                                        {tab.title}
+                                    </Text>
+                                </View>
+                            </TabsPrimitive.Trigger>
+                        );
+                    })}
                 </TabsPrimitive.List>
             </View>
         </View>
@@ -407,7 +445,7 @@ export default function Tabs({
                 hug={hug}
             />
 
-            {selectionLayer}
+            {!isGlassVariant && selectionLayer}
 
             <TabsPrimitive.List
                     className={cn(
@@ -415,7 +453,8 @@ export default function Tabs({
                         variantCfg.row,
                         radiusRow,
                         sizeCfg.header,
-                        'flex flex-row flex-1 min-w-0 overflow-hidden flex-nowrap',
+                        'flex flex-row flex-1 min-w-0 flex-nowrap',
+                        isGlassVariant ? 'isolate overflow-visible' : 'overflow-hidden',
                         hug
                             ? 'w-max !flex-none shrink-0'
                             : 'w-full !flex-none shrink-0',
@@ -430,37 +469,53 @@ export default function Tabs({
                         listClassName
                     )}
                 >
-                    {collapseLayout.visibleTabs.map((tab: TabItem) => (
-                        <TabsPrimitive.Trigger
-                            ref={(node) => {
-                                if (node) triggerRefs.current[tab.key] = node;
-                            }}
-                            key={tab.key}
-                            value={tab.key}
-                            onMouseDown={focusTriggerOnMouseDown}
-                            {...cueAttributes('select')}
-                            {...(hasTabContent(tab) ? null : NO_PANEL_PROPS)}
-                            className={cn(
-                                'relative z-[3]',
-                                tabsTheme['u-controls-tabs-header-item'],
-                                sizeCfg.item,
-                                radiusPill,
-                                tabStretch,
-                                tab.key === currentTab
-                                    ? variantCfg.trigger_active
-                                    : variantCfg.trigger_inactive,
-                                triggerClassName
-                            )}
-                        >
-                            <View className="min-w-0" onLayout={onHeaderLayout}>
-                                <Text
-                                    className={getTabTextClass(tab.key === currentTab, sizeCfg, variantCfg)}
-                                >
-                                    {tab.title}
-                                </Text>
-                            </View>
-                        </TabsPrimitive.Trigger>
-                    ))}
+                    {isGlassVariant ? <LiquidGlassLens value={currentTab ?? null} /> : null}
+                    {collapseLayout.visibleTabs.map((tab: TabItem) => {
+                        const isSelected = tab.key === currentTab;
+                        return (
+                            <TabsPrimitive.Trigger
+                                ref={(node) => {
+                                    if (node) triggerRefs.current[tab.key] = node;
+                                }}
+                                key={tab.key}
+                                value={tab.key}
+                                onMouseDown={focusTriggerOnMouseDown}
+                                {...cueAttributes('select')}
+                                {...(hasTabContent(tab) ? null : NO_PANEL_PROPS)}
+                                className={cn(
+                                    'relative z-[3]',
+                                    tabsTheme['u-controls-tabs-header-item'],
+                                    sizeCfg.item,
+                                    radiusPill,
+                                    tabStretch,
+                                    isSelected
+                                        ? variantCfg.trigger_active
+                                        : variantCfg.trigger_inactive,
+                                    triggerClassName
+                                )}
+                            >
+                                {isGlassVariant && isSelected ? (
+                                    <span
+                                        aria-hidden
+                                        data-glass-highlight=""
+                                        className={cn(
+                                            'pointer-events-none absolute inset-0 [[data-glass-moving]_&]:opacity-0',
+                                            radiusPill,
+                                            variantCfg.pill,
+                                            pillClassName
+                                        )}
+                                    />
+                                ) : null}
+                                <View className={cn('min-w-0', isGlassVariant && 'relative z-20')} onLayout={onHeaderLayout}>
+                                    <Text
+                                        className={getTabTextClass(isSelected, sizeCfg, variantCfg)}
+                                    >
+                                        {tab.title}
+                                    </Text>
+                                </View>
+                            </TabsPrimitive.Trigger>
+                        );
+                    })}
                     {collapseLayout.overflowTabs.length > 0 && (
                         <DropdownMenu
                             mode="popup"
@@ -540,7 +595,8 @@ export default function Tabs({
                     {trackView}
                     <View
                         className={cn(
-                            'relative min-w-0 w-full overflow-hidden',
+                            'relative min-w-0 w-full',
+                            !isGlassVariant && 'overflow-hidden',
                             radiusTrack
                         )}
                     >
@@ -593,8 +649,9 @@ export default function Tabs({
                     className={cn(
                         // Clips the row to the track's corners. In collapse + hug the track and its own
                         // clip live in the w-max strip below; clipping here would cut the track's shadow.
+                        // Glass tabs stay unclipped so `GlassLens` can swell while travelling.
                         'relative min-w-0 w-full',
-                        !collapseHugStrip && cn('overflow-hidden', radiusTrack)
+                        !collapseHugStrip && !isGlassVariant && cn('overflow-hidden', radiusTrack)
                     )}
                 >
                     {overflow === 'collapse' ? collapseRow : scrollRow}

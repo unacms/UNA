@@ -832,6 +832,7 @@
 	<string name="_adm_dsg_btn_logo_remove_mark"><![CDATA[Remove the light mode mark]]></string>
 	<string name="_adm_dsg_btn_logo_remove_mark_dark"><![CDATA[Remove the dark mode mark]]></string>
 	<string name="_adm_dsg_btn_make_default"><![CDATA[Make Default]]></string>
+	<string name="_adm_dsg_btn_settings_glass_reset"><![CDATA[Reset to defaults]]></string>
 	<string name="_adm_dsg_btn_splash_preview"><![CDATA[Preview changes]]></string>
 	<string name="_adm_dsg_btn_splash_preview_fullscreen"><![CDATA[Preview in full screen]]></string>
 	<string name="_adm_dsg_btn_tmpl_choose_default"><![CDATA[Choose the default template]]></string>
@@ -892,6 +893,7 @@
 	<string name="_adm_dsg_inf_settings_section_accent"><![CDATA[The color of links, buttons, switches and focus rings, on the site, in Studio and in the apps. Every preset keeps text readable (WCAG AA) in light and dark mode.]]></string>
 	<string name="_adm_dsg_inf_settings_section_corners"><![CDATA[How round the corners of blocks, buttons, fields and popups are, on the site and in Studio. Pills and circles keep their shape.]]></string>
 	<string name="_adm_dsg_inf_settings_section_forms"><![CDATA[How forms label their one-line text fields, on the site and in the apps. A form display can use a style of its own, set in <a href="{0}">Forms</a>. An app without floating labels shows them above the fields.]]></string>
+	<string name="_adm_dsg_inf_settings_section_glass"><![CDATA[Controls the frosted glass optics of NEO buttons, tabs, and floating bars on the web. Native iOS apps use system Liquid Glass.]]></string>
 	<string name="_adm_dsg_inf_settings_section_header"><![CDATA[How wide pages, the header and the footer are, which menu the header shows and where it sits, for each page layout, for visitors and for members. The site and the apps follow these; a template can set its own in its settings.]]></string>
 	<string name="_adm_dsg_inf_settings_section_layout"><![CDATA[Where the header, menus and footer go around the content of a page. Pages with a layout of their own in <a href="{0}">Pages</a> keep it; all the others use the ones below.]]></string>
 	<string name="_adm_dsg_inf_settings_section_template"><![CDATA[The template draws the whole site: its header, menus, colors and fonts. Everyone sees this one unless they pick another enabled template themselves.]]></string>
@@ -964,6 +966,21 @@
 	<string name="_adm_dsg_txt_settings_footer_width"><![CDATA[Footer width]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Full width]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[Page width]]></string>
+	<string name="_adm_dsg_txt_settings_glass_blur"><![CDATA[Frost blur, px]]></string>
+	<string name="_adm_dsg_txt_settings_glass_border"><![CDATA[Edge hairline]]></string>
+	<string name="_adm_dsg_txt_settings_glass_highlight"><![CDATA[Specular highlight]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset"><![CDATA[Style preset]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Clear crisp]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Frosted (angled rim)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 vertical frosted]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass (default)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Standard CSS (no WebGL)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Dark]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Light]]></string>
+	<string name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Refraction]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow"><![CDATA[Shadow depth]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow_softness"><![CDATA[Shadow softness]]></string>
+	<string name="_adm_dsg_txt_settings_glass_tint"><![CDATA[Surface tint]]></string>
 	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Menu alignment]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[None]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Site menu]]></string>
@@ -995,6 +1012,7 @@
 	<string name="_adm_dsg_txt_settings_section_accent"><![CDATA[Colors]]></string>
 	<string name="_adm_dsg_txt_settings_section_corners"><![CDATA[Corners]]></string>
 	<string name="_adm_dsg_txt_settings_section_forms"><![CDATA[Forms]]></string>
+	<string name="_adm_dsg_txt_settings_section_glass"><![CDATA[Glass buttons (web)]]></string>
 	<string name="_adm_dsg_txt_settings_section_header"><![CDATA[Page, header and footer]]></string>
 	<string name="_adm_dsg_txt_settings_section_layout"><![CDATA[Page layout]]></string>
 	<string name="_adm_dsg_txt_settings_section_template"><![CDATA[Site template]]></string>
@@ -2308,6 +2326,7 @@
     <string name="_adm_stg_cpt_option_sys_default_curl_timeout"><![CDATA[cURL - default timeout]]></string>
     <string name="_adm_stg_cpt_option_sys_default_socket_timeout"><![CDATA[HTTP context read timeout (in seconds, -1 - unlimit)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_accent"><![CDATA[Accent color]]></string>
+    <string name="_adm_stg_cpt_option_sys_design_glass_web"><![CDATA[Glass buttons (web)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius"><![CDATA[Corner size]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Smooth corners]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Smooth corner multiplier]]></string>
