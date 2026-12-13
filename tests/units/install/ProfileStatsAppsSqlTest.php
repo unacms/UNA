@@ -97,8 +97,8 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
 
         // each migration turns the shipped value off, for this one item only
         $aMigrations = [
-            'migrations/2026120490_install_profile_stats_no_profile_item.sql' => 'active',
-            'migrations/2026120491_app_profile_stats_no_profile_item.sql' => 'active_api',
+            'tests/fixtures/rc5/migrations/2026120490_install_profile_stats_no_profile_item.sql' => 'active',
+            'tests/fixtures/rc5/migrations/2026120491_app_profile_stats_no_profile_item.sql' => 'active_api',
         ];
         foreach ($aMigrations as $sFile => $sField) {
             $sSql = self::read(self::ROOT . $sFile);
@@ -110,9 +110,9 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
     public function testMigrationsChangeOnlyTheShippedValue(): void
     {
         $aFiles = [
-            'migrations/2026112461_app_profile_stats_connections.sql' => "`active_api` = 0\n    AND NOT EXISTS (SELECT 1 FROM `sys_migrations` WHERE `module` = 'system' AND `id` = '2026112460_profile_stats_connections_in_apps' AND `status` IN ('applied', 'baseline', 'skipped'));",
-            'modules/boonex/persons/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
-            'modules/boonex/organizations/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
+            'tests/fixtures/rc5/migrations/2026112461_app_profile_stats_connections.sql' => "`active_api` = 0\n    AND NOT EXISTS (SELECT 1 FROM `sys_migrations` WHERE `module` = 'system' AND `id` = '2026112460_profile_stats_connections_in_apps' AND `status` IN ('applied', 'baseline', 'skipped'));",
+            'tests/fixtures/rc5/modules/boonex/persons/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
+            'tests/fixtures/rc5/modules/boonex/organizations/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
         ];
         foreach ($aFiles as $sFile => $sOld) {
             $sSql = self::read(self::ROOT . $sFile);

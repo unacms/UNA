@@ -40,7 +40,7 @@ class ForumListGridEngineTest extends \PHPUnit\Framework\TestCase
 
     public function testAnUpdatedSiteMovesTheDiscussionListsBack(): void
     {
-        $aFiles = glob(__DIR__ . '/../../../modules/boonex/forum/migrations/*_enable_list_classic_grid.sql');
+        $aFiles = glob(__DIR__ . '/../../../tests/fixtures/rc5/modules/boonex/forum/migrations/*_enable_list_classic_grid.sql');
         $this->assertCount(1, $aFiles);
 
         $sSql = str_replace("\r\n", "\n", file_get_contents($aFiles[0]));

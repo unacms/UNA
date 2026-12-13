@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Compact discussion rows: activity subtitle and row action strings. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_forum_txt_replied_ago"><![CDATA[{0} replied {1}]]></string_add>
+    <string_add name="_bx_forum_txt_posted_ago"><![CDATA[{0} posted {1}]]></string_add>
+    <string_add name="_bx_forum_txt_copy_link"><![CDATA[Copy link]]></string_add>
+</resources>

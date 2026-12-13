@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Visitor toolbar: a toolbar of its own for visitors, chosen in Designer. -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_dsg_txt_settings_header_toolbar"><![CDATA[Панель]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_toolbar_member"><![CDATA[Панель инструментов]]></string_add>
+    <string_add name="_adm_dsg_txt_settings_header_toolbar_visitor"><![CDATA[Панель посетителя]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_header_toolbar_standard_visitor"><![CDATA[Панель шапки на стандартных страницах для посетителей]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_header_toolbar_application_visitor"><![CDATA[Панель шапки на страницах приложения для посетителей]]></string_add>
+    <string_add name="_sys_menu_info_toolbar_visitor"><![CDATA[Инструменты шапки для посетителей: поиск, вход и регистрация. Пункт без иконки - кнопка с текстом; основной пункт - главная кнопка. Показывается там, где в Дизайнере панель - «Панель посетителя».]]></string_add>
+    <string_add name="_sys_menu_set_title_toolbar_visitor"><![CDATA[Панель посетителя]]></string_add>
+    <string_add name="_sys_menu_title_toolbar_visitor"><![CDATA[Панель посетителя]]></string_add>
+</resources>

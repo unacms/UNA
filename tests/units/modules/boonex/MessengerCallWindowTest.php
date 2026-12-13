@@ -11,7 +11,7 @@ class MessengerCallWindowTest extends \PHPUnit\Framework\TestCase
 
     private static function read(string $sPath): string
     {
-        $s = file_get_contents(self::ROOT . $sPath);
+        $s = file_get_contents((str_starts_with($sPath, 'migrations/') ? __DIR__ . '/../../../fixtures/rc5/modules/boonex/messenger/' : self::ROOT) . $sPath);
         if ($s === false)
             self::fail($sPath . ' is not readable.');
 

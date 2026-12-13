@@ -30,7 +30,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     /** A site installed before keeps Main menu for both: its migration adds the options as they were. */
     public function testAnInstalledSiteKeepsMainMenu(): void
     {
-        $s = self::read('migrations/2026120260_install_header_menu.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120260_install_header_menu.sql');
 
         foreach (['visitor', 'member'] as $sWho)
             $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', 'main', 'select', 'main,site,none'", $s);
@@ -96,7 +96,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     /** Installed sites get the same, and a second run adds nothing. */
     public function testMigrationsAddOnlyWhatIsMissing(): void
     {
-        $s = self::read('migrations/2026120260_install_header_menu.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120260_install_header_menu.sql');
 
         $this->assertSame(2, substr_count($s, "NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_header_menu_standard_"));
         $this->assertStringContainsString('INSERT IGNORE INTO `sys_menu_sets`', $s);
@@ -105,8 +105,8 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(6, substr_count($s, 'INSERT INTO `sys_menu_items`'));
         $this->assertSame(6, substr_count($s, 'WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name` = '));
 
-        $this->assertStringContainsString('UNA-Migration-Scope: app', self::read('migrations/2026120261_app_header_menu.sql'));
-        $this->assertStringContainsString('UNA-Migration-Scope: enable', self::read('modules/boonex/artificer/migrations/2026120260_enable_compact_site_menu.sql'));
+        $this->assertStringContainsString('UNA-Migration-Scope: app', self::read('tests/fixtures/rc5/migrations/2026120261_app_header_menu.sql'));
+        $this->assertStringContainsString('UNA-Migration-Scope: enable', self::read('tests/fixtures/rc5/modules/boonex/artificer/migrations/2026120260_enable_compact_site_menu.sql'));
     }
 
     /** The menu button, the styles and templates' scripts find the header's menu by Main menu's id, whichever menu it is. */
@@ -150,6 +150,6 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertNotFalse($iAlign);
         $this->assertLessThan($iAlign, $iMenu, 'Menu, then its alignment, then the header width.');
 
-        $this->assertStringContainsString("SET `s`.`String` = 'Menu alignment' WHERE `k`.`Key` = '_adm_dsg_txt_settings_header_align' AND `l`.`Name` = 'en' AND BINARY `s`.`String` = 'Main menu';", self::read('migrations/2026120340_install_designer_menu_alignment.sql'));
+        $this->assertStringContainsString("SET `s`.`String` = 'Menu alignment' WHERE `k`.`Key` = '_adm_dsg_txt_settings_header_align' AND `l`.`Name` = 'en' AND BINARY `s`.`String` = 'Main menu';", self::read('tests/fixtures/rc5/migrations/2026120340_install_designer_menu_alignment.sql'));
     }
 }

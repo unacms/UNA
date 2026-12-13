@@ -31,7 +31,7 @@ class CardButtonsAppSqlTest extends PHPUnit\Framework\TestCase
     public function testEachModuleHasItsMigration(): void
     {
         foreach(self::MODULES as $sDir => $sModule) {
-            $sSql = (string)file_get_contents(__DIR__ . '/../../../modules/boonex/' . $sDir . '/migrations/2026111810_card_buttons_in_apps.sql');
+            $sSql = (string)file_get_contents(__DIR__ . '/../../../tests/fixtures/rc5/modules/boonex/' . $sDir . '/migrations/2026111810_card_buttons_in_apps.sql');
 
             $this->assertStringContainsString('UNA-Migration-Min-System-Version:', $sSql, $sModule);
             $this->assertStringContainsString("`set_name`='" . $sModule . "_snippet_meta' AND `module`='" . $sModule . "' AND `name` IN " . self::MIGRATED[$sModule] . " AND `active_api`=0", $sSql, $sModule);

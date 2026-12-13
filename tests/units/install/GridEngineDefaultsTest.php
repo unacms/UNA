@@ -46,10 +46,10 @@ class GridEngineDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testAnUpdatedSiteMovesEveryStudioGridAndNoOther(): void
     {
         // The column an updated site gets is '' by default: its grids keep the classic grid.
-        $this->assertStringContainsString("'engine', \"varchar(16) NOT NULL DEFAULT ''", self::read('migrations/2026112000_grid_engine.php'));
+        $this->assertStringContainsString("'engine', \"varchar(16) NOT NULL DEFAULT ''", self::read('tests/fixtures/rc5/migrations/2026112000_grid_engine.php'));
 
         $aMoved = [];
-        foreach (glob(__DIR__ . '/../../../migrations/*.sql') as $sFile) {
+        foreach (array_merge(glob(__DIR__ . '/../../../migrations/*.sql'), glob(__DIR__ . '/../../fixtures/rc5/migrations/*.sql')) as $sFile) {
             $sSql = str_replace("\r\n", "\n", file_get_contents($sFile));
             if (!preg_match_all("/UPDATE `sys_objects_grid` SET `engine` = 'ag' WHERE `object` (?:= '([a-z_]+)'|IN \\(([^)]*)\\))/", $sSql, $aMatches, PREG_SET_ORDER))
                 continue;

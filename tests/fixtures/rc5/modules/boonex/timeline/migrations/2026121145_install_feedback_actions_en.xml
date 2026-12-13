@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Studio > Timeline > Settings: the actions of the Feedback module (added_question, added_answer) had no strings -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_timeline_alert_action_added_question"><![CDATA[add question]]></string_add>
+    <string_add name="_bx_timeline_alert_action_added_answer"><![CDATA[add answer]]></string_add>
+</resources>

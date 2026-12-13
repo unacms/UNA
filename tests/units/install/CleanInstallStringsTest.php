@@ -34,7 +34,7 @@ class CleanInstallStringsTest extends BxDolTestCase
 
     private static function ruMigration(string $sName): string
     {
-        $aFiles = glob(self::ROOT . 'modules/boonex/russian/migrations/20261211??_install_' . $sName . '_ru.xml');
+        $aFiles = glob(self::ROOT . 'tests/fixtures/rc5/modules/boonex/russian/migrations/20261211??_install_' . $sName . '_ru.xml');
         if (count($aFiles) != 1)
             self::fail('The Russian migration ' . $sName . ' is missing.');
 
@@ -76,7 +76,7 @@ class CleanInstallStringsTest extends BxDolTestCase
         foreach (['events' => ['Events', 'Followed events', 'Отслеживаемые события'], 'groups' => ['Groups', 'Followed groups', 'Отслеживаемые группы'], 'jobs' => ['Jobs', 'Followed jobs', 'Отслеживаемые задания']] as $sModule => [$sCategory, $sEn, $sRu]) {
             $sKey = '_bx_' . $sModule . '_page_title_followed_entries';
             $this->assertString($sEn, 'modules/boonex/' . $sModule . '/install/langs/en.xml', $sKey);
-            $this->assertString($sEn, 'modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_followed_title_archived_filter_en.xml', $sKey);
+            $this->assertString($sEn, 'tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_followed_title_archived_filter_en.xml', $sKey);
             $this->assertString($sRu, 'modules/boonex/russian/data/langs/bx_' . $sModule . '/ru.xml', $sKey);
 
             $sRuMigration = self::ruMigration($sModule . '_followed_title_archived_filter');
@@ -98,7 +98,7 @@ class CleanInstallStringsTest extends BxDolTestCase
             $this->assertStringContainsString('name="_bx_payment_' . $sSuffix . '"', $sRu, $sSuffix);
         }
 
-        $sMigration = self::read('modules/boonex/payment/migrations/' . self::MIGRATION . '_install_join_errors_en.xml');
+        $sMigration = self::read('tests/fixtures/rc5/modules/boonex/payment/migrations/' . self::MIGRATION . '_install_join_errors_en.xml');
         $sRuMigration = self::ruMigration('payment_join_errors');
         foreach (['_bx_payment_err_not_allowed', '_bx_payment_err_not_processed'] as $sKey) {
             $this->assertSame(self::string($sEn, $sKey), self::string($sMigration, $sKey));
@@ -120,7 +120,7 @@ class CleanInstallStringsTest extends BxDolTestCase
         $sFeedback = self::read('modules/boonex/feedback/install/langs/en.xml');
         $sTimeline = self::read('modules/boonex/timeline/install/langs/en.xml');
         $sTimelineRu = self::read('modules/boonex/russian/data/langs/bx_timeline/ru.xml');
-        $sMigration = self::read('modules/boonex/timeline/migrations/' . self::MIGRATION . '_install_feedback_actions_en.xml');
+        $sMigration = self::read('tests/fixtures/rc5/modules/boonex/timeline/migrations/' . self::MIGRATION . '_install_feedback_actions_en.xml');
         $sRuMigration = self::ruMigration('timeline_feedback_actions');
         foreach ($a[1] as $sAction) {
             if (strpos($sFeedback, 'name="_bx_feedback_alert_action_' . $sAction . '"') !== false)
@@ -137,7 +137,7 @@ class CleanInstallStringsTest extends BxDolTestCase
     {
         $sKey = '_bx_anon_follow_txt_button';
         $this->assertString('Follow anonymously', 'modules/boonex/anon_follow/install/langs/en.xml', $sKey);
-        $this->assertString('Follow anonymously', 'modules/boonex/anon_follow/migrations/' . self::MIGRATION . '_install_follow_button_en.xml', $sKey);
+        $this->assertString('Follow anonymously', 'tests/fixtures/rc5/modules/boonex/anon_follow/migrations/' . self::MIGRATION . '_install_follow_button_en.xml', $sKey);
     }
 
     public function testApiModuleTileAndHelp(): void
@@ -147,7 +147,7 @@ class CleanInstallStringsTest extends BxDolTestCase
         $this->assertNotSame(self::string($sSystem, '_adm_wgt_cpt_api'), self::string($sLang, '_bx_api'), 'Two Studio tiles with the same name.');
         $this->assertStringNotContainsString(' oly ', self::string($sLang, '_bx_api_help'));
 
-        $sMigration = self::read('modules/boonex/api/migrations/' . self::MIGRATION . '_install_tile_help_en.xml');
+        $sMigration = self::read('tests/fixtures/rc5/modules/boonex/api/migrations/' . self::MIGRATION . '_install_tile_help_en.xml');
         foreach (['_bx_api', '_bx_api_help'] as $sKey)
             $this->assertSame(self::string($sLang, $sKey), self::string($sMigration, $sKey));
     }
@@ -155,7 +155,7 @@ class CleanInstallStringsTest extends BxDolTestCase
     public function testAlbumNameFieldIsTitle(): void
     {
         $sLang = self::read('modules/boonex/albums/install/langs/en.xml');
-        $sMigration = self::read('modules/boonex/albums/migrations/' . self::MIGRATION . '_install_title_field_en.xml');
+        $sMigration = self::read('tests/fixtures/rc5/modules/boonex/albums/migrations/' . self::MIGRATION . '_install_title_field_en.xml');
         foreach (['_bx_albums_form_entry_input_sys_title', '_bx_albums_form_entry_input_title', '_bx_albums_form_entry_input_title_err'] as $sKey) {
             $this->assertStringStartsWith('Title', self::string($sLang, $sKey));
             $this->assertSame(self::string($sLang, $sKey), self::string($sMigration, $sKey));
@@ -169,13 +169,13 @@ class CleanInstallStringsTest extends BxDolTestCase
             $this->assertString('Archived', 'modules/boonex/' . $sModule . '/install/langs/en.xml', $sKey);
             $this->assertString('Архивные', 'modules/boonex/russian/data/langs/bx_' . $sModule . '/ru.xml', $sKey);
 
-            $aFiles = glob(self::ROOT . 'modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_*_en.xml');
+            $aFiles = glob(self::ROOT . 'tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_*_en.xml');
             $this->assertCount(1, $aFiles, $sModule);
             $sMigration = str_replace("\r\n", "\n", file_get_contents($aFiles[0]));
             $this->assertSame('Archived', self::string($sMigration, $sKey));
             $this->assertStringContainsString('old="Hidden"', $sMigration, 'An admin\'s own wording stays.');
 
-            $aFiles = glob(self::ROOT . 'modules/boonex/russian/migrations/20261211??_install_' . $sModule . '_*_ru.xml');
+            $aFiles = glob(self::ROOT . 'tests/fixtures/rc5/modules/boonex/russian/migrations/20261211??_install_' . $sModule . '_*_ru.xml');
             $sRuMigration = '';
             foreach ($aFiles as $sFile)
                 if (strpos($s = file_get_contents($sFile), $sKey) !== false)
@@ -188,8 +188,8 @@ class CleanInstallStringsTest extends BxDolTestCase
     public function testPaymentSettingsLink(): void
     {
         $aStrings = [
-            ['modules/boonex/market/install/langs/en.xml', 'modules/boonex/market/migrations/' . self::MIGRATION . '_install_payment_settings_link_en.xml', '_bx_market_err_not_accept_payments'],
-            ['modules/boonex/english/data/langs/system/en.xml', 'migrations/2026121151_install_payment_settings_link_en.xml', '_sys_payments_err_not_accept_payments'],
+            ['modules/boonex/market/install/langs/en.xml', 'tests/fixtures/rc5/modules/boonex/market/migrations/' . self::MIGRATION . '_install_payment_settings_link_en.xml', '_bx_market_err_not_accept_payments'],
+            ['modules/boonex/english/data/langs/system/en.xml', 'tests/fixtures/rc5/migrations/2026121151_install_payment_settings_link_en.xml', '_sys_payments_err_not_accept_payments'],
             ['modules/boonex/russian/data/langs/bx_market/ru.xml', 'MARKET_RU', '_bx_market_err_not_accept_payments'],
             ['modules/boonex/russian/data/langs/system/ru.xml', 'SYSTEM_RU', '_sys_payments_err_not_accept_payments'],
         ];
@@ -209,7 +209,7 @@ class CleanInstallStringsTest extends BxDolTestCase
     {
         foreach (['persons' => ['_bx_persons_', 'Create personal profile'], 'organizations' => ['_bx_orgs_', 'Create organization profile']] as $sModule => [$sPrefix, $sTitle]) {
             $sLang = self::read('modules/boonex/' . $sModule . '/install/langs/en.xml');
-            $sMigration = self::read('modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_create_profile_title_en.xml');
+            $sMigration = self::read('tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/' . self::MIGRATION . '_install_create_profile_title_en.xml');
             foreach (['page_title_sys_create_profile', 'page_title_create_profile', 'page_block_title_create_profile'] as $sKey) {
                 $this->assertSame($sTitle, self::string($sLang, $sPrefix . $sKey));
                 $this->assertSame($sTitle, self::string($sMigration, $sPrefix . $sKey));
@@ -229,7 +229,7 @@ class CleanInstallStringsTest extends BxDolTestCase
         $aValues = array_map(fn($s) => trim($s, " '"), explode(',', "'bx_events_create_profile', " . $m[2]));
         $this->assertSame('0', $aValues[array_search('cover', $aColumns)], 'No cover: the block title is the one heading.');
 
-        $sMigration = self::read('modules/boonex/events/migrations/2026121146_enable_create_page_cover.sql');
+        $sMigration = self::read('tests/fixtures/rc5/modules/boonex/events/migrations/2026121146_enable_create_page_cover.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: enable', $sMigration);
         $this->assertStringContainsString("SET `cover` = 0 WHERE `object` = 'bx_events_create_profile' AND `cover` IS NULL", $sMigration);
     }

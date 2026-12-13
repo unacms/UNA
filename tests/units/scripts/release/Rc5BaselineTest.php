@@ -1,0 +1,41 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+class Rc5BaselineTest extends TestCase
+{
+    private const ROOT = __DIR__ . '/../../../../';
+
+    public function testEveryHistoricalInputIsCoveredInItsOwnFolder(): void
+    {
+        $sRoot = self::ROOT . 'tests/fixtures/rc5/';
+        $aFolders = array_merge(['migrations'], glob($sRoot . 'modules/*/*/migrations', GLOB_ONLYDIR));
+        foreach ($aFolders as $sFolder) {
+            $sRelative = str_replace($sRoot, '', $sFolder);
+            $aInputs = glob($sRoot . $sRelative . '/20*.*');
+            $this->assertNotEmpty($aInputs, $sRelative);
+            $aBaselines = glob(self::ROOT . $sRelative . '/*_baseline_15_0_0_rc5*');
+            $this->assertNotEmpty($aBaselines, $sRelative);
+            foreach ($aBaselines as $sBaseline) {
+                $this->assertSame(1, preg_match('/UNA-Migration-Baseline-Covers: ([^\\r\\n]+)/', file_get_contents($sBaseline), $aMatch), $sBaseline);
+                $aCovered = array_flip(explode(' ', trim($aMatch[1])));
+                foreach ($aInputs as $sInput) {
+                    $this->assertArrayHasKey(pathinfo($sInput, PATHINFO_FILENAME), $aCovered, $sBaseline);
+                    $this->assertFileDoesNotExist(self::ROOT . $sRelative . '/' . basename($sInput));
+                }
+            }
+        }
+    }
+
+    public function testGuestSignupIsInTheSystemAndAppBaselines(): void
+    {
+        $sFolder = self::ROOT . 'migrations/';
+        $aInstall = glob($sFolder . '*_install_baseline_15_0_0_rc5.php');
+        $aApp = glob($sFolder . '*_app_baseline_15_0_0_rc5.sql');
+        $this->assertCount(1, $aInstall);
+        $this->assertCount(1, $aApp);
+        $sWhere = "`set_name` = 'sys_toolbar_member' AND `module` = 'system' AND `name` = 'create-account'";
+        $this->assertStringContainsString("WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE " . $sWhere . ");", file_get_contents($aInstall[0]));
+        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api` = '1' WHERE " . $sWhere . " AND `active_api` = '0';", file_get_contents($aApp[0]));
+    }
+}

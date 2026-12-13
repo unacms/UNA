@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Network section: title and links named "Network" (was "Connections") and the friends tab named "Friends" (was "All friends"). -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_menu_item_title_connections" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_menu_item_title_system_connections" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_menu_title_con_submenu" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_menu_title_public_con_submenu" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_menu_set_title_con_submenu" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_menu_item_title_con_friends" old="Все друзья"><![CDATA[Друзья]]></string_upd>
+    <string_upd name="_sys_page_title_con_network" old="Связи"><![CDATA[Сеть]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_network" old="Обзор связей"><![CDATA[Обзор сети]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_friends" old="Связи - Друзья"><![CDATA[Сеть - Друзья]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_friend_requests" old="Связи - Хотят дружить"><![CDATA[Сеть - Хотят дружить]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_friend_requested" old="Связи - Запрошенная дружба"><![CDATA[Сеть - Запрошенная дружба]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_following" old="Связи - Подписан на"><![CDATA[Сеть - Подписан на]]></string_upd>
+    <string_upd name="_sys_page_title_system_con_followers" old="Связи - Подписчики"><![CDATA[Сеть - Подписчики]]></string_upd>
+</resources>

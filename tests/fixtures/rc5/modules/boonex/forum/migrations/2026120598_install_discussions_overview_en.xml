@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Discussions overview (/discussions): page, block, tab, and submenu strings. -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_forum_page_title_sys_overview"><![CDATA[Discussions overview]]></string_add>
+    <string_add name="_bx_forum_page_title_overview"><![CDATA[Discussions]]></string_add>
+    <string_add name="_bx_forum_page_block_title_my_discussions"><![CDATA[My discussions]]></string_add>
+    <string_add name="_bx_forum_page_block_title_recently_updated_entries"><![CDATA[Recently updated discussions]]></string_add>
+    <string_add name="_bx_forum_menu_item_title_system_entries_overview"><![CDATA[Overview]]></string_add>
+    <string_add name="_bx_forum_menu_item_title_entries_overview"><![CDATA[Overview]]></string_add>
+    <string_add name="_bx_forum_tab_my_created"><![CDATA[Created]]></string_add>
+    <string_add name="_bx_forum_tab_my_commented"><![CDATA[Commented]]></string_add>
+</resources>

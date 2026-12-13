@@ -40,7 +40,7 @@ class ArchiveAndConfirmationWordingTest extends BxDolTestCase
     {
         foreach (self::CONTEXTS as $sModule => $sType) {
             $sLang = self::read('modules/boonex/' . $sModule . '/install/langs/en.xml');
-            $sMigration = self::read('modules/boonex/' . $sModule . '/migrations/2026121160_install_archive_sentence_case_en.xml');
+            $sMigration = self::read('tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/2026121160_install_archive_sentence_case_en.xml');
 
             foreach (['form_profile_display_edit_status', 'page_title_sys_edit_profile_status', 'page_title_edit_profile_status', 'page_block_title_edit_profile_status'] as $sKey) {
                 $this->assertSame('Edit status', self::string($sLang, '_bx_' . $sModule . '_' . $sKey), $sModule);
@@ -67,10 +67,10 @@ class ArchiveAndConfirmationWordingTest extends BxDolTestCase
         foreach (['{0}', '{1}', '{2}'] as $sMarker)
             $this->assertStringContainsString($sMarker, $sEn, 'BxDolAccount passes the resend URL, the email and the confirmation URL.');
 
-        $this->assertSame($sEn, self::string(self::read('migrations/2026121161_install_unconfirmed_email_banner_en.xml'), $sKey));
+        $this->assertSame($sEn, self::string(self::read('tests/fixtures/rc5/migrations/2026121161_install_unconfirmed_email_banner_en.xml'), $sKey));
 
         $sRu = self::string(self::read('modules/boonex/russian/data/langs/system/ru.xml'), $sKey);
-        $sRuMigration = self::read('modules/boonex/russian/migrations/2026121161_install_unconfirmed_email_banner_ru.xml');
+        $sRuMigration = self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026121161_install_unconfirmed_email_banner_ru.xml');
         $this->assertSame($sRu, self::string($sRuMigration, $sKey));
         $this->assertStringContainsString('category="System"', $sRuMigration);
         foreach (['{0}', '{1}', '{2}'] as $sMarker)

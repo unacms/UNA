@@ -30,7 +30,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     /** A site installed before keeps Toolbar for visitors: the migration adds the options with 'member'. */
     public function testAnInstalledSiteKeepsTheMembersToolbar(): void
     {
-        $s = self::read('migrations/2026120350_install_visitor_toolbar.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120350_install_visitor_toolbar.sql');
 
         foreach (['standard', 'application'] as $sLayout) {
             $this->assertStringContainsString("'sys_header_toolbar_" . $sLayout . "_visitor', '_adm_stg_cpt_option_sys_header_toolbar_" . $sLayout . "_visitor', 'member', 'select', 'member,visitor'", $s);
@@ -60,7 +60,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     /** Small buttons (36px), as the visitors' Site menu; a site that has it gets the size unless an admin chose one. */
     public function testVisitorToolbarIsSmall(): void
     {
-        $s = self::read('migrations/2026120360_install_visitor_toolbar_small.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120360_install_visitor_toolbar_small.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: install', $s);
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `button_size` = 'small' WHERE `object` = 'sys_toolbar_visitor' AND `button_size` = '';", $s);
 
@@ -98,7 +98,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_toolbar_visitor' AND `module`='system' AND `name` IN ('search', 'login', 'create-account');", self::read('modules/system/install/sql/enable-app-menus.sql'));
         $this->assertStringNotContainsString('active_api', implode("\n", preg_grep('/sys_toolbar_visitor/', explode("\n", self::read('install/sql/system.sql')))));
 
-        $s = self::read('migrations/2026120351_app_visitor_toolbar.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120351_app_visitor_toolbar.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: app', $s);
         $this->assertStringContainsString("`set_name` = 'sys_toolbar_visitor'", $s);
     }
@@ -131,8 +131,8 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     /** Every new string has its English and Russian migration. */
     public function testTheStringsHaveMigrations(): void
     {
-        $sEn = self::read('migrations/2026120352_install_visitor_toolbar_en.xml');
-        $sRu = self::read('modules/boonex/russian/migrations/2026120352_install_visitor_toolbar_ru.xml');
+        $sEn = self::read('tests/fixtures/rc5/migrations/2026120352_install_visitor_toolbar_en.xml');
+        $sRu = self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026120352_install_visitor_toolbar_ru.xml');
 
         foreach (['_sys_menu_title_toolbar_visitor', '_sys_menu_set_title_toolbar_visitor', '_sys_menu_info_toolbar_visitor', '_adm_dsg_txt_settings_header_toolbar', '_adm_dsg_txt_settings_header_toolbar_member', '_adm_dsg_txt_settings_header_toolbar_visitor', '_adm_stg_cpt_option_sys_header_toolbar_standard_visitor', '_adm_stg_cpt_option_sys_header_toolbar_application_visitor'] as $sKey) {
             $this->assertStringContainsString('"' . $sKey . '"', $sEn, $sKey);

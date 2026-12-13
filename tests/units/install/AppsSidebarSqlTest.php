@@ -60,7 +60,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
     public function testInstalledSitesGetTheSameFromTheMigration(): void
     {
         $sSystem = self::read('install/sql/system.sql');
-        $sMigration = self::read('migrations/2026110900_apps_sidebar.sql');
+        $sMigration = self::read('tests/fixtures/rc5/migrations/2026110900_apps_sidebar.sql');
 
         foreach (['sys_apps_sidebar', 'sys_apps_menu'] as $sSet) {
             $this->assertSame(self::items($sSystem, $sSet), self::items($sMigration, $sSet), $sSet);
@@ -69,8 +69,8 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
         }
         // it adds rows and changes none
         $this->assertDoesNotMatchRegularExpression('/^\s*(UPDATE|DELETE|REPLACE)\b/mi', $sMigration);
-        $this->assertStringContainsString("'sys_profile_memberships'", self::read('migrations/2026110924_profile_memberships.sql'));
-        $this->assertDoesNotMatchRegularExpression('/^\s*(UPDATE|DELETE|REPLACE)\b/mi', self::read('migrations/2026110924_profile_memberships.sql'));
+        $this->assertStringContainsString("'sys_profile_memberships'", self::read('tests/fixtures/rc5/migrations/2026110924_profile_memberships.sql'));
+        $this->assertDoesNotMatchRegularExpression('/^\s*(UPDATE|DELETE|REPLACE)\b/mi', self::read('tests/fixtures/rc5/migrations/2026110924_profile_memberships.sql'));
     }
 
     public function testModulesPutTheirItemsInTheAppsMenu(): void
@@ -85,7 +85,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
             $this->assertFileExists(self::ROOT . $sDir . '/install/sql/enable-app.sql', $sDir);
             $sApp = self::read($sDir . '/install/sql/enable-app.sql');
             $sMigrations = '';
-            foreach (glob(self::ROOT . $sDir . '/migrations/*.sql') ?: [] as $sFile)
+            foreach (array_merge(glob(self::ROOT . $sDir . '/migrations/*.sql') ?: [], glob(self::ROOT . 'tests/fixtures/rc5/' . $sDir . '/migrations/*.sql') ?: []) as $sFile)
                 $sMigrations .= str_replace("\r", '', (string)file_get_contents($sFile));
             foreach (array_keys($aItems) as $sName) {
                 $this->assertMatchesRegularExpression("/SET `active_api`=1 WHERE `set_name`='sys_apps_menu' AND `module`='bx_[a-z_]+' AND `name`='" . preg_quote($sName, '/') . "';/", $sApp, $sName . ' is on in the apps');
@@ -137,7 +137,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
         }
         foreach (['2026110900_apps_sidebar.sql', '2026110924_profile_memberships.sql'] as $sFile)
             foreach (['sys_site', 'sys_profile_stats', 'sys_site_panel'] as $sSet) {
-                $sSql = self::read('migrations/' . $sFile);
+                $sSql = self::read('tests/fixtures/rc5/migrations/' . $sFile);
                 $this->assertSame([], self::items($sSql, $sSet), $sFile . ' adds nothing to ' . $sSet);
                 $this->assertStringNotContainsString("`set_name` = '" . $sSet . "'", $sSql, $sFile . ' leaves ' . $sSet . ' alone');
             }

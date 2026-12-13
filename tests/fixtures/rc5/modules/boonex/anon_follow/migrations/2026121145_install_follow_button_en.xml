@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Guest follow: the button said "Follow anonimus" -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_anon_follow_txt_button" old="Follow anonimus"><![CDATA[Follow anonymously]]></string_upd>
+</resources>

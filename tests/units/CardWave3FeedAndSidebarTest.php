@@ -228,6 +228,6 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         // Friend suggestions on the members' home show 5 people a page, on new installs and, by the migration, installed sites
         $sSystemSql = self::read('install/sql/system.sql');
         $this->assertMatchesRegularExpression('/\(\'sys_home\', 4, \'system\', \'_sys_page_block_title_sys_recom_friends\'[^\n]*per_page\\\\";i:5;/', $sSystemSql);
-        $this->assertStringContainsString('s:8:"per_page";i:5;', self::read('migrations/2026121000_install_home_friend_suggestions_per_page.sql'));
+        $this->assertStringContainsString('s:8:"per_page";i:5;', self::read('tests/fixtures/rc5/migrations/2026121000_install_home_friend_suggestions_per_page.sql'));
     }
 }
