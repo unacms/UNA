@@ -133,26 +133,19 @@ class BxAclModule extends BxBaseModGeneralModule
      */
     public function serviceGetBlockView()
     {
-        if(!$this->_oConfig->isShowToUnauthenticated()) {
-            if(!$this->_bIsApi)
-                bx_require_authentication(false, false, $this->serviceGetViewUrl());
-            elseif(!isLogged()) {
-                $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, '');
-                return [bx_api_get_msg($aState['title'], ['ext' => ['empty_state' => BxDolEmptyState::resolve($aState)]])];
-            }
+        $bRestricted = !$this->_oConfig->isShowToUnauthenticated();
+        $sGrid = $this->_oConfig->getGridObject('view');
+        if($this->_bIsApi) {
+            return $this->_getLevelsApi($sGrid, $bRestricted);
         }
 
-        $sGrid = $this->_oConfig->getGridObject('view');
+        if($bRestricted) {
+            bx_require_authentication(false, false, $this->serviceGetViewUrl());
+        }
+
         $oGrid = BxDolGrid::getObjectInstance($sGrid);
-        if(!$oGrid)
-            return $this->_bIsApi ? [] : '';
-
-        if($this->_bIsApi) {
-            $aGrid = $oGrid->getCodeAPI(true);
-            if(empty($aGrid['data']))
-                return [bx_api_get_msg('_Empty')];
-
-            return [bx_api_get_block('pricing', array_merge_recursive($aGrid, ['settings' => ['unit' => 'cards']]))];
+        if(!$oGrid) {
+            return '';
         }
 
         $this->_oTemplate->addCss(['view.css']);
@@ -160,6 +153,23 @@ class BxAclModule extends BxBaseModGeneralModule
         return [
             'content' => $this->_oTemplate->getJsCode('main') . $oGrid->getCode()
         ];
+    }
+
+    protected function _getLevelsApi($sGrid, $bRestricted)
+    {
+        if($bRestricted && !isLogged()) {
+            $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, '');
+            return [bx_api_get_msg($aState['title'], ['ext' => ['empty_state' => BxDolEmptyState::resolve($aState)]])];
+        }
+
+        $oGrid = BxDolGrid::getObjectInstance($sGrid);
+        if(!$oGrid) {
+            return [];
+        }
+
+        $aGrid = $oGrid->getCodeAPI(true);
+        return empty($aGrid['data']) ? [bx_api_get_msg('_Empty')] :
+            [bx_api_get_block('pricing', array_merge_recursive($aGrid, ['settings' => ['unit' => 'cards']]))];
     }
 
     public function serviceGetBlockActions($iLevelId, $iStart = 0, $iLimit = 0)
