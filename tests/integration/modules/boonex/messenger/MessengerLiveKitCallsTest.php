@@ -203,6 +203,9 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
         $this->assertFalse($oModule->getCallAccess($this->iLotId), 'No token once the call has ended.');
 
+        $oLookup = new ReflectionMethod($oModule, 'isInCallElsewhere');
+        $this->assertFalse($oLookup->invoke($oModule, $this->iLotId, $aFirst['identity']));
+
         $aSecond = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
         $this->assertSame(0, $aSecond['code'], $aSecond['message'] ?? '');
         $this->assertNotSame($aFirst['room'], $aSecond['room'], 'A token of the first call does not open the second.');
@@ -439,12 +442,18 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxMessengerLiveKit::isIdentityOf($iProfileId . '-x', $iProfileId));
         $this->assertFalse(BxMessengerLiveKit::isIdentityOf((string)$iProfileId, $iProfileId));
 
-        $aAgain = $oModule->getCallAccess($this->iLotId);
+        $aAgain = $oModule->getCallAccess($this->iLotId, (string)$aStart['call']);
         $this->assertNotSame($aStart['identity'], $aAgain['identity'], 'A second device is another participant.');
 
-        // LiveKit doesn't answer here (nothing listens there), so the member's leaving ends the call as before.
-        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
-        $aLeave = $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'identity' => $aStart['identity']]));
+        // A successful lookup confirms no other device remains.
+        $oServer = new BxDolTestPhpServer(__DIR__, __DIR__ . '/empty-room.php');
+        try {
+            $oModule->_oConfig->CNF['LIVEKIT-URL'] = $oServer->url();
+            $aLeave = $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'identity' => $aStart['identity']]));
+        }
+        finally {
+            $oServer->stop();
+        }
         $this->assertSame(0, $aLeave['code']);
         $this->assertSame(1, $aLeave['ended']);
     }
@@ -546,7 +555,17 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_PROVIDER'], '');
         $oModule->_oDb->updateJVCItem($aOld['call'], $CNF['FJVCT_START'], time() - 3600);
 
-        $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        // No answer is distinct from a room with zero participants.
+        $oCheck = new ReflectionMethod($oModule, 'getAbandonedCallId');
+        $this->assertSame(0, $oCheck->invoke($oModule, $this->iLotId));
+        $oServer = new BxDolTestPhpServer(__DIR__, __DIR__ . '/empty-room.php');
+        try {
+            $oModule->_oConfig->CNF['LIVEKIT-URL'] = $oServer->url();
+            $aStart = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
+        }
+        finally {
+            $oServer->stop();
+        }
         $this->assertSame(0, $aStart['code'], $aStart['message'] ?? '');
         $this->assertSame(1, $aStart['new'], 'An old call (a Jitsi one, most likely) is joined only while LiveKit shows someone in its room.');
         $aOldItem = $oModule->_oDb->getJVCItem($aOld['call']);
@@ -580,6 +599,22 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertSame((int)$aOldItem[$CNF['FJVCT_START']], (int)$aOldItem[$CNF['FJVCT_END']], 'Closed with no duration, not the two hours since it started.');
 
         $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId, 'call' => $aStart['call']]));
+    }
+
+    public function testUnknownParticipantsDoNotEndAnotherDevicesCall(): void
+    {
+        $iProfile = $this->bxLoginInChat([990001]);
+        $oModule = $this->bxModule();
+        $this->bxUseLiveKit();
+        $this->bxRecordSockets();
+        $oModule->_oConfig->CNF['LIVEKIT-URL'] = 'http://127.0.0.1:1';
+        $aCall = $oModule->_oDb->createJVC($this->iLotId, $iProfile);
+        $this->assertFalse($oModule->getCallAccess($this->iLotId, $aCall['call'] + 1));
+        $aAccess = $oModule->getCallAccess($this->iLotId, $aCall['call']);
+        $this->assertIsArray($aAccess);
+        $aResult = $oModule->leaveCall($this->iLotId, $aAccess['identity'], $aCall['call']);
+        $this->assertSame(['code' => 1, 'ended' => 0], $aResult);
+        $this->assertTrue($oModule->isCallInProgress($this->iLotId, $aCall['call']));
     }
 
     public function testLeavingTouchesOnlyTheCallTheWindowWasIn(): void
