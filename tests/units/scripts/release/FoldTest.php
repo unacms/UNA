@@ -712,6 +712,31 @@ class FoldTest extends TestCase
         return $o;
     }
 
+    public function testRc5KeepsFontAwesomeNamesOnExistingMenus(): void
+    {
+        $sLabel = 'persons/enable.sql';
+        $sTable = 'sys_menu_items';
+        $aRow = ['set_name' => 'sys_homepage', 'module' => 'bx_persons', 'name' => 'persons-home', 'icon' => 'user', 'title' => 'old'];
+        $aNew = array_replace($aRow, ['icon' => 'user-round', 'title' => 'new']);
+        $aSchema = [$sTable => $this->_table(array_fill_keys(array_keys($aRow), $this->_col('varchar(255)')))];
+        $o = $this->_fold($aSchema, $aSchema);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
+        $this->_set($o, '_aEffects', [
+            'old' => [$sLabel => [$sTable => [[], [$aRow]]]],
+            'new' => [$sLabel => [$sTable => [[], [$aNew]]]],
+        ]);
+
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $this->_set($o, '_oPdo', $oPdo);
+        $this->_set($o, '_aOpt', ['release' => '15.0.0-RC5']);
+        $aSql = self::_statements($o->rows($sLabel, 'enable'), 'enable');
+        $this->assertCount(2, $aSql);
+        $this->assertStringContainsString("`icon` = 'user'", $aSql[0]);
+        $this->assertStringContainsString("`name` = 'sys_iconset_default' AND `value` = 'sys_lucide'", $aSql[0]);
+        $this->assertStringNotContainsString('sys_iconset_default', $aSql[1]);
+    }
+
     public function testMessengerHomepageKeepsItsInstallationTime(): void
     {
         $sLabel = 'bx_messenger/install.sql';

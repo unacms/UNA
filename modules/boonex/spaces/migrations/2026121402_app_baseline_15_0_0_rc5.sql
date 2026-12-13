@@ -8,7 +8,7 @@ UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_spaces_search
 UPDATE `sys_menu_items` SET `order` = '28' WHERE `set_name` = 'sys_site' AND `module` = 'bx_spaces' AND `name` = 'spaces-home' AND `order` = '27';
 UPDATE `sys_menu_items` SET `order` = '24' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_spaces' AND `name` = 'spaces-home' AND `order` = '23';
 UPDATE `sys_menu_items` SET `order` = '18' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_spaces' AND `name` = 'create-space-profile' AND `order` = '17';
-UPDATE `sys_menu_items` SET `icon` = 'folder-plus' WHERE `set_name` = 'bx_spaces_my' AND `module` = 'bx_spaces' AND `name` = 'create-space-profile' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'folder-plus' WHERE `set_name` = 'bx_spaces_my' AND `module` = 'bx_spaces' AND `name` = 'create-space-profile' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '1' WHERE `set_name` = 'bx_spaces_snippet_meta' AND `module` = 'bx_spaces' AND `name` = 'join' AND `active` = '0';
 UPDATE `sys_menu_items` SET `order` = '38' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_spaces' AND `name` = 'profile-stats-my-spaces' AND `order` = '37';
 UPDATE `sys_menu_items` SET `order` = '29' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_spaces' AND `name` = 'spaces-administration' AND `order` = '28';

@@ -23,7 +23,7 @@ UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_snipcart_sear
 UPDATE `sys_menu_items` SET `order` = '27' WHERE `set_name` = 'sys_site' AND `module` = 'bx_snipcart' AND `name` = 'snipcart-home' AND `order` = '26';
 UPDATE `sys_menu_items` SET `order` = '23' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_snipcart' AND `name` = 'snipcart-home' AND `order` = '22';
 UPDATE `sys_menu_items` SET `order` = '17' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_snipcart' AND `name` = 'create-snipcart-entry' AND `order` = '16';
-UPDATE `sys_menu_items` SET `icon` = 'shopping-cart-plus' WHERE `set_name` = 'bx_snipcart_my' AND `module` = 'bx_snipcart' AND `name` = 'create-snipcart-entry' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'shopping-cart-plus' WHERE `set_name` = 'bx_snipcart_my' AND `module` = 'bx_snipcart' AND `name` = 'create-snipcart-entry' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_snipcart_submenu' AND `module` = 'bx_snipcart' AND `name` = 'snipcart-search' AND `active` = '1';
 UPDATE `sys_menu_items` SET `order` = '36' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_snipcart' AND `name` = 'profile-stats-my-snipcart' AND `order` = '35';
 UPDATE `sys_menu_items` SET `order` = '28' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_snipcart' AND `name` = 'snipcart-administration' AND `order` = '27';

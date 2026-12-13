@@ -10,9 +10,9 @@ UPDATE `sys_pages_blocks` SET `active_api` = '1' WHERE `object` = 'bx_videos_hom
 UPDATE `sys_menu_items` SET `order` = '31' WHERE `set_name` = 'sys_site' AND `module` = 'bx_videos' AND `name` = 'videos-home' AND `order` = '30';
 UPDATE `sys_menu_items` SET `order` = '26' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_videos' AND `name` = 'videos-home' AND `order` = '25';
 UPDATE `sys_menu_items` SET `order` = '23' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_videos' AND `name` = 'create-video' AND `order` = '22';
-UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_videos_view' AND `module` = 'bx_videos' AND `name` = 'edit-video' AND `icon` = 'pencil-alt';
-UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_videos_view' AND `module` = 'bx_videos' AND `name` = 'delete-video' AND `icon` = 'remove';
-UPDATE `sys_menu_items` SET `icon` = 'clapperboard' WHERE `set_name` = 'bx_videos_my' AND `module` = 'bx_videos' AND `name` = 'create-video' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_videos_view' AND `module` = 'bx_videos' AND `name` = 'edit-video' AND `icon` = 'pencil-alt' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_videos_view' AND `module` = 'bx_videos' AND `name` = 'delete-video' AND `icon` = 'remove' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'clapperboard' WHERE `set_name` = 'bx_videos_my' AND `module` = 'bx_videos' AND `name` = 'create-video' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_videos_submenu' AND `module` = 'bx_videos' AND `name` = 'videos-search' AND `active` = '1';
 UPDATE `sys_menu_items` SET `active_api` = '0' WHERE `set_name` = 'bx_videos_submenu' AND `module` = 'bx_videos' AND `name` = 'videos-search' AND `active_api` = '1';
 UPDATE `sys_menu_items` SET `order` = '2' WHERE `set_name` = 'bx_videos_snippet_meta' AND `module` = 'bx_videos' AND `name` = 'date' AND `order` = '1';

@@ -4,20 +4,20 @@
 -- 15.0.0-RC4 to 15.0.0-RC5: what the app SQL of the two releases differs in, written by scripts/release/fold.php.
 
 UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_timeline_item' AND `cover` = '1';
-UPDATE `sys_menu_items` SET `icon` = 'mail' WHERE `set_name` = 'bx_timeline_menu_item_share' AND `module` = 'bx_timeline' AND `name` = 'item-send' AND `icon` = 'envelope';
-UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `module` = 'bx_timeline' AND `name` = 'item-edit' AND `icon` = 'pencil-alt';
-UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `module` = 'bx_timeline' AND `name` = 'item-delete' AND `icon` = 'remove';
-UPDATE `sys_menu_items` SET `icon` = 'message-circle' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `module` = 'bx_timeline' AND `name` = 'item-comment' AND `icon` = 'comment';
+UPDATE `sys_menu_items` SET `icon` = 'mail' WHERE `set_name` = 'bx_timeline_menu_item_share' AND `module` = 'bx_timeline' AND `name` = 'item-send' AND `icon` = 'envelope' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `module` = 'bx_timeline' AND `name` = 'item-edit' AND `icon` = 'pencil-alt' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `module` = 'bx_timeline' AND `name` = 'item-delete' AND `icon` = 'remove' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'message-circle' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `module` = 'bx_timeline' AND `name` = 'item-comment' AND `icon` = 'comment' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '6' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `module` = 'bx_timeline' AND `name` = 'item-reaction' AND `order` = '30';
-UPDATE `sys_menu_items` SET `icon` = 'share-2' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `module` = 'bx_timeline' AND `name` = 'item-share' AND `icon` = 'share-alt';
+UPDATE `sys_menu_items` SET `icon` = 'share-2' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `module` = 'bx_timeline' AND `name` = 'item-share' AND `icon` = 'share-alt' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '6' WHERE `set_name` = 'bx_timeline_menu_item_actions_all' AND `module` = 'bx_timeline' AND `name` = 'item-reaction' AND `order` = '30';
-UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_timeline_menu_item_actions_all' AND `module` = 'bx_timeline' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
-UPDATE `sys_menu_items` SET `icon` = 'circle' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `module` = 'bx_timeline' AND `name` = 'add-video-record' AND `icon` = 'fas circle';
-UPDATE `sys_menu_items` SET `icon` = 'square-check' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `module` = 'bx_timeline' AND `name` = 'add-poll' AND `icon` = 'tasks';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_timeline' AND `name` = 'create-item' AND `icon` = 'far clock';
+UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_timeline_menu_item_actions_all' AND `module` = 'bx_timeline' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'circle' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `module` = 'bx_timeline' AND `name` = 'add-video-record' AND `icon` = 'fas circle' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'square-check' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `module` = 'bx_timeline' AND `name` = 'add-poll' AND `icon` = 'tasks' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_timeline' AND `name` = 'create-item' AND `icon` = 'far clock' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '22' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_timeline' AND `name` = 'create-item' AND `order` = '21';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_create_post' AND `module` = 'bx_timeline' AND `name` = 'create-item' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_timeline' AND `name` = 'profile-stats-my-timeline' AND `icon` = 'far clock';
+UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_create_post' AND `module` = 'bx_timeline' AND `name` = 'create-item' AND `icon` = 'far clock' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_timeline' AND `name` = 'profile-stats-my-timeline' AND `icon` = 'far clock' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '42' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_timeline' AND `name` = 'profile-stats-my-timeline' AND `order` = '41';
 UPDATE `sys_menu_items` SET `order` = '32' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_timeline' AND `name` = 'timeline-administration' AND `order` = '31';
 UPDATE `sys_menu_items` SET `active_api` = '1' WHERE `set_name` = 'sys_onboarding_operator' AND `module` = 'bx_timeline' AND `name` = 'post' AND `active_api` = '0';

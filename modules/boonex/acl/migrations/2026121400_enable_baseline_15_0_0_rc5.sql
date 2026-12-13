@@ -5,5 +5,5 @@
 
 UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_acl_view' AND `cover` = '1';
 UPDATE `sys_menu_items` SET `parent_id` = (SELECT `id` FROM (SELECT `id` FROM `sys_menu_items` WHERE `set_name` = 'sys_account_settings' AND `module` = 'system' AND `name` = 'account-settings-section-profile' ORDER BY `id` LIMIT 1) AS `ref`) WHERE `set_name` = 'sys_account_settings' AND `module` = 'bx_acl' AND `name` = 'acl-view' AND `parent_id` = '0';
-UPDATE `sys_menu_items` SET `icon` = 'shield-alt' WHERE `set_name` = 'sys_account_settings' AND `module` = 'bx_acl' AND `name` = 'acl-view' AND `icon` = 'shield-alt col-red2';
+UPDATE `sys_menu_items` SET `icon` = 'shield-alt' WHERE `set_name` = 'sys_account_settings' AND `module` = 'bx_acl' AND `name` = 'acl-view' AND `icon` = 'shield-alt col-red2' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '7' WHERE `set_name` = 'sys_account_settings' AND `module` = 'bx_acl' AND `name` = 'acl-view' AND `order` = '6';

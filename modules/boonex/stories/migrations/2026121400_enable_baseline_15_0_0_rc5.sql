@@ -20,7 +20,7 @@ UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_stories_admini
 UPDATE `sys_menu_items` SET `order` = '29' WHERE `set_name` = 'sys_site' AND `module` = 'bx_stories' AND `name` = 'stories-home' AND `order` = '28';
 UPDATE `sys_menu_items` SET `order` = '25' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_stories' AND `name` = 'stories-home' AND `order` = '24';
 UPDATE `sys_menu_items` SET `order` = '19' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_stories' AND `name` = 'create-story' AND `order` = '18';
-UPDATE `sys_menu_items` SET `icon` = 'circle-fading-plus' WHERE `set_name` = 'bx_stories_my' AND `module` = 'bx_stories' AND `name` = 'create-story' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'circle-fading-plus' WHERE `set_name` = 'bx_stories_my' AND `module` = 'bx_stories' AND `name` = 'create-story' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_stories_submenu' AND `module` = 'bx_stories' AND `name` = 'stories-search' AND `active` = '1';
 UPDATE `sys_menu_items` SET `order` = '39' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_stories' AND `name` = 'profile-stats-my-stories' AND `order` = '38';
 UPDATE `sys_menu_items` SET `order` = '30' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_stories' AND `name` = 'stories-administration' AND `order` = '29';

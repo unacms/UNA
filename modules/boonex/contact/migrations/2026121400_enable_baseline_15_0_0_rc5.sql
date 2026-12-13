@@ -9,9 +9,9 @@ UPDATE `sys_menu_items` SET `order` = '5' WHERE `set_name` = 'sys_footer' AND `m
 UPDATE `sys_menu_items` SET `order` = '6' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'switch_language' AND `order` = '5';
 UPDATE `sys_menu_items` SET `onclick` = 'bx_menu_popup(\'sys_switch_template\', this, {pointer: {flip: true}});' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'switch_template' AND `onclick` = 'bx_menu_popup(\'sys_switch_template\', window);';
 UPDATE `sys_menu_items` SET `order` = '7' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'switch_template' AND `order` = '6';
-UPDATE `sys_menu_items` SET `icon` = 'eclipse' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'color_scheme' AND `icon` = 'adjust';
+UPDATE `sys_menu_items` SET `icon` = 'eclipse' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'color_scheme' AND `icon` = 'adjust' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '8' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'color_scheme' AND `order` = '7';
-UPDATE `sys_menu_items` SET `icon` = 'volume-2' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'sounds' AND `icon` = 'volume-up';
+UPDATE `sys_menu_items` SET `icon` = 'volume-2' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'sounds' AND `icon` = 'volume-up' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `order` = '9' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'sounds' AND `order` = '8';
 UPDATE `sys_menu_items` SET `order` = '10' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'edit_mode' AND `order` = '9';
 UPDATE `sys_menu_items` SET `order` = '11' WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'accessibility' AND `order` = '10';

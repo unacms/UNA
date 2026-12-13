@@ -24,7 +24,7 @@ UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_polls_search'
 UPDATE `sys_menu_items` SET `order` = '22' WHERE `set_name` = 'sys_site' AND `module` = 'bx_polls' AND `name` = 'polls-home' AND `order` = '21';
 UPDATE `sys_menu_items` SET `order` = '19' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_polls' AND `name` = 'polls-home' AND `order` = '18';
 UPDATE `sys_menu_items` SET `order` = '13' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_polls' AND `name` = 'create-poll' AND `order` = '12';
-UPDATE `sys_menu_items` SET `icon` = 'list-plus' WHERE `set_name` = 'bx_polls_my' AND `module` = 'bx_polls' AND `name` = 'create-poll' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'list-plus' WHERE `set_name` = 'bx_polls_my' AND `module` = 'bx_polls' AND `name` = 'create-poll' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_polls_submenu' AND `module` = 'bx_polls' AND `name` = 'polls-search' AND `active` = '1';
 UPDATE `sys_menu_items` SET `order` = '32' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_polls' AND `name` = 'profile-stats-my-polls' AND `order` = '31';
 UPDATE `sys_menu_items` SET `order` = '24' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_polls' AND `name` = 'polls-administration' AND `order` = '23';

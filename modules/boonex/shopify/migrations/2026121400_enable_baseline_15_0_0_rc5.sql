@@ -23,7 +23,7 @@ UPDATE `sys_pages_blocks` SET `cell_id` = '2' WHERE `object` = 'bx_shopify_searc
 UPDATE `sys_menu_items` SET `order` = '26' WHERE `set_name` = 'sys_site' AND `module` = 'bx_shopify' AND `name` = 'shopify-home' AND `order` = '25';
 UPDATE `sys_menu_items` SET `order` = '22' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_shopify' AND `name` = 'shopify-home' AND `order` = '21';
 UPDATE `sys_menu_items` SET `order` = '16' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_shopify' AND `name` = 'create-shopify-entry' AND `order` = '15';
-UPDATE `sys_menu_items` SET `icon` = 'shopping-cart-plus' WHERE `set_name` = 'bx_shopify_my' AND `module` = 'bx_shopify' AND `name` = 'create-shopify-entry' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'shopping-cart-plus' WHERE `set_name` = 'bx_shopify_my' AND `module` = 'bx_shopify' AND `name` = 'create-shopify-entry' AND `icon` = 'plus' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 UPDATE `sys_menu_items` SET `active` = '0' WHERE `set_name` = 'bx_shopify_submenu' AND `module` = 'bx_shopify' AND `name` = 'shopify-search' AND `active` = '1';
 UPDATE `sys_menu_items` SET `order` = '35' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_shopify' AND `name` = 'profile-stats-my-shopify' AND `order` = '34';
 UPDATE `sys_menu_items` SET `order` = '27' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_shopify' AND `name` = 'shopify-administration' AND `order` = '26';

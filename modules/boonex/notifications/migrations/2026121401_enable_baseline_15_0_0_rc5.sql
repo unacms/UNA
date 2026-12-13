@@ -49,8 +49,8 @@ UPDATE `sys_objects_grid` SET `filter_mode` = 'like' WHERE `object` = 'bx_notifi
 UPDATE `sys_grid_fields` SET `width` = '69%' WHERE `object` = 'bx_notifications_settings_administration' AND `name` = 'title' AND `width` = '79%';
 UPDATE `sys_grid_fields` SET `width` = '90%' WHERE `object` = 'bx_notifications_settings_common' AND `name` = 'title' AND `width` = '89%';
 INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable`, `chars_limit`, `params`, `hidden_on`, `order`) SELECT 'bx_notifications_settings_administration', 'important', '_bx_ntfs_grid_column_title_important', '10%', '0', '0', '', '', '30' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_grid_fields` WHERE `object` = 'bx_notifications_settings_administration' AND `name` = 'important');
-UPDATE `sys_grid_actions` SET `icon` = 'pencil-line' WHERE `object` = 'bx_notifications_etemplates' AND `type` = 'single' AND `name` = 'edit' AND `icon` = 'pencil-alt';
-UPDATE `sys_grid_actions` SET `icon` = 'x' WHERE `object` = 'bx_notifications_etemplates' AND `type` = 'single' AND `name` = 'delete' AND `icon` = 'remove';
+UPDATE `sys_grid_actions` SET `icon` = 'pencil-line' WHERE `object` = 'bx_notifications_etemplates' AND `type` = 'single' AND `name` = 'edit' AND `icon` = 'pencil-alt' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
+UPDATE `sys_grid_actions` SET `icon` = 'x' WHERE `object` = 'bx_notifications_etemplates' AND `type` = 'single' AND `name` = 'delete' AND `icon` = 'remove' AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide');
 DELETE FROM `sys_grid_actions` WHERE `object` = 'bx_notifications_settings_common' AND `type` = 'bulk' AND `name` = 'deactivate';
 DELETE FROM `sys_grid_actions` WHERE `object` = 'bx_notifications_settings_common' AND `type` = 'bulk' AND `name` = 'activate';
 DELETE FROM `sys_grid_fields` WHERE `object` = 'bx_notifications_settings_common' AND `name` = 'checkbox';
