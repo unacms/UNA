@@ -100,17 +100,13 @@ class DesignRadiusScaleTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/\*::before,\s*:where\(html\) \*::after \{\s*corner-shape: inherit;/', $s, 'A ring or a highlight drawn by a pseudo-element has its element\'s corners.');
     }
 
-    public function testOptionsAreInstalledAndMigrated(): void
+    public function testOptionsAreInstalled(): void
     {
         $sInstall = self::read('install/sql/system.sql');
-        $sMigration = self::read('migrations/2026111900_design_radius.php');
 
         foreach (["'sys_design_radius'" => "'large'", "'sys_design_radius_smooth'" => "''", "'sys_design_radius_smooth_factor'" => "'1.75'"] as $sName => $sValue) {
             $this->assertMatchesRegularExpression('/' . preg_quote($sName, '/') . ',\s*[^\n]*' . preg_quote($sValue, '/') . '/', $sInstall, $sName);
-            $this->assertStringContainsString(trim($sName, "'"), $sMigration);
         }
-
-        $this->assertStringContainsString('UNA-Migration-Min-System-Version:', $sMigration);
     }
 
     /**

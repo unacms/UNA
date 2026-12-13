@@ -3,7 +3,7 @@
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Discussions overview (`/discussions`): verifies install SQL, app SQL, EN/RU language files, and migrations stay in
+ * Discussions overview (`/discussions`): verifies install SQL, app SQL and the EN/RU language files stay in
  * sync and follow UNA rules (no active_api in enable.sql, valid serialized block params, matching EN/RU keys).
  */
 #[Group('units')]
@@ -59,10 +59,6 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString("('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories',", $sSql);
         $this->assertStringContainsString("('bx_forum_home', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor',", $sSql);
 
-        $sBreakpointsMigration = self::read('modules/boonex/forum/migrations/2026120611_enable_discussions_categories_breakpoints.sql');
-        $this->assertStringContainsString("SET `hidden_on` = '1'", $sBreakpointsMigration);
-        $this->assertStringContainsString("SET `hidden_on` = '6'", $sBreakpointsMigration);
-
         $sAppSql = self::read('modules/boonex/forum/install/sql/enable-app.sql');
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `config_api`='{\"view\":\"horizontal\"}' WHERE `object`='bx_forum_categories_hor';", $sAppSql);
         $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_forum_submenu' AND `module`='bx_forum' AND `name`='discussions';", $sAppSql);
@@ -77,39 +73,14 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         }
     }
 
-    public function testEnglishAndRussianLanguageFilesAndMigrationsMatch(): void
+    public function testEnglishAndRussianLanguageFilesMatch(): void
     {
         $aEn = self::strings('modules/boonex/forum/install/langs/en.xml');
         $aRu = self::strings('modules/boonex/russian/data/langs/bx_forum/ru.xml');
-        $aMigEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120598_install_discussions_overview_en.xml'));
-        $aMigRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120598_install_discussions_overview_ru.xml'));
 
-        $this->assertSame('en', $aMigEn['name']);
-        $this->assertSame('ru', $aMigRu['name']);
-        $this->assertSame('Discussions', $aMigRu['category']);
-        $this->assertSame(array_keys(self::KEYS), array_keys($aMigEn['add']));
-        $this->assertSame(array_keys(self::KEYS), array_keys($aMigRu['add']));
-
-        foreach (self::KEYS as $sKey => $sExpectedEn) {
+        foreach (self::KEYS + self::HOR_CATS_KEYS as $sKey => $sExpectedEn) {
             $this->assertSame($sExpectedEn, $aEn[$sKey] ?? null, $sKey . ' in en.xml');
-            $this->assertSame($sExpectedEn, $aMigEn['add'][$sKey] ?? null, $sKey . ' in EN migration');
             $this->assertNotEmpty($aRu[$sKey] ?? '', $sKey . ' in ru.xml');
-            $this->assertSame($aRu[$sKey], $aMigRu['add'][$sKey] ?? null, $sKey . ' in RU migration');
-        }
-
-        $aHorEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120603_install_categories_hor_en.xml'));
-        $aHorRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120603_install_categories_hor_ru.xml'));
-        $this->assertSame('en', $aHorEn['name']);
-        $this->assertSame('ru', $aHorRu['name']);
-        $this->assertSame('Discussions', $aHorRu['category']);
-        $this->assertSame(array_keys(self::HOR_CATS_KEYS), array_keys($aHorEn['add']));
-        $this->assertSame(array_keys(self::HOR_CATS_KEYS), array_keys($aHorRu['add']));
-
-        foreach (self::HOR_CATS_KEYS as $sKey => $sExpectedEn) {
-            $this->assertSame($sExpectedEn, $aEn[$sKey] ?? null, $sKey . ' in en.xml');
-            $this->assertSame($sExpectedEn, $aHorEn['add'][$sKey] ?? null, $sKey . ' in hor EN migration');
-            $this->assertNotEmpty($aRu[$sKey] ?? '', $sKey . ' in ru.xml');
-            $this->assertSame($aRu[$sKey], $aHorRu['add'][$sKey] ?? null, $sKey . ' in hor RU migration');
         }
     }
 }

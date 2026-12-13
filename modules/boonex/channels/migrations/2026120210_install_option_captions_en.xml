@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Option captions in the una-vocabulary style: verb + noun, "(0 = no limit)", "Maximum", units after a comma. -->
-<resources name="en" flag="gb" title="English">
-    <string_upd name="_bx_channels_option_browse_active_n_posts"><![CDATA[Active channels: minimum new posts in the period]]></string_upd>
-</resources>

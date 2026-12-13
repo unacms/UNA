@@ -106,14 +106,4 @@ class HomeColumnsParityTest extends BxDolTestCase
         $this->assertMatchesRegularExpression("/inline: \{\s*padding: ' ',\s*wide_padding: ' ',/", $sBadges, 'No chip padding: the text starts under the name.');
         $this->assertStringContainsString("text: ' text-xs leading-4 ',", $sBadges);
     }
-
-    public function testMigrationsCarryItToInstalledSites(): void
-    {
-        $s = self::read('migrations/2026120450_install_home_equal_columns.sql');
-        $this->assertStringContainsString("WHERE `object` = 'sys_home' AND `layout_id` = @iHomeLayoutOld AND @iHomeLayoutNew IS NOT NULL", $s, 'Only a home on the old default layout.');
-        $this->assertStringContainsString("`cell_id` > @iHomeCellsNew AND (`active` = 1 OR `active_api` = 1)", $s, 'Not where a block shows in the bottom area.');
-
-        $s = self::read('migrations/2026120460_app_home_profile_stats.sql');
-        $this->assertStringContainsString("AND `cell_id` = 2 AND `active` = 1 AND `title` = '_sys_page_block_title_profile_stats'", $s, 'Only where the site still shows Profile stats on the left.');
-    }
 }

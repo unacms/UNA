@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Compact site menu: its name and description. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_bx_artificer_menu_title_sidebar_site_visitor"><![CDATA[Compact site menu]]></string_add>
-    <string_add name="_bx_artificer_menu_info_sidebar_site_visitor"><![CDATA[The site menu on small screens, opened by the menu button.]]></string_add>
-</resources>

@@ -2,7 +2,7 @@
 
 /**
  * A menu's button shape (Studio > Navigation > a menu > Button shape, `sys_objects_menu`.`button_shape`) and the look
- * Site menu ships with: small capsules. Read from the install SQL, the migrations, the stylesheet and the language files.
+ * Site menu ships with: small capsules. Read from the install SQL, the stylesheet and the language files.
  */
 class MenuButtonShapeSqlTest extends \PHPUnit\Framework\TestCase
 {
@@ -23,12 +23,6 @@ class MenuButtonShapeSqlTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(1, preg_match("/CREATE TABLE IF NOT EXISTS `sys_objects_menu` \\([^;]*`button_size` varchar\\(16\\) NOT NULL DEFAULT '',\\n  `button_shape` varchar\\(16\\) NOT NULL DEFAULT ''/", $s));
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_site_visitor';", $s);
-    }
-
-    public function testInstalledSitesGetTheColumnAndKeepTheirOwnLook(): void
-    {
-        $this->assertStringContainsString("BxDolMigrationsHelper::addColumn('sys_objects_menu', 'button_shape',", self::read('migrations/2026120320_install_menus_button_shape.php'));
-        $this->assertStringContainsString("WHERE `object` = 'sys_site_visitor' AND `button_size` = '' AND `button_shape` = '';", self::read('migrations/2026120321_install_site_menu_capsules.sql'));
     }
 
     public function testStudioOffersTheShapeAndReadsIt(): void
@@ -92,10 +86,5 @@ class MenuButtonShapeSqlTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("('sys_site_visitor', @sName, 'contact', '_bx_contact_menu_item_title_system_contact', '_bx_contact_menu_item_title_contact', 'page.php?i=contact', '', '', '', '', 2147483647, 1, 1, 3);", self::read('modules/boonex/contact/install/sql/enable.sql'));
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='bx_contact' AND `name`='contact';", self::read('modules/boonex/contact/install/sql/enable-app.sql'));
-
-        $sMigration = self::read('modules/boonex/contact/migrations/2026120330_enable_site_menu_contact.sql');
-        $this->assertStringContainsString('UNA-Migration-Scope: enable', $sMigration);
-        $this->assertStringContainsString("WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name` = 'sys_site_visitor' AND `module` = 'bx_contact' AND `name` = 'contact');", $sMigration);
-        $this->assertStringContainsString('UNA-Migration-Scope: app', self::read('modules/boonex/contact/migrations/2026120331_app_site_menu_contact.sql'));
     }
 }

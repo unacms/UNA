@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Strings that the Russian language files changed after 15.0.0-RC4 without a migration. -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_upd name="_adm_msg_oauth_non_owner_logged" old_md5="1552321930983d23da85d5ea138652d8"><![CDATA[Заметьте. Вы вошли в систему, используя <a href="{0}">UNA CMS</a> аккаунт, который не является владельцем пары Key&Secret.]]></string_upd>
-    <string_upd name="_sys_inst_site_config_lead" old_md5="6397343e32b586fe04f439f413ade2fa"><![CDATA[Шаги 2–4: база данных, сайт и ваша учётная запись, затем приложения.]]></string_upd>
-</resources>

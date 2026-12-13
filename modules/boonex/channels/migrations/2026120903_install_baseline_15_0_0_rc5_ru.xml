@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111122_empty_state_en 2026111123_empty_state_ru 2026111209_search_form_filter 2026111852_card_view_en 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112590_search_bar_left 2026112595_search_tab_off 2026120210_install_option_captions_en 2026120231_install_sentence_case_member_2 -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_channels_txt_empty_title"><![CDATA[Каналов пока нет]]></string_add>
+    <string_add name="_bx_channels_txt_empty_text"><![CDATA[Канал появляется, как только кто-нибудь использует новый хештег в записи.]]></string_add>
+    <string_add name="_bx_channels_txt_empty_text_level"><![CDATA[Каналы верхнего уровня называются по основным меткам сайта. Они появляются, когда записи используют эти метки как хештеги.]]></string_add>
+    <string_add name="_bx_channels_txt_empty_text_followed"><![CDATA[Здесь показываются каналы, на которые вы подписаны.]]></string_add>
+    <string_add name="_bx_channels_txt_empty_text_favorite"><![CDATA[Здесь показываются каналы, добавленные в избранное.]]></string_add>
+</resources>
