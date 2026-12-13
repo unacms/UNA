@@ -22,6 +22,14 @@ The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives
 
 Also include the three fixes found during packaging. [#6933](https://github.com/unacms/UNA/pull/6933) checks the requested modules, [#6934](https://github.com/unacms/UNA/pull/6934) restores DASH playback assets and [#6935](https://github.com/unacms/UNA/pull/6935) tracks the built Messenger files in Git.
 
+## What the final fold must include
+
+The [review of #6891](https://github.com/unacms/UNA/pull/6891#issuecomment-7664232009) counted 87 new migration files at `881bcba0f8`. Relative to the same merge base (`433803dd8d`), master at `ab52dfe583` has 90. The integration trial has 93 with #6923 and #6930. Recount on frozen master. Merging master into the old fold leaves later files outside the baselines.
+
+- Regenerate in a separate PR. Compare the four patches, the generated results and the test and fixture changes in [#6891](https://github.com/unacms/UNA/pull/6891/files). Preserve coverage when tests refer to files consumed by the fold.
+- Account for all legacy files before retiring `BxDolMigrations::SCOPE_REQUIRED_AFTER`. Update the `packs.py folded` guard in the same change so that preparation still rejects an incomplete fold.
+- Check existing tour progress in the system PHP baseline. Record the dev-channel outcome for `search_tab_off` separately. A clean RC4 upgrade cannot show the effect on a site that ran earlier dev migrations.
+
 ## Trial evidence
 
 The initial review started at `881bcba0f8`. For the runs below, the local integration included [#6918](https://github.com/unacms/UNA/pull/6918), [#6919](https://github.com/unacms/UNA/pull/6919) and [#6921](https://github.com/unacms/UNA/pull/6921)–[#6931](https://github.com/unacms/UNA/pull/6931). These local commits identify trial runs only. Repeat them on the final reviewed SHA.
@@ -47,5 +55,6 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 1. [ ] Record included PRs and a frozen master SHA with passing PHP 8.3 and 8.5, migration, NEO and required CI checks. Re-run the acceptance command and retain the reports.
 2. [ ] Follow the [release instructions](../scripts/release/README.md). Give the dedicated fold process sufficient memory. The trial exceeded 1 GB and used `php -d memory_limit=-1` only for the isolated fold. Review all warnings and difference files before writing. Run `fold-patches.sh 15.0.0-RC5 --scratch --check` and check the written baselines as well. Validate migrations, run MigrationsDbTest, review and merge the fold once. Record the fold PR and merged SHA.
 3. [ ] Cut RC5 from folded master. Record the candidate SHA, system and module manifests, coverage, package and patch SHA-256 hashes. Carry subsequent changes as new migrations. Never rewrite merged baselines.
-4. [ ] Snapshot a disposable populated RC4 installation. Include customised menus, languages, disabled modules and retained settings. Upgrade with the packages. Compare with fresh RC5, check versions and the ledger, re-enable deferred modules and rerun migrations. Verify recovery after interruption and a restore from snapshot.
-5. [ ] Complete the package journeys in `scripts/release/check/rc5.md`. Record browser, device, app build, reviewer and evidence. Resolve unexplained differences and record the release owner's decision before tagging.
+4. [ ] Repeat the [94-module rehearsal](https://github.com/unacms/UNA/issues/6652) on a disposable, populated RC4 snapshot. Keep one module disabled and another enabled with `sync_app=0`. Include customised menus, languages, content and retained settings. Record the installed modules and compare the packaged upgrade with a fresh RC5 install.
+5. [ ] Verify the saved update channel, versions and ledger. Expect only install migrations for a disabled module and no app migrations when sync is off. Check the resulting state after enabling and syncing, then rerun migrations. A failed or waiting migration must prevent the pack from advancing its version. Verify recovery after interruption and a restore from snapshot.
+6. [ ] Complete the package journeys in `scripts/release/check/rc5.md`. Record the operator's first session, onboarding, member sign-up and profile creation, first use of installed modules and the corresponding NEO experience. Record browser, device, app build, reviewer and evidence. Resolve unexplained differences and record the release owner's decision before tagging.
