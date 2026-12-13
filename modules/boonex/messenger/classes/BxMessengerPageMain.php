@@ -28,6 +28,21 @@ class BxMessengerPageMain extends BxBaseModGeneralPageBrowse
 		return parent::getCode();
 	}
 	
+    public function getPageAPI($aBlocks = [])
+    {
+        // Keep the site's locked-page response and all signed-in behavior.
+        if (isLogged() || self::isLockedFromUnauthenticated($this->_aObject['uri'])) {
+            return parent::getPageAPI($aBlocks);
+        }
+
+        $oLinks = BxDolPermalinks::getInstance();
+        $sLogin = bx_absolute_url($oLinks->permalink('page.php?i=login'));
+        $sInbox = bx_absolute_url($oLinks->permalink($this->_oModule->_oConfig->CNF['URL_HOME']));
+        return ['redirect' => bx_append_url_params(bx_api_get_relative_url($sLogin), [
+            'relocate' => bx_api_get_relative_url($sInbox)
+        ])];
+    }
+
 	public function _isAvailablePage($a){
        if (isLogged())
            return true;
