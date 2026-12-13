@@ -48,6 +48,19 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
         $this->assertDoesNotMatchRegularExpression('/:has\([^()]*:has\(/', $sCss);
     }
 
+    public function testEmptyGroupedColumnsFreeTheRowInBothStylesheets(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString('.bx-layout-row > .bx-layout-gap:not(:has(.bx-layout-cell > *))', $sCss);
+        $this->assertStringContainsString(':not(:has(> .bx-layout-gap .bx-layout-cell > *)) > .bx-layout-col', $sCss);
+
+        // The full bundle ships as-is. Check the built rules as well as the source.
+        $sMax = self::read('scripts/tailwind.max.css');
+        $this->assertStringContainsString('.bx-layout-col:not(:has(.bx-layout-cell>*)){display:none}', $sMax);
+        $this->assertStringContainsString('.bx-layout-row>.bx-layout-gap:not(:has(.bx-layout-cell>*)){display:none}', $sMax);
+        $this->assertStringContainsString(':not(:has(>.bx-layout-gap .bx-layout-cell>*))>.bx-layout-col{flex-grow:1}', $sMax);
+    }
+
     public function testHalfColumnRowHasOneColumn(): void
     {
         // The :only-child exception above is what keeps this half centred.
