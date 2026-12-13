@@ -126,7 +126,7 @@ export default function ElementLink({
     const downloadHref = unaFileDownloadHref(href);
     if (downloadHref) {
         return (
-            <a href={downloadHref} download className={mode === 'plain' ? className : composedClassName}
+            <a {...domProps} href={downloadHref} download className={mode === 'plain' ? className : composedClassName}
                 onClick={handleLinkClick} onPointerDown={onPointerDown} aria-label={accessibleLabel}>
                 {children}
             </a>
