@@ -18,7 +18,7 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
     /** @var BxTasksModule */
     protected $_oModule;
     protected $_aTaskIds = [];
-    protected $_aProfileStatus = [];
+    protected $_iGroup = 0;
 
     protected function setUp(): void
     {
@@ -36,10 +36,9 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
         if ($this->_aTaskIds)
             $oDb->query("DELETE FROM `bx_tasks_tasks` WHERE `id` IN (" . implode(',', array_map('intval', $this->_aTaskIds)) . ")");
 
-        foreach ($this->_aProfileStatus as $iProfileId => $sStatus) {
-            $oDb->query("UPDATE `sys_profiles` SET `status` = :status WHERE `id` = :id", ['status' => $sStatus, 'id' => $iProfileId]);
-            BxDolProfileQuery::getInstance()->cleanMemory('sys_profiles_id_' . $iProfileId);
-        }
+        if ($this->_iGroup && ($oGroup = BxDolProfile::getInstance($this->_iGroup)))
+            $oGroup->delete(false, true, true);
+        BxDolService::cleanMemoryCache();
 
         parent::tearDown();
     }
@@ -109,26 +108,33 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
     {
         $this->bxLoginAsAdmin();
 
-        $oPrivacy = BxDolPrivacy::getObjectInstance('bx_tasks_allow_view_to');
-        $this->assertNotFalse($oPrivacy);
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups'))
+            $this->markTestSkipped('Groups is not installed.');
 
-        $aSpaces = $this->_spaces($oPrivacy);
-        if (!$aSpaces)
-            $this->markTestSkipped('The test account is in no community it may post tasks to.');
-
-        $iContextId = abs((int)reset($aSpaces));
-        $oContext = BxDolProfile::getInstance($iContextId);
-        $this->_aProfileStatus[$iContextId] = $oContext->getStatus();
-
-        BxDolDb::getInstance()->query("UPDATE `sys_profiles` SET `status` = 'hidden' WHERE `id` = :id", ['id' => $iContextId]);
-        BxDolProfileQuery::getInstance()->cleanMemory('sys_profiles_id_' . $iContextId);
-
-        $this->assertNotContains(-$iContextId, $this->_spaces($oPrivacy), 'An archived community takes no new tasks.');
+        $oGroups = BxDolModule::getInstance('bx_groups');
+        $aCats = BxDolForm::getDataItems('bx_groups_cats');
+        $aResult = $oGroups->serviceEntityAddForcedly(bx_get_logged_profile_id(), [
+            'group_name' => 'Task chooser ' . bin2hex(random_bytes(4)),
+            'group_desc' => 'Task chooser test',
+            'group_cat' => (string)(array_key_last((array)$aCats) ?? ''),
+            'allow_view_to' => BX_DOL_PG_ALL,
+            'allow_post_to' => 'p',
+            'join_confirmation' => 0,
+        ]);
+        $this->assertSame(0, $aResult['code'] ?? null);
+        $iId = (int)$aResult['content']['id'];
+        $this->_iGroup = (int)BxDolProfile::getInstanceByContentAndType($iId, 'bx_groups')->id();
+        BxDolDb::getInstance()->cleanMemoryAll();
+        BxDolService::cleanMemoryCache();
+        $this->assertContains(-$this->_iGroup, $this->_spaces());
+        $oGroups->_oDb->updateEntriesBy(['status' => 'hidden'], ['id' => $iId]);
+        $this->assertContains($this->_iGroup, array_map("intval", $oGroups->_oDb->getArchivedProfileIds([$this->_iGroup])));
+        $this->assertNotContains(-$this->_iGroup, $this->_spaces());
     }
 
-    protected function _spaces($oPrivacy)
+    protected function _spaces()
     {
-        $aValues = $oPrivacy->addSpaces([], bx_get_logged_profile_id(), []);
+        $aValues = BxDolPrivacy::getGroupChooser('bx_tasks_allow_view_to', bx_get_logged_profile_id())['values'];
 
         $aKeys = [];
         foreach ($aValues as $a)
