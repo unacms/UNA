@@ -148,6 +148,8 @@ class BxDolAiTriggerMessage extends BxDolAiTrigger
      */
     public function sendMessengerMessage($iSender, $iRecipient, $sMsg, $iLotId = 0, $iJotId = 0)
     {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            return false;
         $oMessengerModule = BxDolModule::getInstance('bx_messenger');
         if (!$oMessengerModule)
             return false;
@@ -178,15 +180,17 @@ class BxDolAiTriggerMessage extends BxDolAiTrigger
         else
             $aAutoReplyData['participants'] = [$iSender, $iRecipient];
 
-        // Never pile agent jots on agent jots.
+        // Never respond to an agent-generated message.
         if ($this->isAgentFlood($oMessengerModule, $iLotId, $iJotId))
             return false;
 
         $iSaveProfileId = $oMessengerModule->setProfileId($iSender);
-        $a = $oMessengerModule->sendMessage($aAutoReplyData, $iLotId ? 0 : $iRecipient, $iSender);
-        $oMessengerModule->setProfileId($iSaveProfileId);
-
-        return $a;
+        try {
+            return $oMessengerModule->sendMessage($aAutoReplyData, $iLotId ? 0 : $iRecipient, $iSender);
+        }
+        finally {
+            $oMessengerModule->setProfileId($iSaveProfileId);
+        }
     }
 
     protected function processMessage($iSender, $iRecipient, $iLotId, $iJotId, $aJotInfo)
@@ -273,7 +277,7 @@ class BxDolAiTriggerMessage extends BxDolAiTrigger
     }
 
     /**
-     * The jot being answered, or the last jot in the talk, was written by an agent.
+     * Only use the latest message when the trigger has no source message.
      */
     protected function isAgentFlood($oMessengerModule, $iLotId, $iSourceJotId)
     {
@@ -286,15 +290,14 @@ class BxDolAiTriggerMessage extends BxDolAiTrigger
         if ($iSourceJotId) {
             $aSrc = $oMessengerModule->_oDb->getJotById($iSourceJotId);
             $iSrcAuthor = (int)($aSrc['user_id'] ?? 0);
-            if ($iSrcAuthor && $oAi->isAgentProfile($iSrcAuthor))
-                return true;
+            return !$iSrcAuthor || !empty($aSrc['trash']) || (int)($aSrc['lot_id'] ?? 0) !== $iLotId
+                || $oAi->isAgentProfile($iSrcAuthor);
         }
 
         if (!$iLotId)
             return false;
 
-        $CNF = &$oMessengerModule->_oConfig->CNF;
-        $aLast = $oMessengerModule->_oDb->getRow("SELECT `{$CNF['FIELD_MESSAGE_AUTHOR']}` AS `user_id` FROM `{$CNF['TABLE_MESSAGES']}` WHERE `{$CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$CNF['FIELD_MESSAGE_TRASH']}` = 0 ORDER BY `{$CNF['FIELD_MESSAGE_ID']}` DESC LIMIT 1", ['lot' => $iLotId]);
+        $aLast = $oMessengerModule->_oDb->getLatestJot($iLotId);
         $iLastAuthor = (int)($aLast['user_id'] ?? 0);
         return $iLastAuthor > 0 && $oAi->isAgentProfile($iLastAuthor);
     }
