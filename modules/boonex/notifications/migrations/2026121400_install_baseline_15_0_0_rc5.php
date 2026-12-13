@@ -7,7 +7,6 @@
  * 15.0.0-RC4 to 15.0.0-RC5: what the install SQL of the two releases differs in, written by scripts/release/fold.php.
  */
 
-BxDolMigrationsHelper::addColumn('bx_notifications_settings', 'important', 'tinyint(4) NOT NULL DEFAULT 0 AFTER `order`');
 BxDolMigrationsHelper::addColumn('bx_notifications_aggregator', 'send_at', 'int(11) NOT NULL DEFAULT 0 AFTER `delivery`');
 BxDolMigrationsHelper::addIndex('bx_notifications_aggregator', 'send_at', array (
   0 => 'send_at',
@@ -44,9 +43,4 @@ if (is_callable($mixedResult))
     $mixedResult = $mixedResult();
 if ($mixedResult === false)
     throw new RuntimeException('2026120280_install_email_digest returned false');
-
-BxDolMigrationsHelper::sql(<<<'SQL'
-UPDATE `bx_notifications_settings` SET `important` = '1' WHERE `handler_id` = '15' AND `delivery` = 'email' AND `type` = 'personal' AND `important` = '0';
-SQL);
-
 

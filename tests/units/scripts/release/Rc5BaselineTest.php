@@ -27,6 +27,18 @@ class Rc5BaselineTest extends TestCase
         }
     }
 
+    public function testDigestPriorityIsSeededOnlyWhenTheColumnIsAdded(): void
+    {
+        $aFiles = glob(self::ROOT . 'modules/boonex/notifications/migrations/*_install_baseline_15_0_0_rc5.php');
+        $this->assertCount(1, $aFiles);
+        $sSql = file_get_contents($aFiles[0]);
+        $sColumn = "BxDolMigrationsHelper::addColumn('bx_notifications_settings', 'important',";
+        $this->assertSame(1, substr_count($sSql, $sColumn));
+        $this->assertStringContainsString('if(' . $sColumn, $sSql);
+        $this->assertStringContainsString("WHERE `delivery`='email' AND (`group` IN ('action_required', 'invite') OR (`group`='join' AND `type`='personal'))", $sSql);
+        $this->assertStringNotContainsString("UPDATE `bx_notifications_settings` SET `important` = '1' WHERE `handler_id`", $sSql);
+    }
+
     public function testGuestSignupIsInTheSystemAndAppBaselines(): void
     {
         $sFolder = self::ROOT . 'migrations/';
