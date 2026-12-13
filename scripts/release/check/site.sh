@@ -87,6 +87,6 @@ down)
     compose down -v
     ;;
 *)
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1
+    sed -n '1d; /^#/!q; p' "$0" | sed 's/^# \{0,1\}//'; exit 1
     ;;
 esac
