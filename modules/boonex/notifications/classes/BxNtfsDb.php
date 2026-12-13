@@ -681,14 +681,15 @@ class BxNtfsDb extends BxBaseModNotificationsDb
     }
 
     // Allow a full day for the first daily delivery and one more day for transport outages.
+    // The whole snapshot was attempted, even if a new arrival brought the next retry forward.
     // Expire each event independently so new arrivals cannot keep a failed batch alive.
     public function digestRetry($iProfile, $sDelivery, $iSnapshot, $iTime)
     {
         $this->query("DELETE a FROM `{$this->_sTableAggregator}` a LEFT JOIN `{$this->_sTable}` e ON e.id=a.event_id
             WHERE a.profile_id=:profile AND a.delivery=:delivery AND a.id<=:snapshot
-            AND a.send_at>0 AND a.send_at<=:now AND (e.id IS NULL OR e.date<=:cutoff)", [
+            AND a.send_at>0 AND (e.id IS NULL OR e.date<=:cutoff)", [
             'profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot,
-            'now' => (int)$iTime, 'cutoff' => (int)$iTime - 2 * 86400
+            'cutoff' => (int)$iTime - 2 * 86400
         ]);
         return $this->digestFinish($iProfile, $sDelivery, $iSnapshot, $iTime + 900);
     }

@@ -437,13 +437,19 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
             $this->assertCount(2, $oCron->aBatches);
 
             $oCron->bSuccess = false;
-            $this->assertFalse($oCron->sendDigest($iProfile, $iNow + 2 * 86400));
-            $this->assertSame(0, $oDb->digestCountItems($iProfile));
+            // A new instant event makes the whole batch due during the older item's retry delay.
+            $iExpiry = $iNow + 2 * 86400;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry - 1));
+            $this->assertSame(1, $oDb->digestCountItems($iProfile));
+            $oDb->query("UPDATE bx_notifications_events SET date = ? WHERE id = ?", [$iExpiry, $aIds[1]]);
+            $oDb->digestAdd($iProfile, $aIds[1], $iExpiry);
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry));
+            $this->assertSame(1, $oDb->digestCountItems($iProfile));
+            $this->assertSame($aIds[1], (int)$oDb->digestGetItems($iProfile, 1)[0]['digest_event_id']);
 
             // A missing account is terminal and must not advance last_sent.
-            $oDb->digestAdd($iProfile, $aIds[1], $iNow);
             $oCron->bSuccess = null;
-            $this->assertFalse($oCron->sendDigest($iProfile, $iNow + 901));
+            $this->assertFalse($oCron->sendDigest($iProfile, $iExpiry + 900));
             $this->assertSame(0, $oDb->digestCountItems($iProfile));
             $this->assertSame($iNow + 900, (int)$oDb->digestGetSettings($iProfile)['last_sent']);
         }
