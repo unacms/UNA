@@ -22,11 +22,13 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
 
         $this->_oModule = BxDolModule::getInstance('bx_timeline');
         $this->bxLoginAsAdmin();
+        // Other integration tests may have initialised the shared module in API mode.
+        $this->setApi(false);
     }
 
     protected function tearDown(): void
     {
-        foreach ($this->_aApiBackup as $a)
+        foreach (array_reverse($this->_aApiBackup) as $a)
             $this->bxSetProtected($a[0], '_bIsApi', $a[1], $a[2]);
         unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_timeline_menu_view']);
         parent::tearDown();
