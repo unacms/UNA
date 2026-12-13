@@ -34,8 +34,11 @@ The pre-fold integration checkout includes the groups above. The operator comple
 | Media | #6943 loads the shipped player icons locally. Playback worked in both clients after transcoding. |
 | Files and Wiki | #6944 routes browser downloads through the existing module endpoint. The downloaded bytes matched the UNA upload. #6945 offers page creation only for a permitted Wiki URI. #6947 renders Markdown and pages without a sidebar. |
 | Messenger and forms | #6948 sends signed-out visitors to login for Messenger. #6949 displays the server's character limit and live count on plain text areas. |
+| Sign-in and layout | #6950 returns a member to the configured Messenger inbox after sign-in. Checked on all three viewport sizes. Direct sign-in still opens Home. #6951 fills the row when only one uncapped column is present on the standard Wiki layout. |
 
-Of the 74 Studio entries, 42 had additional member or display observations and 32 were checked in Studio only. The route inventory includes 19 paths without enabled API blocks and six probes that require object identifiers. Preserve those access and display settings. Check the intended landing page after login from Messenger. NEO currently opens Home and the member can then open Messenger.
+Of the 74 Studio entries, 46 had additional member or display observations and 28 were checked in Studio only. The operator selected a growth chart and opened the new quote form. A separate guest session switched to Lucid and Russian. The route inventory includes 19 paths without enabled API blocks and six probes that require object identifiers. Preserve those access and display settings.
+
+The focused run passed 58 PHP tests with 259 assertions and 22 NEO tests. No cases were skipped. The first-use fixes have no database migrations.
 
 Repeat the affected journeys on the packaged installation and an upgraded site. Verify each review and check result at the selected commit before freezing master. Browser viewport checks cover NEO web only. The local run leaves web-only blocks disabled in the app.
 
