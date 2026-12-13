@@ -24,5 +24,5 @@ Pass `--date YYYYMMDD` if the current date is not later than the newest migratio
 
 ## Verify on upgrade
 
-- The fold warns about `migrations/2026112083_onboarding_checklist.sql` because install SQL does not populate `sys_accounts_tours`. The fold retains `migrations/2026120470_install_onboarding_tours.php`, which moves existing progress from `home` to `sys_onboarding_operator` and removes stale `home` rows. Confirm this file is present after folding. Verify that a hidden or completed tour stays that way, including on an account with both rows.
+- The fold warns about `migrations/2026112083_onboarding_checklist.sql` because install SQL does not populate `sys_accounts_tours`. The generated system install baseline includes the code from `migrations/2026120470_install_onboarding_tours.php`, which moves existing progress from `home` to `sys_onboarding_operator` and removes stale `home` rows. Confirm both statements in the generated PHP baseline. Verify that a hidden or completed tour stays that way. For an account with both rows, the existing operator row should win.
 - `*-search` menu items: `search_tab_off` reset `active_api` from 1 to 0 and no baseline does. Only dev sites that ran the old migrations are affected; sites updating from RC4 see no difference. Dropped for RC5.
