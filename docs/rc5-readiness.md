@@ -32,6 +32,7 @@ The pre-fold integration checkout includes the groups above. The operator comple
 | Editor and polls | #6938 loads missing tooltips. #6941 localizes vote counts and result controls. |
 | Membership and classes | #6940 handles restricted guests and empty plans. #6942 applies community prerequisites to the class creation form. |
 | Media | #6943 loads the shipped player icons locally. Playback worked in both clients after transcoding. |
+| Files and Wiki | #6944 routes browser downloads through the existing module endpoint. The downloaded bytes matched the UNA upload. #6945 offers page creation only for a permitted Wiki URI. |
 
 Repeat the affected journeys on the packaged installation and an upgraded site. Verify each review and check result at the selected commit before freezing master. Browser viewport checks cover NEO web only. The local run leaves web-only blocks disabled in the app.
 
