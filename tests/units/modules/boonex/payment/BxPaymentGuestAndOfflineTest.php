@@ -36,6 +36,20 @@ class BxPaymentGuestAndOfflineTest extends BxDolTestCase
         return $aErrors;
     }
 
+    public function testCartWithoutAVendorHasAnApiEmptyMessage(): void
+    {
+        bx_import('Cart', $this->_oModule->_aModule);
+        $oCart = new BxPaymentCart();
+        $this->bxSetProtected($oCart, '_bSingleSeller', false, BxBaseModPaymentCart::class);
+        $this->bxSetProtected($oCart, '_bIsApi', true, BxBaseModPaymentCart::class);
+
+        $aResult = $oCart->serviceGetBlockCart();
+        $this->assertSame(_t('_bx_payment_page_block_title_carts'), $aResult['title']);
+        $aBlocks = $aResult['content'];
+        $this->assertSame('msg', $aBlocks[0]['type']);
+        $this->assertSame(_t('_Empty'), $aBlocks[0]['data']);
+    }
+
     public function testInvoicesBlockForGuestShowsTheMessage(): void
     {
         if (isLogged())
