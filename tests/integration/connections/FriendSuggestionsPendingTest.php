@@ -132,6 +132,49 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         );
     }
 
+    public function testCounterSkipsAProfileWithMissingContent(): void
+    {
+        $iViewer = $this->createMember('Viewer');
+        $iIncoming = $this->createMember('Incoming');
+        $oDb = BxDolDb::getInstance();
+        $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        $this->assertTrue($oFriends->addConnection($iIncoming, $iViewer));
+        $oService = new BxTemplServiceConnections();
+        $this->assertSame(1, $oService->serviceGetUnconfirmedConnectionsNum('sys_profiles_friends', $iViewer));
+        $iContent = BxDolProfile::getInstance($iIncoming)->getContentId();
+        try {
+            $oDb->query("UPDATE sys_profiles SET content_id = 2147483647 WHERE id = ?", [$iIncoming]);
+            $oDb->cleanMemoryAll();
+            $this->assertSame(0, $oService->serviceGetUnconfirmedConnectionsNum('sys_profiles_friends', $iViewer));
+        }
+        finally {
+            $oDb->query("UPDATE sys_profiles SET content_id = ? WHERE id = ?", [$iContent, $iIncoming]);
+            $oDb->cleanMemoryAll();
+        }
+    }
+
+    public function testUnreadCounterSkipsRemovedChats(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            $this->markTestSkipped('Messenger is not installed.');
+
+        $iViewer = $this->createMember('Reader');
+        $oDb = BxDolModule::getInstance('bx_messenger')->_oDb;
+        $iChat = (int)$oDb->createNewLot($iViewer, ['title' => 'Counter', 'type' => BX_IM_TYPE_PRIVATE], [$iViewer]);
+        $this->assertGreaterThan(0, $iChat);
+        try {
+            $oDb->markAsNewJot($iViewer, $iChat, 42, false);
+            $oDb->markAsNewJot($iViewer, 2147483647, 43, false);
+            $this->assertSame([$iChat], array_keys($oDb->getLotsWithUnreadMessages($iViewer)));
+            $oDb->deleteNewJot($iViewer, $iChat);
+            $this->assertEmpty($oDb->getLotsWithUnreadMessages($iViewer));
+        }
+        finally {
+            $oDb->deleteNewJot($iViewer);
+            $oDb->deleteLot($iChat);
+        }
+    }
+
     public function testCachedSuggestionsAndCountExcludeOutgoingAndIncomingPendingRequests(): void
     {
         $iViewer = $this->createMember('Viewer');
