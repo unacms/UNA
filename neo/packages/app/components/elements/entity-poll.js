@@ -14,6 +14,7 @@ import { NeoButton } from 'app/design/controls'
 import { BlockWrapper } from 'app/components/block-wrapper'
 
 function Results({ data }) {
+    const { t } = useTranslation()
     if (data) {
         const backgroundColor = appSetting('theme', 'profile_colors');
         const backgroundColor2 = backgroundColor.map(color => getColor(color));
@@ -36,7 +37,7 @@ function Results({ data }) {
                                             {item2.title}
                                         </Text>
                                         <Text className="font-medium flex-wrap w-full text-popover-foreground  text-xs">
-                                            {item2.width} ({item2.votes.count} votes)
+                                            {item2.width} ({t('poll_vote_count', { count: Number(item2.votes.count) })})
                                         </Text>
                                     </View>
                                 </Row>
@@ -98,7 +99,7 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
             {(!data.is_hidden_results && totalVotes > 0) && (
                 
                     <NeoButton
-                        label={state.isShowResults ? "Show poll" : "Show results"}
+                        label={state.isShowResults ? t('poll_show_poll') : t('poll_show_results')}
                         controlSize="small"
                         classNames={{ root: 'self-center' }}
                         onPress={() => dispatch({ type: 'TOGGLE_RESULTS' })}

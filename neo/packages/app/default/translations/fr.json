@@ -1,5 +1,9 @@
 {
     "app_name": "UNA",
+    "poll_show_poll": "Afficher le sondage",
+    "poll_show_results": "Afficher les résultats",
+    "poll_vote_count": "{{count}} vote",
+    "poll_vote_count_plural": "{{count}} votes",
     "USD": "$",
     "price-period-lifetime": "À vie",
     "price-period-month": "Mensuel",
