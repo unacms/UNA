@@ -127,14 +127,11 @@ class BxBaseServiceWiki extends BxDol
         }
 
         $sTitle = _t('_sys_wiki_add_page');
-        if($this->_bIsApi)
-            return [bx_api_get_block('wiki_add_page', [
-                'title' => $sTitle,
-                'text' => $sText,
-                'request_url' => 'system/wiki_action/TemplServiceWiki&params[]=' . $oWiki->getUri() . '&params[]=add-page&params[]=' . $sUri
-            ])];
-
-        return BxDolTemplate::getInstance()->parseHtmlByName('wiki_create_page.html', [
+        return $this->_bIsApi ? [bx_api_get_block('wiki_add_page', [
+            'title' => $sTitle,
+            'text' => $sText,
+            'request_url' => 'system/wiki_action/TemplServiceWiki&params[]=' . $oWiki->getUri() . '&params[]=add-page&params[]=' . $sUri
+        ])] : BxDolTemplate::getInstance()->parseHtmlByName('wiki_create_page.html', [
             'page_uri' => bx_process_output($sUri),
             'action_uri' => $oWiki->getUri(),
             'create_page' => $sTitle,
