@@ -8,7 +8,7 @@
 #       3. sets module versions for the release (no .DEV)
 #       4. commits, builds the package from that commit in a container
 #       5. writes the system update pack from the previous release's zip and the new package, commits
-#       --first-packs also makes a first update pack (X to X.Y.Z+1, the whole module) for every changed module
+#       By default make a first update pack for every changed module
 #       that never had one; --no-pack-for leaves a module out of that.
 #
 #       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
@@ -54,14 +54,14 @@ parse() {
     version=${1:-}; shift || true
     from=
     date=$(date +%Y%m%d)
-    first=()
+    first=(--first-packs --require-coverage)
     branch=
     while [ $# -gt 0 ]; do
         case $1 in
             --from) from=$2; shift 2 ;;
             --branch) branch=$2; shift 2 ;;
             --date) date=$2; shift 2 ;;
-            --first-packs) first+=(--first-packs); shift ;;
+            --first-packs) :; shift ;;
             --no-pack-for) first+=(--exclude "$2"); shift 2 ;;
             *) die "unknown option $1" ;;
         esac

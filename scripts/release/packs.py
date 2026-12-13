@@ -136,7 +136,10 @@ SYSTEM_SCRIPT = """<?php
 
     // The version moves only now: a site whose migrations failed stays on the previous version, so the update
     // can be run again and module update packs (which need the new version) wait until it has gone through.
-    BxDolDb::getInstance()->query("UPDATE `sys_modules` SET `version` = '__VERSION_TO__' WHERE (__VERSION_WHERE__) AND `name` = 'system'");
+    $oDb = BxDolDb::getInstance();
+    if ($oDb->query("UPDATE `sys_modules` SET `version` = '__VERSION_TO__' WHERE (__VERSION_WHERE__) AND `name` = 'system'") !== 1
+        || $oDb->getOne("SELECT `version` FROM `sys_modules` WHERE `name` = 'system'") !== '__VERSION_TO__')
+        return 'Failed to record the system version after migrations';
 
     return true;
 """
@@ -185,6 +188,9 @@ def system_pack(args):
     spellings = sorted({args.v_from, dotted(args.v_from)}, key=lambda v: '-' in v)
     condition = ' || '.join("'%s' == $sVer" % v for v in spellings)
     write(os.path.join(pack, 'check.php'), """<?php
+
+if (PHP_VERSION_ID < 80300)
+    return 'This update requires PHP 8.3 or later. The server runs PHP ' . PHP_VERSION . '.';
 
 $mixCheckResult = 'Update can not be applied';
 
@@ -421,6 +427,41 @@ def release_config(config, version, system_version):
     return re.sub(r"('compatible_with'\s*=>\s*array\(\s*)'[^']*'", lambda m: m.group(1) + "'%s'" % system_version, config, count=1)
 
 
+def module_changes(start, end, home):
+    # A migration alone needs a pack. Ignore only the packs themselves.
+    return git('diff', '--name-only', start, end, '--', home, ':!' + home + '/updates').splitlines()
+
+
+def check_coverage(args, built, modules):
+    """Include migration-only changes even when the version already has a pack."""
+    delivered = {row[0] for row in built}
+    excluded = set(args.exclude or [])
+    unknown = excluded.difference(modules)
+    if unknown:
+        fail('unknown module exclusions: ' + ', '.join(sorted(unknown)))
+    missing = []
+    for module in sorted(set(modules) - delivered):
+        home = MODULES_DIR + '/' + module
+        files = module_changes(args.since, args.to_ref, home)
+        config = home + '/install/config.php'
+        if not files:
+            continue
+        if not git_has(args.since, config):
+            print(module + ': new module, distribute separately')
+            continue
+        if module in excluded:
+            print(module + ': explicitly excluded')
+            continue
+        if files == [config]:
+            def without_version(ref):
+                return re.sub(r"'version'\s*=>\s*'[^']*'", '', git('show', ref + ':' + config))
+            if without_version(args.since) == without_version(args.to_ref):
+                continue
+        missing.append(module)
+    if missing:
+        fail('changed modules without update packs: ' + ', '.join(missing))
+
+
 def module_packs(args):
     to_ref = args.to_ref
     category_names = language_categories(to_ref)
@@ -438,12 +479,12 @@ def module_packs(args):
         from_ref = (args.from_ref or pack_commit(to_ref, module, last)) if last else None
         released = [n for n in git('ls-tree', '-d', '--name-only', to_ref, home + '/updates/').split() if n.endswith('_' + v_to)]
         if released and not args.rebuild:
-            if git('diff', '--name-only', pack_commit(to_ref, module, os.path.basename(released[0]).split('_')), to_ref, '--', home, ':!%s/updates' % home, ':!%s/migrations' % home).strip():
+            if module_changes(pack_commit(to_ref, module, os.path.basename(released[0]).split('_')), to_ref, home):
                 skipped.append((module, 'changed after its %s pack was made: raise the version in install/config.php, or pass --rebuild to make that pack again' % v_to))
             continue
         first = False
         if not from_ref:
-            if not git('diff', '--name-only', args.since, to_ref, '--', home, ':!%s/updates' % home, ':!%s/migrations' % home).strip():
+            if not module_changes(args.since, to_ref, home):
                 continue
             has_packs = bool(git('ls-tree', '-d', '--name-only', to_ref, home + '/updates/').split())
             if not args.first_packs or has_packs or module in (args.exclude or []) or not git_has(args.since, home + '/install/config.php'):
@@ -578,6 +619,8 @@ def module_packs(args):
     for module, reason in skipped:
         print('%-22s SKIPPED: %s' % (module, reason))
     print('%d packs, %d modules skipped' % (len(built), len(skipped)))
+    if args.require_coverage:
+        check_coverage(args, built, modules)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -794,6 +837,7 @@ def main():
     p.add_argument('--date', required=True, help='YYYYMMDD, the day of the release, for migration file names')
     p.add_argument('--min-system-version', required=True, help='previous system version, for the version migrations')
     p.add_argument('--rebuild', action='store_true', help="make a pack again when the module's version already has one")
+    p.add_argument('--require-coverage', action='store_true', help='fail on undelivered changes to existing modules')
     p.add_argument('--first-packs', action='store_true', help='make a first update pack for a changed module that never had one')
     p.add_argument('--exclude', action='append', help='with --first-packs: no first pack for this module folder (repeatable)')
     p.add_argument('--out', default='.', help='where the repository tree is written (default: here)')
