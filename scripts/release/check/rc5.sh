@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 run_group() {
     local name=$1 filter=$2
     echo "== $name"
-    docker compose exec -T -w /opt/una php php -d display_errors=1 ./plugins/bin/phpunit -c tests/phpunit.xml \
+    docker compose exec -T -e UNA_SKIP_INSTALL_FOLDER_CHECK=1 -w /opt/una php php -d display_errors=1 ./plugins/bin/phpunit -c tests/phpunit.xml \
         --filter "$filter" --fail-on-empty-test-suite --fail-on-skipped --display-skipped --display-warnings \
         --log-junit "logs/rc5-$name.xml"
 }

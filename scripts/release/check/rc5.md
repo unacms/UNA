@@ -2,15 +2,17 @@
 
 Run `scripts/release/check/rc5.sh` from an integrated checkout with the pack tests, layout, feed and RC5 fixes present. The command exercises the source checkout. Repeat the package upgrade and device checks separately before signing off.
 
+Merge [#6918](https://github.com/unacms/UNA/pull/6918) for the layout test and [#6928](https://github.com/unacms/UNA/pull/6928) into [#6919](https://github.com/unacms/UNA/pull/6919) for the feed tests. Merge #6919, [#6921](https://github.com/unacms/UNA/pull/6921) for the pack tests, [#6922](https://github.com/unacms/UNA/pull/6922) for the archive fixture and [#6923](https://github.com/unacms/UNA/pull/6923) for the timer cases before merging this runner. Confirm the required classes and files on the integrated commit.
+
 Use a disposable installed site. These tests change data, replay migrations and exercise account and mail flows. Keep external mail and push delivery disconnected. Use a local mail sink such as Mailpit.
 
 1. Follow the [test setup](../../../tests/README.md). Start Docker Compose with the checkout mounted at `/opt/una`, install Composer dev dependencies and seed the installer test accounts using `tests/seed.php`. Use Node 24 and Python 3 on the host.
 2. Install the modules in [modules.txt](modules.txt) plus Messenger, AI Proxy, Invites, Drupal Connect, Okta Connect, Azure B2C, Azure Connect, CAS, Cidaas and UNA Connect. Leave external providers unconfigured. Use a separate installation for real provider tests.
-3. Check the site's migrations and apply pending ones before running the tests.
+3. Keep the tracked `install/` directory for the SQL fixtures. The commands below set `UNA_SKIP_INSTALL_FOLDER_CHECK=1` only for the disposable test processes and their children so they can boot the installed site. Keep the production installer guard enabled. Check the site's migrations and apply pending ones before running the tests.
 
 ```sh
-docker compose exec -T -w /opt/una php php periodic/migration.php --check
-docker compose exec -T -w /opt/una php php periodic/migration.php
+docker compose exec -T -e UNA_SKIP_INSTALL_FOLDER_CHECK=1 -w /opt/una php php periodic/migration.php --check
+docker compose exec -T -e UNA_SKIP_INSTALL_FOLDER_CHECK=1 -w /opt/una php php periodic/migration.php
 scripts/release/check/rc5.sh
 ```
 
