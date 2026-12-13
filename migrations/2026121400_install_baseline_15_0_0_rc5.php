@@ -708,27 +708,41 @@ $mixedResult = (static function () {
     $oModules = BxDolModuleQuery::getInstance();
     $oModules->cleanModulesListCache();
 
-    // Plain SQL and the config read here, not BxDolModuleQuery::setModulePreview or BxDolInstallerUtils: the update that
-    // runs this migration has the previous version of those classes loaded (see migrations/README.md).
-    foreach($oDb->getAll("SELECT `id`, `path` FROM `sys_modules`") as $aModule) {
+    // RC5 declares preview as a top-level literal. Read it without executing configs in the
+    // upgrade process, where other modules may have already loaded them.
+    $fPreview = static function (string $sSource): ?int {
+        $aTokens = array_values(array_filter(PhpToken::tokenize($sSource), static fn($oToken) => !$oToken->isIgnorable()));
+        $iDepth = 0;
+        $iStart = null;
+        foreach ($aTokens as $i => $oToken) {
+            if ($oToken->text === '$aConfig' && ($aTokens[$i + 1]->text ?? '') === '=') {
+                $iStart = $iDepth + 1;
+            }
+            if ($oToken->is(['(', '['])) {
+                ++$iDepth;
+            } elseif ($oToken->is([')', ']'])) {
+                --$iDepth;
+            } elseif ($iDepth === $iStart && in_array($oToken->text, ["'preview'", '"preview"'], true)
+                && ($aTokens[$i + 1]->id ?? null) === T_DOUBLE_ARROW) {
+                return match (mb_strtolower($aTokens[$i + 2]->text ?? '')) {
+                    'true', '1' => 1,
+                    'false', '0' => 0,
+                    default => null,
+                };
+            }
+        }
+        return null;
+    };
+
+    foreach ($oDb->getAll("SELECT `id`, `path` FROM `sys_modules`") as $aModule) {
         $sConfig = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'install/config.php';
-        if(!is_file($sConfig))
+        if (!is_file($sConfig)) {
             continue;
-
-        $aConfig = [];
-        ob_start();
-        try {
-            require $sConfig; // Each config assigns the local $aConfig, even if it was loaded before.
         }
-        finally {
-            ob_end_clean();
-        }
-
-        if(empty($aConfig['name']))
-            continue;
-
-        if($oDb->query("UPDATE `sys_modules` SET `preview` = :preview WHERE `id` = :id", ['preview' => !empty($aConfig['preview']) ? 1 : 0, 'id' => (int)$aModule['id']]) === false)
+        $iPreview = $fPreview((string)file_get_contents($sConfig));
+        if ($iPreview !== null && $oDb->query("UPDATE `sys_modules` SET `preview` = :preview WHERE `id` = :id", ['preview' => $iPreview, 'id' => (int)$aModule['id']]) === false) {
             return false;
+        }
     }
 
     $oModules->cleanModulesListCache();

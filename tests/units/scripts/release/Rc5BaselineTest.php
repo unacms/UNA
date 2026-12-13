@@ -31,7 +31,9 @@ class Rc5BaselineTest extends TestCase
     {
         $aFiles = glob(self::ROOT . 'migrations/*_install_baseline_15_0_0_rc5.php');
         $this->assertCount(1, $aFiles);
-        $this->assertStringContainsString('require $sConfig;', file_get_contents($aFiles[0]));
+        $sCode = file_get_contents($aFiles[0]);
+        $this->assertStringContainsString('PhpToken::tokenize($sSource)', $sCode);
+        $this->assertDoesNotMatchRegularExpression('/(?:require|include)(?:_once)?\s+\$sConfig/', $sCode);
     }
 
     public function testTaskUpgradeWorksBeforeRc5ModuleClassesLoad(): void
