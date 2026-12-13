@@ -8,64 +8,95 @@
  */
 
 // 2026111210_timer_stopped_notification
-$mixedResult = (static function () {
-    $oModuleQuery = BxDolModuleQuery::getInstance();
-    if(!$oModuleQuery->isEnabledByName('bx_tasks') || !$oModuleQuery->isEnabledByName('bx_notifications'))
-        return true;
-
-    $oDb = BxDolDb::getInstance();
-    if($oDb->getOne("SELECT `id` FROM `bx_notifications_handlers` WHERE `alert_unit` = 'bx_tasks' AND `alert_action` = 'timer_stopped' LIMIT 1"))
-        return true;
-
-    //--- Only the new one: the others are registered already.
-    $aData = bx_srv('bx_tasks', 'get_notifications_data');
-    foreach(['handlers' => 'alert_action', 'settings' => 'action', 'alerts' => 'action'] as $sKey => $sField)
-        $aData[$sKey] = array_values(array_filter($aData[$sKey] ?? [], function($aItem) use ($sField) {
-            return ($aItem[$sField] ?? '') == 'timer_stopped';
-        }));
-
-    if(empty($aData['handlers']))
-        return false;
-
-    BxDolModule::getInstance('bx_notifications')->_oDb->insertData($aData);
-    BxDolAlerts::cacheInvalidate();
-
-    return true;
-})();
-if (is_callable($mixedResult))
-    $mixedResult = $mixedResult();
-if ($mixedResult === false)
-    throw new RuntimeException('2026111210_timer_stopped_notification returned false');
+// The updater may still have RC4 Tasks and Notifications classes in memory.
+$oDb = BxDolDb::getInstance();
+if ($oDb->getOne("SELECT 1 FROM sys_modules WHERE name = 'bx_notifications' AND enabled = 1")) {
+    BxDolMigrationsHelper::sql(<<<'SQL'
+INSERT INTO bx_notifications_handlers (`group`, type, alert_unit, alert_action, content, privacy)
+SELECT 'bx_tasks_timer_stopped', 'insert', 'bx_tasks', 'timer_stopped', 'a:3:{s:11:"module_name";s:8:"bx_tasks";s:13:"module_method";s:31:"get_notifications_timer_stopped";s:12:"module_class";s:6:"Module";}', ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM bx_notifications_handlers WHERE alert_unit = 'bx_tasks' AND alert_action = 'timer_stopped');
+INSERT INTO bx_notifications_settings (`group`, handler_id, delivery, type, title, value, active, `order`)
+SELECT 'content', h.id, d.delivery, 'personal', '', 1, 1, (SELECT IFNULL(MAX(`order`),0)+1 FROM bx_notifications_settings)
+FROM bx_notifications_handlers h CROSS JOIN (SELECT 'site' delivery UNION ALL SELECT 'email' UNION ALL SELECT 'push') d
+WHERE h.alert_unit = 'bx_tasks' AND h.alert_action = 'timer_stopped'
+AND NOT EXISTS (SELECT 1 FROM bx_notifications_settings s WHERE s.handler_id = h.id AND s.delivery = d.delivery AND s.type = 'personal');
+INSERT INTO sys_alerts (unit, action, handler_id)
+SELECT 'bx_tasks', 'timer_stopped', h.id FROM sys_alerts_handlers h WHERE h.name = 'bx_notifications'
+AND NOT EXISTS (SELECT 1 FROM sys_alerts a WHERE a.unit = 'bx_tasks' AND a.action = 'timer_stopped' AND a.handler_id = h.id);
+SQL);
+}
 
 // 2026112602_task_numbers_existing
-$mixedResult = (static function () {
-    $oModule = BxDolModule::getInstance('bx_tasks');
-    if (!$oModule)
-        return true;
+// Seed the option before reading it. Keep an existing operator's value.
+BxDolMigrationsHelper::sql(<<<'SQL'
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) SELECT (SELECT `id` FROM (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_tasks' ORDER BY `id` LIMIT 1) AS `ref`), 'bx_tasks_personal_prefix', '_bx_tasks_option_personal_prefix', '', 'TASK', 'value', '', 'Preg', 'a:1:{s:4:\"preg\";s:28:\"/^[A-Za-z][A-Za-z0-9]{1,9}$/\";}', '_bx_tasks_option_personal_prefix_err', '45' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_tasks_personal_prefix');
+SQL);
 
-    $oModule->_oDb->saveFormerSeoLinks();
+(static function () {
+    $oDb = BxDolDb::getInstance();
+    $sPersonal = mb_strtoupper(trim((string)$oDb->getOne("SELECT value FROM sys_options WHERE name = 'bx_tasks_personal_prefix'")));
+    if (!preg_match('/^[A-Z][A-Z0-9]{1,9}$/D', $sPersonal))
+        $sPersonal = 'TASK';
 
-    $aNumbered = [];
-    while (($aTasks = $oModule->_oDb->getTasksWithoutNumber(1000))) {
-        foreach ($aTasks as $aTask) {
-            $iId = (int)$aTask['id'];
-            // a task which could get no number would be read again and again
-            if (isset($aNumbered[$iId]) || !$oModule->assignNumber($iId))
-                throw new Exception('Task ' . $iId . ' got no number');
-            $aNumbered[$iId] = true;
+    // Save the old URLs before freeing the unique slugs. A retry can finish pending links.
+    BxDolMigrationsHelper::sql(<<<'SQL'
+INSERT IGNORE INTO bx_tasks_former_links (page_uri, uri, content_id)
+SELECT s.page_uri, s.uri, t.id FROM sys_seo_links s INNER JOIN bx_tasks_tasks t ON s.param_value = CAST(t.id AS CHAR)
+WHERE s.module = 'bx_tasks' AND s.param_name = 'id' AND t.number = 0 AND s.uri NOT LIKE '~%';
+UPDATE sys_seo_links s INNER JOIN bx_tasks_tasks t ON s.param_value = CAST(t.id AS CHAR)
+SET s.uri = CONCAT('~', s.param_value) WHERE s.module = 'bx_tasks' AND s.param_name = 'id' AND t.number = 0;
+SQL);
+
+    $aContexts = $oDb->getAll("SELECT DISTINCT GREATEST(0, -allow_view_to) AS context_id FROM bx_tasks_tasks WHERE number = 0 ORDER BY context_id");
+    foreach ($aContexts as $aContext) {
+        $iContext = (int)$aContext['context_id'];
+        $aId = ['id' => $iContext];
+        $oDb->query("INSERT IGNORE INTO bx_tasks_contexts (id) VALUES (:id)", $aId);
+        $sPrefix = $oDb->getOne("SELECT prefix FROM bx_tasks_contexts WHERE id = :id", $aId);
+        if (!$sPrefix) {
+            // Profile services cannot be called during an upgrade. Use the module's stable fallback.
+            $sBase = $iContext ? 'T' . $iContext : $sPersonal;
+            for ($i = 1; $i <= 99; ++$i) {
+                $sSuffix = $i === 1 ? '' : (string)$i;
+                $sCandidate = mb_substr($sBase, 0, 10 - mb_strlen($sSuffix)) . $sSuffix;
+                $aPrefix = ['prefix' => $sCandidate] + $aId;
+                $oDb->query("INSERT IGNORE INTO bx_tasks_prefixes (prefix, context_id, added) VALUES (:prefix, :id, UNIX_TIMESTAMP())", $aPrefix);
+                if (!$oDb->getOne("SELECT 1 FROM bx_tasks_prefixes WHERE prefix = :prefix AND context_id = :id", $aPrefix))
+                    continue;
+
+                $oDb->query("UPDATE bx_tasks_contexts SET prefix = :prefix WHERE id = :id AND prefix = ''", $aPrefix);
+                break;
+            }
+            if (!$oDb->getOne("SELECT prefix FROM bx_tasks_contexts WHERE id = :id", $aId))
+                throw new RuntimeException('Cannot reserve a task prefix for context ' . $iContext);
+        }
+        $sWhere = $iContext ? 'allow_view_to = ' . (-$iContext) : 'allow_view_to >= 0';
+        while ($aTasks = $oDb->getAll("SELECT id FROM bx_tasks_tasks WHERE number = 0 AND " . $sWhere . " ORDER BY added, id LIMIT 1000")) {
+            $iSize = count($aTasks);
+            if (!$oDb->query("UPDATE bx_tasks_contexts SET last_number = LAST_INSERT_ID(last_number + :size) WHERE id = :id", ['size' => $iSize] + $aId))
+                throw new RuntimeException('Cannot reserve task numbers for context ' . $iContext);
+
+            $iNumber = (int)$oDb->getOne("SELECT LAST_INSERT_ID()") - $iSize;
+            $aCases = [];
+            foreach ($aTasks as $aTask)
+                $aCases[(int)$aTask['id']] = 'WHEN ' . (int)$aTask['id'] . ' THEN ' . (++$iNumber);
+
+            $sUpdate = "UPDATE bx_tasks_tasks SET number_context_id = :id, number = CASE id " . implode(' ', $aCases) . " END WHERE number = 0 AND id IN (" . implode(',', array_keys($aCases)) . ")";
+            if ((int)$oDb->query($sUpdate, $aId) !== $iSize)
+                throw new RuntimeException('Cannot assign task numbers for context ' . $iContext);
         }
     }
 
-    return true;
+    BxDolMigrationsHelper::sql(<<<'SQL'
+UPDATE sys_seo_links s INNER JOIN bx_tasks_tasks t ON s.param_value = CAST(t.id AS CHAR)
+INNER JOIN bx_tasks_contexts c ON c.id = t.number_context_id
+SET s.uri = LOWER(CONCAT(c.prefix, '-', t.number))
+WHERE s.module = 'bx_tasks' AND s.param_name = 'id' AND t.number > 0 AND s.uri = CONCAT('~', s.param_value);
+SQL);
 })();
-if (is_callable($mixedResult))
-    $mixedResult = $mixedResult();
-if ($mixedResult === false)
-    throw new RuntimeException('2026112602_task_numbers_existing returned false');
 
 BxDolMigrationsHelper::sql(<<<'SQL'
 INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) SELECT (SELECT `id` FROM (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_tasks' ORDER BY `id` LIMIT 1) AS `ref`), 'bx_tasks_timer_running_limit', '_bx_tasks_option_timer_running_limit', '', '8', 'digit', '', '', '', '', '40' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_tasks_timer_running_limit');
-INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_params`, `check_error`, `order`) SELECT (SELECT `id` FROM (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'bx_tasks' ORDER BY `id` LIMIT 1) AS `ref`), 'bx_tasks_personal_prefix', '_bx_tasks_option_personal_prefix', '', 'TASK', 'value', '', 'Preg', 'a:1:{s:4:\"preg\";s:28:\"/^[A-Za-z][A-Za-z0-9]{1,9}$/\";}', '_bx_tasks_option_personal_prefix_err', '45' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_tasks_personal_prefix');
 UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_tasks_create_entry' AND `cover` = '1';
 UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_tasks_edit_entry' AND `cover` = '1';
 UPDATE `sys_objects_page` SET `cover` = NULL WHERE `object` = 'bx_tasks_delete_entry' AND `cover` = '1';

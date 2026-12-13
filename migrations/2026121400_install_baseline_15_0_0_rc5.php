@@ -718,7 +718,7 @@ $mixedResult = (static function () {
         $aConfig = [];
         ob_start();
         try {
-            include_once $sConfig;
+            require $sConfig; // Each config assigns the local $aConfig, even if it was loaded before.
         }
         finally {
             ob_end_clean();

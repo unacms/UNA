@@ -27,6 +27,25 @@ class Rc5BaselineTest extends TestCase
         }
     }
 
+    public function testPreviewReadsAlreadyLoadedModuleConfigs(): void
+    {
+        $aFiles = glob(self::ROOT . 'migrations/*_install_baseline_15_0_0_rc5.php');
+        $this->assertCount(1, $aFiles);
+        $this->assertStringContainsString('require $sConfig;', file_get_contents($aFiles[0]));
+    }
+
+    public function testTaskUpgradeWorksBeforeRc5ModuleClassesLoad(): void
+    {
+        $aFiles = glob(self::ROOT . 'modules/boonex/tasks/migrations/*_enable_baseline_15_0_0_rc5.php');
+        $this->assertCount(1, $aFiles);
+        $sCode = file_get_contents($aFiles[0]);
+        $this->assertStringNotContainsString('BxDolModule::', $sCode);
+        $this->assertStringNotContainsString('bx_srv(', $sCode);
+        $this->assertStringContainsString('bx_tasks_timer_stopped', $sCode);
+        $this->assertStringContainsString('INSERT IGNORE INTO bx_tasks_former_links', $sCode);
+        $this->assertMatchesRegularExpression("/'bx_tasks_personal_prefix', '_bx_tasks_option_personal_prefix', '', 'TASK'.*SELECT value FROM sys_options WHERE name = 'bx_tasks_personal_prefix'.*ORDER BY added, id LIMIT 1000/s", $sCode);
+    }
+
     public function testDigestPriorityIsSeededOnlyWhenTheColumnIsAdded(): void
     {
         $aFiles = glob(self::ROOT . 'modules/boonex/notifications/migrations/*_install_baseline_15_0_0_rc5.php');
