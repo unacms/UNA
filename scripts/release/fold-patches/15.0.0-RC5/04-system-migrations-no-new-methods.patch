@@ -136,7 +136,7 @@
      return true;
  })();
  if (is_callable($mixedResult))
-@@ -623,11 +708,23 @@
+@@ -623,11 +708,27 @@
      $oModules = BxDolModuleQuery::getInstance();
      $oModules->cleanModulesListCache();
  
@@ -154,8 +154,12 @@
 +
 +        $aConfig = [];
 +        ob_start();
-+        include($sConfig);
-+        ob_end_clean();
++        try {
++            include_once $sConfig;
++        }
++        finally {
++            ob_end_clean();
++        }
 +
 +        if(empty($aConfig['name']))
 +            continue;

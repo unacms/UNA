@@ -717,8 +717,12 @@ $mixedResult = (static function () {
 
         $aConfig = [];
         ob_start();
-        include($sConfig);
-        ob_end_clean();
+        try {
+            include_once $sConfig;
+        }
+        finally {
+            ob_end_clean();
+        }
 
         if(empty($aConfig['name']))
             continue;
