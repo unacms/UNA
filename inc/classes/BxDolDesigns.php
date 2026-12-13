@@ -45,7 +45,7 @@ class BxDolDesigns extends BxDolFactory implements iBxDolSingleton
      * Default preset for Web Liquid Glass buttons (Studio > Designer > Settings > Glass buttons (web)).
      * Must stay in sync with NEO's `packages/app/lib/web-glass-config.ts`.
      */
-    const GLASS_WEB_DEFAULT_PRESET = 'liquid';
+    const GLASS_WEB_DEFAULT_PRESET = 'standard';
 
     protected static $_aWebGlassPresets = [
         'liquid' => [
@@ -236,7 +236,7 @@ class BxDolDesigns extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
-     * Default Web Liquid Glass optics (iOS 27 vertical frosted).
+     * Use CSS unless the operator selects a WebGL preset.
      */
     public static function getWebGlassDefaults()
     {

@@ -762,7 +762,7 @@ BxDolStudioDesigner.prototype.resetGlassSettings = function(oButton) {
         return;
 
     var oSelect = oRoot.querySelector('select[name="sys_design_glass_web_preset"]');
-    var sDefault = oRoot.getAttribute('data-default-preset') || 'liquid';
+    var sDefault = oRoot.getAttribute('data-default-preset') || 'standard';
     if(oSelect) {
         oSelect.value = sDefault;
         this.applyGlassPreset(oSelect);

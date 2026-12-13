@@ -5,9 +5,15 @@
  */
 class WebGlassSettingsTest extends BxDolTestCase
 {
-    public function testDefaultsUseStockLiquidGlass(): void
+    public function testDefaultUsesStandardCss(): void
     {
-        $aDefaults = BxDolDesigns::getWebGlassDefaults();
+        $this->assertSame('standard', BxDolDesigns::getWebGlassDefaults()['preset']);
+        $this->assertSame('', BxDolDesigns::encodeWebGlassSettings(['preset' => 'standard']));
+    }
+
+    public function testExplicitLiquidGlassUsesStockOptics(): void
+    {
+        $aDefaults = BxDolDesigns::sanitizeWebGlassSettings(['preset' => 'liquid']);
         $this->assertSame('liquid', $aDefaults['preset']);
         $this->assertSame(0.0, $aDefaults['blur']);
         $this->assertSame(0.6, $aDefaults['tint']);
@@ -31,7 +37,7 @@ class WebGlassSettingsTest extends BxDolTestCase
             'shadow_softness' => '0.01',
         ]);
 
-        $this->assertSame('liquid', $aClean['preset']);
+        $this->assertSame('standard', $aClean['preset']);
         $this->assertSame(8.0, $aClean['blur']);
         $this->assertSame(0.1, $aClean['tint']);
         $this->assertSame(1.0, $aClean['highlight']);
@@ -67,8 +73,8 @@ class WebGlassSettingsTest extends BxDolTestCase
         $this->assertSame('ios27', $aDecoded['preset']);
         $this->assertSame(4.2, $aDecoded['blur']);
 
-        $sStandard = BxDolDesigns::encodeWebGlassSettings(['preset' => 'standard']);
-        $aStandard = json_decode($sStandard, true);
-        $this->assertSame('standard', $aStandard['preset']);
+        $sLiquid = BxDolDesigns::encodeWebGlassSettings(['preset' => 'liquid']);
+        $aLiquid = json_decode($sLiquid, true);
+        $this->assertSame('liquid', $aLiquid['preset']);
     }
 }

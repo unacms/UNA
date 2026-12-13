@@ -2,7 +2,7 @@
  * Shared configuration and preset resolver for WebGL2 Liquid Glass surfaces on web.
  *
  * Native iOS uses Expo UI SwiftUI Liquid Glass directly; this module shapes the
- * web WebGL2 `GlassLayer` optics, including the default iOS 27 Vertical Frosted
+ * web WebGL2 `GlassLayer` optics, including the optional iOS 27 Vertical Frosted
  * look (top/bottom specular highlights, straight-down shadow, no angled side rim)
  * and operator overrides from UNA Studio > Designer > Settings > Glass buttons.
  */
@@ -97,7 +97,7 @@ export const WEB_GLASS_PRESETS: Record<WebGlassPresetId, WebGlassSettings> = {
     },
 };
 
-export const WEB_GLASS_DEFAULTS: WebGlassSettings = WEB_GLASS_PRESETS.liquid;
+export const WEB_GLASS_DEFAULTS: WebGlassSettings = WEB_GLASS_PRESETS.standard;
 
 function round2(value: number): number {
     return Math.round(value * 100) / 100;
@@ -129,7 +129,7 @@ export function isWebGlassPreset(value: unknown): value is WebGlassPresetId {
  * into clamped `WebGlassSettings`. Missing fields fall back to the chosen preset.
  */
 export function normalizeWebGlassSettings(raw?: Partial<Record<string, unknown>> | null): WebGlassSettings {
-    const preset: WebGlassPresetId = raw && isWebGlassPreset(raw.preset) ? raw.preset : 'liquid';
+    const preset: WebGlassPresetId = raw && isWebGlassPreset(raw.preset) ? raw.preset : WEB_GLASS_DEFAULTS.preset;
     const base = WEB_GLASS_PRESETS[preset];
     if (!raw || typeof raw !== 'object') {
         return { ...base };
