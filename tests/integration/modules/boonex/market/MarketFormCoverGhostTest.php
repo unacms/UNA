@@ -117,6 +117,21 @@ class MarketFormCoverGhostTest extends BxDolIntegrationTestCase
         $this->assertSame('form_ghost_template_cover.html', $oClass->getDefaultProperties()['_sGhostTemplateCover']);
     }
 
+    public function testCreatePaymentWarningsUseTheClientMessageFormat(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_market');
+        $oMessage = new ReflectionMethod($oModule, '_paymentSetupMessage');
+        foreach ([_t('_bx_market_err_no_payments'), _t('_bx_market_err_not_accept_payments', BX_DOL_URL_ROOT)] as $sText) {
+            $this->moduleApi(true);
+            $aResult = $oMessage->invoke($oModule, $sText);
+            $this->assertSame('msg', $aResult[0]['type']);
+            $this->assertSame($sText, $aResult[0]['data']);
+
+            $this->moduleApi(false);
+            $this->assertStringContainsString($sText, $oMessage->invoke($oModule, $sText));
+        }
+    }
+
     public function testApiAddFormCoverRaisesNothing(): void
     {
         [$oForm, $aReported] = $this->apiForm('bx_market_entry_add');
