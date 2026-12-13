@@ -305,13 +305,18 @@ class BxMarketModule extends BxBaseModTextModule
         if(getParam($CNF['PARAM_NO_PAYMENTS']) != 'on') {
             $oPayments = BxDolPayments::getInstance();
             if(!$oPayments->isActive())
-                return MsgBox(_t('_bx_market_err_no_payments'));
+                return $this->_paymentSetupMessage(_t('_bx_market_err_no_payments'));
 
             if(!$oPayments->isAcceptingPayments($this->_iProfileId))
-                return MsgBox(_t('_bx_market_err_not_accept_payments', $oPayments->getDetailsUrl()));
+                return $this->_paymentSetupMessage(_t('_bx_market_err_not_accept_payments', $oPayments->getDetailsUrl()));
         }
 
     	return parent::serviceEntityCreate($sDisplay);
+    }
+
+    protected function _paymentSetupMessage($sMessage)
+    {
+        return $this->_bIsApi ? [bx_api_get_msg($sMessage)] : MsgBox($sMessage);
     }
 
     /**
