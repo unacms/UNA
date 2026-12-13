@@ -285,20 +285,35 @@ class BxBaseServiceConnections extends BxDol
 
         $i = 0;
         $a = call_user_func_array([$oConnection, $sMethodName], $aMethodParams); // get received friend requests
-        foreach($a as $iId) {
-            $oProfile = BxDolProfile::getInstance($iId);
-            if(!$oProfile || !$oProfile->isActive($iId))
-                continue;
-
-            // skip profiles whose content is gone (deleted persons keep a row in sys_profiles)
-            $sModule = $oProfile->getModule($iId);
-            if(BxDolRequest::serviceExists($sModule, 'get_content_info_by_id')) {
-                $aContentInfo = BxDolService::call($sModule, 'get_content_info_by_id', [$oProfile->getContentId()]);
-                if(empty($aContentInfo))
-                    continue;
+        foreach(array_chunk((array)$a, 100) as $aIds) {
+            BxDolProfileQuery::getInstance()->primeInfos($aIds);
+            $aContents = [];
+            foreach($aIds as $iId) {
+                $oProfile = BxDolProfile::getInstance($iId);
+                if($oProfile && $oProfile->isActive())
+                    $aContents[$oProfile->getModule()][] = $oProfile->getContentId();
             }
 
-            ++$i;
+            foreach($aContents as $sModule => $aContentIds) {
+                if(!BxDolRequest::serviceExists($sModule, 'get_content_info_by_id')) {
+                    $i += count($aContentIds);
+                    continue;
+                }
+
+                $iScope = BxDolDb::openRowScope();
+                try {
+                    $oModule = BxDolModule::getInstance($sModule);
+                    if($oModule && is_object($oModule->_oDb) && method_exists($oModule->_oDb, 'primeContentInfos'))
+                        $oModule->_oDb->primeContentInfos($aContentIds);
+
+                    foreach($aContentIds as $iContentId)
+                        if(BxDolService::call($sModule, 'get_content_info_by_id', [$iContentId], 'Module', true))
+                            ++$i;
+                }
+                finally {
+                    BxDolDb::closeRowScope($iScope);
+                }
+            }
         }
 
         return $i;
