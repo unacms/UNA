@@ -11,6 +11,8 @@ fold-patches/
 
 ## Use
 
+Every fold first applies the patches to `tmp/fold/patched` and checks that copy against the databases. The raw output remains in `tmp/fold/out`. If a patch fails, refresh it against that raw output and repeat the dry run. Run `scripts/release/fold-patches.sh <release> --scratch --check` to verify the patched copy separately.
+
 `fold.sh <release> ... --write` runs `scripts/release/fold-patches.sh <release>` right after it writes the baselines and before `migration.php --check`. Run it alone with:
 
 ```bash

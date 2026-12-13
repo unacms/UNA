@@ -12,11 +12,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 release=${1:-}
+dir="$PWD/scripts/release/fold-patches/$release"
+if [ "${2:-}" = "--scratch" ]; then
+    cd tmp/fold/patched
+    shift
+fi
 check=
 [ "${2:-}" = "--check" ] && check=1
-[ -n "$release" ] || { echo "usage: fold-patches.sh <release> [--check]" >&2; exit 2; }
+[ -n "$release" ] || { echo "usage: fold-patches.sh <release> [--scratch] [--check]" >&2; exit 2; }
 
-dir=scripts/release/fold-patches/$release
 if [ ! -d "$dir" ]; then
     echo "fold-patches: no patches for $release"
     exit 0
