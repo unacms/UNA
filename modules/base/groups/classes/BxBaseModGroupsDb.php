@@ -19,6 +19,19 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         parent::__construct($oConfig);
     }
 
+    /** The archive switch changes the group entry, independently of the account profile status. */
+    public function getArchivedProfileIds(array $aProfiles): array
+    {
+        $CNF = $this->_oConfig->CNF;
+        if(!$aProfiles || empty($CNF['FIELD_STATUS']))
+            return [];
+
+        return $this->getColumn("SELECT p.id FROM sys_profiles p
+            INNER JOIN `{$CNF['TABLE_ENTRIES']}` e ON e.`{$CNF['FIELD_ID']}` = p.content_id
+            WHERE p.type = :type AND p.id IN (" . $this->implode_escape(array_map('intval', $aProfiles)) . ")
+            AND e.`{$CNF['FIELD_STATUS']}` = 'hidden'", ['type' => $this->_oConfig->getName()]);
+    }
+
     public function updateAuthorById ($iContentId, $iProfileId)
     {
         $CNF = &$this->_oConfig->CNF;

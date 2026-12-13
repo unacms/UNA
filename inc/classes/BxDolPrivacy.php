@@ -580,6 +580,9 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 
             $a = BxDolService::call($aModule['name'], 'get_participating_profiles', array($oProfile->id()));
 
+            if(is_array($a) && $a && is_object($oModule->_oDb) && method_exists($oModule->_oDb, 'getArchivedProfileIds'))
+                $a = array_diff($a, $oModule->_oDb->getArchivedProfileIds($a));
+
             // for an organization we should treat the organization profile itself as a participant of itself
             // to be able to post into an organization's context while being logged as that organization
             if ($aModule['name'] == 'bx_organizations' && $oProfile->getModule() == 'bx_organizations') $a = array_merge($a, [$oProfile->id()]);
