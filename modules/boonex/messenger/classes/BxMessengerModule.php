@@ -3675,12 +3675,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         // The LiveKit window joins the room of this call once the call is there.
         if (empty($aResult['code']) && $this->_oConfig->isLiveKit()) {
-            $aAccess = $this->getCallAccess($iLotId);
+            $aAccess = $this->getCallAccess($iLotId, (int)$aResult['call']);
             if ($aAccess) {
                 $aResult = array_merge($aResult, $aAccess);
             }
             else {
-                $this->leaveCall($iLotId);
+                $this->leaveCall($iLotId, '', (int)$aResult['call']);
                 $aResult = array('code' => 1, 'message' => _t('_bx_messenger_jisti_connection_error'));
             }
         }
@@ -3811,8 +3811,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
      * - a call of the other call service (a Jitsi call left open, while calls now go through LiveKit, or the reverse):
      *   nobody joins it here;
      * - a LiveKit call that has been empty for a while: its members left without leaving it (a closed tab, an app
-     *   that was stopped). A call of before the service was kept with it counts only while LiveKit shows someone in
-     *   its room.
+     *   that was stopped). An unavailable participant list cannot establish that a room is empty, even for older calls.
      * The call is read once, before LiveKit is asked about its room, so the id is of the call LiveKit answered for.
      * @return int the call's id, 0 when the chat has no such call
      */
@@ -3842,16 +3841,13 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $mixedCount = $this->getLiveKit()->getParticipantsCount($this->makeCallRoom($aJVC[$CNF['FJVC_ROOM']], $iCallId));
-        if ($sProvider === '') {
-            return $mixedCount ? 0 : $iCallId;
-        }
 
         return $mixedCount === 0 ? $iCallId : 0;
     }
 
     /**
      * Whether the logged member has another connection in the LiveKit room of the chat's call than the one that leaves
-     * (its identity, which the window got with its token). Without that identity, or an answer from LiveKit, no.
+     * (its identity, which the window got with its token). A null result means the server could not confirm who remains.
      */
     protected function isInCallElsewhere($iLotId, $sIdentity)
     {
@@ -3866,7 +3862,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $sRoom = $this->getCallRoom($iLotId);
         $aIdentities = $sRoom !== '' ? $oLiveKit->getParticipants($sRoom) : null;
-        foreach ((array) $aIdentities as $sOther) {
+        if ($aIdentities === null) {
+            return null;
+        }
+        foreach ($aIdentities as $sOther) {
             if ($sOther !== $sIdentity && BxMessengerLiveKit::isIdentityOf($sOther, $this->_iProfileId)) {
                 return true;
             }
@@ -3995,7 +3994,12 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         // One device of the member leaves; the member stays in the call while another of theirs is in it.
-        if ($this->isInCallElsewhere($iLotId, $sIdentity)) {
+        $bElsewhere = $this->isInCallElsewhere($iLotId, $sIdentity);
+        if ($bElsewhere === null) {
+            // Leave the shared membership alone. A confirmed empty room is reclaimed on the next start.
+            return array('code' => 1, 'ended' => 0);
+        }
+        if ($bElsewhere) {
             return array('code' => 0, 'ended' => 0);
         }
 
@@ -4068,14 +4072,14 @@ class BxMessengerModule extends BxBaseModGeneralModule
      * in it. Only a member of the chat gets one, and only while the call goes on.
      * @return array|false 'url', 'token', 'room'
      */
-    public function getCallAccess($iLotId)
+    public function getCallAccess($iLotId, $iExpectedCall = 0)
     {
         $iLotId = (int) $iLotId;
         $oProfile = BxDolProfile::getInstance($this->_iProfileId);
         $aJVC = $this->_oDb->getJVC($iLotId);
         $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$this->_oConfig->CNF['FJVC_ACTIVE']];
         $sRoom = $iCallId && $aJVC[$this->_oConfig->CNF['FJVC_ROOM']] !== '' ? $this->makeCallRoom($aJVC[$this->_oConfig->CNF['FJVC_ROOM']], $iCallId) : '';
-        if (!$oProfile || $sRoom === '' || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
+        if (($iExpectedCall && $iCallId !== $iExpectedCall) || !$oProfile || $sRoom === '' || !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             return false;
         }
 
