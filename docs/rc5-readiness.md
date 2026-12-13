@@ -1,10 +1,20 @@
 # UNA 15 RC5 readiness
 
-**Hold the release.** On 13 December 2026 the proposed fixes are under review. The integration run used master `ab52dfe583` plus the changes below. The release owner still needs to freeze a reviewed master, regenerate the fold and rehearse the resulting packages. Use [#6627](https://github.com/unacms/UNA/pull/6627) for comparison only.
+**Hold the release.** On 14 December 2026 33 reviewed PRs, including dependencies, had landed in 32 master commits. [Master `2781ea4f22`](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe) is the pre-fold reference. The release owner still needs to approve the fold and package results. Use [#6627](https://github.com/unacms/UNA/pull/6627) for comparison only.
+
+## Post-merge retest on 14 December
+
+- All 32 master commits passed unit and integration jobs on PHP 8.3 and 8.5. The [last deployment](https://github.com/unacms/UNA/actions/runs/49118618278) and [final checks](https://github.com/unacms/UNA/actions/runs/49118642041) passed. The NEO mirror matched the master subtree.
+- The release runner passed 495 distinct PHP cases. Additional first-use, branding, sitemap, SEO and favicon checks brought the total to 587 distinct PHP cases. All 41 focused NEO tests and four release-script tests passed. Both local databases had no pending migrations.
+- The browser trial used the same Git tree. It covered 150 guest routes per client at 1440, 820 and 390 pixels and 70 signed-in desktop visits. Six UNA routes required IDs and returned 404 without them at each width. The earlier first-use trial covered 74 Studio entries, including 28 limited to Studio. No native devices were tested.
+- The fresh installation used theme-aware artwork. Removing a single custom PNG uploaded during onboarding restored the built-in light and dark SVGs on the trial site.
+- [Optional static 404 responses](static-404.md) are independent of the fold. Sites retain the existing router and default server rules.
+
+## Earlier trial evidence
 
 The [package rehearsal](rc5-package-trial.md) covered two published RC4 archives, three fresh RC5 installs and a restore. Both upgrades reached RC5. Compare the variant-specific schema and missing translations before approval. A populated upgrade of the full module set and the device checks remain open.
 
-## Review and merge order
+## Reviewed changes
 
 | Review items | Changes to review | Evidence and remaining checks |
 |---|---|---|
@@ -68,7 +78,7 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 | Media and privacy | 46 | 133 |
 | Features | 197 | 1,966 |
 
-494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. Merge the runner after #6918, #6928 into #6919, #6919 and #6921–#6923 so that all required tests are present.
+494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. The runner landed after its prerequisites, including #6928 through #6919.
 
 ## Release sign-off
 
