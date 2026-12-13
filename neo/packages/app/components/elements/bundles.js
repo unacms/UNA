@@ -28,7 +28,8 @@ function ElementBundle({ data }) {
             return
         }
         const message = res?.data?.[0]
-        setError(message?.type === 'msg' && typeof message.data === 'string' ? message.data : t('Something went wrong'))
+        const detail = message?.type === 'msg' && typeof message.data === 'string' ? message.data.trim() : ''
+        setError(detail || t('Something went wrong'))
     }
 
     return (
