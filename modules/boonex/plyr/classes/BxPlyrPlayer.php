@@ -166,6 +166,7 @@ class BxPlyrPlayer extends BxDolPlayer
             // 'debug' => true,
             'quality' => array('default' => $this->_aSizes[$sFormat]),
             'displayDuration' => false,
+            'iconUrl' => BX_DOL_URL_MODULES . 'boonex/plyr/plugins/plyr/plyr.svg',
             'controls' => $aControls,
             'settings' => $aSettings,
             'ratio' => '16:9',
