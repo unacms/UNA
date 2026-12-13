@@ -3861,7 +3861,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $sRoom = $this->getCallRoom($iLotId);
-        $aIdentities = $sRoom !== '' ? $oLiveKit->getParticipants($sRoom) : null;
+        if ($sRoom === '') {
+            return false;
+        }
+        $aIdentities = $oLiveKit->getParticipants($sRoom);
         if ($aIdentities === null) {
             return null;
         }
@@ -4075,6 +4078,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
     public function getCallAccess($iLotId, $iExpectedCall = 0)
     {
         $iLotId = (int) $iLotId;
+        $iExpectedCall = (int) $iExpectedCall;
         $oProfile = BxDolProfile::getInstance($this->_iProfileId);
         $aJVC = $this->_oDb->getJVC($iLotId);
         $iCallId = empty($aJVC) ? 0 : (int) $aJVC[$this->_oConfig->CNF['FJVC_ACTIVE']];

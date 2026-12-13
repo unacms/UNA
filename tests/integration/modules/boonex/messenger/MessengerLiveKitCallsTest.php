@@ -203,6 +203,9 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->bxServices()->serviceLeaveCall(json_encode(['lot' => $this->iLotId]));
         $this->assertFalse($oModule->getCallAccess($this->iLotId), 'No token once the call has ended.');
 
+        $oLookup = new ReflectionMethod($oModule, 'isInCallElsewhere');
+        $this->assertFalse($oLookup->invoke($oModule, $this->iLotId, $aFirst['identity']));
+
         $aSecond = $this->bxServices()->serviceStartCall(json_encode(['lot' => $this->iLotId]));
         $this->assertSame(0, $aSecond['code'], $aSecond['message'] ?? '');
         $this->assertNotSame($aFirst['room'], $aSecond['room'], 'A token of the first call does not open the second.');
@@ -439,7 +442,7 @@ class MessengerLiveKitCallsTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxMessengerLiveKit::isIdentityOf($iProfileId . '-x', $iProfileId));
         $this->assertFalse(BxMessengerLiveKit::isIdentityOf((string)$iProfileId, $iProfileId));
 
-        $aAgain = $oModule->getCallAccess($this->iLotId);
+        $aAgain = $oModule->getCallAccess($this->iLotId, (string)$aStart['call']);
         $this->assertNotSame($aStart['identity'], $aAgain['identity'], 'A second device is another participant.');
 
         // A successful lookup confirms no other device remains.
