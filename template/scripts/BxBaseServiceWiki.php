@@ -117,12 +117,16 @@ class BxBaseServiceWiki extends BxDol
     public function serviceWikiAddPage ($sObject, $sUri)
     {
         $oWiki = BxDolWiki::getObjectInstance($sObject);
-        if(!$oWiki)
+        if(!$oWiki) {
             return $this->_bIsApi ? [] : '';
+        }
+
+        $sText = _t('_sys_wiki_add_page_text');
+        if($sUri === '{uri}' || $sUri === '' || !$oWiki->isAllowed('add-page')) {
+            return $this->_bIsApi ? [bx_api_get_msg($sText)] : MsgBox($sText);
+        }
 
         $sTitle = _t('_sys_wiki_add_page');
-        $sText = _t('_sys_wiki_add_page_text');
-        
         if($this->_bIsApi)
             return [bx_api_get_block('wiki_add_page', [
                 'title' => $sTitle,
