@@ -918,7 +918,7 @@ class BxTasksDb extends BxBaseModTextDb
     }
 
     /** Claim exactly the paused run we read. A retry or a concurrent resume must not log it again. */
-    public function logPausedTimer(array $aTimer, array $aTrack, callable $fReport): bool
+    public function logPausedTimer(array $aTimer, array $aTrack, callable $fReport, ?callable $fInsert = null): bool
     {
         $oLink = self::getLink();
         if($oLink->inTransaction() || !$oLink->beginTransaction())
@@ -934,7 +934,7 @@ class BxTasksDb extends BxBaseModTextDb
             ]) !== 1)
                 return false;
 
-            $iTrack = $this->insertTimeTrack($aTrack);
+            $iTrack = $fInsert ? (int)$fInsert($aTrack) : $this->insertTimeTrack($aTrack);
             if(!$iTrack)
                 return false;
 

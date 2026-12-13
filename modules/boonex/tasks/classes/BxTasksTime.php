@@ -90,15 +90,16 @@ class BxTasksTime extends BxTemplReport
             if(!$aTimer || !is_array($aTimer) || !($iDuration = (int)$aTimer['duration']))
                 return ['code' => 3, 'message' => _t('_bx_tasks_txt_err_timer_not_found')];
 
-            list($iHours, $iMinutes) = $this->_oModule->_oConfig->timeI2A($iDuration, true);
+            list($iHours, $iMinutes) = $this->_oModule->_oConfig->timeI2A($this->_oModule->_oConfig->timerMinutes($iDuration));
 
             $oForm = $this->_getFormObject();
             return $this->_report($bPerformed, array_merge($aParams, [
                 'object_id' => $iObjectId,
                 'value_h' => $iHours,
-                'value_m' => $iMinutes + 1,
+                'value_m' => $iMinutes,
                 'text' => '',
-                'timer_id' => $aTimer['id']
+                'timer_id' => $aTimer['id'],
+                'timer_duration' => $iDuration
             ]), $oForm);
         }
 
@@ -246,52 +247,53 @@ class BxTasksTime extends BxTemplReport
         //--- Logged from a timer (Log, Edit and log) or entered by hand. The original time is what the timer measured
         //--- (rounded up to a minute, as Log does), so a change made in Edit and log is the manual part, + or -;
         //--- time entered by hand is its own original. Billed time follows the Logged one (NULL) until somebody sets it.
-        $iByTimer = 0;
-        $iOriginal = $iValue;
-        if(($iTimerId = (int)($aParams['timer_id'] ?? $oForm->getCleanValue('timer_id')))) {
-            $iByTimer = 1;
-
+        $aTrack = [
+            'object_id' => $iObjectId, 'author_id' => $iAuthorId, 'author_nip' => $iAuthorNip,
+            'value' => $iValue, 'value_original' => $iValue, 'by_timer' => 0,
+            'text' => $sText, 'points' => $fPoints, 'date' => time()
+        ];
+        // A repeated form submission still carries its timer ID after initChecker stops adding the field.
+        $iTimerId = (int)($aParams['timer_id'] ?? (bx_get('timer_id', 'post') ?: $oForm->getCleanValue('timer_id')));
+        if($iTimerId) {
             $aTimer = $this->_oModule->_oDb->getTimers(['sample' => 'id', 'id' => $iTimerId]);
-            if(!empty($aTimer['duration']) && (int)$aTimer['profile_id'] == $iAuthorId && (int)$aTimer['content_id'] == (int)$iObjectId) {
-                list($iH, $iM) = $this->_oModule->_oConfig->timeI2A((int)$aTimer['duration'], true);
-                $iOriginal = $this->_oModule->_oConfig->timeA2I([(int)$iH, (int)$iM + 1]);
-            }
+            if(empty($aTimer['duration']) || $aTimer['started'] || (int)$aTimer['profile_id'] != $iAuthorId ||
+                (int)$aTimer['content_id'] != $this->_iId || (int)$iObjectId != $this->_iId ||
+                (isset($aParams['timer_duration']) && (int)$aTimer['duration'] != $aParams['timer_duration']))
+                return ['code' => 3, 'message' => _t('_bx_tasks_txt_err_timer_not_found')];
+
+            $aTrack['by_timer'] = 1;
+            $aTrack['value_original'] = $this->_oModule->_oConfig->timerMinutes((int)$aTimer['duration']);
+            $fReport = function($iId) use ($iObjectId, $iAuthorId, &$aStored) {
+                $aStored = $this->storeReport($iObjectId, $iAuthorId, $iId);
+                return (bool)$aStored;
+            };
+            // Keep the form's date and any custom fields inside the same transaction as the timer claim.
+            if(!$this->_oModule->_oDb->logPausedTimer($aTimer, $aTrack, $fReport, fn($a) => $oForm->insert($a)))
+                return ['code' => 3, 'message' => _t('_report_err_cannot_perform_action')];
+
+            $iId = (int)$aStored['id'];
+            $this->publishReport($iObjectId, $iAuthorId, $aStored);
         }
-
-        $iId = (int)$oForm->insert(['object_id' => $iObjectId, 'author_id' => $iAuthorId, 'author_nip' => $iAuthorNip, 'value' => $iValue, 'value_original' => $iOriginal, 'by_timer' => $iByTimer, 'text' => $sText, 'points' => $fPoints, 'date' => time()]);
-        if($iId != 0 && $this->putReport($iObjectId, $iAuthorId, $iId)) {
-            $aReport = $this->_getReport($iObjectId, true);
-            $aResult = $this->_returnReportData($iObjectId, $iAuthorId, $iId, $aReport, !$bPerformed);
-
-            if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
-                $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'reported', json_encode($this->_returnReportDataForSocket($aResult)));
-
-            /*
-             * If timer is attached, clear it and initiate reloading.
-             */
-            if(($sKey = 'timer_id') && ($iTimerId = (int)($aParams[$sKey] ?? $oForm->getCleanValue($sKey)))) {
-                $aTimer = $this->_oModule->_oDb->getTimers([
-                    'sample' => 'id', 
-                    'id' => $iTimerId
-                ]);
-
-                if($aTimer && ($iContentId = $aTimer['content_id'] ?? 0) && ($iProfileId = $aTimer['profile_id'] ?? 0)) {
-                    $this->_oModule->serviceProcessTimer('clear', $iContentId, $iProfileId);
-
-                    if(!$this->_bIsApi)
-                        $aResult = array_merge($aResult, [
-                            'label_title' => _t('_bx_tasks_txt_timer_log'),
-                            'eval' => $aResult['eval'] . '; ' . $this->_oModule->_oConfig->getJsObject('timer'). '.reload(this, ' . $iContentId . ', ' . $iProfileId . ');'
-                        ]);
-                }
-            }
-
+        else {
+            $iId = (int)$oForm->insert($aTrack);
+            if(!$iId || !$this->putReport($iObjectId, $iAuthorId, $iId))
+                return ['code' => 3, 'message' => _t('_report_err_cannot_perform_action')];
             $this->_oModule->spendBudgetByContentId($iObjectId, $iValue, $fPoints);
-
-            return $aResult;
         }
 
-        return ['code' => 3, 'message' => _t('_report_err_cannot_perform_action')];
+        $aReport = $this->_getReport($iObjectId, true);
+        $aResult = $this->_returnReportData($iObjectId, $iAuthorId, $iId, $aReport, !$bPerformed);
+
+        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'reported', json_encode($this->_returnReportDataForSocket($aResult)));
+
+        if($iTimerId && !$this->_bIsApi)
+            $aResult = array_merge($aResult, [
+                'label_title' => _t('_bx_tasks_txt_timer_log'),
+                'eval' => $aResult['eval'] . '; ' . $this->_oModule->_oConfig->getJsObject('timer') . '.reload(this, ' . (int)$iObjectId . ', ' . (int)$iAuthorId . ');'
+            ]);
+
+        return $aResult;
     }
 
     protected function _returnReportData($iObjectId, $iAuthorId, $iReportId, $aData, $bPerformed)

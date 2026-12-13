@@ -54,7 +54,7 @@ class BxTasksFormTime extends BxTemplFormView
             ]);
 
             if($aTimer && is_array($aTimer) && ($iDuration = (int)$aTimer['duration']) && ($sKey = 'value') && isset($this->aInputs[$sKey])) {
-                list($iHours, $iMinutes) = $this->_oModule->_oConfig->timeI2A($iDuration, true);
+                list($iHours, $iMinutes) = $this->_oModule->_oConfig->timeI2A($this->_oModule->_oConfig->timerMinutes($iDuration));
 
                 foreach($this->aInputs[$sKey] as $mixedKey => $mixedValue) {
                     if(!is_numeric($mixedKey) || !is_array($mixedValue))
@@ -66,7 +66,7 @@ class BxTasksFormTime extends BxTemplFormView
                             break;
 
                         case 'value_m':
-                            $this->aInputs[$sKey][$mixedKey]['value'] = $iMinutes + 1;
+                            $this->aInputs[$sKey][$mixedKey]['value'] = $iMinutes;
                             break;
                     }
                 }
