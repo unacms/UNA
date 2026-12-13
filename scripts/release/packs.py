@@ -5,7 +5,7 @@ runs them, so a database change is written once, as a migration, and reaches eve
 
   packs.py system  --old-tree DIR --new-tree DIR --from 15.0.0-RC4 --to 15.0.0-RC5 [--out DIR]
   packs.py modules --since 15.0.0-RC4 --to-ref HEAD --system-version 15.0.0-RC5 [--out DIR] [--module NAME ...]
-  packs.py built   --new-tree DIR --system-version 15.0.0-RC5
+  packs.py built   --new-tree DIR --system-version 15.0.0-RC5 [--stage]
   packs.py system-finish --from 15.0.0-RC4 --to 15.0.0-RC5 --date 20261126
   packs.py versions --mode release|dev [--write]
   packs.py folded
@@ -606,6 +606,7 @@ def built(args):
     previous release to compare with.
     """
     root = args.new_tree.rstrip('/')
+    outputs = []
     for module, pack in release_packs(args.system_version):
         home = '%s/%s' % (MODULES_DIR, module)
         tracked = set(git('ls-files', home).splitlines())
@@ -615,9 +616,17 @@ def built(args):
                 target = os.path.join(pack, 'source', path)
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copyfile(os.path.join(root, home, path), target)
+                outputs.append(target)
                 added += 1
         if added:
             print('%-22s %d built files added to %s/source' % (module, added, pack))
+
+    # A module's .gitignore also travels in its pack. Stage only the files copied
+    # from the built archive, even when those patterns match them in source/.
+    if args.stage and outputs:
+        subprocess.run(['git', '--literal-pathspecs', 'add', '--force',
+                        '--pathspec-from-file=-', '--pathspec-file-nul'],
+                       input=b''.join(os.fsencode(path) + b'\0' for path in outputs), check=True)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -809,6 +818,7 @@ def main():
     p = commands.add_parser('built')
     p.add_argument('--new-tree', required=True, help='unpacked package of the new release')
     p.add_argument('--system-version', required=True)
+    p.add_argument('--stage', action='store_true', help='stage the copied build outputs even if ignored')
     p.set_defaults(run=built)
 
     p = commands.add_parser('versions')

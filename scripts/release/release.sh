@@ -112,7 +112,7 @@ package_and_system_pack() {
     python3 $here/packs.py system --old-tree "$(previous_tree)" --new-tree "$out/tree-$version/UNA-v.$version" \
         --from "$from" --to "$version"
     echo "== Build outputs of modules"
-    python3 $here/packs.py built --new-tree "$out/tree-$version/UNA-v.$version" --system-version "$version"
+    python3 $here/packs.py built --new-tree "$out/tree-$version/UNA-v.$version" --system-version "$version" --stage
     git add -A upgrade/files modules
     git commit -q -m "Release $version: system update pack, build outputs in module packs"
 }
