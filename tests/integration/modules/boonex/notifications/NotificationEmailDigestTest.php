@@ -401,6 +401,8 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
             }
             protected function _deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder)
             {
+                if ($this->bSuccess === null)
+                    return parent::_deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder);
                 if ($this->bSuccess)
                     $this->_oModule->_oDb->digestAdd($iProfile, $this->iAdded, time(), $sDelivery);
                 return $this->bSuccess;
@@ -413,7 +415,7 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
         $aIds = [];
         try {
             foreach ([1, 2, 3] as $i) {
-                $oDb->query("INSERT INTO bx_notifications_events (type, action, object_id, content, processed) VALUES ('test', 'digest', ?, '', 1)", [$i]);
+                $oDb->query("INSERT INTO bx_notifications_events (type, action, object_id, content, processed, date) VALUES ('test', 'digest', ?, '', 1, ?)", [$i, $iNow]);
                 $aIds[] = (int)$oDb->lastId();
             }
             $oCron->iAdded = $aIds[0];
@@ -433,6 +435,17 @@ class NotificationEmailDigestTest extends BxDolIntegrationTestCase
             $this->assertSame(1, $oDb->digestCountItems($iProfile));
             $this->assertSame($aIds[0], (int)$oDb->digestGetItems($iProfile, 1)[0]['digest_event_id']);
             $this->assertCount(2, $oCron->aBatches);
+
+            $oCron->bSuccess = false;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iNow + 2 * 86400));
+            $this->assertSame(0, $oDb->digestCountItems($iProfile));
+
+            // A missing account is terminal and must not advance last_sent.
+            $oDb->digestAdd($iProfile, $aIds[1], $iNow);
+            $oCron->bSuccess = null;
+            $this->assertFalse($oCron->sendDigest($iProfile, $iNow + 901));
+            $this->assertSame(0, $oDb->digestCountItems($iProfile));
+            $this->assertSame($iNow + 900, (int)$oDb->digestGetSettings($iProfile)['last_sent']);
         }
         finally {
             $oDb->digestReschedule($iProfile, false);

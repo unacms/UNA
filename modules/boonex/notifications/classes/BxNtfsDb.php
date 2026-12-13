@@ -610,7 +610,7 @@ class BxNtfsDb extends BxBaseModNotificationsDb
      */
     public function digestGetProfilesDue($iTime, $iLimit, $sDelivery = BX_BASE_MOD_NTFS_DTYPE_EMAIL)
     {
-        return $this->getColumn("SELECT DISTINCT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
+        return $this->getColumn("SELECT `profile_id` FROM `" . $this->_sTableAggregator . "` WHERE `delivery`=:delivery AND `send_at`>0 AND `send_at`<=:time GROUP BY `profile_id` ORDER BY MIN(`send_at`), `profile_id`" . ((int)$iLimit > 0 ? " LIMIT " . (int)$iLimit : ""), [
             'delivery' => $sDelivery,
             'time' => (int)$iTime
         ]);
@@ -678,6 +678,19 @@ class BxNtfsDb extends BxBaseModNotificationsDb
             return (int)$this->getOne("SELECT COUNT(*)" . $sQuery, $aBindings);
 
         return array_map('intval', $this->getColumn("SELECT e.id" . $sQuery . " ORDER BY e.id DESC LIMIT " . (int)$iLimit, $aBindings));
+    }
+
+    // Allow a full day for the first daily delivery and one more day for transport outages.
+    // Expire each event independently so new arrivals cannot keep a failed batch alive.
+    public function digestRetry($iProfile, $sDelivery, $iSnapshot, $iTime)
+    {
+        $this->query("DELETE a FROM `{$this->_sTableAggregator}` a LEFT JOIN `{$this->_sTable}` e ON e.id=a.event_id
+            WHERE a.profile_id=:profile AND a.delivery=:delivery AND a.id<=:snapshot
+            AND a.send_at>0 AND a.send_at<=:now AND (e.id IS NULL OR e.date<=:cutoff)", [
+            'profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot,
+            'now' => (int)$iTime, 'cutoff' => (int)$iTime - 2 * 86400
+        ]);
+        return $this->digestFinish($iProfile, $sDelivery, $iSnapshot, $iTime + 900);
     }
 
     public function digestFinish($iProfile, $sDelivery, $iSnapshot, $iRetryAt = 0)

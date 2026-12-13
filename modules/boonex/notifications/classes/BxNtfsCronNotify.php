@@ -392,17 +392,25 @@ class BxNtfsCronNotify extends BxDolCron
 
             $iOlder = count($aBatch) < $this->_iDigestItemsMax ? 0 :
                 $oDb->digestReadBatch($iProfile, $sDelivery, $iSnapshot, $iLastRead, $iBefore, 0);
+            $sFailure = 'transport rejected delivery';
             try {
                 $bSent = $this->_deliverDigest($iProfile, $sDelivery, $aEvents, $iOlder);
             }
             catch(Throwable $oError) {
                 // A transport error for one recipient must not stop the rest of the queue.
+                // Provider messages may contain credentials or notification content.
+                $sFailure = get_class($oError) . ' (' . (int)$oError->getCode() . ')';
                 $bSent = false;
             }
 
+            if($bSent === null) {
+                $oDb->digestFinish($iProfile, $sDelivery, $iSnapshot);
+                return false;
+            }
+
             if(!$bSent) {
-                bx_log('bx_notifications', 'Digest delivery failed. Retrying in 15 minutes.', BX_LOG_ERR);
-                $oDb->digestFinish($iProfile, $sDelivery, $iSnapshot, $iTime + 900);
+                bx_log('bx_notifications', sprintf('Digest %s failed for profile %d (%s).', $sDelivery, $iProfile, $sFailure), BX_LOG_ERR);
+                $oDb->digestRetry($iProfile, $sDelivery, $iSnapshot, $iTime);
                 return false;
             }
 
@@ -417,8 +425,18 @@ class BxNtfsCronNotify extends BxDolCron
         }
     }
 
+    // null means the recipient or payload is ineligible. Only transport failures warrant a retry.
     protected function _deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder)
     {
+        if($sDelivery == BX_BASE_MOD_NTFS_DTYPE_EMAIL) {
+            $aAccount = BxDolProfileQuery::getInstance()->getAccountInfoByProfileId($iProfile);
+            if(empty($aAccount['email_confirmed']) || empty($aAccount['receive_updates']) ||
+                empty($aAccount['email']) || preg_match('/\(2\)$/', $aAccount['email']))
+                return null;
+        }
+        elseif($sDelivery == BX_BASE_MOD_NTFS_DTYPE_PUSH && !BxDolPush::getObjectInstance())
+            return null;
+
         $sMethod = 'Notification' . bx_gen_method_name($sDelivery);
         if(count($aEvents) == 1 && !$iItemsOlder) {
             $aEvent = reset($aEvents);
@@ -428,7 +446,7 @@ class BxNtfsCronNotify extends BxDolCron
             $mixedNotification = $this->_oModule->_oTemplate->{'get' . $sMethod . 'Digest'}($iProfile, $aEvents, count($aEvents) + $iItemsOlder);
 
         if($mixedNotification === false)
-            return false;
+            return null;
 
         return $this->_oModule->{'send' . $sMethod}($iProfile, $mixedNotification) !== false;
     }
