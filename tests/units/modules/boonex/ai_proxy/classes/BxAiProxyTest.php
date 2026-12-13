@@ -12,6 +12,36 @@ class BxAiProxyTest extends BxDolTestCase
         require_once BX_DIRECTORY_PATH_MODULES . 'boonex/ai_proxy/classes/BxAiProxyKnowledge.php';
     }
 
+    public function testStreamFailureAfterTextEmitsAnErrorWithoutDone(): void
+    {
+        $oProvider = new class extends BxAiProxyTestProvider {
+            public function stream(NeuronAI\Chat\Messages\Message ...$messages): Generator
+            {
+                yield new NeuronAI\Chat\Messages\Stream\Chunks\TextChunk('m', 'partial');
+                throw new BxAiProxyException(503, 'private upstream detail');
+            }
+        };
+        $aEvents = [];
+        try {
+            (new BxAiProxyCompletion())->run([
+                'stream' => true, 'messages' => [['role' => 'user', 'content' => 'hello']],
+            ], 7, fn() => $oProvider, static function ($sEvent) use (&$aEvents) {
+                $aEvents[] = $sEvent;
+            });
+            $this->fail('The failure must still reach the HTTP handler');
+        }
+        catch (BxAiProxyException $oError) {
+            $this->assertSame(503, $oError->httpCode());
+        }
+        $this->assertCount(2, $aEvents);
+        $this->assertStringContainsString('partial', $aEvents[0]);
+        $this->assertStringStartsWith('data: ', $aEvents[1]);
+        $aError = json_decode(explode('data: ', $aEvents[1], 2)[1], true);
+        $this->assertSame('server_error', $aError['error']['type']);
+        $this->assertStringNotContainsString('private upstream detail', $aEvents[1]);
+        $this->assertStringNotContainsString('[DONE]', $aEvents[1]);
+    }
+
     public function testMatchingKeyAndSecret()
     {
         $sBody = '{"model":"gpt-not-the-studio-model"}';
