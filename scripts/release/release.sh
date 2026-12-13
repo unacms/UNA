@@ -167,7 +167,7 @@ promote)
         echo "== The version is $version already: continuing with the package and the system update pack"
     else
         # Only the version and the channel change: the code is the one that was tested as $from.
-        git diff --quiet "refs/tags/$from" HEAD -- . ':!upgrade' ':!modules/*/*/updates' ':!scripts' \
+        git diff --quiet "refs/tags/$from" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' \
             || die "$branch differs from $from (code, or an earlier promote to another version); promote makes the tested code stable without changes"
         set_version
         set_channel stable
@@ -193,7 +193,7 @@ package)
     # system update pack was made from that zip.
     built=$(cat "$out/UNA-v.$version.commit" 2> /dev/null || true)
     if [ -n "$built" ] && [ -f "$out/UNA-v.$version.zip" ] \
-        && git diff --quiet "$built" HEAD -- . ':!upgrade' ':!modules/*/*/updates' ':!scripts' ':!tests'; then
+        && git diff --quiet "$built" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' ':!tests'; then
         echo "== UNA-v.$version.zip from $built is current"
     else
         die "the code changed since the package was built ($built): run prepare again on a fresh release branch, the system update pack depends on it"
