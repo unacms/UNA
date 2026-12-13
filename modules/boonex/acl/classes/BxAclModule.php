@@ -133,18 +133,27 @@ class BxAclModule extends BxBaseModGeneralModule
      */
     public function serviceGetBlockView()
     {
-        if(!$this->_oConfig->isShowToUnauthenticated())
-            bx_require_authentication(false, false, $this->serviceGetViewUrl());
+        if(!$this->_oConfig->isShowToUnauthenticated()) {
+            if(!$this->_bIsApi)
+                bx_require_authentication(false, false, $this->serviceGetViewUrl());
+            elseif(!isLogged()) {
+                $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, '');
+                return [bx_api_get_msg($aState['title'], ['ext' => ['empty_state' => BxDolEmptyState::resolve($aState)]])];
+            }
+        }
 
         $sGrid = $this->_oConfig->getGridObject('view');
         $oGrid = BxDolGrid::getObjectInstance($sGrid);
         if(!$oGrid)
             return $this->_bIsApi ? [] : '';
 
-        if($this->_bIsApi)
-            return [
-                bx_api_get_block('pricing', array_merge_recursive($oGrid->getCodeAPI(true), ['settings' => ['unit' => 'cards']]))
-            ];
+        if($this->_bIsApi) {
+            $aGrid = $oGrid->getCodeAPI(true);
+            if(empty($aGrid['data']))
+                return [bx_api_get_msg('_Empty')];
+
+            return [bx_api_get_block('pricing', array_merge_recursive($aGrid, ['settings' => ['unit' => 'cards']]))];
+        }
 
         $this->_oTemplate->addCss(['view.css']);
         $this->_oTemplate->addJs(['main.js']);
