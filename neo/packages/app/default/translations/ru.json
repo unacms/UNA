@@ -1,5 +1,10 @@
 {
     "app_name": "UNA",
+    "poll_show_poll": "Показать опрос",
+    "poll_show_results": "Показать результаты",
+    "poll_vote_count_0": "{{count}} голос",
+    "poll_vote_count_1": "{{count}} голоса",
+    "poll_vote_count_2": "{{count}} голосов",
     "USD": "$",
     "price-period-lifetime": "Навсегда",
     "price-period-month": "Ежемесячно",
