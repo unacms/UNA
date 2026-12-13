@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the hand edits recorded for a release to the baselines the fold has just written.
 #
-#   scripts/release/fold-patches.sh 15.0.0-RC5 [--check]
+#   scripts/release/fold-patches.sh 15.0.0-RC5 [--scratch] [--check]
 #
 # Patches live in scripts/release/fold-patches/<release>/*.patch (see the README there). Each
 # starts with a "# target: <glob>" line; the glob must match exactly one file, because the date
@@ -11,15 +11,29 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+usage() {
+    echo "usage: fold-patches.sh <release> [--scratch] [--check]" >&2
+    exit 2
+}
+
 release=${1:-}
-dir="$PWD/scripts/release/fold-patches/$release"
-if [ "${2:-}" = "--scratch" ]; then
-    cd tmp/fold/patched
-    shift
-fi
+[[ $release =~ ^[0-9][0-9A-Za-z._-]*$ ]] || usage
+shift
+scratch=
 check=
-[ "${2:-}" = "--check" ] && check=1
-[ -n "$release" ] || { echo "usage: fold-patches.sh <release> [--scratch] [--check]" >&2; exit 2; }
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --scratch) scratch=1 ;;
+        --check) check=1 ;;
+        *) usage ;;
+    esac
+    shift
+done
+
+dir="$PWD/scripts/release/fold-patches/$release"
+if [ -n "$scratch" ]; then
+    cd tmp/fold/patched
+fi
 
 if [ ! -d "$dir" ]; then
     echo "fold-patches: no patches for $release"
