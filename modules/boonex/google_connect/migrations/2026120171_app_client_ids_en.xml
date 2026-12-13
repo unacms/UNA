@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- Captions of the iOS and Android app Client ID settings. -->
-<resources name="en" flag="en" title="English">
-    <string_add name="_bx_googlecon_option_ios_client_id"><![CDATA[iOS app Client ID]]></string_add>
-    <string_add name="_bx_googlecon_option_android_client_id"><![CDATA[Android app Client ID]]></string_add>
-</resources>

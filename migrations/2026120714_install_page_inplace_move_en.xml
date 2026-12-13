@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Edit mode of pages: the grip that moves blocks, menu items and form fields to another place. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_sys_page_inplace_edit_move"><![CDATA[Drag to move]]></string_add>
-</resources>

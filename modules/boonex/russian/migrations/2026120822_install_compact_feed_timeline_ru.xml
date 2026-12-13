@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Add Russian Full feed and Compact feed toggle labels for Timeline. -->
-<resources name="ru" flag="ru" title="Russian" category="Timeline">
-    <string_add name="_bx_timeline_txt_feed_full"><![CDATA[Полная лента]]></string_add>
-    <string_add name="_bx_timeline_txt_feed_compact"><![CDATA[Компактная лента]]></string_add>
-</resources>

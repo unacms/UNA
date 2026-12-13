@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- Accessibility: the menu in the footer and in "Your account", with Increase contrast and Reduce motion. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_sys_menu_item_title_accessibility"><![CDATA[Accessibility]]></string_add>
-    <string_add name="_sys_menu_item_title_system_accessibility"><![CDATA[Accessibility]]></string_add>
-    <string_add name="_sys_txt_accessibility_contrast"><![CDATA[Increase contrast]]></string_add>
-    <string_add name="_sys_txt_accessibility_motion"><![CDATA[Reduce motion]]></string_add>
-</resources>
