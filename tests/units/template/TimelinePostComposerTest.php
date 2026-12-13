@@ -53,6 +53,15 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
         );
     }
 
+    public function testQuillLoadsTheTooltipsUsedByItsToolbar(): void
+    {
+        $sEditor = self::read('template/scripts/BxBaseEditorQuill.php');
+        preg_match_all("/_t\('(_sys_txt_quill_tooltip_[a-z0-9_]+)'\)/", self::read('inc/js/editor.quill.js'), $aKeys);
+        $this->assertContains('_sys_txt_quill_tooltip_align_left', $aKeys[1]);
+        foreach (array_unique($aKeys[1]) as $sKey)
+            $this->assertStringContainsString("'$sKey'", $sEditor);
+    }
+
     public function testEmptyToolbarEditorJsHidesBlockToolbar(): void
     {
         $sEditorCss = self::read('modules/boonex/editor/template/css/main.css');
