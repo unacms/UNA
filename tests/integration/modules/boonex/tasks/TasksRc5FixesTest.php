@@ -38,6 +38,7 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
 
         if ($this->_iGroup && ($oGroup = BxDolProfile::getInstance($this->_iGroup)))
             $oGroup->delete(false, true, true);
+        BxDolService::cleanMemoryCache();
 
         parent::tearDown();
     }
@@ -124,6 +125,7 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
         $iId = (int)$aResult['content']['id'];
         $this->_iGroup = (int)BxDolProfile::getInstanceByContentAndType($iId, 'bx_groups')->id();
         BxDolDb::getInstance()->cleanMemoryAll();
+        BxDolService::cleanMemoryCache();
         $this->assertContains(-$this->_iGroup, $this->_spaces());
         $oGroups->_oDb->updateEntriesBy(['status' => 'hidden'], ['id' => $iId]);
         $this->assertContains($this->_iGroup, array_map("intval", $oGroups->_oDb->getArchivedProfileIds([$this->_iGroup])));
