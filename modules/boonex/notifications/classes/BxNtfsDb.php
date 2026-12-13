@@ -651,6 +651,43 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         ])) !== false;
     }
 
+    /** One sender per member and channel. Different sites may share a database server. */
+    public function digestLock($iProfile, $sDelivery, $bRelease = false)
+    {
+        $sKey = "SHA1(CONCAT(DATABASE(), '.bx_ntfs.', :profile, '.', :delivery))";
+        $sSql = $bRelease ? "SELECT RELEASE_LOCK($sKey)" : "SELECT GET_LOCK($sKey, 0)";
+        return (int)$this->getOne($sSql, ['profile' => (int)$iProfile, 'delivery' => $sDelivery]) === 1;
+    }
+
+    /** Use the queue id, since an older event can be enqueued during a send. */
+    public function digestSnapshot($iProfile, $sDelivery, $iTime)
+    {
+        return (int)$this->getOne("SELECT MAX(id) FROM `{$this->_sTableAggregator}`
+            WHERE profile_id=:profile AND delivery=:delivery AND send_at>0
+            HAVING MIN(send_at)<=:now", ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'now' => (int)$iTime]);
+    }
+
+    public function digestReadBatch($iProfile, $sDelivery, $iSnapshot, $iAfter, $iBefore, $iLimit)
+    {
+        $sQuery = " FROM `{$this->_sTableAggregator}` a INNER JOIN `{$this->_sTable}` e ON e.id=a.event_id
+            WHERE a.profile_id=:profile AND a.delivery=:delivery AND a.send_at>0 AND a.id<=:snapshot
+            AND e.id>:after AND e.id<:before";
+        $aBindings = ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot,
+            'after' => (int)$iAfter, 'before' => (int)$iBefore];
+        if(!$iLimit)
+            return (int)$this->getOne("SELECT COUNT(*)" . $sQuery, $aBindings);
+
+        return array_map('intval', $this->getColumn("SELECT e.id" . $sQuery . " ORDER BY e.id DESC LIMIT " . (int)$iLimit, $aBindings));
+    }
+
+    public function digestFinish($iProfile, $sDelivery, $iSnapshot, $iRetryAt = 0)
+    {
+        $sTable = "`{$this->_sTableAggregator}`";
+        $sQuery = $iRetryAt ? "UPDATE $sTable SET send_at=GREATEST(send_at, " . (int)$iRetryAt . ")" : "DELETE FROM $sTable";
+        return $this->query($sQuery . " WHERE profile_id=:profile AND delivery=:delivery AND send_at>0 AND id<=:snapshot",
+            ['profile' => (int)$iProfile, 'delivery' => $sDelivery, 'snapshot' => (int)$iSnapshot]) !== false;
+    }
+
     /**
      * Events of the member's digest items, newest first: the ones whose event still exists and is newer than $iAfter
      * (the last one the member has seen, 0 for all).

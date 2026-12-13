@@ -300,6 +300,8 @@ class BxNtfsCronNotify extends BxDolCron
     protected function _isEventDeliveryActive($iEventId, $sDelivery)
     {
         $sKey = $sDelivery . '_' . $iEventId;
+        if(count($this->_aEventsDeliveryActive) >= 2 * $this->_iDigestItemsMax)
+            $this->_aEventsDeliveryActive = [];
         if(!isset($this->_aEventsDeliveryActive[$sKey]))
             $this->_aEventsDeliveryActive[$sKey] = (bool)$this->_oModule->_oDb->isEventDeliveryActive($iEventId, $sDelivery);
 
@@ -359,42 +361,64 @@ class BxNtfsCronNotify extends BxDolCron
 
         $oDb = $this->_oModule->_oDb;
 
-        $iEventIdMax = $oDb->digestGetEventIdMax($iProfile, $sDelivery);
-        if(!$iEventIdMax)
+        if(!$oDb->digestLock($iProfile, $sDelivery))
             return false;
 
-        $aSettings = $this->_getDigestSettings($iProfile, $sDelivery);
-        $iLastRead = $aSettings['skip_seen'] ? $oDb->getLastRead($iProfile) : 0;
+        try {
+            $iSnapshot = $oDb->digestSnapshot($iProfile, $sDelivery, $iTime);
+            if(!$iSnapshot)
+                return false;
 
-        /**
-         * What the digest holds: the events which still exist and weren't seen, newest first. Then, so a notification
-         * is never sent twice, everything is taken out of the digest at once. One email or push notification takes
-         * all of it.
-         */
-        $aEventIds = $oDb->digestGetEventIds($iProfile, $iLastRead, $sDelivery);
-        $oDb->digestDeleteItems($iProfile, $iEventIdMax, $sDelivery);
+            unset($this->_aDigestSettings[$sDelivery . '_' . $iProfile]);
+            $aSettings = $this->_getDigestSettings($iProfile, $sDelivery);
+            $iLastRead = $aSettings['skip_seen'] ? $oDb->getLastRead($iProfile) : 0;
+            $iBefore = PHP_INT_MAX;
+            $aEvents = [];
+            while($aSettings['frequency'] != BX_NTFS_DIGEST_NEVER) {
+                $aBatch = $oDb->digestReadBatch($iProfile, $sDelivery, $iSnapshot, $iLastRead, $iBefore, $this->_iDigestItemsMax);
+                if(!$aBatch)
+                    break;
+                $iBefore = end($aBatch);
+                $aEvents = $this->_getDigestEvents($iProfile, $aBatch, $sDelivery);
+                if($aEvents || count($aBatch) < $this->_iDigestItemsMax)
+                    break;
+            }
 
-        if($aSettings['frequency'] == BX_NTFS_DIGEST_NEVER || empty($aEventIds))
-            return false;
+            if(!$aEvents) {
+                // Everything was seen, removed, hidden or switched off.
+                $oDb->digestFinish($iProfile, $sDelivery, $iSnapshot);
+                return false;
+            }
 
-        /**
-         * The newest ones are shown, in batches: a further batch only when none of a batch can be shown (deleted,
-         * turned off, hidden by privacy). The older ones are counted.
-         */
-        $aEvents = [];
-        $iChecked = 0;
-        foreach(array_chunk($aEventIds, $this->_iDigestItemsMax) as $aBatch) {
-            $iChecked += count($aBatch);
-            $aEvents = $this->_getDigestEvents($iProfile, $aBatch, $sDelivery);
-            if(!empty($aEvents))
-                break;
+            $iOlder = count($aBatch) < $this->_iDigestItemsMax ? 0 :
+                $oDb->digestReadBatch($iProfile, $sDelivery, $iSnapshot, $iLastRead, $iBefore, 0);
+            try {
+                $bSent = $this->_deliverDigest($iProfile, $sDelivery, $aEvents, $iOlder);
+            }
+            catch(Throwable $oError) {
+                // A transport error for one recipient must not stop the rest of the queue.
+                $bSent = false;
+            }
+
+            if(!$bSent) {
+                bx_log('bx_notifications', 'Digest delivery failed. Retrying in 15 minutes.', BX_LOG_ERR);
+                $oDb->digestFinish($iProfile, $sDelivery, $iSnapshot, $iTime + 900);
+                return false;
+            }
+
+            if(!$oDb->digestFinish($iProfile, $sDelivery, $iSnapshot) || !$oDb->digestSetLastSent($iProfile, $iTime, $sDelivery))
+                return false;
+
+            $this->_aDigestSettings[$sDelivery . '_' . $iProfile]['last_sent'] = $iTime;
+            return true;
         }
+        finally {
+            $oDb->digestLock($iProfile, $sDelivery, true);
+        }
+    }
 
-        if(empty($aEvents))
-            return false;
-
-        $iItemsOlder = count($aEventIds) - $iChecked;
-
+    protected function _deliverDigest($iProfile, $sDelivery, $aEvents, $iItemsOlder)
+    {
         $sMethod = 'Notification' . bx_gen_method_name($sDelivery);
         if(count($aEvents) == 1 && !$iItemsOlder) {
             $aEvent = reset($aEvents);
@@ -405,9 +429,6 @@ class BxNtfsCronNotify extends BxDolCron
 
         if($mixedNotification === false)
             return false;
-
-        $this->_oModule->_oDb->digestSetLastSent($iProfile, $iTime, $sDelivery);
-        $this->_aDigestSettings[$sDelivery . '_' . $iProfile]['last_sent'] = $iTime;
 
         return $this->_oModule->{'send' . $sMethod}($iProfile, $mixedNotification) !== false;
     }
