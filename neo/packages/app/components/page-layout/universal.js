@@ -113,6 +113,7 @@ function PageContentUniversal({ children, data, layoutName, pageClasses }) {
                                         sizable={sizable}
                                         panelLine={cellsCustomConfig?.['panel-line']}
                                         cell={cell}
+                                        defaultSize={panelCells.length === 1 && cell.maxSize == null ? 100 : cell.defaultSize}
                                         paddingClass={padding}
                                         gapClass={gap}
                                     />
@@ -140,9 +141,9 @@ const PanelRow = memo(({ cell, currentBreakpoint, gapClass }) => {
 
 // Rendered for panel cells only (see `panelCells`); every panel after the first gets a handle,
 // disabled when the layout isn't sizable (the group still expects one between panels).
-const PanelCell = memo(({ cell, withHandle, handleClassName, sizable, panelLine, paddingClass, gapClass }) => {
+const PanelCell = memo(({ cell, defaultSize, withHandle, handleClassName, sizable, panelLine, paddingClass, gapClass }) => {
     const panelProps = {
-        ...(cell.defaultSize !== undefined && { defaultSize: cell.defaultSize }),
+        ...(defaultSize !== undefined && { defaultSize }),
         ...(cell.minSize !== undefined && { minSize: cell.minSize }),
         ...(cell.maxSize !== undefined && { maxSize: cell.maxSize }),
     };
