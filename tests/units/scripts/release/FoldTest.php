@@ -619,6 +619,25 @@ class FoldTest extends TestCase
         $this->assertSame([], $o->aWarnings);
     }
 
+    public function testRecommendationCriteriaFollowTheNamedObjectAcrossInstallOrders(): void
+    {
+        $sTable = 'sys_recommendation_criteria';
+        $aSchema = [$sTable => $this->_table(['object_id' => $this->_col('int(11)'), 'name' => $this->_col('varchar(64)')])];
+        $o = $this->_fold($aSchema, $aSchema);
+        $aKey = ['name' => 'bx_jobs_fans'];
+        $this->_set($o, '_aIds', [
+            'old' => ['sys_objects_recommendation' => [5 => $aKey]],
+            'new' => ['sys_objects_recommendation' => [4 => $aKey]],
+        ]);
+
+        $r = new ReflectionMethod(Fold::class, '_normal');
+        foreach (['old' => '5', 'new' => '4'] as $sVersion => $sId) {
+            $aRow = $r->invoke($o, $sVersion, $sTable, ['object_id' => $sId, 'name' => 'by_friends']);
+            $this->assertSame(['ref' => 'sys_objects_recommendation', 'key' => $aKey], $aRow['object_id']);
+        }
+        $this->assertSame([], $o->aWarnings);
+    }
+
     public function testReferenceToAnUnknownIdIsReported(): void
     {
         $o = $this->_fold(
