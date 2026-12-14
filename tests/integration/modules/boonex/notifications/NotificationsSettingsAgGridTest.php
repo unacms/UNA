@@ -221,6 +221,45 @@ class NotificationsSettingsAgGridTest extends BxDolIntegrationTestCase
         $this->assertSame(1, (int)BxDolDb::getInstance()->getOne("SELECT `active` FROM `bx_notifications_settings2users` WHERE `id`=:id", ['id' => $aMemberRow['id']]));
     }
 
+    public function testAdminTurnsTheOpenedMembersGroupedSettings(): void
+    {
+        $oDb = BxDolDb::getInstance();
+
+        $this->bxLoginAsUser();
+        $iMemberId = (int)bx_get_logged_profile_id();
+        $this->bxLoginAsAdmin();
+        $iAdminId = (int)bx_get_logged_profile_id();
+        if (!$iMemberId || !$iAdminId || $iMemberId == $iAdminId)
+            $this->markTestSkipped('No member profile.');
+
+        $this->oModule->_oDb->initSettingUser($iMemberId);
+        $this->oModule->_oDb->initSettingUser($iAdminId);
+
+        $sRow = "SELECT `tsu`.`id`, `tsu`.`active`, `ts`.`id` AS `setting_id` FROM `bx_notifications_settings2users` AS `tsu` INNER JOIN `bx_notifications_settings` AS `ts` ON `ts`.`id`=`tsu`.`setting_id` WHERE `tsu`.`user_id`=:user_id AND `ts`.`delivery`='site' AND `ts`.`active`='1'";
+        $aMemberRow = $oDb->getRow($sRow . " LIMIT 1", ['user_id' => $iMemberId]);
+        if (empty($aMemberRow))
+            $this->markTestSkipped('No member settings.');
+        $aAdminRow = $oDb->getRow($sRow . " AND `ts`.`id`=:setting_id", ['user_id' => $iAdminId, 'setting_id' => $aMemberRow['setting_id']]);
+        if (empty($aAdminRow))
+            $this->markTestSkipped('No admin settings.');
+
+        // A group turns several rows: keep every site row of both to put back.
+        foreach ([$iMemberId, $iAdminId] as $iUserId)
+            foreach ($oDb->getAll($sRow, ['user_id' => $iUserId]) as $aRow)
+                $this->aActiveBackup[(int)$aRow['id']] = (int)$aRow['active'];
+        $oDb->query("UPDATE `bx_notifications_settings2users` SET `active`=1 WHERE `id` IN (:a, :m)", ['a' => $aAdminRow['id'], 'm' => $aMemberRow['id']]);
+
+        // The admin opens the member's settings and turns one off.
+        $_GET['user_id'] = (string)$iMemberId;
+        $oGrid = $this->grid('bx_notifications_settings_common', true);
+        $this->assertSame($iMemberId, $this->bxGetProtected($oGrid, '_iUserId', BxNtfsGridSettingsCommon::class));
+
+        $this->call($oGrid, '_enable', [(int)$aMemberRow['id'], 0]);
+
+        $this->assertSame(0, (int)$oDb->getOne("SELECT `active` FROM `bx_notifications_settings2users` WHERE `id`=:id", ['id' => $aMemberRow['id']]), 'The opened member\'s setting did not change.');
+        $this->assertSame(1, (int)$oDb->getOne("SELECT `active` FROM `bx_notifications_settings2users` WHERE `id`=:id", ['id' => $aAdminRow['id']]), 'The admin\'s own setting changed.');
+    }
+
     public function testMemberDoesNotChangeTheDefaults(): void
     {
         $this->bxLoginAsUser();

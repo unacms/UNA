@@ -43,17 +43,19 @@ class BxNtfsGridSettingsCommon extends BxNtfsGridSettingsAdministration
      */
     protected function _enable ($mixedId, $isChecked)
     {
-        if($this->_bGrouped) {
-            return parent::_enable($mixedId, $isChecked);
-        }
-
         $iProfileId = $this->_iUserId ? $this->_iUserId : (int)bx_get_logged_profile_id();
-        $aSetting = $iProfileId ? $this->_oModule->_oDb->getSetting(['by' => 'tsu_id', 'id' => (int)$mixedId]) : false;
-        if(empty($aSetting) || !is_array($aSetting)) {
+        if(!$iProfileId) {
             return false;
         }
 
-        return $this->_oModule->_oDb->activateSettingByIdUser($this->_switcherChecked2State($isChecked), $iProfileId, (int)$aSetting['id']);
+        // Grouped: every setting of the group, for the same member.
+        if($this->_bGrouped) {
+            return $this->_oModule->enableSettingsLike($mixedId, $isChecked, false, $iProfileId);
+        }
+
+        $aSetting = $this->_oModule->_oDb->getSetting(['by' => 'tsu_id', 'id' => (int)$mixedId]);
+
+        return !empty($aSetting) && is_array($aSetting) ? $this->_oModule->_oDb->activateSettingByIdUser($this->_switcherChecked2State($isChecked), $iProfileId, (int)$aSetting['id']) : false;
     }
 
     public function setUserId($iUserId)
