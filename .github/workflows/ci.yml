@@ -348,80 +348,80 @@ jobs:
       id: install
       if: env.RUN_TESTS == 'true'
       run: |
-        # OAuth before the modules that require it. English, Artificer and Persons are the
-        # installer's own language, template and profile type, so they are repeated first.
-        # Timeline and Notifications next, so later modules can register with them.
+        # The order is the one the module list was given in; modules the list leaves out follow it.
+        # English, Artificer and Persons are the installer's own language, template and profile
+        # type, so listing them is harmless.
         modules=$(printf '%s,' \
-          bx_oauth \
-          bx_en \
-          bx_artificer \
-          bx_persons \
-          bx_notifications \
-          bx_timeline \
-          bx_accounts \
-          bx_ai_proxy \
-          bx_albums \
-          bx_analytics \
-          bx_antispam \
-          bx_api \
-          bx_channels \
-          bx_convos \
-          bx_developer \
-          bx_editor \
-          bx_events \
-          bx_forum \
-          bx_groups \
-          bx_invites \
-          bx_market \
-          bx_massmailer \
-          bx_messenger \
           bx_posts \
-          bx_payment \
-          bx_tasks \
-          bx_resources \
-          bx_ru \
-          bx_acl \
-          bx_ads \
-          bx_attendant \
-          bx_charts \
-          bx_classes \
+          bx_timeline \
           bx_contact \
-          bx_courses \
-          bx_credits \
-          bx_decorous \
-          bx_dolcon \
-          bx_donations \
-          bx_facebook \
-          bx_feedback \
-          bx_files \
-          bx_fontawesome \
-          bx_glossary \
-          bx_googlecon \
-          bx_googletagman \
-          bx_help_tours \
-          bx_intercom \
-          bx_linkedin \
-          bx_lucid \
-          bx_mailchimp \
+          bx_developer \
+          bx_antispam \
+          bx_convos \
           bx_organizations \
+          bx_notifications \
+          bx_accounts \
+          bx_albums \
+          bx_facebook \
+          bx_oauth \
+          bx_payment \
+          bx_market \
+          bx_groups \
+          bx_intercom \
+          bx_googlecon \
+          bx_linkedin \
+          bx_twitter \
+          bx_mailchimp \
+          bx_forum \
+          bx_acl \
+          bx_events \
+          bx_files \
+          bx_glossary \
+          bx_googletagman \
           bx_photos \
-          bx_plyr \
-          bx_podcasts \
           bx_polls \
           bx_profiler \
           bx_quoteofday \
-          bx_reputation \
-          bx_se_migration \
-          bx_shopify \
           bx_smtp \
+          bx_shopify \
           bx_snipcart \
+          bx_se_migration \
           bx_spaces \
-          bx_stream \
           bx_stripe_connect \
-          bx_twitter \
           bx_unacon \
           bx_videos \
+          bx_charts \
+          bx_dolcon \
+          bx_fontawesome \
+          bx_channels \
+          bx_attendant \
+          bx_massmailer \
+          bx_plyr \
+          bx_ads \
+          bx_decorous \
+          bx_lucid \
+          bx_credits \
           bx_wiki \
+          bx_tasks \
+          bx_courses \
+          bx_classes \
+          bx_artificer \
+          bx_donations \
+          bx_feedback \
+          bx_help_tours \
+          bx_stream \
+          bx_messenger \
+          bx_analytics \
+          bx_reputation \
+          bx_podcasts \
+          bx_ru \
+          bx_en \
+          bx_persons \
+          bx_ai_proxy \
+          bx_api \
+          bx_editor \
+          bx_invites \
+          bx_resources \
         )
         modules=${modules%,}
         php install/cmd.php \
