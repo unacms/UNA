@@ -23,15 +23,11 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $this->assertSame(['module' => 'system', 'method' => 'get_preloader_content', 'params' => ['jquery_ui_js'], 'class' => 'BaseServices'], unserialize(self::SERVICE));
     }
 
-    public function testInstallSqlAndTheMigration(): void
+    public function testInstallSql(): void
     {
         $s = self::read('install/sql/system.sql');
         $this->assertStringContainsString("('system', 'js_system', '" . self::SERVICE . "', 1, 3),", $s);
         $this->assertStringNotContainsString("'js_system', 'jquery-ui/jquery-ui.min.js'", $s);
-
-        $s = self::read('migrations/2026111895_jquery_ui_position_only.sql');
-        $this->assertStringContainsString("SET `content` = '" . self::SERVICE . "'", $s);
-        $this->assertStringContainsString("WHERE `module` = 'system' AND `type` = 'js_system' AND `content` = 'jquery-ui/jquery-ui.min.js';", $s);
     }
 
     public function testTheBuildMakesThePositionFileFromItsTwoModules(): void

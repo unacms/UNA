@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Add Icon color field labels to Studio > Forms > Data Lists value forms. -->
-<resources name="en" flag="gb" title="English">
-    <string_add name="_adm_form_txt_pre_values_icon_color"><![CDATA[Icon color]]></string_add>
-    <string_add name="_adm_form_dsc_pre_values_icon_color"><![CDATA[Color for the icon in light and dark mode. Leave empty to inherit the default text color.]]></string_add>
-</resources>

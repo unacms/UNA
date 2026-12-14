@@ -92,32 +92,7 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression("/\\('sys_profile_stats', 'system', 'profile-stats-profile', .*, 2147483646, 0, 0, 0\\),/", $sSystem, 'off on the site, kept for Studio');
         $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringNotContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile'", $sApp, 'off in the apps');
-        // turning app sync on again turns it off on a site that skipped the app migration while sync was off
+        // turning app sync on again turns it off on a site that had it on before
         $this->assertStringContainsString("SET `active_api`=0 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile';", $sApp, 'off again when app sync is turned on');
-
-        // each migration turns the shipped value off, for this one item only
-        $aMigrations = [
-            'migrations/2026120490_install_profile_stats_no_profile_item.sql' => 'active',
-            'migrations/2026120491_app_profile_stats_no_profile_item.sql' => 'active_api',
-        ];
-        foreach ($aMigrations as $sFile => $sField) {
-            $sSql = self::read(self::ROOT . $sFile);
-            $this->assertSame(1, preg_match_all('/^UPDATE /m', $sSql), $sFile . ': one statement');
-            $this->assertStringContainsString("UPDATE `sys_menu_items` SET `" . $sField . "` = 0 WHERE `set_name` = 'sys_profile_stats' AND `module` = 'system' AND `name` = 'profile-stats-profile' AND `" . $sField . "` = 1;", $sSql, $sFile);
-        }
-    }
-
-    public function testMigrationsChangeOnlyTheShippedValue(): void
-    {
-        $aFiles = [
-            'migrations/2026112461_app_profile_stats_connections.sql' => "`active_api` = 0\n    AND NOT EXISTS (SELECT 1 FROM `sys_migrations` WHERE `module` = 'system' AND `id` = '2026112460_profile_stats_connections_in_apps' AND `status` IN ('applied', 'baseline', 'skipped'));",
-            'modules/boonex/persons/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
-            'modules/boonex/organizations/migrations/2026112460_profile_stats_as_on_site.sql' => '`active_api` = 1;',
-        ];
-        foreach ($aFiles as $sFile => $sOld) {
-            $sSql = self::read(self::ROOT . $sFile);
-            $this->assertStringContainsString("`set_name` = 'sys_profile_stats'", $sSql, $sFile);
-            $this->assertStringEndsWith($sOld, trim($sSql), $sFile . ': an operator\'s own choice stays');
-        }
     }
 }

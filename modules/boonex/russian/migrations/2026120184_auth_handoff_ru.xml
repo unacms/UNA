@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- Sign-in hand-off from connect apps to the apps (BxDolAuthHandoff): its error messages. -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_txt_auth_handoff_invalid"><![CDATA[Время входа истекло, или он уже был использован. Попробуйте ещё раз.]]></string_add>
-    <string_add name="_sys_txt_auth_handoff_return"><![CDATA[Это приложение не может войти здесь: его адреса нет в Студии > API > Источники.]]></string_add>
-    <string_add name="_sys_txt_auth_handoff_unavailable"><![CDATA[Этот способ входа недоступен в приложении.]]></string_add>
-</resources>

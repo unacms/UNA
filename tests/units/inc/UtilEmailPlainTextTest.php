@@ -175,33 +175,6 @@ HTML;
         $this->assertStringContainsString('About us (https://example.com/about) Unsubscribe (https://example.com/unsubscribe)', $sPlain);
     }
 
-    public function testConfirmationEmailMigrationsMatchInstallLanguageFiles(): void
-    {
-        $aEnInstall = $this->_loadLangStrings(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/english/data/langs/system/en.xml');
-        $aRuInstall = $this->_loadLangStrings(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/russian/data/langs/system/ru.xml');
-
-        $sEnMigrationPath = BX_DIRECTORY_PATH_ROOT . 'migrations/2026120596_install_confirmation_email_template_en.xml';
-        $sRuMigrationPath = BX_DIRECTORY_PATH_ROOT . 'modules/boonex/russian/migrations/2026120596_install_confirmation_email_template_ru.xml';
-
-        $this->assertFileExists($sEnMigrationPath);
-        $this->assertFileExists($sRuMigrationPath);
-
-        $aEnMigration = BxDolMigrations::readLanguageFile((string)file_get_contents($sEnMigrationPath));
-        $aRuMigration = BxDolMigrations::readLanguageFile((string)file_get_contents($sRuMigrationPath));
-
-        $this->assertSame('en', $aEnMigration['name']);
-        $this->assertSame('ru', $aRuMigration['name']);
-        $this->assertSame('System', $aRuMigration['category']);
-
-        foreach (['_sys_et_txt_body_confirmation', '_sys_et_txt_body_confirm_email_change'] as $sKey) {
-            $this->assertSame($aEnInstall[$sKey], $aEnMigration['upd'][$sKey]);
-            $this->assertNotEmpty($aEnMigration['old'][$sKey], "EN migration for $sKey must be guarded with old_md5");
-
-            $this->assertSame($aRuInstall[$sKey], $aRuMigration['upd'][$sKey]);
-            $this->assertNotEmpty($aRuMigration['old'][$sKey], "RU migration for $sKey must be guarded with old_md5");
-        }
-    }
-
     public function testSmtpMailerUsesHtmlToPlainTextHelper(): void
     {
         $sSource = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/smtpmailer/classes/BxSMTPModule.php');
