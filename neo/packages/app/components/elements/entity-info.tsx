@@ -271,6 +271,13 @@ function normalizeSelectValues(values: any): SelectOption[] {
     return Object.entries(values).map(([key, value]) => ({ key, value: value as string }))
 }
 
+// Start and end describe a scheduled interval. Activity timestamps still use elapsed time.
+function infoTimeFormat(field: InfoField) {
+    return field.type === 'datetime' && ['date_start', 'date_end', 'start_date', 'end_date'].includes(field.name)
+        ? 'datetime'
+        : undefined
+}
+
 function fieldValueToUnix(value: unknown): number | null {
     if (value == null || value === '') return null
 
@@ -361,7 +368,9 @@ function EditableDate({ field, requestUrl, chip = false, muted = false, icon }: 
         >
             <Row className="items-center gap-1.5">
                 {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-secondary-foreground" /> : null}
-                {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> :
+                {field.type === 'datetime' && pickerValue ? (
+                    <Time stylesName=" text-sm text-secondary-foreground " ts={pickerValue.getTime() / 1000} format={infoTimeFormat(field)} />
+                ) :
                 <Text className={cn('text-sm', pickerValue || !muted ? 'text-secondary-foreground' : EMPTY_VALUE_CLASS)}>
                     {pickerValue ? formatDate(pickerValue, t, {showTime: false}) : (chip ? field.caption : 'Select...')}
                 </Text>}
@@ -724,13 +733,13 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
                     )
                 }
 
-                if (isNaN(a.value)) {
-                    a.value = (new Date(a.value).getTime() / 1000);
-                }
-
                 return (
                     <ReadonlyValue>
-                        <Time stylesName=" text-sm text-secondary-foreground " ts={a.type=='datetime' ? a.value : (new Date(a.value).getTime() / 1000)} />
+                        <Time
+                            stylesName=" text-sm text-secondary-foreground "
+                            ts={isNaN(a.value) ? new Date(a.value).getTime() / 1000 : Number(a.value)}
+                            format={infoTimeFormat(a)}
+                        />
                     </ReadonlyValue>
                 )
 
@@ -938,11 +947,13 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
                 return infoIcon('Boxes')
 
             case 'start':
+            case 'date_start':
             case 'start_date':
             case 'period_start':
                 return infoIcon('Calendar')
 
             case 'end':
+            case 'date_end':
             case 'end_date':
             case 'period_end':
                 return infoIcon('CalendarCheck')
