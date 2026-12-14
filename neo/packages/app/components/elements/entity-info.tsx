@@ -662,7 +662,7 @@ function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<Editab
                     <SelectUsers
                         instant
                         autoFocus
-                        onSave={(data: ProfileData[]) => void saveProfiles(data)}
+                        onSave={saveProfiles}
                         requestUrl={suggestUrl}
                         initedData={profiles}
                     />

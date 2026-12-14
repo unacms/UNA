@@ -85,8 +85,11 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
             action.selectedUsers = action.selectedUsers.filter((v, i, a) => a.map(e => e.id).indexOf(v.id) === i);
 
         switch (action.type) {
-            case 'setSelectedUsers':
-                return { ...state, selectedUsers: action.selectedUsers };
+            case 'setSelectedUsers': {
+                // Someone chosen again (a failed removal put back) is no suggestion any more.
+                const chosenIds = action.selectedUsers.map(user => user.id);
+                return { ...state, selectedUsers: action.selectedUsers, suggestedUsers: state.suggestedUsers.filter(user => !chosenIds.includes(user.id)) };
+            }
             case 'setLoading':
                 return { ...state, showLoading: true };
             case 'searchFinished':
