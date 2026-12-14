@@ -22,9 +22,39 @@ class BxNtfsGridSettingsCommon extends BxNtfsGridSettingsAdministration
         $this->_bAdministration = false;
         $this->_iUserId = 0;
 
-        $iUserId = bx_get('user_id');
+        // A member sees their own settings: another member's only an admin.
+        $iUserId = (int)bx_get('user_id');
         if(!empty($iUserId))
-            $this->setUserId($iUserId);
+            $this->setUserId($iUserId == bx_get_logged_profile_id() || isAdmin() ? $iUserId : bx_get_logged_profile_id());
+    }
+
+    /**
+     * The default value of a setting is the admins' (Studio), not a member's.
+     */
+    public function performActionChangeValue()
+    {
+        return echoJson([]);
+    }
+
+    /**
+     * A member turns their own settings on and off: the id may be another member's row, so the row is found by its
+     * setting and updated for the grid's member (the one logged in, or the one an admin opened, see the constructor),
+     * as the apps' enable_setting does.
+     */
+    protected function _enable ($mixedId, $isChecked)
+    {
+        if($this->_bGrouped)
+            return parent::_enable($mixedId, $isChecked);
+
+        $iProfileId = $this->_iUserId ? $this->_iUserId : (int)bx_get_logged_profile_id();
+        if(!$iProfileId)
+            return false;
+
+        $aSetting = $this->_oModule->_oDb->getSetting(['by' => 'tsu_id', 'id' => (int)$mixedId]);
+        if(empty($aSetting) || !is_array($aSetting))
+            return false;
+
+        return $this->_oModule->_oDb->activateSettingByIdUser($this->_switcherChecked2State($isChecked), $iProfileId, (int)$aSetting['id']);
     }
 
     public function setUserId($iUserId)
