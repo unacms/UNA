@@ -87,8 +87,8 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
         switch (action.type) {
             case 'setSelectedUsers': {
                 // Someone chosen again (a failed removal put back) is no suggestion any more.
-                const chosenIds = action.selectedUsers.map(user => user.id);
-                return { ...state, selectedUsers: action.selectedUsers, suggestedUsers: state.suggestedUsers.filter(user => !chosenIds.includes(user.id)) };
+                const chosenIds = new Set(action.selectedUsers.map(user => user.id));
+                return { ...state, selectedUsers: action.selectedUsers, suggestedUsers: state.suggestedUsers.filter(user => !chosenIds.has(user.id)) };
             }
             case 'setLoading':
                 return { ...state, showLoading: true };
@@ -164,7 +164,7 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
     return <View className="px-1">
         <ScrollView keyboardDismissMode="none" keyboardShouldPersistTaps="handled" className="w-full overflow-visible min-h-64" >
             <Row className="text-center w-full flex-wrap gap-1 pb-4">
-                {state.selectedUsers && state.selectedUsers.map((item, index) => <User key={suggestionId(item, index)} type={instant ? 'multi' : ''} data={item} onSelect={onRemove} />)}
+                {state.selectedUsers?.map((item, index) => <User key={suggestionId(item, index)} type={instant ? 'multi' : ''} data={item} onSelect={onRemove} />)}
             </Row>
             <Row className="pb-4 gap-2 px-1">
                 <Input

@@ -460,8 +460,9 @@ class BxBaseScore extends BxDolScore
             $sClass .= ($sClass !== '' ? ' ' : '') . $this->_sStylePrefix . '-voted';
 
         // A button with its title (Up, Down) is as wide as its text, not a round icon.
-        if(!empty($aParams['show_do_vote_label']))
+        if(!empty($aParams['show_do_vote_label'])) {
             $sClass .= ($sClass !== '' ? ' ' : '') . $this->_sStylePrefix . '-do-vote-labeled';
+        }
 
         if($bDisabled)
             $sClass .= $bShowDoVoteAsButton || $bShowDoVoteAsButtonSmall ? ' bx-btn-disabled' : ($sClass !== '' ? ' ' : '') . 'bx-score-disabled';
