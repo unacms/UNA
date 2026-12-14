@@ -14,6 +14,8 @@
  */
 class BxBaseModTextMenuViewActions extends BxBaseModGeneralMenuViewActions
 {
+    const COUNTERS_DEFAULT = BxDolMenu::COUNTERS_LABEL;
+
     public function __construct($aObject, $oTemplate = false)
     {
         parent::__construct($aObject, $oTemplate);
