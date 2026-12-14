@@ -35,16 +35,38 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         }
     }
 
-    public function testStartOnlyEventRendersWithoutFatalOrEpochEndDate(): void
+    public function testWebRsvpUpdatesAttendanceAndSubscriptionControls(): void
     {
+        $this->bxLoginAsUser();
+        $iAuthor = (int)bx_get_logged_profile_id();
+        if (!$iAuthor)
+            $this->markTestSkipped('User profile is not available.');
+
         $this->bxLoginAsAdmin();
-        $iAdminProfileId = (int)bx_get_logged_profile_id();
-        if (!$iAdminProfileId)
+        $iMember = (int)bx_get_logged_profile_id();
+        if (!$iMember)
             $this->markTestSkipped('Admin profile is not available.');
 
+        $this->assertNotSame($iAuthor, $iMember);
         $oModule = BxDolModule::getInstance('bx_events');
+        $iEvent = $this->createStartOnlyEvent($oModule, $iAuthor);
+        $iProfile = BxDolProfile::getInstanceByContentAndType($iEvent, 'bx_events')->id();
+        $oConnection = BxDolConnection::getObjectInstance($oModule->_oConfig->CNF['OBJECT_CONNECTIONS']);
+        $_POST['out'] = 'eval';
+        foreach (['actionAdd', 'actionRemove'] as $sMethod) {
+            $aResult = $oConnection->$sMethod($iProfile, $iMember);
+            $this->assertFalse($aResult['err'], $aResult['msg']);
+            $sRelated = implode('', $aResult['related_controls']);
+            $this->assertStringContainsString('bx-conn-counter-bx-events-fans-' . $iProfile, $sRelated);
+            $this->assertStringContainsString('bx-conn-counter-sys-profiles-subscriptions-' . $iProfile, $sRelated);
+            $this->assertStringContainsString('bx-conn-sys-profiles-subscriptions-' . $iProfile, $sRelated);
+        }
+    }
+
+    private function createStartOnlyEvent($oModule, int $iAuthor): int
+    {
         $iStart = time() + 5 * 86400;
-        $aAdded = $oModule->serviceEntityAddForcedly($iAdminProfileId, [
+        $aAdded = $oModule->serviceEntityAddForcedly($iAuthor, [
             'event_name' => 'Start-only test ' . bin2hex(random_bytes(4)),
             'event_desc' => 'Integration test event with no end date.',
             'event_cat' => 1,
@@ -62,6 +84,18 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $this->assertGreaterThan(0, $iEventId);
         $this->_aCreatedEventIds[] = $iEventId;
 
+        return $iEventId;
+    }
+
+    public function testStartOnlyEventRendersWithoutFatalOrEpochEndDate(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iAdminProfileId = (int)bx_get_logged_profile_id();
+        if (!$iAdminProfileId)
+            $this->markTestSkipped('Admin profile is not available.');
+
+        $oModule = BxDolModule::getInstance('bx_events');
+        $iEventId = $this->createStartOnlyEvent($oModule, $iAdminProfileId);
         // View form renders without throwing on empty date_end.
         $oForm = BxDolForm::getObjectInstance('bx_event', 'bx_event_view');
         $this->assertNotFalse($oForm);

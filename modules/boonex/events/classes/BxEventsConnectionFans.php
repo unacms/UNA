@@ -20,6 +20,34 @@ class BxEventsConnectionFans extends BxBaseModGroupsConnectionFans
         $this->_bQuestionnaire = true;
     }
 
+    protected function _action($iInitiator, $iContent, $sMethod, $sErrorKey, $isMutual = false, $isInvert = false)
+    {
+        $aResult = parent::_action($iInitiator, $iContent, $sMethod, $sErrorKey, $isMutual, $isInvert);
+        if (!empty($aResult['err']) || !isset($aResult['data']) || bx_is_api() || $this->_iInitiator != bx_get_logged_profile_id())
+            return $aResult;
+
+        // An RSVP can also change the subscription. Render the cover controls after both writes.
+        // Mutual removals reverse the method arguments, but the request target stays the event.
+        $iEventProfileId = $this->_iContent;
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $aEvent = $this->_oModule->_oDb->getContentInfoByProfileId($iEventProfileId);
+        if (empty($aEvent) || !$this->_oModule->_oTemplate->isProfilePublic($aEvent))
+            return $aResult;
+
+        $oMeta = BxTemplMenu::getObjectInstance($CNF['OBJECT_MENU_VIEW_ENTRY_META']);
+        if ($oMeta) {
+            $oMeta->setContentId($aEvent[$CNF['FIELD_ID']]);
+            $oMeta->setContentPublic(true);
+            $aResult['related_controls'][] = $oMeta->getCode();
+        }
+
+        $oSubscriptions = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
+        if ($oSubscriptions)
+            $aResult['related_controls'][] = $oSubscriptions->getElement($iEventProfileId, false, $this->_getRequestParamsData());
+
+        return $aResult;
+    }
+
     /**
      * Attend (calendar-plus), Going (calendar-check), Not going (calendar-x); the names are ones both icon sets
      * have, and the apps draw the same icons (NEO: lib/connection-icons.ts).

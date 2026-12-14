@@ -76,6 +76,24 @@ BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfir
 BxDolConnection.prototype.onConnect = function(oData) {
     if(oData.data != 'undefined')
         $('#' + this._aHtmlIds['main'] + this._iContentId).replaceWith(oData.data).bxProcessHtml();
+
+    // A connection may change other controls for the same profile. Keep the page and any drafts in place.
+    if (Array.isArray(oData.related_controls)) {
+        const suffix = '-' + this._iContentId;
+        for (const html of oData.related_controls) {
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            template.content.querySelectorAll('script').forEach(script => script.remove());
+            for (const control of template.content.querySelectorAll('[id^="bx-conn-"]')) {
+                if (!control.id.endsWith(suffix) || control.parentElement?.closest('[id^="bx-conn-"]'))
+                    continue;
+
+                const current = document.getElementById(control.id);
+                if (current)
+                    $(current).replaceWith(control);
+            }
+        }
+    }
 };
 
 BxDolConnection.prototype.toggleConnectPopup = function(oLink, iContentId) {
