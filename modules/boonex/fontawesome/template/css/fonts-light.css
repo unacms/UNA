@@ -24,8 +24,13 @@
     src: url("../fonts/fa-brands-400.eot?#iefix") format("embedded-opentype"), url("../fonts/fa-brands-400.woff2") format("woff2"), url("../fonts/fa-brands-400.woff") format("woff"), url("../fonts/fa-brands-400.ttf") format("truetype"), url("../fonts/fa-brands-400.svg#fontawesome") format("svg"); 
 }
 
+.sys-icon:is(.brand-facebook, .brand-linkedin, .brand-pinterest, .brand-whatsapp, .brand-x) {
+    font-family: 'sys-user-fab', sans-serif;
+    font-weight: normal;
+    font-style: normal;
+}
 .fab, .sys-icon.fab {
-    font-family:'sys-user-fab';
+    font-family:'sys-user-fab', sans-serif;
     font-style:normal;
 }
 
