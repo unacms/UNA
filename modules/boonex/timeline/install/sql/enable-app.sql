@@ -9,8 +9,13 @@ INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `
 ('sys_home', 3, 'bx_timeline', '_bx_timeline_page_block_title_system_view_channels', '_bx_timeline_page_block_title_view_channels', 0, '', '', 0, 0, 2147483644, '0', 'service', 'a:2:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:23:"get_block_view_channels";}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0);
 
 -- PAGES: View person profile
-INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`) VALUES
-('bx_persons_view_profile', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_view_profile', '', 0, '', '', 0, 0, 2147483647, '0', 'service', 'a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:22:"get_block_view_profile";s:6:"params";a:1:{i:0;s:6:"{type}";}}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0);
+INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`)
+SELECT 'bx_persons_view_profile', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_view_profile', '', 0, '', '', 0, 0, 2147483647, '0', 'service', 'a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:22:"get_block_view_profile";s:6:"params";a:1:{i:0;s:6:"{type}";}}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0
+FROM DUAL WHERE NOT EXISTS (
+    SELECT 1 FROM `sys_pages_blocks`
+    WHERE `object`='bx_persons_view_profile' AND `module`='bx_timeline'
+      AND `title_system`='_bx_timeline_page_block_title_system_view_profile' AND `title`=''
+);
 
 -- PAGES: View organization profile
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`) VALUES
@@ -20,7 +25,6 @@ INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `
 UPDATE `sys_objects_page` SET `config_api`='{\r\n    layout: \'post\',\r\n}' WHERE `object`='bx_timeline_item';
 
 -- PAGES: active_api
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_persons_view_profile' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_view_profile' AND `title`='_bx_timeline_page_block_title_view_profile';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_timeline_view' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_post_profile' AND `title`='_bx_timeline_page_block_title_post_profile';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_timeline_view_home' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_post_home' AND `title`='_bx_timeline_page_block_title_post_home';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_timeline_view_home' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_view_home_outline' AND `title`='_bx_timeline_page_block_title_view_home_outline';
