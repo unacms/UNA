@@ -55,6 +55,7 @@ class Fold
         'sys_pages_layout_columns.layout_id' => 'sys_pages_layouts',
         'sys_std_roles_actions2roles.role_id' => 'sys_std_roles',
         'sys_std_roles_actions2roles.action_id' => 'sys_std_roles_actions',
+        'sys_recommendation_criteria.object_id' => 'sys_objects_recommendation',
         'sys_std_pages_widgets.page_id' => 'sys_std_pages',
         'sys_std_pages_widgets.widget_id' => 'sys_std_widgets',
         'sys_std_widgets.page_id' => 'sys_std_pages',
