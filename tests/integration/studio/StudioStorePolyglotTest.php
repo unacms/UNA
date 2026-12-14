@@ -25,14 +25,14 @@ class StudioStorePolyglotTest extends BxDolIntegrationTestCase
         return (new ReflectionProperty($o, $sName))->getValue($o);
     }
 
-    public function testStoreOpensOnTheStorefront(): void
+    public function testStoreOpensOnTheDownloaded(): void
     {
         $oStore = new BxTemplStudioStore('');
-        $this->assertSame('goodies', $this->prop($oStore, 'sPage'));
+        $this->assertSame('downloaded', $this->prop($oStore, 'sPage'));
         $this->assertTrue($this->prop($oStore, 'bPageDefault'));
 
-        $oStore = new BxTemplStudioStore('downloaded');
-        $this->assertSame('downloaded', $this->prop($oStore, 'sPage'));
+        $oStore = new BxTemplStudioStore('goodies');
+        $this->assertSame('goodies', $this->prop($oStore, 'sPage'));
         $this->assertFalse($this->prop($oStore, 'bPageDefault'));
     }
 
