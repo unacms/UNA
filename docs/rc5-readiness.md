@@ -2,6 +2,23 @@
 
 **Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
+## Pre-release task retest on 15 December
+
+Reviewed the 12 open reports on the [RC5 testing board](https://unacms.com/tasks-home?context_pid=79499&list=63). This is a local test of the combined PRs. The older release archives predate these fixes.
+
+| Report | Result |
+| --- | --- |
+| 03, 04, 06 | [Icon aliases](https://github.com/unacms/UNA/pull/6998) cover both font sets. [Gallery sizing](https://github.com/unacms/UNA/pull/6997) covers mixed photos and video. [Entry reactions](https://github.com/unacms/UNA/pull/7002) use one counter. |
+| 08, 38 | [Installer recovery and Starter](https://github.com/unacms/UNA/pull/7000) passed a failed database login followed by correction and installation. A new operator without a profile saw Get started and Create your profile on desktop and at 375 px. The missing onboarding screen still needs a reproducible setup. |
+| 12, 14, 15, 22 | The feed author was visible at 375 px. Recheck the reported missing author with the failing content. Earlier changes address [suggestion overflow](https://github.com/unacms/UNA/pull/6902), [empty discussion columns](https://github.com/unacms/UNA/pull/6918) and the [home feed selector](https://github.com/unacms/UNA/pull/6919). |
+| 32 | [Same-account profile filtering](https://github.com/unacms/UNA/pull/6999) covers recommendations, connection notifications and fallback email. |
+| 39 | Compared one organiser account on the same event in UNA and NEO. Verified [start and end times](https://github.com/unacms/UNA/pull/7001), [description, post composer and feed](https://github.com/unacms/UNA/pull/7003), [Going and Following controls](https://github.com/unacms/UNA/pull/7007) and the [UNA calendar palette](https://github.com/unacms/UNA/pull/7005). The NEO calendar grid and additional event tabs remain open questions. |
+| 40 | [Preview messages](https://github.com/unacms/UNA/pull/7004) restored the empty Discussions state on desktop, tablet and phone. The [suggestion row](https://github.com/unacms/UNA/pull/7006) displayed the name that previously had zero width at 1024 px. Network showed one named suggestion. We could not reproduce the empty Network page with an eligible suggestion or the missing Posts link. Feed title and density parity remain open. |
+
+The combined checkout passed 204 focused PHP tests with 1,361 assertions, 190 release and migration tests with 5,116 assertions, and 45 NEO tests. The focused PHP process used a 512 MB limit and peaked at 239 MB. The existing NEO comparison found no additional lint or type errors.
+
+Include both Events app migrations in the next package rehearsal. Verify both installation orders with Timeline and an upgrade with app sync enabled. A web-active block disabled only in the app with otherwise stock settings can be re-enabled by the event block migration. Check any such customisations on the upgraded copy. The menu migration preserves changed action pairs and custom API configuration.
+
 ## RC5 fold and package rehearsal on 14 December
 
 - The release scripts folded 1,416 inputs into 325 baselines. All matched the patched scratch output byte for byte. The six recorded corrections cover Jitsi, notification block order, the grid default, system migrations, priority email settings and task upgrades. Historical inputs used in tests stay under `tests/fixtures/rc5`.
