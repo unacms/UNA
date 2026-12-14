@@ -12,6 +12,10 @@ class FontAwesomeAliasesTest extends BxDolTestCase
             'triangle-exclamation-point' => 'exclamation-triangle', 'user-x' => 'user-times', 'x' => 'times',
         ];
 
+        $sDuotone = file_get_contents(__DIR__ . '/../../../modules/boonex/fontawesome/template/css/fonts-duotone.css');
+        foreach ($aIcons as $sAlias => $sOriginal)
+            $this->assertStringContainsString('.sys-icon.' . $sAlias . ':after', $sDuotone);
+
         foreach (['template/css/icons.css', 'modules/boonex/fontawesome/template/css/icons.css'] as $sPath) {
             $sCss = file_get_contents(__DIR__ . '/../../../' . $sPath);
             foreach ($aIcons as $sAlias => $sOriginal) {
@@ -23,6 +27,20 @@ class FontAwesomeAliasesTest extends BxDolTestCase
                     $sName = preg_quote($sPrefix . $sAlias . ':' . $sLayer, '/');
                     $this->assertMatchesRegularExpression('/' . $sName . '[^{]*' . $sTarget . '[^{]*\{[^}]*content:/', $sCss, $sPath . ' ' . $sAlias);
                 }
+            }
+        }
+    }
+
+    public function testBrandAliasesUseTheBrandsFaceInEveryMode(): void
+    {
+        $sPro = 'modules/boonex/fontawesome/template/css/fonts-';
+        foreach (['template/css/icons.css', $sPro . 'all.css', $sPro . 'light.css', $sPro . 'duotone.css'] as $sPath) {
+            $sCss = file_get_contents(__DIR__ . '/../../../' . $sPath);
+            foreach (['facebook', 'linkedin', 'pinterest', 'whatsapp', 'x'] as $sBrand) {
+                $sSelector = '/\.sys-icon:is\([^)]*\.brand-' . $sBrand . '\b[^)]*\)';
+                $this->assertMatchesRegularExpression($sSelector . "\s*\{[^}]*font-family: 'sys-user-fab';[^}]*font-weight: normal;/", $sCss);
+                if ($sPath === $sPro . 'duotone.css')
+                    $this->assertMatchesRegularExpression($sSelector . ':not\(\.fab\):before\s*\{[^}]*position: static;/', $sCss);
             }
         }
     }
