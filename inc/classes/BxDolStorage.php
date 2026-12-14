@@ -1183,6 +1183,10 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
      */
     public function getFileExt ($sFileName)
     {
+        if (empty($sFileName) || !is_string($sFileName)) {
+            return '';
+        }
+
         return strtolower(pathinfo($sFileName, PATHINFO_EXTENSION));
     }
 
