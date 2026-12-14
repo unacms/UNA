@@ -737,6 +737,32 @@ class FoldTest extends TestCase
         $this->assertStringNotContainsString('sys_iconset_default', $aSql[1]);
     }
 
+    public function testSearchSectionsKeepSiteOrderAndStillReceiveTitleChanges(): void
+    {
+        $sLabel = 'bx_example/enable.sql';
+        $sTable = 'sys_objects_search';
+        $aRow = ['ObjectName' => 'bx_example', 'Order' => '6', 'Title' => '_bx_example', 'GlobalSearch' => '1'];
+        $aSchema = [$sTable => $this->_table(array_fill_keys(array_keys($aRow), $this->_col('varchar(64)')))];
+        $o = $this->_fold($aSchema, $aSchema);
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $this->_set($o, '_oPdo', $oPdo);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
+        $aNew = array_replace($aRow, ['Order' => '54']);
+        $aEffects = [
+            'old' => [$sLabel => [$sTable => [[], [$aRow]]]],
+            'new' => [$sLabel => [$sTable => [[], [$aNew]]]],
+        ];
+        $this->_set($o, '_aEffects', $aEffects);
+        $this->assertSame([], self::_statements($o->rows($sLabel, 'enable'), 'enable'));
+
+        $aEffects['new'][$sLabel][$sTable][1][0]['Title'] = '_bx_example_new';
+        $this->_set($o, '_aEffects', $aEffects);
+        $this->assertSame([
+            "UPDATE `sys_objects_search` SET `Title` = '_bx_example_new' WHERE `ObjectName` = 'bx_example' AND `Title` = '_bx_example';",
+        ], self::_statements($o->rows($sLabel, 'enable'), 'enable'));
+    }
+
     public function testMessengerHomepageKeepsItsInstallationTime(): void
     {
         $sLabel = 'bx_messenger/install.sql';
