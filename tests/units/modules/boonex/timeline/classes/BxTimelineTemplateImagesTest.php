@@ -79,6 +79,17 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         $this->assertStringContainsString('alt="' . $this->translated('_bx_timeline_txt_image_alt_n', 2, 2) . '"', $a[1]);
     }
 
+    public function testGalleryUsesTheWideImageCandidateOnDesktop(): void
+    {
+        foreach ([2, 3] as $iCount) {
+            $aImages = array_map(fn($i) => $this->image($i), range(1, $iCount));
+            foreach ($this->images($aImages) as $iIndex => $sImage) {
+                $this->assertStringContainsString('sizes="100vw"', $sImage);
+                $this->assertStringContainsString(($iIndex + 1) . '-1200.jpg 1200w', $sImage);
+            }
+        }
+    }
+
     public function testSizesIsAValidSourceSizeList(): void
     {
         [$s] = $this->images([$this->image(1)]);
