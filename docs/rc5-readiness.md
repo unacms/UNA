@@ -17,7 +17,37 @@ Reviewed the 12 open reports on the [RC5 testing board](https://unacms.com/tasks
 
 The combined checkout passed 204 focused PHP tests with 1,361 assertions, 190 release and migration tests with 5,116 assertions, and 45 NEO tests. The focused PHP process used a 512 MB limit and peaked at 239 MB. The existing NEO comparison found no additional lint or type errors.
 
-Include both Events app migrations in the next package rehearsal. Verify both installation orders with Timeline and an upgrade with app sync enabled. A web-active block disabled only in the app with otherwise stock settings can be re-enabled by the event block migration. Check any such customisations on the upgraded copy. The menu migration preserves changed action pairs and custom API configuration.
+## Package retest on 15 December
+
+**Rehearsal only.** The first build of [a0062a08f0](https://github.com/unacms/UNA/commit/a0062a08f09d41921a72a9406a2bc9cae88f656d) returned the same Timeline feed twice on a new person profile. The RC4 upgrade returned it once. Rebuilt with [#7013](https://github.com/unacms/UNA/pull/7013) at `13e2656b81`. The web feed stays in the centre and the app gets one feed at the top. Applying the repair twice changed one row and then zero. A custom API configuration stayed intact.
+
+| Local candidate | Evidence |
+| --- | --- |
+| Full archive from `d167ca2128` | 24,113 files, SHA-256 `5b3a1b6998e7629bf1de0499740e42bd38a2f34be17028843385db1ea4d6a5e5` |
+| RC4 to RC5 patch from `e93be96ff8` | 4,923 files, SHA-256 `b49351f7fd1bce95944413f726dc32e6d3132f0dd1f8cef18a4a2bc69cf10b87` |
+| 95 module packs | Events 15.0.6 and Timeline 15.0.9 carried byte-identical copies of the three new app migrations in their packs and the full archive. Distribute Media and Podcasts separately. |
+
+All four final sites passed installed-version checks. None had failed or pending migrations.
+
+| Path | Result |
+| --- | --- |
+| Fresh, Timeline before Events | Verified 63 components, then 93 after installing additional modules. 429 baseline records. |
+| Fresh, Events before Timeline | Seven components, 50 baseline records. Created a person and event. Both installation orders returned a single person feed. |
+| Released RC4 archive | Seven components, 93 migrations applied. |
+| Populated RC4 fixture | 94 components, 428 applied. Two Ads scopes and the Polls app scope skipped as intended. Enabled Ads, synced Polls and checked again. The saved menu choice, title, translation, task, event and event times survived. The extended fixture uses modules from the RC4 tag with release version labels. |
+
+Both Events migrations (`2026121500_app_event_profile_blocks` and `2026121501_app_event_rsvp_controls`) ran on the populated upgrade. All nine block and action settings matched both fresh orders. The guest event API returned the same six blocks. A separate RC4 upgrade preserved a disabled description, custom composer settings and modified RSVP pairs. **Check app-only exclusions before upgrading.** A web-active block hidden only in the app with otherwise stock settings is indistinguishable from the old default and can be re-enabled.
+
+The release runner passed 506 distinct PHP cases, 15 NEO tests and three Python tests. Browser checks at 1440, 820 and 390 pixels covered the event, event list, sign-up, sign-in and home across the four sites. All 24 page and width combinations returned HTTP 200 without page errors, broken images or horizontal overflow. These checks cover selected web pages. The full device and provider journeys below remain open.
+
+The three-sample comparison exited 1 with 915 reported differences after the documented eight-registration repair and the disposable-domain refresh on the copy. The comparison counts output lines, so totals depend on the fixture and sample limit.
+
+- One version and two tables belong to the retained Froala installation.
+- The 401 file differences comprise 208 line endings, 90 compatibility declarations and 103 upgrade-only metadata or Messenger source files.
+- The 424 language differences comprise 404 retained keys, 19 line endings and the custom Events translation. No keys were missing.
+- The 87 data differences include linked IDs, ordering, profile privacy, layouts and site settings. All 1,881 notification delivery choices matched by handler. Fresh defaults exposed 15 extra profile blocks and three extra menu actions in the app. Review those choices per site before enabling them on an upgrade. Preserve custom layouts.
+
+Repeat hashes and sign-off on the frozen release commit.
 
 ## RC5 fold and package rehearsal on 14 December
 
