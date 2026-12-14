@@ -21,12 +21,14 @@ foreach((is_array($aTypes) ? $aTypes : []) as $aType) {
 
     // The context's own view privacy: its data table, as its privacy object names it.
     $aPrivacy = $oDb->getRow("SELECT `table`, `table_field_id` FROM `sys_objects_privacy` WHERE `object` = :object", ['object' => $sType . '_allow_view_to']);
-    if(empty($aPrivacy) || !preg_match('/^[A-Za-z0-9_]+$/D', $aPrivacy['table']) || !preg_match('/^[A-Za-z0-9_]+$/D', $aPrivacy['table_field_id']))
+    if(empty($aPrivacy) || !preg_match('/^\w+$/D', $aPrivacy['table']) || !preg_match('/^\w+$/D', $aPrivacy['table_field_id'])) {
         continue;
+    }
 
     $sTable = $aPrivacy['table'];
-    if(!$oDb->getOne("SELECT 1 FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = :table AND `COLUMN_NAME` = 'allow_view_to'", ['table' => $sTable]))
+    if(!$oDb->getOne("SELECT 1 FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = :table AND `COLUMN_NAME` = 'allow_view_to'", ['table' => $sTable])) {
         continue;
+    }
 
     $oDb->query("UPDATE `bx_timeline_events` AS `e` INNER JOIN `" . $sTable . "` AS `d` ON `d`.`" . $aPrivacy['table_field_id'] . "` = `e`.`object_id` SET `e`.`object_privacy_view` = `d`.`allow_view_to` WHERE `e`.`type` = :type AND `e`.`action` = 'added' AND `e`.`object_privacy_view` = '2'", ['type' => $sType]);
 }
