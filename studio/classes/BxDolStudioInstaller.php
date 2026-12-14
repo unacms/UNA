@@ -439,6 +439,9 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
 
             if(!empty($this->_aConfig['enable_success']))
             	$this->_perform('enable_success', $aParams);
+
+            // App defaults can target blocks and menu items created by the success triggers.
+            $this->actionExecuteSqlAddons('enable');
         }
         else {
             if(!empty($this->_aConfig['enable_failed']))
@@ -1009,8 +1012,6 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
 
     protected function _onEnableAfter()
     {
-        $this->actionExecuteSqlAddons('enable');
-
         BxDolCmts::onModuleEnable($this->_aConfig['name']);
 
         return BX_DOL_STUDIO_INSTALLER_SUCCESS;
