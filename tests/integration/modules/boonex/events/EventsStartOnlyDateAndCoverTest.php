@@ -63,12 +63,16 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
             $this->assertStringContainsString('bx-conn-sys-profiles-subscriptions-' . $iProfile, $sRelated);
         }
 
+        $_POST['card'] = 1;
         $_POST['params'] = 'uniq_id=cardAb12&dynamic_mode=1&show_do_as_primary=1';
         foreach (['actionAdd', 'actionRemove'] as $sMethod) {
             $aResult = $oConnection->$sMethod($iProfile, $iMember);
             $this->assertFalse($aResult['err'], $aResult['msg']);
             $this->assertArrayHasKey('data', $aResult);
             $this->assertArrayNotHasKey('related_controls', $aResult);
+            $this->assertStringContainsString('bx-events-snippet-meta', $aResult['card_meta']);
+            $this->assertStringContainsString('bx-conn-sys-profiles-subscriptions-' . $iProfile, $aResult['card_meta']);
+            $this->assertStringNotContainsString('bx-events-view-meta', $aResult['card_meta']);
         }
     }
 

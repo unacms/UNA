@@ -28,8 +28,6 @@ class BxEventsConnectionFans extends BxBaseModGroupsConnectionFans
 
         // Cards give each button its own JS object and style. Never apply cover markup there.
         $aParams = $this->_getRequestParamsData();
-        if (($aParams['uniq_id'] ?? '') !== '')
-            return $aResult;
 
         // An RSVP can also change the subscription. Render the cover controls after both writes.
         // Mutual removals reverse the method arguments, but the request target stays the event.
@@ -38,6 +36,15 @@ class BxEventsConnectionFans extends BxBaseModGroupsConnectionFans
         $aEvent = $this->_oModule->_oDb->getContentInfoByProfileId($iEventProfileId);
         if (empty($aEvent) || !$this->_oModule->_oTemplate->isProfilePublic($aEvent))
             return $aResult;
+
+        if (($aParams['uniq_id'] ?? '') !== '') {
+            if (bx_get('card') == 1) {
+                $aMenu = $this->_oModule->_oTemplate->getSnippetMenuVars($iEventProfileId, true, ['card' => true]);
+                if (!empty($aMenu['meta']))
+                    $aResult['card_meta'] = $aMenu['meta'];
+            }
+            return $aResult;
+        }
 
         $oMeta = BxTemplMenu::getObjectInstance($CNF['OBJECT_MENU_VIEW_ENTRY_META']);
         if ($oMeta) {

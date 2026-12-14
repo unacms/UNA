@@ -33,6 +33,10 @@ BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfir
     if(!iContentId)
         iContentId = this._iContentId;
 
+    const current = document.getElementById(this._aHtmlIds.main + iContentId);
+    if (current && current.closest('.bx-base-pofile-card-meta'))
+        oData.card = 1;
+
     var fPerform = function() {
         bx_loading_btn(oLink, 1);
 
@@ -74,6 +78,16 @@ BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfir
 };
 
 BxDolConnection.prototype.onConnect = function(oData) {
+    if (oData.card_meta) {
+        const current = document.getElementById(this._aHtmlIds.main + this._iContentId);
+        const meta = current?.closest('.bx-base-pofile-card-meta .bx-base-general-unit-meta');
+        if (meta) {
+            // The card renderer supplies fresh JS bindings and the correct primary button.
+            $(meta).html(oData.card_meta).bxProcessHtml();
+            return;
+        }
+    }
+
     if(oData.data != 'undefined')
         $('#' + this._aHtmlIds['main'] + this._iContentId).replaceWith(oData.data).bxProcessHtml();
 
