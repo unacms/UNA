@@ -29,7 +29,7 @@ class BxDolStudioStore extends BxTemplStudioWidget
     protected $sSessionKeyNonOwnerNotified;
 
     /**
-     * The App Store was opened without naming a page, so it shows the Storefront.
+     * The App Store was opened without naming a page, so it shows the "Downloaded".
      */
     protected $bPageDefault;
 
