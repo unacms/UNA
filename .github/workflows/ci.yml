@@ -313,7 +313,11 @@ jobs:
       with:
         php-version: ${{ matrix.php }}
         extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
-        ini-values: short_open_tag=On, memory_limit=256M
+        # memory_limit: one PHPUnit process runs every test of a leg with all modules installed and peaks above
+        # 400 MB (the whole Integration suite, measured), so 256M ended it with "Premature end of PHP process".
+        # display_errors: a PHP fatal in a test (memory exhausted, for one) is printed. Without it the log only says
+        # "Premature end of PHP process when running <test>", with no reason.
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=On
         tools: phpunit:12
 
     - name: Restore dependencies
