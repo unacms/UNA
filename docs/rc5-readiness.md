@@ -38,6 +38,17 @@ The local rehearsal used source `129839dcc2` and generated package commit `f14d9
 - Merged master at `d66c7e0d70` passed 2,609 units with 20,537 assertions after the live DNS test fixture resolved. The release runner passed 498 distinct PHP cases, 15 NEO tests and three Python tests. The separate payment selection run passed 15 tests with 36 assertions.
 - Keep publication on hold for the final artifact rehearsal, provider and device journeys and release owner sign-off. Repeat the registry comparison before approving an upgrade.
 
+### Repeat rehearsal after the dependency updates
+
+On 14 December, the second local build used [74ccdc4af8](https://github.com/unacms/UNA/commit/74ccdc4af8099e60d12254f257cd2e42dd1abb73) plus [#6992](https://github.com/unacms/UNA/pull/6992). Its local source was `61523ea199` and the generated package commit was `95e86ca798`. These hashes identify the rehearsal only. The iOS picker change in [#6993](https://github.com/unacms/UNA/pull/6993) was tested separately and in the combined checkout.
+
+- RC5 archive SHA-256 `235b03c19517e465d4598db9d3017200e3851a1c74f0b5105ac14da774e62278`. RC4 to RC5 patch SHA-256 `eb940e8bfee92eedbf55ae3e1102fdd0d1935ea510f71f18615196fd33f35c97`. Both verified. The 95 packs and separate distribution requirements were unchanged.
+- Repeated the 94-module upgrade and 93-module install. All 589 pages resolved to matching cover and title settings. The same three migration scopes waited for enable or sync, with no pending work after both actions. The comparator again reported 921 differences before the registry repair. After repair, only the five comparison lines for the payment table disappeared. The remaining 916 include 87 data lines. The comparator still exits 1.
+- Each packaged UNA site returned 354 successes and 96 HTTP 404s across the same 150 guest paths at 1440, 820 and 390 pixels. Status matched for every path and size. No JavaScript exceptions, broken images or positive horizontal overflow were recorded. These probes include unavailable and context-dependent routes.
+- On a separate RC4 install with seven modules, the same saved editor image URL returned HTTP 200 before and after the patch. The unsigned legacy link to the older public file also worked after upgrade. Both responses matched the original 13,294 bytes.
+- On an iPhone 17 Pro simulator running iOS 26.5 with a local Expo development build and the earlier RC5 API fixture, the profile cards initially ignored taps. With #6992 both forms opened. Creating an organization wrote the profile and showed its feed event. Both links opened the corresponding forms in NEO web at 390 pixels. With #6993 the iOS category picker showed the field caption. This exercise did not cover an App Store build or Android.
+- The combined checkout `bc895d096c` with locked Composer dependencies passed 2,609 units, 498 distinct PHP release cases, 15 NEO tests, three Python tests and the separate 15 payment cases. Both NEO changes matched the existing 297 lint errors and one type error. Keep the final package and external-service checks open.
+
 ## Post-merge retest on 14 December
 
 - All 32 master commits passed unit and integration jobs on PHP 8.3 and 8.5. The [last deployment](https://github.com/unacms/UNA/actions/runs/49118618278) and [final checks](https://github.com/unacms/UNA/actions/runs/49118642041) passed. The NEO mirror matched the master subtree.
