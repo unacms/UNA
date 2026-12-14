@@ -40,6 +40,7 @@ export default function FormFieldSelect(props) {
     return (
         <Field {...props}>
             <Dropdown
+                caption={props.caption}
                 disabled={readOnly || props.type == 'value'}
                 labelField="label"
                 valueField="value"

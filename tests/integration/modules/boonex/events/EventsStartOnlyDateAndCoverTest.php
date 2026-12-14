@@ -117,6 +117,21 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('date_end', $aUndatedPost['content']);
     }
 
+    public function testEventAppIncludesDescriptionAndTimelineBlocks(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $aTitles = ['_bx_events_page_block_title_profile_description'];
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline')) {
+            $aTitles[] = '_sys_page_block_title_create_post_context';
+            $aTitles[] = '_bx_timeline_page_block_title_view_profile';
+        }
+        foreach ($aTitles as $sTitle)
+            $this->assertSame(1, (int)$oDb->getOne(
+                "SELECT COUNT(*) FROM `sys_pages_blocks` WHERE `object` = 'bx_events_view_profile' AND `title` = :title AND `active_api` = 1",
+                ['title' => $sTitle]
+            ), $sTitle);
+    }
+
     public function testCoverInputEnabledOnEventAddAndEditForms(): void
     {
         $oDb = BxDolDb::getInstance();

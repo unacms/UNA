@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { View, Row, Pressable } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Time from 'app/ui/atoms/time'
@@ -13,7 +13,7 @@ import DatePicker from 'app/ui/atoms/date-picker'
 import { useTranslation } from 'react-i18next';
 import { formatDate, useDateLocaleTag } from 'app/lib/util'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
-import { SelectUsers, User } from 'app/components/form-fields/initial-members'
+import { SelectUsers } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
 import { iconForTaskPriority, iconForTaskStatus } from 'app/lib/tasks-meta'
 
@@ -271,6 +271,13 @@ function normalizeSelectValues(values: any): SelectOption[] {
     return Object.entries(values).map(([key, value]) => ({ key, value: value as string }))
 }
 
+// Start and end describe a scheduled interval. Activity timestamps still use elapsed time.
+function infoTimeFormat(field: InfoField) {
+    return field.type === 'datetime' && ['date_start', 'date_end', 'start_date', 'end_date'].includes(field.name)
+        ? 'datetime'
+        : undefined
+}
+
 function fieldValueToUnix(value: unknown): number | null {
     if (value == null || value === '') return null
 
@@ -361,7 +368,9 @@ function EditableDate({ field, requestUrl, chip = false, muted = false, icon }: 
         >
             <Row className="items-center gap-1.5">
                 {chip && icon ? <Icon icon={icon} size={CHIP_ICON_SIZE} className="text-secondary-foreground" /> : null}
-                {field.type=='datetime' ? <Time stylesName=" text-sm text-secondary-foreground " ts={field.value}/> :
+                {field.type === 'datetime' && pickerValue ? (
+                    <Time stylesName=" text-sm text-secondary-foreground " ts={pickerValue.getTime() / 1000} format={infoTimeFormat(field)} />
+                ) :
                 <Text className={cn('text-sm', pickerValue || !muted ? 'text-secondary-foreground' : EMPTY_VALUE_CLASS)}>
                     {pickerValue ? formatDate(pickerValue, t, {showTime: false}) : (chip ? field.caption : 'Select...')}
                 </Text>}
@@ -622,7 +631,6 @@ function suggestionsRequestUrl(ajaxGetSuggestions?: string) {
 
 function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<EditableFieldProps, 'muted'>) {
     const [isEditorOpen, setIsEditorOpen] = useState(false)
-    const [isSelectOpen, setIsSelectOpen] = useState(false)
     const [profiles, setProfiles] = useState(() => dedupeProfiles(field.value_data || []))
     const {
         commit: commitIds,
@@ -633,75 +641,41 @@ function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<Editab
         toParam: (ids) => encodeURIComponent((Array.isArray(ids) ? ids : []).join(',')),
     })
 
-    const saveProfiles = async (nextProfiles: ProfileData[]) => {
+    // Saves go one after another; a failed one shows the last saved list again, unless a newer one is on its way.
+    const savedRef = useRef(profiles)
+    const queueRef = useRef<Promise<void>>(Promise.resolve())
+    const lastRef = useRef(0)
+    const saveProfiles = (nextProfiles: ProfileData[]) => {
         const deduped = dedupeProfiles(nextProfiles)
-        const prevProfiles = profiles
+        const saveId = ++lastRef.current
         setProfiles(deduped)
-        setIsSelectOpen(false)
-        const ok = await commitIds(deduped.map((item) => item.id))
-        if (!ok) setProfiles(prevProfiles)
-    }
-
-    // Same as FormFieldInitialMembers.onSave
-    const onSave = (data: ProfileData[], isAdd = false) => {
-        if (isAdd) {
-            data = [...profiles, ...data]
-        }
-        // saveProfiles reverts the chips itself when the request fails: nothing to wait for here.
-        void saveProfiles(data)
-    }
-
-    const onRemove = (profile: ProfileData) => {
-        void saveProfiles(profiles.filter((item) => item.id !== profile.id))
+        queueRef.current = queueRef.current.then(async () => {
+            const ok = await commitIds(deduped.map((item) => item.id))
+            if (ok) savedRef.current = deduped
+            else if (saveId === lastRef.current) setProfiles(savedRef.current)
+        })
     }
 
     const suggestUrl = suggestionsRequestUrl(field.ajax_get_suggestions)
     const openEditor = () => setIsEditorOpen(true)
 
-    // Screen 1: named profile chips. Click → modal with form control (screen 2).
+    // One screen: the people assigned (x removes one), a search, and its suggestions (a tap assigns); each change is saved at once.
     return (
         <>
             <Modal
                 title={field.caption || 'Assign to'}
                 onVisible={!!isEditorOpen}
-                onClose={() => {
-                    setIsEditorOpen(false)
-                    setIsSelectOpen(false)
-                }}
+                onClose={() => setIsEditorOpen(false)}
             >
-                {suggestUrl && isSelectOpen ? (
-                    <Modal
-                        title={field.caption || 'Choose users'}
-                        onVisible={!!isSelectOpen}
-                        onClose={() => setIsSelectOpen(false)}
-                    >
-                        <SelectUsers
-                            onSave={onSave}
-                            requestUrl={suggestUrl}
-                            initedData={[]}
-                        />
-                    </Modal>
-                ) : null}
-                <Row className="w-full px-1.5 py-1 items-center justify-between flex-wrap shadow-input-outline dark:shadow-input-outline-deep rounded-lg bg-card">
-                    <Row className="gap-2 items-center flex-wrap my-auto flex-1">
-                        {profiles.map((item, index) => (
-                            <User
-                                type="multi"
-                                key={item.id ?? item.value ?? `assigned-${index}`}
-                                data={item}
-                                onSelect={onRemove}
-                            />
-                        ))}
-                    </Row>
-                    <NeoButton
-                        image="Plus"
-                        style="borderless"
-                        controlSize="small"
-                        accessibilityLabel={field.caption || 'Add'}
-                        onPress={() => setIsSelectOpen(true)}
-                        disabled={!suggestUrl}
+                {isEditorOpen && suggestUrl ? (
+                    <SelectUsers
+                        instant
+                        autoFocus
+                        onSave={saveProfiles}
+                        requestUrl={suggestUrl}
+                        initedData={profiles}
                     />
-                </Row>
+                ) : null}
             </Modal>
 
             {profiles.length > 0 ? (
@@ -759,13 +733,13 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
                     )
                 }
 
-                if (isNaN(a.value)) {
-                    a.value = (new Date(a.value).getTime() / 1000);
-                }
-
                 return (
                     <ReadonlyValue>
-                        <Time stylesName=" text-sm text-secondary-foreground " ts={a.type=='datetime' ? a.value : (new Date(a.value).getTime() / 1000)} />
+                        <Time
+                            stylesName=" text-sm text-secondary-foreground "
+                            ts={isNaN(a.value) ? new Date(a.value).getTime() / 1000 : Number(a.value)}
+                            format={infoTimeFormat(a)}
+                        />
                     </ReadonlyValue>
                 )
 
@@ -973,11 +947,13 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
                 return infoIcon('Boxes')
 
             case 'start':
+            case 'date_start':
             case 'start_date':
             case 'period_start':
                 return infoIcon('Calendar')
 
             case 'end':
+            case 'date_end':
             case 'end_date':
             case 'period_end':
                 return infoIcon('CalendarCheck')

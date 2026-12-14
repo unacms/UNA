@@ -2,6 +2,23 @@
 
 **Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
+## Pre-release task retest on 15 December
+
+Reviewed the 12 open reports on the [RC5 testing board](https://unacms.com/tasks-home?context_pid=79499&list=63). This is a local test of the combined PRs. The older release archives predate these fixes.
+
+| Report | Result |
+| --- | --- |
+| 03, 04, 06 | [Icon aliases](https://github.com/unacms/UNA/pull/6998) cover both font sets. [Gallery sizing](https://github.com/unacms/UNA/pull/6997) covers mixed photos and video. [Entry reactions](https://github.com/unacms/UNA/pull/7002) use one counter. |
+| 08, 38 | [Installer recovery and Starter](https://github.com/unacms/UNA/pull/7000) passed a failed database login followed by correction and installation. A new operator without a profile saw Get started and Create your profile on desktop and at 375 px. The missing onboarding screen still needs a reproducible setup. |
+| 12, 14, 15, 22 | The feed author was visible at 375 px. Recheck the reported missing author with the failing content. Earlier changes address [suggestion overflow](https://github.com/unacms/UNA/pull/6902), [empty discussion columns](https://github.com/unacms/UNA/pull/6918) and the [home feed selector](https://github.com/unacms/UNA/pull/6919). |
+| 32 | [Same-account profile filtering](https://github.com/unacms/UNA/pull/6999) covers recommendations, connection notifications and fallback email. |
+| 39 | Compared one organiser account on the same event in UNA and NEO. Verified [start and end times](https://github.com/unacms/UNA/pull/7001), [description, post composer and feed](https://github.com/unacms/UNA/pull/7003), [Going and Following controls](https://github.com/unacms/UNA/pull/7007) and the [UNA calendar palette](https://github.com/unacms/UNA/pull/7005). The NEO calendar grid and additional event tabs remain open questions. |
+| 40 | [Preview messages](https://github.com/unacms/UNA/pull/7004) restored the empty Discussions state on desktop, tablet and phone. The [suggestion row](https://github.com/unacms/UNA/pull/7006) displayed the name that previously had zero width at 1024 px. Network showed one named suggestion. We could not reproduce the empty Network page with an eligible suggestion or the missing Posts link. Feed title and density parity remain open. |
+
+The combined checkout passed 204 focused PHP tests with 1,361 assertions, 190 release and migration tests with 5,116 assertions, and 45 NEO tests. The focused PHP process used a 512 MB limit and peaked at 239 MB. The existing NEO comparison found no additional lint or type errors.
+
+Include both Events app migrations in the next package rehearsal. Verify both installation orders with Timeline and an upgrade with app sync enabled. A web-active block disabled only in the app with otherwise stock settings can be re-enabled by the event block migration. Check any such customisations on the upgraded copy. The menu migration preserves changed action pairs and custom API configuration.
+
 ## RC5 fold and package rehearsal on 14 December
 
 - The release scripts folded 1,416 inputs into 325 baselines. All matched the patched scratch output byte for byte. The six recorded corrections cover Jitsi, notification block order, the grid default, system migrations, priority email settings and task upgrades. Historical inputs used in tests stay under `tests/fixtures/rc5`.
@@ -11,11 +28,43 @@
 - Priority matched on all 1,881 notification rows, including 64 important emails. A replay preserved a changed priority. Three preloaded preview modules retained their flags. Font Awesome sites kept their icon names. A separate Lucide trial converted names and preserved a custom icon.
 - Both packaged UNA sites ran the same 150 guest URLs at 1440, 820 and 390 pixels. Each had 354 successful responses and 96 HTTP 404 responses. The 32 unavailable paths at each width comprised six missing identifiers, six Podcasts routes and 20 URLs for different demo content. All 18 content links collected from the upgraded site opened at all three widths. Both packages served theme-aware SVG branding.
 
-### Differences to review before publication
+### Review of the 922 differences on 14 December
 
-The comparator returned exit code 1 with 928 differences. Froala accounts for one module and two tables. Of 403 file results, 210 differ only in line endings, 90 in module compatibility versions and 103 exist only on upgrade. Of 423 language results, 404 keys exist only on upgrade and 19 strings changed. The 99 data entries include preserved icons and the home layout. All 19 changed strings matched after normalizing line endings. The 93 explicit notification titles on the upgraded site matched the keys resolved on the fresh site in both English and Russian. Review the remaining differences before approval.
+The original 928 reports fell to 922 after the intervening fixes. The comparison counts lines of output. A single line can describe hundreds of rows. The raw comparator still exited 1 with 921 differences after the three changes below, before repairing the historical payment registry. Keep that output for review.
 
-The pre-merge trial produced 95 module packs. Arrange separate distribution for Media and Podcasts. Repeat preparation from the selected folded master commit and record new hashes for the actual artifacts. Keep native device, external provider and recovery checks open.
+| Area | Before | After | Disposition |
+|---|---:|---:|---|
+| Module versions and schema | 3 | 3 | The RC4 site retains Froala and its two tables. A fresh installation omits this deprecated editor. Keep the existing data. |
+| Files | 403 | 403 | 210 line-ending differences, 90 module compatibility declarations, 3 extra Git ignore files and 100 extra Messenger source or metadata files. No unexplained changed runtime files. |
+| Language strings | 423 | 423 | 19 line-ending differences and 404 upgrade-only keys across Podcasts (357), Media (35), Froala (8) and the system (4). No missing keys. |
+| Data | 93 | 92 | Reviewed 22 tables before the fixes. Compare linked records by name and purpose because installation order changes numeric IDs. The payment selector still needs a separate repair on previously affected sites. |
+
+- [#6980](https://github.com/unacms/UNA/pull/6980) corrected the object references in recommendation queries. All 18 criteria now agree. [#6983](https://github.com/unacms/UNA/pull/6983) restored the web headers on nine existing profile feed blocks. A second application changed zero rows.
+- [#6982](https://github.com/unacms/UNA/pull/6982) refreshes the selected payment module during batch installation. The seven-module reproducer went from two registrations to seven. An upgraded RC4 database still had four registrations against 12 on the matching fresh site. This affects the module selector for processed orders.
+- On a restored copy, compare the active provider's registry with a clean install using the same enabled modules and paid-join configuration. For each confirmed missing, enabled dependency only, run `BxDolPayments::getInstance()->updateDependentModules($sName, true)` in a bootstrapped maintenance process. Recheck the processed order selector. The trial registered the eight missing names and retained 12 unique names on replay. Do not replace custom registrations or switch the provider. No live payments were exercised.
+- All 1,881 notification settings agreed by handler. All 93 Ads titles resolved identically in English and Russian. The replay kept a manual priority choice. The 54 search registrations were unique and retained the operator's Polls exclusion.
+- The other differences reflect preserved home and dashboard layouts, cover defaults on 435 pages and 23 existing sections, app sync state, ordering, linked IDs, seeded profile jobs and Froala registrations. The 12 setting values cover upgrade defaults, configured Jitsi, legal text review and the unsigned image cutoff. Preserve site choices. Verify the effective menu, Polls visibility and inherited covers on a customised site.
+
+### Package and recovery evidence
+
+The local rehearsal used source `129839dcc2` and generated package commit `f14d975bf4`. The only source difference from [merged master](https://github.com/unacms/UNA/commit/d66c7e0d707c39465abbd501a53c4b1b2b9eb5ab) was the separate Timeline language-key change in #6981. This build is for testing only. Verify fresh hashes on the frozen release commit.
+
+- The RC5 archive SHA-256 was `163693a44b322272a128800dcbe590165e6aa17b3860eadf63feb1f42e5c3d37`. The RC4 to RC5 patch SHA-256 was `1478874b5aa2c4d09a0eac39a59d04db5a0bfa344900254dd927866f20678c3a`. Both archives verified. The build produced 95 module packs. Distribute Media and Podcasts separately.
+- The populated 94-module upgrade recorded 423 applied migrations and the three expected skips for disabled Ads and unsynced Polls. After enabling and syncing, the beta channel and RC5 version persisted with 426 records and nothing pending. The fresh site had 93 modules.
+- On a separate RC4 fixture, interruption, a deliberate SQL failure and a waiting migration each prevented the system version from advancing. Clearing the faults allowed the patch to finish. A separate restore of files and database also upgraded successfully, with 90 applied migrations, no pending work and five unique search registrations.
+- Merged master at `d66c7e0d70` passed 2,609 units with 20,537 assertions after the live DNS test fixture resolved. The release runner passed 498 distinct PHP cases, 15 NEO tests and three Python tests. The separate payment selection run passed 15 tests with 36 assertions.
+- Keep publication on hold for the final artifact rehearsal, provider and device journeys and release owner sign-off. Repeat the registry comparison before approving an upgrade.
+
+### Repeat rehearsal after the dependency updates
+
+On 14 December, the second local build used [74ccdc4af8](https://github.com/unacms/UNA/commit/74ccdc4af8099e60d12254f257cd2e42dd1abb73) plus [#6992](https://github.com/unacms/UNA/pull/6992). Its local source was `61523ea199` and the generated package commit was `95e86ca798`. These hashes identify the rehearsal only. The iOS picker change in [#6993](https://github.com/unacms/UNA/pull/6993) was tested separately and in the combined checkout.
+
+- RC5 archive SHA-256 `235b03c19517e465d4598db9d3017200e3851a1c74f0b5105ac14da774e62278`. RC4 to RC5 patch SHA-256 `eb940e8bfee92eedbf55ae3e1102fdd0d1935ea510f71f18615196fd33f35c97`. Both verified. The 95 packs and separate distribution requirements were unchanged.
+- Repeated the 94-module upgrade and 93-module install. All 589 pages resolved to matching cover and title settings. The same three migration scopes waited for enable or sync, with no pending work after both actions. The comparator again reported 921 differences before the registry repair. After repair, only the five comparison lines for the payment table disappeared. The remaining 916 include 87 data lines. The comparator still exits 1.
+- Each packaged UNA site returned 354 successes and 96 HTTP 404s across the same 150 guest paths at 1440, 820 and 390 pixels. Status matched for every path and size. No JavaScript exceptions, broken images or positive horizontal overflow were recorded. These probes include unavailable and context-dependent routes.
+- On a separate RC4 install with seven modules, the same saved editor image URL returned HTTP 200 before and after the patch. The unsigned legacy link to the older public file also worked after upgrade. Both responses matched the original 13,294 bytes.
+- On an iPhone 17 Pro simulator running iOS 26.5 with a local Expo development build and the earlier RC5 API fixture, the profile cards initially ignored taps. With #6992 both forms opened. Creating an organization wrote the profile and showed its feed event. Both links opened the corresponding forms in NEO web at 390 pixels. With #6993 the iOS category picker showed the field caption. This exercise did not cover an App Store build or Android.
+- The combined checkout `bc895d096c` with locked Composer dependencies passed 2,609 units, 498 distinct PHP release cases, 15 NEO tests, three Python tests and the separate 15 payment cases. Both NEO changes matched the existing 297 lint errors and one type error. Keep the final package and external-service checks open.
 
 ## Post-merge retest on 14 December
 

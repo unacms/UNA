@@ -842,6 +842,18 @@ div.bx-tl-view div.bx-tl-item-attachments:not(.bx-tl-ia-showcase) div.bx-tl-item
 div.bx-tl-view div.bx-tl-item-attachments:not(.bx-tl-ia-showcase) div.bx-tl-item-attachment img {
     height: 11.25rem;
 }
+/* Give a gallery photo the whole slide without cropping it. */
+.bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment:has(> a > img.bx-tl-item-image) {
+    width: 100%;
+}
+.bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment > a:has(> img.bx-tl-item-image),
+.bx-tl-view .bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment > a > img.bx-tl-item-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 div.bx-tl-view-outline div.bx-tl-item-attachment img {
     max-width: 100%;
     object-fit: cover;

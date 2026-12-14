@@ -377,10 +377,10 @@
     node-gyp "^13.0.0"
     proc-log "^7.0.0"
 
-"@rollup/plugin-commonjs@^29.1.0":
-  version "29.1.0"
-  resolved "https://registry.yarnpkg.com/@rollup/plugin-commonjs/-/plugin-commonjs-29.1.0.tgz#32e5ff3fb9f7f4e53c0c3961ccb84bfc0d8c5d1b"
-  integrity sha512-JgYUVs1MX2AtgeaksP4y0wWhc6mVjbGLWElxwycF2uspybSU2Souhsk8FprnhiAdLONVDq6qn9g9vJu6T9g+dw==
+"@rollup/plugin-commonjs@^29.1.1":
+  version "29.1.1"
+  resolved "https://registry.yarnpkg.com/@rollup/plugin-commonjs/-/plugin-commonjs-29.1.1.tgz#bbb85e943110e65f367fe5dfc392d6fb9199f9d4"
+  integrity sha512-zOyn4U4D2oSZWZPb270yO1JIReLaPm7xeNMpYYnZc+agLWr9ENDz+zfnj3z9BeG2P/eKE2ydUTsEuGpzw3k77Q==
   dependencies:
     "@rollup/pluginutils" "^5.6.0"
     commondir "^1.0.1"
@@ -388,7 +388,7 @@
     fdir "^6.2.0"
     is-reference "1.2.1"
     magic-string "^0.30.3"
-    picomatch "^4.0.2"
+    picomatch "^4.0.4"
 
 "@rollup/plugin-node-resolve@^16.0.3":
   version "16.0.3"
@@ -401,12 +401,12 @@
     is-module "^1.0.0"
     resolve "^1.22.1"
 
-"@rollup/plugin-replace@^6.0.3":
-  version "6.0.3"
-  resolved "https://registry.yarnpkg.com/@rollup/plugin-replace/-/plugin-replace-6.0.3.tgz#0f82e41d81f6586ab0f81a1b48bd7fd92fcfb9a2"
-  integrity sha512-J4RZarRvQAm5IF0/LwUUg+obsm+xZhYnbMXmXROyoSE1ATJe3oXSb9L5MMppdxP2ylNSjv6zFBwKYjcKMucVfA==
+"@rollup/plugin-replace@^6.1.0":
+  version "6.1.0"
+  resolved "https://registry.yarnpkg.com/@rollup/plugin-replace/-/plugin-replace-6.1.0.tgz#a340230360ca9638d1f6d1527dc31f00dfe07113"
+  integrity sha512-u9ZL8+PvVzmxNooC718/aVLgjfO6tNFvkeyN22WALuvhLZfjlhG98dd9adKpUkQ3mWkxzZT2g8irRwf2Mk9dhA==
   dependencies:
-    "@rollup/pluginutils" "^5.0.1"
+    "@rollup/pluginutils" "^5.6.0"
     magic-string "^0.30.3"
 
 "@rollup/plugin-typescript@^12.3.1":
@@ -673,12 +673,12 @@
     "@tanstack/ai-event-client" "^0.11.3"
     "@tanstack/ai-utils" "^0.4.0"
 
-"@tanstack/ai-client@^1.4.0":
-  version "1.4.0"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.4.0.tgz#be945c4ace1401fa03225e66ea5570d1c7d6d04d"
-  integrity sha512-crtxLXpUEUu3NwY60UzPY+Voc7uONxdDb/ZBYKFYv48xTvhwpblgjBPBcVttFNUQRzsyyXJZ1HcrWZQ4i954HA==
+"@tanstack/ai-client@^1.5.0":
+  version "1.5.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.5.0.tgz#976848db5e2294f0ba7a40a6e04169c29e150e55"
+  integrity sha512-PNNqADJrtp0SGWqrnRpGTt9k2HO5RNyhrgFGl/p1h2oz3837+mLB4ps8YwVRcwp2qPBeYWPR6bYwY87r+AKxug==
   dependencies:
-    "@tanstack/ai" "^1.10.1"
+    "@tanstack/ai" "^1.12.0"
     "@tanstack/ai-event-client" "^1.2.0"
     "@tanstack/ai-utils" "^1.1.0"
     "@tanstack/store" "^0.11.1"
@@ -730,10 +730,10 @@
     "@tanstack/ai-utils" "^0.4.0"
     partial-json "^0.1.7"
 
-"@tanstack/ai@^1.10.1":
-  version "1.11.0"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.11.0.tgz#43ff8f880f4f668c78c624364812a09196ba8f80"
-  integrity sha512-5RsKfASeCRWlXUDBKxWO8CpRxYOdOIuiwBGeebI1Bd1+ZhsQ2Azjwk1WcEcQW4hhXgslBovqcklJcynAg0jdiw==
+"@tanstack/ai@^1.12.0":
+  version "1.13.1"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.13.1.tgz#5e83aa0fb4a7ee9b2e0966b5fc7a23691e801c74"
+  integrity sha512-WYgl0nTMWSKHPxd5WXMs2XUD+NQoTDS6j65vFQCXjkgwT4aYlG9O9FqwJyNcHaA+27t2prNlWKwObIlR5Qgu8w==
   dependencies:
     "@ag-ui/core" "1.0.0"
     "@cfworker/json-schema" "^4.1.1"
@@ -2232,10 +2232,10 @@ highlight.js@~11.11.0:
   resolved "https://registry.yarnpkg.com/highlight.js/-/highlight.js-11.11.2.tgz#f53a9178171212014ae428a9771749dd2cc65847"
   integrity sha512-oaXMACAU0kzOMXBjWpNcX+vlwSBCIAiZ9BHa7gA15NOTtT2L/l8OSZDuqS2XppOhZBPJ7hm4o8ep2kyuip2uEQ==
 
-hls.js@^1.7.4:
-  version "1.7.4"
-  resolved "https://registry.yarnpkg.com/hls.js/-/hls.js-1.7.4.tgz#1857f0cf1b849da5d7ea86b42bce8a321bf912de"
-  integrity sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==
+hls.js@^1.7.5:
+  version "1.7.5"
+  resolved "https://registry.yarnpkg.com/hls.js/-/hls.js-1.7.5.tgz#43ac4c1ee623f1641b59fb9adc43423ea5e11038"
+  integrity sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==
 
 hosted-git-info@^10.1.0, hosted-git-info@^10.1.1:
   version "10.1.1"
@@ -2941,10 +2941,10 @@ lucide-static@^1.89.0:
   resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.89.0.tgz#dfd9e9248dcc34f408dfb6cbb0d3b4e2e9b1c284"
   integrity sha512-bYYyGCTr49WMpv920sv8hs1YyQquQBi5gnNMfozJXJaSl4N2K7Qa0VYgOYXgar2rqZuIVy3vwB+JY7hXSOXmqw==
 
-lucide@^1.88.0:
-  version "1.88.0"
-  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.88.0.tgz#884020ea2265aee73b7d792c419bfa10f1e72091"
-  integrity sha512-Dxp2j4fuvfYSrjOtQj+xMAN45fhSGbiajM3xrwXy9rO5D09W+e1/8IMgIBNSZnHuS/7RcTWGgeeL4SyfuLCfeA==
+lucide@^1.89.0:
+  version "1.89.0"
+  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.89.0.tgz#061bdeef42e6cc16c9becac1112b75eab6df225b"
+  integrity sha512-FfmPs2o8+2Rhl3kYxrr8MPL6kyi/73J7Gz94QU4NSG0axhajZPPsBoAUVSNRjBfvBGMEONe0U7YqrmKZVljPTQ==
 
 machina@^7.0.0:
   version "7.0.1"

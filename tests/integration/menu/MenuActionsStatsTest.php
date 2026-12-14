@@ -23,6 +23,7 @@ class MenuActionsStatsTest extends BxDolIntegrationTestCase
     {
         if($this->_iPostId) {
             $oDb = BxDolDb::getInstance();
+            $oDb->query("DELETE FROM `bx_posts_reactions` WHERE `object_id` = :id", ['id' => $this->_iPostId]);
             $oDb->query("DELETE FROM `bx_posts_posts` WHERE `id` = :id", ['id' => $this->_iPostId]);
             $oDb->cleanMemoryAll();
             $this->_iPostId = 0;
@@ -110,6 +111,21 @@ class MenuActionsStatsTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('<img', $sCounter, 'No commenters\' avatars beside the number.');
         $sText = trim(strip_tags(preg_replace('#<script\b.*?</script>#s', '', $sCounter)));
         $this->assertSame((string)$oCmts->getCommentsCountAll(), $sText, 'The counter is the number alone.');
+    }
+
+    public function testReloadedPostHasOneReactionSummary(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iId = $this->addPost(3, 0);
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `bx_posts_reactions` (`object_id`, `reaction`, `count`, `sum`) VALUES (:id, 'like', 1, 1)", ['id' => $iId]);
+        $oDb->cleanMemoryAll();
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $sBody = $oModule->_oTemplate->entryText($oModule->_oDb->getContentInfoById($iId));
+        $sActions = $this->actionsMenu($iId, '')->getCode();
+        $sWrapper = 'counter-wrapper-' . BX_DOL_VOTE_TYPE_REACTIONS . '-';
+        $this->assertSame(1, substr_count($sActions, $sWrapper));
+        $this->assertSame(1, substr_count($sBody . $sActions, $sWrapper));
     }
 
     public function testStatsRowFollowsCounters(): void

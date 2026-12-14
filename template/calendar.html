@@ -1,4 +1,4 @@
-<div id="__id__"></div>
+<div id="__id__" data-bx-calendar></div>
 <script>
     var oDefaults = {
         headerToolbar: {
@@ -26,6 +26,7 @@
 
     var oBxFullCalendar = null;
     var fBxFullCalendarInit = function() {
+        bx_sync_theme_color();
         oBxFullCalendar = new FullCalendar.Calendar(oElement, $.extend({}, oDefaults, oOptions));
         oBxFullCalendar.render();
     };

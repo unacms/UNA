@@ -133,8 +133,12 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
     public function testNeoSidebarRowsAlignOntoCanonicalUnitProfileRow(): void
     {
         $sHelpers = self::read('neo/packages/app/components/units/helpers.js');
-        $this->assertStringContainsString("<Row className={cn('w-full items-center gap-2', className)}>", $sHelpers);
-        $this->assertStringContainsString('showOnline', $sHelpers);
+        $this->assertSame(1, preg_match('/export function UnitProfileRow\(.*?\n\}$/ms', $sHelpers, $aRow));
+        $this->assertStringContainsString("<Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>", $aRow[0]);
+        $this->assertStringContainsString('<View className="min-w-0 max-w-full grow shrink basis-32 flex-row">', $aRow[0]);
+        $this->assertStringContainsString('label={data.title}', $aRow[0]);
+        $this->assertStringContainsString('<View className="max-w-full flex-none">{meta}</View>', $aRow[0]);
+        $this->assertStringContainsString('showOnline', $aRow[0]);
         $this->assertStringContainsString('accessibilityLabel={t(\'Decline\')}', $sHelpers);
 
         $sInvitations = self::read('neo/packages/app/components/units/invitations.js');

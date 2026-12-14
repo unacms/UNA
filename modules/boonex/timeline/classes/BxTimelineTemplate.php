@@ -3479,11 +3479,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             'orig' => '1200w'
         ];
 
-        /*
-         * A feed card shows its images at most about 500px wide from tablets up,
-         * and the whole width of a phone. The item's own page may show them wider.
-         */
-        $sImageAttrSizes = $bViewItem ? '100vw' : '(min-width: 768px) 500px, 100vw';
+        // A gallery slide takes the full card width, including on wide profile pages.
+        // A single photo may share the attachments gallery with a video.
+        $bGallery = $sDisplay == BX_TIMELINE_ML_GALLERY || (is_array($mixedLayout) && ($mixedLayout['layout'] ?? '') == BX_TIMELINE_ML_GALLERY);
+        $sImageAttrSizes = $bViewItem || $bGallery ? '100vw' : '(min-width: 768px) 500px, 100vw';
 
         /*
          * Images have no captions of their own, so the alt names the post the image belongs to.

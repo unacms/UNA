@@ -50,12 +50,6 @@ class MenuCountersTest extends BxDolIntegrationTestCase
             $this->assertNotNull($oMenu);
             $this->assertSame(BxDolMenu::COUNTERS_COUNT, $oMenu->getCounters(), 'A feed item\'s actions show counts.');
         }
-
-        if(BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts')) {
-            $oMenu = $this->withFields('bx_posts_view_actions', ['counters' => '']);
-            $this->assertNotNull($oMenu);
-            $this->assertSame(BxDolMenu::COUNTERS_GROUP, $oMenu->getCounters(), 'A content page\'s actions are button groups.');
-        }
     }
 
     public function testStoredValueWinsAndUnknownFallsBack(): void

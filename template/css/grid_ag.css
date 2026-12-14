@@ -183,6 +183,21 @@
     white-space: nowrap;
 }
 
+/* The title of a group of rows, across the grid (BxDolGridAgGroup), bold as the classic grid's. */
+.bx-grid-ag-group {
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0 16px 8px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--bx-grid-ag-fg);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 /* A column as wide as what is in it (a switch, action buttons, a count, an icon; BxDolGridAg._columnHug): nothing in
    it wraps or is cut, and a focused button keeps its whole ring. */
 .bx-grid-ag .ag-cell.bx-grid-ag-hug .bx-grid-ag-cell,

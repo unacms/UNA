@@ -1,3 +1,4 @@
+import { blockElementType } from 'app/lib/block-element'
 import { View } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Html from 'app/ui/atoms/html'
@@ -94,7 +95,7 @@ function BlockHeaderMenu({ menu, pathname, searchParams }) {
  */
 function isBareList(config, block, listShell) {
     if (listShell) return false
-    const contentType = config?.content_type || block?.content?.[0]?.type
+    const contentType = blockElementType({ content_type: config?.content_type, type: block?.content?.[0]?.type })
     return contentType == 'browse' || contentType == 'browse_list'
 }
 
