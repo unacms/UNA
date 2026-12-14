@@ -131,8 +131,9 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     protected function _getCellImportant($mixedValue, $sKey, $aField, $aRow)
     {
-        if($this->_bAgRows)
+        if($this->_bAgRows) {
             return $this->_getCellSwitcherFor('important', 'change_important', $this->_getSwitcherLabel($sKey, $aField), $sKey, $aField, $aRow);
+        }
 
         $oForm = new BxTemplFormView([], $this->_oTemplate);
         $oForm->addCssJs();
@@ -210,8 +211,9 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
     protected function _getCellValue($mixedValue, $sKey, $aField, $aRow)
     {
         // AG Grid: a switch of its own, which sends the row's id and 'checked' to change_value as the classic one does.
-        if($this->_bAgRows)
+        if($this->_bAgRows) {
             return $this->_getCellSwitcherFor('value', 'change_value', $this->_getSwitcherLabel($sKey, $aField), $sKey, $aField, $aRow);
+        }
 
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
@@ -311,8 +313,9 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
      */
     protected function _getData ($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
-        if(!$this->_bIsApi || $this->_bAgRows)
+        if(!$this->_bIsApi || $this->_bAgRows) {
             return parent::_getData($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
+        }
         
         $sSource = $this->_aOptions['source'];
 
