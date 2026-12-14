@@ -2,7 +2,7 @@
  * Inline assignee editor for the browse row.
  * Same modal as entity_info `initial_members`, persisted via set_property.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View, Pressable } from 'app/design/view';
 import { Modal } from 'app/design/controls';
 import { Icon } from 'app/ui/atoms/icon';
@@ -98,28 +98,40 @@ export function TaskAssigneeSelect({
         return field?.suggestUrl || '';
     };
 
-    const saveProfiles = async (nextProfiles) => {
+    // Saves go one after another; a failed one shows the last saved list again, unless a newer one is on its way.
+    const savedRef = useRef(profiles);
+    const queueRef = useRef(Promise.resolve());
+    const lastRef = useRef(0);
+    const saveProfiles = (nextProfiles) => {
         const deduped = dedupeProfiles(nextProfiles);
-        const prevProfiles = profiles;
+        const saveId = ++lastRef.current;
         setProfiles(deduped);
         emitTasksListPatch({ id: taskId, field: 'members', value: deduped });
-        const ok = await setTaskProperty({
-            id: taskId,
-            field: 'initial_members',
-            value: encodeURIComponent(deduped.map((item) => item.id).join(',')),
-            module,
+        queueRef.current = queueRef.current.then(async () => {
+            const ok = await setTaskProperty({
+                id: taskId,
+                field: 'initial_members',
+                value: encodeURIComponent(deduped.map((item) => item.id).join(',')),
+                module,
+            });
+            if (ok)
+                savedRef.current = deduped;
+            if (saveId !== lastRef.current)
+                return;
+            if (!ok) {
+                setProfiles(savedRef.current);
+                emitTasksListPatch({ id: taskId, field: 'members', value: savedRef.current });
+                return;
+            }
+            emitTasksListRefresh();
         });
-        if (!ok) {
-            setProfiles(prevProfiles);
-            emitTasksListPatch({ id: taskId, field: 'members', value: prevProfiles });
-            return;
-        }
-        emitTasksListRefresh();
     };
 
     const handleOpen = () => {
         if (!canEdit) return;
-        setProfiles(dedupeProfiles(members));
+        const current = dedupeProfiles(members);
+        setProfiles(current);
+        savedRef.current = current;
         setOpen(true);
         ensureSuggestUrl();
     };

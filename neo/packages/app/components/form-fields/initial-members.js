@@ -136,6 +136,12 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
             onSave(selectedUsers);
     };
 
+    // Instant: the caller's list is the truth (a failed save puts the saved list back), so follow it.
+    useEffect(() => {
+        if (instant && !isSingle && Array.isArray(initedData))
+            dispatch({ type: 'setSelectedUsers', selectedUsers: initedData });
+    }, [instant, isSingle, initedData]);
+
     useEffect(() => {
         if (isSingle && state.selectedUsers.length > 0)
             onSave(state.selectedUsers);

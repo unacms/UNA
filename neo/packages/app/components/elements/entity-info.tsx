@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { View, Row, Pressable } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Time from 'app/ui/atoms/time'
@@ -632,12 +632,19 @@ function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<Editab
         toParam: (ids) => encodeURIComponent((Array.isArray(ids) ? ids : []).join(',')),
     })
 
-    const saveProfiles = async (nextProfiles: ProfileData[]) => {
+    // Saves go one after another; a failed one shows the last saved list again, unless a newer one is on its way.
+    const savedRef = useRef(profiles)
+    const queueRef = useRef<Promise<void>>(Promise.resolve())
+    const lastRef = useRef(0)
+    const saveProfiles = (nextProfiles: ProfileData[]) => {
         const deduped = dedupeProfiles(nextProfiles)
-        const prevProfiles = profiles
+        const saveId = ++lastRef.current
         setProfiles(deduped)
-        const ok = await commitIds(deduped.map((item) => item.id))
-        if (!ok) setProfiles(prevProfiles)
+        queueRef.current = queueRef.current.then(async () => {
+            const ok = await commitIds(deduped.map((item) => item.id))
+            if (ok) savedRef.current = deduped
+            else if (saveId === lastRef.current) setProfiles(savedRef.current)
+        })
     }
 
     const suggestUrl = suggestionsRequestUrl(field.ajax_get_suggestions)
