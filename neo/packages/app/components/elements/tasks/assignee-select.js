@@ -3,11 +3,11 @@
  * Same modal as entity_info `initial_members`, persisted via set_property.
  */
 import { useState } from 'react';
-import { View, Row, Pressable } from 'app/design/view';
-import { Modal, NeoButton } from 'app/design/controls';
+import { View, Pressable } from 'app/design/view';
+import { Modal } from 'app/design/controls';
 import { Icon } from 'app/ui/atoms/icon';
 import ProfilesList from 'app/ui/molecules/profile/profile-list';
-import { SelectUsers, User } from 'app/components/form-fields/initial-members';
+import { SelectUsers } from 'app/components/form-fields/initial-members';
 import { fetcher } from 'app/lib/fetcher';
 import { setTaskProperty } from './property-select';
 import { emitTasksListPatch, emitTasksListRefresh } from './helpers';
@@ -82,7 +82,6 @@ export function TaskAssigneeSelect({
     taskUrl,
 }) {
     const [open, setOpen] = useState(false);
-    const [selectOpen, setSelectOpen] = useState(false);
     const [profiles, setProfiles] = useState(() => dedupeProfiles(members));
     const [suggestUrl, setSuggestUrl] = useState(() => suggestionsRequestUrl(module, contextId));
     const canEdit = taskId != null && taskId !== '';
@@ -103,7 +102,6 @@ export function TaskAssigneeSelect({
         const deduped = dedupeProfiles(nextProfiles);
         const prevProfiles = profiles;
         setProfiles(deduped);
-        setSelectOpen(false);
         emitTasksListPatch({ id: taskId, field: 'members', value: deduped });
         const ok = await setTaskProperty({
             id: taskId,
@@ -126,10 +124,7 @@ export function TaskAssigneeSelect({
         ensureSuggestUrl();
     };
 
-    const handleClose = () => {
-        setOpen(false);
-        setSelectOpen(false);
-    };
+    const handleClose = () => setOpen(false);
 
     const trigger = members?.length ? (
         <ProfilesList data={members} maxCount={3} displaySize="xs" showLinks={false} />
@@ -160,43 +155,16 @@ export function TaskAssigneeSelect({
                     onVisible={open}
                     onClose={handleClose}
                 >
-                    {suggestUrl && selectOpen ? (
-                        <Modal
-                            title="Choose users"
-                            onVisible={selectOpen}
-                            onClose={() => setSelectOpen(false)}
-                        >
-                            <SelectUsers
-                                onSave={(data, isAdd = false) => {
-                                    saveProfiles(isAdd ? [...profiles, ...data] : data);
-                                }}
-                                requestUrl={suggestUrl}
-                                initedData={[]}
-                            />
-                        </Modal>
-                    ) : null}
-                    <Row className="w-full px-1.5 py-1 items-center justify-between flex-wrap shadow-input-outline dark:shadow-input-outline-deep rounded-lg bg-card">
-                        <Row className="gap-2 items-center flex-wrap my-auto flex-1">
-                            {profiles.map((item, index) => (
-                                <User
-                                    type="multi"
-                                    key={item.id ?? `assigned-${index}`}
-                                    data={item}
-                                    onSelect={(profile) => saveProfiles(
-                                        profiles.filter((member) => String(member.id) !== String(profile.id))
-                                    )}
-                                />
-                            ))}
-                        </Row>
-                        <NeoButton
-                            image="Plus"
-                            style="borderless"
-                            controlSize="small"
-                            accessibilityLabel="Add"
-                            onPress={() => setSelectOpen(true)}
-                            disabled={!suggestUrl}
+                    {/* One screen: the people assigned (x removes one), a search, its suggestions (a tap assigns); saved at once. */}
+                    {suggestUrl ? (
+                        <SelectUsers
+                            instant
+                            autoFocus
+                            onSave={saveProfiles}
+                            requestUrl={suggestUrl}
+                            initedData={profiles}
                         />
-                    </Row>
+                    ) : null}
                 </Modal>
             ) : null}
         </StopRowOpen>

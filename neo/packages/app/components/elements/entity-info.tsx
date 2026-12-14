@@ -13,7 +13,7 @@ import DatePicker from 'app/ui/atoms/date-picker'
 import { useTranslation } from 'react-i18next';
 import { formatDate, useDateLocaleTag } from 'app/lib/util'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
-import { SelectUsers, User } from 'app/components/form-fields/initial-members'
+import { SelectUsers } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
 import { iconForTaskPriority, iconForTaskStatus } from 'app/lib/tasks-meta'
 
@@ -622,7 +622,6 @@ function suggestionsRequestUrl(ajaxGetSuggestions?: string) {
 
 function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<EditableFieldProps, 'muted'>) {
     const [isEditorOpen, setIsEditorOpen] = useState(false)
-    const [isSelectOpen, setIsSelectOpen] = useState(false)
     const [profiles, setProfiles] = useState(() => dedupeProfiles(field.value_data || []))
     const {
         commit: commitIds,
@@ -637,71 +636,30 @@ function EditableInitialMembers({ field, requestUrl, chip = false }: Omit<Editab
         const deduped = dedupeProfiles(nextProfiles)
         const prevProfiles = profiles
         setProfiles(deduped)
-        setIsSelectOpen(false)
         const ok = await commitIds(deduped.map((item) => item.id))
         if (!ok) setProfiles(prevProfiles)
-    }
-
-    // Same as FormFieldInitialMembers.onSave
-    const onSave = (data: ProfileData[], isAdd = false) => {
-        if (isAdd) {
-            data = [...profiles, ...data]
-        }
-        // saveProfiles reverts the chips itself when the request fails: nothing to wait for here.
-        void saveProfiles(data)
-    }
-
-    const onRemove = (profile: ProfileData) => {
-        void saveProfiles(profiles.filter((item) => item.id !== profile.id))
     }
 
     const suggestUrl = suggestionsRequestUrl(field.ajax_get_suggestions)
     const openEditor = () => setIsEditorOpen(true)
 
-    // Screen 1: named profile chips. Click → modal with form control (screen 2).
+    // One screen: the people assigned (x removes one), a search, and its suggestions (a tap assigns); each change is saved at once.
     return (
         <>
             <Modal
                 title={field.caption || 'Assign to'}
                 onVisible={!!isEditorOpen}
-                onClose={() => {
-                    setIsEditorOpen(false)
-                    setIsSelectOpen(false)
-                }}
+                onClose={() => setIsEditorOpen(false)}
             >
-                {suggestUrl && isSelectOpen ? (
-                    <Modal
-                        title={field.caption || 'Choose users'}
-                        onVisible={!!isSelectOpen}
-                        onClose={() => setIsSelectOpen(false)}
-                    >
-                        <SelectUsers
-                            onSave={onSave}
-                            requestUrl={suggestUrl}
-                            initedData={[]}
-                        />
-                    </Modal>
-                ) : null}
-                <Row className="w-full px-1.5 py-1 items-center justify-between flex-wrap shadow-input-outline dark:shadow-input-outline-deep rounded-lg bg-card">
-                    <Row className="gap-2 items-center flex-wrap my-auto flex-1">
-                        {profiles.map((item, index) => (
-                            <User
-                                type="multi"
-                                key={item.id ?? item.value ?? `assigned-${index}`}
-                                data={item}
-                                onSelect={onRemove}
-                            />
-                        ))}
-                    </Row>
-                    <NeoButton
-                        image="Plus"
-                        style="borderless"
-                        controlSize="small"
-                        accessibilityLabel={field.caption || 'Add'}
-                        onPress={() => setIsSelectOpen(true)}
-                        disabled={!suggestUrl}
+                {isEditorOpen && suggestUrl ? (
+                    <SelectUsers
+                        instant
+                        autoFocus
+                        onSave={(data: ProfileData[]) => void saveProfiles(data)}
+                        requestUrl={suggestUrl}
+                        initedData={profiles}
                     />
-                </Row>
+                ) : null}
             </Modal>
 
             {profiles.length > 0 ? (
