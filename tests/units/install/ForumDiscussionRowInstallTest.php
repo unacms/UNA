@@ -36,8 +36,8 @@ class ForumDiscussionRowInstallTest extends PHPUnit\Framework\TestCase
     {
         $aEn = self::strings('modules/boonex/forum/install/langs/en.xml');
         $aRu = self::strings('modules/boonex/russian/data/langs/bx_forum/ru.xml');
-        $aMigEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120610_install_discussion_row_en.xml'));
-        $aMigRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120610_install_discussion_row_ru.xml'));
+        $aMigEn = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/forum/migrations/2026120610_install_discussion_row_en.xml'));
+        $aMigRu = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026120610_install_discussion_row_ru.xml'));
 
         $this->assertSame('en', $aMigEn['name']);
         $this->assertSame('ru', $aMigRu['name']);

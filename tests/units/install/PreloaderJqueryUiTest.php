@@ -29,7 +29,7 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $this->assertStringContainsString("('system', 'js_system', '" . self::SERVICE . "', 1, 3),", $s);
         $this->assertStringNotContainsString("'js_system', 'jquery-ui/jquery-ui.min.js'", $s);
 
-        $s = self::read('migrations/2026111895_jquery_ui_position_only.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026111895_jquery_ui_position_only.sql');
         $this->assertStringContainsString("SET `content` = '" . self::SERVICE . "'", $s);
         $this->assertStringContainsString("WHERE `module` = 'system' AND `type` = 'js_system' AND `content` = 'jquery-ui/jquery-ui.min.js';", $s);
     }

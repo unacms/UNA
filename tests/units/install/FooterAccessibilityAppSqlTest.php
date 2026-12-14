@@ -32,7 +32,7 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
     /** A site installed before gets it from an app migration, which changes only an item still off for the apps. */
     public function testAnInstalledSiteGetsItFromTheMigration(): void
     {
-        $s = self::read('migrations/2026120370_app_footer_accessibility.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120370_app_footer_accessibility.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: app', $s);
         $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api` = 1 WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'accessibility' AND `active_api` = 0;", $s);
     }

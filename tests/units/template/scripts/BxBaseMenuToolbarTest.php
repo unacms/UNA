@@ -146,7 +146,7 @@ class BxBaseMenuToolbarTest extends BxDolTestCase
         $this->assertStringContainsString("('sys_toolbar_member', 'system', 'create-account', '_sys_menu_item_title_system_join', '_sys_menu_item_title_join', 'page.php?i=create-account', '', '', 'user-round-plus',  '', '', 0, 1, 0, 1, 0, 3)", $sSql, 'Sign up is a guests-only item of the member toolbar.');
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_toolbar_member' AND `module`='system' AND `name`='create-account';", self::readFile('modules/system/install/sql/enable-app-menus.sql'));
 
-        $sMigration = self::readFile('migrations/2026111640_guest_toolbar_sign_up.sql');
+        $sMigration = self::readFile('tests/fixtures/rc5/migrations/2026111640_guest_toolbar_sign_up.sql');
         $this->assertStringContainsString("WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name`='sys_toolbar_member' AND `module`='system' AND `name`='create-account')", $sMigration);
         $this->assertStringContainsString("`name`='login' AND `title`=''", $sMigration, 'A label a site set itself stays.');
 

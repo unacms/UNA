@@ -34,7 +34,7 @@ class PreloaderMomentSqlTest extends BxDolTestCase
 
     public function testMigrationChangesOnlyTheOldRow(): void
     {
-        $s = self::read('migrations/2026111890_moment_one_locale.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026111890_moment_one_locale.sql');
 
         $this->assertStringContainsString("SET `content` = '" . self::SERVICE . "'", $s);
         $this->assertStringContainsString("WHERE `module` = 'system' AND `type` = 'js_system' AND `content` = 'moment-with-locales.min.js';", $s);

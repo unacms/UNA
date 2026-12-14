@@ -180,8 +180,8 @@ HTML;
         $aEnInstall = $this->_loadLangStrings(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/english/data/langs/system/en.xml');
         $aRuInstall = $this->_loadLangStrings(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/russian/data/langs/system/ru.xml');
 
-        $sEnMigrationPath = BX_DIRECTORY_PATH_ROOT . 'migrations/2026120596_install_confirmation_email_template_en.xml';
-        $sRuMigrationPath = BX_DIRECTORY_PATH_ROOT . 'modules/boonex/russian/migrations/2026120596_install_confirmation_email_template_ru.xml';
+        $sEnMigrationPath = BX_DIRECTORY_PATH_ROOT . 'tests/fixtures/rc5/migrations/2026120596_install_confirmation_email_template_en.xml';
+        $sRuMigrationPath = BX_DIRECTORY_PATH_ROOT . 'tests/fixtures/rc5/modules/boonex/russian/migrations/2026120596_install_confirmation_email_template_ru.xml';
 
         $this->assertFileExists($sEnMigrationPath);
         $this->assertFileExists($sRuMigrationPath);

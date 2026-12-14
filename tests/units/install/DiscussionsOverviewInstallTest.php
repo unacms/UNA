@@ -59,7 +59,7 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString("('bx_forum_home', 2, @sName, '', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '1', 2147483647, 'menu', 'bx_forum_categories',", $sSql);
         $this->assertStringContainsString("('bx_forum_home', 3, @sName, '_bx_forum_page_block_title_sys_cats_hor', '_bx_forum_page_block_title_cats', 13, 0, NULL, '', 0, '6', 2147483647, 'menu', 'bx_forum_categories_hor',", $sSql);
 
-        $sBreakpointsMigration = self::read('modules/boonex/forum/migrations/2026120611_enable_discussions_categories_breakpoints.sql');
+        $sBreakpointsMigration = self::read('tests/fixtures/rc5/modules/boonex/forum/migrations/2026120611_enable_discussions_categories_breakpoints.sql');
         $this->assertStringContainsString("SET `hidden_on` = '1'", $sBreakpointsMigration);
         $this->assertStringContainsString("SET `hidden_on` = '6'", $sBreakpointsMigration);
 
@@ -81,8 +81,8 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
     {
         $aEn = self::strings('modules/boonex/forum/install/langs/en.xml');
         $aRu = self::strings('modules/boonex/russian/data/langs/bx_forum/ru.xml');
-        $aMigEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120598_install_discussions_overview_en.xml'));
-        $aMigRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120598_install_discussions_overview_ru.xml'));
+        $aMigEn = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/forum/migrations/2026120598_install_discussions_overview_en.xml'));
+        $aMigRu = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026120598_install_discussions_overview_ru.xml'));
 
         $this->assertSame('en', $aMigEn['name']);
         $this->assertSame('ru', $aMigRu['name']);
@@ -97,8 +97,8 @@ class DiscussionsOverviewInstallTest extends PHPUnit\Framework\TestCase
             $this->assertSame($aRu[$sKey], $aMigRu['add'][$sKey] ?? null, $sKey . ' in RU migration');
         }
 
-        $aHorEn = BxDolMigrations::readLanguageFile(self::read('modules/boonex/forum/migrations/2026120603_install_categories_hor_en.xml'));
-        $aHorRu = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120603_install_categories_hor_ru.xml'));
+        $aHorEn = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/forum/migrations/2026120603_install_categories_hor_en.xml'));
+        $aHorRu = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026120603_install_categories_hor_ru.xml'));
         $this->assertSame('en', $aHorEn['name']);
         $this->assertSame('ru', $aHorRu['name']);
         $this->assertSame('Discussions', $aHorRu['category']);

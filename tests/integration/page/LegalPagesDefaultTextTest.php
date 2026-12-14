@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class LegalPagesDefaultTextTest extends BxDolIntegrationTestCase
 {
-    private const MIGRATION = 'migrations/2026110510_default_about_terms_privacy.php';
+    private const MIGRATION = 'tests/fixtures/rc5/migrations/2026110510_default_about_terms_privacy.php';
 
     private const KEYS = ['_sys_page_lang_block_about', '_sys_page_lang_block_terms', '_sys_page_lang_block_privacy'];
 

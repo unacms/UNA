@@ -43,7 +43,7 @@ class ContextCardButtonsSqlTest extends PHPUnit\Framework\TestCase
     public function testEachModuleHasItsMigration(): void
     {
         foreach(self::MODULES as $sDir => list($sModule, $sName, $sFile)) {
-            $sSql = (string)file_get_contents($this->root() . 'modules/boonex/' . $sDir . '/migrations/' . $sFile);
+            $sSql = (string)file_get_contents($this->root() . 'tests/fixtures/rc5/modules/boonex/' . $sDir . '/migrations/' . $sFile);
 
             $this->assertStringContainsString('UNA-Migration-Min-System-Version:', $sSql, $sModule);
             $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active`=1 WHERE `set_name`='" . $sModule . "_snippet_meta' AND `module`='" . $sModule . "' AND `name`='" . $sName . "' AND `active`=0;", $sSql, $sModule);
@@ -53,14 +53,14 @@ class ContextCardButtonsSqlTest extends PHPUnit\Framework\TestCase
     public function testStringsHaveTheirMigrations(): void
     {
         $aFiles = [
-            'migrations/2026111830_card_membership_en.xml' => ['_sys_menu_item_title_sm_join_short', '_sys_menu_item_title_sm_join_requested_short', '_sys_menu_item_title_sm_join_invited', '_sys_menu_item_title_sm_join_accept', '_sys_menu_item_title_sm_join_decline', '_sys_menu_item_title_sm_joined'],
-            'modules/boonex/russian/migrations/2026111831_card_membership_ru.xml' => ['_sys_menu_item_title_sm_join_short', '_sys_menu_item_title_sm_joined'],
-            'modules/boonex/events/migrations/2026111832_card_membership_en.xml' => ['_bx_events_menu_item_title_sm_join_short', '_bx_events_menu_item_title_sm_joined', '_bx_events_txt_unit_view'],
-            'modules/boonex/russian/migrations/2026111833_events_card_membership_ru.xml' => ['_bx_events_txt_unit_view'],
-            'modules/boonex/groups/migrations/2026111834_card_view_en.xml' => ['_bx_groups_txt_unit_view'],
-            'modules/boonex/russian/migrations/2026111835_groups_card_view_ru.xml' => ['_bx_groups_txt_unit_view'],
-            'modules/boonex/spaces/migrations/2026111836_card_view_en.xml' => ['_bx_spaces_txt_unit_view'],
-            'modules/boonex/russian/migrations/2026111837_spaces_card_view_ru.xml' => ['_bx_spaces_txt_unit_view'],
+            'tests/fixtures/rc5/migrations/2026111830_card_membership_en.xml' => ['_sys_menu_item_title_sm_join_short', '_sys_menu_item_title_sm_join_requested_short', '_sys_menu_item_title_sm_join_invited', '_sys_menu_item_title_sm_join_accept', '_sys_menu_item_title_sm_join_decline', '_sys_menu_item_title_sm_joined'],
+            'tests/fixtures/rc5/modules/boonex/russian/migrations/2026111831_card_membership_ru.xml' => ['_sys_menu_item_title_sm_join_short', '_sys_menu_item_title_sm_joined'],
+            'tests/fixtures/rc5/modules/boonex/events/migrations/2026111832_card_membership_en.xml' => ['_bx_events_menu_item_title_sm_join_short', '_bx_events_menu_item_title_sm_joined', '_bx_events_txt_unit_view'],
+            'tests/fixtures/rc5/modules/boonex/russian/migrations/2026111833_events_card_membership_ru.xml' => ['_bx_events_txt_unit_view'],
+            'tests/fixtures/rc5/modules/boonex/groups/migrations/2026111834_card_view_en.xml' => ['_bx_groups_txt_unit_view'],
+            'tests/fixtures/rc5/modules/boonex/russian/migrations/2026111835_groups_card_view_ru.xml' => ['_bx_groups_txt_unit_view'],
+            'tests/fixtures/rc5/modules/boonex/spaces/migrations/2026111836_card_view_en.xml' => ['_bx_spaces_txt_unit_view'],
+            'tests/fixtures/rc5/modules/boonex/russian/migrations/2026111837_spaces_card_view_ru.xml' => ['_bx_spaces_txt_unit_view'],
         ];
 
         foreach($aFiles as $sFile => $aKeys) {

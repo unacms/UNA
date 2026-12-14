@@ -1,0 +1,19 @@
+# target: modules/boonex/notifications/migrations/*_install_baseline_15_0_0_rc5.php
+# Let the original guarded migration populate priority on first use. Handler IDs vary by installation.
+--- a/2026121400_install_baseline_15_0_0_rc5.php
++++ b/2026121400_install_baseline_15_0_0_rc5.php
+@@ -8,4 +8,3 @@
+  */
+-
++
+-BxDolMigrationsHelper::addColumn('bx_notifications_settings', 'important', 'tinyint(4) NOT NULL DEFAULT 0 AFTER `order`');
+ BxDolMigrationsHelper::addColumn('bx_notifications_aggregator', 'send_at', 'int(11) NOT NULL DEFAULT 0 AFTER `delivery`');
+@@ -46,7 +45,2 @@
+     throw new RuntimeException('2026120280_install_email_digest returned false');
+-
++
+-BxDolMigrationsHelper::sql(<<<'SQL'
+-UPDATE `bx_notifications_settings` SET `important` = '1' WHERE `handler_id` = '15' AND `delivery` = 'email' AND `type` = 'personal' AND `important` = '0';
+-SQL);
+-
+-

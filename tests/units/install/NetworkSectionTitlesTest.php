@@ -55,7 +55,7 @@ class NetworkSectionTitlesTest extends \PHPUnit\Framework\TestCase
 
     public function testEnglishMigrationGuardsEveryUpdatedKey(): void
     {
-        $aEn = BxDolMigrations::readLanguageFile(self::read('migrations/2026120595_install_network_section_titles_en.xml'));
+        $aEn = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/migrations/2026120595_install_network_section_titles_en.xml'));
 
         $this->assertSame('en', $aEn['name']);
         $this->assertSame('', $aEn['category']);
@@ -72,7 +72,7 @@ class NetworkSectionTitlesTest extends \PHPUnit\Framework\TestCase
     public function testRussianLanguageFileAndMigrationMatch(): void
     {
         $aRu = self::strings('modules/boonex/russian/data/langs/system/ru.xml');
-        $aMig = BxDolMigrations::readLanguageFile(self::read('modules/boonex/russian/migrations/2026120595_install_network_section_titles_ru.xml'));
+        $aMig = BxDolMigrations::readLanguageFile(self::read('tests/fixtures/rc5/modules/boonex/russian/migrations/2026120595_install_network_section_titles_ru.xml'));
 
         $this->assertSame('ru', $aMig['name']);
         $this->assertSame('System', $aMig['category']);
