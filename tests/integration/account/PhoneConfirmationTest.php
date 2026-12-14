@@ -57,6 +57,7 @@ class PhoneConfirmationTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         BxDolSession::getInstance()->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
+        $iProfileId = (int)bx_get_logged_profile_id();
         $this->bxBecomeGuest();
         $this->bxResetSmsLimits();
 
@@ -66,6 +67,10 @@ class PhoneConfirmationTest extends BxDolIntegrationTestCase
         }
 
         $this->bxSetParamCache('sys_account_confirmation_type', $this->_mixedConfirmationTypeBackup);
+
+        // Login can cache the phone-only membership beyond logout and the account reload.
+        if ($iProfileId)
+            BxDolAcl::getInstance()->getMemberMembershipInfo($iProfileId, 0, true);
 
         if ($this->_aAlertsCacheBackup !== null)
             (new ReflectionProperty(BxDolAlerts::class, '_aCacheData'))->setValue(null, $this->_aAlertsCacheBackup);
