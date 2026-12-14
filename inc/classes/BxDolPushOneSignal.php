@@ -11,7 +11,6 @@ class BxDolPushOneSignal extends BxDolPush
 {
     protected $_sRestApi;
 
-    protected $_sShortName;
     protected $_sSafariWebId;
 
     protected $_bCodeAdded;
@@ -25,7 +24,6 @@ class BxDolPushOneSignal extends BxDolPush
         $this->_sAppId = getParam('sys_push_onesignal_app_id');
         $this->_sRestApi = getParam('sys_push_onesignal_rest_api');
 
-        $this->_sShortName = getParam('sys_push_onesignal_short_name');
         $this->_sSafariWebId = getParam('sys_push_onesignal_safari_id');
 
         $this->_bCodeAdded = false;
