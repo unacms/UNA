@@ -2171,16 +2171,16 @@
         },
         {
             "name": "neuron-core/neuron-ai",
-            "version": "4.1.31",
+            "version": "4.1.32",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neuron-core/neuron-ai.git",
-                "reference": "92c2f4bf225a3c40447a88b110643bb4833b82ed"
+                "reference": "e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/92c2f4bf225a3c40447a88b110643bb4833b82ed",
-                "reference": "92c2f4bf225a3c40447a88b110643bb4833b82ed",
+                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf",
+                "reference": "e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf",
                 "shasum": ""
             },
             "require": {
@@ -2258,7 +2258,7 @@
             "description": "A unified layer for building AI-native applications in PHP.",
             "support": {
                 "issues": "https://github.com/neuron-core/neuron-ai/issues",
-                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.31"
+                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.32"
             },
             "funding": [
                 {
@@ -2266,7 +2266,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-01T17:07:09+00:00"
+            "time": "2026-12-08T17:11:19+00:00"
         },
         {
             "name": "nyholm/psr7",
