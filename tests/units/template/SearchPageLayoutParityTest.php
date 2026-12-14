@@ -102,6 +102,9 @@ class SearchPageLayoutParityTest extends BxDolTestCase
         $this->assertStringContainsString('<BlockWrapper block={shell} config={shell.config} listShell', $s);
         $this->assertStringContainsString('fill={!inShell}', $s, 'The empty state is only as tall as its words in the block.');
 
-        $this->assertStringContainsString("if (listShell) return false\n    const contentType = config?.content_type || block?.content?.[0]?.type\n    return contentType == 'browse' || contentType == 'browse_list'", self::read('neo/packages/app/components/block-wrapper.js'), 'Other lists stay without a shell.');
+        $this->assertStringContainsString("if (listShell) return false\n    const contentType = blockElementType({ content_type: config?.content_type, type: block?.content?.[0]?.type })\n    return contentType == 'browse' || contentType == 'browse_list'", self::read('neo/packages/app/components/block-wrapper.js'), 'Other lists stay without a shell.');
+
+        $sType = self::read('neo/packages/app/lib/block-element.ts');
+        $this->assertStringContainsString("if (item.type === 'msg') return 'msg';\n    return item.content_type || item.type || '';", $sType, 'A notice keeps its shell. Lists use the configured renderer before the element type.');
     }
 }
