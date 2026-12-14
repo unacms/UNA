@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { Icon } from 'app/ui/atoms/icon';
@@ -40,7 +41,7 @@ export default function MenuCards({ items, itemMarks }: Readonly<{ items: MenuCa
                     <Link
                         key={String(item?.id ?? item?.name ?? index)}
                         href={itemHref(item)}
-                        mode="plain"
+                        mode={Platform.OS === 'web' ? 'plain' : undefined}
                         haptics="Light"
                         alt={title || undefined}
                         className="w-full rounded-xl"
