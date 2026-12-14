@@ -3480,7 +3480,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ];
 
         // A gallery slide takes the full card width, including on wide profile pages.
-        $bGallery = $sDisplay == BX_TIMELINE_ML_GALLERY;
+        // A single photo may share the attachments gallery with a video.
+        $bGallery = $sDisplay == BX_TIMELINE_ML_GALLERY || (is_array($mixedLayout) && ($mixedLayout['layout'] ?? '') == BX_TIMELINE_ML_GALLERY);
         $sImageAttrSizes = $bViewItem || $bGallery ? '100vw' : '(min-width: 768px) 500px, 100vw';
 
         /*
