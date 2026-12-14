@@ -157,7 +157,7 @@ Notes:
 
 - The old key is not removed by the upgrade. UNA keeps sending with it as `Basic` until OneSignal turns it off, so nothing breaks on the day of the upgrade.
 - Visitors do not have to subscribe again. The browser replaces the old service worker the next time the page loads.
-- The "OneSignal: Short name" setting is no longer used (the v16 SDK needs HTTPS).
+- The "OneSignal: Short name" setting is removed, a migration deletes it from existing sites (the v16 SDK needs HTTPS, so the OneSignal subdomain of http sites is gone).
 - NEO web and the mobile apps use the App ID only and need no change. Custom code that calls the OneSignal REST API itself must switch to `https://api.onesignal.com/notifications` and the `Key` authorization scheme.
 
 ## Release sign-off
