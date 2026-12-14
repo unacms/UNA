@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources name="en" flag="gb" title="English">
     <string name="_bx_feedback"><![CDATA[Feedback]]></string>
-    <string name="_bx_feedback_alert_action_added_answer_notif_follow_member"><![CDATA[New answers]]></string>
-    <string name="_bx_feedback_alert_action_added_question_follow_member"><![CDATA[New questions]]></string>
 
     <!-- Options -->
     <string name="_bx_feedback_option_enable_questions"><![CDATA[Enable questions]]></string>
