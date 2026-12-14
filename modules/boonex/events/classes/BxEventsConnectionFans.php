@@ -26,6 +26,11 @@ class BxEventsConnectionFans extends BxBaseModGroupsConnectionFans
         if (!empty($aResult['err']) || !isset($aResult['data']) || bx_is_api() || $this->_iInitiator != bx_get_logged_profile_id())
             return $aResult;
 
+        // Cards give each button its own JS object and style. Never apply cover markup there.
+        $aParams = $this->_getRequestParamsData();
+        if (($aParams['uniq_id'] ?? '') !== '')
+            return $aResult;
+
         // An RSVP can also change the subscription. Render the cover controls after both writes.
         // Mutual removals reverse the method arguments, but the request target stays the event.
         $iEventProfileId = $this->_iContent;
@@ -43,7 +48,7 @@ class BxEventsConnectionFans extends BxBaseModGroupsConnectionFans
 
         $oSubscriptions = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
         if ($oSubscriptions)
-            $aResult['related_controls'][] = $oSubscriptions->getElement($iEventProfileId, false, $this->_getRequestParamsData());
+            $aResult['related_controls'][] = $oSubscriptions->getElement($iEventProfileId, false, $aParams);
 
         return $aResult;
     }

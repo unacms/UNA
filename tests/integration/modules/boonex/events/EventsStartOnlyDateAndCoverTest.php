@@ -53,6 +53,7 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $iProfile = BxDolProfile::getInstanceByContentAndType($iEvent, 'bx_events')->id();
         $oConnection = BxDolConnection::getObjectInstance($oModule->_oConfig->CNF['OBJECT_CONNECTIONS']);
         $_POST['out'] = 'eval';
+        $_POST['params'] = 'uniq_id=&dynamic_mode=1';
         foreach (['actionAdd', 'actionRemove'] as $sMethod) {
             $aResult = $oConnection->$sMethod($iProfile, $iMember);
             $this->assertFalse($aResult['err'], $aResult['msg']);
@@ -60,6 +61,14 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
             $this->assertStringContainsString('bx-conn-counter-bx-events-fans-' . $iProfile, $sRelated);
             $this->assertStringContainsString('bx-conn-counter-sys-profiles-subscriptions-' . $iProfile, $sRelated);
             $this->assertStringContainsString('bx-conn-sys-profiles-subscriptions-' . $iProfile, $sRelated);
+        }
+
+        $_POST['params'] = 'uniq_id=cardAb12&dynamic_mode=1&show_do_as_primary=1';
+        foreach (['actionAdd', 'actionRemove'] as $sMethod) {
+            $aResult = $oConnection->$sMethod($iProfile, $iMember);
+            $this->assertFalse($aResult['err'], $aResult['msg']);
+            $this->assertArrayHasKey('data', $aResult);
+            $this->assertArrayNotHasKey('related_controls', $aResult);
         }
     }
 
