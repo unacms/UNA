@@ -744,6 +744,9 @@ class FoldTest extends TestCase
         $aRow = ['ObjectName' => 'bx_example', 'Order' => '6', 'Title' => '_bx_example', 'GlobalSearch' => '1'];
         $aSchema = [$sTable => $this->_table(array_fill_keys(array_keys($aRow), $this->_col('varchar(64)')))];
         $o = $this->_fold($aSchema, $aSchema);
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $this->_set($o, '_oPdo', $oPdo);
         $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
         $aNew = array_replace($aRow, ['Order' => '54']);
         $aEffects = [
