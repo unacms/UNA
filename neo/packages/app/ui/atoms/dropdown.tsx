@@ -6,6 +6,7 @@ import { Modal } from 'app/design/controls'
 import { View } from 'app/design/view';
 import { Platform } from 'react-native'
 import { NeoButton } from 'app/design/controls';
+import { useTranslation } from 'react-i18next';
 
 export type DropdownValue = NonNullable<PickerItemProps['value']>;
 
@@ -38,6 +39,7 @@ const toScalar = (val: unknown): DropdownValue => {
 };
 
 export default function Dropdown(props: DropdownProps) {
+    const { t } = useTranslation();
     const pickerRef = useRef<{ focus: () => void } | null>(null);
 
     const [selectedVal, setSelectedVal] = useState(toScalar(props.value));
@@ -94,7 +96,7 @@ export default function Dropdown(props: DropdownProps) {
     else{
         return ( <View>
             <NeoButton label={selectedText} accessibilityLabel={props.accessibilityLabel} expoUI={props.accessibilityLabel ? false : undefined} disabled={props.disabled} onPress={() => setShowImage(true)} />
-            <Modal title={props.caption || props.accessibilityLabel || selectedText} onVisible={showImage} onClose={() => setShowImage(false)}>
+            <Modal title={String(props.caption ?? '').trim() || props.accessibilityLabel?.trim() || t('Title')} onVisible={showImage} onClose={() => setShowImage(false)}>
                 <PickerStyledIos itemStyle={{fontSize:16, color:colors.default }}
                     size={props.size}
                     selectedValue={selectedVal}
