@@ -673,12 +673,12 @@
     "@tanstack/ai-event-client" "^0.11.3"
     "@tanstack/ai-utils" "^0.4.0"
 
-"@tanstack/ai-client@^1.4.0":
-  version "1.4.0"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.4.0.tgz#be945c4ace1401fa03225e66ea5570d1c7d6d04d"
-  integrity sha512-crtxLXpUEUu3NwY60UzPY+Voc7uONxdDb/ZBYKFYv48xTvhwpblgjBPBcVttFNUQRzsyyXJZ1HcrWZQ4i954HA==
+"@tanstack/ai-client@^1.5.0":
+  version "1.5.0"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai-client/-/ai-client-1.5.0.tgz#976848db5e2294f0ba7a40a6e04169c29e150e55"
+  integrity sha512-PNNqADJrtp0SGWqrnRpGTt9k2HO5RNyhrgFGl/p1h2oz3837+mLB4ps8YwVRcwp2qPBeYWPR6bYwY87r+AKxug==
   dependencies:
-    "@tanstack/ai" "^1.10.1"
+    "@tanstack/ai" "^1.12.0"
     "@tanstack/ai-event-client" "^1.2.0"
     "@tanstack/ai-utils" "^1.1.0"
     "@tanstack/store" "^0.11.1"
@@ -730,10 +730,10 @@
     "@tanstack/ai-utils" "^0.4.0"
     partial-json "^0.1.7"
 
-"@tanstack/ai@^1.10.1":
-  version "1.11.0"
-  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.11.0.tgz#43ff8f880f4f668c78c624364812a09196ba8f80"
-  integrity sha512-5RsKfASeCRWlXUDBKxWO8CpRxYOdOIuiwBGeebI1Bd1+ZhsQ2Azjwk1WcEcQW4hhXgslBovqcklJcynAg0jdiw==
+"@tanstack/ai@^1.12.0":
+  version "1.13.1"
+  resolved "https://registry.yarnpkg.com/@tanstack/ai/-/ai-1.13.1.tgz#5e83aa0fb4a7ee9b2e0966b5fc7a23691e801c74"
+  integrity sha512-WYgl0nTMWSKHPxd5WXMs2XUD+NQoTDS6j65vFQCXjkgwT4aYlG9O9FqwJyNcHaA+27t2prNlWKwObIlR5Qgu8w==
   dependencies:
     "@ag-ui/core" "1.0.0"
     "@cfworker/json-schema" "^4.1.1"
