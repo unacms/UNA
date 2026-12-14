@@ -248,11 +248,25 @@ class BxNtfsResponse extends BxBaseModNotificationsResponse
         return $aResults;
     }
 
+    protected function _isSameAccountConnection($aExtras)
+    {
+        if(empty($aExtras['initiator']) || empty($aExtras['content']))
+            return false;
+
+        $oFrom = BxDolProfile::getInstance($aExtras['initiator']);
+        $oTo = BxDolProfile::getInstance($aExtras['content']);
+        $iAccount = $oFrom ? (int)$oFrom->getAccountId() : 0;
+        return $iAccount > 0 && $oTo && $iAccount === (int)$oTo->getAccountId();
+    }
+
     /**
      * Custom insert data getter for sys_profiles_friends -> connection_added and connection_removed alerts. 
      */
     protected function getInsertDataSysProfilesFriendsConnectionAdded(&$oAlert, &$aHandler)
     {
+        if($this->_isSameAccountConnection($oAlert->aExtras))
+            return [];
+
         $iObjectPrivacyView = $this->_getObjectPrivacyView($oAlert->aExtras);
         $iPrivacyView = $this->_oModule->_oConfig->getPrivacyViewDefault('event');
 
@@ -328,6 +342,9 @@ class BxNtfsResponse extends BxBaseModNotificationsResponse
      */
     protected function getInsertDataSysProfilesSubscriptionsConnectionAdded(&$oAlert, &$aHandler)
     {
+        if($this->_isSameAccountConnection($oAlert->aExtras))
+            return [];
+
     	return [[
             'author_id' => $oAlert->iSender,
             'owner_id' => $oAlert->aExtras['initiator'],
