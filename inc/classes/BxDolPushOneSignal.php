@@ -20,7 +20,7 @@ class BxDolPushOneSignal extends BxDolPush
     {
         parent::__construct($aObject, $oTemplate, $sDbClassName);
 
-        $this->_sEndpoint = 'https://onesignal.com/api/v1/notifications';
+        $this->_sEndpoint = 'https://api.onesignal.com/notifications';
 
         $this->_sAppId = getParam('sys_push_onesignal_app_id');
         $this->_sRestApi = getParam('sys_push_onesignal_rest_api');
@@ -135,7 +135,7 @@ class BxDolPushOneSignal extends BxDolPush
         curl_setopt($oChannel, CURLOPT_URL, $this->_sEndpoint);
         curl_setopt($oChannel, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json; charset=utf-8',
-            'Authorization: Basic ' . $this->_sRestApi
+            'Authorization: ' . $this->_getAuthorization()
         ]);
         curl_setopt($oChannel, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($oChannel, CURLOPT_HEADER, false);
@@ -146,13 +146,41 @@ class BxDolPushOneSignal extends BxDolPush
 
         $sResult = curl_exec($oChannel);
 
-        $oResult = @json_decode($sResult, true);
-        if(isset($oResult['errors']))
-            foreach($oResult['errors'] as $sError) {  
-                bx_log('sys_push', $sError . " Message:" . json_encode($aMessage), BX_LOG_ERR);
-            }
+        foreach($this->_getErrors($sResult) as $sError)
+            bx_log('sys_push', $sError . " Message:" . json_encode($aMessage), BX_LOG_ERR);
 
         return $sResult;
+    }
+
+    /**
+     * Value of the Authorization header for the REST API key.
+     * App API keys (`os_v2_app_...`, `os_v2_org_...`) are sent with the `Key` scheme, legacy REST API keys with `Basic`.
+     */
+    protected function _getAuthorization()
+    {
+        $sKey = trim((string)$this->_sRestApi);
+
+        return (strncmp($sKey, 'os_v2_', 6) === 0 ? 'Key ' : 'Basic ') . $sKey;
+    }
+
+    /**
+     * Get error messages from the API response.
+     * `errors` is either a list of strings or an object (for example `invalid_aliases`, `invalid_external_user_ids`), the latter is logged as JSON.
+     */
+    protected function _getErrors($sResponse)
+    {
+        $aResponse = is_string($sResponse) ? @json_decode($sResponse, true) : null;
+        if(!is_array($aResponse) || empty($aResponse['errors']))
+            return [];
+
+        $aErrors = [];
+        if(is_array($aResponse['errors']))
+            foreach($aResponse['errors'] as $sKey => $mixedError)
+                $aErrors[] = is_scalar($mixedError) ? (string)$mixedError : json_encode([$sKey => $mixedError]);
+        else
+            $aErrors[] = (string)$aResponse['errors'];
+
+        return $aErrors;
     }
 }
 
