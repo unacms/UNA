@@ -13,8 +13,11 @@ class FontAwesomeAliasesTest extends BxDolTestCase
         ];
 
         $sDuotone = file_get_contents(__DIR__ . '/../../../modules/boonex/fontawesome/template/css/fonts-duotone.css');
-        foreach ($aIcons as $sAlias => $sOriginal)
-            $this->assertStringContainsString('.sys-icon.' . $sAlias . ':after', $sDuotone);
+        $sPro = file_get_contents(__DIR__ . '/../../../modules/boonex/fontawesome/template/css/icons.css');
+        preg_match_all('/\.fad\.sys-icon\.([\w-]+):after/', $sPro, $aExplicit);
+        preg_match_all('/\.sys-icon\.([\w-]+):after/', $sDuotone, $aDefault);
+        $this->assertContains('qr-code', $aExplicit[1]);
+        $this->assertSame([], array_diff($aExplicit[1], $aDefault[1]));
 
         foreach (['template/css/icons.css', 'modules/boonex/fontawesome/template/css/icons.css'] as $sPath) {
             $sCss = file_get_contents(__DIR__ . '/../../../' . $sPath);

@@ -3821,7 +3821,7 @@
 .sys-icon.puzzle-piece:after, .fa-puzzle-piece:after {
   content: "\10f12e"; }
 
-.sys-icon.qrcode:after, .fa-qrcode:after {
+.sys-icon.qr-code:after, .sys-icon.qrcode:after, .fa-qrcode:after {
   content: "\10f029"; }
 
 .sys-icon.question:after, .fa-question:after {
