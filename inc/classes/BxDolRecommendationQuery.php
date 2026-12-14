@@ -155,6 +155,11 @@ class BxDolRecommendationQuery extends BxDolDb
         if(isset($aConnection['type']) && $aConnection['type'] === 'mutual')
             $sWhere .= " AND NOT EXISTS (SELECT 1 FROM `{$sTable}` AS `ci` WHERE `ci`.`initiator` = `d`.`item_id` AND `ci`.`content` = `d`.`profile_id`)";
 
+        if($this->_aObject['connection'] === 'sys_profiles_friends')
+            $sWhere .= " AND NOT EXISTS (SELECT 1 FROM `sys_profiles` AS `viewer`
+                INNER JOIN `sys_profiles` AS `candidate` ON `candidate`.`account_id` = `viewer`.`account_id`
+                WHERE `viewer`.`id` = `d`.`profile_id` AND `candidate`.`id` = `d`.`item_id` AND `viewer`.`account_id` > 0)";
+
         return $sWhere;
     }
 

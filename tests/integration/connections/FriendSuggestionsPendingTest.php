@@ -175,6 +175,39 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testOwnProfilesAreExcludedBeforePagingAndDoNotNotify(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_notifications'))
+            $this->markTestSkipped('bx_notifications is not enabled.');
+
+        $iViewer = $this->createMember('Viewer');
+        $iOther = $this->createMember('Other');
+        $aResult = bx_srv('bx_persons', 'entity_add_forcedly', [$iViewer, ['fullname' => 'Second', 'allow_view_to' => BX_DOL_PG_ALL]]);
+        $iSecond = (int)($aResult['content']['profile_id'] ?? 0);
+        $this->assertGreaterThan(0, $iSecond);
+        $this->_aProfiles[] = $iSecond;
+        $this->assertSame(BxDolProfile::getInstance($iViewer)->getAccountId(), BxDolProfile::getInstance($iSecond)->getAccountId());
+
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("DELETE FROM `sys_recommendation_data` WHERE `profile_id` = :id", ['id' => $iViewer]);
+        $this->seedRecommendation('sys_friends', $iViewer, $iSecond, 10);
+        $this->seedRecommendation('sys_friends', $iViewer, $iOther);
+        $oRec = BxDolRecommendation::getObjectInstance('sys_friends');
+        $this->assertSame([$iOther], array_keys($oRec->getList($iViewer, ['start' => 0, 'per_page' => 1])));
+        $this->assertSame(1, (int)$oRec->getCount($iViewer));
+
+        foreach (['sys_profiles_subscriptions', 'sys_profiles_friends'] as $sType) {
+            $oConnection = BxDolConnection::getObjectInstance($sType);
+            foreach ([$iSecond => 0, $iOther => 1] as $iSender => $iExpected) {
+                $this->assertTrue($oConnection->addConnection($iSender, $iViewer));
+                $this->assertSame($iExpected, (int)$oDb->getOne(
+                    "SELECT COUNT(*) FROM `bx_notifications_events` WHERE `type` = :type AND `action` = 'connection_added' AND `owner_id` = :sender AND `object_owner_id` = :viewer",
+                    ['type' => $sType, 'sender' => $iSender, 'viewer' => $iViewer]
+                ), $sType);
+            }
+        }
+    }
+
     public function testCachedSuggestionsAndCountExcludeOutgoingAndIncomingPendingRequests(): void
     {
         $iViewer = $this->createMember('Viewer');
