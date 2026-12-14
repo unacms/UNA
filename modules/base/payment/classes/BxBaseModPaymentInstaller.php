@@ -25,7 +25,7 @@ class BxBaseModPaymentInstaller extends BxBaseModGeneralInstaller
         $aResult = parent::enable($aParams);
 
         if($aResult['result'] && getParam($this->_sParamDefaultPayment) == '')
-        	setParam($this->_sParamDefaultPayment, $this->_aConfig['name']);
+            $this->setDefaultPayment($this->_aConfig['name']);
 
         if($aResult['result'])
             BxDolService::call($this->_aConfig['name'], 'update_dependent_modules');
@@ -38,9 +38,16 @@ class BxBaseModPaymentInstaller extends BxBaseModGeneralInstaller
         $aResult = parent::disable($aParams);
 
         if($aResult['result'] && getParam($this->_sParamDefaultPayment) == $this->_aConfig['name'])
-        	setParam($this->_sParamDefaultPayment, '');
+            $this->setDefaultPayment('');
 
         return $aResult;
+    }
+
+    protected function setDefaultPayment($sName)
+    {
+        // An earlier module can load the payment service before the provider is enabled.
+        if (setParam($this->_sParamDefaultPayment, $sName))
+            BxDolPayments::getInstance()->setActive($sName);
     }
 }
 
