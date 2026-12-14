@@ -4,7 +4,8 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Migration 2026121420 (Timeline): a context's creation post that was stored as "only me" (2) while it was taken for a
- * welcome post gets the context's own view privacy back; a person's welcome post keeps "only me".
+ * welcome post gets the context's own view privacy back; the welcome post of a module that acts as a profile (a
+ * person, a workspace) keeps "only me".
  */
 #[Group('integration')]
 class ContextPostPrivacyMigrationTest extends BxDolIntegrationTestCase
@@ -46,10 +47,12 @@ class ContextPostPrivacyMigrationTest extends BxDolIntegrationTestCase
         if (!$aContext)
             $this->markTestSkipped('No group, event or space to post about');
 
-        $iPersonId = (int)$oDb->getOne("SELECT `content_id` FROM `sys_profiles` WHERE `type` = 'bx_persons' LIMIT 1");
-
         $iContextPost = $this->_addPost($aContext['type'], $aContext['id']);
-        $iWelcomePost = $iPersonId ? $this->_addPost('bx_persons', $iPersonId) : 0;
+
+        // Welcome posts of the modules that act as profiles (`subtypes` bit 2), whatever their data says.
+        $aWelcomePosts = [];
+        foreach ($oDb->getAll("SELECT `p`.`type`, MIN(`p`.`content_id`) AS `content_id` FROM `sys_profiles` AS `p` INNER JOIN `sys_modules` AS `m` ON `m`.`name` = `p`.`type` AND (`m`.`subtypes` & 2) <> 0 GROUP BY `p`.`type`") as $aRow)
+            $aWelcomePosts[$aRow['type']] = $this->_addPost($aRow['type'], (int)$aRow['content_id']);
 
         for ($i = 0; $i < 2; $i++)
             (static function (string $sPath) {
@@ -57,8 +60,8 @@ class ContextPostPrivacyMigrationTest extends BxDolIntegrationTestCase
             })(BX_DIRECTORY_PATH_ROOT . self::MIGRATION);
 
         $this->assertSame($aContext['privacy'], (string)$oDb->getOne("SELECT `object_privacy_view` FROM `bx_timeline_events` WHERE `id` = :id", ['id' => $iContextPost]));
-        if ($iWelcomePost)
-            $this->assertSame('2', (string)$oDb->getOne("SELECT `object_privacy_view` FROM `bx_timeline_events` WHERE `id` = :id", ['id' => $iWelcomePost]));
+        foreach ($aWelcomePosts as $sType => $iWelcomePost)
+            $this->assertSame('2', (string)$oDb->getOne("SELECT `object_privacy_view` FROM `bx_timeline_events` WHERE `id` = :id", ['id' => $iWelcomePost]), $sType . ' welcome post changed');
     }
 
     private function _addPost(string $sType, int $iObjectId): int
