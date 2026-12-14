@@ -62,7 +62,7 @@ const EMPTY_SUGGESTIONS = [];
  * `instant`: every pick or removal is saved at once with the whole list (`onSave(list)`), with no Save button: the
  * people already chosen, the search and the suggestions are one screen.
  */
-export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = false, extraSuggestions = EMPTY_SUGGESTIONS, autoFocus = false, instant = false }) {
+export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, extraSuggestions = EMPTY_SUGGESTIONS, autoFocus = false, instant = false }) {
 
     const { t } = useTranslation();
     const extraList = Array.isArray(extraSuggestions) ? extraSuggestions : EMPTY_SUGGESTIONS;
