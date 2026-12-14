@@ -313,7 +313,11 @@ jobs:
       with:
         php-version: ${{ matrix.php }}
         extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
-        ini-values: short_open_tag=On, memory_limit=256M
+        # memory_limit: one PHPUnit process runs every test of a leg with all modules installed and peaks above
+        # 400 MB (the whole Integration suite, measured), so 256M ended it with "Premature end of PHP process".
+        # display_errors: a PHP fatal in a test (memory exhausted, for one) is printed. Without it the log only says
+        # "Premature end of PHP process when running <test>", with no reason.
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=On
         tools: phpunit:12
 
     - name: Restore dependencies
@@ -348,40 +352,12 @@ jobs:
       id: install
       if: env.RUN_TESTS == 'true'
       run: |
-        # OAuth before the modules that require it. English, Artificer and Persons are the
-        # installer's own language, template and profile type, so they are repeated first.
-        # Timeline and Notifications next, so later modules can register with them.
-        modules=$(printf '%s,' \
-          bx_oauth \
-          bx_en \
-          bx_artificer \
-          bx_persons \
-          bx_notifications \
-          bx_timeline \
-          bx_accounts \
-          bx_ai_proxy \
-          bx_albums \
-          bx_analytics \
-          bx_antispam \
-          bx_api \
-          bx_channels \
-          bx_convos \
-          bx_developer \
-          bx_editor \
-          bx_events \
-          bx_forum \
-          bx_groups \
-          bx_invites \
-          bx_market \
-          bx_massmailer \
-          bx_messenger \
-          bx_posts \
-          bx_payment \
-          bx_tasks \
-          bx_resources \
-          bx_ru \
-        )
-        modules=${modules%,}
+        # Installed in this order. install/cmd.php skips a name that no module has, and a name
+        # given twice is installed once (a second install of an installed module fails).
+        modules=bx_posts,bx_timeline,bx_contact,bx_developer,bx_antispam,bx_convos,bx_organizations,bx_notifications,bx_accounts,bx_albums,bx_facebook,bx_oauth,bx_payment,bx_market,bx_groups,bx_intercom,bx_googlecon,bx_linkedin,bx_twitter,bx_mailchimp,bx_forum,bx_acl,bx_events,bx_files,bx_glossary,bx_googletagman,bx_photos,bx_polls,bx_quoteofday,bx_smtp,bx_shopify,bx_snipcart,bx_se_migration,bx_spaces,bx_stripe_connect,bx_unacon,bx_videos,bx_charts,bx_dolcon,bx_fontawesome,bx_channels,bx_massmailer,bx_plyr,bx_ads,bx_decorous,bx_lucid,bx_credits,bx_wiki,bx_tasks,bx_courses,bx_classes,bx_artificer,bx_donations,bx_feedback,bx_help_tours,bx_stream,bx_attendant,bx_messenger,bx_analytics,bx_reputation,bx_podcasts,bx_ru
+        # Not in that list, but tests need them: Invites, AI Proxy, Editor, API, Resources.
+        modules=$modules,bx_invites,bx_resources
+        modules=$(printf '%s' "$modules" | tr ',' '\n' | awk '!seen[$0]++' | paste -sd, -)
         php install/cmd.php \
           -m "$modules" \
           --db_host=127.0.0.1 \
