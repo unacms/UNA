@@ -2936,10 +2936,10 @@ lru-cache@^11.0.0, lru-cache@^11.1.0, lru-cache@^11.2.1:
   resolved "https://registry.yarnpkg.com/lru-cache/-/lru-cache-11.5.3.tgz#a7767b4034e35269562d2b9da2b185b5df70c421"
   integrity sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==
 
-lucide-static@^1.87.0:
-  version "1.87.0"
-  resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.87.0.tgz#409912ac057d8e27be7702c444fd8ab02f31841a"
-  integrity sha512-PqBn/aXv1MQLE18HqRO9iBzaH7nehke0Yu9B1Js/PFv0penav2j7LcyHr7lf30ssB1cNjW13OkuYmFfOwYGj+g==
+lucide-static@^1.89.0:
+  version "1.89.0"
+  resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.89.0.tgz#dfd9e9248dcc34f408dfb6cbb0d3b4e2e9b1c284"
+  integrity sha512-bYYyGCTr49WMpv920sv8hs1YyQquQBi5gnNMfozJXJaSl4N2K7Qa0VYgOYXgar2rqZuIVy3vwB+JY7hXSOXmqw==
 
 lucide@^1.88.0:
   version "1.88.0"
