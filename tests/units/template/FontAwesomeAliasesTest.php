@@ -38,7 +38,7 @@ class FontAwesomeAliasesTest extends BxDolTestCase
             $sCss = file_get_contents(__DIR__ . '/../../../' . $sPath);
             foreach (['facebook', 'linkedin', 'pinterest', 'whatsapp', 'x'] as $sBrand) {
                 $sSelector = '/\.sys-icon:is\([^)]*\.brand-' . $sBrand . '\b[^)]*\)';
-                $this->assertMatchesRegularExpression($sSelector . "\s*\{[^}]*font-family: 'sys-user-fab';[^}]*font-weight: normal;/", $sCss);
+                $this->assertMatchesRegularExpression($sSelector . "\s*\{[^}]*font-family: 'sys-user-fab', sans-serif;[^}]*font-weight: normal;/", $sCss);
                 if ($sPath === $sPro . 'duotone.css')
                     $this->assertMatchesRegularExpression($sSelector . ':not\(\.fab\):before\s*\{[^}]*position: static;/', $sCss);
             }

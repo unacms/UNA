@@ -46,7 +46,7 @@
 }
 
 .sys-icon:is(.brand-facebook, .brand-linkedin, .brand-pinterest, .brand-whatsapp, .brand-x) {
-    font-family: 'sys-user-fab';
+    font-family: 'sys-user-fab', sans-serif;
     font-weight: normal;
     font-style: normal;
 }
@@ -54,7 +54,7 @@
     position: static;
 }
 .fab, .sys-icon.fab {
-    font-family:'sys-user-fab';
+    font-family:'sys-user-fab', sans-serif;
     font-style:normal;
 }
 
