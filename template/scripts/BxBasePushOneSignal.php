@@ -13,6 +13,22 @@
  */
 class BxBasePushOneSignal extends BxDolPushOneSignal
 {
+    /**
+     * OneSignal Web SDK v16 (the loader of the page part, it works with `window.OneSignalDeferred`).
+     */
+    const SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+
+    /**
+     * Path of the service worker (`onesignal_sw.js.php` in the site root) from the root of the domain, the site can be in a subfolder.
+     */
+    public function getServiceWorkerPath($sUrlRoot = BX_DOL_URL_ROOT)
+    {
+        $aUrl = parse_url($sUrlRoot);
+        $sPath = !empty($aUrl['path']) ? trim($aUrl['path'], '/') : '';
+
+        return '/' . ($sPath !== '' ? $sPath . '/' : '') . 'onesignal_sw.js.php';
+    }
+
     protected function _getCodePageHeader()
     {
         if($this->_bCodeAdded || !$this->_sAppId)
@@ -26,18 +42,10 @@ class BxBasePushOneSignal extends BxDolPushOneSignal
         if(!$aTags)
             return '';
 
-        $sSubfolder = '/plugins_public/onesignal/';
-        $aUrl = parse_url(BX_DOL_URL_ROOT);
-        if(!empty($aUrl['path'])) {
-            $sPath = trim($aUrl['path'], '/');
-            if(!empty($sPath))
-                $sSubfolder = '/' . $sPath . $sSubfolder;
-        }
-
         $sJsObject = 'oBxDolPushOneSignal';
 
         $this->_oTemplate->addJs([
-            'https://cdn.onesignal.com/sdks/OneSignalSDK.js',
+            self::SDK_URL,
             'BxDolPushOneSignal.js',
         ]);
 
@@ -47,10 +55,8 @@ class BxBasePushOneSignal extends BxDolPushOneSignal
             'sSiteName' => getParam('site_title'),
             'aTags' => $aTags,
             'sAppId' => $this->_sAppId,
-            'sShortName' => $this->_sShortName,
             'sSafariWebId' => $this->_sSafariWebId,
-            'sSubfolder' => $sSubfolder,
-            'sNotificationUrl' => BX_DOL_URL_ROOT,
+            'sServiceWorkerPath' => $this->getServiceWorkerPath(),
             'sTxtNotificationRequest' => _t('_sys_push_notification_request', getParam('site_title')),
             'sTxtNotificationRequestYes' => _t('_sys_push_notification_request_yes'),
             'sTxtNotificationRequestNo' => _t('_sys_push_notification_request_no'),
