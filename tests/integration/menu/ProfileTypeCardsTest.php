@@ -15,6 +15,8 @@ class ProfileTypeCardsTest extends BxDolIntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // A menu created during an earlier API request retains API mode and omits the web item's module.
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_add_profile']);
         $this->_sDefaultBackup = getParam('sys_account_default_profile_type');
 
         if (count(BxDolPage::getProfileCreationPages()) < 2)
@@ -24,6 +26,7 @@ class ProfileTypeCardsTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         $this->bxSetParamCache('sys_account_default_profile_type', $this->_sDefaultBackup);
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_add_profile']);
         parent::tearDown();
     }
 
@@ -57,8 +60,10 @@ class ProfileTypeCardsTest extends BxDolIntegrationTestCase
         $this->bxLoginAsAdmin();
 
         $aModules = [];
-        foreach (BxDolMenu::getObjectInstance('sys_add_profile')->getMenuItems() as $aItem)
+        foreach (BxDolMenu::getObjectInstance('sys_add_profile')->getMenuItems() as $aItem) {
+            $this->assertArrayHasKey('module', $aItem);
             $aModules[] = $aItem['module'];
+        }
         $this->assertGreaterThanOrEqual(2, count($aModules));
 
         $sLast = end($aModules);
