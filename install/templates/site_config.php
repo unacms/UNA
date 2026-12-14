@@ -284,7 +284,10 @@
         });
         var oBad = oForm.querySelector('[aria-invalid="true"]');
         var sStep = oBad ? oBad.closest('[data-step]').dataset.step : oResult.step;
-        oMessage.dataset.step = sStep;
+        if (oMessage.textContent)
+            oMessage.dataset.step = sStep;
+        else
+            oMessage.remove();
         show(sStep, true);
         if (oBad)
             oBad.focus();

@@ -102,7 +102,14 @@ class BxDolInstallController
         if (isset($_POST['site_config']) && ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
-            echo json_encode($oSiteConfig->submitSteps($_POST), JSON_INVALID_UTF8_SUBSTITUTE);
+            // Filesystem warnings must not flush headers or prefix the JSON with HTML.
+            ob_start();
+            try {
+                $aResult = $oSiteConfig->submitSteps($_POST);
+            } finally {
+                ob_end_clean();
+            }
+            echo json_encode($aResult, JSON_INVALID_UTF8_SUBSTITUTE);
             return;
         }
 
