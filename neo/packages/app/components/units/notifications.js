@@ -21,7 +21,12 @@ function PlainContent({ html }) {
             {parts.map((part, i) => {
                 const text = decodeText(stripTags(part));
                 // Names use the feed author / Messages title type.
-                return i % 2 ? <Text key={i} className="font-semibold tracking-tight text-foreground">{text}</Text> : text;
+                if (i % 2)
+                    return <Text key={i} className="font-semibold tracking-tight text-foreground">{text}</Text>;
+                // stripTags trims, so put back the space that separates this text from the names around it.
+                if (!text)
+                    return i > 0 && i < parts.length - 1 && /\s/.test(part) ? ' ' : text;
+                return (i > 0 && /^\s/.test(part) ? ' ' : '') + text + (i < parts.length - 1 && /\s$/.test(part) ? ' ' : '');
             })}
         </Text>
     );

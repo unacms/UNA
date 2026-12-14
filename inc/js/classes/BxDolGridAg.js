@@ -50,7 +50,9 @@ function BxDolGridAg(oCfg, oBx) {
     this._oChildBx = {};
     this._iItemHeight = 44;
     this._iRowGap = 0;
-    this._bClient = !!this._oExpand;
+    // All rows in one load: a grid that opens its rows, or one whose rows come in groups ('client' of the config).
+    this._bClient = !!this._oExpand || !!Number(this._oCfg.client);
+    this._iGroupHeight = 40;
     // Rows or cards: the viewer's choice (_sView, kept in the browser, one for every grid), else rows from tablets up
     // and cards on phones, as the window's width changes.
     this._sViewKey = 'bx-grid-ag-view';
@@ -325,6 +327,10 @@ BxDolGridAg.prototype._mount = function () {
     if (this._hasKind('order'))
         oOptions.onRowDragEnd = (e) => this._onRowDragEnd(e);
 
+    // The title of a group (_group of a row, see BxBaseGrid::_agGroupRow) goes across the grid, as in the classic grid.
+    oOptions.isFullWidthRow = (p) => !!p?.rowNode?.data?._group;
+    oOptions.fullWidthCellRenderer = BxDolGridAgGroup;
+
     if (this._bCardView) {
         oOptions.columnDefs = [{ colId: '_bx_card', headerName: '', flex: 1, sortable: false, resizable: false, suppressHeaderMenuButton: true }];
         oOptions.headerHeight = 0;
@@ -336,7 +342,7 @@ BxDolGridAg.prototype._mount = function () {
                 checkboxes: false,
                 headerCheckbox: false,
                 enableClickSelection: false,
-                isRowSelectable: (node) => !Number(node.data?.checkbox?.disabled)
+                isRowSelectable: (node) => !node.data?._group && !Number(node.data?.checkbox?.disabled)
             };
     } else if (this._hasKind('checkbox')) {
         oOptions.rowSelection = {
@@ -344,8 +350,9 @@ BxDolGridAg.prototype._mount = function () {
             checkboxes: true,
             headerCheckbox: false,
             enableClickSelection: false,
-            // A row the classic grid gives a disabled checkbox (_isCheckboxDisabled) cannot be selected here either.
-            isRowSelectable: (node) => !Number(node.data?.checkbox?.disabled)
+            // A row the classic grid gives a disabled checkbox (_isCheckboxDisabled) cannot be selected here either,
+            // nor the title of a group.
+            isRowSelectable: (node) => !node.data?._group && !Number(node.data?.checkbox?.disabled)
         };
         oOptions.selectionColumnDef = {
             width: 52,
@@ -977,6 +984,9 @@ BxDolGridAg.prototype._setTotal = function (o) {
 };
 
 BxDolGridAg.prototype._rowHeight = function (oData) {
+    if (oData?._group)
+        return this._iGroupHeight;
+
     const iRow = this._iRowHeight + this._iRowGap;
     if (!this._oExpand || !oData || this._bCardView)
         return iRow;
@@ -1473,6 +1483,11 @@ BxDolGridAgCard.prototype = Object.create(BxDolGridAgCell.prototype);
 BxDolGridAgCard.prototype.constructor = BxDolGridAgCard;
 
 BxDolGridAgCard.prototype.init = function (params) {
+    if (params.data?._group) {
+        BxDolGridAgGroup.prototype.init.call(this, params);
+        return;
+    }
+
     this.eGui = document.createElement('div');
     this.eGui.className = 'bx-grid-ag-card';
 
@@ -1535,6 +1550,31 @@ BxDolGridAgCard.prototype.init = function (params) {
     this.eGui.appendChild(eLines);
     oAg._refreshIcons();
 };
+
+/**
+ * The title of a group of rows, across the grid (a row with _group): text, as the server sends it.
+ */
+function BxDolGridAgGroup() {
+    this.eGui = null;
+}
+
+BxDolGridAgGroup.prototype.init = function (params) {
+    this.eGui = document.createElement('div');
+    this.eGui.className = 'bx-grid-ag-group';
+    this.eGui.setAttribute('role', 'heading');
+    this.eGui.setAttribute('aria-level', '3');
+    this.eGui.textContent = String(params.data?._group ?? '');
+};
+
+BxDolGridAgGroup.prototype.getGui = function () {
+    return this.eGui;
+};
+
+BxDolGridAgGroup.prototype.refresh = function () {
+    return false;
+};
+
+BxDolGridAgGroup.prototype.destroy = function () {};
 
 BxDolGridAgCard.prototype.destroy = function () {
     if (this._oNode && this._fSelected)
