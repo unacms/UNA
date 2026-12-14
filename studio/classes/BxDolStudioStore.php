@@ -10,8 +10,9 @@
 bx_import('BxDolStudioInstallerUtils');
 
 // The App Store opens on its Storefront, the market's featured, latest and popular apps; Downloaded lists the packages
-// already on the server.
-define('BX_DOL_STUDIO_STR_TYPE_DEFAULT', 'goodies');
+// already on the server. 
+// By default, the "Downloaded" section must be opened; it works exclusively with local files, without using OAuth2 or making outgoing requests.
+define('BX_DOL_STUDIO_STR_TYPE_DEFAULT', 'downloaded');
 
 class BxDolStudioStore extends BxTemplStudioWidget
 {
