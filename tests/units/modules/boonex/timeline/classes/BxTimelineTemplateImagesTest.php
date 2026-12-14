@@ -21,12 +21,12 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         $this->_oTemplate = $oTemplate;
     }
 
-    private function images(array $aImages, string $sTitle = '', array $aBrowseParams = []): array
+    private function images(array $aImages, string $sTitle = '', array $aBrowseParams = [], $mixedLayout = true): array
     {
         $aEvent = ['id' => 42, 'content' => ['title' => $sTitle]];
         $aBrowseParams = array_merge(['view' => 'timeline', 'type' => 'feed'], $aBrowseParams);
 
-        $a = $this->bxCallProtectedArgs($this->_oTemplate, '_getTmplVarsImages', [$aImages, true, &$aEvent, &$aBrowseParams]);
+        $a = $this->bxCallProtectedArgs($this->_oTemplate, '_getTmplVarsImages', [$aImages, $mixedLayout, &$aEvent, &$aBrowseParams]);
 
         return array_map(fn($aItem) => $aItem['item'], $a['items']);
     }
@@ -77,6 +77,24 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
 
         $a = $this->images([$this->image(1), $this->image(2)]);
         $this->assertStringContainsString('alt="' . $this->translated('_bx_timeline_txt_image_alt_n', 2, 2) . '"', $a[1]);
+    }
+
+    public function testGalleryUsesTheWideImageCandidateOnDesktop(): void
+    {
+        foreach ([2, 3] as $iCount) {
+            $aImages = array_map(fn($i) => $this->image($i), range(1, $iCount));
+            foreach ($this->images($aImages) as $iIndex => $sImage) {
+                $this->assertStringContainsString('sizes="100vw"', $sImage);
+                $this->assertStringContainsString(($iIndex + 1) . '-1200.jpg 1200w', $sImage);
+            }
+        }
+    }
+
+    public function testOnlyPhotoInMixedGalleryStillUsesTheWholeSlide(): void
+    {
+        [$s] = $this->images([$this->image(1)], '', [], ['layout' => BX_TIMELINE_ML_GALLERY]);
+        $this->assertStringContainsString('sizes="100vw"', $s);
+        $this->assertStringContainsString(' 1200w', $s);
     }
 
     public function testSizesIsAValidSourceSizeList(): void
