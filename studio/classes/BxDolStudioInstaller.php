@@ -650,6 +650,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         $aMarkers = $this->getMarkersForDb();
 
         $aErrors = [];
+        $bClearCache = false;
         if(($rHandle = opendir($sPath)) !== false) {
             while(($sFile = readdir($rHandle)) !== false) {
                 if(!is_file($sPath . $sFile) || substr($sFile, 0, strlen($sOperation) + 1) != $sOperation . '-')
@@ -657,12 +658,19 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
 
                 $sMethod = 'actionExecuteSqlAddon' . bx_gen_method_name(substr($sFile, 0, strpos($sFile, '.')), ['_', '-']);
                 $mixedResult = ($sAp = $sPath . $sFile) && method_exists($this, $sMethod) ? $this->$sMethod($sOperation, $sAp, $aMarkers, false) : $this->oDb->executeSQL($sAp, $aMarkers);
+                if($sOperation == 'enable' && $mixedResult !== false)
+                    $bClearCache = true;
+
                 if($mixedResult !== true && is_array($mixedResult))
                     $aErrors += $mixedResult;
             }
 
             closedir($rHandle);
         }
+
+        // The enable_success cache clear ran before these changes to app blocks and menus.
+        if($bClearCache)
+            $this->actionClearDbCache($sOperation);
 
         return !$aErrors ? BX_DOL_STUDIO_INSTALLER_SUCCESS : array('code' => BX_DOL_STUDIO_INSTALLER_FAILED, 'content' => $aErrors);
     }
