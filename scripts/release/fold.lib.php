@@ -27,6 +27,8 @@ class Fold
         // Not the id: modules pick a random one on every install.
         'sys_menu_templates' => ['template', 'title'],
         'sys_objects_rss' => ['object'],
+        // BxDolSearch::getSections keys sections by name. Order depends on which modules ran first.
+        'sys_objects_search' => ['ObjectName'],
         // A block's content tells apart blocks of one page with the same title.
         'sys_pages_blocks' => ['object', 'module', 'title_system', 'title', 'type', 'content'],
         'sys_preloader' => ['module', 'type', 'content'],
@@ -832,6 +834,8 @@ class Fold
      */
     public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
     {
+        if ($sTable === 'sys_objects_search' && $sColumn === 'Order')
+            return true;
         if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
             return true;
         if (in_array($sColumn, self::TIME_COLUMNS, true))
