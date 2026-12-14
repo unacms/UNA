@@ -42,5 +42,8 @@
   "dependencies": {
     "mkdirp": "^3.0.1",
     "yarn": "^1.22.19"
+  },
+  "resolutions": {
+    "@lezer/lr": "1.4.13"
   }
 }
