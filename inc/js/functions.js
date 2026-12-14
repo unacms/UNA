@@ -2175,6 +2175,11 @@ function bx_sync_theme_color()
 {
     var bDark = document.documentElement.classList.contains('dark');
 
+    // The bundled FullCalendar palette inherits its colours from this attribute.
+    document.querySelectorAll('[data-bx-calendar]').forEach(function (oCalendar) {
+        oCalendar.dataset.colorScheme = bDark ? 'dark' : 'light';
+    });
+
     document.querySelectorAll('meta[name="theme-color"][data-bx-dark]').forEach(function (oMeta) {
         if(oMeta.dataset.bxLight === undefined)
             oMeta.dataset.bxLight = oMeta.getAttribute('content');

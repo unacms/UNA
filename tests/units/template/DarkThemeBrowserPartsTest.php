@@ -38,6 +38,17 @@ class DarkThemeBrowserPartsTest extends BxDolTestCase
         $this->assertStringNotContainsString('data-bx-dark', self::read('template/meta_theme_color.html'));
     }
 
+    public function testBothCalendarViewsFollowTheSiteScheme(): void
+    {
+        foreach (['calendar.html', 'calendar_compact.html'] as $sTemplate) {
+            $sCalendar = self::read('template/' . $sTemplate);
+            $this->assertStringContainsString('data-bx-calendar', $sCalendar);
+            $this->assertStringContainsString('bx_sync_theme_color();', $sCalendar);
+        }
+        $this->assertStringContainsString("dataset.colorScheme = bDark ? 'dark' : 'light'", self::read('inc/js/functions.js'));
+        $this->assertStringContainsString('[data-color-scheme=dark]', self::read('plugins_public/fullcalendar/palette.css'));
+    }
+
     public function testTheScriptSwapsTheColourWithTheClass(): void
     {
         $s = self::read('inc/js/functions.js');
