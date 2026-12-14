@@ -196,6 +196,12 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         $this->assertSame([$iOther], array_keys($oRec->getList($iViewer, ['start' => 0, 'per_page' => 1])));
         $this->assertSame(1, (int)$oRec->getCount($iViewer));
 
+        $oRec->processCriteria($iViewer);
+        $this->assertSame(0, (int)$oDb->getOne(
+            "SELECT COUNT(*) FROM `sys_recommendation_data` WHERE `profile_id` = :viewer AND `item_id` = :second",
+            ['viewer' => $iViewer, 'second' => $iSecond]
+        ));
+
         foreach (['sys_profiles_subscriptions', 'sys_profiles_friends'] as $sType) {
             $oConnection = BxDolConnection::getObjectInstance($sType);
             foreach ([$iSecond => 0, $iOther => 1] as $iSender => $iExpected) {
