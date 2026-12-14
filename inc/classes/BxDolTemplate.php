@@ -3612,9 +3612,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse keys with constructions ---//
         for ($i = 0; $i < $iCountKeys; $i++) {
-            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
+            $sKey = "'<" . $aKeysSrc[$i] . ">(.*?)<\/" . $aKeysSrc[$i] . ">'s";
 
+            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3631,8 +3631,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if (strncmp($aKeysSrc[$i], $sKeyIf, 6) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3720,10 +3718,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         for($i = 0; $i < count($aKeys); $i++) {
             $sVarNameKey = $aVarName . "['" . $aKeys[$i] . "']";
+            $sKey = "'<" . $aKeys[$i] . ">(.*?)<\/" . $aKeys[$i] . ">'s";
 
             if(strpos($aKeys[$i], 'bx_repeat:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3742,8 +3739,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if(strpos($aKeys[$i], 'bx_if:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
