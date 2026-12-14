@@ -380,6 +380,48 @@ jobs:
           bx_tasks \
           bx_resources \
           bx_ru \
+          bx_acl \
+          bx_ads \
+          bx_attendant \
+          bx_charts \
+          bx_classes \
+          bx_contact \
+          bx_courses \
+          bx_credits \
+          bx_decorous \
+          bx_dolcon \
+          bx_donations \
+          bx_facebook \
+          bx_feedback \
+          bx_files \
+          bx_fontawesome \
+          bx_glossary \
+          bx_googlecon \
+          bx_googletagman \
+          bx_help_tours \
+          bx_intercom \
+          bx_linkedin \
+          bx_lucid \
+          bx_mailchimp \
+          bx_organizations \
+          bx_photos \
+          bx_plyr \
+          bx_podcasts \
+          bx_polls \
+          bx_profiler \
+          bx_quoteofday \
+          bx_reputation \
+          bx_se_migration \
+          bx_shopify \
+          bx_smtp \
+          bx_snipcart \
+          bx_spaces \
+          bx_stream \
+          bx_stripe_connect \
+          bx_twitter \
+          bx_unacon \
+          bx_videos \
+          bx_wiki \
         )
         modules=${modules%,}
         php install/cmd.php \
