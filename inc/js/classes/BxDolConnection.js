@@ -78,21 +78,23 @@ BxDolConnection.prototype.onConnect = function(oData) {
         $('#' + this._aHtmlIds['main'] + this._iContentId).replaceWith(oData.data).bxProcessHtml();
 
     // A connection may change other controls for the same profile. Keep the page and any drafts in place.
-    if (Array.isArray(oData.related_controls)) {
-        const suffix = '-' + this._iContentId;
-        for (const html of oData.related_controls) {
-            const template = document.createElement('template');
-            template.innerHTML = html;
-            template.content.querySelectorAll('script').forEach(script => script.remove());
-            for (const control of template.content.querySelectorAll('[id^="bx-conn-"]')) {
-                if (!control.id.endsWith(suffix) || control.parentElement?.closest('[id^="bx-conn-"]'))
-                    continue;
+    if (!Array.isArray(oData.related_controls) || !document.getElementById(this._aHtmlIds.main + this._iContentId))
+        return;
 
-                const current = document.getElementById(control.id);
-                if (current)
-                    $(current).replaceWith(control);
-            }
-        }
+    for (const html of oData.related_controls) {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        template.content.querySelectorAll('script').forEach(script => script.remove());
+
+        // Replace the complete meta menu because the server omits counters at zero.
+        const menu = template.content.querySelector('[id$="-view-meta"]');
+        const control = menu || template.content.querySelector('[id^="bx-conn-"]');
+        if (!control || (!menu && !control.id.endsWith('-' + this._iContentId)))
+            continue;
+
+        const current = document.getElementById(control.id);
+        if (current)
+            $(current).replaceWith(control);
     }
 };
 
