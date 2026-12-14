@@ -22,11 +22,11 @@ class BxDolInstallSiteConfig
      * Their dependencies are added when they are installed.
      */
     public static $aStarterModules = array(
-        'persons', 'orgs',
-        'timeline', 'posts', 'photos', 'videos', 'albums',
+        'persons',
+        'timeline', 'posts', 'photos', 'videos',
         'forum', 'groups', 'events',
-        'notifications', 'messenger', 'contact',
-        'antispam', 'editor', 'analytics', 'accounts',
+        'notifications', 'contact',
+        'antispam', 'analytics', 'accounts',
     );
 
     /**
@@ -430,6 +430,23 @@ class BxDolInstallSiteConfig
 EOF;
     }
 
+    protected $_sErrorStep = 'database';
+
+    // Leave the submitted values in the browser. Return only plain text errors.
+    public function submitSteps($aData)
+    {
+        $aErrors = $this->processConfigData($this->processInputData($aData));
+        if (!$aErrors)
+            return array('ok' => true);
+
+        foreach ($aErrors as $sName => $sMessage)
+            $aErrors[$sName] = is_string($sMessage) ?
+                html_entity_decode(strip_tags(str_replace('<br />', "\n", $sMessage)), ENT_QUOTES, 'UTF-8') :
+                _t('_sys_inst_conf_error');
+
+        return array('ok' => false, 'step' => $this->_sErrorStep, 'errors' => $aErrors);
+    }
+
     public function processConfigData ($a)
     {
         $aSteps = $this->_bModulesBatch ?
@@ -438,6 +455,11 @@ EOF;
         foreach ($aSteps as $sFunc) {
             $aErrors = $this->{$sFunc} ($a);
             if (!empty($aErrors)) {
+                $this->_sErrorStep = match ($sFunc) {
+                    'processConfigDataHeader' => 'site',
+                    'startModulesQueue', 'processModules' => 'apps',
+                    default => 'database',
+                };
                 if ($this->_bModulesBatch)
                     $this->clearModulesQueue(true);
                 return $aErrors;
