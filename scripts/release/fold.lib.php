@@ -12,6 +12,8 @@ class Fold
 {
     /** Tables whose rows have no unique key of their own, with the columns that name a row. */
     public const KEYS = [
+        // The Homepage group is seeded with UNIX_TIMESTAMP() on each install.
+        'bx_messenger_groups' => ['module', 'url'],
         'sys_acl_actions' => ['Module', 'Name'],
         // Only the id is unique: the seeds are told apart by what they are. A copy made in Studio keeps
         // those and has duplicate = 1, so `duplicate` in the key leaves the site's copies alone.

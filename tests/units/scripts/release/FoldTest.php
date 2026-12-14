@@ -712,6 +712,23 @@ class FoldTest extends TestCase
         return $o;
     }
 
+    public function testMessengerHomepageKeepsItsInstallationTime(): void
+    {
+        $sLabel = 'bx_messenger/install.sql';
+        $sTable = 'bx_messenger_groups';
+        $aRow = ['module' => 'bx_messenger_pages', 'url' => 'i=index', 'added' => '1797191681'];
+        $aNew = array_replace($aRow, ['added' => '1797191699']);
+        $aSchema = [$sTable => $this->_table(array_fill_keys(array_keys($aRow), $this->_col('varchar(255)')))];
+        $o = $this->_fold($aSchema, $aSchema);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
+        $this->_set($o, '_aEffects', [
+            'old' => [$sLabel => [$sTable => [[], [$aRow]]]],
+            'new' => [$sLabel => [$sTable => [[], [$aNew]]]],
+        ]);
+
+        $this->assertSame([], self::_statements($o->rows($sLabel, 'install'), 'install'));
+    }
+
     /** The statements of a scope, rows then deletions. */
     private static function _statements(array $aRows, string $sScope): array
     {
