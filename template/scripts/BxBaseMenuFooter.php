@@ -179,16 +179,14 @@ class BxBaseMenuFooter extends BxTemplMenu
                     break;
 
                 case 'switch_template':
-                    $aTemplates = get_templates_array(true, true);
-
-                    $sTemplateName = $this->_oTemplate->getCode();                    
-                    $sTemplateTitle = isset($aTemplates[$sTemplateName]) ? $aTemplates[$sTemplateName] : '';
-
-                    $sTitle = _t('_sys_menu_item_title_switch_template_mask', $aItems[$iKey]['title'], $sTemplateTitle);
-
-                    $aItems[$iKey]['title'] = $sTitle;
-                    $aItems[$iKey]['bx_if:title']['condition'] = (bool)$sTitle;
-                    $aItems[$iKey]['bx_if:title']['content']['title'] = $sTitle;
+                    // The base menu already resolved Studio's Icon only setting, including the no-icon fallback.
+                    if(!$this->_bIsApi && $aItem['bx_if:title']['condition']) {
+                        $aTemplates = get_templates_array(true, true);
+                        $sTemplateTitle = $aTemplates[$this->_oTemplate->getCode()] ?? '';
+                        $sTitle = _t('_sys_menu_item_title_switch_template_mask', $aItem['title'], $sTemplateTitle);
+                        $aItems[$iKey]['title'] = $sTitle;
+                        $aItems[$iKey]['bx_if:title']['content']['title'] = $sTitle;
+                    }
 
                     // Opens its menu at itself, as the language switcher (bx_menu_popup marks it expanded); in the
                     // account menu that menu stays open under it (bx_menu_popup_inline).
@@ -266,7 +264,7 @@ class BxBaseMenuFooter extends BxTemplMenu
         ]);
 
         $a['title'] = $sTitle;
-        $a['bx_if:title']['condition'] = true;
+        $a['bx_if:title']['condition'] = empty($a['icon_only']);
         $a['bx_if:title']['content']['title'] = $sTitle;
         $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' title="' . bx_html_attribute($sLabel) . '" aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
 
