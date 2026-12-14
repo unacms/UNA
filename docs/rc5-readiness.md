@@ -11,11 +11,32 @@
 - Priority matched on all 1,881 notification rows, including 64 important emails. A replay preserved a changed priority. Three preloaded preview modules retained their flags. Font Awesome sites kept their icon names. A separate Lucide trial converted names and preserved a custom icon.
 - Both packaged UNA sites ran the same 150 guest URLs at 1440, 820 and 390 pixels. Each had 354 successful responses and 96 HTTP 404 responses. The 32 unavailable paths at each width comprised six missing identifiers, six Podcasts routes and 20 URLs for different demo content. All 18 content links collected from the upgraded site opened at all three widths. Both packages served theme-aware SVG branding.
 
-### Differences to review before publication
+### Review of the 922 differences on 14 December
 
-The comparator returned exit code 1 with 928 differences. Froala accounts for one module and two tables. Of 403 file results, 210 differ only in line endings, 90 in module compatibility versions and 103 exist only on upgrade. Of 423 language results, 404 keys exist only on upgrade and 19 strings changed. The 99 data entries include preserved icons and the home layout. All 19 changed strings matched after normalizing line endings. The 93 explicit notification titles on the upgraded site matched the keys resolved on the fresh site in both English and Russian. Review the remaining differences before approval.
+The original 928 reports fell to 922 after the intervening fixes. The comparison counts lines of output. A single line can describe hundreds of rows. The raw comparator still exited 1 with 921 differences after the three changes below, before repairing the historical payment registry. Keep that output for review.
 
-The pre-merge trial produced 95 module packs. Arrange separate distribution for Media and Podcasts. Repeat preparation from the selected folded master commit and record new hashes for the actual artifacts. Keep native device, external provider and recovery checks open.
+| Area | Before | After | Disposition |
+|---|---:|---:|---|
+| Module versions and schema | 3 | 3 | The RC4 site retains Froala and its two tables. A fresh installation omits this deprecated editor. Keep the existing data. |
+| Files | 403 | 403 | 210 line-ending differences, 90 module compatibility declarations, 3 extra Git ignore files and 100 extra Messenger source or metadata files. No unexplained changed runtime files. |
+| Language strings | 423 | 423 | 19 line-ending differences and 404 upgrade-only keys across Podcasts (357), Media (35), Froala (8) and the system (4). No missing keys. |
+| Data | 93 | 92 | Reviewed 22 tables before the fixes. Compare linked records by name and purpose because installation order changes numeric IDs. The payment selector still needs a separate repair on previously affected sites. |
+
+- [#6980](https://github.com/unacms/UNA/pull/6980) corrected the object references in recommendation queries. All 18 criteria now agree. [#6983](https://github.com/unacms/UNA/pull/6983) restored the web headers on nine existing profile feed blocks. A second application changed zero rows.
+- [#6982](https://github.com/unacms/UNA/pull/6982) refreshes the selected payment module during batch installation. The seven-module reproducer went from two registrations to seven. An upgraded RC4 database still had four registrations against 12 on the matching fresh site. This affects the module selector for processed orders.
+- On a restored copy, compare the active provider's registry with a clean install using the same enabled modules and paid-join configuration. For each confirmed missing, enabled dependency only, run `BxDolPayments::getInstance()->updateDependentModules($sName, true)` in a bootstrapped maintenance process. Recheck the processed order selector. The trial registered the eight missing names and retained 12 unique names on replay. Do not replace custom registrations or switch the provider. No live payments were exercised.
+- All 1,881 notification settings agreed by handler. All 93 Ads titles resolved identically in English and Russian. The replay kept a manual priority choice. The 54 search registrations were unique and retained the operator's Polls exclusion.
+- The other differences reflect preserved home and dashboard layouts, cover defaults on 435 pages and 23 existing sections, app sync state, ordering, linked IDs, seeded profile jobs and Froala registrations. The 12 setting values cover upgrade defaults, configured Jitsi, legal text review and the unsigned image cutoff. Preserve site choices. Verify the effective menu, Polls visibility and inherited covers on a customised site.
+
+### Package and recovery evidence
+
+The local rehearsal used source `129839dcc2` and generated package commit `f14d975bf4`. The only source difference from [merged master](https://github.com/unacms/UNA/commit/d66c7e0d707c39465abbd501a53c4b1b2b9eb5ab) was the separate Timeline language-key change in #6981. This build is for testing only. Verify fresh hashes on the frozen release commit.
+
+- The RC5 archive SHA-256 was `163693a44b322272a128800dcbe590165e6aa17b3860eadf63feb1f42e5c3d37`. The RC4 to RC5 patch SHA-256 was `1478874b5aa2c4d09a0eac39a59d04db5a0bfa344900254dd927866f20678c3a`. Both archives verified. The build produced 95 module packs. Distribute Media and Podcasts separately.
+- The populated 94-module upgrade recorded 423 applied migrations and the three expected skips for disabled Ads and unsynced Polls. After enabling and syncing, the beta channel and RC5 version persisted with 426 records and nothing pending. The fresh site had 93 modules.
+- On a separate RC4 fixture, interruption, a deliberate SQL failure and a waiting migration each prevented the system version from advancing. Clearing the faults allowed the patch to finish. A separate restore of files and database also upgraded successfully, with 90 applied migrations, no pending work and five unique search registrations.
+- Merged master at `d66c7e0d70` passed 2,609 units with 20,537 assertions after the live DNS test fixture resolved. The release runner passed 498 distinct PHP cases, 15 NEO tests and three Python tests. The separate payment selection run passed 15 tests with 36 assertions.
+- Keep publication on hold for the final artifact rehearsal, provider and device journeys and release owner sign-off. Repeat the registry comparison before approving an upgrade.
 
 ## Post-merge retest on 14 December
 
