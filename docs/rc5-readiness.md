@@ -1,6 +1,6 @@
 # UNA 15 RC5 readiness
 
-**Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) is the base for [#6954](https://github.com/unacms/UNA/pull/6954). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
+**Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
 ## RC5 fold and package rehearsal on 14 December
 
@@ -13,9 +13,9 @@
 
 ### Differences to review before publication
 
-The comparator returned exit code 1 with 928 differences. Froala accounts for one module and two tables. Of 403 file results, 210 differ only in line endings, 90 in module compatibility versions and 103 exist only on upgrade. Of 423 language results, 404 keys exist only on upgrade and 19 strings changed. The 99 data entries include preserved icons and the home layout. Review the remaining differences, including the 93 notification title fields, before approval.
+The comparator returned exit code 1 with 928 differences. Froala accounts for one module and two tables. Of 403 file results, 210 differ only in line endings, 90 in module compatibility versions and 103 exist only on upgrade. Of 423 language results, 404 keys exist only on upgrade and 19 strings changed. The 99 data entries include preserved icons and the home layout. All 19 changed strings matched after normalizing line endings. The 93 explicit notification titles on the upgraded site matched the keys resolved on the fresh site in both English and Russian. Review the remaining differences before approval.
 
-The trial produced 95 module packs. Arrange separate distribution for Media and Podcasts. Repeat preparation from the selected folded master commit and record new hashes for the actual artifacts. Keep native device, external provider and recovery checks open.
+The pre-merge trial produced 95 module packs. Arrange separate distribution for Media and Podcasts. Repeat preparation from the selected folded master commit and record new hashes for the actual artifacts. Keep native device, external provider and recovery checks open.
 
 ## Post-merge retest on 14 December
 
@@ -69,7 +69,7 @@ Repeat the affected journeys on the packaged installation and an upgraded site. 
 
 ## Fold history
 
-The [review of #6891](https://github.com/unacms/UNA/pull/6891#issuecomment-7664232009) identified migrations outside the earlier fold. The replacement in #6954 was regenerated from the newer input. Verify the merged tree against the rehearsed candidate before cutting the release.
+The [review of #6891](https://github.com/unacms/UNA/pull/6891#issuecomment-7664232009) identified migrations outside the earlier fold. The replacement in #6954 was regenerated from the newer input. The merged tree matched the reviewed merge candidate exactly. Subsequent fixes to the database need new migrations.
 
 - Account for all legacy files before retiring `BxDolMigrations::SCOPE_REQUIRED_AFTER`. Update the `packs.py folded` guard in the same change so that preparation still rejects an incomplete fold.
 - Check existing tour progress in the system PHP baseline. Record the dev-channel outcome for `search_tab_off` separately. A clean RC4 upgrade cannot show the effect on a site that ran earlier dev migrations.
@@ -97,8 +97,8 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 ## Release sign-off
 
 1. [ ] Record included PRs and a frozen master SHA with passing PHP 8.3 and 8.5, migration, NEO and required CI checks. Re-run the acceptance command and retain the reports.
-2. [ ] Follow the [release instructions](../scripts/release/README.md). Give the dedicated fold process sufficient memory. The trial exceeded 1 GB and used `php -d memory_limit=-1` only for the isolated fold. Review all warnings and difference files before writing. Run `fold-patches.sh 15.0.0-RC5 --scratch --check` and check the written baselines as well. Validate migrations, run MigrationsDbTest, review and merge the fold once. Record the fold PR and merged SHA.
+2. [x] Follow the [release instructions](../scripts/release/README.md). Give the dedicated fold process sufficient memory. The trial exceeded 1 GB and used `php -d memory_limit=-1` only for the isolated fold. Review all warnings and difference files before writing. Run `fold-patches.sh 15.0.0-RC5 --scratch --check` and check the written baselines as well. Validate migrations, run MigrationsDbTest, review and merge the fold once. The fold PR and merged SHA are recorded above.
 3. [ ] Cut RC5 from folded master. Record the candidate SHA, system and module manifests, coverage, package and patch SHA-256 hashes. Carry subsequent changes as new migrations. Never rewrite merged baselines.
-4. [x] Repeat the [94-module rehearsal](https://github.com/unacms/UNA/issues/6652) on a disposable, populated RC4 snapshot. Keep one module disabled and another enabled with `sync_app=0`. Include customised menus, languages, content and retained settings. Record the installed modules and compare the packaged upgrade with a fresh RC5 install.
+4. [ ] Use the final release packages to repeat the [94-module rehearsal](https://github.com/unacms/UNA/issues/6652) on a disposable, populated RC4 snapshot. Keep one module disabled and another enabled with `sync_app=0`. Include customised menus, languages, content and retained settings. Record the installed modules and compare the packaged upgrade with a fresh RC5 install.
 5. [ ] Verify the saved update channel, versions and ledger. Expect only install migrations for a disabled module and no app migrations when sync is off. Check the resulting state after enabling and syncing, then rerun migrations. A failed or waiting migration must prevent the pack from advancing its version. Verify recovery after interruption and a restore from snapshot.
 6. [ ] Complete the package journeys in `scripts/release/check/rc5.md`. Record the operator's first session, onboarding, member sign-up and profile creation, first use of installed modules and the corresponding NEO experience. Record browser, device, app build, reviewer and evidence. Resolve unexplained differences and record the release owner's decision before tagging.
