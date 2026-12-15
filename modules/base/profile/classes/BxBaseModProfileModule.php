@@ -2836,6 +2836,8 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
                 $oMetaMenu->setContext($aParams['context']);
 
             $aResult['meta'] = $oMetaMenu->getCodeAPI();
+            if(!isLogged() && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta)
+                $aResult['guest_card'] = $oMetaMenu->getGuestCardOptions();
         }
 
         if ($bAllowedView) {

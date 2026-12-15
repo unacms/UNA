@@ -811,16 +811,18 @@ export function UnitProfileCard({ data, unitType, module, subtitle = null, subti
                             <UnitProfileConnections data={data} skeleton={isSkeleton} />
                         ) : null}
                     </View>
-                    <UnitActions
-                        primaryMenuItem={primaryMenuItem}
-                        secondaryMenuItem={secondaryMenuItem}
-                        skeleton={isSkeleton}
-                        className="flex-none flex-row sm:flex-col gap-2"
-                        primaryClassName="sm:w-full"
-                        compactOnMobile
-                        secondaryClassName="sm:w-full"
-                        skeletonClassName="h-9 w-24 sm:w-full"
-                    />
+                    {isSkeleton || primaryMenuItem || secondaryMenuItem ? (
+                        <UnitActions
+                            primaryMenuItem={primaryMenuItem}
+                            secondaryMenuItem={secondaryMenuItem}
+                            skeleton={isSkeleton}
+                            className="flex-none flex-row sm:flex-col gap-2"
+                            primaryClassName="sm:w-full"
+                            compactOnMobile
+                            secondaryClassName="sm:w-full"
+                            skeletonClassName="h-9 w-24 sm:w-full"
+                        />
+                    ) : null}
                     {deleteMenuItem ? <View className="sm:hidden flex-none">{deleteMenuItem}</View> : null}
                 </View>
             </View>

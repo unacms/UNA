@@ -110,3 +110,14 @@ test('the members come first in the group of avatars', () => {
     assert.deepEqual(mergeConnectionProfiles(getCardPreviewLists({ followers_list: [tom] })), [tom]);
     assert.deepEqual(mergeConnectionProfiles(getCardPreviewLists(null)), []);
 });
+
+test('guest card counts and face previews follow the visible Studio items, including an empty menu', () => {
+    const row = { module: 'bx_organizations', members_count: 2, members_list: [lily], followers_count: 5, followers_list: [tom] };
+    const visible = (counts: string[]) => ({ ...row, guest_card: { counts } });
+    assert.deepEqual(getCardCountParts(visible(['members'])).map(p => p.count), [2]);
+    assert.deepEqual(getCardPreviewLists(visible(['members'])), [[lily]]);
+    assert.deepEqual(getCardCountParts(visible(['followers', 'members'])).map(p => p.count), [5, 2]);
+    assert.deepEqual(getCardCountParts(visible([])), []);
+    assert.deepEqual(getCardPreviewLists(visible([])), []);
+    assert.deepEqual(getCardCountParts(row).map(p => p.count), [2, 5]);
+});

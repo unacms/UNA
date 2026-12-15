@@ -166,9 +166,11 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         if(!empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
             $oProfile = BxDolProfile::getInstanceByContentAndType($aData[$CNF['FIELD_ID']], $this->_aModule['name']);
             if ($oProfile !== false) {
-                $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), false);
+                // Match the site's member counter. Pending requests are not members.
+                $bConfirmedOnly = isset($aResult['guest_card']);
+                $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), $bConfirmedOnly);
                 if(getParam('sys_api_conn_in_prof_units') == 'on')
-                    $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+                    $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), $bConfirmedOnly, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
             }
         }
 

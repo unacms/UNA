@@ -85,6 +85,31 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         ]);
     }
 
+    /**
+     * Counts are site menu items, not app action buttons. Send their configured
+     * order and visibility with the guest card. The client already has the totals.
+     */
+    public function getGuestCardOptions()
+    {
+        $aKeys = ['members' => 'members', 'friends' => 'friends', 'subscribers' => 'followers'];
+        $aCounts = [];
+        if($this->_bContentPublic && $this->_oContentProfile) {
+            foreach($this->_aObject['menu_items'] as $sName => $aItem) {
+                if(!isset($aKeys[$sName]) || empty($aItem['active']) || !$this->_isVisible($aItem) || !$this->_isVisibleInContext($aItem))
+                    continue;
+                if($sName === 'friends' && !$this->_oModule->_oConfig->isFriends())
+                    continue;
+
+                $aCounts[] = $aKeys[$sName];
+            }
+        }
+
+        return [
+            'counts' => $aCounts,
+            'show_view' => !empty($this->_oModule->_oConfig->CNF['T']['txt_unit_view']),
+        ];
+    }
+
     protected function _isCountShown($sName)
     {
         if(!isset($this->_aObject['menu_items'][$sName])) {
