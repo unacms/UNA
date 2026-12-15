@@ -995,7 +995,10 @@ jobs:
       with:
         php-version: '8.5'
         extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
-        ini-values: short_open_tag=On, memory_limit=1G, display_errors=On
+        # display_errors off: a notice or deprecation printed into an AJAX response breaks its JSON (the
+        # avatar upload hung after the crop dialog because of Intervention's PHP 8.5 deprecations).
+        # Errors still go to the server log, which is uploaded with the results.
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=Off, log_errors=On
 
     - name: Restore dependencies
       uses: actions/cache/restore@v6
