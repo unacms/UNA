@@ -582,7 +582,7 @@ function bx_a11y_mark_switches()
 
     $('[data-bx-a11y-switch]').each(function() {
         var bOn = bx_a11y_effective($(this).attr('data-bx-a11y-switch'));
-        $(this).attr('data-bx-a11y-marked', '1').find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+        $(this).attr('data-bx-a11y-marked', '1').toggleClass('on', bOn).toggleClass('off', !bOn)
             .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false');
     });
 }
@@ -881,6 +881,77 @@ function bx_center_content (sSel, sBlockStyle, bListenOnResize) {
 
     eCenter.css("padding-left", iLeft);
 }
+
+/**
+ * Delegated tooltips also work inside menus loaded after the page. Keep the bubble
+ * outside scrolling containers and never clamp it across its trigger.
+ */
+(function () {
+    const selector = '[data-bx-tooltip]';
+    const gap = 10, pad = 8;
+    let anchor, bubble, timer;
+
+    function hide() {
+        clearTimeout(timer);
+        bubble?.remove();
+        anchor = bubble = null;
+        window.removeEventListener('resize', position);
+        window.removeEventListener('scroll', position, true);
+    }
+
+    function position() {
+        if (!anchor?.isConnected || !bubble)
+            return hide();
+
+        const r = anchor.getBoundingClientRect();
+        const {width, height} = bubble.getBoundingClientRect();
+        const right = document.documentElement.clientWidth;
+        const bottom = document.documentElement.clientHeight;
+        const above = r.top - gap - height;
+        const below = r.bottom + gap;
+        const fitsTop = above >= pad;
+        const fitsBottom = below + height <= bottom - pad;
+        if ((!fitsTop && !fitsBottom) || r.bottom <= 0 || r.top >= bottom || !r.width)
+            return hide();
+
+        const top = fitsTop && (anchor.dataset.bxTooltipSide === 'top' || !fitsBottom);
+        bubble.style.top = (top ? above : below) + 'px';
+        bubble.style.left = Math.max(pad, Math.min((r.left + r.right - width) / 2, right - width - pad)) + 'px';
+    }
+
+    function show() {
+        if (!anchor?.isConnected || anchor.getAttribute('aria-expanded') === 'true')
+            return hide();
+
+        bubble = document.createElement('div');
+        bubble.className = 'bx-tooltip';
+        bubble.setAttribute('role', 'tooltip');
+        bubble.textContent = anchor.dataset.bxTooltip;
+        document.body.appendChild(bubble);
+        window.addEventListener('resize', position);
+        window.addEventListener('scroll', position, true);
+        position();
+    }
+
+    $(document).on('mouseenter focusin', selector, function (e) {
+        const keyboard = e.type === 'focusin';
+        if (keyboard ? !this.matches(':focus-visible') : !window.matchMedia('(hover: hover)').matches)
+            return;
+
+        hide();
+        anchor = this;
+        if (keyboard)
+            show();
+        else
+            timer = setTimeout(show, 600);
+    }).on('mouseleave focusout pointerdown click', selector, function () {
+        if (anchor === this)
+            hide();
+    }).on('keydown', function (e) {
+        if (e.key === 'Escape' && anchor)
+            hide();
+    });
+})();
 
 /**
  * Show pointer popup with menu from URL.
@@ -2174,6 +2245,11 @@ function bx_set_color_scheme_html()
 function bx_sync_theme_color()
 {
     var bDark = document.documentElement.classList.contains('dark');
+
+    // The bundled FullCalendar palette inherits its colours from this attribute.
+    document.querySelectorAll('[data-bx-calendar]').forEach(function (oCalendar) {
+        oCalendar.dataset.colorScheme = bDark ? 'dark' : 'light';
+    });
 
     document.querySelectorAll('meta[name="theme-color"][data-bx-dark]').forEach(function (oMeta) {
         if(oMeta.dataset.bxLight === undefined)

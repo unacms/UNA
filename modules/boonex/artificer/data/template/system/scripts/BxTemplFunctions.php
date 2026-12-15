@@ -75,14 +75,14 @@ class BxTemplFunctions extends BxBaseFunctions
                 continue;
 
             $iLogoHeight = (int)$oDesigns->{'getSite' . $sTypeUc . 'Height'}();
-            $sLogoHeight = $iLogoHeight > 0 ? 'height:' . round($iLogoHeight/16, 3) . 'rem;' : '';
+            $sLogoHeight = $iLogoHeight > 0 ? 'height:calc(' . round($iLogoHeight/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
             /**
              * Generic (SVG) images get the height only, the browser derives the width from the image's own aspect ratio.
              * Uploaded images use the dimensions from Designs settings.
              */
             $iLogoWidth = $aSource['source'] != BxDolDesigns::LOGO_SOURCE_BUILTIN ? (int)$oDesigns->{'getSite' . $sTypeUc . 'Width'}() : 0;
-            $sLogoWidth = $iLogoWidth > 0 ? 'width:' . round($iLogoWidth/16, 3) . 'rem;' : '';
+            $sLogoWidth = $iLogoWidth > 0 ? 'width:calc(' . round($iLogoWidth/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
             // width/height attributes let the browser reserve the space before the image arrives
             $aSize = BxDolDesigns::getLogoSizeAttrs(

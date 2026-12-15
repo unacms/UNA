@@ -31,6 +31,25 @@
     var sections = function (sStep) {
         return oForm.querySelectorAll('.bx-form-section-wrapper[data-step="' + sStep + '"]');
     };
+    var markSteps = function () {
+        var oMessage = document.querySelector('.bx-install-site-config .bx-install-error-message');
+        if (oMessage)
+            oMessage.hidden = oMessage.dataset.step && oMessage.dataset.step !== sCurrent;
+        document.querySelectorAll('.bx-install-stepper li').forEach(function (oItem) {
+            var sStep = oItem.dataset.step;
+            var bError = Array.from(sections(sStep)).some(function (o) {
+                return o.querySelector('[aria-invalid="true"]');
+            }) || !!(oMessage && oMessage.dataset.step === sStep);
+            oItem.classList.toggle('is-error', bError);
+            if (bError) {
+                oItem.setAttribute('role', 'button');
+                oItem.tabIndex = 0;
+            } else {
+                oItem.removeAttribute('role');
+                oItem.removeAttribute('tabindex');
+            }
+        });
+    };
     var show = function (sStep, bFocus) {
         sCurrent = sStep;
         var iStep = aSteps.indexOf(sStep);
@@ -56,6 +75,7 @@
                 oItem.removeAttribute('aria-current');
         });
 
+        markSteps();
         if (bFocus) {
             var oFirst = sections(sStep)[0];
             var oInput = oFirst && oFirst.querySelector('input:not([type="hidden"]), select');
@@ -65,6 +85,53 @@
         }
     };
 
+    document.querySelectorAll('.bx-install-stepper li').forEach(function (oItem) {
+        var jump = function (e) {
+            if (oItem.classList.contains('is-error') && !oSubmit.disabled) {
+                e.preventDefault();
+                show(oItem.dataset.step, true);
+            }
+        };
+        oItem.addEventListener('click', jump);
+        oItem.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ')
+                jump(e);
+        });
+    });
+
+    var clearWarning = function (oInput) {
+        if (!oInput.hasAttribute('aria-invalid'))
+            return;
+        var oWarn = document.getElementById(oInput.id + '-error');
+        if (oWarn)
+            oWarn.remove();
+        oInput.removeAttribute('aria-invalid');
+        var sDesc = (oInput.getAttribute('aria-describedby') || '').replace(oInput.id + '-error', '').trim();
+        if (sDesc)
+            oInput.setAttribute('aria-describedby', sDesc);
+        else
+            oInput.removeAttribute('aria-describedby');
+    };
+    var warn = function (oInput, sMessage) {
+        clearWarning(oInput);
+        var oWarn = document.createElement('div');
+        oWarn.className = 'bx-form-warn';
+        oWarn.id = oInput.id + '-error';
+        oWarn.textContent = sMessage;
+        oInput.closest('.bx-form-input-wrapper').after(oWarn);
+        oInput.setAttribute('aria-describedby', (oWarn.id + ' ' + (oInput.getAttribute('aria-describedby') || '')).trim());
+        oInput.setAttribute('aria-invalid', 'true');
+    };
+    oForm.addEventListener('input', function (e) {
+        if (!e.target.hasAttribute('aria-invalid'))
+            return;
+        clearWarning(e.target);
+        var oMessage = document.querySelector('.bx-install-site-config .bx-install-error-message');
+        if (oMessage && oMessage.dataset.step === sCurrent)
+            oMessage.remove();
+        markSteps();
+    });
+
     // the browser's own checks of the step's fields, shown the way the server shows its messages
     var valid = function (sStep) {
         var oFirstBad = null;
@@ -72,30 +139,15 @@
             oSection.querySelectorAll('input, select').forEach(function (oInput) {
                 if ('hidden' === oInput.type || 'checkbox' === oInput.type)
                     return;
-                var oWrapper = oInput.closest('.bx-form-value');
-                var oWarn = oWrapper.querySelector('.bx-form-warn');
-                if (oInput.checkValidity()) {
-                    if (oWarn && oWarn.hasAttribute('data-client'))
-                        oWarn.remove();
-                    if (!oWarn || oWarn.hasAttribute('data-client'))
-                        oInput.removeAttribute('aria-invalid');
+                if (oInput.checkValidity())
                     return;
-                }
-                if (!oWarn) {
-                    oWarn = document.createElement('div');
-                    oWarn.className = 'bx-form-warn';
-                    oWarn.setAttribute('data-client', '1');
-                    oWarn.id = oInput.id + '-error';
-                    oInput.closest('.bx-form-input-wrapper').after(oWarn);
-                    oInput.setAttribute('aria-describedby', (oWarn.id + ' ' + (oInput.getAttribute('aria-describedby') || '')).trim());
-                }
                 var v = oInput.validity;
-                oWarn.textContent = v.valueMissing ? oMessages.required : (v.typeMismatch && oMessages[oInput.type] ? oMessages[oInput.type] : oInput.validationMessage);
-                oInput.setAttribute('aria-invalid', 'true');
+                warn(oInput, v.valueMissing ? oMessages.required : (v.typeMismatch && oMessages[oInput.type] ? oMessages[oInput.type] : oInput.validationMessage));
                 if (!oFirstBad)
                     oFirstBad = oInput;
             });
         });
+        markSteps();
         if (oFirstBad)
             oFirstBad.focus();
         return !oFirstBad;
@@ -185,10 +237,60 @@
             oModules.dispatchEvent(new Event('change'));
     }
 
-    // a second click while the database is created would start over
-    oForm.addEventListener('submit', function () {
-        var oButton = oForm.querySelector('button[type="submit"]');
-        setTimeout(function () { oButton.disabled = true; oButton.setAttribute('aria-busy', 'true'); }, 0);
+    // Keep password inputs in this document through a failed attempt.
+    oForm.addEventListener('submit', async function (e) {
+        if (!window.fetch)
+            return;
+        e.preventDefault();
+        if (oSubmit.disabled)
+            return;
+
+        var oData = new FormData(oForm);
+        oData.set(oSubmit.name, oSubmit.value);
+        oForm.inert = true;
+        oSubmit.disabled = true;
+        oSubmit.setAttribute('aria-busy', 'true');
+        var oResult;
+        try {
+            var oResponse = await fetch(oForm.action, {
+                method: 'POST', body: oData, headers: {Accept: 'application/json'}, redirect: 'error'
+            });
+            oResult = await oResponse.json();
+            if (oResponse.ok && oResult.ok === true) {
+                window.location.assign('index.php?action=modules');
+                return;
+            }
+            if (!oResponse.ok || !oResult.errors)
+                throw new Error();
+        } catch (e) {
+            oResult = {step: sCurrent, errors: {general: <?php echo json_encode(_t('_sys_inst_modules_network_error')); ?>}};
+        }
+        oForm.inert = false;
+        oSubmit.disabled = false;
+        oSubmit.removeAttribute('aria-busy');
+
+        var oMessage = document.querySelector('.bx-install-site-config .bx-install-error-message');
+        if (!oMessage) {
+            oMessage = document.createElement('div');
+            oMessage.className = 'bx-install-error-message';
+            oMessage.setAttribute('role', 'alert');
+            oForm.before(oMessage);
+        }
+        oMessage.textContent = oResult.errors.general || '';
+        oForm.querySelectorAll('input, select').forEach(function (oInput) {
+            clearWarning(oInput);
+            if (Object.prototype.hasOwnProperty.call(oResult.errors, oInput.name))
+                warn(oInput, oResult.errors[oInput.name]);
+        });
+        var oBad = oForm.querySelector('[aria-invalid="true"]');
+        var sStep = oBad ? oBad.closest('[data-step]').dataset.step : oResult.step;
+        if (oMessage.textContent)
+            oMessage.dataset.step = sStep;
+        else
+            oMessage.remove();
+        show(sStep, true);
+        if (oBad)
+            oBad.focus();
     });
 })();
 </script>

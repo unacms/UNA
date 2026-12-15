@@ -235,10 +235,15 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
             }
         }
 
+        // Skip own profiles before a criterion spends its weighted share of the list.
+        $aOwnProfiles = $this->getConnection() === 'sys_profiles_friends' ?
+            BxDolProfileQuery::getInstance()->getProfilesByAccount($oProfile->getAccountId()) : [];
         $aResults = [];
         foreach($aCriterionItems as $sCriteria => $aItems) {
             $iCriteriaResults = 0;
             foreach($aItems as $iId => $iValue) {
+                if(isset($aOwnProfiles[$iId]))
+                    continue;
                 if(!isset($aResults[$iId]))
                     $aResults[$iId] = 0;
 

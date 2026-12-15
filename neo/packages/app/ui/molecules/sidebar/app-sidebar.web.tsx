@@ -1,8 +1,10 @@
 'use client';
+import { useHeaderLogo } from 'app/lib/hooks/use-header-logo';
 import { useContext, useEffect, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { NeoButton, NeoButtonLink } from 'app/design/controls';
 import { Icon } from 'app/ui/atoms/icon';
 import Image from 'app/ui/atoms/image';
@@ -73,7 +75,7 @@ function SidebarRow({ item, url, icon }: Readonly<{ item: MenuItem; url: string;
                     ? <Image src={picture as string} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
                     : <Icon icon={iconName} size="20" className={current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'} />}
             </View>
-            <Text numberOfLines={1} className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm leading-5 font-medium ${current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'}`}>{title}</Text>
+            <MenuLabel className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm font-medium ${current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'}`}>{title}</MenuLabel>
             {!!count && count !== '0' && <Text className="neo-app-sidebar-label flex-none px-2 text-xs leading-4 font-medium text-muted-foreground">{count}</Text>}
         </View>
     );
@@ -150,6 +152,7 @@ function SidebarMenu({ object, url }: Readonly<{ object: string; url: string }>)
 
 /** The first row: the logo (its mark in the narrow sidebar), Search and Add, 44px and 12px apart; in the drawer, its close button. */
 function SidebarHead() {
+    const { height } = useHeaderLogo();
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
     const addMenu = useMenuAddItems(true);
@@ -161,8 +164,8 @@ function SidebarHead() {
     return (
         <View className="neo-app-sidebar-head flex-none flex-row items-center gap-3">
             <Link href="/home" alt={t('Home')} className="neo-app-sidebar-logo flex min-h-11 min-w-11 shrink items-center">
-                <View className="neo-app-sidebar-logo-full">{appStatic('logo', { mode: 'full', height: 36 })}</View>
-                <View className="neo-app-sidebar-logo-mark">{appStatic('logo', { mode: 'mark', height: 36 })}</View>
+                <View className="neo-app-sidebar-logo-full">{appStatic('logo', { mode: 'full', height })}</View>
+                <View className="neo-app-sidebar-logo-mark">{appStatic('logo', { mode: 'mark', height })}</View>
             </Link>
             <View className="neo-app-sidebar-tools flex-row items-center gap-3">
                 {hasSearch && <Search params={{ trigger: buttonProps }} />}

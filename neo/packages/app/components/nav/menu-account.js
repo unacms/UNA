@@ -27,13 +27,10 @@ import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 export default function MenuAccount({ buttonProps, children }) {
     const redirectdRef = useRef()
     const { currentUser, setCurrentUser } = useCurrentUser()
-    // `menu_account` / `menu_footer` settings pin the items; unset, they come from UNA's menus.
+    // MenuFooter handles its own static settings and the shared Navigation menu.
     const staticAccount = appSetting('menu_items', 'menu_account');
-    const staticFooter = appSetting('menu_items', 'menu_footer');
     const useStaticAccount = Array.isArray(staticAccount) && staticAccount.length > 0;
-    const useStaticFooter = Array.isArray(staticFooter) && staticFooter.length > 0;
     const { menuData: accountMenuData } = useMenuData(useStaticAccount ? null : appSetting('menu_items', 'objects', 'account'));
-    const { menuData: footerMenuData } = useMenuData(useStaticFooter ? null : appSetting('menu_items', 'objects', 'footer'));
     
     const [data, setData] = useState(false)
     const profileFetchRef = useRef(null)
@@ -70,10 +67,6 @@ export default function MenuAccount({ buttonProps, children }) {
                 profileFetchRef.current = null
             })
     }, [menuOpen, data, hasProfileSwitcher])
-
-    const menu_footer_items = useStaticFooter
-        ? menuItemsByName('', staticFooter, currentUser)
-        : menuItemsByNameNew('menu_post', footerMenuData, currentUser)
 
     let profile = null
     if (currentUser) {
@@ -310,14 +303,11 @@ export default function MenuAccount({ buttonProps, children }) {
                     }
                 })}
                 footer={
-                    menu_footer_items.length > 0 ? (
-                        <MenuFooter
-                            cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
-                            itemClassName="text-xs text-nowrap"
-                            menu_items={menu_footer_items}
-                            size="xs"
-                        />
-                    ) : null
+                    <MenuFooter
+                        cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
+                        itemClassName="text-xs text-nowrap"
+                        size="xs"
+                    />
                 }
                 buttonProps={isButton ? buttonProps : undefined}
                 resolveContent={(contentKey) => appStatic(contentKey)}

@@ -141,7 +141,7 @@ class BxBaseGridColumnKindTest extends BxDolTestCase
     public function testStylesHaveTheCapsule(): void
     {
         $sCss = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/css/tailwind.css');
-        $this->assertMatchesRegularExpression('/body:not\(\.bx-std\) \.bx-btn\.bx-btn-capsule \{\s*@apply min-w-11 rounded-full tabular-nums;/', $sCss);
+        $this->assertMatchesRegularExpression('/body:not\(\.bx-std\) \.bx-btn\.bx-btn-capsule \{\s*@apply min-w-\[var\(--bx-control-regular\)\] rounded-full tabular-nums;/', $sCss);
         $this->assertMatchesRegularExpression('/\.bx-std \.bx-btn\.bx-btn-capsule \{\s*@apply min-w-9 rounded-full tabular-nums;/', $sCss);
     }
 }

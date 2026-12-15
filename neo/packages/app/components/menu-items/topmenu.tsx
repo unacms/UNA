@@ -5,7 +5,7 @@ import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
 import Tooltip from 'app/ui/atoms/tooltip'
 import DropdownMenu, { DropdownMenuOpenContext, type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
-import { NAVBAR_SIZES, navbarLookPadding, navbarRadius } from 'app/lib/navbar-size';
+import { navbarSize, navbarLookPadding, navbarRadius } from 'app/lib/navbar-size';
 import { useNavbarLook } from 'app/components/nav/navbar-look';
 
 /** A tab of the header's site menu (MenuTop). */
@@ -125,7 +125,7 @@ function MenuTopItemLook({ title, icon, isTitle, isActive = false, isPopup, chev
     const isOpen = isPopup && isMenuOpen;
     const isActiveOrOpen = isActive || isOpen;
     const navbarLook = useNavbarLook();
-    const spec = NAVBAR_SIZES[navbarLook.size];
+    const spec = navbarSize(navbarLook);
 
     // The hover label exists to name icon-only items (an item Studio marks "Icon only", or every
     // item while the bar is too narrow for labels). When the title is already rendered next to

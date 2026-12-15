@@ -1,3 +1,4 @@
+import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import React, { useEffect, useCallback, useState } from 'react';
 import Footer from 'app/customization/nav/footer';
@@ -135,6 +136,17 @@ export default function Layout(props) {
         if (densityPref === 'compact') root.dataset.density = 'compact';
         else delete root.dataset.density;
     }, [contrastPref, motionPref, densityPref]);
+
+    useEffect(() => {
+        if (densityPref !== 'compact') return;
+        const heights = compactFieldHeights(appSetting('theme', 'neo_button', 'compactHeights'));
+        const style = document.documentElement.style;
+        const previous = Object.keys(heights).map(key => [key, style.getPropertyValue(key)]);
+        for (const [key, value] of Object.entries(heights)) style.setProperty(key, value + 'px');
+        return () => {
+            for (const [key, value] of previous) style.setProperty(key, value);
+        };
+    }, [densityPref]);
 
     const handlePageShow = useCallback((event) => {
         storageClear();

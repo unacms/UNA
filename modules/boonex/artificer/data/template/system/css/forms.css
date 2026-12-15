@@ -546,6 +546,20 @@ html.dark .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-
     padding-top: 1.375rem;
     padding-bottom: 0.25rem;
 }
+/* A floating caption lives inside the field. Keep its space inside the compact control height. */
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive {
+    --bx-form-label-gap: 0;
+    --bx-adaptive-line: 1.25rem;
+}
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive:not(.bx-form-element-adaptive-floated) .bx-form-element:has(input:placeholder-shown:not(:focus)) .bx-form-caption:not(.bx-form-caption-oneline) {
+    top: calc((var(--bx-control-large) - 1.5rem) / 2);
+}
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive .bx-form-input-text,
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive .bx-form-input-wrapper-password .bx-form-input-password {
+    padding-top: var(--bx-adaptive-line);
+    padding-bottom: 0.125rem;
+    line-height: var(--bx-adaptive-line);
+}
 @media (prefers-reduced-motion: reduce) {
     html:not([data-motion="full"]) .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {
         transition: none;

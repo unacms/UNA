@@ -2,6 +2,53 @@
 
 **Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
+## Pre-release task retest on 15 December
+
+Reviewed the 12 open reports on the [RC5 testing board](https://unacms.com/tasks-home?context_pid=79499&list=63). This is a local test of the combined PRs. The older release archives predate these fixes.
+
+| Report | Result |
+| --- | --- |
+| 03, 04, 06 | [Icon aliases](https://github.com/unacms/UNA/pull/6998) cover both font sets. [Gallery sizing](https://github.com/unacms/UNA/pull/6997) covers mixed photos and video. [Entry reactions](https://github.com/unacms/UNA/pull/7002) use one counter. |
+| 08, 38 | [Installer recovery and Starter](https://github.com/unacms/UNA/pull/7000) passed a failed database login followed by correction and installation. A new operator without a profile saw Get started and Create your profile on desktop and at 375 px. The missing onboarding screen still needs a reproducible setup. |
+| 12, 14, 15, 22 | The feed author was visible at 375 px. Recheck the reported missing author with the failing content. Earlier changes address [suggestion overflow](https://github.com/unacms/UNA/pull/6902), [empty discussion columns](https://github.com/unacms/UNA/pull/6918) and the [home feed selector](https://github.com/unacms/UNA/pull/6919). |
+| 32 | [Same-account profile filtering](https://github.com/unacms/UNA/pull/6999) covers recommendations, connection notifications and fallback email. |
+| 39 | Compared one organiser account on the same event in UNA and NEO. Verified [start and end times](https://github.com/unacms/UNA/pull/7001), [description, post composer and feed](https://github.com/unacms/UNA/pull/7003), [Going and Following controls](https://github.com/unacms/UNA/pull/7007) and the [UNA calendar palette](https://github.com/unacms/UNA/pull/7005). The NEO calendar grid and additional event tabs remain open questions. |
+| 40 | [Preview messages](https://github.com/unacms/UNA/pull/7004) restored the empty Discussions state on desktop, tablet and phone. The [suggestion row](https://github.com/unacms/UNA/pull/7006) displayed the name that previously had zero width at 1024 px. Network showed one named suggestion. We could not reproduce the empty Network page with an eligible suggestion or the missing Posts link. Feed title and density parity remain open. |
+
+The combined checkout passed 204 focused PHP tests with 1,361 assertions, 190 release and migration tests with 5,116 assertions, and 45 NEO tests. The focused PHP process used a 512 MB limit and peaked at 239 MB. The existing NEO comparison found no additional lint or type errors.
+
+## Package retest on 15 December
+
+**Rehearsal only.** The first build of [a0062a08f0](https://github.com/unacms/UNA/commit/a0062a08f09d41921a72a9406a2bc9cae88f656d) returned the same Timeline feed twice on a new person profile. The RC4 upgrade returned it once. Rebuilt with [#7013](https://github.com/unacms/UNA/pull/7013) at `13e2656b81`. The web feed stays in the centre and the app gets one feed at the top. Applying the repair twice changed one row and then zero. A custom API configuration stayed intact.
+
+| Local candidate | Evidence |
+| --- | --- |
+| Full archive from `d167ca2128` | 24,113 files, SHA-256 `5b3a1b6998e7629bf1de0499740e42bd38a2f34be17028843385db1ea4d6a5e5` |
+| RC4 to RC5 patch from `e93be96ff8` | 4,923 files, SHA-256 `b49351f7fd1bce95944413f726dc32e6d3132f0dd1f8cef18a4a2bc69cf10b87` |
+| 95 module packs | Events 15.0.6 and Timeline 15.0.9 carried byte-identical copies of the three new app migrations in their packs and the full archive. Distribute Media and Podcasts separately. |
+
+All four final sites passed installed-version checks. None had failed or pending migrations.
+
+| Path | Result |
+| --- | --- |
+| Fresh, Timeline before Events | Verified 63 components, then 93 after installing additional modules. 429 baseline records. |
+| Fresh, Events before Timeline | Seven components, 50 baseline records. Created a person and event. Both installation orders returned a single person feed. |
+| Released RC4 archive | Seven components, 93 migrations applied. |
+| Populated RC4 fixture | 94 components, 428 applied. Two Ads scopes and the Polls app scope skipped as intended. Enabled Ads, synced Polls and checked again. The saved menu choice, title, translation, task, event and event times survived. The extended fixture uses modules from the RC4 tag with release version labels. |
+
+Both Events migrations (`2026121500_app_event_profile_blocks` and `2026121501_app_event_rsvp_controls`) ran on the populated upgrade. All nine block and action settings matched both fresh orders. The guest event API returned the same six blocks. A separate RC4 upgrade preserved a disabled description, custom composer settings and modified RSVP pairs. **Check app-only exclusions before upgrading.** A web-active block hidden only in the app with otherwise stock settings is indistinguishable from the old default and can be re-enabled.
+
+The release runner passed 506 distinct PHP cases, 15 NEO tests and three Python tests. Browser checks at 1440, 820 and 390 pixels covered the event, event list, sign-up, sign-in and home across the four sites. All 24 page and width combinations returned HTTP 200 without page errors, broken images or horizontal overflow. These checks cover selected web pages. The full device and provider journeys below remain open.
+
+The three-sample comparison exited 1 with 915 reported differences after the documented eight-registration repair and the disposable-domain refresh on the copy. The comparison counts output lines, so totals depend on the fixture and sample limit.
+
+- One version and two tables belong to the retained Froala installation.
+- The 401 file differences comprise 208 line endings, 90 compatibility declarations and 103 upgrade-only metadata or Messenger source files.
+- The 424 language differences comprise 404 retained keys, 19 line endings and the custom Events translation. No keys were missing.
+- The 87 data differences include linked IDs, ordering, profile privacy, layouts and site settings. All 1,881 notification delivery choices matched by handler. Fresh defaults exposed 15 extra profile blocks and three extra menu actions in the app. Review those choices per site before enabling them on an upgrade. Preserve custom layouts.
+
+Repeat hashes and sign-off on the frozen release commit.
+
 ## RC5 fold and package rehearsal on 14 December
 
 - The release scripts folded 1,416 inputs into 325 baselines. All matched the patched scratch output byte for byte. The six recorded corrections cover Jitsi, notification block order, the grid default, system migrations, priority email settings and task upgrades. Historical inputs used in tests stay under `tests/fixtures/rc5`.
@@ -125,6 +172,23 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 | Features | 197 | 1,966 |
 
 494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. The runner landed after its prerequisites, including #6928 through #6919.
+
+## Release notes: replace old OneSignal API keys
+
+Put this in the RC5 release notes and the upgrade guide.
+
+Sites that send push notifications through OneSignal must replace an old REST API key with a new v2 App API key (it starts with `os_v2_app_`). RC5 sends notifications to OneSignal's current API ([#7011](https://github.com/unacms/UNA/pull/7011)) and loads the Web SDK v16 with the new `onesignal_sw.js.php` service worker. OneSignal has deprecated the old REST API keys and the old API, so a site that keeps its old key is on a path OneSignal no longer supports.
+
+1. In the OneSignal dashboard open the app, then Settings > Keys & IDs, and create an App API Key.
+2. In Studio open Settings > Advanced > Push Notifications and paste it into "OneSignal: REST API Key". The "OneSignal: App ID" stays the same.
+3. Send a test notification, and check that a browser that subscribed before the upgrade still receives it.
+
+Notes:
+
+- The old key is not removed by the upgrade. UNA keeps sending with it as `Basic` until OneSignal turns it off, so nothing breaks on the day of the upgrade.
+- Visitors do not have to subscribe again. The browser replaces the old service worker the next time the page loads.
+- The "OneSignal: Short name" setting is removed, a migration deletes it from existing sites (the v16 SDK needs HTTPS, so the OneSignal subdomain of http sites is gone).
+- NEO web and the mobile apps use the App ID only and need no change. Custom code that calls the OneSignal REST API itself must switch to `https://api.onesignal.com/notifications` and the `Key` authorization scheme.
 
 ## Release sign-off
 

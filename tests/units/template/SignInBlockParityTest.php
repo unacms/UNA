@@ -17,6 +17,24 @@ class SignInBlockParityTest extends BxDolTestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCompactFormAndBlockSizes(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $sForms = self::read('neo/packages/app/settings/forms.js');
+        $this->assertStringContainsString("--bx-header-height: theme('spacing.14');", $sCss);
+        $this->assertStringContainsString('padding-top: var(--bx-header-height);', $sCss);
+        $this->assertStringContainsString("--bx-form-row-gap: theme('spacing.3');", $sCss);
+        $this->assertStringContainsString("--bx-form-label-gap: theme('spacing[1.5]');", $sCss);
+        $this->assertStringContainsString('--bx-form-label-gap: 0;', self::read('modules/boonex/artificer/data/template/system/css/forms.css'));
+        $this->assertStringContainsString("label_gap: 'gap-y-2'", $sForms);
+        $this->assertStringContainsString("field_gap: 'gap-4'", $sForms);
+        $this->assertStringContainsString("compact: { field_gap: 'gap-[12px]', label_gap: 'gap-y-[6px]' }", $sForms);
+        // Studio sets tile sizes in page_layouts.css. The compact rule must win for every title tier.
+        $this->assertStringContainsString('html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title > .bx-dbt-hic {', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-dbt-row > \.bx-dbt-ic \{[^}]*font-size: var\(--bx-title-glyph\);/', $sCss);
+        $this->assertStringContainsString("glyphSize: { compact: 16, regular: 20, large: 24 }", self::read('neo/packages/app/settings/theme/elements.js'));
+    }
+
     public function testFieldLabelsMatch(): void
     {
         $this->assertMatchesRegularExpression('/\.bx-artificer \.bx-form-caption,\s*\.bx-artificer \.bx-form-row-view-caption \{\s*@apply text-gray-700 dark:text-gray-300 text-sm font-medium;/', self::read('template/css/tailwind.css'));
@@ -32,10 +50,10 @@ class SignInBlockParityTest extends BxDolTestCase
 
         $s = self::read('neo/packages/app/components/form-fields/_field.js');
         $this->assertStringContainsString("'text-secondary-foreground block px-0.5 text-sm'", $s, 'The label\'s line is text-sm\'s 20px.');
-        $this->assertStringContainsString("@5xl/form-container:items-start gap-y-2 z-10'", $s, '8px between the label and the field.');
+        $this->assertStringContainsString("@5xl/form-container:items-start z-10', labelGap,", $s, '8px between the label and the field.');
         $this->assertStringContainsString("'w-full gap-2 @5xl/form-container:w-3/4'", $s, '8px between the field and its description.');
         $this->assertStringNotContainsString('mt-1 px-1 text-xs', $s, 'The column\'s gap spaces the description, no margin of its own.');
-        $this->assertStringContainsString("<View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>", $s, 'A field without a label above has the same 8px column.');
+        $this->assertStringContainsString("<View className={cn('gap-2', labelGap, form_layout !== 'hor' && 'w-full')}>", $s, 'A field without a label above has the same 8px column.');
         $this->assertStringContainsString('bx-def-font-small mt-2">', self::read('template/scripts/BxBaseFormView.php'), 'The site\'s description, 8px under its field.');
         $this->assertSame(2, substr_count($s, 'px-0.5 text-xs text-muted-foreground"'), 'The description\'s 2px inset, as the label\'s and the site\'s.');
 

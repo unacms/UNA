@@ -18,6 +18,17 @@ export const MIN_TARGET = 44;
 /** Hit area per side so a control of `height` reaches MIN_TARGET: mini 28 → 8, small 36 → 4, 44+ → 0. */
 export const hitSlopForHeight = (height: number) => Math.max(0, Math.ceil((MIN_TARGET - height) / 2));
 
+/** Single-line fields and their wrappers use the button scale, independently of global spacing. */
+export function compactFieldHeights(heights?: Partial<Record<NeoControlSize, number>>) {
+    const variables: Record<string, number> = {};
+    for (const size of ['mini', 'small', 'regular', 'large'] as const) {
+        const height = heights?.[size];
+        if (height != null && Number.isFinite(height) && height > 0)
+            variables['--neo-control-' + size] = height;
+    }
+    return variables;
+}
+
 /** Legacy `button_sizes` keys (+ UNA `md`) → Neo controlSize. */
 export const LEGACY_TO_CONTROL_SIZE: Readonly<Record<string, NeoControlSize>> = {
     xs: 'mini',

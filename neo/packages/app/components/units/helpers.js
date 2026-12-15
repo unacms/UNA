@@ -959,36 +959,39 @@ export function UnitProfileRow({
     delete neoLinkProps.classNames;
 
     return (
-        <Row className={cn('w-full items-center gap-2', className)}>
-            <NeoButtonLink
-                href={data.url}
-                {...neoLinkProps}
-                style={linkStyle ?? 'borderless'}
-                width="fill"
-                align="start"
-                controlSize={linkControlSize ?? 'regular'}
-                contentInsets={linkContentInsets ?? 'mediaLeading'}
-                image={
-                    <View className="pointer-events-none">
-                        <Profile
-                            url_avatar={data?.image?.src}
-                            displayType="unit_wo_info"
-                            displaySize={displaySize}
-                            display_name={data.title}
-                            online={data?.online ?? data?.author_data?.online}
-                            showOnline
-                            showLinks={false}
-                        />
-                    </View>
-                }
-                label={data.title}
-                className="group"
-                classNames={{
-                    ...linkClassNames,
-                    text: cn(linkClassNames?.text, titleClassName),
-                }}
-            />
-            {meta ? <View className="flex-none">{meta}</View> : null}
+        <Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
+            {/* Wrap the action before it squeezes the profile down to just the avatar. */}
+            <View className="min-w-0 max-w-full grow shrink basis-32 flex-row">
+                <NeoButtonLink
+                    href={data.url}
+                    {...neoLinkProps}
+                    style={linkStyle ?? 'borderless'}
+                    width="fill"
+                    align="start"
+                    controlSize={linkControlSize ?? 'regular'}
+                    contentInsets={linkContentInsets ?? 'mediaLeading'}
+                    image={
+                        <View className="pointer-events-none">
+                            <Profile
+                                url_avatar={data?.image?.src}
+                                displayType="unit_wo_info"
+                                displaySize={displaySize}
+                                display_name={data.title}
+                                online={data?.online ?? data?.author_data?.online}
+                                showOnline
+                                showLinks={false}
+                            />
+                        </View>
+                    }
+                    label={data.title}
+                    className="group"
+                    classNames={{
+                        ...linkClassNames,
+                        text: cn(linkClassNames?.text, titleClassName),
+                    }}
+                />
+            </View>
+            {meta ? <View className="max-w-full flex-none">{meta}</View> : null}
         </Row>
     );
 }

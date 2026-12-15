@@ -58,25 +58,73 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/\bmenu_max_width: 768,/', self::read('neo/packages/app/settings/layout.js'), 'NEO: 48rem.');
     }
 
+    public function testSiteControlsFollowTheSameDensityScale(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $sButtons = self::read('neo/packages/app/settings/theme/buttons.js');
+        $sInputs = self::read('neo/packages/app/settings/theme/inputs.js');
+
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \{\s*--bx-control-mini:/', $sCss);
+        foreach (['mini' => 6, 'small' => 8, 'regular' => 9, 'large' => 11] as $sSize => $iStep)
+            $this->assertStringContainsString("--bx-control-$sSize: theme('spacing.$iStep');", $sCss);
+        $this->assertStringContainsString("--bx-control-xlarge: calc(theme('spacing.12') + theme('spacing.1'));", $sCss);
+        $sTokens = self::read('neo/packages/app/design/styles/theme.css');
+        foreach (['mini', 'small', 'regular', 'large'] as $sSize)
+            $this->assertMatchesRegularExpression("/--neo-control-$sSize:\s*[0-9.]+rem;/", $sTokens, 'Control heights are available before hydration.');
+        $this->assertStringContainsString("compactHeights: { mini: 24, small: 32, regular: 36, large: 44, xlarge: 52 }", $sButtons);
+        foreach (['small', 'regular', 'large'] as $sSize)
+            $this->assertGreaterThanOrEqual(2, substr_count($sInputs, "min-h-control-$sSize"), 'Inputs and surfaces share their tier.');
+        $this->assertStringContainsString('min-h-[var(--bx-control-large)] py-2 leading-6;', $sCss);
+        $this->assertStringContainsString('min-h-[calc(var(--bx-control-large)_-_2px)]', $sCss, 'The wrapper supplies the two border pixels.');
+        $this->assertStringContainsString('w-[var(--bx-control-small)] h-[var(--bx-control-small)] rounded-full', $sCss);
+    }
+
     public function testBlockFooterRuleRunsEdgeToEdge(): void
     {
-        $this->assertStringContainsString("    margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;\n    padding: 1rem var(--bx-db-padding, 1rem) 0;", self::read('modules/boonex/artificer/data/template/system/css/general.css'));
+        $this->assertStringContainsString("    margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;\n    padding: var(--bx-db-padding, 1rem) var(--bx-db-padding, 1rem) 0;", self::read('modules/boonex/artificer/data/template/system/css/general.css'));
 
         $sCss = self::read('template/css/page_layouts.css');
-        $this->assertMatchesRegularExpression('/\.bx-db-padding-compact > \.bx-db-container > \.bx-content-padding-block \{\s*--bx-db-padding: 0\.5rem;\s*padding: 0\.5rem;/', $sCss);
-        $this->assertMatchesRegularExpression('/\.bx-db-padding-large > \.bx-db-container > \.bx-content-padding-block \{\s*--bx-db-padding: 1\.5rem;\s*padding: 1\.5rem;/', $sCss);
+        $this->assertStringContainsString('--bx-db-padding-compact: 0.5rem;', $sCss);
+        $this->assertStringContainsString('--bx-db-padding-large: 1.5rem;', $sCss);
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \{\s*--bx-db-padding-large: 1\.25rem;/', $sCss);
+        foreach (['compact', 'large'] as $sSize) {
+            $this->assertStringContainsString(".bx-db-padding-$sSize > .bx-db-container > :is(.bx-db-header, .bx-content-padding-block) {\n    --bx-db-padding: var(--bx-db-padding-$sSize);", $sCss);
+        }
+        $this->assertStringContainsString(".bx-db-container > .bx-content-padding-block {\n    padding: var(--bx-db-padding);", $sCss);
+        $this->assertStringContainsString(".bx-db-container > .bx-db-header {\n    padding: var(--bx-db-padding) var(--bx-db-padding) 0;", $sCss);
+        $sTailwind = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression('/\.bx-content-padding-block \{\s*@apply p-4;/', $sTailwind);
+        $this->assertDoesNotMatchRegularExpression('/html\[data-density="compact"\][^{]*\.(bx-content-padding-block|bx-db-header)\s*\{/', $sTailwind);
         $this->assertMatchesRegularExpression('/\.bx-media-desktop \.bx-db-hide-padding-desktop \.bx-db-content \{\s*--bx-db-padding: 0px;\s*padding: 0 !important;/', $sCss);
     }
 
     public function testNeoBlockFooterSitsAsTheSites(): void
     {
-        // 16px under the content at every padding size: the margin takes back the block's gap (gap-2, gap-4, gap-6).
+        // The inset below the rule follows the same Studio size and visibility as the sides.
+        $sPageBlock = self::read('neo/packages/app/ui/molecules/page/page-block.js');
+        $this->assertStringContainsString("padClasses('pad-t', pad, size)", $sPageBlock);
+        $sPresets = self::read('neo/packages/app/lib/responsive-classes.ts');
         $sTheme = self::read('neo/packages/app/settings/theme/elements.js');
+        foreach (['-compact' => 'block-sm', '' => 'block', '-large' => 'block-lg'] as $sSuffix => $sToken) {
+            foreach (['x', 'y', 't'] as $sSide) {
+                $this->assertMatchesRegularExpression("/'u-block-pad-{$sSide}{$sSuffix}':\\s*' p{$sSide}-{$sToken} '/", $sTheme);
+                $this->assertStringContainsString("'block-pad-{$sSide}{$sSuffix}':", $sPresets);
+            }
+        }
+        $sTokens = self::read('neo/packages/app/design/styles/theme.css');
+        $this->assertStringContainsString('--neo-block-padding: 1rem;', $sTokens);
+        $this->assertStringContainsString('--neo-block-padding-small: 0.5rem;', $sTokens);
+        $this->assertStringContainsString('--neo-block-padding-large: 1.5rem;', $sTokens);
+        $this->assertStringContainsString('--neo-block-padding-large-compact: 1.25rem;', $sTokens);
+        $this->assertStringContainsString('--neo-block-padding-large: var(--neo-block-padding-large-compact);', self::read('neo/packages/app/design/styles/global.web.css'));
+        // Keep the separator one regular inset from the content, whatever the title gap.
         $this->assertStringContainsString("'u-block-footer-offset': 'mt-0',", $sTheme);
-        $this->assertStringContainsString("'u-block-footer-offset-compact': 'mt-2',", $sTheme);
-        $this->assertStringContainsString("'u-block-footer-offset-large': '-mt-2',", $sTheme);
+        $this->assertStringContainsString("'u-block-footer-offset-compact': 'mt-block-sm-offset',", $sTheme);
+        $this->assertStringContainsString("'u-block-footer-offset-large': 'mt-block-lg-offset',", $sTheme);
+        $this->assertStringContainsString('--spacing-block-sm-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-small));', $sTokens);
+        $this->assertStringContainsString('--spacing-block-lg-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-large));', $sTokens);
         $this->assertStringContainsString("'u-block-notice': 'w-full text-center web:text-balance text-xs leading-4.5 text-muted-foreground',", $sTheme, 'The site\'s 12px on an 18px line.');
-        $this->assertStringContainsString('<BlockFooter isPad={bIsShowPadding} padSize={block.padding_size} className="border-t border-button pt-4 items-center justify-center">', self::read('neo/packages/app/components/block-wrapper.js'));
+        $this->assertStringContainsString('<BlockFooter isPad={bIsShowPadding} padSize={block.padding_size} className="border-t border-button items-center justify-center">', self::read('neo/packages/app/components/block-wrapper.js'));
     }
 
     public function testNeoPageFooterIsAsTallAsTheSites(): void
@@ -107,10 +155,16 @@ class GuestHomeParityTest extends BxDolTestCase
     {
         // The logo link has 4px padding, the logo's own room, on the site as in NEO; the left side of the header has none.
         $sParts = self::read('neo/packages/app/ui/molecules/header/page-header-parts.js');
-        $this->assertStringContainsString('className="flex min-h-11 min-w-11 items-center justify-center p-1"', $sParts);
+        $this->assertStringContainsString('className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1"', $sParts);
 
-        // The logo is 36px inside the 44px link, on the site as in NEO.
-        $this->assertStringContainsString("mode: 'full', height: 36 })", $sParts);
+        // Both modes share a height. The link keeps its target while the artwork shrinks.
+        $this->assertStringContainsString('sources: siteLogo, height: logo.height', $sParts);
+        $this->assertStringContainsString("mode: 'full' })", $sParts);
+        $sLayout = self::read('neo/packages/app/settings/layout.js');
+        $this->assertStringContainsString('regular: { height: 36, inset: 4 }', $sLayout);
+        $this->assertStringContainsString('compact: { height: 32, inset: 2 }', $sLayout);
+        foreach (['template/', 'modules/boonex/artificer/data/template/system/'] as $sTemplate)
+            $this->assertStringContainsString('--bx-header-logo-scale: calc(8 / 9);', self::read($sTemplate . 'css/general.css'));
 
         // Below lg only the mark, as on the site (Artificer's lg:hidden mark), with no full logo on tablets.
         $this->assertStringContainsString('<View className="lg:hidden">', $sParts);
@@ -133,8 +187,8 @@ class GuestHomeParityTest extends BxDolTestCase
         $sLinks = self::read('neo/packages/app/settings/theme/links.js');
         $this->assertMatchesRegularExpression("/\\bdefault: ' font-medium /", $sLinks);
         $this->assertMatchesRegularExpression("/\\baccent: ' font-medium /", $sLinks);
-        $this->assertMatchesRegularExpression('/<Link key=\\{i\\} href=\\{href\\} hitarea=\\{false\\} className=/', self::read('neo/packages/app/ui/molecules/page/block-notice.tsx'), 'A default Link.');
-        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
+        $this->assertMatchesRegularExpression('/<Link key=\\{i\\} href=\\{href\\} mode="text" hitarea=\\{false\\} className=/', self::read('neo/packages/app/ui/molecules/page/block-notice.tsx'), 'A default Link.');
+        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline web:underline-offset-2',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
     }
 
     public function testPageScrollbarTrackAsNeos(): void

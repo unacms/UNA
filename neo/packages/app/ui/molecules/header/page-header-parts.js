@@ -1,3 +1,4 @@
+import { useHeaderLogo } from 'app/lib/hooks/use-header-logo';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnimatedValue } from 'app/lib/hooks/use-animated-value';
 import { Animated, Platform, useWindowDimensions } from 'react-native';
@@ -238,12 +239,13 @@ export const TextHeader = memo(({ text }) => {
 });
 
 export const PageHeaderSmall = ({ pageData }) => {
+    const logo = useHeaderLogo();
     const { t } = useTranslation();
     const HeaderElement = components['molecule']['header_element'];
     return (
         <Row className="w-full justify-between gap-2">
             <Link href="/home" alt={t('Home')} className="items-center">
-                {appStatic('logo', { sources: pageData?.logo || __lastSiteLogo, alt: '' })}
+                {appStatic('logo', { sources: pageData?.logo || __lastSiteLogo, height: logo.height, alt: '' })}
             </Link>
             <HeaderElement url={pageData?.url} uri={pageData?.uri} />
         </Row>
@@ -489,7 +491,8 @@ export const PageHeaderBody = memo(({
         if (pageData?.logo) __lastSiteLogo = pageData.logo;
     }, [pageData?.logo]);
     // The link around it names it (Home), so the image itself is decorative.
-    const logoProps = { sources: siteLogo, alt: '' };
+    const logo = useHeaderLogo();
+    const logoProps = { sources: siteLogo, height: logo.height, alt: '' };
     // Logo variant per breakpoint. Web picks it with classes (SSR-safe);
     // native renders only the matching one, since `display: none` subtrees of
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
@@ -538,8 +541,7 @@ export const PageHeaderBody = memo(({
 
     const Logo = (
         <>
-            {/* Below lg the mark alone, as UNA's header shows it: 32px mark + 6px insets = 44px content — a true circle
-                at the regular control height; wider marks degrade to a padded pill. */}
+            {/* Below lg, keep the mark centred in a regular button at either density. */}
             {(isWeb || logoSize === 'compact') && <View className="lg:hidden">
                 <NeoButtonLink
                     href="/home"
@@ -547,17 +549,16 @@ export const PageHeaderBody = memo(({
                     style="glass"
                     controlSize="regular"
                     borderShape="capsule"
-                    contentInsets={{ x: 6 }}
+                    contentInsets={{ x: logo.inset }}
                     accessibilityLabel={t('Home')}
                 >
                     {appStatic('logo', { ...logoProps, mode: 'mark' })}
                 </NeoButtonLink>
             </View>}
-            {/* Desktop: the logo at 36px as in UNA, in a link with 4px padding, the logo's own room (a logo needs a little
-                more space around it than a button), which makes it 44px, as tall as the header's buttons. */}
+            {/* Preserve the full logo's link target when the artwork shrinks. */}
             {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
-                <Link href="/home" alt={t('Home')} className="flex min-h-11 min-w-11 items-center justify-center p-1">
-                    {appStatic('logo', { ...logoProps, mode: 'full', height: 36 })}
+                <Link href="/home" alt={t('Home')} className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1">
+                    {appStatic('logo', { ...logoProps, mode: 'full' })}
                 </Link>
             </View>}
         </>

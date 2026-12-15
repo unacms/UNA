@@ -103,6 +103,12 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testFooterDesignUsesThePaletteIconOnlyByDefault(): void
+    {
+        $this->assertMatchesRegularExpression("/\('sys_footer', 'system', 'switch_template', '[^']*', '_sys_menu_item_title_switch_template', [^\n]+, '', 'palette', '',/", self::systemSql());
+        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `icon_only`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='switch_template';", self::systemSql());
+    }
+
     public function testFooterCopyrightIsTextAfterTheLinks(): void
     {
         // No link and no script: BxBaseMenuFooter shows it as text ("(c) 2026 Site. All rights reserved."), after

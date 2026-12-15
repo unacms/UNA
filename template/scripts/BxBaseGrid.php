@@ -1039,6 +1039,7 @@ class BxBaseGrid extends BxDolGrid
 
         $aInput = array(
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_switch' . ($sAction != 'enable' ? '_' . $sAction : '') . '_' . $aRow[$this->_aOptions['field_id']],
             'caption' => '',
             'attrs' => array (

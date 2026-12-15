@@ -151,6 +151,15 @@ export const settingsElements = {
         item_text_selected_base: MENU_TEXT_SELECTED_BASE,
         item_text_destructive_base: MENU_TEXT_DESTRUCTIVE_BASE,
         item_sizes: MENU_ITEM_SIZES,
+        // Leading is independent of the web spacing multiplier and the icon size.
+        label_leading: 'leading-[1.25rem]',
+        // Compact density already scales web spacing. Keep one logical size on web and native.
+        item_compact: {
+            label_leading: 'leading-[1rem]',
+            row: 'min-h-[36px] py-[6px]',
+            circle: 'w-[24px] h-[24px]',
+            icon_size: MENU_ITEM_SIZES.small.icon_size,
+        },
         icon_size_grid: 24,
     },
     modal: {
@@ -206,36 +215,58 @@ export const settingsElements = {
         'u-panel-group': ' web:h-full flex ',
     },
     blocks: {
+        // Compact density preserves Studio's title tier and leaves the input type scale alone.
+        compact: {
+            'u-block-title': 'text-foreground text-lg leading-[24px] font-semibold tracking-tight',
+            'u-block-title-compact': 'text-foreground text-base leading-[20px] font-semibold tracking-tight',
+            'u-block-title-large': 'text-foreground text-xl leading-[28px] font-semibold tracking-tight',
+            'u-block-title-icon': 'items-center justify-center size-[24px] flex-none',
+            'u-block-title-icon-compact': 'items-center justify-center size-[20px] flex-none',
+            'u-block-title-icon-large': 'items-center justify-center size-[28px] flex-none',
+            'u-block-header-icon': 'items-center justify-center size-[44px] rounded-lg bg-muted/50 flex-none',
+            'u-block-header-icon-compact': 'items-center justify-center size-[40px] rounded-lg bg-muted/50 flex-none',
+            'u-block-header-icon-large': 'items-center justify-center size-[48px] rounded-xl bg-muted/50 flex-none',
+            glyphSize: { compact: 16, regular: 20, large: 24 },
+            'u-block-description': 'text-foreground text-[13px] leading-[18px]',
+            'u-block-name-stacked': 'flex-auto min-w-0 gap-[2px]',
+            titleGap: 'gap-[6px]',
+        },
         'u-block-base':
-            ' text-card-foreground gap-4 ',
+            ' text-card-foreground gap-block ',
         'u-block-bg':
             ' bg-card/60 shadow-block-outline dark:shadow-block-outline-deep ', // the card at 60%, as on the UNA site and in Studio: white/60, neutral-800/60 in dark
         // 16px on every screen size, like cards. Call sites and blocks that set padding per
         // breakpoint (designbox.padding) can still change it.
         'u-block-pad':
-            ' p-4 ',
+            ' p-block ',
         'u-block-pad-y':
-            ' py-4 ',
+            ' py-block ',
         'u-block-pad-x':
-            ' px-4 ',
-        // Studio's "Padding" (UNA's `padding_size`): 8px compact, 24px large. The gap between the title and the
+            ' px-block ',
+        'u-block-pad-t':
+            ' pt-block ',
+        // Studio's "Padding" (UNA's `padding_size`): 8px compact, 24px large (20px at compact density). The gap between the title and the
         // content follows it (`u-block-gap-*` replaces the gap of `u-block-base`), as on the site.
         'u-block-pad-compact':
-            ' p-2 ',
+            ' p-block-sm ',
         'u-block-pad-y-compact':
-            ' py-2 ',
+            ' py-block-sm ',
         'u-block-pad-x-compact':
-            ' px-2 ',
+            ' px-block-sm ',
+        'u-block-pad-t-compact':
+            ' pt-block-sm ',
         'u-block-gap-compact':
-            ' gap-2 ',
+            ' gap-block-sm ',
         'u-block-pad-large':
-            ' p-6 ',
+            ' p-block-lg ',
         'u-block-pad-y-large':
-            ' py-6 ',
+            ' py-block-lg ',
         'u-block-pad-x-large':
-            ' px-6 ',
+            ' px-block-lg ',
+        'u-block-pad-t-large':
+            ' pt-block-lg ',
         'u-block-gap-large':
-            ' gap-6 ',
+            ' gap-block-lg ',
         // 20px (`rounded-block`), as UNA's blocks.
         // Blocks take these per breakpoint (lib/responsive-classes.ts), so every prefixed form is named here for
         // Tailwind to find: rounded-block sm:rounded-block lg:rounded-block.
@@ -286,16 +317,16 @@ export const settingsElements = {
         'u-block-description': 'text-foreground text-sm leading-5',
         'u-block-content': 'gap-0.5 ',  
         'u-block-footer':
-            'flex text-card-foreground gap-4 pt-2',
+            'flex text-card-foreground gap-4',
         // The footer's separator is 16px under the content at every padding size, as on the site (Artificer
-        // .bx-db-footer): its margin takes back the block's gap over 16px (gap-2, gap-4, gap-6 by padding size).
+        // .bx-db-footer): offset the difference between the regular inset and the current title gap.
         'u-block-footer-offset': 'mt-0',
-        'u-block-footer-offset-compact': 'mt-2',
-        'u-block-footer-offset-large': '-mt-2',
+        'u-block-footer-offset-compact': 'mt-block-sm-offset',
+        'u-block-footer-offset-large': 'mt-block-lg-offset',
         // A footer's notice (the terms under a sign-in or join form): small, muted, centred; 12px on an 18px line, as
         // the site's (Artificer .bx-db-footer).
         'u-block-notice': 'w-full text-center web:text-balance text-xs leading-4.5 text-muted-foreground',
-        'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline',
+        'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline web:underline-offset-2',
         'u-block-actions':
             'flex flex-row text-card-foreground gap-2  ',
         // Header "View all" link (small, 36px). -my-1 centres it on the 28px title line without making

@@ -34,6 +34,7 @@ import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-co
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
+import ContextInvitation from 'app/components/elements/context-invitation';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
@@ -141,6 +142,8 @@ export default function Layouts({ path, data }) {
             <FormModalHost />
             <SearchWindowHost />
             <ProfilePrompt path={path} />
+            {/* An invitation to the context this page is about (UNA's popup on the site). */}
+            <ContextInvitation key={pageData?.url || ''} invitation={pageData?.invitation} />
             {isVersionInfo ? <VersionWarning serverVersion={data.version} /> : null}
         </Layout>
     )

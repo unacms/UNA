@@ -59,12 +59,6 @@ class BxPhotosTemplate extends BxBaseModTextTemplate
             'content_description_after' => ''
         ));
 
-        if(($sKey = 'OBJECT_REACTIONS') && !empty($CNF[$sKey]) && ($oReactions = BxDolVote::getObjectInstance($CNF[$sKey], $aContentInfo[$CNF['FIELD_ID']])))
-            $aTmplVars['content_description_after'] .= $oReactions->getCounter([
-                'show_counter' => true,
-                'show_counter_empty' => false
-            ]);
-
         return $bAsArray ? $aTmplVars : $this->parseHtmlByName('entry-photo.html', $aTmplVars);
     }
 

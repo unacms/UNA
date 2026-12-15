@@ -34,6 +34,15 @@
         --neo-shadow-modal-deep: inset 0 0 0 1px rgb(var(--surface-edge-more)), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
     }
 }
+/* GlassLayer reads the thumb's palette colour independently of the track underneath. */
+.neo-switch-thumb {
+    --glass-tint: rgb(var(--white));
+}
+@media (forced-colors: active) {
+    .neo-switch-track { outline: 1px solid ButtonText; }
+    .neo-switch-thumb { background: ButtonText !important; }
+}
+
 @media (forced-colors: active) {
     .shadow-block-outline,
     .shadow-card-outline,
@@ -1613,6 +1622,7 @@ webview {
    Tightens card/block paddings, vertical stack gaps, and list/menu row rhythm to match UNA's Compact mode. */
 :root[data-density='compact'] {
     --spacing: 0.21875rem;
+    --neo-block-padding-large: var(--neo-block-padding-large-compact);
 }
 
 /* iOS 27 vertical top/bottom specular highlight for WebGL2 Liquid Glass surfaces.

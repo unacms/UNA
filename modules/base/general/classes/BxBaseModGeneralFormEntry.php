@@ -986,7 +986,14 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
     function addCssJs ()
     {
-        if ((!isset($this->aParams['view_mode']) || !$this->aParams['view_mode']) && !self::$_isCssJsGeneralModuleAdded) {
+        $bViewMode = !empty($this->aParams['view_mode']);
+
+        // a form that arrives later (the composer's, a popup's) brings the files along with its own ones
+        if (!$bViewMode && $this->_bDynamicMode) {
+            $this->_addCss('forms.css');
+            $this->_addJs('modules/base/general/js/|forms.js', "'undefined' === typeof(bx_base_general_insert_to_post)");
+        }
+        else if (!$bViewMode && !self::$_isCssJsGeneralModuleAdded) {
             $this->_oModule->_oTemplate->addCss('forms.css');
             $this->_oModule->_oTemplate->addJs('modules/base/general/js/|forms.js');
             self::$_isCssJsGeneralModuleAdded = true;

@@ -317,7 +317,7 @@ class BxDolPageQuery extends BxDolDb
      */
     static public function getPageServiceBlocksDesign($sObject)
     {
-        return BxDolDb::getInstance()->getAll("SELECT `id`, `designbox_id`, `padding_size`, `title_size`, `content` FROM `sys_pages_blocks` WHERE `object` = :object AND `type` = 'service' ORDER BY (`cell_id` = 0), `cell_id`, `order`, `id`", [
+        return BxDolDb::getInstance()->getAll("SELECT `id`, `designbox_id`, `padding_size`, `title_size`, `padding_hidden_on`, `title_hidden_on`, `bg_hidden_on`, `content` FROM `sys_pages_blocks` WHERE `object` = :object AND `type` = 'service' ORDER BY (`cell_id` = 0), `cell_id`, `order`, `id`", [
             'object' => $sObject,
         ]);
     }
