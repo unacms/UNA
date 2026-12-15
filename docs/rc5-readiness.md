@@ -173,6 +173,23 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 
 494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. The runner landed after its prerequisites, including #6928 through #6919.
 
+## Release notes: replace old OneSignal API keys
+
+Put this in the RC5 release notes and the upgrade guide.
+
+Sites that send push notifications through OneSignal must replace an old REST API key with a new v2 App API key (it starts with `os_v2_app_`). RC5 sends notifications to OneSignal's current API ([#7011](https://github.com/unacms/UNA/pull/7011)) and loads the Web SDK v16 with the new `onesignal_sw.js.php` service worker. OneSignal has deprecated the old REST API keys and the old API, so a site that keeps its old key is on a path OneSignal no longer supports.
+
+1. In the OneSignal dashboard open the app, then Settings > Keys & IDs, and create an App API Key.
+2. In Studio open Settings > Advanced > Push Notifications and paste it into "OneSignal: REST API Key". The "OneSignal: App ID" stays the same.
+3. Send a test notification, and check that a browser that subscribed before the upgrade still receives it.
+
+Notes:
+
+- The old key is not removed by the upgrade. UNA keeps sending with it as `Basic` until OneSignal turns it off, so nothing breaks on the day of the upgrade.
+- Visitors do not have to subscribe again. The browser replaces the old service worker the next time the page loads.
+- The "OneSignal: Short name" setting is removed, a migration deletes it from existing sites (the v16 SDK needs HTTPS, so the OneSignal subdomain of http sites is gone).
+- NEO web and the mobile apps use the App ID only and need no change. Custom code that calls the OneSignal REST API itself must switch to `https://api.onesignal.com/notifications` and the `Key` authorization scheme.
+
 ## Release sign-off
 
 1. [ ] Record included PRs and a frozen master SHA with passing PHP 8.3 and 8.5, migration, NEO and required CI checks. Re-run the acceptance command and retain the reports.
