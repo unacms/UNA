@@ -95,7 +95,7 @@ Read [`docs/ci.md`](docs/ci.md) before changing `.github/workflows/`, `.github/s
 - CI must never hide a failure or check less: no retries, longer timeouts, skipped tests or removed checks to get a green run. Find why a check needs a rerun instead.
 - A PR runs only what its diff can reach (the `What changed` job). When you make a test or build read a new place, add it to that job's rules or to the cache key it belongs to.
 - Required checks always report: skip steps inside the job, never the whole job with `if:`. Label and comment triggers go in their own workflow, not in `ci.yml`.
-- PR previews are opt-in with the `preview` label. Don't add it unless the person asks for a preview. Put `[no deploy]` in the PR title when a change must not reach production on merge.
+- PR previews are opt-in with the `preview` label. Don't add it unless the person asks for a preview. Put `[no deploy]` in the PR title only when nothing the site serves changes (CI, docs, tests) and the PR doesn't need a rebuild. Product fixes and features go without it, so merging them rebuilds production; add it to one only when the person asks.
 - Don't put `[skip ci]` in commits or PR titles. It skips the tests too.
 
 ## Database migrations
