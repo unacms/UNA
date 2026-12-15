@@ -1,8 +1,9 @@
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { blockElementType } from 'app/lib/block-element'
 import { View } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import Html from 'app/ui/atoms/html'
-import { stripTags, appSetting, isUrl } from 'app/lib/util';
+import { stripTags, appSetting, isUrl, cn } from 'app/lib/util';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Block as PageBlock, BlockContent, BlockName, BlockActions, BlockHeader, BlockTitle, BlockDescription, BlockHeaderIcon, BlockTitleIcon, BlockNameStacked, BlockTitleStacked, BlockFooter } from 'app/ui/molecules/page/page-block'
@@ -17,7 +18,7 @@ import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router'
 import { resolveBlockMenuPressed } from 'app/lib/block-menu'
 import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
-import { blockSizeKey } from 'app/lib/block-size'
+import { blockSize, blockSizeKey } from 'app/lib/block-size'
 import { usePageChrome } from 'app/ui/molecules/page/page-chrome'
 import { useInplacePage } from 'app/context/inplace-edit'
 
@@ -120,6 +121,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const pathname = usePathname()
     const searchParams = useLocalSearchParams()
     const { inset, designbox: pageDesignbox } = usePageChrome()
+    const { densityPref } = useLayoutSettings()
     // The operator's edit mode marks the block and its title for its overlay (inplace-overlay.web.tsx), as UNA's site.
     const inplacePage = useInplacePage()
     const inplaceBlockId = inplacePage && block?.id ? String(block.id) : ''
@@ -214,10 +216,13 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     // The header icon (UNA's block "Header icon") is a 44px tile before the title and the description;
     // the title icon (the block's "Title icon") is small and bare, on the title's line.
     const blockTheme = appSetting('theme', 'blocks')
+    const compact = densityPref === 'compact' ? blockTheme.compact : undefined
+    const titleProps = { titleSize: block.title_size, compactTheme: compact }
+    const glyphSize = compact?.glyphSize?.[blockSize(block.title_size) || 'regular']
     const title = stripTags(block.title)
     const titleIcon = block.icon ? (
-        <BlockTitleIcon>
-            <BlockIconGlyph icon={block.icon} size={blockTheme['u-block-title-icon-size']} />
+        <BlockTitleIcon {...titleProps}>
+            <BlockIconGlyph icon={block.icon} size={glyphSize ?? blockTheme['u-block-title-icon-size']} />
         </BlockTitleIcon>
     ) : null
     const stacked = !!block.description
@@ -226,23 +231,23 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const headerName = (
         <>
             {!!block.header_icon && (
-                <BlockHeaderIcon titleSize={block.title_size}>
-                    <BlockIconGlyph icon={block.header_icon} size={blockTheme[blockSizeKey('u-block-header-icon-size', block.title_size)] ?? blockTheme['u-block-header-icon-size']} />
+                <BlockHeaderIcon {...titleProps}>
+                    <BlockIconGlyph icon={block.header_icon} size={glyphSize ?? blockTheme[blockSizeKey('u-block-header-icon-size', block.title_size)] ?? blockTheme['u-block-header-icon-size']} />
                 </BlockHeaderIcon>
             )}
             {/* Beside a header icon a title without a description is centred on the tile. */}
-            <Name className={block.header_icon && !stacked ? 'justify-center' : undefined}>
-                <View className="flex-row items-center gap-2">
+            <Name compactTheme={compact} className={block.header_icon && !stacked ? 'justify-center' : undefined}>
+                <View className={cn('flex-row items-center', compact?.titleGap ?? 'gap-2')}>
                     {titleIcon}
                     {inplaceBlockId ? (
                         <View className="min-w-0 shrink" data-inplace-text={JSON.stringify({ t: 'block', i: inplaceBlockId })}>
-                            <Title titleSize={block.title_size}>{title}</Title>
+                            <Title {...titleProps}>{title}</Title>
                         </View>
                     ) : (
-                        <Title titleSize={block.title_size}>{title}</Title>
+                        <Title {...titleProps}>{title}</Title>
                     )}
                 </View>
-                {stacked && <BlockDescription>{block.description}</BlockDescription>}
+                {stacked && <BlockDescription compactTheme={compact}>{block.description}</BlockDescription>}
             </Name>
         </>
     )

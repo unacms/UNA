@@ -1,3 +1,4 @@
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAnimatedValue } from 'app/lib/hooks/use-animated-value';
 import { Animated, Platform } from 'react-native'
@@ -208,6 +209,9 @@ export default function Field({
     privacy_chooser,
     caption_column,
 }) {
+    const { densityPref } = useLayoutSettings()
+    const compact = densityPref === 'compact' ? appSetting('forms', 'compact') : undefined
+    const labelGap = compact?.label_gap ?? appSetting('forms', 'label_gap')
     const caption = format === 'notitle' ? '' : captionProp
     const wrapRef = useRef(null)
     const inputId = getFormFieldDomId(name)
@@ -401,7 +405,7 @@ export default function Field({
             {isGrid ? (
                 <View
                     className={cn(
-                        '@5xl/form-container:flex-row @5xl/form-container:items-start gap-y-2 z-10',
+                        '@5xl/form-container:flex-row @5xl/form-container:items-start z-10', labelGap,
                         // A wrapping row: the label and the link share the first line (the link goes
                         // under the label when both don't fit), the control takes the next one.
                         // No column gap in a wide form: the label and the control fill the row there.
@@ -429,7 +433,7 @@ export default function Field({
             ) : (
                 // No label above (placeholder captions, horizontal forms): the same 8px column, so
                 // the description is as far under the field as in the grid.
-                <View className={cn('gap-2', form_layout !== 'hor' && 'w-full')}>
+                <View className={cn('gap-2', labelGap, form_layout !== 'hor' && 'w-full')}>
                     {control}
                 </View>
             )}

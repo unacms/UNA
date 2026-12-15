@@ -9,7 +9,7 @@
 
 export type NavbarSize = 'mini' | 'small' | 'regular' | 'large';
 export type NavbarShape = 'rounded' | 'capsule';
-export type NavbarLook = { size: NavbarSize; shape: NavbarShape };
+export type NavbarLook = { size: NavbarSize; shape: NavbarShape; compactHeights?: Partial<Record<NavbarSize, number>> };
 
 export const NAVBAR_LOOK_DEFAULT: NavbarLook = { size: 'regular', shape: 'rounded' };
 
@@ -78,6 +78,21 @@ export function resolveNavbarLook(menu: unknown): NavbarLook {
 /** The tab's corners as a class. */
 export function navbarRadius(look: NavbarLook): string {
     return look.shape === 'capsule' ? 'rounded-full' : NAVBAR_SIZES[look.size].radius;
+}
+
+const COMPACT_ROWS: Record<NavbarSize, string> = {
+    mini: 'h-control-mini min-w-control-mini',
+    small: 'h-control-small min-w-control-small',
+    regular: 'h-control-regular min-w-control-regular',
+    large: 'h-control-large min-w-control-large',
+};
+
+/** Measure More, the indicator and the hidden fitting row at the same density as the visible tabs. */
+export function navbarSize(look: NavbarLook): SizeSpec {
+    const spec = NAVBAR_SIZES[look.size];
+    const height = look.compactHeights?.[look.size];
+    if (!height) return spec;
+    return { ...spec, row: COMPACT_ROWS[look.size], height, more: height };
 }
 
 /** The tab's corners as a CSS value, for the indicator behind the current tab. */

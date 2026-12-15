@@ -26,7 +26,12 @@ const TITLE_PARTS = new Set(['u-block-title', 'u-block-title-stacked', 'u-block-
  * The part's theme classes. The gap between a block's title and content follows its padding size, as on the site; the
  * title takes its sized type (a theme without the sized keys keeps the regular title).
  */
-function themeClasses(baseClass, padSize, titleSize) {
+function themeClasses(baseClass, padSize, titleSize, compact) {
+    if (compact) {
+        const part = baseClass === 'u-block-title-stacked' ? 'u-block-title' : baseClass
+        const classes = compact[blockSizeKey(part, titleSize)] ?? compact[part]
+        if (classes) return classes
+    }
     if (TITLE_PARTS.has(baseClass) && titleSize) {
         return blockTheme[blockSizeKey(baseClass, titleSize)] ?? blockTheme[baseClass] ?? ''
     }
@@ -53,6 +58,7 @@ function createBlockComponent({
         isPad,
         padSize,
         titleSize,
+        compactTheme,
         rounded,
         ...props
     }) {
@@ -78,7 +84,7 @@ function createBlockComponent({
             ? isPad === undefined ? 'pt-2' : padClasses('pad-t', pad, size)
             : ''
         const padClass = padClasses(padSide, pad, size)
-        const themeClass = themeClasses(baseClass, size, blockSize(titleSize))
+        const themeClass = themeClasses(baseClass, size, blockSize(titleSize), compactTheme)
 
         return (
             <Component

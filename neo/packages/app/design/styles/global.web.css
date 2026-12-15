@@ -1622,6 +1622,7 @@ webview {
    Tightens card/block paddings, vertical stack gaps, and list/menu row rhythm to match UNA's Compact mode. */
 :root[data-density='compact'] {
     --spacing: 0.21875rem;
+    --neo-block-padding-large: var(--neo-block-padding-large-compact);
 }
 
 /* iOS 27 vertical top/bottom specular highlight for WebGL2 Liquid Glass surfaces.

@@ -72,6 +72,22 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');", $sJs);
     }
 
+    public function testMenuIconsFollowDensityInPopupsAndAccessibility(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $sMenu = self::read('template/menu_accessibility.html');
+
+        // Row, circle and glyph are 44/32/20 at regular density and 36/24/16 at compact density.
+        $this->assertMatchesRegularExpression("/:root\s*\{[^}]*--bx-menu-row-height: theme\('spacing\.11'\);\s*--bx-menu-icon-circle: theme\('spacing\.8'\);\s*--bx-menu-glyph-size: theme\('spacing\.5'\);/", $sCss);
+        $this->assertMatchesRegularExpression("/html\[data-density=\"compact\"\] body:not\(\.bx-std\)\s*\{[^}]*--bx-menu-row-height: theme\('spacing\.9'\);\s*--bx-menu-icon-circle: theme\('spacing\.6'\);\s*--bx-menu-glyph-size: theme\('spacing\.4'\);/", $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-menu-icon-circle \{\s*width: var\(--bx-menu-icon-circle\);\s*height: var\(--bx-menu-icon-circle\);/', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-menu-icon-glyph \{\s*width: var\(--bx-menu-glyph-size\);\s*height: var\(--bx-menu-glyph-size\);/', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-switch-menu \.bx-switch-row \{\s*min-height: var\(--bx-menu-row-height\);/', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-switch-menu \.bx-menu-icon-circle > \* \{\s*@apply bx-menu-icon-glyph;/', $sCss);
+        $this->assertStringContainsString('bx-menu-icon-circle rounded-full', $sMenu);
+        $this->assertStringNotContainsString('[&>*]:', $sMenu);
+    }
+
     public function testPopupMenuRowsAreRoundedNotSquare(): void
     {
         $sCss = self::read('template/css/tailwind.css');
@@ -86,9 +102,9 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"])', $sPopup, 'One rule styles every vertical menu in a popup (including the account panel and the search window\'s dropdowns).');
         $this->assertStringNotContainsString(':not(.bx-menu-floating-blocks-wide)', $sPopup, 'The account panel shares the unified popup menu row styles.');
         $this->assertStringContainsString(':not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards)', $sPopup, 'The apps grid keeps its tiles and the cards of "Create your profile" their cards in a popup.');
-        $this->assertMatchesRegularExpression('/min-height: 2\.75rem;/', $sPopup, 'Popup rows are 44px.');
+        $this->assertMatchesRegularExpression('/min-height: var\(--bx-menu-row-height\);/', $sPopup, 'Popup rows follow menu density.');
         $this->assertMatchesRegularExpression('/border-radius: var\(--bx-radius-xl\);/', $sPopup, 'Popup rows have 12px corners, as NEO\'s regular menu items.');
-        $this->assertMatchesRegularExpression('/min-height: 2\.75rem;[^}]*padding-inline-start: 1rem;\s*padding-inline-end: 1rem;/', $sPopup, 'A label is 16px from either side of its row.');
+        $this->assertMatchesRegularExpression('/min-height: var\(--bx-menu-row-height\);[^}]*padding-inline-start: 1rem;\s*padding-inline-end: 1rem;/', $sPopup, 'A label is 16px from either side of its row.');
         $this->assertMatchesRegularExpression('/\.bx-artificer \.bx-popup-menu \.bx-popup-border \{\s*border-radius: calc\(1\.25rem \* var\(--bx-radius-scale\)\);/', $sCss, 'Menu popups have 20px corners, concentric with the rows\' 12px ones in the 8px inset.');
         $this->assertMatchesRegularExpression('/\.bx-popup \.bx-menu-highlight-list::before \{[^}]*\brounded-xl\b/', $sCss, 'The sliding highlight has the rows\' corners.');
 
@@ -124,12 +140,12 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
 
         $sItem = '/:is\(\.bx-popup, \.bx-search-window-dropdown\) ul:is\(\.bx-menu-ver, \.bx-menu-custom-ver, \.bx-menu-floating-blocks-wide, \[class\*="bx-menu-object-"\]\):not\(\.bx-menu-hor\):not\(\.bx-menu-custom-hor\):not\(\.bx-menu-floating-blocks\):not\(\.bx-menu-list-desc-cards\) > li';
         $sCurve = 'cubic-bezier\(0\.22, 1, 0\.36, 1\)';
-        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{\s*@apply shrink-0 w-8 h-8 rounded-full bg-gray-950\/\[0\.06\] dark:bg-gray-50\/\[0\.08\] text-gray-600 dark:text-gray-400;\s*transition: color 150ms ' . $sCurve . ', background-color 150ms ' . $sCurve . ';/', $s, 'An icon sits in a 32px circle, in the label\'s colour, and both ease with the highlight.');
+        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{\s*@apply shrink-0 bx-menu-icon-circle rounded-full bg-gray-950\/\[0\.06\] dark:bg-gray-50\/\[0\.08\] text-gray-600 dark:text-gray-400;\s*transition: color 150ms ' . $sCurve . ', background-color 150ms ' . $sCurve . ';/', $s, 'An icon sits in the shared circle, in the label\'s colour, and both ease with the highlight.');
         $this->assertMatchesRegularExpression($sItem . ' > a:has\(> \.bx-stl-mii > \*\) \{\s*column-gap: 0\.5rem;\s*padding-inline-start: 0\.5rem;/', $s, 'The gap and the circle inset are both 8px (6px above and below in the 44px row).');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii:not\(:has\(> \*\)\) \{\s*display: none;/', $s, 'A text-only row has no icon slot or leading gap.');
         $this->assertDoesNotMatchRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{[^}]*\b(?:mr|ml|me|ms)-\d/', $s, 'Only the flex gap separates icon and label in either direction.');
-        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > img \{\s*@apply w-8 h-8 rounded-full/', $s, 'A picture fills the 32px circle.');
-        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > \* \{\s*@apply w-5 h-5 m-0[^;]*;\s*color: inherit;/', $s, 'The glyph is 20px and takes the circle\'s colour.');
+        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > img \{\s*@apply bx-menu-icon-circle rounded-full/', $s, 'A picture fills the whole circle.');
+        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > \* \{\s*@apply bx-menu-icon-glyph m-0;\s*color: inherit;/', $s, 'The glyph follows density and takes the circle\'s colour.');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mit \{\s*@apply text-sm font-medium text-gray-600 dark:text-gray-400;[^\n]*\s*transition: color 150ms ' . $sCurve . ';/', $s, 'Labels are 14px medium, as every menu\'s in both apps, a step lighter at rest.');
         $this->assertMatchesRegularExpression($sItem . ':hover \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.12\] dark:bg-gray-50\/\[0\.15\] text-gray-950 dark:text-gray-50;/', $s, 'On hover the circle steps darker (light) / lighter (dark) so it stays distinct from the row fill.');
         $this->assertMatchesRegularExpression($sItem . ':active \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.18\] dark:bg-gray-50\/\[0\.22\] text-gray-950 dark:text-gray-50;/', $s, 'On press the circle steps up further so it never merges into the pressed row fill.');
@@ -150,7 +166,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
 
         //--- Tabs: a regular button's 12px corners and the popup menus' 14px label, in both apps.
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-main > \.bx-menu-item \{\s*@apply rounded-xl;/', $sCss);
-        $this->assertStringContainsString('@apply h-11 py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl', $sCss);
+        $this->assertStringContainsString('@apply h-[var(--bx-control-regular)] py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl', $sCss);
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-main > \.bx-menu-item > \.bx-stl-mil \.bx-stl-mit \{\s*@apply text-sm leading-5;/', $sCss);
         $this->assertStringNotContainsString("#bx-toolbar .bx-menu-main.bx-menu-highlight-list::before {\n    border-radius: 9999px;", $sGeneral, 'The sliding highlight keeps the 12px corners.');
         // NEO's tabs take their size from the menu (lib/navbar-size.ts): regular, the automatic one, is these.

@@ -1,7 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, navbarSkeletonFromOutline, navbarSkeletonLabelWidth, resolveNavbarLook } from './navbar-size.ts';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarSize, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, navbarSkeletonFromOutline, navbarSkeletonLabelWidth, resolveNavbarLook } from './navbar-size.ts';
 import { NAVBAR_TAB_PADDING } from './navbar-fit.ts';
+
+test('compact tabs and More follow the control heights without changing the Studio shape', () => {
+    const compactHeights = { mini: 24, small: 32, regular: 36, large: 44 };
+    for (const size of ['mini', 'small', 'regular', 'large'] as const) {
+        const look = { size, shape: 'capsule' as const, compactHeights };
+        const spec = navbarSize(look);
+        assert.equal(spec.height, compactHeights[size]);
+        assert.equal(spec.more, spec.height);
+        assert.equal(spec.row, 'h-control-' + size + ' min-w-control-' + size);
+        assert.equal(navbarRadius(look), 'rounded-full');
+        assert.equal(navbarSize({ size, shape: 'rounded' }), NAVBAR_SIZES[size]);
+    }
+});
 
 test("the tabs take their UNA menu's size and shape", () => {
     assert.deepEqual(resolveNavbarLook({ button_size: 'small', button_shape: 'capsule' }), { size: 'small', shape: 'capsule' });
