@@ -153,7 +153,8 @@ export const settingsInputs = {
         'u-controls-switcher-track': 'flex-row items-center rounded-full shrink-0 web:transition-colors web:duration-200',
         'u-controls-switcher-track-disabled': 'opacity-50',
         'u-controls-switcher-thumb': 'rounded-full bg-white shadow-sm',
-        'u-controls-switcher-track-col': 'bg-neutral-300 dark:bg-neutral-600',
+        'u-controls-switcher-thumb-glass': 'bg-white/80 web:backdrop-blur-sm web:shadow-btn-glass',
+        'u-controls-switcher-track-col': 'bg-neutral-300 dark:bg-neutral-600 shadow-input-outline dark:shadow-input-outline-deep',
         'u-controls-switcher-track-active-col': 'bg-primary',
     },
     checkbox: {

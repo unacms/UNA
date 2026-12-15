@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import { useReduceMotion } from 'app/lib/hooks/use-reduce-motion';
@@ -68,8 +68,6 @@ export default function Switch({
     const glassStyle = switchGlass(buttonStyle, glass.effect);
     const nativeGlass = glassStyle && hasLiquidGlass;
     const webGlass = glassStyle && Platform.OS === 'web' && glass.effect === 'liquid';
-    // The thumb stays light even over an active or dark track.
-    const optics = useMemo(() => webGlass ? { ...glass.optics, tintColor: '#ffffff' } : undefined, [webGlass, glass.optics]);
     const track = switchGeometry(resolvedSize, densityPref === 'compact');
     const travel = I18nManager.isRTL && Platform.OS !== 'web' ? -track.travel : track.travel;
     const nextValue = !value;
@@ -137,12 +135,12 @@ export default function Switch({
                     <Animated.View style={{ transform: [{ translateX }] }}>
                         <View
                             {...(webGlass ? { 'data-glass-host': '', 'data-state': value ? 'on' : 'off' } : {})}
-                            className={cn('neo-switch-thumb', switcherTheme['u-controls-switcher-thumb'], nativeGlass ? 'bg-transparent' : glassStyle && 'bg-white/80 web:backdrop-blur-sm web:shadow-btn-glass')}
+                            className={cn('neo-switch-thumb', switcherTheme['u-controls-switcher-thumb'], nativeGlass ? 'bg-transparent' : glassStyle && switcherTheme['u-controls-switcher-thumb-glass'])}
                             style={{ width: track.thumb, height: track.thumbHeight }}
                         >
                             {nativeGlass || webGlass ? (
                                 <GlassSurface rounded="rounded-full" blur={glass.blur} tint={glass.tint}
-                                    optics={optics} verticalHighlight={glass.verticalHighlight} disabled={disabled} />
+                                    optics={glass.optics} verticalHighlight={glass.verticalHighlight} disabled={disabled} />
                             ) : null}
                         </View>
                     </Animated.View>
