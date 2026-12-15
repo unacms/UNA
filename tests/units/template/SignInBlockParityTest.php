@@ -17,6 +17,19 @@ class SignInBlockParityTest extends BxDolTestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCompactColumnsAndFixedTabBarReserveSpaceOnce(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \.bx-layout-cell \{\s*gap: var\(--bx-layout-gap[^;]*;\s*\}/', $sCss);
+        $this->assertMatchesRegularExpression('/compact"\] body:not\(\.bx-std\) \.bx-layout-2-columns-centered > \.bx-layout-row \{\s*gap: var\(--bx-layout-gap/', $sCss);
+
+        $sShell = self::read('neo/packages/app/components/layout.web.js');
+        $this->assertStringContainsString('reserveBar ? footerHeight : 0', $sShell);
+        $this->assertStringContainsString('paddingBottom: bottomInset', $sShell);
+        foreach (['components/page-layout/home.js', 'ui/molecules/page/page.js', 'ui/molecules/sections/conductor/index.web.js'] as $sFile)
+            $this->assertStringContainsString(' - var(--neo-page-bottom, 0px)', self::read('neo/packages/app/' . $sFile));
+    }
+
     public function testCompactFormAndBlockSizes(): void
     {
         $sCss = self::read('template/css/tailwind.css');

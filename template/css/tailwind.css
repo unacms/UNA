@@ -5398,9 +5398,14 @@ html[data-density="compact"] .bx-artificer .bx-db-title-large > .bx-db-container
 html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title:has(.bx-dbt-dsc) .bx-dbt-ttl {
     line-height: inherit;
 }
+/* A cell spaces its children. Padding here would add two insets between stacked columns. */
 html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
+    gap: var(--bx-layout-gap, calc(theme('spacing.4') * 0.875));
+}
+@media (max-width: 1023px) {
+    html[data-density="compact"] body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row {
+        gap: var(--bx-layout-gap, calc(theme('spacing.4') * 0.875));
+    }
 }
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > a,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > .bx-menu-item-cnt > a,

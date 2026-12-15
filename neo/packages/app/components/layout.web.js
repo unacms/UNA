@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next'
 import PopupModal from 'app/ui/molecules/dialogs/popup-modal'
 import { PageHeader } from 'app/ui/molecules/header/page-header';
 import { HeaderOptionsProvider } from 'app/ui/molecules/header/options';
-import { useFooter } from 'app/context/jotai/layout';
+import { useFooter, useFooterHeight } from 'app/context/jotai/layout';
 import AppSidebar from 'app/ui/molecules/sidebar/app-sidebar';
 import { resolvePageLayout } from 'app/lib/header-layout';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
@@ -232,6 +232,8 @@ export default function Layout(props) {
 const Content = React.memo(({ children, currentUser, layoutName, url, stripInMain }) => {
     const externalScripts = appSetting('layout', 'external_scripts') || [];
     const footer = useFooter();
+    const footerHeight = useFooterHeight();
+    const isDesktop = useIsDesktop();
 
     const isHideHeader = (appSetting('layout', 'hide_header_for_non_logged') && !currentUser) || appSetting('layout', 'hide_header_for_all');
     // Only reserve bottom space when the tab bar is actually rendered.
@@ -239,14 +241,19 @@ const Content = React.memo(({ children, currentUser, layoutName, url, stripInMai
     // and only when the footer atom is truthy and not hidden by the unconfirmed-email gate. Avoids phantom scroll on auth/guest pages.
     const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     const showBottomTabBar = footer && !lockUnconfirmed && (currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged'));
-    const mainClassName = `${(!isChatLayout(layoutName) &&layoutName != 'post' && layoutName != 'task' && !isHideHeader && showBottomTabBar) ? ' pb-16 web:lg:pb-0 lg:pb-0 ' : ''} w-full mx-auto`;
+    // The measured bar includes its padding and standalone inset. Reserve it once,
+    // outside the page, and subtract the same amount from viewport-sized layouts.
+    const reserveBar = !isDesktop && showBottomTabBar && !isHideHeader &&
+        !isChatLayout(layoutName) && layoutName !== 'post' && layoutName !== 'task';
+    const bottomInset = reserveBar ? footerHeight : 0;
     const contentKey = (layoutName === 'layout_1_column_wiki' || layoutName === 'wiki')
         ? 'wiki'
         : url;
 
     return (
         <View className="w-full mx-auto items-stretch cnt-root" key={contentKey}>
-            <main id="main-content" tabIndex={-1} className={`${mainClassName} outline-none scroll-mt-24`}>
+            <main id="main-content" tabIndex={-1} className="w-full mx-auto outline-none scroll-mt-24"
+                style={{ '--neo-page-bottom': `${bottomInset}px`, paddingBottom: bottomInset }}>
                 {/* The informer strip on desktop: right under the header, before the page's cover, tabs and blocks. */}
                 {stripInMain && <Informer />}
                 {children}
