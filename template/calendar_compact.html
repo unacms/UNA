@@ -14,7 +14,7 @@
     var oBxFullCalendar = null;
     document.addEventListener('DOMContentLoaded', function() {
         bx_sync_theme_color();
-        oBxFullCalendar = new FullCalendar.Calendar(document.getElementById('__id__'), $.extend({}, oDefaults, oOptions));
+        oBxFullCalendar = new FullCalendar.Calendar(document.getElementById('__id__'), bx_calendar_options(oDefaults, oOptions));
         oBxFullCalendar.render();
     });
 </script>

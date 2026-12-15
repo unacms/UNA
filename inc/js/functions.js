@@ -2228,6 +2228,22 @@ function bx_set_color_scheme(iCode)
             glOnColorSchemeChange[i](iCode);
 }
 
+// Both calendar templates use FullCalendar's public hooks. Keep the
+// module's own labels and classes when supplied.
+function bx_calendar_options(oDefaults, oOptions)
+{
+    var oGuest = document.body.classList.contains('bx-user-unauthorized') ? {
+        // A null hint uses the localized button text in all three views.
+        todayHint: null,
+        navLinkClass: 'bx-calendar-date',
+        dayCellTopClass: function(oDay) {
+            return oDay.isOther ? 'bx-calendar-day-heading bx-calendar-adjacent' : 'bx-calendar-day-heading';
+        }
+    } : {};
+
+    return $.extend({}, oDefaults, oGuest, oOptions);
+}
+
 function bx_set_color_scheme_html()
 {
     if(bx_is_color_scheme_dark())
