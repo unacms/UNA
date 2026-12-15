@@ -202,6 +202,31 @@ class TasksRc5FixesTest extends BxDolIntegrationTestCase
         return $aKeys;
     }
 
+    /** The apps draw a task's title inside its text block, so a task without a description still sends one. */
+    public function testTaskWithoutDescriptionSendsItsTitleToTheApps(): void
+    {
+        $oTemplate = $this->_oModule->_oTemplate;
+        $aTask = $this->_oModule->_oDb->getContentInfoById($this->_addTask(['title' => 'Only a title', 'text' => '']));
+        $this->assertFalse($oTemplate->entryText($aTask), 'The site shows no empty text block.');
+
+        $bGet = array_key_exists('api', $_GET);
+        $mixedGet = $_GET['api'] ?? null;
+        try {
+            $_GET['api'] = 1;
+
+            $aVars = $oTemplate->entryText($aTask);
+            $this->assertIsArray($aVars);
+            $this->assertSame('Only a title', $aVars['entry_title']);
+            $this->assertFalse($oTemplate->entryText(array_merge($aTask, ['title' => ''])), 'Neither a title nor a text.');
+        }
+        finally {
+            if ($bGet)
+                $_GET['api'] = $mixedGet;
+            else
+                unset($_GET['api']);
+        }
+    }
+
     protected function _addTask(array $aValues): int
     {
         $iMax = (int)BxDolDb::getInstance()->getOne("SELECT MAX(`id`) FROM `sys_profiles`");

@@ -258,6 +258,19 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         return $aResult;
     }
     
+    /**
+     * The apps draw the title inside the text block, so an entry without a text still sends it.
+     */
+    public function entryText ($aData, $sTemplateName = 'entry-text.html')
+    {
+        $mixedResult = parent::entryText($aData, $sTemplateName);
+        if($mixedResult !== false || !bx_is_api())
+            return $mixedResult;
+
+        $aVars = $this->getTmplVarsText($aData);
+        return trim((string)$aVars['entry_title']) !== '' ? $aVars : false;
+    }
+
     public function getTmplVarsText($aData)
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
