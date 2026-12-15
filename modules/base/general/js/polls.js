@@ -80,13 +80,16 @@ BxBaseModGeneralPolls.prototype.afterPollFormSubmit = function (oForm, oData)
                 return;
 
             var oItem = $(oData.item).hide();
-            $('#' + $this._sParentFormId).find('#' + $this._aHtmlIds['add_poll_form_field']).append(oItem).find('#' + $this._aHtmlIds['poll'] + oData.id).bx_anim('show', $this._sAnimationEffect, $this._sAnimationSpeed);
+            $('#' + $this._sParentFormId).find('#' + $this._aHtmlIds['add_poll_form_field']).append(oItem);
+            oItem.bxProcessHtml();
+            $('#' + $this._sParentFormId).find('#' + $this._aHtmlIds['add_poll_form_field']).find('#' + $this._aHtmlIds['poll'] + oData.id).bx_anim('show', $this._sAnimationEffect, $this._sAnimationSpeed);
 
             return;
         }
 
         if(oData && oData.form != undefined && oData.form_id != undefined) {
             $('#' + oData.form_id).replaceWith(oData.form);
+            $('#' + oData.form_id).bxProcessHtml();
             $this.initPollForm(oData.form_id);
 
             return;
@@ -209,7 +212,8 @@ BxBaseModGeneralPolls.prototype.changePollView = function(oLink, sView, iPollId,
 
             oContent.bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
                 $(this).replaceWith(oData.content);
-                
+                oPoll.bxProcessHtml();
+
                 if(typeof onComplete === 'function')
                     onComplete(oPoll, iPollId, oData);
             });
