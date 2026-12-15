@@ -30,3 +30,8 @@ export function preferenceIcon(icon: string | undefined, stock: string, selected
 export function footerLabel(item: FooterItem) {
     return (item.icon || item.image) && Number(item.icon_only) === 1 ? undefined : item.title || undefined;
 }
+
+export function footerControl(item: FooterItem, accessibilityLabel: string) {
+    const label = footerLabel(item);
+    return { label, accessibilityLabel, tooltip: label ? undefined : accessibilityLabel, tooltipSide: 'top' as const };
+}

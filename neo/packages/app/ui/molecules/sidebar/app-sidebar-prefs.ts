@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { appSetting, menuItemsByNameNew } from 'app/lib/util';
+import { appSetting, findIconFromRemote, menuItemsByNameNew } from 'app/lib/util';
 import { useCurrentUserNoCounters } from 'app/context/user';
 import { preferenceIcon } from 'app/lib/footer-menu';
 import { useLayoutSettings } from 'app/context/layout-settings';
@@ -58,7 +58,7 @@ export function useDrawerPrefs(): DrawerPref[] {
         prefs.push({
             key: 'theme',
             title: t('theme'),
-            icon: preferenceIcon(theme.icon, 'Eclipse', current.icon),
+            icon: preferenceIcon(findIconFromRemote(theme.icon), 'Eclipse', current.icon),
             value: current.id,
             options: THEMES.map((theme) => ({ id: theme.id, title: t(theme.titleKey) })),
             onSelect: (id) => setThemeName(id),
@@ -69,7 +69,7 @@ export function useDrawerPrefs(): DrawerPref[] {
         prefs.push({
             key: 'sounds',
             title: t('Sounds'),
-            icon: preferenceIcon(sounds.icon, 'Volume2', current.icon),
+            icon: preferenceIcon(findIconFromRemote(sounds.icon), 'Volume2', current.icon),
             value: current.id,
             options: SOUND_LEVEL_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
             onSelect: (id) => {

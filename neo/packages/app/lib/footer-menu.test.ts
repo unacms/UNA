@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
+import { footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
 
 test('Navigation can omit every footer control, including Theme', () => {
     const links = [{ name: 'about' }, { name: 'copyright' }];
@@ -23,4 +23,11 @@ test('preserve configured icons and keep the title if there is no glyph', () => 
     assert.equal(footerLabel({ title: 'Example', image: '/logo.png', icon_only: 1 }), undefined);
     assert.equal(footerLabel({ title: 'Example', icon: 'Sun', icon_only: '0' }), 'Example');
     assert.equal(footerLabel({ title: 'Example', icon: 'Sun', icon_only: true }), undefined);
+});
+
+test('only icon-only preference controls need a tooltip', () => {
+    const item = { title: 'Theme', icon: 'Moon' };
+    assert.equal(footerControl(item, 'Theme').tooltip, undefined);
+    assert.equal(footerControl({ ...item, icon_only: 1 }, 'Theme').tooltip, 'Theme');
+    assert.equal(footerControl({}, 'Theme').accessibilityLabel, 'Theme');
 });

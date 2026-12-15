@@ -1,7 +1,7 @@
-import { footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
+import { footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
 import { Row, View } from 'app/design/view'
 import { Platform } from 'react-native'
-import { appSetting, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
+import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useTranslation } from 'react-i18next';
 import { useMemo, memo, type ReactNode } from 'react';
 import { NeoButtonLink } from 'app/design/controls'
@@ -221,17 +221,13 @@ function FooterThemeSwitcher({ item, visualProps }: Readonly<FooterControlProps 
     const currentThemeItem = FOOTER_THEME_ITEMS.find((theme) => theme.id === currentThemeName) ?? FOOTER_THEME_ITEMS[0]!;
     const themeLabel = item.title || t(currentThemeItem.labelKey);
 
-    // Icon only: the icon shows the current theme, and the menu names each one.
     return (
         <DropdownMenu
             items={items}
             onSelect={(item) => setThemeName(item.id)}
             buttonProps={{
-                image: footerImage(item) ?? preferenceIcon(item.icon, 'Eclipse', currentThemeItem.icon),
-                label: footerLabel(item),
-                accessibilityLabel: themeLabel,
-                tooltip: themeLabel,
-                tooltipSide: 'top',
+                image: footerImage(item) ?? preferenceIcon(findIconFromRemote(item.icon), 'Eclipse', currentThemeItem.icon),
+                ...footerControl(item, themeLabel),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -259,7 +255,6 @@ function FooterSoundsLevel({ item, visualProps }: Readonly<FooterControlProps & 
     const current = SOUND_LEVEL_ITEMS.find((option) => option.id === level) ?? SOUND_LEVEL_ITEMS[0]!;
     const label = item.title || t(current.labelKey);
 
-    // Icon only, like the theme switcher: the icon shows the level, and the menu names each one.
     return (
         <DropdownMenu
             items={items}
@@ -268,11 +263,8 @@ function FooterSoundsLevel({ item, visualProps }: Readonly<FooterControlProps & 
                 if (next) setLevel(next.id);
             }}
             buttonProps={{
-                image: footerImage(item) ?? preferenceIcon(item.icon, 'Volume2', current.icon),
-                label: footerLabel(item),
-                accessibilityLabel: label,
-                tooltip: label,
-                tooltipSide: 'top',
+                image: footerImage(item) ?? preferenceIcon(findIconFromRemote(item.icon), 'Volume2', current.icon),
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -337,10 +329,7 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
             }
             buttonProps={{
                 image: footerImage(item) || item.icon || 'CirclePersonArmsSpread',
-                label: footerLabel(item),
-                accessibilityLabel: label,
-                tooltip: label,
-                tooltipSide: 'top',
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -372,10 +361,7 @@ function FooterEditMode({ item, visualProps }: Readonly<FooterControlProps & { i
             onSelect={(option) => setInplaceEditMode(option.id === 'on')}
             buttonProps={{
                 image: footerImage(item) || item.icon || 'Pencil',
-                label: footerLabel(item),
-                accessibilityLabel: label,
-                tooltip: label,
-                tooltipSide: 'top',
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: cn(visualProps.iconClassName, on && 'text-primary'),
