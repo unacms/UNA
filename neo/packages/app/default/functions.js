@@ -212,7 +212,7 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
 
     let primary = actions.primary;
     let secondary = actions.secondary;
-    if (!primary) {
+    if (!primary && data.guest_card?.show_view !== false) {
         const view = getUnitViewAction(moduleName);
         primary = {
             title: i18n.t(view.title),
@@ -225,7 +225,7 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
     }
 
     return {
-        primaryMenuItem: <MenuItem menuItem={primary} isPrimary={true}/>,
+        primaryMenuItem: primary ? <MenuItem menuItem={primary} isPrimary={true}/> : null,
         secondaryMenuItem: secondary ? <MenuItem menuItem={secondary} isPrimary={false}/> : null,
         deleteMenuItem: actions.dismiss ? <MenuItem menuItem={unitDismissItem(actions.dismiss)} isPrimary={false}/> : null,
     };
