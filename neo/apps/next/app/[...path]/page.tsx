@@ -2,7 +2,8 @@ import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
 import { cache } from 'react'
-import Root from 'app/root-client'
+import Root, { UnavailablePage } from 'app/root-client'
+import { pageResponse } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
@@ -201,7 +202,7 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         let text = '';
         try {
             text = await res.text();
-            return JSON.parse(text) as UnaPageResponse;
+            return pageResponse<UnaPage>(JSON.parse(text), res.status);
         } catch (error) {
             const fatal = text.match(/Fatal error[^<]*/i)?.[0]
                 || text.match(/Uncaught [\w\\]+:[^\n<]+/)?.[0]
@@ -252,7 +253,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const isOpen = !page.page_status && !((data?.code ?? 0) >= 400) && !page.redirect;
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
-    const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404;
+    const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404 || data?.code === 403;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
     const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
@@ -331,7 +332,7 @@ export default async function Page(props: PageProps) {
     // Handle API errors gracefully - especially for home/splash page
     // UNA may return errors for guest users when certain blocks (e.g., messenger) 
     // try to access user context. The frontend should still render the splash page.
-    const hasApiError = data?.code === 500 || data?.code === 503;
+    const hasApiError = (data?.code ?? 0) >= 500 || Number(data?.data?.page_status) === 503;
     
     if (hasApiError && isHomePage) {
         console.warn('UNA API error on home page - rendering with fallback data for splash screen');
@@ -351,7 +352,13 @@ export default async function Page(props: PageProps) {
         return <Root path={'home'} data={fallbackData} uri={'/'} url={'/'} code={200} />;
     }
     
-    if (data?.data?.page_status == 404) {
+    if (hasApiError) return <UnavailablePage />;
+    if (!data?.data && data?.code === 403) {
+        return <Root path={path} data={{ page_status: 403 }} code={403} />;
+    }
+    if (!data?.data) return <UnavailablePage />;
+
+    if (data.data.page_status == 404) {
         notFound()
     }
 
