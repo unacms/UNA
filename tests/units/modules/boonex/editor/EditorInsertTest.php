@@ -37,4 +37,17 @@ class EditorInsertTest extends BxDolTestCase
     {
         $this->assertStringContainsString("if (iCurrent !== iSave)\n                return;", self::script());
     }
+
+    public function testARealAsideIsNotTakenForAFrame(): void
+    {
+        $s = self::script();
+        $this->assertStringContainsString("return {tags: ['BX-FRAME']};", $s);
+        $this->assertStringNotContainsStringIgnoringCase("'aside'", $s);
+    }
+
+    public function testAFormWithoutATextFieldDoesNotBreakTheButtons(): void
+    {
+        // such a form passes an empty editor id, and $('#') throws
+        $this->assertStringNotContainsString("$('#' + sEditorId).data(", self::script());
+    }
 }

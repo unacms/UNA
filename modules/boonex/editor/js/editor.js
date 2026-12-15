@@ -276,11 +276,11 @@ class BxFrameBlock {
 
     /**
      * The editor drops an element without a text as it reads the saved text, so an iframe comes to it as
-     * an element with one (see pasteConfig).
+     * an element with one, of a name no text has (see pasteConfig).
      */
     static wrapFrames(oDoc) {
         Array.prototype.slice.call(oDoc.querySelectorAll('iframe')).forEach(function(oFrame) {
-            var oHolder = oDoc.createElement('aside');
+            var oHolder = oDoc.createElement('bx-frame');
             oHolder.setAttribute('data-bx-frame', JSON.stringify(BxFrameBlock.parse(oFrame)));
             oHolder.textContent = oFrame.getAttribute('src') || '';
 
@@ -292,7 +292,7 @@ class BxFrameBlock {
     }
 
     static get pasteConfig() {
-        return {tags: ['ASIDE']};
+        return {tags: ['BX-FRAME']};
     }
 
     onPaste(oEvent) {
@@ -545,32 +545,92 @@ function bx_editor_on_space_enter_in(sCode, sEditorId) {
 }
 
 /**
- * Insert HTML after the block with the caret (in its place when it is empty), or at the end.
+ * The editor shows a block's HTML as it is, so what comes from outside keeps only the text's own markup.
  */
-function bx_editor_insert_html (sEditorId, sImgId, sHtml)
+function bx_ex_editor_clean_html (oRoot)
 {
-    var oState = $('#' + sEditorId).data('bx-editor');
-    if (!oState)
-        return;
+    $(oRoot).find('script, style, template, noscript, svg, math, object, embed, link, meta').remove();
 
-    var oDoc = new DOMParser().parseFromString(sHtml, 'text/html');
+    oRoot.querySelectorAll('*').forEach(function(oElement) {
+        // an image and an iframe become blocks of their own, which take the attributes they need
+        if (/^(img|iframe)$/i.test(oElement.tagName))
+            return;
+
+        Array.prototype.slice.call(oElement.attributes).forEach(function(oAttr) {
+            if (oElement.tagName !== 'A' || oAttr.name !== 'href' || !/^(https?|mailto|tel):$/.test(oElement.protocol))
+                oElement.removeAttribute(oAttr.name);
+        });
+    });
+}
+
+/**
+ * The editor's blocks for HTML: a run of inline elements is one paragraph, images and iframes are found at any depth.
+ */
+function bx_ex_editor_html_to_blocks (oParent, oTools)
+{
     var aBlocks = [];
-    oDoc.body.childNodes.forEach(function(oNode) {
-        var sTag = (oNode.tagName || '').toLowerCase();
+    var sInline = '';
 
-        if (sTag === 'img')
-            aBlocks.push(['image', {file: {url: oNode.getAttribute('src')}}]);
+    var fFlush = function() {
+        if ($('<div>').html(sInline).text().trim() !== '')
+            aBlocks.push(['paragraph', {text: sInline.trim()}]);
+        sInline = '';
+    };
+
+    oParent.childNodes.forEach(function(oNode) {
+        if (oNode.nodeType === Node.TEXT_NODE) {
+            sInline += $('<div>').text(oNode.textContent).html();
+            return;
+        }
+        if (oNode.nodeType !== Node.ELEMENT_NODE)
+            return;
+
+        var sTag = oNode.tagName.toLowerCase();
+        var bMedia = !!oNode.querySelector('img, iframe');
+
+        if (!bMedia && /^(a|abbr|b|br|code|del|em|font|i|ins|mark|s|small|span|strong|sub|sup|u)$/.test(sTag)) {
+            sInline += oNode.outerHTML;
+            return;
+        }
+
+        fFlush();
+        if (sTag === 'img') {
+            if (oNode.getAttribute('src'))
+                aBlocks.push(['image', {file: {url: oNode.getAttribute('src')}}]);
+        }
         else if (sTag === 'iframe')
-            aBlocks.push(['bxframe', Object.assign({id: sImgId}, BxFrameBlock.parse(oNode))]);
-        else if (/^h[2-4]$/.test(sTag) && oState.tools.header)
+            aBlocks.push(['bxframe', BxFrameBlock.parse(oNode)]);
+        else if (!bMedia && /^h[2-4]$/.test(sTag) && oTools.header)
             aBlocks.push(['header', {text: oNode.innerHTML, level: parseInt(sTag.substring(1))}]);
-        else if ((sTag === 'ul' || sTag === 'ol') && oState.tools.list)
+        else if (!bMedia && (sTag === 'ul' || sTag === 'ol') && oTools.list)
             aBlocks.push(['list', {
                 style: sTag === 'ol' ? 'ordered' : 'unordered',
                 items: Array.prototype.map.call(oNode.children, function(oItem) { return oItem.innerHTML; })
             }]);
-        else if (oNode.textContent.trim() !== '')
-            aBlocks.push(['paragraph', {text: sTag ? oNode.innerHTML : $('<div>').text(oNode.textContent).html()}]);
+        else
+            aBlocks = aBlocks.concat(bx_ex_editor_html_to_blocks(oNode, oTools));
+    });
+    fFlush();
+
+    return aBlocks;
+}
+
+/**
+ * Insert HTML after the block with the caret (in its place when it is empty), or at the end.
+ */
+function bx_editor_insert_html (sEditorId, sImgId, sHtml)
+{
+    var oState = $(document.getElementById(sEditorId)).data('bx-editor');
+    if (!oState)
+        return;
+
+    var oDoc = new DOMParser().parseFromString(sHtml, 'text/html');
+    bx_ex_editor_clean_html(oDoc.body);
+
+    var aBlocks = bx_ex_editor_html_to_blocks(oDoc.body, oState.tools);
+    aBlocks.forEach(function(aBlock) {
+        if (aBlock[0] === 'bxframe')
+            aBlock[1].id = sImgId;
     });
 
     oState.editor.isReady.then(function() {
@@ -597,7 +657,7 @@ function bx_editor_insert_img (sEditorId, sImgId, sImgUrl, sClasses)
 function bx_editor_remove_img (aEditorIds, aMarkers) 
 {
     aEditorIds.forEach(function(sEditorId) {
-        var oState = $('#' + sEditorId).data('bx-editor');
+        var oState = $(document.getElementById(sEditorId)).data('bx-editor');
         if (!oState || !oState.editor.blocks)
             return;
 
