@@ -5301,13 +5301,7 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 }
 
 /* Compact UI density mode (Accessibility menu > Compact mode: html[data-density="compact"], inc/js/functions.js).
-   Tightens block padding, list/menu row heights, feed card gaps, and manage table rows while preserving >= 32px targets. */
-html[data-density="compact"] body:not(.bx-std) .bx-db-header {
-    @apply px-3 pt-3 pb-2.5;
-}
-html[data-density="compact"] body:not(.bx-std) .bx-content-padding-block {
-    @apply p-3;
-}
+   Block padding follows Studio in page_layouts.css. Keep row and feed density independent. */
 html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;

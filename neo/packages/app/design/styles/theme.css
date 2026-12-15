@@ -166,6 +166,12 @@
     --radius-full: var(--neo-radius-full);
     --radius-popover: var(--neo-radius-popover);
     --radius-block: var(--neo-radius-block);
+    /* Studio block insets and title gaps are independent of the global spacing scale. */
+    --spacing-block: var(--neo-block-padding);
+    --spacing-block-sm: var(--neo-block-padding-small);
+    --spacing-block-lg: var(--neo-block-padding-large);
+    --spacing-block-sm-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-small));
+    --spacing-block-lg-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-large));
     --radius-card: var(--neo-radius-card);
     --radius-control-sm: var(--neo-radius-control-sm);
     --radius-default: var(--neo-radius-default);
@@ -253,6 +259,10 @@
         --neo-radius-popover: 1.25rem;
         /* Blocks (`rounded-block`): 20px (1.25rem), matching UNA's .bx-def-border-radius-block and concentric with 12px rows + 8px padding. */
         --neo-radius-block: 1.25rem;
+        --neo-block-padding: 1rem;
+        --neo-block-padding-small: 0.5rem;
+        --neo-block-padding-large: 1.5rem;
+        --neo-block-padding-large-compact: 1.25rem;
         /* Cards (`rounded-card`): the menus' 20px, set apart so either can change alone. */
         --neo-radius-card: 1.25rem;
         /* Small (36px) controls, `rounded-control-sm`: a small NeoButton and a small input. 10px: 8 (rounded-lg) reads

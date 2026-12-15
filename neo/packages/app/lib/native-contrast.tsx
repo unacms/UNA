@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { ScopedVariables, Uniwind, useCSSVariable } from 'uniwind';
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMoreContrast } from 'app/lib/hooks/use-a11y';
 
 /** `#rrggbb` (or any colour Uniwind resolved to hex) with `alpha` as `#rrggbbaa`; '' when it isn't a hex colour. */
@@ -66,24 +67,30 @@ export function hexToTriplet(color: unknown): string {
 }
 
 /**
- * Increase contrast on native: inside it the text, accent and edge tokens take their `-more` values for the current
+ * Native accessibility preferences share one scope. Text, accent and edge tokens take their `-more` values for the current
  * theme (palette-schemes.css), as global.css swaps them on web. A scope, not Uniwind.updateCSSVariables: turned off,
- * it holds no variables and every token is the theme's own again (a fork's included). Wraps the tabs (apps/expo/app/(tabs)/_layout.js).
+ * both preferences restore the theme's own tokens (a fork's included). Wraps the tabs (apps/expo/app/(tabs)/_layout.js).
  */
 export function NativeContrastScope({ children }: Readonly<{ children: ReactNode }>) {
     const more = useMoreContrast();
+    // Share the existing scope so switching density preserves form state and the contrast overrides.
+    const { densityPref } = useLayoutSettings();
+    const compactLarge = useCSSVariable('--neo-block-padding-large-compact');
     const values = useCSSVariable(MORE_SOURCES);
     const key = values.join('|');
     const variables = useMemo(() => {
-        if (!more) return NO_VARIABLES;
-        const result: Record<string, string> = {};
+        const large = densityPref === 'compact' ? compactLarge : undefined;
+        if (!more && large == null) return NO_VARIABLES;
+        const result: Record<string, string | number> = {};
+        if (large != null) result['--neo-block-padding-large'] = large;
+        if (!more) return result;
         MORE_TOKENS.forEach(([, ...targets], i) => {
             const triplet = hexToTriplet(values[i]);
             if (triplet) for (const target of targets) result[target] = triplet;
         });
         return result;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [more, key]);
+    }, [more, key, densityPref, compactLarge]);
     // Always the same element, only its variables change: swapping it for a fragment would remount the app below it
     // (open forms, the tabs' history) whenever the setting or the system's changes.
     return <ScopedVariables variables={variables}>{children}</ScopedVariables>;
