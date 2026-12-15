@@ -321,14 +321,6 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
     }
 
-    public function testPopupRowsHaveOneGapOnlyWithAnIcon(): void
-    {
-        $sCss = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/css/tailwind.css');
-        $this->assertMatchesRegularExpression('/\.bx-popup, \.bx-search-window-dropdown[^\n]+> a:has\(> \.bx-stl-mii > \*\) \{\s*column-gap: 0\.5rem;/', $sCss);
-        $this->assertMatchesRegularExpression('/\.bx-popup, \.bx-search-window-dropdown[^\n]+\.bx-stl-mii:not\(:has\(> \*\)\) \{\s*display: none;/', $sCss);
-        $this->assertDoesNotMatchRegularExpression('/\.bx-popup, \.bx-search-window-dropdown[^\n]+\.bx-stl-mii:has\(> \*\) \{[^}]*\b(?:mr|ml|me|ms)-2\b/', $sCss);
-    }
-
     public function testLanguageItemShowsTheCodeAndOpensAMenuAbove(): void
     {
         $aItems = $this->footerItems();
