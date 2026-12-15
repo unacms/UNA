@@ -57,6 +57,7 @@ For a full reinstall, add the **`reset-db`** label to a PR before merging it, or
 ## Skipping deploys
 
 - Put **`[no deploy]`** in the PR title or in the commit message (any letter case). Tests still run; no preview or production deploy happens. A squash merge carries the PR title into the commit on master, so one marker covers both.
+- It is for changes that don't need the site rebuilt: CI, docs, tests. Leave it off product fixes and features. A push to master deploys only the half its own commit changed, so a NEO change merged with the marker stays off production until another NEO merge or a manual run.
 - Don't use `[skip ci]`. It skips the tests too.
 - To deploy master by hand, open UNA CI under Actions, press **Run workflow** on `master`, and leave the PR field empty. Both halves deploy.
 
