@@ -27,6 +27,8 @@
 @source inline("{sm:,lg:,}{bg-card,bg-card/60,bg-transparent,shadow-block-outline,shadow-none}");
 @source inline("{sm:,lg:,}dark:{shadow-block-outline-deep,shadow-none,bg-white/10,bg-transparent}");
 @source inline("{sm:,md:,lg:,}{px,py,my}-{0..5}");
+/* Block footer inset below the separator, including tiers where padding is hidden. */
+@source inline("{sm:,lg:,}pt-{0,2,4,6}");
 /* Studio's "Padding" large (u-block-pad-*-large). */
 @source inline("{sm:,md:,lg:,}{px,py}-6");
 /* Panel handle offsets: half the page gap (gap-N → -mx-N/2), see page-layout/universal.js. */

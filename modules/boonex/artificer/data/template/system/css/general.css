@@ -807,7 +807,7 @@ html.dark .bx-artificer .bx-profile-stats .bx-pa-img .bx-base-pofile-unit-online
    underlined, as NEO's (u-block-footer). */
 .bx-artificer .bx-db-footer {
     margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;
-    padding: 1rem var(--bx-db-padding, 1rem) 0;
+    padding: var(--bx-db-padding, 1rem) var(--bx-db-padding, 1rem) 0;
     border-top: 1px solid rgba(10, 10, 12, 0.08);
 
     color: rgb(var(--bx-text-gray-600));

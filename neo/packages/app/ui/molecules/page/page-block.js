@@ -7,7 +7,7 @@ import { blockSize, blockSizeKey, withoutGap } from 'app/lib/block-size'
 const blockTheme = appSetting('theme', 'blocks')
 
 /**
- * UNA padding classes for one side (`pad-x`, `pad-y`) on the tiers in `pad`, at Studio's "Padding" `size`
+ * UNA padding classes for one side (`pad-x`, `pad-y`, `pad-t`) on the tiers in `pad`, at Studio's "Padding" `size`
  * (compact, large; '' regular, see lib/block-size.ts). A theme without the sized keys keeps its regular padding.
  */
 function padClasses(padSide, pad, size) {
@@ -73,12 +73,16 @@ function createBlockComponent({
                 ? 'pad-x'
                 : ''
         const size = pad ? blockSize(padSize) : ''
+        // The shell supplies the bottom inset. Standalone footers without a design box keep their small inset.
+        const footerTop = baseClass === 'u-block-footer'
+            ? isPad === undefined ? 'pt-2' : padClasses('pad-t', pad, size)
+            : ''
         const padClass = padClasses(padSide, pad, size)
         const themeClass = themeClasses(baseClass, size, blockSize(titleSize))
 
         return (
             <Component
-                className={`${baseClass} ${bgClass} ${padClass} ${animate ? blockTheme['u-block-animate'] || '' : ''} ${themeClass} ${roundedClass} ${className}`}
+                className={`${baseClass} ${bgClass} ${padClass} ${footerTop} ${animate ? blockTheme['u-block-animate'] || '' : ''} ${themeClass} ${roundedClass} ${className}`}
                 role={role}
                 aria-level={ariaLevel}
                 {...props}
