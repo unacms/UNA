@@ -5511,6 +5511,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
             @media (width < theme('screens.sm')) {
                 .bx-section-heading {
                     position: fixed;
+                    z-index: var(--bx-z-index-nav);
                     top: anchor(--bx-title-slot top);
                     height: anchor-size(--bx-title-slot height);
                     inset-inline: anchor(--bx-mark end) anchor(--bx-title-slot end);
@@ -5521,6 +5522,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
             @media (width >= theme('screens.sm')) {
                 .bx-section-name {
                     position: fixed;
+                    z-index: var(--bx-z-index-nav);
                     top: anchor(--bx-title-slot top);
                     height: anchor-size(--bx-title-slot height);
                     inset-inline: anchor(--bx-mark end) anchor(--bx-title-slot end);
@@ -5548,16 +5550,16 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
             padding-block: 0;
         }
     }
-    .bx-artificer.bx-user-unauthorized .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-underline {
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-underline {
         display: none;
     }
-    .bx-artificer.bx-user-unauthorized .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-pill {
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-pill {
         @apply border border-gray-200 dark:border-gray-700 shadow-sm;
         height: var(--bx-control-small);
         inset-block: 0;
         margin-block: auto;
     }
-    .bx-artificer.bx-user-unauthorized .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
         @apply bg-blue-200/60 dark:bg-blue-900/60 border-transparent;
     }
 }
@@ -5565,7 +5567,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
 /* A single column of guest cards in a full-width, unframed results block.
    Keep Studio's framed blocks, showcases, sidebars and galleries intact. */
 @media (width < theme('screens.sm')) {
-    .bx-artificer.bx-user-unauthorized .bx-layout-cell > .bx-page-block-container:first-child {
+    .bx-artificer.bx-user-unauthorized .bx-layout-cell > .bx-page-block-container:first-child:not(:has(.bx-db-header)) {
         --bx-list-offset: calc(-1 * var(--bx-layout-gap, theme('spacing.4')));
     }
     .bx-artificer.bx-user-unauthorized .bx-layout-column-fullwidth .bx-dbc-nopadding.bx-dbc-nobg
@@ -5583,7 +5585,8 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
             padding-inline: var(--bx-list-inset);
         }
         > .bx-base-pofile-card + .bx-base-pofile-card > .bx-base-pofile-card-cnt {
-            @apply border-t border-solid border-gray-200/60 dark:border-gray-800/60;
+            border-top-width: theme('borderWidth.DEFAULT');
+            @apply border-solid border-gray-200/60 dark:border-gray-800/60;
         }
     }
 }
