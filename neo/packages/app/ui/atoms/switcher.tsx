@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import { useReduceMotion } from 'app/lib/hooks/use-reduce-motion';
@@ -8,7 +8,7 @@ import { switchGeometry, switchGlass } from 'app/lib/switch-geometry';
 import { GlassSurface } from 'app/ui/atoms/glass-surface';
 import { useAnimatedValue } from 'app/lib/hooks/use-animated-value';
 import { Animated, I18nManager, Platform } from 'react-native'
-import { appSetting, cn, FeedbackHaptics } from 'app/lib/util'
+import { appSetting, cn, FeedbackHaptics, hasLiquidGlass } from 'app/lib/util'
 import { Pressable, View } from 'app/design/view'
 import { nativeDriver } from 'app/lib/platform/animation'
 import { cueAttributes, playPressCue } from 'app/lib/sound'
@@ -66,7 +66,10 @@ export default function Switch({
     const reduced = useReduceMotion();
     const glass = useWebGlassConfig();
     const glassStyle = switchGlass(buttonStyle, glass.effect);
-    const liquid = glassStyle && (Platform.OS === 'ios' || (Platform.OS === 'web' && glass.effect === 'liquid'));
+    const nativeGlass = glassStyle && hasLiquidGlass;
+    const webGlass = glassStyle && Platform.OS === 'web' && glass.effect === 'liquid';
+    // The thumb stays light even over an active or dark track.
+    const optics = useMemo(() => webGlass ? { ...glass.optics, tintColor: '#ffffff' } : undefined, [webGlass, glass.optics]);
     const track = switchGeometry(resolvedSize, densityPref === 'compact');
     const travel = I18nManager.isRTL && Platform.OS !== 'web' ? -track.travel : track.travel;
     const nextValue = !value;
@@ -116,6 +119,12 @@ export default function Switch({
             {children}
             <View
                 pointerEvents="none"
+                {...(webGlass ? { onTransitionEnd: (event: React.TransitionEvent<HTMLElement>) => {
+                    // Remeasure the final colour after the track finishes fading.
+                    if (event.propertyName === 'background-color') {
+                        event.currentTarget.querySelector('[data-glass-host]')?.dispatchEvent(new Event('glass-measure'));
+                    }
+                } } : {})}
                 className={cn(
                     'neo-switch-track text-foreground', switcherTheme['u-controls-switcher-track'],
                     value ? switcherTheme['u-controls-switcher-track-active-col'] : switcherTheme['u-controls-switcher-track-col'],
@@ -127,13 +136,13 @@ export default function Switch({
                 <View className="web:rtl:-scale-x-100">
                     <Animated.View style={{ transform: [{ translateX }] }}>
                         <View
-                            {...(liquid && Platform.OS === 'web' ? { 'data-glass-host': '' } : {})}
-                            className={cn('neo-switch-thumb', switcherTheme['u-controls-switcher-thumb'], glassStyle && 'bg-white/80 web:backdrop-blur-sm web:shadow-btn-glass')}
+                            {...(webGlass ? { 'data-glass-host': '', 'data-state': value ? 'on' : 'off' } : {})}
+                            className={cn('neo-switch-thumb', switcherTheme['u-controls-switcher-thumb'], nativeGlass ? 'bg-transparent' : glassStyle && 'bg-white/80 web:backdrop-blur-sm web:shadow-btn-glass')}
                             style={{ width: track.thumb, height: track.thumbHeight }}
                         >
-                            {liquid ? (
+                            {nativeGlass || webGlass ? (
                                 <GlassSurface rounded="rounded-full" blur={glass.blur} tint={glass.tint}
-                                    optics={glass.optics} verticalHighlight={glass.verticalHighlight} disabled={disabled} />
+                                    optics={optics} verticalHighlight={glass.verticalHighlight} disabled={disabled} />
                             ) : null}
                         </View>
                     </Animated.View>
