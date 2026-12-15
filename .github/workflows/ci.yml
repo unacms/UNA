@@ -948,12 +948,12 @@ jobs:
         exit 1
 
   ui-tests:
-    # The Playwright suite in tests/ui, always the last job: it waits for every other job of the
-    # run (tests, package, NEO lint, previews and production deploys) and starts only when the
-    # PHPUnit legs passed. It installs UNA afresh in the runner and serves it with PHP's built-in
+    # The Playwright suite in tests/ui. It runs after the PHPUnit legs (Units and Integration, summed up
+    # by `tests`) and only when they passed; it doesn't wait for the package build, NEO lint or the
+    # deploys, and none of them waits for it. It installs UNA afresh in the runner and serves it with PHP's built-in
     # server (tests/ui/router.php), so it tests this commit, not a deployed environment.
     name: UI tests
-    needs: [changes, tests, package, neo-checks, preview-env, deploy, deploy-neo, preview-comment, deploy-production, deploy-production-neo]
+    needs: [changes, tests]
     if: ${{ !cancelled() && needs.changes.outputs.test_una == 'true' && needs.tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
