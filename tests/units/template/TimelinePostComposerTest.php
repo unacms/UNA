@@ -39,6 +39,15 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-wrapper \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
     }
 
+    /** The upload bar does not move the tools, and the files keep a distance from the text box only when there are some. */
+    public function testUploadingKeepsTheToolsInPlaceAndTheFilesApart(): void
+    {
+        $sCss = self::read('modules/boonex/timeline/template/css/post.css');
+        $this->assertStringContainsString('.bx-tl-composer-tools { position: relative; }', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-tl-composer-tools \.uploader_progress \{[^}]*position: absolute;[^}]*top: 100%;/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx_timeline_post \.bx-tl-composer-body > \.bx-form-element-wrapper:has\(\.bx-form-input-files-result > \*\) \{\s*padding-block-start: \.5rem;/', $sCss);
+    }
+
     public function testComposerRendersItsCloseButtonOnEveryFormRender(): void
     {
         $sTemplate = self::read('modules/boonex/timeline/template/post_composer.html');
