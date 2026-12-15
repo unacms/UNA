@@ -60,7 +60,7 @@ class GuestHomeParityTest extends BxDolTestCase
 
     public function testBlockFooterRuleRunsEdgeToEdge(): void
     {
-        $this->assertStringContainsString("    margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;\n    padding: 1rem var(--bx-db-padding, 1rem) 0;", self::read('modules/boonex/artificer/data/template/system/css/general.css'));
+        $this->assertStringContainsString("    margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;\n    padding: var(--bx-db-padding, 1rem) var(--bx-db-padding, 1rem) 0;", self::read('modules/boonex/artificer/data/template/system/css/general.css'));
 
         $sCss = self::read('template/css/page_layouts.css');
         $this->assertMatchesRegularExpression('/\.bx-db-padding-compact > \.bx-db-container > \.bx-content-padding-block \{\s*--bx-db-padding: 0\.5rem;\s*padding: 0\.5rem;/', $sCss);
@@ -70,13 +70,21 @@ class GuestHomeParityTest extends BxDolTestCase
 
     public function testNeoBlockFooterSitsAsTheSites(): void
     {
-        // 16px under the content at every padding size: the margin takes back the block's gap (gap-2, gap-4, gap-6).
+        // The inset below the rule follows the same Studio size and visibility as the sides.
+        $sPageBlock = self::read('neo/packages/app/ui/molecules/page/page-block.js');
+        $this->assertStringContainsString("padClasses('pad-t', pad, size)", $sPageBlock);
+        $sPresets = self::read('neo/packages/app/lib/responsive-classes.ts');
         $sTheme = self::read('neo/packages/app/settings/theme/elements.js');
+        foreach (['-compact' => 2, '' => 4, '-large' => 6] as $sSuffix => $iSize) {
+            $this->assertMatchesRegularExpression("/'u-block-pad-t{$sSuffix}':\\s*' pt-{$iSize} '/", $sTheme);
+            $this->assertStringContainsString("'block-pad-t{$sSuffix}':", $sPresets);
+        }
+        // 16px under the content at every padding size: the margin takes back the block's gap (gap-2, gap-4, gap-6).
         $this->assertStringContainsString("'u-block-footer-offset': 'mt-0',", $sTheme);
         $this->assertStringContainsString("'u-block-footer-offset-compact': 'mt-2',", $sTheme);
         $this->assertStringContainsString("'u-block-footer-offset-large': '-mt-2',", $sTheme);
         $this->assertStringContainsString("'u-block-notice': 'w-full text-center web:text-balance text-xs leading-4.5 text-muted-foreground',", $sTheme, 'The site\'s 12px on an 18px line.');
-        $this->assertStringContainsString('<BlockFooter isPad={bIsShowPadding} padSize={block.padding_size} className="border-t border-button pt-4 items-center justify-center">', self::read('neo/packages/app/components/block-wrapper.js'));
+        $this->assertStringContainsString('<BlockFooter isPad={bIsShowPadding} padSize={block.padding_size} className="border-t border-button items-center justify-center">', self::read('neo/packages/app/components/block-wrapper.js'));
     }
 
     public function testNeoPageFooterIsAsTallAsTheSites(): void
@@ -133,8 +141,8 @@ class GuestHomeParityTest extends BxDolTestCase
         $sLinks = self::read('neo/packages/app/settings/theme/links.js');
         $this->assertMatchesRegularExpression("/\\bdefault: ' font-medium /", $sLinks);
         $this->assertMatchesRegularExpression("/\\baccent: ' font-medium /", $sLinks);
-        $this->assertMatchesRegularExpression('/<Link key=\\{i\\} href=\\{href\\} hitarea=\\{false\\} className=/', self::read('neo/packages/app/ui/molecules/page/block-notice.tsx'), 'A default Link.');
-        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
+        $this->assertMatchesRegularExpression('/<Link key=\\{i\\} href=\\{href\\} mode="text" hitarea=\\{false\\} className=/', self::read('neo/packages/app/ui/molecules/page/block-notice.tsx'), 'A default Link.');
+        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline web:underline-offset-2',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
     }
 
     public function testPageScrollbarTrackAsNeos(): void

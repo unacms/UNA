@@ -218,6 +218,8 @@ export const settingsElements = {
             ' py-4 ',
         'u-block-pad-x':
             ' px-4 ',
+        'u-block-pad-t':
+            ' pt-4 ',
         // Studio's "Padding" (UNA's `padding_size`): 8px compact, 24px large. The gap between the title and the
         // content follows it (`u-block-gap-*` replaces the gap of `u-block-base`), as on the site.
         'u-block-pad-compact':
@@ -226,6 +228,8 @@ export const settingsElements = {
             ' py-2 ',
         'u-block-pad-x-compact':
             ' px-2 ',
+        'u-block-pad-t-compact':
+            ' pt-2 ',
         'u-block-gap-compact':
             ' gap-2 ',
         'u-block-pad-large':
@@ -234,6 +238,8 @@ export const settingsElements = {
             ' py-6 ',
         'u-block-pad-x-large':
             ' px-6 ',
+        'u-block-pad-t-large':
+            ' pt-6 ',
         'u-block-gap-large':
             ' gap-6 ',
         // 20px (`rounded-block`), as UNA's blocks.
@@ -286,7 +292,7 @@ export const settingsElements = {
         'u-block-description': 'text-foreground text-sm leading-5',
         'u-block-content': 'gap-0.5 ',  
         'u-block-footer':
-            'flex text-card-foreground gap-4 pt-2',
+            'flex text-card-foreground gap-4',
         // The footer's separator is 16px under the content at every padding size, as on the site (Artificer
         // .bx-db-footer): its margin takes back the block's gap over 16px (gap-2, gap-4, gap-6 by padding size).
         'u-block-footer-offset': 'mt-0',
