@@ -88,6 +88,19 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('[&>*]:', $sMenu);
     }
 
+    public function testMenuTitlesShareTwoLineLimitAndDensityLeading(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression("/:root\s*\{[^}]*--bx-menu-label-leading: theme\('spacing\.5'\);/", $sCss);
+        $this->assertMatchesRegularExpression("/html\[data-density=\"compact\"\] body:not\(\.bx-std\)\s*\{[^}]*--bx-menu-label-leading: theme\('spacing\.4'\);/", $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-menu-label \{[^}]*whitespace-normal line-clamp-2;[^}]*line-height: var\(--bx-menu-label-leading\);/', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-switch-menu \.bx-switch-label \{\s*@apply bx-menu-label;/', $sCss);
+        $this->assertStringContainsString('bx-switch-label', self::read('template/menu_accessibility.html'));
+        $this->assertStringContainsString('numberOfLines={2}', self::read('neo/packages/app/ui/atoms/menu-label.tsx'));
+        foreach (['components/nav/menu-footer.tsx', 'components/menu-items/dropdown-item.tsx', 'components/menu-items/sidebar.js'] as $sFile)
+            $this->assertStringContainsString('<MenuLabel ', self::read('neo/packages/app/' . $sFile));
+    }
+
     public function testPopupMenuRowsAreRoundedNotSquare(): void
     {
         $sCss = self::read('template/css/tailwind.css');
@@ -146,7 +159,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertDoesNotMatchRegularExpression($sItem . ' \.bx-stl-mii:has\(> \*\) \{[^}]*\b(?:mr|ml|me|ms)-\d/', $s, 'Only the flex gap separates icon and label in either direction.');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > img \{\s*@apply bx-menu-icon-circle rounded-full/', $s, 'A picture fills the whole circle.');
         $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mii > \* \{\s*@apply bx-menu-icon-glyph m-0;\s*color: inherit;/', $s, 'The glyph follows density and takes the circle\'s colour.');
-        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mit \{\s*@apply text-sm font-medium text-gray-600 dark:text-gray-400;[^\n]*\s*transition: color 150ms ' . $sCurve . ';/', $s, 'Labels are 14px medium, as every menu\'s in both apps, a step lighter at rest.');
+        $this->assertMatchesRegularExpression($sItem . ' \.bx-stl-mit \{\s*@apply text-sm font-medium text-gray-600 dark:text-gray-400;[^\n]*\s*@apply bx-menu-label;\s*transition: color 150ms ' . $sCurve . ';/', $s, 'Labels are 14px medium, as every menu\'s in both apps, a step lighter at rest.');
         $this->assertMatchesRegularExpression($sItem . ':hover \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.12\] dark:bg-gray-50\/\[0\.15\] text-gray-950 dark:text-gray-50;/', $s, 'On hover the circle steps darker (light) / lighter (dark) so it stays distinct from the row fill.');
         $this->assertMatchesRegularExpression($sItem . ':active \.bx-stl-mii:has\(> \*\) \{\s*@apply bg-gray-950\/\[0\.18\] dark:bg-gray-50\/\[0\.22\] text-gray-950 dark:text-gray-50;/', $s, 'On press the circle steps up further so it never merges into the pressed row fill.');
         $this->assertMatchesRegularExpression($sItem . ':is\(\.bx-menu-tab-active, \.bx-menu-item-active\) \{\s*@apply bg-blue-200\/60 dark:bg-blue-900\/60;/', $s, 'The current item uses the canonical soft accent wash.');

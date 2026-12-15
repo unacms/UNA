@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useMemo, memo, type ReactNode } from 'react';
 import { NeoButtonLink } from 'app/design/controls'
 import { Text } from 'app/design/typography'
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon'
 import Image from 'app/ui/atoms/image'
 import { useCurrentUserNoCounters } from 'app/context/user';
@@ -331,7 +332,7 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
                             <View className={cn(footerMenuTheme.item_icon, compactRow?.circle)}>
                                 <Icon icon={row.icon} size={compactRow?.icon_size ?? footerMenuTheme.icon_size} className={footerMenuTheme.item_icon_glyph} />
                             </View>
-                            <Text className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</Text>
+                            <MenuLabel className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</MenuLabel>
                         </Switch>
                     ))}
                 </View>

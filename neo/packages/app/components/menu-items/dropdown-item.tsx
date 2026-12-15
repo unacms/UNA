@@ -4,6 +4,7 @@ import { useLayoutSettings } from 'app/context/layout-settings';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon';
 import Image from 'app/ui/atoms/image';
 import { isEmoji, appSetting, resolveMenuItemDescription, cn } from 'app/lib/util';
@@ -205,7 +206,7 @@ function ItemLabel({ item, textClass }: Readonly<{ item: DropdownRowItem; textCl
     const description = resolveMenuItemDescription(item);
     return (
         <View className={menuSettings.item_text_cnt ?? 'min-w-0 flex-1 flex flex-col self-center justify-center overflow-hidden'}>
-            <Text numberOfLines={2} className={`${textClass} line-clamp-2`}>{item.title}</Text>
+            <MenuLabel className={textClass}>{item.title}</MenuLabel>
             {!!description && (
                 <Text className={menuSettings.item_description ?? 'text-xs font-normal leading-tight text-pretty text-muted-foreground px-2'}>{t(description)}</Text>
             )}

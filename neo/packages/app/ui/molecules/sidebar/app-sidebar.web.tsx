@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { NeoButton, NeoButtonLink } from 'app/design/controls';
 import { Icon } from 'app/ui/atoms/icon';
 import Image from 'app/ui/atoms/image';
@@ -73,7 +74,7 @@ function SidebarRow({ item, url, icon }: Readonly<{ item: MenuItem; url: string;
                     ? <Image src={picture as string} alt="" width={32} height={32} className="h-8 w-8 rounded-full" />
                     : <Icon icon={iconName} size="20" className={current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'} />}
             </View>
-            <Text numberOfLines={1} className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm leading-5 font-medium ${current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'}`}>{title}</Text>
+            <MenuLabel className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm font-medium ${current ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'}`}>{title}</MenuLabel>
             {!!count && count !== '0' && <Text className="neo-app-sidebar-label flex-none px-2 text-xs leading-4 font-medium text-muted-foreground">{count}</Text>}
         </View>
     );
@@ -111,7 +112,7 @@ function SidebarGroup({ groupKey, item, url }: Readonly<{ groupKey: string; item
             <View className="neo-app-sidebar-label w-full">
                 <NeoButton style="borderless" controlSize="small" width="fill" align="start" contentInsets={{ x: 8 }} accessibilityLabel={title} aria-expanded={!isCollapsed} sound={false} onPress={toggle} interactive className="group">
                     <View className="w-full flex-row items-center justify-between">
-                        <Text numberOfLines={1} className="min-w-0 flex-1 text-xs leading-4 font-medium text-muted-foreground group-hover:text-foreground">{title}</Text>
+                        <MenuLabel className="min-w-0 flex-1 text-xs font-medium text-muted-foreground group-hover:text-foreground">{title}</MenuLabel>
                         <Icon icon={isCollapsed ? 'ChevronDown' : 'ChevronUp'} size="16" className="text-muted-foreground group-hover:text-foreground" />
                     </View>
                 </NeoButton>

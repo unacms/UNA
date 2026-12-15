@@ -151,8 +151,11 @@ export const settingsElements = {
         item_text_selected_base: MENU_TEXT_SELECTED_BASE,
         item_text_destructive_base: MENU_TEXT_DESTRUCTIVE_BASE,
         item_sizes: MENU_ITEM_SIZES,
+        // Leading is independent of the web spacing multiplier and the icon size.
+        label_leading: 'leading-[1.25rem]',
         // Compact density already scales web spacing. Keep one logical size on web and native.
         item_compact: {
+            label_leading: 'leading-[1rem]',
             row: 'min-h-[36px] py-[6px]',
             circle: 'w-[24px] h-[24px]',
             icon_size: MENU_ITEM_SIZES.small.icon_size,
