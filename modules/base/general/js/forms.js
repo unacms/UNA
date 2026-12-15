@@ -23,12 +23,14 @@ function bx_base_general_select_ghost(eCheckbox, sName) {
     });
 }
 
-function bx_base_general_delete_ghost (iFileId, sFileUrl, sFileIcon, aEditors, oUploaderInstance) {
+function bx_base_general_delete_ghost (iFileId, sFileUrl, sFileIcon, aEditors, oUploaderInstance, sEmbedBaseUrl) {
     if ('undefined' !== typeof(bx_editor_remove_img)) {
-        bx_editor_remove_img (
-            aEditors,
-            ['img[src="' + sFileIcon + '"]', 'img[src="' + sFileUrl + '"]', '#bx-base-general-img-' + iFileId, '.bx-base-general-icon-' + iFileId]
-        );
+        var aMarkers = ['img[src="' + sFileIcon + '"]', 'img[src="' + sFileUrl + '"]', '#bx-base-general-img-' + iFileId, '.bx-base-general-icon-' + iFileId];
+        // a video or an audio: its iframe has no id once the text is saved
+        if (sEmbedBaseUrl)
+            aMarkers.push('iframe[src="' + sEmbedBaseUrl + iFileId + '"]');
+
+        bx_editor_remove_img (aEditors, aMarkers);
     }
     oUploaderInstance.deleteGhost(iFileId);
 }

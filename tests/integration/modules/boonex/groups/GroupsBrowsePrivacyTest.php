@@ -505,6 +505,51 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey($aOtherCustom['content_id'], $aGuestById);
     }
 
+    /**
+     * The apps get the invitation the site shows in its popup with the group's page (NEO has no popup of its own):
+     * the invited member gets `invitation` with the requests that accept or decline it, anyone else gets none.
+     */
+    public function testInvitedMemberGetsInvitationWithGroupPageApi(): void
+    {
+        $iAdminProfileId = $this->bxSwitchToAdmin();
+        $iAdminAccountId = (int)$this->bxAccount('admin')->id();
+        $aUser = $this->bxSwitchToRegularUser();
+        $iUserProfileId = $aUser['profile_id'];
+
+        $aGroup = $this->createGroup($iAdminProfileId, $iAdminAccountId, 'Invitation Popup Group', BX_DOL_PG_ALL, time());
+        $this->addInvite($aGroup['profile_id'], $iAdminProfileId, $iUserProfileId);
+
+        $this->bxSwitchToRegularUser();
+        $aInvitation = $this->groupInvitationApi($aGroup['content_id']);
+        $sCallback = '/api.php?r=bx_groups/process_invite/&params[]=test_inv_' . $aGroup['profile_id'] . '_' . $iUserProfileId . '&params[]=' . $aGroup['profile_id'] . '&params[]=';
+        $this->assertSame($sCallback . '1', $aInvitation['callback_accept'] ?? null);
+        $this->assertSame($sCallback . '0', $aInvitation['callback_decline'] ?? null);
+        foreach (['title', 'text', 'accept', 'decline'] as $sKey)
+            $this->assertNotSame('', (string)($aInvitation[$sKey] ?? ''), $sKey);
+
+        // Its author was not invited, and a guest has nothing to answer.
+        $this->bxSwitchToAdmin();
+        $this->assertSame([], $this->groupInvitationApi($aGroup['content_id']));
+        $this->bxSwitchToGuest();
+        $this->assertSame([], $this->groupInvitationApi($aGroup['content_id']));
+    }
+
+    protected function groupInvitationApi(int $iContentId): array
+    {
+        $_GET['id'] = $_REQUEST['id'] = $iContentId;
+        try {
+            $oPage = BxDolPage::getObjectInstance('bx_groups_view_profile');
+            $this->assertInstanceOf(BxBaseModGroupsPageEntry::class, $oPage);
+
+            $oMethod = new ReflectionMethod($oPage, '_getInvitationAPI');
+            $oMethod->setAccessible(true);
+
+            return $oMethod->invoke($oPage);
+        } finally {
+            unset($_GET['id'], $_REQUEST['id']);
+        }
+    }
+
     public function testJoinedEntriesExcludesSecretGroupsFromNonMembers(): void
     {
         $iAdminProfileId = $this->bxSwitchToAdmin();

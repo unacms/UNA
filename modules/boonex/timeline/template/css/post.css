@@ -452,12 +452,23 @@ div.bx-tl-ali-actions .bx-btn {
 .dark #bx_timeline_post .bx-tl-composer-body > #bx-form-element-text:focus-within {
     box-shadow: inset 0 0 0 1px rgb(var(--bx-accent-500, 59 130 246)), 0 0 0 3px rgb(var(--bx-accent-500, 59 130 246) / .25);
 }
-.bx-tl-composer-body > .bx-form-element-wrapper:not(:first-child):not(:empty) { margin-block-start: .5rem; }
+/* The files' room under the text box: only when there are some, the uploader's markup is always in their rows. */
+#bx_timeline_post .bx-tl-composer-body > .bx-form-element-wrapper:has(.bx-form-input-files-result > *) {
+    padding-block-start: .5rem;
+}
 .bx-tl-composer-footer {
     margin-top: .75rem;
     justify-content: space-between;
 }
 .bx-tl-composer-actions { margin-inline-start: auto; }
+/* The upload bar is drawn under the tools, in the row's gap: in the row it made the row higher and moved the Location button. */
+.bx-tl-composer-tools { position: relative; }
+.bx-tl-composer-tools .uploader_progress {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    padding-block-start: .125rem;
+}
 #bx_timeline_post .bx-tl-composer-tools [role="switch"] {
     width: 2.25rem; height: 2.25rem;
     align-items: center; justify-content: center;
