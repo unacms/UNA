@@ -69,6 +69,18 @@ class InputRingParityTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/#[0-9a-f]{3,8}\b/i', self::read('neo/packages/app/ui/atoms/switcher.tsx'));
     }
 
+    public function testHigherContrastDoesNotStackAnOutlineOnTheSwitchRing(): void
+    {
+        $sSite = self::read('template/css/tailwind.css');
+        $this->assertSame(4, substr_count($sSite, ':is(.bx-switch-track,'), 'Light and dark, explicit and system contrast.');
+        $sWeb = self::read('neo/packages/app/design/styles/global.web.css');
+        foreach (['.bx-switch-track' => $sSite, '.neo-switch-track' => $sWeb] as $sTrack => $sCss) {
+            // Forced colours suppress box shadows. Only that mode needs its own system outline.
+            $this->assertMatchesRegularExpression('/@media \(forced-colors: active\)\s*\{\s*' . preg_quote($sTrack, '/') . '\s*\{\s*outline: 1px solid ButtonText;/', $sCss);
+            $this->assertSame(1, preg_match_all('/' . preg_quote($sTrack, '/') . '\s*\{[^}]*\soutline\b/', $sCss));
+        }
+    }
+
     /**
      * A focused field shows its accent edge, a 1px gap, then the halo: the field keeps a 1px transparent border and its fill
      * stops inside it (padding-box), so the gap is the surface behind the field, darker than the edge in dark mode. Without
@@ -114,7 +126,7 @@ class InputRingParityTest extends TestCase
         // is focused while its input is, not while a button in it is (Show password), as UI SDK's input group.
         $this->assertSame(6, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{()]*(?:\([^()]*\)[^{()]*)*)\):not\(:(?:focus-visible|focus-within|has\(input:focus-visible\))\)/', $s, $aMatches));
         $aListed = array_map('trim', explode(',', implode(',', $aMatches[1])));
-        foreach (['.bx-artificer .bx-form-input-text', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
+        foreach (['.bx-switch-track', '.bx-artificer .bx-form-input-text', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
             $this->assertContains($sField, $aListed, $sField);
     }
 }

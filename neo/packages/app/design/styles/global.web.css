@@ -38,14 +38,6 @@
 .neo-switch-thumb {
     --glass-tint: rgb(var(--white));
 }
-:root[data-contrast='more'] .neo-switch-track {
-    outline: 2px solid currentColor;
-}
-@media (prefers-contrast: more) {
-    :root:not([data-contrast='less']) .neo-switch-track {
-        outline: 2px solid currentColor;
-    }
-}
 @media (forced-colors: active) {
     .neo-switch-track { outline: 1px solid ButtonText; }
     .neo-switch-thumb { background: ButtonText !important; }
