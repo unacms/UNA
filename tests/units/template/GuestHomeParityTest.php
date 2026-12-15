@@ -17,6 +17,18 @@ class GuestHomeParityTest extends BxDolTestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCompactSpacingAndNoticeTypography(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $sWeb = self::read('neo/packages/app/design/styles/global.web.css');
+        foreach ([$sCss, $sWeb] as $sSheet)
+            $this->assertStringContainsString('--bx-density-unit: 0.21875rem;', $sSheet);
+        $this->assertStringContainsString('--spacing: var(--bx-density-unit);', $sWeb);
+        $this->assertStringContainsString('--leading-notice: 1.125rem;', self::read('neo/packages/app/design/styles/theme.css'));
+        $this->assertStringContainsString('width: var(--bx-landing-art-size);', self::read('modules/boonex/artificer/data/template/system/css/general.css'));
+        $this->assertStringContainsString('margin-top: calc(var(--bx-profile-avatar) / -2);', self::read('modules/boonex/artificer/data/template/mod_profile/css/main.css'));
+    }
+
     public function testSplashMarksHomeInTheMainMenu(): void
     {
         $s = self::read('splash.php');
@@ -123,7 +135,7 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertStringContainsString("'u-block-footer-offset-large': 'mt-block-lg-offset',", $sTheme);
         $this->assertStringContainsString('--spacing-block-sm-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-small));', $sTokens);
         $this->assertStringContainsString('--spacing-block-lg-offset: calc(var(--neo-block-padding) - var(--neo-block-padding-large));', $sTokens);
-        $this->assertStringContainsString("'u-block-notice': 'w-full text-center web:text-balance text-xs leading-4.5 text-muted-foreground',", $sTheme, 'The site\'s 12px on an 18px line.');
+        $this->assertStringContainsString("'u-block-notice': 'w-full text-center web:text-balance text-xs leading-notice text-muted-foreground',", $sTheme, 'The site\'s 12px on an 18px line.');
         $this->assertStringContainsString('<BlockFooter isPad={bIsShowPadding} padSize={block.padding_size} className="border-t border-button items-center justify-center">', self::read('neo/packages/app/components/block-wrapper.js'));
     }
 
@@ -188,7 +200,7 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertMatchesRegularExpression("/\\bdefault: ' font-medium /", $sLinks);
         $this->assertMatchesRegularExpression("/\\baccent: ' font-medium /", $sLinks);
         $this->assertMatchesRegularExpression('/<Link key=\\{i\\} href=\\{href\\} mode="text" hitarea=\\{false\\} className=/', self::read('neo/packages/app/ui/molecules/page/block-notice.tsx'), 'A default Link.');
-        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline web:underline-offset-2',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
+        $this->assertStringContainsString("'u-block-notice-link': 'text-xs leading-notice text-muted-foreground underline web:underline-offset-2',", self::read('neo/packages/app/settings/theme/elements.js'), 'No weight of its own.');
     }
 
     public function testPageScrollbarTrackAsNeos(): void

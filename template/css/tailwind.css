@@ -991,9 +991,9 @@
     #bx-menu-footer > ul > li > a[aria-current="page"] {
         @apply text-gray-950 dark:text-gray-50;
     }
-    /* Popups have a 28px minimum target. Text and icon-with-label triggers grow with the label. */
+    /* Popups follow the mini tier. Text and icon-with-label triggers grow with the label. */
     #bx-menu-footer > ul > li > a[aria-haspopup] {
-        @apply justify-center min-h-7 min-w-7 gap-1 px-1 -mx-1 rounded-md duration-150 ease-out;
+        @apply justify-center min-h-[var(--bx-control-mini)] min-w-[var(--bx-control-mini)] gap-1 px-1 -mx-1 rounded-md duration-150 ease-out;
         @apply text-gray-800 dark:text-gray-200 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50;
         @apply hover:bg-gray-950/[0.08] dark:hover:bg-gray-50/[0.08] focus-visible:bg-gray-950/[0.08] dark:focus-visible:bg-gray-50/[0.08];
         @apply active:bg-gray-950/[0.12] dark:active:bg-gray-50/[0.12];
@@ -1291,6 +1291,10 @@
         --bx-control-mini-pad-y: theme('spacing.1');
     }
     html[data-density="compact"] body:not(.bx-std) {
+        /* Same spacing unit as NEO. Keep the control tiers independent of layout spacing. */
+        --bx-density-unit: 0.21875rem;
+        --bx-layout-gap: calc(4 * var(--bx-density-unit));
+        --bx-landing-art-size: calc(48 * var(--bx-density-unit));
         --bx-control-mini: theme('spacing.6');
         --bx-control-small: theme('spacing.8');
         --bx-control-regular: theme('spacing.9');
@@ -2824,8 +2828,11 @@
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-toolbar-item-button {
         @apply hidden sm:inline-flex;
     }
+    .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item > a > span:where(.h-11.w-11) {
+        @apply size-[var(--bx-control-regular)];
+    }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a {
-        @apply flex items-center h-11 px-4 text-base leading-6 font-medium;
+        @apply flex items-center h-[var(--bx-control-regular)] px-4 text-base leading-6 font-medium;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button > a > span:not(.bx-menu-toolbar-item-title) {
         @apply hidden;
@@ -2838,7 +2845,8 @@
         @apply text-gray-50 hover:text-gray-50 dark:text-gray-50 dark:hover:text-gray-50;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item .bx-menu-toolbar-item-unit {
-        @apply border-[6px] border-transparent; /* 32px avatar + 2 x 6px = 44px, like the other header buttons */
+        @apply border-transparent;
+        border-width: calc((var(--bx-control-regular) - theme('spacing.8')) / 2);
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item .bx-menu-toolbar-item-unit .bx-def-icon-size {
         @apply h-8 w-8;
@@ -2847,7 +2855,7 @@
        .bx-menu-btn-size-* and .bx-menu-btn-shape-* on each item): the icon buttons are squares of the size, the labelled ones
        its height with its padding and label, as NEO's header buttons (NeoButton's control sizes). Automatic is regular, and
        the corners stay round unless the shape is Rounded, which gives the size's own corners. The size applies from lg:
-       below it the header's buttons stay at the touch size (44px, regular), as NEO's header (lib/header-toolbar.ts). */
+       below it the header's buttons use the regular control tier, as NEO's header (lib/header-toolbar.ts). */
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) {
         @apply lg:h-[var(--bx-control-mini)] lg:w-[var(--bx-control-mini)];
     }
@@ -4883,7 +4891,7 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
     @apply text-gray-950 dark:text-gray-50;
 }
 .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a[aria-haspopup] {
-    @apply min-h-7 min-w-7 gap-1 px-1 py-0 rounded-lg text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+    @apply min-h-[var(--bx-control-mini)] min-w-[var(--bx-control-mini)] gap-1 px-1 py-0 rounded-lg text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 }
 .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a[aria-haspopup][aria-expanded="true"] {
     @apply bg-blue-200/60 hover:bg-blue-200/60 dark:bg-blue-900/60 dark:hover:bg-blue-900/60 text-blue-700 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-300;
@@ -5398,13 +5406,22 @@ html[data-density="compact"] .bx-artificer .bx-db-title-large > .bx-db-container
 html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title:has(.bx-dbt-dsc) .bx-dbt-ttl {
     line-height: inherit;
 }
+/* Keep the pointer area around the smaller header buttons without moving their neighbours. */
+html[data-density="compact"] body:not(.bx-std) .bx-menu-toolbar-item > a {
+    position: relative;
+}
+html[data-density="compact"] body:not(.bx-std) .bx-menu-toolbar-item > a::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * theme('spacing.1'));
+}
 /* A cell spaces its children. Padding here would add two insets between stacked columns. */
 html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
-    gap: var(--bx-layout-gap, calc(theme('spacing.4') * 0.875));
+    gap: var(--bx-layout-gap);
 }
 @media (max-width: 1023px) {
     html[data-density="compact"] body:not(.bx-std) .bx-layout-2-columns-centered > .bx-layout-row {
-        gap: var(--bx-layout-gap, calc(theme('spacing.4') * 0.875));
+        gap: var(--bx-layout-gap);
     }
 }
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > a,

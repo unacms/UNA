@@ -1621,7 +1621,9 @@ webview {
 /* Compact UI density mode (`data-density="compact"` on <html>, toggled in Accessibility / Display preferences).
    Tightens card/block paddings, vertical stack gaps, and list/menu row rhythm to match UNA's Compact mode. */
 :root[data-density='compact'] {
-    --spacing: 0.21875rem;
+    /* UNA's compact layout unit also sizes server-rendered splash artwork. */
+    --bx-density-unit: 0.21875rem;
+    --spacing: var(--bx-density-unit);
     --neo-block-padding-large: var(--neo-block-padding-large-compact);
 }
 

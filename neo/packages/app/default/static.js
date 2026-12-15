@@ -28,7 +28,7 @@ const SplashTextComponent = ({ texts }) => {
     const { t, i18n } = useTranslation()
     return (
         <View className="items-center lg:items-start gap-6 my-auto flex-auto w-full">
-            <View className="aspect-square w-48 max-w-full">
+            <View className="aspect-square w-landing-art max-w-full">
                 <Illustration name="splash" />
             </View>
             <H1 isfirst islast className="text-center lg:text-start" fontFamily="font-title">
@@ -55,7 +55,7 @@ export const SplashTextBuiltIn = SplashTextComponent
 
 const JoinTextComponent = (props) => {
     return (
-        <View className="aspect-square w-48 max-w-full">
+        <View className="aspect-square w-landing-art max-w-full">
             <Illustration name="join" />
         </View>
     )
