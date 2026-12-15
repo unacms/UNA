@@ -254,7 +254,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
     const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
-    const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex());
+    const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
     const name = isOpen ? decodeTextNode(page.title || SITE_TITLE) : SITE_TITLE;
     const description = isOpen ? previewDescription(page.description) : '';

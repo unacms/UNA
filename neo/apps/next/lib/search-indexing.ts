@@ -15,9 +15,28 @@ type Env = Record<string, string | undefined>;
 
 const ON = ['1', 'true', 'yes', 'on'];
 
-/** Whether the whole site is kept out of search (`NEO_NOINDEX`). */
-export function isSiteNoindex(env: Env = process.env): boolean {
-    return ON.includes(String(env.NEO_NOINDEX || '').trim().toLowerCase());
+/** The one hostname allowed through the deployment-wide rule. Reject patterns, ports and URLs. */
+function indexHost(env: Env): string {
+    const host = (env.NEO_INDEX_HOST ?? '').trim().toLowerCase();
+    return /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(host) ? host : '';
+}
+
+/** A host exception never overrides a page-level robots directive. */
+export function isSiteNoindex(env: Env = process.env, host?: string | null): boolean {
+    const allowed = indexHost(env);
+    if (allowed) return host?.split(':')[0]?.toLowerCase() !== allowed;
+    return Boolean(env.NEO_INDEX_HOST) || ON.includes(String(env.NEO_NOINDEX || '').trim().toLowerCase());
+}
+
+/** Next matches host values as regular expressions without the port. */
+export function indexingHeaders(env: Env = process.env) {
+    if (!isSiteNoindex(env)) return [];
+    const allowed = indexHost(env);
+    return [{
+        source: '/:path*',
+        ...(allowed ? { missing: [{ type: 'host', value: allowed.replaceAll('.', '\\.') }] } : {}),
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    }];
 }
 
 /**
