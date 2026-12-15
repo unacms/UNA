@@ -65,7 +65,7 @@ class BxBaseMenuFooter extends BxTemplMenu
             $sResult .= $this->getSoundsMenu();
 
         if($this->_isItemShown('accessibility')) {
-            $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
+            $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY, $this->getButtonStyle());
         }
 
         if($this->_isItemShown('edit_mode'))

@@ -37,7 +37,7 @@ export default function (props, blockWrapperProps) {
 
         setData(prevData => prevData.map((item, index) => index === activeIndex ? {
             ...item,
-            items: item.items.map(item => item.id === id ? { ...item, value: item.value === 1 ? 0 : 1 } : item)
+            items: item.items.map(item => item.id === id ? { ...item, value } : item)
         } : item));
     }
 
@@ -72,14 +72,16 @@ export default function (props, blockWrapperProps) {
                 }
                 else {
                     return (
-                        <Row className='px-2 py-1' key={"row" + index}>
-                            <Switch
-                                onValueChange={() => toggleSwitch(item.id, item.value == 1 ? 0 : 1)}
-                                value={item.value == 1 ? true : false}
-                                label={item.title}
-                            />
-                            <Text className="ml-2 text-popover-foreground  text-sm">{item.title}</Text>
-                        </Row>
+                        <Switch
+                            key={"row" + index}
+                            size="small"
+                            className="min-h-11 gap-2 rounded-xl px-2 py-1 web:hover:bg-muted"
+                            onValueChange={(on) => toggleSwitch(item.id, on ? 1 : 0)}
+                            value={item.value == 1}
+                            label={item.title}
+                        >
+                            <Text className="flex-1 min-w-0 text-popover-foreground text-sm">{item.title}</Text>
+                        </Switch>
                     )
                 }
             })

@@ -34,6 +34,22 @@
         --neo-shadow-modal-deep: inset 0 0 0 1px rgb(var(--surface-edge-more)), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
     }
 }
+[role='switch'][aria-checked='false'] > .neo-switch-track {
+    box-shadow: inset 0 0 0 1px #85858e;
+}
+:root[data-contrast='more'] .neo-switch-track {
+    outline: 2px solid currentColor;
+}
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='less']) .neo-switch-track {
+        outline: 2px solid currentColor;
+    }
+}
+@media (forced-colors: active) {
+    .neo-switch-track { outline: 1px solid ButtonText; }
+    .neo-switch-thumb { background: ButtonText !important; }
+}
+
 @media (forced-colors: active) {
     .shadow-block-outline,
     .shadow-card-outline,

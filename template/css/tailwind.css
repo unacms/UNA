@@ -2181,19 +2181,113 @@
     }
 
     /* Common elements: Forms: Switcher Input */
-    /* NEO's switch: the accent track when on, a gray one when off, a white knob. The off track is NEO's
-       control border (gray-500), so the switch is 3:1 against cards and the page in both states. */
-    .bx-switcher-cont.on button {
+    /* A switch's track can belong to a standalone button or to a full menu row. The
+       travel is always the space left after both insets and the thumb, including RTL. */
+    .bx-switcher-cont {
+        --bx-switch-width: 64px;
+        --bx-switch-height: 28px;
+        --bx-switch-inset: 3px;
+        --bx-switch-thumb: 32px;
+    }
+    .bx-switcher-cont.bx-switch-small {
+        --bx-switch-width: 46px;
+        --bx-switch-height: 20px;
+        --bx-switch-inset: 2px;
+        --bx-switch-thumb: 24px;
+    }
+    html[data-density="compact"] body:not(.bx-std) .bx-switcher-cont {
+        --bx-switch-width: 55px;
+        --bx-switch-height: 24px;
+        --bx-switch-thumb: 28px;
+    }
+    html[data-density="compact"] body:not(.bx-std) .bx-switcher-cont.bx-switch-small {
+        --bx-switch-width: 37px;
+        --bx-switch-height: 16px;
+        --bx-switch-thumb: 19px;
+    }
+    .bx-switch-button {
+        @apply relative inline-flex shrink-0 align-middle rounded-full;
+    }
+    .bx-switcher-cont > button {
+        @apply cursor-pointer;
+    }
+    .bx-switcher-cont > button:focus-visible {
+        @apply outline outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+    }
+    .bx-switcher-cont > button:disabled {
+        @apply opacity-50 cursor-default;
+    }
+    .bx-switch-track {
+        @apply relative block shrink-0 rounded-full bg-gray-300 dark:bg-gray-600 transition-colors duration-200 pointer-events-none;
+        width: var(--bx-switch-width);
+        height: var(--bx-switch-height);
+        box-shadow: inset 0 0 0 1px #85858e;
+    }
+    .bx-switch-track::after {
+        content: '';
+        @apply absolute rounded-full;
+        inset-block: var(--bx-switch-inset);
+        inset-inline-start: var(--bx-switch-inset);
+        width: var(--bx-switch-thumb);
+        background: var(--bx-switch-glass-fill, white);
+        backdrop-filter: var(--bx-switch-glass-blur, none);
+        box-shadow: var(--bx-switch-glass-shadow, 0 1px 3px rgb(0 0 0 / 0.18));
+        transition: transform 180ms ease-out;
+    }
+    .bx-switcher-cont.on .bx-switch-track {
         @apply bg-blue-600 dark:bg-blue-500;
+        box-shadow: none;
     }
-    .bx-switcher-cont.on button span {
-        @apply bg-white ltr:translate-x-5 rtl:-translate-x-5;
+    .bx-switcher-cont.on .bx-switch-track::after {
+        --bx-switch-travel: calc(var(--bx-switch-width) - var(--bx-switch-thumb) - 2 * var(--bx-switch-inset));
+        transform: translateX(var(--bx-switch-travel));
     }
-    .bx-switcher-cont.off button {
-        @apply bg-gray-500;
+    .bx-switcher-cont.on .bx-switch-track:dir(rtl)::after {
+        transform: translateX(calc(-1 * var(--bx-switch-travel)));
     }
-    .bx-switcher-cont.off button span {
-        @apply bg-white translate-x-0;
+    /* The menu's Glass button style, a per-field choice, or Designer's web preset. */
+    .bx-switcher-cont.bx-switch-auto {
+        --bx-switch-glass-fill: var(--bx-glass-fill, white);
+        --bx-switch-glass-blur: var(--bx-glass-blur, none);
+        --bx-switch-glass-shadow: var(--bx-glass-shadow, 0 1px 3px rgb(0 0 0 / 0.18));
+    }
+    .bx-menu-btn-style-glass .bx-switcher-cont:not(.bx-switch-plain),
+    .bx-switcher-cont.bx-switch-glass {
+        --bx-switch-glass-fill: var(--bx-glass-fill, rgb(255 255 255 / 0.78));
+        --bx-switch-glass-blur: var(--bx-glass-blur, blur(4px));
+        --bx-switch-glass-shadow: var(--bx-glass-shadow, inset 0 1px 1px white, 0 1px 4px rgb(0 0 0 / 0.3));
+    }
+    html[data-contrast="more"] .bx-switch-track {
+        @apply outline outline-2 outline-gray-700 dark:outline-gray-200;
+    }
+    @media (prefers-contrast: more) {
+        html:not([data-contrast="less"]) .bx-switch-track {
+            @apply outline outline-2 outline-gray-700 dark:outline-gray-200;
+        }
+    }
+    @media (forced-colors: active) {
+        .bx-switch-track { outline: 1px solid ButtonText; }
+        .bx-switch-track::after { background: ButtonText !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        html:not([data-motion="full"]) .bx-switch-track,
+        html:not([data-motion="full"]) .bx-switch-track::after { transition: none; }
+    }
+    html[data-motion="reduce"] .bx-switch-track,
+    html[data-motion="reduce"] .bx-switch-track::after { transition: none; }
+
+    /* 256px of menu content plus 8px of padding on each side, like NEO. */
+    .bx-popup-wrapper.bx-popup-menu .bx-popup-content:has(> .bx-switch-menu) {
+        width: min(17rem, 100vw - 2rem);
+    }
+    .bx-switch-menu {
+        @apply flex flex-col gap-1 p-2;
+    }
+    .bx-switch-menu .bx-switch-row {
+        @apply flex w-full items-center text-start gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl transition-colors duration-150 ease-out hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14];
+    }
+    html[data-density="compact"] body:not(.bx-std) .bx-switch-menu .bx-switch-row {
+        @apply min-h-9 py-0.5;
     }
 
     /* Common elements: Forms: Autosuggestion Input */
@@ -3806,7 +3900,7 @@
         inset: -0.625rem; /* 24px */
     }
     .bx-std .bx-switcher-cont > button::before {
-        inset: -0.625rem 0; /* 24px tall */
+        inset: calc((var(--bx-switch-height) - 44px) / 2) 0;
     }
     .bx-std .bx-btn i:not(.sys-colored),
     .bx-std .bx-btn img,
@@ -5196,7 +5290,6 @@ html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;
 }
-html[data-density="compact"] body:not(.bx-std) .bx-menu-accessibility > div,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > a,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li > .bx-menu-item-cnt > a,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu-more-auto) > li :is(.bx-stl-mil, .bx-stl-mil-gaps, .bx-stl-mil-wo-gaps),

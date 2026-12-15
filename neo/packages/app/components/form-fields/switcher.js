@@ -1,6 +1,5 @@
 import Field from './_field';
 import Switch, { resolveControlSize } from 'app/ui/atoms/switcher'
-import { View } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import { appSetting } from 'app/lib/util'
 import { useFormField } from 'app/lib/form/use-form-field';
@@ -28,18 +27,19 @@ export default function FormFieldSwitcher(props) {
 
     return (
         <Field {...props}>
-            <View className={`${switcherTheme['u-controls-switcher-container']} ${sizeClass}`}>
-                <Switch
-                    onValueChange={handleToggle}
-                    value={!!field.value}
-                    size={toggleSize}
-                    disabled={disabled}
-                    label={typeof caption === 'string' ? caption : undefined}
-                />
+            <Switch
+                className={`${switcherTheme['u-controls-switcher-container']} ${sizeClass}`}
+                onValueChange={handleToggle}
+                value={!!field.value}
+                size={toggleSize}
+                buttonStyle={props.button_style}
+                disabled={disabled}
+                label={attrs?.['aria-label'] || (typeof caption === 'string' ? caption : undefined)}
+            >
                 <Text className={switcherTheme['u-controls-switcher-text']}>
                     {caption}
                 </Text>
-            </View>
+            </Switch>
         </Field>
     );
 }

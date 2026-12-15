@@ -57,20 +57,18 @@ export default function ConvoSettings({ lotId, settings, onSaved, onError }: Con
             {settings.title ? <Text className="text-muted-foreground text-sm font-medium">{settings.title}</Text> : null}
             <View className="gap-1">
                 {settings.options.map((option) => (
-                    <Row key={option.key} className="min-h-11 items-center justify-between gap-3 rounded-xl px-3">
+                    <Switch key={option.key} size="small" label={option.value}
+                        className="min-h-11 justify-between gap-3 rounded-xl px-3 web:hover:bg-muted"
+                        value={values.includes(option.key)} onValueChange={() => toggle(option.key)}>
                         <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium">{option.value}</Text>
-                        <View className="shrink-0">
-                            <Switch value={values.includes(option.key)} onValueChange={() => toggle(option.key)} label={option.value} />
-                        </View>
-                    </Row>
+                    </Switch>
                 ))}
                 {settings.hide_replies ? (
-                    <Row className="min-h-11 items-center justify-between gap-3 rounded-xl px-3">
+                    <Switch size="small" label={settings.hide_replies.title}
+                        className="min-h-11 justify-between gap-3 rounded-xl px-3 web:hover:bg-muted"
+                        value={hideReplies} onValueChange={setHideReplies}>
                         <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium">{settings.hide_replies.title}</Text>
-                        <View className="shrink-0">
-                            <Switch value={hideReplies} onValueChange={() => setHideReplies((prev) => !prev)} label={settings.hide_replies.title} />
-                        </View>
-                    </Row>
+                    </Switch>
                 ) : null}
             </View>
             <Row className="justify-end">
