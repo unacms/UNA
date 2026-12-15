@@ -850,6 +850,20 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
         if(!empty($aTemplateVars) && is_array($aTemplateVars))
             $aTmplVars = array_merge ($aTmplVars, $aTemplateVars);
 
+        if($sTemplate === 'account_unit.html') {
+            // An account without a profile has no public destination. A caller may
+            // supply a real link through the unit's template variables.
+            $bLinked = !empty($aTmplVars['content_url']) && !preg_match('/^\s*javascript:/i', $aTmplVars['content_url']);
+            $aTmplVars['bx_if:linked'] = [
+                'condition' => $bLinked,
+                'content' => ['content_url' => $aTmplVars['content_url'], 'title' => $aTmplVars['title']],
+            ];
+            $aTmplVars['bx_if:unlinked'] = [
+                'condition' => !$bLinked,
+                'content' => ['title' => $aTmplVars['title']],
+            ];
+        }
+
         return BxDolTemplate::getInstance()->parseHtmlByName($sTemplate, $aTmplVars);
     }
     
