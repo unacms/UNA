@@ -3,6 +3,9 @@
 /**
  * The Editor module has the functions the attachments' buttons call, as Quill and Froala do, and keeps an inserted
  * video, audio or poll (an iframe) in the saved text and when the text opens again.
+ *
+ * There is no JavaScript runner with a DOM here: this only guards that the code for it stays in the script, not
+ * that it works in a browser.
  */
 class EditorInsertTest extends BxDolTestCase
 {
@@ -27,7 +30,7 @@ class EditorInsertTest extends BxDolTestCase
         $s = self::script();
         $this->assertStringContainsString('bxframe: BxFrameBlock', $s);
         $this->assertStringContainsString('bxframe: bx_ex_editor_custom_parser_bxframe', $s);
-        $this->assertStringContainsString('BxFrameBlock.wrapFrames(doc);', $s);
+        $this->assertStringContainsString("BxFrameBlock.wrap(doc, 'iframe', 'bx-frame');", $s);
 
         // Editor.js calls a tool's static prepare() itself
         $this->assertStringNotContainsString('static prepare', $s);
@@ -43,6 +46,22 @@ class EditorInsertTest extends BxDolTestCase
         $s = self::script();
         $this->assertStringContainsString("return {tags: ['BX-FRAME']};", $s);
         $this->assertStringNotContainsStringIgnoringCase("'aside'", $s);
+    }
+
+    public function testAnEditorWithoutImagesStillDropsPastedOnes(): void
+    {
+        // its tool for the attachments' pictures takes only what the script wraps as it reads the saved text
+        $s = self::script();
+        $this->assertStringContainsString("return {tags: ['BX-IMAGE']};", $s);
+        $this->assertStringNotContainsStringIgnoringCase("return {tags: ['img']};", $s);
+    }
+
+    public function testDeletingAVideoFindsItsFrameInASavedText(): void
+    {
+        $sRoot = __DIR__ . '/../../../../../modules/base/';
+        $this->assertStringContainsString("'iframe[src=\"' + sEmbedBaseUrl + iFileId + '\"]'", (string)file_get_contents($sRoot . 'general/js/forms.js'));
+        foreach (['video', 'sound'] as $sType)
+            $this->assertStringContainsString("{js_instance_name}, '__embed_url__');", (string)file_get_contents($sRoot . 'text/template/form_ghost_template_' . $sType . '.html'));
     }
 
     public function testAFormWithoutATextFieldDoesNotBreakTheButtons(): void

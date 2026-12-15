@@ -61,17 +61,7 @@ function bx_ex_editor_init(oEditor, oParams)
         mention: BxMention,
         marker: Marker,
         inlineCode: InlineCode,
-        // what the attachments' buttons insert, whatever the toolbar offers (no button of their own)
-        bxframe: BxFrameBlock,
-        image: {
-            class: class extends ImageTool {
-                static get pasteConfig() {
-                    return {tags: ['img']};
-                }
-            },
-            config: oImage.config,
-            toolbox: false
-        },
+        bxframe: BxFrameBlock, // what the attachments' buttons insert (no button of its own)
     };
 
     if (oParams.toolbar){
@@ -110,6 +100,25 @@ function bx_ex_editor_init(oEditor, oParams)
             }
         })
     }
+    // the attachments' pictures in an editor without images in its toolbar: they are inserted and read back,
+    // and a picture pasted with a text from elsewhere is still dropped
+    if (!oTools.image)
+        oTools.bximage = {
+            class: class extends ImageTool {
+                static get pasteConfig() {
+                    return {tags: ['BX-IMAGE']};
+                }
+
+                onPaste(oEvent) {
+                    var oData = BxFrameBlock.unwrap(oEvent.detail.data);
+                    if (oData && oData.src)
+                        this.data = {file: {url: oData.src}, caption: ''};
+                }
+            },
+            config: oImage.config,
+            toolbox: false
+        };
+
     // the text the page came with stays in the textarea until the editor has shown it: a change the editor
     // reports while it is still empty (as it starts) would clear it, and a form saved again would lose it
     var bRendered = $(oParams.selector).val() == '';
@@ -124,7 +133,7 @@ function bx_ex_editor_init(oEditor, oParams)
             if (iCurrent !== iSave)
                 return;
 
-            const edjsParser = edjsHTML({embedblock: bx_ex_editor_custom_parser_embedblock, bxframe: bx_ex_editor_custom_parser_bxframe});
+            const edjsParser = edjsHTML({embedblock: bx_ex_editor_custom_parser_embedblock, bxframe: bx_ex_editor_custom_parser_bxframe, bximage: bx_ex_editor_custom_parser_bximage});
             oData = edjsParser.parse(savedData);
             var s ='';
             oData.forEach(function(item){
@@ -156,7 +165,9 @@ function bx_ex_editor_init(oEditor, oParams)
                 Array.prototype.forEach.call(a, function(i) {
                     i.innerHTML = i.getAttribute('source');
                 });
-                BxFrameBlock.wrapFrames(doc);
+                BxFrameBlock.wrap(doc, 'iframe', 'bx-frame');
+                if (oTools.bximage)
+                    BxFrameBlock.wrap(doc, 'img', 'bx-image');
                 
                 const fRendered = () => {
                     bRendered = true;
@@ -241,6 +252,11 @@ function bx_ex_editor_custom_parser_bxframe(block)
     return oFrame ? oFrame.outerHTML : '';
 }
 
+function bx_ex_editor_custom_parser_bximage(block)
+{
+    return block.data.file && block.data.file.url ? $('<img />', {src: block.data.file.url, alt: 'Image'}).prop('outerHTML') : '';
+}
+
 /**
  * An iframe in the text: a video, an audio or a poll inserted from the form's attachments.
  */
@@ -275,20 +291,38 @@ class BxFrameBlock {
     }
 
     /**
-     * The editor drops an element without a text as it reads the saved text, so an iframe comes to it as
-     * an element with one, of a name no text has (see pasteConfig).
+     * The editor drops an element without a text as it reads the saved text, so an iframe (or a picture) comes to it
+     * as an element with one, of a name no text has (see pasteConfig), on the top level: a paragraph is split around it.
      */
-    static wrapFrames(oDoc) {
-        Array.prototype.slice.call(oDoc.querySelectorAll('iframe')).forEach(function(oFrame) {
-            var oHolder = oDoc.createElement('bx-frame');
-            oHolder.setAttribute('data-bx-frame', JSON.stringify(BxFrameBlock.parse(oFrame)));
-            oHolder.textContent = oFrame.getAttribute('src') || '';
+    static wrap(oDoc, sSelector, sTag) {
+        Array.prototype.slice.call(oDoc.body.querySelectorAll(sSelector)).forEach(function(oNode) {
+            var oHolder = oDoc.createElement(sTag);
+            oHolder.setAttribute('data-bx-block', JSON.stringify(BxFrameBlock.parse(oNode)));
+            oHolder.textContent = oNode.getAttribute('src') || '';
+            oNode.parentNode.replaceChild(oHolder, oNode);
 
-            var oParent = oFrame.parentNode;
-            if (oParent.tagName === 'P' && oParent.childNodes.length === 1)
-                oFrame = oParent;
-            oFrame.parentNode.replaceChild(oHolder, oFrame);
+            while (oHolder.parentNode !== oDoc.body) {
+                var oParent = oHolder.parentNode;
+                var oRest = oParent.cloneNode(false);
+                while (oHolder.nextSibling)
+                    oRest.appendChild(oHolder.nextSibling);
+
+                oParent.after(oHolder, oRest);
+                [oParent, oRest].forEach(function(oPart) {
+                    if (!oPart.textContent.trim())
+                        oPart.remove();
+                });
+            }
         });
+    }
+
+    static unwrap(oHolder) {
+        try {
+            return JSON.parse(oHolder.getAttribute('data-bx-block'));
+        }
+        catch (oError) {
+            return null;
+        }
     }
 
     static get pasteConfig() {
@@ -296,16 +330,11 @@ class BxFrameBlock {
     }
 
     onPaste(oEvent) {
-        var sData = oEvent.detail.data.getAttribute('data-bx-frame');
-        if (!sData)
+        var oData = BxFrameBlock.unwrap(oEvent.detail.data);
+        if (!oData)
             return;
 
-        try {
-            this.data = JSON.parse(sData);
-        }
-        catch (oError) {
-            return;
-        }
+        this.data = oData;
         this._draw();
     }
 
@@ -629,6 +658,8 @@ function bx_editor_insert_html (sEditorId, sImgId, sHtml)
 
     var aBlocks = bx_ex_editor_html_to_blocks(oDoc.body, oState.tools);
     aBlocks.forEach(function(aBlock) {
+        if (aBlock[0] === 'image' && !oState.tools.image)
+            aBlock[0] = 'bximage';
         if (aBlock[0] === 'bxframe')
             aBlock[1].id = sImgId;
     });
