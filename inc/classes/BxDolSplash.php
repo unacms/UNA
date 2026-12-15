@@ -255,10 +255,11 @@ class BxDolSplash extends BxDolFactory implements iBxDolSingleton
      */
     public function getFormInBox($sSource, $mixedTitle, $sContent)
     {
-        $aBlock = $this->getAuthBlock($sSource);
-        $sClasses = BxDolPageDesignbox::getSizeClasses(['designbox_id' => BX_DB_PADDING_DEF] + array_intersect_key($aBlock, ['padding_size' => 1, 'title_size' => 1]));
+        // The splash always uses a regular box. Apply the home block's sizes and per-screen visibility to it.
+        $aBlock = ['designbox_id' => BX_DB_PADDING_DEF] + $this->getAuthBlock($sSource);
+        $sClasses = trim(BxDolPageDesignbox::getHiddenOnClasses($aBlock) . ' ' . BxDolPageDesignbox::getSizeClasses($aBlock));
 
-        // The sizes are rules of the pages' stylesheet, which splash.php, not being a page, doesn't load.
+        // The splash doesn't otherwise load the page layout rules.
         $oTemplate = BxDolTemplate::getInstance();
         if($sClasses !== '')
             $oTemplate->addCss('page_layouts.css');
