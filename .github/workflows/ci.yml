@@ -946,3 +946,133 @@ jobs:
         done
         echo "NEO did not answer 200 at $NEO_URL (last: $code)" >&2
         exit 1
+
+  ui-tests:
+    # The Playwright suite in tests/ui, always the last job: it waits for every other job of the
+    # run (tests, package, NEO lint, previews and production deploys) and starts only when the
+    # PHPUnit legs passed. It installs UNA afresh in the runner and serves it with PHP's built-in
+    # server (tests/ui/router.php), so it tests this commit, not a deployed environment.
+    name: UI tests
+    needs: [changes, tests, package, neo-checks, preview-env, deploy, deploy-neo, preview-comment, deploy-production, deploy-production-neo]
+    if: ${{ !cancelled() && needs.changes.outputs.test_una == 'true' && needs.tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UI_URL: http://localhost:8080/
+      # The installer's administrator password (install/cmd.php); the seeded accounts get it too.
+      UI_PASSWORD: unauna
+      PHP_CLI_SERVER_WORKERS: 4
+    services:
+      mysql:
+        image: mariadb:11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: una
+          MYSQL_USER: una
+          MYSQL_PASSWORD: una
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        filter: blob:none
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/upgrade/
+          !/neo/
+
+    # WARNING: after `composer update` or `composer upgrade`, replace this commit SHA
+    # with the current shivammathur/setup-php release. Every Setup PHP step must match.
+    - name: Setup PHP
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: '8.5'
+        extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=On
+
+    - name: Restore dependencies
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ needs.changes.outputs.deps_key }}
+        path: ${{ env.DEPS_PATHS }}
+        fail-on-cache-miss: true
+
+    - name: Setup Node
+      uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: tests/ui/package-lock.json
+
+    - name: Prepare writable paths
+      run: |
+        mkdir -p cache cache_public logs tmp storage
+        chmod a+rwX inc cache cache_public logs tmp storage
+        test -f plugins/ffmpeg/ffmpeg.exe && chmod 0755 plugins/ffmpeg/ffmpeg.exe
+
+    # The server answers on port 8080, so the installer records that host: UNA builds its URLs from it.
+    - name: Install UNA
+      run: |
+        php install/cmd.php \
+          -m bx_posts,bx_timeline,bx_notifications,bx_help_tours \
+          --db_host=127.0.0.1 \
+          --db_name=una \
+          --db_user=una \
+          --db_password=una \
+          --server_http_host=localhost:8080 \
+          --server_php_self=/install/index.php
+
+    # The accounts the specs log in as: every email in the fixtures, plus the ones in tests/ui/.env.
+    - name: Create the test accounts
+      run: |
+        emails=$( { grep -rhoE '"?email"?: *"[^"]+"' tests/ui/fixtures | grep -oE '[^"]+@[^"]+'; grep -hoE '"[^"]+@[^"]+"' tests/ui/.env | tr -d '"'; } | sort -u | grep -v '^invalid@' | grep -v '^admin@' )
+        echo "$emails"
+        php tests/ui/seed.php "$UI_PASSWORD" $emails
+
+    # Every script which loads inc/header.inc.php redirects to the installer while the install folder exists.
+    - name: Start UNA
+      run: |
+        rm -rf install
+        nohup php -S 127.0.0.1:8080 -t . tests/ui/router.php > "$RUNNER_TEMP/php-server.log" 2>&1 &
+        for i in $(seq 1 30); do
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/login || true)
+          [ "$code" = 200 ] && exit 0
+          sleep 2
+        done
+        echo "UNA did not answer 200 on /login (last: $code)" >&2
+        cat "$RUNNER_TEMP/php-server.log"
+        exit 1
+
+    - name: Install Playwright
+      working-directory: tests/ui
+      run: |
+        npm ci
+        npx playwright install --with-deps chromium
+
+    - name: Run UI tests
+      working-directory: tests/ui
+      env:
+        CI: 'true'
+        baseUrl: ${{ env.UI_URL }}
+        userAdminPwd: ${{ env.UI_PASSWORD }}
+        userRegularPwd: ${{ env.UI_PASSWORD }}
+        userTomPwd: ${{ env.UI_PASSWORD }}
+      run: npm test
+
+    - name: Upload UI test results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ui-tests-results
+        retention-days: 7
+        path: |
+          tests/ui/results/
+          ${{ runner.temp }}/php-server.log
+        if-no-files-found: ignore
