@@ -214,6 +214,8 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $sScope = 'html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card';
         $sFirst = $sScope . ' .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first';
 
+        // A single suggestion must get a full gallery row before percentage card widths are applied.
+        $this->assertMatchesRegularExpression('/\.bx-recommendation\.bx-base-pofile-units-wrapper > \.bx-recommendation-content\.bx-base-pofile-units-wrapper:not\(\.bx-base-unit-showcase-wrapper\) \{\s*flex: 1 1 100%;\s*min-width: 0;/', $sUnitCardCss);
         // recommendation_block.html nests one units wrapper in another: the inner one takes no second -8px inset and stays as wide as the block
         $this->assertMatchesRegularExpression('/html \.bx-layout-column-thin \.bx-base-pofile-units-wrapper \.bx-base-pofile-units-wrapper:not\(\.bx-base-unit-showcase-wrapper\) \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*margin-inline: 0;/', $sUnitCardCss);
 

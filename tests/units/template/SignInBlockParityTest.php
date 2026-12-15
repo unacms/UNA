@@ -17,6 +17,19 @@ class SignInBlockParityTest extends BxDolTestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCompactColumnsAndFixedTabBarReserveSpaceOnce(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \.bx-layout-cell \{\s*gap: var\(--bx-layout-gap[^;]*;\s*\}/', $sCss);
+        $this->assertMatchesRegularExpression('/compact"\] body:not\(\.bx-std\) \.bx-layout-2-columns-centered > \.bx-layout-row \{\s*gap: var\(--bx-layout-gap/', $sCss);
+
+        $sShell = self::read('neo/packages/app/components/layout.web.js');
+        $this->assertStringContainsString('reserveBar ? footerHeight : 0', $sShell);
+        $this->assertStringContainsString('paddingBottom: bottomInset', $sShell);
+        foreach (['components/page-layout/home.js', 'ui/molecules/page/page.js', 'ui/molecules/sections/conductor/index.web.js'] as $sFile)
+            $this->assertStringContainsString(' - var(--neo-page-bottom, 0px)', self::read('neo/packages/app/' . $sFile));
+    }
+
     public function testCompactFormAndBlockSizes(): void
     {
         $sCss = self::read('template/css/tailwind.css');
@@ -95,11 +108,11 @@ class SignInBlockParityTest extends BxDolTestCase
 
     public function testNeoSplashIllustrationStaysInItsColumn(): void
     {
-        $this->assertStringContainsString('<View className="aspect-square w-48 max-w-full">', self::read('neo/packages/app/ui/molecules/sections/splash-parts.tsx'), '12rem grows with the text size: capped at the column, and square.');
+        $this->assertStringContainsString('<View className="aspect-square w-landing-art max-w-full">', self::read('neo/packages/app/ui/molecules/sections/splash-parts.tsx'), '12rem grows with the text size: capped at the column, and square.');
 
         // The built-in splash and the join page draw theirs the same way.
         $sStatic = self::read('neo/packages/app/default/static.js');
-        $this->assertSame(2, substr_count($sStatic, '<View className="aspect-square w-48 max-w-full">'));
+        $this->assertSame(2, substr_count($sStatic, '<View className="aspect-square w-landing-art max-w-full">'));
         $this->assertStringNotContainsString('h-48 w-48', $sStatic);
     }
 }

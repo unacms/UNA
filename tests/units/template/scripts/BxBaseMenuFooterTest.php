@@ -190,10 +190,10 @@ class BxBaseMenuFooterTest extends BxDolTestCase
 
     public function testSwitchersGrowWithTextAndKeepTheMiniIconTarget(): void
     {
-        // Both footer locations keep the 28px minimum. The page footer retains its expanded hit area.
+        // Both footer locations use the density-aware mini minimum. The page footer retains its expanded hit area.
         $sCss = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/css/tailwind.css');
-        $this->assertMatchesRegularExpression('/#bx-menu-footer > ul > li > a\[aria-haspopup\] \{\s*@apply justify-center min-h-7 min-w-7 gap-1 px-1 -mx-1 rounded-md duration-150 ease-out;\s*@apply text-gray-800 dark:text-gray-200 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50;\s*@apply hover:bg-gray-950\/\[0\.08\] dark:hover:bg-gray-50\/\[0\.08\] focus-visible:bg-gray-950\/\[0\.08\] dark:focus-visible:bg-gray-50\/\[0\.08\];\s*@apply active:bg-gray-950\/\[0\.12\] dark:active:bg-gray-50\/\[0\.12\];\s*@apply before:-inset-x-1 before:-inset-y-2;/', $sCss);
-        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-map-footer-cnt ul > li > a\[aria-haspopup\] \{\s*@apply min-h-7 min-w-7 gap-1 px-1 py-0 rounded-lg/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx-menu-footer > ul > li > a\[aria-haspopup\] \{\s*@apply justify-center min-h-\[var\(--bx-control-mini\)\] min-w-\[var\(--bx-control-mini\)\] gap-1 px-1 -mx-1 rounded-md duration-150 ease-out;\s*@apply text-gray-800 dark:text-gray-200 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50;\s*@apply hover:bg-gray-950\/\[0\.08\] dark:hover:bg-gray-50\/\[0\.08\] focus-visible:bg-gray-950\/\[0\.08\] dark:focus-visible:bg-gray-50\/\[0\.08\];\s*@apply active:bg-gray-950\/\[0\.12\] dark:active:bg-gray-50\/\[0\.12\];\s*@apply before:-inset-x-1 before:-inset-y-2;/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-map-footer-cnt ul > li > a\[aria-haspopup\] \{\s*@apply min-h-\[var\(--bx-control-mini\)\] min-w-\[var\(--bx-control-mini\)\] gap-1 px-1 py-0 rounded-lg/', $sCss);
 
         $sNeo = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'neo/packages/app/components/nav/menu-footer.tsx');
         $this->assertStringContainsString("iconStyle: isText ? 'borderless' : style,", $sNeo);

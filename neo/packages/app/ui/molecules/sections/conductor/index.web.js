@@ -498,7 +498,7 @@ export function Conductor({
         <View
             className={`w-full h-full${isTasksHome ? ' min-h-0 overflow-hidden' : ''}`}
             style={{
-                minHeight: `calc(100dvh - ${pageHeaderHeight}px)`,
+                minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px))`,
                 ...(isTasksHome && pageHeight > 0 ? { height: pageHeight } : {}),
             }}
         >

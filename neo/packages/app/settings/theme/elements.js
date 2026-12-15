@@ -325,8 +325,8 @@ export const settingsElements = {
         'u-block-footer-offset-large': 'mt-block-lg-offset',
         // A footer's notice (the terms under a sign-in or join form): small, muted, centred; 12px on an 18px line, as
         // the site's (Artificer .bx-db-footer).
-        'u-block-notice': 'w-full text-center web:text-balance text-xs leading-4.5 text-muted-foreground',
-        'u-block-notice-link': 'text-xs leading-4.5 text-muted-foreground underline web:underline-offset-2',
+        'u-block-notice': 'w-full text-center web:text-balance text-xs leading-notice text-muted-foreground',
+        'u-block-notice-link': 'text-xs leading-notice text-muted-foreground underline web:underline-offset-2',
         'u-block-actions':
             'flex flex-row text-card-foreground gap-2  ',
         // Header "View all" link (small, 36px). -my-1 centres it on the 28px title line without making

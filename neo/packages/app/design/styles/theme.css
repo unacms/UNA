@@ -167,6 +167,10 @@
     --radius-popover: var(--neo-radius-popover);
     --radius-block: var(--neo-radius-block);
     /* Studio block insets and title gaps are independent of the global spacing scale. */
+    --leading-notice: 1.125rem;
+    --spacing-landing-art: calc(var(--spacing) * 48);
+    --spacing-profile-avatar: calc(var(--spacing) * 24);
+    --spacing-profile-avatar-lg: calc(var(--spacing) * 40);
     --spacing-control-mini: var(--neo-control-mini);
     --spacing-control-small: var(--neo-control-small);
     --spacing-control-regular: var(--neo-control-regular);

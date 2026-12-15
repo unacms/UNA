@@ -8,6 +8,13 @@
  * Spacing, as NEO's: the name and the counts are 8px apart, like the two buttons; the counts and the buttons 12px.
  */
 
+/* A recommendation list is a flex item inside a second gallery. Give it
+   the row before its cards resolve their percentage widths. */
+.bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content.bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
 /* ---------- the row (phones) ---------- */
 
 .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,

@@ -583,7 +583,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     // the site footer, at the bottom of the screen at least, as UNA's does.
     if (currentUser) return content
     return (
-        <View className="w-full flex-col" style={isWeb ? { minHeight: `calc(100vh - ${headerHeight}px)` } : undefined}>
+        <View className="w-full flex-col" style={isWeb ? { minHeight: `calc(100dvh - ${headerHeight}px - var(--neo-page-bottom, 0px))` } : undefined}>
             {content}
             <View className="flex-1" />
             <PageFooter />
