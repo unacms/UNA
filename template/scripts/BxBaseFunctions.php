@@ -1002,12 +1002,12 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
             foreach($mixedFileUrl as $sName => $sFileUrl) {
                 // The default SVG gets the height only; the browser takes the width from its aspect ratio.
                 $iLogoWidth = !$bDefault ? (int)$oDesigns->getSiteLogoWidth() : 0;
-                $sWidth = $iLogoWidth > 0 ? 'width:' . round($iLogoWidth/16, 3) . 'rem;' : '';
+                $sWidth = $iLogoWidth > 0 ? 'width:calc(' . round($iLogoWidth/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
                 $iLogoHeight = (int)$oDesigns->getSiteLogoHeight();
                 if($bDefault && $iLogoHeight <= 0)
                     $iLogoHeight = 36; // the SVG's own size is 335x100; 36px inside the header's 44px link
-                $sHeight = $iLogoHeight > 0 ? 'height:' . round($iLogoHeight/16, 3) . 'rem;' : '';
+                $sHeight = $iLogoHeight > 0 ? 'height:calc(' . round($iLogoHeight/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
                 // width/height attributes let the browser reserve the space before the image arrives
                 $aSize = BxDolDesigns::getLogoSizeAttrs(

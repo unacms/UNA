@@ -59,6 +59,11 @@ html.dark body {
 html[data-motion="reduce"] .theiaStickySidebar.bx-sticky-syncing {
     transition: none;
 }
+/* Scale both Designer dimensions together, including a custom mark. The default goes from 36px to 32px. */
+html[data-density="compact"] body:not(.bx-std) .bx-ti-logo {
+    --bx-header-logo-scale: calc(8 / 9);
+}
+
 .bx-toolbar-item.bx-ti-logo a:hover {
     text-decoration: none;
 }
