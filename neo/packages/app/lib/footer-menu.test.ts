@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
+
+test('Navigation can omit every footer control, including Theme', () => {
+    const links = [{ name: 'about' }, { name: 'copyright' }];
+    assert.deepEqual(footerSections(links, ['en', 'fr'], true, true), { links, tools: [] });
+    assert.deepEqual(footerSections([], ['en', 'fr'], true, true), { links: [], tools: [] });
+});
+
+test('retain server order and filter only unavailable actions', () => {
+    const tools = ['accessibility', 'sounds', 'color_scheme', 'switch_language', 'edit_mode'].map(name => ({ name }));
+    const badge = { name: 'powered_by', icon: '<svg/>' };
+    const menu = [...tools, { name: 'switch_template' }, badge];
+    assert.deepEqual(footerSections(menu, ['auto', 'en', 'fr'], true, true), { links: [], tools: [...tools, badge] });
+    assert.deepEqual(footerSections(menu, ['auto', 'en'], false, true).tools, [tools[0], tools[2], tools[4], badge]);
+});
+
+test('preserve configured icons and keep the title if there is no glyph', () => {
+    assert.equal(preferenceIcon('Eclipse', 'Eclipse', 'Moon'), 'Moon');
+    assert.equal(preferenceIcon('Sun', 'Eclipse', 'Moon'), 'Sun');
+    assert.equal(footerLabel({ title: 'Example', icon_only: 1 }), 'Example');
+    assert.equal(footerLabel({ title: 'Example', image: '/logo.png', icon_only: 1 }), undefined);
+    assert.equal(footerLabel({ title: 'Example', icon: 'Sun', icon_only: '0' }), 'Example');
+    assert.equal(footerLabel({ title: 'Example', icon: 'Sun', icon_only: true }), undefined);
+});

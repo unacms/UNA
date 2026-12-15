@@ -42,8 +42,9 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
     {
         $s = self::read('neo/packages/app/components/nav/menu-footer.tsx');
         $this->assertStringContainsString("const FOOTER_A11Y_ITEM = 'accessibility';", $s);
-        $this->assertStringContainsString("accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,", $s);
-        $this->assertStringContainsString("item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM", $s);
+        $this->assertStringContainsString("case FOOTER_A11Y_ITEM:", $s);
+        $this->assertStringContainsString("image: footerImage(item) || item.icon || 'CirclePersonArmsSpread'", $s);
+        $this->assertStringContainsString("'accessibility'", self::read('neo/packages/app/lib/footer-menu.ts'));
         $this->assertStringContainsString("mode=\"popup\"\n            items={[]}", $s, 'A native sheet would draw no switches.');
     }
 

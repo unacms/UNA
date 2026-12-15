@@ -199,11 +199,13 @@ class BxBaseMenuFooter extends BxTemplMenu
                  * names each one. The item's system title names the button.
                  */
                 case 'color_scheme':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-color-scheme-switch="1"';
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-color-scheme-switch="1"';
                     break;
 
                 case 'sounds':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
                     break;
 
                 // The apps draw their own switch (no `attrs` there).
@@ -267,28 +269,28 @@ class BxBaseMenuFooter extends BxTemplMenu
         $a['title'] = $sTitle;
         $a['bx_if:title']['condition'] = $bShowCode;
         $a['bx_if:title']['content']['title'] = $sTitle;
-        $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' title="' . bx_html_attribute($sLabel) . '" aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
+        $a['title_attr'] = bx_html_attribute($sLabel);
+        $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
 
         return $a;
     }
 
-    /**
-     * The Powered by badge is the UNA logo alone: its name shows above it on hover and keyboard focus (bx_if:tooltip in
-     * menu_footer.html), not as the browser's tooltip. Every item sets the block, so the template always parses it.
-     * The apps name the badge themselves (title_attr, _getMenuItemAPI).
-     */
+    /** Use the shared tooltip for the language code and icon controls in both footer locations. */
     protected function _addTooltip ($a)
     {
         if($this->_bIsApi)
             return $a;
 
-        $bBadge = $a['name'] == 'powered_by';
-        if($bBadge && !empty($a['attrs']))
-            $a['attrs'] = preg_replace('/ title="[^"]*"/', '', $a['attrs']);
+        $bLanguage = $a['name'] == 'switch_language';
+        $sTooltip = '';
+        if($bLanguage || $a['name'] == 'powered_by' || !empty($a['icon_only']) || empty($a['bx_if:title']['condition'])) {
+            $sTooltip = $bLanguage ? $a['title_attr'] : $this->_getMenuTitle($a);
+            $a['attrs'] = preg_replace('/ title="[^"]*"/', '', $a['attrs'] ?? '');
+        }
 
         $a['bx_if:tooltip'] = [
-            'condition' => $bBadge,
-            'content' => ['tooltip' => $bBadge ? bx_process_output(_t('_sys_txt_powered_by_una')) : ''],
+            'condition' => $sTooltip !== '',
+            'content' => ['tooltip' => $sTooltip],
         ];
 
         return $a;
@@ -445,11 +447,15 @@ class BxBaseMenuFooter extends BxTemplMenu
                 break;
 
             case 'color_scheme':
-                $bResult = BxTemplFunctions::getInstance()->isColorSchemeSwitchable();
+                // NEO changes its own colour scheme independently of the site's PHP template.
+                $bResult = $this->_bIsApi || BxTemplFunctions::getInstance()->isColorSchemeSwitchable();
                 break;
 
             case 'sounds':
-                $bResult = BxDolSounds::getInstance()->isOn('site');
+                $oSounds = BxDolSounds::getInstance();
+                $bResult = $this->_bIsApi
+                    ? ($oSounds->isOn('neo_web') || $oSounds->isOn('ios') || $oSounds->isOn('android'))
+                    : $oSounds->isOn('site');
                 break;
 
             // The operator's edit mode, on the site and in the apps, while the setting is on (the site's menu cache keeps it apart, '_ie').

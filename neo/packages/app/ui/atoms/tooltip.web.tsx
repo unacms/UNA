@@ -1,5 +1,6 @@
 'use client';
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { tooltipPosition } from 'app/lib/tooltip-position';
 import { createPortal } from 'react-dom';
 import { Text } from 'app/design/typography';
 import { View } from 'app/design/view';
@@ -8,9 +9,6 @@ import type { ViewInstance, ViewStyle } from 'react-native';
 
 // react-native-web renders View as a DOM node, so the ref is both.
 type WebViewRef = ViewInstance & HTMLDivElement;
-
-const CLIP_PAD = 8;
-const GAP = 10;
 
 type TooltipStyle = {
     position: 'fixed';
@@ -40,7 +38,6 @@ export default function Tooltip({ children, content, enabled = true, side = 'bot
     const shouldRenderTooltip = !!enabled && !!tooltipsEnabled;
 
     const [visible, setVisible] = useState(false);
-    const [tooltipStyle, setTooltipStyle] = useState<TooltipStyle>(HIDDEN_STYLE);
     const tooltipRef = useRef<WebViewRef>(null);
     const wrapperRef = useRef<WebViewRef>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,14 +50,34 @@ export default function Tooltip({ children, content, enabled = true, side = 'bot
         setVisible(false);
     };
 
+    // NeoButtonLink places the button inside the focusable anchor.
+    useEffect(() => {
+        const link = wrapperRef.current?.closest('a');
+        if (!shouldRenderTooltip || !link) return;
+        const focus = () => {
+            if (link.matches(':focus-visible')) setVisible(true);
+        };
+        link.addEventListener('focus', focus);
+        link.addEventListener('blur', hideTooltip);
+        return () => {
+            link.removeEventListener('focus', focus);
+            link.removeEventListener('blur', hideTooltip);
+        };
+    }, [shouldRenderTooltip]);
+
     const eventHandlers = {
+        onFocus: () => {
+            if (wrapperRef.current?.querySelector(':focus-visible')) setVisible(true);
+        },
+        onBlur: hideTooltip,
         onMouseEnter: () => {
+            if (!window.matchMedia('(hover: hover)').matches) return;
             if (timeoutRef.current) {
                 clearTimeout(timeoutRef.current);
             }
             timeoutRef.current = setTimeout(() => {
                 setVisible(true);
-            }, 600); // 500ms delay
+            }, 600);
         },
         onMouseLeave: hideTooltip,
         onPointerDown: hideTooltip,
@@ -68,38 +85,31 @@ export default function Tooltip({ children, content, enabled = true, side = 'bot
     };
 
     useEffect(() => {
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
+        const dismiss = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') hideTooltip();
         };
-    }, []);
+        if (visible) document.addEventListener('keydown', dismiss);
+        return () => {
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            document.removeEventListener('keydown', dismiss);
+        };
+    }, [visible]);
 
-    useEffect(() => {
-        if (!shouldRenderTooltip || !visible) {
-            setTooltipStyle(HIDDEN_STYLE);
-            return;
-        }
+    useLayoutEffect(() => {
+        if (!shouldRenderTooltip || !visible) return;
 
         const updatePosition = () => {
             if (!tooltipRef.current || !wrapperRef.current) return;
             const tooltipRect = tooltipRef.current.getBoundingClientRect();
             const wrapperRect = wrapperRef.current.getBoundingClientRect();
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-
-            let top = side === 'top'
-                ? wrapperRect.top - tooltipRect.height - GAP
-                : wrapperRect.bottom + GAP;
-            if (top < CLIP_PAD) top = CLIP_PAD;
-            if (top + tooltipRect.height > vh - CLIP_PAD) {
-                top = Math.max(CLIP_PAD, vh - tooltipRect.height - CLIP_PAD);
+            const viewport = document.documentElement;
+            const point = tooltipPosition(wrapperRect, tooltipRect, viewport.clientWidth, viewport.clientHeight, side);
+            const style = tooltipRef.current.style;
+            style.visibility = point ? 'visible' : 'hidden';
+            if (point) {
+                style.top = point.top + 'px';
+                style.left = point.left + 'px';
             }
-
-            let left = wrapperRect.left + (wrapperRect.width - tooltipRect.width) / 2;
-            left = Math.min(Math.max(left, CLIP_PAD), vw - tooltipRect.width - CLIP_PAD);
-
-            setTooltipStyle({ position: 'fixed', top, left });
         };
 
         updatePosition();
@@ -119,12 +129,13 @@ export default function Tooltip({ children, content, enabled = true, side = 'bot
         ? createPortal(
             <View
                 ref={tooltipRef}
+                role="tooltip"
                 pointerEvents="none"
-                className="z-50 shadow-lg w-auto bg-popover rounded-full py-1.5 px-3"
+                className="z-50 shadow-lg w-auto max-w-[calc(100vw-16px)] bg-popover rounded-full py-1.5 px-3"
                 // RN types lack `position: 'fixed'`; react-native-web supports it.
-                style={tooltipStyle as unknown as ViewStyle}
+                style={HIDDEN_STYLE as unknown as ViewStyle}
             >
-                <Text className="text-card-foreground whitespace-nowrap text-sm">{content}</Text>
+                <Text className="text-card-foreground break-words text-sm">{content}</Text>
             </View>,
             document.body
         )

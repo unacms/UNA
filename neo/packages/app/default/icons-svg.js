@@ -2,6 +2,16 @@
 
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 
+// Lucide CirclePersonArmsSpread (ISC, lucide-static 1.87.0 in UNA). NEO's bundled set predates it.
+export const CirclePersonArmsSpread = ({ width = 24, height = 24, strokeWidth = 2, color = 'currentColor', className }) => (
+    <Svg width={width} height={height} className={className} viewBox="0 0 24 24" fill="none"
+        stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="m15 17-3-3M8 10s2 1 4 1 4-1 4-1m-7 7 3-3v-3" />
+        <Circle cx={12} cy={12} r={10} />
+        <Circle cx={12} cy={7} r={0.5} fill={color} />
+    </Svg>
+);
+
 export const CustomIcon = ({
     width = '100%',
     height = '100%',
