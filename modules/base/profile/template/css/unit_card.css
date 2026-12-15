@@ -164,6 +164,12 @@
     min-width: 0;
 }
 
+/* Guests can open the counts. Keep their hit area at the mini control size
+   even when the text uses the shorter caption line. */
+.bx-user-unauthorized .bx-base-pofile-card .bx-base-general-unit-meta a.bx-conn-counter {
+    min-height: var(--bx-control-mini);
+}
+
 /* the counts: "2 friends · 3 followers", 14px on a 20px line, after one group of avatars for both (the card grid only) */
 .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter {
     min-width: 0;
@@ -354,6 +360,9 @@
         flex: none;
         width: 0;
         height: 1.25rem;
+    }
+    .bx-user-unauthorized .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor::before {
+        min-height: var(--bx-control-mini);
     }
     /* one group of 20px avatars for the friends and the followers, before their counts */
     .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview {
