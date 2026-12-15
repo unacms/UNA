@@ -3583,7 +3583,7 @@ class BxBasePage extends BxDolPage
     {
         // A page without a description of its own describes itself with its first text (About, Terms), else it gets the
         // site's default one (Studio > Languages), not an empty one.
-        $sResult = $this->_replaceMarkers(_t($this->_aObject['meta_description']));
+        $sResult = (string)$this->_replaceMarkers(_t($this->_aObject['meta_description'] ?? ''));
         if(trim(strip_tags($sResult)) === '')
             $sResult = $this->_getPageMetaDescFromBlocks();
         if(trim(strip_tags($sResult)) === '')
