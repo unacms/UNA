@@ -305,6 +305,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $sThumbUrl = $this->_getUnitThumbUrl($sTemplateSize, $aData, false);
         $bThumbUrl = !empty($sThumbUrl);
 
+        // Use the larger rendition only for a visible thumbnail in a standard
+        // profile row. Cards, cover fallbacks and private images keep their own rules.
+        $sThumb2x = $bThumbUrl && $sTemplate === 'unit.html' && $sTemplateSize === 'thumb'
+            ? $this->urlAvatar($aData, false) : '';
+
         // a card with no picture of its own (a group, an event) shows its cover in the picture's place
         if(!$bThumbUrl && $bCoverUrl && $this->_isUnitCard($sTemplate)) {
             $sThumbUrl = $sCoverUrl;
@@ -318,7 +323,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 'content' => array(
                     'class_size' => '',
                     'size' => $sTemplateSize,
-                    'thumb_url' => $sThumbUrl
+                    'thumb_url' => $sThumbUrl,
+                    'bx_if:retina' => [
+                        'condition' => !empty($sThumb2x) && $sThumb2x !== $sThumbUrl,
+                        'content' => ['thumb_2x' => bx_html_attribute((string)$sThumb2x)],
+                    ],
                 )
             ),
             'bx_if:show_thumb_letter' => array(
