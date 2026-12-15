@@ -2,7 +2,7 @@
   "name": "una-js-libs",
   "homepage": "https://github.com/unacms/una",
   "dependencies": {
-    "ag-grid-community": "36.3.0",
+    "ag-grid-community": "37.0.0",
     "@claviska/jquery-minicolors": "^2.3.6",
     "@egjs/hammerjs": "^2.0.17",
     "@stripe/connect-js": "^3.5.1",

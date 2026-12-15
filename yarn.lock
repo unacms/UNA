@@ -974,23 +974,23 @@ abbrev@^5.0.0:
   resolved "https://registry.yarnpkg.com/abbrev/-/abbrev-5.0.0.tgz#bab70805adca6637a33eeecdb8b7b5474d6d6425"
   integrity sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w==
 
-ag-charts-types@14.3.0:
-  version "14.3.0"
-  resolved "https://registry.yarnpkg.com/ag-charts-types/-/ag-charts-types-14.3.0.tgz#79da009db1210569218e6825991a33f624e1e0b1"
-  integrity sha512-6VtzUYBKN5mFY24/Eye3RUn1AAq7s+/B4hEu83ZOK/Pjqx26tHq2MoxiXlBE8F7oQO0VpjV5rZZaw6wxSpMNJg==
+ag-charts-types@15.0.0:
+  version "15.0.0"
+  resolved "https://registry.yarnpkg.com/ag-charts-types/-/ag-charts-types-15.0.0.tgz#87781329ac8c9ba8f8f9ce6ee3370d1def9ae074"
+  integrity sha512-L4f3T+Lh4ae8fTMN6eHkwxd4UYb4M1STNSZuBXpbMBJc0qVLTx23nUlvjbJ7aoFtkLoHlV0WnEgizfLJP4m/PQ==
 
-ag-grid-community@36.3.0:
-  version "36.3.0"
-  resolved "https://registry.yarnpkg.com/ag-grid-community/-/ag-grid-community-36.3.0.tgz#c918baeeb7c2819f6455d71fcaf10b324c35c993"
-  integrity sha512-0JRaIwE82TuOcx+upA3OnTyhDAIUDqrMxLoBib6yVON0SyfICdpOnwD4QdiT0A1lgrC8SkzLBFRst73bTREF6Q==
+ag-grid-community@37.0.0:
+  version "37.0.0"
+  resolved "https://registry.yarnpkg.com/ag-grid-community/-/ag-grid-community-37.0.0.tgz#31660652255b0811c3a4b81dd8fd29394297480b"
+  integrity sha512-SE0FIZf7ThOEpxWdPjvf4extYWeMpCL9h/4r+m8On83SAzAeOo6Qss3AUNAYwQ+d4H1bsC5RNEaGwlTsm00KHg==
   dependencies:
-    ag-charts-types "14.3.0"
-    ag-stack "36.3.0"
+    ag-charts-types "15.0.0"
+    ag-stack "37.0.0"
 
-ag-stack@36.3.0:
-  version "36.3.0"
-  resolved "https://registry.yarnpkg.com/ag-stack/-/ag-stack-36.3.0.tgz#7f54ca5dc58d23dea9aa3fa82e9c921b75a9e46b"
-  integrity sha512-KbX/b6cM0GIJ4cz6W3jk8YoDG/XpqOC4WurYl8CDuQtER2d4rihjPI4tOLN4LqS0yfVspZ31ED1273kfG+6m0w==
+ag-stack@37.0.0:
+  version "37.0.0"
+  resolved "https://registry.yarnpkg.com/ag-stack/-/ag-stack-37.0.0.tgz#27daca7120e780b6e117b5bb8d1aaeb41862a948"
+  integrity sha512-/EI0CPsmFKY/9LbvHWR/jdqXeeXjht9aLQ6xTeI11JCp8l8JYu4eHSAT+fPo/DbT3+wiwN7hyjzgDUZemo7eqQ==
 
 agent-base@9.0.0, agent-base@^9.0.0:
   version "9.0.0"
