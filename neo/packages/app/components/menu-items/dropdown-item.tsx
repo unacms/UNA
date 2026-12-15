@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -266,6 +267,7 @@ function DisclosureChevron({ expanded, size }: Readonly<{ expanded: boolean; siz
 }
 
 export default function DropdownMenuItem({ item, index, link, handleSelect, classes, className, counter, handleCounter, size, expanded, nested, plainIcons }: Readonly<DropdownMenuItemProps>) {
+    const { densityPref } = useLayoutSettings();
     const key = item.id ?? index;
     const presets: Presets = { ...menuSettings, ...sizedPresets(size) };
     const { plain, iconSize, showIconBox } = getIconSetup(presets, plainIcons);
@@ -283,8 +285,13 @@ export default function DropdownMenuItem({ item, index, link, handleSelect, clas
 
     const disclosure = typeof expanded === 'boolean';
 
-    const icon = getIcon(item, iconSize, presets.item_image, plain);
-    const iconWrapClass = getIconWrapClass(presets, item, plain);
+    // Only the default circle follows density. Plain glyphs, sized menus and explicit glyph sizes keep their settings.
+    const compact = densityPref === 'compact' && !plain && showIconBox && (!size || size === 'regular')
+        ? menuSettings.item_compact : undefined;
+    if (compact?.row) presets.item_ver = cn(presets.item_ver, compact.row);
+    const imageClass = compact ? cn(presets.item_image, compact.circle) : presets.item_image;
+    const icon = getIcon(item, compact?.icon_size ?? iconSize, imageClass, plain);
+    const iconWrapClass = cn(getIconWrapClass(presets, item, plain), compact?.circle);
 
     const itemCntClass = menuSettings[classes?.item_cnt_key ?? 'item_cnt'] ?? menuSettings.item_cnt;
     const rowClassName = classes?.item_row ?? 'justify-between items-start';

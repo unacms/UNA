@@ -2276,6 +2276,30 @@
     html[data-motion="reduce"] .bx-switch-track,
     html[data-motion="reduce"] .bx-switch-track::after { transition: none; }
 
+    /* Icon geometry is shared by popup rows and the Accessibility menu. */
+    :root {
+        --bx-menu-row-height: theme('spacing.11');
+        --bx-menu-icon-circle: theme('spacing.8');
+        --bx-menu-glyph-size: theme('spacing.5');
+    }
+    html[data-density="compact"] body:not(.bx-std) {
+        --bx-menu-row-height: theme('spacing.9');
+        --bx-menu-icon-circle: theme('spacing.6');
+        --bx-menu-glyph-size: theme('spacing.4');
+    }
+    .bx-menu-icon-circle {
+        width: var(--bx-menu-icon-circle);
+        height: var(--bx-menu-icon-circle);
+    }
+    .bx-menu-icon-glyph {
+        width: var(--bx-menu-glyph-size);
+        height: var(--bx-menu-glyph-size);
+        font-size: var(--bx-menu-glyph-size);
+    }
+    .bx-switch-menu .bx-menu-icon-circle > * {
+        @apply bx-menu-icon-glyph;
+    }
+
     /* 256px of menu content plus 8px of padding on each side, like NEO. */
     .bx-popup-wrapper.bx-popup-menu .bx-popup-content:has(> .bx-switch-menu) {
         width: min(17rem, 100vw - 2rem);
@@ -2284,10 +2308,8 @@
         @apply flex flex-col gap-1 p-2;
     }
     .bx-switch-menu .bx-switch-row {
-        @apply flex w-full items-center text-start gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl transition-colors duration-150 ease-out hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14];
-    }
-    html[data-density="compact"] body:not(.bx-std) .bx-switch-menu .bx-switch-row {
-        @apply min-h-9 py-0.5;
+        min-height: var(--bx-menu-row-height);
+        @apply flex w-full items-center text-start gap-2 ps-2 pe-3 py-1.5 rounded-xl transition-colors duration-150 ease-out hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14];
     }
 
     /* Common elements: Forms: Autosuggestion Input */
@@ -4401,7 +4423,7 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
     display: flex;
     align-items: center;
     width: 100%;
-    min-height: 2.75rem; /* 44px */
+    min-height: var(--bx-menu-row-height);
     padding-top: 0;
     padding-bottom: 0;
     padding-inline-start: 1rem;
@@ -4409,7 +4431,7 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
 }
 /*
  * Popup menu items look and behave like NEO's regular menu items (theme.dropdown_menu in NEO's settings): a 20px
- * glyph in a 32px circle, 8px from the row's side and from the label and 6px from its top and bottom, and a 14px
+ * glyph in a 32px circle (16px in 24px in compact mode), 8px from the row's side and from the label and 6px from its top and bottom, and a 14px
  * medium label (500 at rest and when active, so text never shifts). At rest the label and the glyph are both a step
  * lighter than the text; on hover and press they turn to the full text colour while the circle and neutral counters
  * step darker (light) / lighter (dark) so they never merge into the row fill, all in the sliding highlight's 150ms
@@ -4425,15 +4447,15 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
     display: none;
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
-    @apply shrink-0 w-8 h-8 rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    @apply shrink-0 bx-menu-icon-circle rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
     transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
-    @apply w-5 h-5 m-0 text-xl;
+    @apply bx-menu-icon-glyph m-0;
     color: inherit;
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > img {
-    @apply w-8 h-8 rounded-full object-cover; /* a picture fills the circle */
+    @apply bx-menu-icon-circle rounded-full object-cover; /* a picture fills the circle */
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mit {
     @apply text-sm font-medium text-gray-600 dark:text-gray-400; /* every menu's label: 14px medium, as the main menu's tabs and NEO's menus */
