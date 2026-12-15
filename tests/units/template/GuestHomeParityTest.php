@@ -76,7 +76,7 @@ class GuestHomeParityTest extends BxDolTestCase
         $sButtons = self::read('neo/packages/app/settings/theme/buttons.js');
         $sInputs = self::read('neo/packages/app/settings/theme/inputs.js');
 
-        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \{\s*--bx-control-mini:/', $sCss);
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \{[^}]*--bx-control-mini: theme\(\'spacing\.6\'\);/', $sCss);
         foreach (['mini' => 6, 'small' => 8, 'regular' => 9, 'large' => 11] as $sSize => $iStep)
             $this->assertStringContainsString("--bx-control-$sSize: theme('spacing.$iStep');", $sCss);
         $this->assertStringContainsString("--bx-control-xlarge: calc(theme('spacing.12') + theme('spacing.1'));", $sCss);
