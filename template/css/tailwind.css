@@ -81,6 +81,14 @@
         --bx-border-gray-800: 39 39 42;
         --bx-border-gray-900: 24 24 27;
         --bx-border-gray-950: 10 10 12;
+        /* Resting field and switch edges use the border palette, as NEO's shadow-input-outline. */
+        --bx-input-outline: rgb(var(--bx-border-gray-500) / theme('opacity.20'));
+        --bx-switch-thumb-color: theme('colors.white');
+        --bx-switch-thumb-glass-fill: color-mix(in srgb, var(--bx-switch-thumb-color) calc(theme('opacity.80') * 100%), transparent);
+        --bx-switch-thumb-shadow-color: theme('colors.black');
+        --bx-switch-thumb-shadow: theme('boxShadow.sm');
+        --bx-switch-thumb-glass-shadow: inset 0 1px 1px var(--bx-switch-thumb-color), 0 1px theme('blur.sm') color-mix(in srgb, var(--bx-switch-thumb-shadow-color) calc(theme('opacity.30') * 100%), transparent);
+
         --bx-text-blue-50: var(--bx-accent-50);
         --bx-text-blue-100: var(--bx-accent-100);
         --bx-text-blue-200: var(--bx-accent-200);
@@ -1853,7 +1861,7 @@
         @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding p-0 font-normal;
         @apply bg-white dark:bg-gray-800 focus-within:bg-white dark:focus-within:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-gray-500/20;
+        @apply ring-1 ring-inset ring-[color:var(--bx-input-outline)];
         @apply transition-shadow duration-200;
     }
     /* Their focus ring shows while the text field inside has the focus, not while a button in the field does (Show password), which
@@ -1904,7 +1912,7 @@
         @apply bg-white dark:bg-gray-800 focus:bg-white dark:focus:bg-gray-800;
         @apply text-gray-800 dark:text-gray-200 focus:text-gray-800 dark:focus:text-gray-200;
         @apply placeholder-gray-600 dark:placeholder-gray-400;
-        @apply ring-1 ring-inset ring-gray-500/20;
+        @apply ring-1 ring-inset ring-[color:var(--bx-input-outline)];
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-slider:focus-visible,
@@ -1935,7 +1943,7 @@
     .bx-artificer .bx-form-input-html-editor,
     .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill) {
         @apply rounded-xl border border-transparent dark:border-transparent bg-clip-padding bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200;
-        @apply ring-1 ring-inset ring-gray-500/20;
+        @apply ring-1 ring-inset ring-[color:var(--bx-input-outline)];
         @apply transition-shadow duration-200;
     }
     .bx-artificer .bx-form-input-html-editor {
@@ -1953,10 +1961,10 @@
         @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
         @apply outline outline-[3px] outline-offset-0 outline-[color:rgb(var(--bx-accent-600)/0.25)] dark:outline-[color:rgb(var(--bx-accent-500)/0.25)];
     }
-    /* More contrast for the fields' edge: Increase contrast is On in the Accessibility menu (html[data-contrast="more"], functions.js), or the
+    /* More contrast for fields and off switches: Increase contrast is On in the Accessibility menu (html[data-contrast="more"], functions.js), or the
        system asks for more contrast and it isn't Off there (data-contrast="less"). The ring is gray-500 at 80%, in full in dark (3:1 and more).
        A focused field keeps its accent edge: the focus rules above name the same states. */
-    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+    html[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
@@ -1965,7 +1973,7 @@
     html[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500/80;
     }
-    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+    html.dark[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
             .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
@@ -1975,7 +1983,7 @@
         @apply ring-gray-500;
     }
     @media (prefers-contrast: more) {
-        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+        html:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
@@ -1984,7 +1992,7 @@
         html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500/80;
         }
-        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
+        html.dark:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
                 .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
@@ -2221,7 +2229,7 @@
         @apply relative block shrink-0 rounded-full bg-gray-300 dark:bg-gray-600 transition-colors duration-200 pointer-events-none;
         width: var(--bx-switch-width);
         height: var(--bx-switch-height);
-        box-shadow: inset 0 0 0 1px #85858e;
+        @apply ring-1 ring-inset ring-[color:var(--bx-input-outline)];
     }
     .bx-switch-track::after {
         content: '';
@@ -2229,9 +2237,9 @@
         inset-block: var(--bx-switch-inset);
         inset-inline-start: var(--bx-switch-inset);
         width: var(--bx-switch-thumb);
-        background: var(--bx-switch-glass-fill, white);
+        background: var(--bx-switch-glass-fill, var(--bx-switch-thumb-color));
         backdrop-filter: var(--bx-switch-glass-blur, none);
-        box-shadow: var(--bx-switch-glass-shadow, 0 1px 3px rgb(0 0 0 / 0.18));
+        box-shadow: var(--bx-switch-glass-shadow, var(--bx-switch-thumb-shadow));
         transition: transform 180ms ease-out;
     }
     .bx-switcher-cont.on .bx-switch-track {
@@ -2247,23 +2255,15 @@
     }
     /* The menu's Glass button style, a per-field choice, or Designer's web preset. */
     .bx-switcher-cont.bx-switch-auto {
-        --bx-switch-glass-fill: var(--bx-glass-fill, white);
+        --bx-switch-glass-fill: var(--bx-glass-fill, var(--bx-switch-thumb-color));
         --bx-switch-glass-blur: var(--bx-glass-blur, none);
-        --bx-switch-glass-shadow: var(--bx-glass-shadow, 0 1px 3px rgb(0 0 0 / 0.18));
+        --bx-switch-glass-shadow: var(--bx-glass-shadow, var(--bx-switch-thumb-shadow));
     }
     .bx-menu-btn-style-glass .bx-switcher-cont:not(.bx-switch-plain),
     .bx-switcher-cont.bx-switch-glass {
-        --bx-switch-glass-fill: var(--bx-glass-fill, rgb(255 255 255 / 0.78));
-        --bx-switch-glass-blur: var(--bx-glass-blur, blur(4px));
-        --bx-switch-glass-shadow: var(--bx-glass-shadow, inset 0 1px 1px white, 0 1px 4px rgb(0 0 0 / 0.3));
-    }
-    html[data-contrast="more"] .bx-switch-track {
-        @apply outline outline-2 outline-gray-700 dark:outline-gray-200;
-    }
-    @media (prefers-contrast: more) {
-        html:not([data-contrast="less"]) .bx-switch-track {
-            @apply outline outline-2 outline-gray-700 dark:outline-gray-200;
-        }
+        --bx-switch-glass-fill: var(--bx-glass-fill, var(--bx-switch-thumb-glass-fill));
+        --bx-switch-glass-blur: var(--bx-glass-blur, blur(theme('blur.sm')));
+        --bx-switch-glass-shadow: var(--bx-glass-shadow, var(--bx-switch-thumb-glass-shadow));
     }
     @media (forced-colors: active) {
         .bx-switch-track { outline: 1px solid ButtonText; }
