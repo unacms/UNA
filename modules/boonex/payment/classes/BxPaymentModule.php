@@ -215,7 +215,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
             'GetBlockCarts' => 'BxPaymentCart',
             'GetBlockCart' => 'BxPaymentCart',
             'GetBlockCartHistory' => 'BxPaymentCart',
-            
+
+            'GetBlockDetails' => 'BxPaymentDetails',
+
             'GetBlockListMy' => 'BxPaymentSubscriptions',
             'GetBlockHistory' => 'BxPaymentSubscriptions',
             'Cancel' => 'BxPaymentSubscriptions',
