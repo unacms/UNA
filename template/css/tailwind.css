@@ -87,6 +87,7 @@
         --bx-switch-thumb-glass-fill: color-mix(in srgb, var(--bx-switch-thumb-color) calc(theme('opacity.80') * 100%), transparent);
         --bx-switch-thumb-shadow-color: theme('colors.black');
         --bx-switch-thumb-shadow: theme('boxShadow.sm');
+        --bx-switch-thumb-glass-shadow: inset 0 1px 1px var(--bx-switch-thumb-color), 0 1px theme('blur.sm') color-mix(in srgb, var(--bx-switch-thumb-shadow-color) calc(theme('opacity.30') * 100%), transparent);
 
         --bx-text-blue-50: var(--bx-accent-50);
         --bx-text-blue-100: var(--bx-accent-100);
@@ -2262,7 +2263,7 @@
     .bx-switcher-cont.bx-switch-glass {
         --bx-switch-glass-fill: var(--bx-glass-fill, var(--bx-switch-thumb-glass-fill));
         --bx-switch-glass-blur: var(--bx-glass-blur, blur(theme('blur.sm')));
-        --bx-switch-glass-shadow: var(--bx-glass-shadow, var(--bx-switch-thumb-shadow));
+        --bx-switch-glass-shadow: var(--bx-glass-shadow, var(--bx-switch-thumb-glass-shadow));
     }
     @media (forced-colors: active) {
         .bx-switch-track { outline: 1px solid ButtonText; }
