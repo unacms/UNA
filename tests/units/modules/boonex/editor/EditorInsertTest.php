@@ -56,6 +56,14 @@ class EditorInsertTest extends BxDolTestCase
         $this->assertStringNotContainsStringIgnoringCase("return {tags: ['img']};", $s);
     }
 
+    public function testSplittingAParagraphKeepsItsOtherPicturesAndEnds(): void
+    {
+        // two pictures in a row: the part with the second one has no text, and removing it left the loop without an end
+        $s = self::script();
+        $this->assertStringContainsString('while (oHolder.parentNode && oHolder.parentNode !== oDoc.body) {', $s);
+        $this->assertStringContainsString("!oPart.textContent.trim() && !oPart.querySelector('img, iframe, video, audio, hr')", $s);
+    }
+
     public function testDeletingAVideoFindsItsFrameInASavedText(): void
     {
         $sRoot = __DIR__ . '/../../../../../modules/base/';

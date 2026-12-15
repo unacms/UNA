@@ -301,7 +301,7 @@ class BxFrameBlock {
             oHolder.textContent = oNode.getAttribute('src') || '';
             oNode.parentNode.replaceChild(oHolder, oNode);
 
-            while (oHolder.parentNode !== oDoc.body) {
+            while (oHolder.parentNode && oHolder.parentNode !== oDoc.body) {
                 var oParent = oHolder.parentNode;
                 var oRest = oParent.cloneNode(false);
                 while (oHolder.nextSibling)
@@ -309,7 +309,8 @@ class BxFrameBlock {
 
                 oParent.after(oHolder, oRest);
                 [oParent, oRest].forEach(function(oPart) {
-                    if (!oPart.textContent.trim())
+                    // a part without a text stays while it holds other pictures or frames: they have none of their own
+                    if (!oPart.textContent.trim() && !oPart.querySelector('img, iframe, video, audio, hr'))
                         oPart.remove();
                 });
             }
