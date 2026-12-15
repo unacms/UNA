@@ -1,3 +1,4 @@
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { Suspense, useEffect, useState, useMemo, useCallback, useId, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { getFormFieldByData, isFormResponseComplete, normalizeFormResponseData, updateFormDirtyState, isFormUnsavedCloseGuardSkipped, formHasPendingUploads, clearFormPendingUploads, formResponseHasFieldErrors, FILES_FIELD_MIRRORS } from 'app/lib/form/form-helpers'
@@ -111,6 +112,9 @@ function FormContent({
     form_type: formType,
 }) {
     const { t } = useTranslation();
+    const { densityPref } = useLayoutSettings();
+    const compact = densityPref === 'compact' ? appSetting('forms', 'compact') : undefined;
+    const fieldGap = compact?.field_gap ?? appSetting('forms', 'field_gap');
     const router = useRouter();
     const pathname = usePathname();
     const isAutoChange = !!onChange;
@@ -773,7 +777,7 @@ function FormContent({
                 {Element && <Element {...formBundle.extra} />}
                 {errorMessage}
                 {!hideFormOnMsg ? (
-                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full gap-4'}`} data-inplace-form={inplaceDisplay || undefined}>
+                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full ' + fieldGap}`} data-inplace-form={inplaceDisplay || undefined}>
                         {inplaceDisplay && Array.isArray(inputs) ? inputs.map((input) => inplaceField(input, inplaceDisplay)) : inputs}
                         {(isAutoChange) && <Row className={`items-center justify-between  ${layout === 'hor' ? ' ' : ' '} `}>
                             {(stableStringify(defaultFormValues) != stableStringify(currentFormValues)) && <NeoButton

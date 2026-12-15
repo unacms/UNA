@@ -8,6 +8,9 @@ export const settingsForms = {
         auto_ghosts_in_files: true,
         form_container: '@container/form-container w-full gap-4 mx-auto ',
         field_padding: ' gap-1 ',
+        field_gap: 'gap-4',
+        label_gap: 'gap-y-2',
+        compact: { field_gap: 'gap-[12px]', label_gap: 'gap-y-[6px]' },
         // A label above its field, as on the site (`.bx-form-caption` in UNA's template/css/tailwind.css):
         // medium, gray-700, gray-300 in dark. No token has that role, so these are the neutral steps.
         caption_classes:

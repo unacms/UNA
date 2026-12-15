@@ -21,7 +21,7 @@ export const hitSlopForHeight = (height: number) => Math.max(0, Math.ceil((MIN_T
 /** Single-line fields and their wrappers use the button scale, independently of global spacing. */
 export function compactFieldHeights(heights?: Partial<Record<NeoControlSize, number>>) {
     const variables: Record<string, number> = {};
-    for (const size of ['small', 'regular', 'large'] as const) {
+    for (const size of ['mini', 'small', 'regular', 'large'] as const) {
         const height = heights?.[size];
         if (height != null && Number.isFinite(height) && height > 0)
             variables['--neo-control-' + size] = height;

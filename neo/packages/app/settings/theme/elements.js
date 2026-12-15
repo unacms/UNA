@@ -212,6 +212,22 @@ export const settingsElements = {
         'u-panel-group': ' web:h-full flex ',
     },
     blocks: {
+        // Compact density preserves Studio's title tier and leaves the input type scale alone.
+        compact: {
+            'u-block-title': 'text-foreground text-lg leading-[24px] font-semibold tracking-tight',
+            'u-block-title-compact': 'text-foreground text-base leading-[20px] font-semibold tracking-tight',
+            'u-block-title-large': 'text-foreground text-xl leading-[28px] font-semibold tracking-tight',
+            'u-block-title-icon': 'items-center justify-center size-[24px] flex-none',
+            'u-block-title-icon-compact': 'items-center justify-center size-[20px] flex-none',
+            'u-block-title-icon-large': 'items-center justify-center size-[28px] flex-none',
+            'u-block-header-icon': 'items-center justify-center size-[44px] rounded-lg bg-muted/50 flex-none',
+            'u-block-header-icon-compact': 'items-center justify-center size-[40px] rounded-lg bg-muted/50 flex-none',
+            'u-block-header-icon-large': 'items-center justify-center size-[48px] rounded-xl bg-muted/50 flex-none',
+            glyphSize: { compact: 16, regular: 20, large: 24 },
+            'u-block-description': 'text-foreground text-[13px] leading-[18px]',
+            'u-block-name-stacked': 'flex-auto min-w-0 gap-[2px]',
+            titleGap: 'gap-[6px]',
+        },
         'u-block-base':
             ' text-card-foreground gap-block ',
         'u-block-bg':

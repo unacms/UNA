@@ -5321,6 +5321,67 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 
 /* Compact UI density mode (Accessibility menu > Compact mode: html[data-density="compact"], inc/js/functions.js).
    Block padding follows Studio in page_layouts.css. Keep row and feed density independent. */
+html[data-density="compact"] body:not(.bx-std) {
+    --bx-header-height: theme('spacing.14');
+    --bx-form-row-gap: theme('spacing.3');
+    --bx-form-label-gap: theme('spacing[1.5]');
+    --bx-title-gap: theme('spacing[1.5]');
+    --bx-title-glyph: theme('spacing.5');
+    --bx-title-icon-box: theme('spacing.6');
+    --bx-block-header-tile: theme('spacing.11');
+}
+/* The fixed bar and the space reserved below it must change together. Application measures its own header. */
+html[data-density="compact"] .bx-main:not(.bx-pt-application) :is(#bx-toolbar, #bx-toolbar-content, .bx-toolbar-items-group) {
+    height: var(--bx-header-height);
+}
+html[data-density="compact"] .bx-main:not(.bx-pt-application) :is(.bx-menu-toolbar-padding, #bx-informer-strip:has(.bx-informer-msg)) {
+    padding-top: var(--bx-header-height);
+}
+html[data-density="compact"] .bx-main:not(.bx-pt-application) #bx-informer-strip:has(.bx-informer-msg) ~ * .bx-menu-toolbar-padding {
+    padding-top: 0;
+}
+html[data-density="compact"] .bx-artificer .bx-form-element-wrapper.bx-def-margin-top-auto:not(:first-child) {
+    margin-top: var(--bx-form-row-gap);
+}
+html[data-density="compact"] .bx-artificer .bx-form-value:not(:first-child) {
+    margin-top: var(--bx-form-label-gap);
+}
+html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title {
+    @apply text-lg leading-6;
+}
+html[data-density="compact"] .bx-artificer .bx-db-title .bx-dbt-row > .bx-dbt-ic {
+    width: var(--bx-title-icon-box);
+    height: var(--bx-title-icon-box);
+    margin-inline-end: var(--bx-title-gap);
+}
+html[data-density="compact"] .bx-artificer .bx-db-title > .bx-dbt-hic {
+    width: var(--bx-block-header-tile);
+    height: var(--bx-block-header-tile);
+    font-size: var(--bx-title-glyph);
+}
+html[data-density="compact"] .bx-artificer .bx-db-title :is(.bx-dbt-ic, .bx-dbt-hic) :is(svg, .sys-icon) {
+    width: var(--bx-title-glyph);
+    height: var(--bx-title-glyph);
+}
+html[data-density="compact"] .bx-artificer .bx-db-title .bx-dbt-dsc {
+    @apply text-[0.8125rem] leading-[1.125rem] mt-0.5;
+}
+/* Keep Studio's smaller and larger title tiers distinct. */
+html[data-density="compact"] .bx-artificer :is(.bx-db-title-compact > .bx-db-container, .bx-db-container.bx-db-title-compact) > .bx-db-header .bx-db-title {
+    @apply text-base leading-5;
+    --bx-block-header-tile: theme('spacing.10');
+    --bx-title-icon-box: theme('spacing.5');
+    --bx-title-glyph: theme('spacing.4');
+}
+html[data-density="compact"] .bx-artificer .bx-db-title-large > .bx-db-container > .bx-db-header .bx-db-title {
+    @apply text-xl leading-7;
+    --bx-block-header-tile: theme('spacing.12');
+    --bx-title-icon-box: theme('spacing.7');
+    --bx-title-glyph: theme('spacing.6');
+}
+html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title:has(.bx-dbt-dsc) .bx-dbt-ttl {
+    line-height: inherit;
+}
 html[data-density="compact"] body:not(.bx-std) .bx-layout-cell {
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;
