@@ -58,6 +58,24 @@ class GuestHomeParityTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/\bmenu_max_width: 768,/', self::read('neo/packages/app/settings/layout.js'), 'NEO: 48rem.');
     }
 
+    public function testSiteControlsFollowTheSameDensityScale(): void
+    {
+        $sCss = self::read('template/css/tailwind.css');
+        $sButtons = self::read('neo/packages/app/settings/theme/buttons.js');
+        $sInputs = self::read('neo/packages/app/settings/theme/inputs.js');
+
+        $this->assertMatchesRegularExpression('/html\[data-density="compact"\] body:not\(\.bx-std\) \{\s*--bx-control-mini:/', $sCss);
+        foreach (['mini' => 6, 'small' => 8, 'regular' => 9, 'large' => 11] as $sSize => $iStep)
+            $this->assertStringContainsString("--bx-control-$sSize: theme('spacing.$iStep');", $sCss);
+        $this->assertStringContainsString("--bx-control-xlarge: calc(theme('spacing.12') + theme('spacing.1'));", $sCss);
+        $this->assertStringContainsString("compactHeights: { mini: 24, small: 32, regular: 36, large: 44, xlarge: 52 }", $sButtons);
+        foreach (['small', 'regular', 'large'] as $sSize)
+            $this->assertGreaterThanOrEqual(2, substr_count($sInputs, "min-h-control-$sSize"), 'Inputs and surfaces share their tier.');
+        $this->assertStringContainsString('min-h-[var(--bx-control-large)] py-2 leading-6;', $sCss);
+        $this->assertStringContainsString('min-h-[calc(var(--bx-control-large)_-_2px)]', $sCss, 'The wrapper supplies the two border pixels.');
+        $this->assertStringContainsString('w-[var(--bx-control-small)] h-[var(--bx-control-small)] rounded-full', $sCss);
+    }
+
     public function testBlockFooterRuleRunsEdgeToEdge(): void
     {
         $this->assertStringContainsString("    margin: 1rem calc(-1 * var(--bx-db-padding, 1rem)) 0;\n    padding: var(--bx-db-padding, 1rem) var(--bx-db-padding, 1rem) 0;", self::read('modules/boonex/artificer/data/template/system/css/general.css'));

@@ -166,7 +166,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
 
         //--- Tabs: a regular button's 12px corners and the popup menus' 14px label, in both apps.
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-main > \.bx-menu-item \{\s*@apply rounded-xl;/', $sCss);
-        $this->assertStringContainsString('@apply h-11 py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl', $sCss);
+        $this->assertStringContainsString('@apply h-[var(--bx-control-regular)] py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl', $sCss);
         $this->assertMatchesRegularExpression('/#bx-toolbar \.bx-menu-main > \.bx-menu-item > \.bx-stl-mil \.bx-stl-mit \{\s*@apply text-sm leading-5;/', $sCss);
         $this->assertStringNotContainsString("#bx-toolbar .bx-menu-main.bx-menu-highlight-list::before {\n    border-radius: 9999px;", $sGeneral, 'The sliding highlight keeps the 12px corners.');
         // NEO's tabs take their size from the menu (lib/navbar-size.ts): regular, the automatic one, is these.

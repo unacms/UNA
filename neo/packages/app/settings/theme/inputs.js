@@ -41,16 +41,16 @@ export const settingsInputs = {
         // Padding is 1px under the 12/16px text inset (and 6/8px top) because the 1px border of `base`
         // makes it up: text starts where the wells' content and the adaptive label do.
         size:{
-            small: 'px-2.75 py-1.25 leading-4 min-h-9 rounded-control-sm',
-            regular: 'px-2.75 py-1.75 leading-5 min-h-11 rounded-xl',
+            small: 'px-2.75 py-1.25 leading-4 min-h-control-small rounded-control-sm',
+            regular: 'px-2.75 py-1.75 leading-5 min-h-control-regular rounded-xl',
             // 52px, the height of a large NeoButton.
-            large: 'px-3.75 py-1.75 leading-6 min-h-13 rounded-xl',
+            large: 'px-3.75 py-1.75 leading-6 min-h-control-large rounded-xl',
         },
         // Height-only tokens for chip wells / wrappers that bring their own padding.
         surface_size:{
-            small: 'min-h-9',
-            regular: 'min-h-11',
-            large: 'min-h-13',
+            small: 'min-h-control-small',
+            regular: 'min-h-control-regular',
+            large: 'min-h-control-large',
         },
         // Position of the 20px icons inside inputs (start/end decorators, the select chevron):
         // as far from the side as from the top and bottom.

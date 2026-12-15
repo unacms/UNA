@@ -307,6 +307,10 @@ export const settingsButtons = {
         // Scale: mini 28 / small 36 / regular 44 / large 52 / xlarge 64 (same heights as legacy xs/sm/base/lg/xl).
         // hitSlop is derived: max(0, ceil((44 − height) / 2)) → mini 8, small 4, regular+ 0 (resolver `hitSlopForHeight`).
         // Add an explicit `hitSlop` only to deviate; the resolver warns in dev if height + 2·hitSlop < 44.
+        // The compact scale changes the footprint, keeping each tier's type, icon and shape.
+        // The field heights in the web and native accessibility scopes use these same values.
+        compactHeights: { mini: 24, small: 32, regular: 36, large: 44, xlarge: 52 },
+        compactLineHeight: { regular: 'leading-6', large: 'leading-6', xlarge: 'leading-7' },
         controlSizes: {
             mini:    { height: 28, paddingX: 10,  font: 'text-xs ', icon: 16, labelGap: 4, contentInsets: { mediaLeading: { left: 2 } } },
             small:   { height: 36, paddingX: 12, font: 'text-sm ', icon: 20, labelGap: 6, contentInsets: { mediaLeading: { left: 4 } } },

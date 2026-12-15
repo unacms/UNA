@@ -1,5 +1,7 @@
+import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { ScopedVariables, Uniwind, useCSSVariable } from 'uniwind';
+import { appSetting } from 'app/lib/util';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMoreContrast } from 'app/lib/hooks/use-a11y';
 
@@ -80,9 +82,11 @@ export function NativeContrastScope({ children }: Readonly<{ children: ReactNode
     const key = values.join('|');
     const variables = useMemo(() => {
         const large = densityPref === 'compact' ? compactLarge : undefined;
-        if (!more && large == null) return NO_VARIABLES;
+        if (!more && densityPref !== 'compact') return NO_VARIABLES;
         const result: Record<string, string | number> = {};
         if (large != null) result['--neo-block-padding-large'] = large;
+        if (densityPref === 'compact')
+            Object.assign(result, compactFieldHeights(appSetting('theme', 'neo_button', 'compactHeights')));
         if (!more) return result;
         MORE_TOKENS.forEach(([, ...targets], i) => {
             const triplet = hexToTriplet(values[i]);

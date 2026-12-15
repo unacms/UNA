@@ -1280,8 +1280,27 @@
         @apply active:bg-gray-950/[0.12] dark:active:bg-gray-50/[0.12];
         @apply active:text-gray-900 dark:active:text-gray-100;
     }
+    /* The public control scale follows density. A theme can change a tier without resizing Studio. */
+    :root {
+        --bx-control-mini: theme('spacing.7');
+        --bx-control-small: theme('spacing.9');
+        --bx-control-regular: theme('spacing.11');
+        --bx-control-large: calc(theme('spacing.12') + theme('spacing.1'));
+        --bx-control-xlarge: theme('spacing.16');
+        --bx-control-pad-y: theme('spacing.2');
+        --bx-control-mini-pad-y: theme('spacing.1');
+    }
+    html[data-density="compact"] body:not(.bx-std) {
+        --bx-control-mini: theme('spacing.6');
+        --bx-control-small: theme('spacing.8');
+        --bx-control-regular: theme('spacing.9');
+        --bx-control-large: theme('spacing.11');
+        --bx-control-xlarge: calc(theme('spacing.12') + theme('spacing.1'));
+        --bx-control-pad-y: theme('spacing.1');
+        --bx-control-mini-pad-y: theme('spacing[0.5]');
+    }
     .bx-btn {
-        @apply relative inline-flex items-center justify-center min-h-11 px-4 py-2 touch-manipulation; /* the label or icon in the middle, as NEO's buttons: an icon-only button (.bx-btn-icon) is wider than its icon */
+        @apply relative inline-flex items-center justify-center min-h-[var(--bx-control-regular)] px-4 py-[var(--bx-control-pad-y)] touch-manipulation; /* the label or icon in the middle, as NEO's buttons: an icon-only button (.bx-btn-icon) is wider than its icon */
         @apply bx-btn-shadow;
         @apply bx-btn-bg;
         @apply bx-btn-border rounded-xl; /* 12px, as NEO's regular button and the rows of a dropdown menu */
@@ -1624,14 +1643,14 @@
 
     /* Button sizes (height / corner radius): mini 28px/6px with the hit area extended to 44px, small 36px/8px, default 44px/10px, large 52px/12px, xlarge 60px/14px. */
     .bx-btn.bx-btn-mini {
-        @apply min-h-7 px-2.5 py-1 text-xs rounded-md;
+        @apply min-h-[var(--bx-control-mini)] px-2.5 py-[var(--bx-control-mini-pad-y)] text-xs rounded-md;
         @apply after:content-[''] after:absolute after:-inset-y-2 after:-inset-x-1;
     }
     .bx-btn.bx-btn-small {
-        @apply min-h-9 px-3 py-1 text-sm rounded-lg;
+        @apply min-h-[var(--bx-control-small)] px-3 py-1 text-sm rounded-lg;
     }
     .bx-btn.bx-btn-large {
-        @apply min-h-[3.25rem] px-5 text-base rounded-xl;
+        @apply min-h-[var(--bx-control-large)] px-5 text-base rounded-xl;
     }
     .bx-btn.bx-btn-xlarge {
         @apply min-h-[3.75rem] px-6 text-lg rounded-[calc(14px_*_var(--bx-radius-scale))];
@@ -1670,7 +1689,7 @@
         @apply px-6;
     }
     body:not(.bx-std) .bx-btn.bx-btn-xlarge {
-        @apply min-h-16 px-8 rounded-2xl;
+        @apply min-h-[var(--bx-control-xlarge)] px-8 rounded-2xl;
     }
     body:not(.bx-std) .bx-btn :is(i, img, svg) {
         @apply w-6 h-6 leading-6;
@@ -1689,29 +1708,29 @@
     }
     /* An icon-only button (.bx-btn-icon) is round and as wide as it is tall, as NEO's icon buttons, on the same size scale. */
     body:not(.bx-std) .bx-btn.bx-btn-icon {
-        @apply w-11 min-w-11 px-0 rounded-full;
+        @apply w-[var(--bx-control-regular)] min-w-[var(--bx-control-regular)] px-0 rounded-full;
     }
     body:not(.bx-std) .bx-btn.bx-btn-icon.bx-btn-mini {
-        @apply w-7 min-w-7;
+        @apply w-[var(--bx-control-mini)] min-w-[var(--bx-control-mini)];
     }
     body:not(.bx-std) .bx-btn.bx-btn-icon.bx-btn-small {
-        @apply w-9 min-w-9;
+        @apply w-[var(--bx-control-small)] min-w-[var(--bx-control-small)];
     }
     body:not(.bx-std) .bx-btn.bx-btn-icon.bx-btn-large {
-        @apply w-[3.25rem] min-w-[3.25rem];
+        @apply w-[var(--bx-control-large)] min-w-[var(--bx-control-large)];
     }
     /* A capsule (.bx-btn-capsule): a short label such as a count, a grid's "15" items (BxBaseGrid::_getCellCount), in a round-ended button at least as wide as it is tall. After the sizes' corners, which it replaces. */
     body:not(.bx-std) .bx-btn.bx-btn-capsule {
-        @apply min-w-11 rounded-full tabular-nums;
+        @apply min-w-[var(--bx-control-regular)] rounded-full tabular-nums;
     }
     body:not(.bx-std) .bx-btn.bx-btn-capsule.bx-btn-small {
-        @apply min-w-9;
+        @apply min-w-[var(--bx-control-small)];
     }
     body:not(.bx-std) .bx-btn.bx-btn-capsule.bx-btn-mini {
-        @apply min-w-7;
+        @apply min-w-[var(--bx-control-mini)];
     }
     body:not(.bx-std) .bx-btn.bx-btn-icon.bx-btn-xlarge {
-        @apply w-16 min-w-16;
+        @apply w-[var(--bx-control-xlarge)] min-w-[var(--bx-control-xlarge)];
     }
     /* A labelled button that is icon-only below lg (.bx-btn-icon-mobile; its label in .bx-btn-icon-mobile-label stays its name for
        screen readers), as NeoButton's showTitleFromSize="lg": round on phones and tablets, a pill with the icon and the label from lg,
@@ -1733,7 +1752,7 @@
             border-width: 0;
         }
         body:not(.bx-std) .bx-btn.bx-btn-icon-mobile.bx-btn-small {
-            @apply w-9 min-w-9 px-0;
+            @apply w-[var(--bx-control-small)] min-w-[var(--bx-control-small)] px-0;
         }
     }
 
@@ -1742,17 +1761,17 @@
        Not in Studio, whose buttons have their own scale (see "Studio: Buttons" below). The button styles (.bx-menu-btn-style-*) are in Artificer's
        general.css, next to the glass button. */
     body:not(.bx-std) .bx-menu-btn-size-mini .bx-btn {
-        @apply min-h-7 px-2.5 py-1 text-xs rounded-md;
+        @apply min-h-[var(--bx-control-mini)] px-2.5 py-[var(--bx-control-mini-pad-y)] text-xs rounded-md;
         @apply after:content-[''] after:absolute after:-inset-y-2 after:-inset-x-1;
     }
     body:not(.bx-std) .bx-menu-btn-size-small .bx-btn {
-        @apply min-h-9 px-3 py-1 text-sm rounded-[calc(10px_*_var(--bx-radius-scale))];
+        @apply min-h-[var(--bx-control-small)] px-3 py-1 text-sm rounded-[calc(10px_*_var(--bx-radius-scale))];
     }
     body:not(.bx-std) .bx-menu-btn-size-regular .bx-btn {
-        @apply min-h-11 px-4 py-2 text-base rounded-xl;
+        @apply min-h-[var(--bx-control-regular)] px-4 py-[var(--bx-control-pad-y)] text-base rounded-xl;
     }
     body:not(.bx-std) .bx-menu-btn-size-large .bx-btn {
-        @apply min-h-[3.25rem] px-6 py-2 text-base rounded-xl;
+        @apply min-h-[var(--bx-control-large)] px-6 py-2 text-base rounded-xl;
     }
     body:not(.bx-std) .bx-menu-btn-size-mini .bx-btn :is(i, img, svg) {
         @apply w-4 h-4 leading-4;
@@ -1876,15 +1895,15 @@
         @apply block w-full pl-3 py-2 pr-8;
         @apply rounded-md;
     }
-    /* 50px inside the wrapper's 1px transparent border, so the password field is 52px as the others. */
+    /* Subtract the wrapper's two transparent border edges from the shared field height. */
     .bx-artificer .bx-form-input-wrapper-password .bx-form-input-password {
         @apply ltr:pl-4 rtl:pl-12 ltr:pr-12 rtl:pr-4;
-        @apply min-h-[3.125rem] py-2 leading-6;
+        @apply min-h-[calc(var(--bx-control-large)_-_2px)] py-2 leading-6;
     }
     /* Show / Hide password on the site: NEO's borderless small (36px) round button, gray-800 (gray-200 in dark), a light fill on hover and press; its place is in Artificer's forms.css. Studio keeps its own. */
     .bx-artificer .bx-form-input-wrapper-password > .password-show,
     .bx-artificer .bx-form-input-wrapper-password > .password-hide {
-        @apply flex items-center justify-center w-9 h-9 rounded-full text-gray-800 dark:text-gray-200 hover:bg-gray-100 active:bg-gray-200 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 transition-colors duration-200;
+        @apply flex items-center justify-center w-[var(--bx-control-small)] h-[var(--bx-control-small)] rounded-full text-gray-800 dark:text-gray-200 hover:bg-gray-100 active:bg-gray-200 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 transition-colors duration-200;
     }
 
     /* Site inputs as NEO's Input (packages/app/settings/theme/inputs.js): a single-line field is 52px, a large button's height, with 16px sides,
@@ -2022,7 +2041,7 @@
     .bx-artificer .bx-form-input-datetime,
     .bx-artificer .bx-form-input-text,
     .bx-artificer .bx-form-input-price {
-        @apply min-h-[3.25rem] py-2 leading-6;
+        @apply min-h-[var(--bx-control-large)] py-2 leading-6;
     }
 
     /* A single select is a menu, not a text field: NEO's chevron (Lucide chevron-down, 20px, muted: gray-600, gray-400 in dark) 16px from the end. */
@@ -2817,13 +2836,13 @@
        the corners stay round unless the shape is Rounded, which gives the size's own corners. The size applies from lg:
        below it the header's buttons stay at the touch size (44px, regular), as NEO's header (lib/header-toolbar.ts). */
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) {
-        @apply lg:h-7 lg:w-7;
+        @apply lg:h-[var(--bx-control-mini)] lg:w-[var(--bx-control-mini)];
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-small > a > span:not(.bx-menu-toolbar-item-title) {
-        @apply lg:h-9 lg:w-9;
+        @apply lg:h-[var(--bx-control-small)] lg:w-[var(--bx-control-small)];
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-large > a > span:not(.bx-menu-toolbar-item-title) {
-        @apply lg:h-[3.25rem] lg:w-[3.25rem];
+        @apply lg:h-[var(--bx-control-large)] lg:w-[var(--bx-control-large)];
     }
     /* The icon follows the size, as NeoButton's (16px mini, 20px small, 24px from regular); an avatar keeps its own. */
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-size-mini > a > span:not(.bx-menu-toolbar-item-title) > :is(i, svg) {
@@ -2833,13 +2852,13 @@
         @apply lg:size-5;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-mini > a {
-        @apply lg:h-7 lg:px-2.5 lg:text-xs lg:leading-4;
+        @apply lg:h-[var(--bx-control-mini)] lg:px-2.5 lg:text-xs lg:leading-4;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-small > a {
-        @apply lg:h-9 lg:px-3 lg:text-sm lg:leading-5;
+        @apply lg:h-[var(--bx-control-small)] lg:px-3 lg:text-sm lg:leading-5;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item-button.bx-menu-btn-size-large > a {
-        @apply lg:h-[3.25rem] lg:px-5;
+        @apply lg:h-[var(--bx-control-large)] lg:px-5;
     }
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded,
     .bx-artificer .bx-menu-toolbar .bx-menu-toolbar-item.bx-menu-btn-shape-rounded > a {
@@ -2879,13 +2898,13 @@
      * the fit follows these rules too.
      */
     #bx-toolbar .bx-menu-main > .bx-menu-item > .bx-stl-mil {
-        @apply h-11 py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl bx-stl-mil-hover-text;
+        @apply h-[var(--bx-control-regular)] py-0 ltr:pl-3 ltr:pr-4 rtl:pr-3 rtl:pl-4 border-0 rounded-xl bx-stl-mil-hover-text;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
         @apply px-4;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
-        @apply w-11 px-0 justify-center;
+        @apply w-[var(--bx-control-regular)] px-0 justify-center;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil > .bx-stl-mii > * {
         @apply m-0;
@@ -2909,13 +2928,13 @@
      * (lib/navbar-size.ts). The sliding highlight takes the tabs' height from them, and their corners below.
      */
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil {
-        @apply h-7 ltr:pl-2 ltr:pr-2.5 rtl:pr-2 rtl:pl-2.5 rounded-md;
+        @apply h-[var(--bx-control-mini)] ltr:pl-2 ltr:pr-2.5 rtl:pr-2 rtl:pl-2.5 rounded-md;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small > .bx-stl-mil {
-        @apply h-9 ltr:pl-2.5 ltr:pr-3 rtl:pr-2.5 rtl:pl-3 rounded-[calc(10px_*_var(--bx-radius-scale))];
+        @apply h-[var(--bx-control-small)] ltr:pl-2.5 ltr:pr-3 rtl:pr-2.5 rtl:pl-3 rounded-[calc(10px_*_var(--bx-radius-scale))];
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large > .bx-stl-mil {
-        @apply h-[3.25rem] ltr:pl-4 ltr:pr-5 rtl:pr-4 rtl:pl-5;
+        @apply h-[var(--bx-control-large)] ltr:pl-4 ltr:pr-5 rtl:pr-4 rtl:pl-5;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil:not(:has(> .bx-stl-mii > *)) {
         @apply px-2.5;
@@ -2927,13 +2946,13 @@
         @apply px-5;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
-        @apply w-7 px-0;
+        @apply w-[var(--bx-control-mini)] px-0;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-small:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
-        @apply w-9 px-0;
+        @apply w-[var(--bx-control-small)] px-0;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-large:is(.bx-menu-item-icon-only, .bx-menu-item-more-auto) > .bx-stl-mil {
-        @apply w-[3.25rem] px-0;
+        @apply w-[var(--bx-control-large)] px-0;
     }
     #bx-toolbar .bx-menu-main > .bx-menu-item.bx-menu-btn-size-mini > .bx-stl-mil .bx-stl-mii > * {
         @apply h-4 w-4 text-base leading-4;
