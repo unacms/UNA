@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A page object without a `meta_description` (one a module registers in code) must not hand null to strip_tags():
+ * A page object without a `meta_description` (a missing key or a NULL value) must not hand null to strip_tags():
  * PHP 8.1+ reports it as a deprecation on every such page view.
  */
 class PageMetaDescriptionTest extends BxDolTestCase
@@ -41,5 +41,14 @@ class PageMetaDescriptionTest extends BxDolTestCase
     public function testPageWithEmptyMetaDescriptionGetsTheDefaultOne(): void
     {
         $this->assertNotSame('', trim($this->getMetaDescription(['title' => '_sys_page_title', 'meta_description' => ''])));
+    }
+
+    /**
+     * A database that allows NULL in `sys_objects_page.meta_description` (an altered column, or a module installer
+     * that omits it) gives a page object that holds the key with a null value.
+     */
+    public function testPageWithNullMetaDescriptionGetsTheDefaultOne(): void
+    {
+        $this->assertNotSame('', trim($this->getMetaDescription(['title' => '_sys_page_title', 'meta_description' => null])));
     }
 }
