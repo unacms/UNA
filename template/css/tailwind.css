@@ -5167,7 +5167,7 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
     @apply outline-2 outline-offset-2 outline-blue-500;
 }
 .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item .bx-menu-addon-cnt {
-    @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium tabular-nums bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-800 dark:text-gray-100;
 }
 .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:hover .bx-menu-addon-cnt {
     @apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;

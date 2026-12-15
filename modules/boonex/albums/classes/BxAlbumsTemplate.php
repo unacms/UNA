@@ -56,10 +56,15 @@ class BxAlbumsTemplate extends BxBaseModTextTemplate
             $bVideo = $oTranscoderPoster && strncmp('video/', $aFileInfo['mime_type'], 6) === 0 && $oTranscoderPoster->isMimeTypeSupported($aFileInfo['mime_type']);            
             $iVideoDuration = $bVideo ? $oModule->getMediaDuration($aFileInfo) : 0;
 
+            // An optional caption cannot be the only name of a media link.
+            $sMediaLabel = trim((string)$a['title']);
+            if ($sMediaLabel === '')
+                $sMediaLabel = $aData[$CNF['FIELD_TITLE']] . ' (' . (count($aBrowseUnits) + 1) . '/' . count($aMediaList) . ')';
+
             $aBrowseUnits[] = array (
                 'img_url' => $oTranscoder->getFileUrl($a['file_id']),
                 'url' => $this->getViewMediaUrl($CNF, $a['id']),
-                'title_attr' => bx_html_attribute($a['title']),
+                'title_attr' => bx_html_attribute($sMediaLabel),
                 'bx_if:show_play' => array(
                     'condition' => $bVideo,
                     'content' => array()

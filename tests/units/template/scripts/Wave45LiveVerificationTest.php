@@ -21,6 +21,34 @@ class Wave45LiveVerificationTest extends \PHPUnit\Framework\TestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testAlbumSlideLinksHaveNamesAndFollowTheVisibleSlide(): void
+    {
+        $sTemplate = self::read('modules/boonex/albums/classes/BxAlbumsTemplate.php');
+        $this->assertStringContainsString("if (\$sMediaLabel === '')", $sTemplate);
+        $this->assertStringContainsString("bx_html_attribute(\$sMediaLabel)", $sTemplate);
+        $this->assertStringContainsString('alt="__title_attr__"', self::read('modules/boonex/albums/template/unit.html'));
+
+        $sScript = self::read('modules/boonex/albums/js/main.js');
+        $this->assertStringContainsString("oLink.getAttribute('aria-hidden') === 'true'", $sScript);
+        $this->assertStringContainsString("oLink.setAttribute('tabindex', '-1')", $sScript);
+        $this->assertStringContainsString("oLink.removeAttribute('tabindex')", $sScript);
+        $this->assertStringContainsString("deactivate: function()", $sScript);
+    }
+
+    public function testPublicPopupAndForumControls(): void
+    {
+        $sPopup = self::read('modules/boonex/artificer/data/template/system/popup_box.html');
+        $this->assertStringContainsString('<button type="button" class="bx-popup-element-close ', $sPopup);
+        $this->assertStringContainsString('aria-label="<bx_text_attribute:_sys_close />"', $sPopup);
+        $this->assertStringNotContainsString('javascript:void', $sPopup);
+
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertMatchesRegularExpression(
+            '/bx-menu-object-bx_forum_categories_hor > li\.bx-menu-item \.bx-menu-addon-cnt\s*\{[^}]*text-gray-800 dark:text-gray-100;/',
+            $sCss
+        );
+    }
+
     public function testDynamicMenuAndCategorySelectorsLiveOutsideLayerComponents(): void
     {
         $sCss = self::read('template/css/tailwind.css');

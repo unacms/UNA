@@ -30,7 +30,23 @@ BxAlbumsMain.prototype.init = function() {
         cellAlign: 'left',
         imagesLoaded: true,
         wrapAround: true,
-        pageDots: false
+        pageDots: false,
+        on: {
+            // Flickity hides inactive cells from assistive technology. Keep the
+            // tab order in sync, including after swiping or using arrow keys.
+            select: function() {
+                this.cells.forEach(function(oCell) {
+                    var oLink = oCell.element;
+                    if (oLink.getAttribute('aria-hidden') === 'true')
+                        oLink.setAttribute('tabindex', '-1');
+                    else
+                        oLink.removeAttribute('tabindex');
+                });
+            },
+            deactivate: function() {
+                $(this.element).find('.bx-albums-unit-image').removeAttr('tabindex');
+            }
+        }
     });
 };
 
