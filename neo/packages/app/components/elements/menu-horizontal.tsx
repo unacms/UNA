@@ -132,7 +132,7 @@ export default function MenuHorizontal({
                                         className={`text-xs font-medium leading-none tabular-nums web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                             isActive
                                                 ? 'text-accent-foreground'
-                                                : 'text-muted-foreground web:group-hover:text-foreground group-active:text-foreground'
+                                                : 'text-foreground'
                                         }`}
                                     >
                                         {addonText}
@@ -148,7 +148,7 @@ export default function MenuHorizontal({
                                 <Link
                                     href={href}
                                     mode="plain"
-                                    alt={title || undefined}
+                                    alt={[title, addonText].filter(Boolean).join(' ') || undefined}
                                     className="group block rounded-full web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-primary"
                                     target={item.target === 'blank' ? '_blank' : item.target}
                                     asExternal={item.target === '_blank' || item.target === 'blank'}
