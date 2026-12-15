@@ -29,6 +29,9 @@ class SignInBlockParityTest extends BxDolTestCase
         $this->assertStringContainsString("label_gap: 'gap-y-2'", $sForms);
         $this->assertStringContainsString("field_gap: 'gap-4'", $sForms);
         $this->assertStringContainsString("compact: { field_gap: 'gap-[12px]', label_gap: 'gap-y-[6px]' }", $sForms);
+        // Studio sets tile sizes in page_layouts.css. The compact rule must win for every title tier.
+        $this->assertStringContainsString('html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title > .bx-dbt-hic {', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-dbt-row > \.bx-dbt-ic \{[^}]*font-size: var\(--bx-title-glyph\);/', $sCss);
         $this->assertStringContainsString("glyphSize: { compact: 16, regular: 20, large: 24 }", self::read('neo/packages/app/settings/theme/elements.js'));
     }
 

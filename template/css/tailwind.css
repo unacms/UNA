@@ -5352,14 +5352,15 @@ html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title {
 html[data-density="compact"] .bx-artificer .bx-db-title .bx-dbt-row > .bx-dbt-ic {
     width: var(--bx-title-icon-box);
     height: var(--bx-title-icon-box);
+    font-size: var(--bx-title-glyph);
     margin-inline-end: var(--bx-title-gap);
 }
-html[data-density="compact"] .bx-artificer .bx-db-title > .bx-dbt-hic {
+html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title > .bx-dbt-hic {
     width: var(--bx-block-header-tile);
     height: var(--bx-block-header-tile);
     font-size: var(--bx-title-glyph);
 }
-html[data-density="compact"] .bx-artificer .bx-db-title :is(.bx-dbt-ic, .bx-dbt-hic) :is(svg, .sys-icon) {
+html[data-density="compact"] .bx-artificer .bx-db-header .bx-db-title :is(.bx-dbt-ic, .bx-dbt-hic) :is(svg, .sys-icon) {
     width: var(--bx-title-glyph);
     height: var(--bx-title-glyph);
 }

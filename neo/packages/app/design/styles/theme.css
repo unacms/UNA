@@ -263,6 +263,7 @@
         --neo-radius-popover: 1.25rem;
         /* Blocks (`rounded-block`): 20px (1.25rem), matching UNA's .bx-def-border-radius-block and concentric with 12px rows + 8px padding. */
         --neo-radius-block: 1.25rem;
+        --neo-control-mini: 1.75rem;
         --neo-control-small: 2.25rem;
         --neo-control-regular: 2.75rem;
         --neo-control-large: 3.25rem;

@@ -68,6 +68,9 @@ class GuestHomeParityTest extends BxDolTestCase
         foreach (['mini' => 6, 'small' => 8, 'regular' => 9, 'large' => 11] as $sSize => $iStep)
             $this->assertStringContainsString("--bx-control-$sSize: theme('spacing.$iStep');", $sCss);
         $this->assertStringContainsString("--bx-control-xlarge: calc(theme('spacing.12') + theme('spacing.1'));", $sCss);
+        $sTokens = self::read('neo/packages/app/design/styles/theme.css');
+        foreach (['mini', 'small', 'regular', 'large'] as $sSize)
+            $this->assertMatchesRegularExpression("/--neo-control-$sSize:\s*[0-9.]+rem;/", $sTokens, 'Control heights are available before hydration.');
         $this->assertStringContainsString("compactHeights: { mini: 24, small: 32, regular: 36, large: 44, xlarge: 52 }", $sButtons);
         foreach (['small', 'regular', 'large'] as $sSize)
             $this->assertGreaterThanOrEqual(2, substr_count($sInputs, "min-h-control-$sSize"), 'Inputs and surfaces share their tier.');
