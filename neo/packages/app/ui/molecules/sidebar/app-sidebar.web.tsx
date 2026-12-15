@@ -112,7 +112,7 @@ function SidebarGroup({ groupKey, item, url }: Readonly<{ groupKey: string; item
             <View className="neo-app-sidebar-label w-full">
                 <NeoButton style="borderless" controlSize="small" width="fill" align="start" contentInsets={{ x: 8 }} accessibilityLabel={title} aria-expanded={!isCollapsed} sound={false} onPress={toggle} interactive className="group">
                     <View className="w-full flex-row items-center justify-between">
-                        <MenuLabel className="min-w-0 flex-1 text-xs font-medium text-muted-foreground group-hover:text-foreground">{title}</MenuLabel>
+                        <Text numberOfLines={1} className="min-w-0 flex-1 text-xs leading-4 font-medium text-muted-foreground group-hover:text-foreground">{title}</Text>
                         <Icon icon={isCollapsed ? 'ChevronDown' : 'ChevronUp'} size="16" className="text-muted-foreground group-hover:text-foreground" />
                     </View>
                 </NeoButton>

@@ -5408,8 +5408,8 @@ html[data-density="compact"] body:not(.bx-std) .bx-menu-ver:not(.bx-menu-submenu
 html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li > a,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li > .bx-menu-item-cnt > a,
 html[data-density="compact"] body:not(.bx-std) .bx-menu-custom-ver:not(.bx-menu-submenu-more-auto) > li :is(.bx-stl-mil, .bx-stl-mil-gaps, .bx-stl-mil-wo-gaps) {
-    height: 2.25rem;
-    min-height: 2.25rem;
+    /* Let two lines plus row padding or a description expand the item. */
+    min-height: var(--bx-menu-row-height);
 }
 html[data-density="compact"] body:not(.bx-std) .bx-forum-row {
     min-height: 3.25rem;

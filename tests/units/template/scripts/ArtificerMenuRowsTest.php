@@ -95,6 +95,8 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression("/html\[data-density=\"compact\"\] body:not\(\.bx-std\)\s*\{[^}]*--bx-menu-label-leading: theme\('spacing\.4'\);/", $sCss);
         $this->assertMatchesRegularExpression('/\.bx-menu-label \{[^}]*whitespace-normal line-clamp-2;[^}]*line-height: var\(--bx-menu-label-leading\);/', $sCss);
         $this->assertMatchesRegularExpression('/\.bx-switch-menu \.bx-switch-label \{\s*@apply bx-menu-label;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-menu-custom-ver:not\(\.bx-menu-submenu-more-auto\) > li :is\([^)]+\) \{[^}]*min-height: var\(--bx-menu-row-height\);\s*\}/', $sCss);
+        $this->assertDoesNotMatchRegularExpression('/\.bx-menu-custom-ver:not\(\.bx-menu-submenu-more-auto\) > li :is\([^)]+\) \{[^}]*\sheight:/', $sCss, 'Rows can grow around wrapped text and padding.');
         $this->assertStringContainsString('bx-switch-label', self::read('template/menu_accessibility.html'));
         $this->assertStringContainsString('numberOfLines={2}', self::read('neo/packages/app/ui/atoms/menu-label.tsx'));
         foreach (['components/nav/menu-footer.tsx', 'components/menu-items/dropdown-item.tsx', 'components/menu-items/sidebar.js'] as $sFile)
