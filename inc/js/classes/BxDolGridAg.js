@@ -1996,11 +1996,11 @@ BxDolGridAgCell.prototype._switch = function (eGui, cell, params, oAg) {
     // 'on' is the classic grid's own answer (_isSwitcherOn). Older data has only the field's value.
     const bOn = cell.on == null ? (cell.data == 1 || cell.data === 'active') : Number(cell.on) === 1;
     const eCont = document.createElement('div');
-    eCont.className = 'bx-switcher-cont relative ' + (bOn ? 'on' : 'off');
+    eCont.className = 'bx-switcher-cont relative bx-switch-small bx-switch-auto ' + (bOn ? 'on' : 'off');
 
     const eBtn = document.createElement('button');
     eBtn.type = 'button';
-    eBtn.className = 'relative inline-flex flex-shrink-0 h-6 w-11 ring-1 ring-gray-300 dark:ring-gray-700 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 dark:focus:ring-blue-400';
+    eBtn.className = 'bx-switch-button';
     eBtn.setAttribute('role', 'switch');
     eBtn.setAttribute('aria-checked', bOn ? 'true' : 'false');
     // The name the classic grid gives the switch: what it does and the row's title.
@@ -2012,7 +2012,7 @@ BxDolGridAgCell.prototype._switch = function (eGui, cell, params, oAg) {
 
     const eKnob = document.createElement('span');
     eKnob.setAttribute('aria-hidden', 'true');
-    eKnob.className = 'inline-block h-5 w-5 rounded-full shadow transform ring-0 transition ease-in-out duration-200 pointer-events-none';
+    eKnob.className = 'bx-switch-track';
     eBtn.appendChild(eKnob);
     eCont.appendChild(eBtn);
 

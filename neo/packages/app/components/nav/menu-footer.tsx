@@ -1,5 +1,5 @@
 import { footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
-import { Row, View } from 'app/design/view'
+import { View } from 'app/design/view'
 import { Platform } from 'react-native'
 import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useTranslation } from 'react-i18next';
@@ -51,6 +51,7 @@ function footerImage(item: FooterMenuItem) {
 
 /** The look every footer control takes (MenuFooterComponent). */
 type FooterVisualProps = {
+    switchStyle?: string;
     style: string;
     controlSize: string;
     className: string;
@@ -107,9 +108,9 @@ const FOOTER_EDIT_MODE_ITEMS = [
     { id: 'off', titleKey: 'edit_mode_off', icon: 'PencilOff' },
 ];
 // Its menu, as UNA's (menu_accessibility.html): canonical 44px rounded-xl rows with 32x32 icon circles and right-aligned switches.
-const FOOTER_A11Y_LIST_CLASSES = 'gap-1 min-w-64';
-const FOOTER_A11Y_ROW_CLASSES = 'group items-center gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-out';
-const FOOTER_A11Y_ICON_CLASSES = 'flex shrink-0 w-8 h-8 items-center justify-center rounded-full bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out';
+const FOOTER_A11Y_LIST_CLASSES = 'gap-[4px] w-[256px] max-w-full';
+const FOOTER_A11Y_ROW_CLASSES = 'gap-[8px] ps-[8px] pe-[12px] rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-out';
+const FOOTER_A11Y_ICON_CLASSES = 'flex shrink-0 w-[32px] h-[32px] items-center justify-center rounded-full bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out';
 const FOOTER_A11Y_TEXT_CLASSES = 'flex-1 min-w-0 text-sm font-medium text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out';
 const FOOTER_LINKS_CLASSES = FOOTER_SECTION_CLASSES;
 // The footer's look: quiet text links, 14px in a 28px control, secondary text that turns foreground on
@@ -317,13 +318,20 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
             header={
                 <View className={FOOTER_A11Y_LIST_CLASSES}>
                     {rows.map((row) => (
-                        <Row key={row.key} className={FOOTER_A11Y_ROW_CLASSES}>
+                        <Switch
+                            key={row.key}
+                            className={cn(FOOTER_A11Y_ROW_CLASSES, density.item.id === 'compact' ? 'min-h-[36px] py-[2px]' : 'min-h-[44px] py-[6px]')}
+                            value={row.on}
+                            onValueChange={row.set}
+                            size="small"
+                            buttonStyle={visualProps.switchStyle}
+                            label={row.title}
+                        >
                             <View className={FOOTER_A11Y_ICON_CLASSES}>
                                 <Icon icon={row.icon} size={20} className="text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out" />
                             </View>
                             <Text className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</Text>
-                            <Switch value={row.on} onValueChange={row.set} size="small" label={row.title} />
-                        </Row>
+                        </Switch>
                     ))}
                 </View>
             }
@@ -636,9 +644,10 @@ function MenuFooterComponent({
     const marksOn = useInplaceMarksOn();
     const menuMarks = marksOn && usesRemoteFooter && !menu_items ? inplaceMenuMarks(menuData) : undefined;
 
+    const switchStyle = usesRemoteFooter ? menuData?.button_style : btnStyle?.style;
     const visualProps = useMemo(
-        () => footerVisualProps(btnStyle, variant, size, itemClassName),
-        [btnStyle, variant, size, itemClassName]
+        () => ({ ...footerVisualProps(btnStyle, variant, size, itemClassName), switchStyle }),
+        [btnStyle, variant, size, itemClassName, switchStyle]
     );
 
     if (usesRemoteFooter && (!hydrated || isLoading || !isFetched))

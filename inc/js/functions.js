@@ -582,7 +582,7 @@ function bx_a11y_mark_switches()
 
     $('[data-bx-a11y-switch]').each(function() {
         var bOn = bx_a11y_effective($(this).attr('data-bx-a11y-switch'));
-        $(this).attr('data-bx-a11y-marked', '1').find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+        $(this).attr('data-bx-a11y-marked', '1').toggleClass('on', bOn).toggleClass('off', !bOn)
             .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false');
     });
 }

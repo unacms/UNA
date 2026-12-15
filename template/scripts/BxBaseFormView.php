@@ -1938,20 +1938,18 @@ BLAH;
      */
     function genInputSwitcher(&$aInput)
     {
-        $aInput['type'] = 'checkbox';
-        $sCheckbox = $this->genInputStandard($aInput);
-
-        $aInput['type'] = 'switcher';
-
-        $sClass = 'off';
-        if(isset($aInput['checked']) && $aInput['checked'])
-            $sClass = 'on';
+        $aCheckbox = array_merge($aInput, ['type' => 'checkbox']);
+        $bOn = !empty($aInput['checked']);
+        $sClass = $bOn ? 'on' : 'off';
+        if(($aInput['size'] ?? '') === 'small')
+            $sClass .= ' bx-switch-small';
 
         return $this->oTemplate->parseHtmlByName('form_field_switcher.html', [
-            'class' => $sClass,
-            'checked' => $sClass == 'on' ? 'true' : 'false', // the button's initial aria-checked; jquery.webForms.js keeps it in step
-            'checkbox' => $sCheckbox,
-            'bx_if:show_label' => $this->genInputSwitcherLabel($aInput)
+            'class' => $sClass . ' ' . BxBaseFunctions::getSwitcherStyleClass($aInput['button_style'] ?? ''),
+            'checked' => $bOn ? 'true' : 'false',
+            'checkbox' => $this->genInputStandard($aCheckbox),
+            'bx_if:show_label' => $this->genInputSwitcherLabel($aInput),
+            'bx_if:disabled' => ['condition' => !empty($aInput['attrs']['disabled']), 'content' => []],
         ]);
     }
 
