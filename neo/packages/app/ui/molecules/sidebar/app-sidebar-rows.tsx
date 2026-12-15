@@ -3,6 +3,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { View, Pressable, ScrollView } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon';
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { useMenuData } from 'app/context/menu-data';
@@ -36,7 +37,7 @@ function Row({ row, onNavigate }: Readonly<{ row: SidebarRowEntry; onNavigate: (
                     <Icon icon={row.icon} size="20" className={ink} />
                 </View>
             )}
-            <Text numberOfLines={1} className={`min-w-0 flex-1 px-3 text-sm leading-5 font-medium ${ink}`}>{row.title}</Text>
+            <MenuLabel className={`min-w-0 flex-1 px-3 text-sm font-medium ${ink}`}>{row.title}</MenuLabel>
             {!!row.count && <Text className="flex-none px-2 text-xs leading-4 font-medium text-muted-foreground">{row.count}</Text>}
         </Pressable>
     );
@@ -65,7 +66,7 @@ function Menu({ section, url, onNavigate }: Readonly<{ section: PanelSection } &
                     accessibilityState={{ expanded }}
                     className="min-h-11 w-full flex-row items-center justify-between rounded-xl px-3 active:bg-muted"
                 >
-                    <Text numberOfLines={1} className="min-w-0 flex-1 text-sm leading-5 font-semibold text-foreground">{title}</Text>
+                    <MenuLabel className="min-w-0 flex-1 text-sm font-semibold text-foreground">{title}</MenuLabel>
                     <Icon icon={expanded ? 'ChevronDown' : 'ChevronRight'} size="16" className="text-muted-foreground" />
                 </Pressable>
             )}
@@ -88,7 +89,7 @@ function Pref({ pref }: Readonly<{ pref: DrawerPref }>) {
                 <View className="h-8 w-8 flex-none items-center justify-center rounded-full bg-muted/50">
                     <Icon icon={pref.icon} size="20" className="text-secondary-foreground" />
                 </View>
-                <Text numberOfLines={1} className="min-w-0 flex-1 px-3 text-sm leading-5 font-medium text-secondary-foreground">{pref.title}</Text>
+                <MenuLabel className="min-w-0 flex-1 px-3 text-sm font-medium text-secondary-foreground">{pref.title}</MenuLabel>
                 <Text numberOfLines={1} className="flex-none px-2 text-sm leading-5 text-muted-foreground">{current?.title ?? ''}</Text>
             </View>
         </DropdownMenu>

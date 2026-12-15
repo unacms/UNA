@@ -4,6 +4,7 @@ import { useLayoutSettings } from 'app/context/layout-settings';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon';
 import Image from 'app/ui/atoms/image';
 import { isEmoji, appSetting, resolveMenuItemDescription, cn } from 'app/lib/util';
@@ -200,12 +201,18 @@ const getTextClass = (presets: Presets, item: DropdownRowItem, classes?: Dropdow
 
 /** Web: rows with an animated icon play it while the pointer is over the row. */
 /** A string title with its description under it (`resolveMenuItemDescription`). */
-function ItemLabel({ item, textClass }: Readonly<{ item: DropdownRowItem; textClass: string }>) {
+function ItemLabel({ item, textClass, size, classes }: Readonly<Pick<DropdownMenuItemProps, 'item' | 'size' | 'classes'> & { textClass: string }>) {
     const { t } = useTranslation();
     const description = resolveMenuItemDescription(item);
+    // A fixed tab row keeps its single-line preset. Larger fonts need their own leading.
+    const fixed = classes?.item_cnt_key === 'item_cnt_tabs_overflow';
     return (
         <View className={menuSettings.item_text_cnt ?? 'min-w-0 flex-1 flex flex-col self-center justify-center overflow-hidden'}>
-            <Text numberOfLines={2} className={`${textClass} line-clamp-2`}>{item.title}</Text>
+            {fixed || (size && size !== 'regular') ? (
+                <Text numberOfLines={fixed ? 1 : 2} className={textClass}>{item.title}</Text>
+            ) : (
+                <MenuLabel className={textClass}>{item.title}</MenuLabel>
+            )}
             {!!description && (
                 <Text className={menuSettings.item_description ?? 'text-xs font-normal leading-tight text-pretty text-muted-foreground px-2'}>{t(description)}</Text>
             )}
@@ -314,7 +321,7 @@ export default function DropdownMenuItem({ item, index, link, handleSelect, clas
                     `items-start` would leave above the labels of the rows around it. */}
                 <View className={cn(itemCntClass, disclosure && 'flex-1 self-center')}>
                 {!!icon && showIconBox && <View className={iconWrapClass}>{icon}</View>}
-                {!!item.title && <ItemLabel item={item} textClass={getTextClass(presets, item, classes, plain)} />}
+                {!!item.title && <ItemLabel item={item} size={size} classes={classes} textClass={getTextClass(presets, item, classes, plain)} />}
                 </View>
                 {!!counter && typeof handleCounter === 'function' && (
                     <Pressable className='mr-1' onPress={(event: GestureResponderEvent) => handleCounter(event, item)}>
