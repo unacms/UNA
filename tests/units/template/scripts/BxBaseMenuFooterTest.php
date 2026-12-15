@@ -300,6 +300,27 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
     }
 
+    public function testFooterPreferencesAreAppMenuItems(): void
+    {
+        $sSql = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/system/install/sql/enable-app-menus.sql');
+        $oFooter = $this->footer();
+        $oApi = new ReflectionProperty(BxDolMenu::class, '_bIsApi');
+        $bPrior = $oApi->getValue($oFooter);
+        $oApi->setValue($oFooter, true);
+        try {
+            foreach (['color_scheme', 'sounds'] as $sName)
+                $this->assertStringContainsString("`active_api`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='$sName'", $sSql);
+
+            $this->assertTrue($this->callProtected($oFooter, '_isVisible', [$this->item('color_scheme')]));
+            $oSounds = BxDolSounds::getInstance();
+            $this->assertSame($oSounds->isOn('neo_web') || $oSounds->isOn('ios') || $oSounds->isOn('android'),
+                $this->callProtected($oFooter, '_isVisible', [$this->item('sounds')]));
+        }
+        finally {
+            $oApi->setValue($oFooter, $bPrior);
+        }
+    }
+
     public function testLanguageItemShowsTheCodeAndOpensAMenuAbove(): void
     {
         $aItems = $this->footerItems();
@@ -313,7 +334,8 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         $this->assertStringContainsString('>' . $sLanguage . '</span>', $aItem['bx_if:title']['content']['title'], 'The code, as in the apps ("EN" by CSS).');
         $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage]);
         $this->assertStringContainsString('aria-label="' . bx_html_attribute(mb_strtoupper($sLanguage) . ', ' . $sLabel) . '"', $aItem['attrs'], 'The name starts with the code it shows (Label in Name).');
-        $this->assertStringContainsString('title="' . bx_html_attribute($sLabel) . '"', $aItem['attrs']);
+        $this->assertStringNotContainsString('title=', $aItem['attrs']);
+        $this->assertSame(bx_html_attribute($sLabel), $aItem['bx_if:link']['content']['bx_if:tooltip']['content']['tooltip']);
         $this->assertSame(1, substr_count($aItem['attrs'], 'aria-label='), 'One name.');
         $this->assertStringContainsString('aria-haspopup="menu"', $aItem['attrs']);
     }

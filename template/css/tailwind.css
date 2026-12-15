@@ -1003,20 +1003,12 @@
     #bx-menu-footer > ul > li > a > .lucide {
         @apply size-4;
     }
-    /* The Powered by badge is the UNA logo; its name ("Powered by UNA", a language string) shows above it on hover and
-       keyboard focus, lined up with the logo's end so it stays on the page where the badge ends the row. */
-    #bx-menu-footer .bx-menu-footer-tooltip {
-        @apply pointer-events-none absolute bottom-full end-0 z-10 mb-2 whitespace-nowrap rounded-md px-2 py-1;
-        @apply bg-gray-900 dark:bg-gray-100 text-xs font-medium text-white dark:text-gray-900;
-        @apply opacity-0 transition-opacity duration-150;
-    }
-    @media (hover: hover) {
-        #bx-menu-footer > ul > li > a:hover .bx-menu-footer-tooltip {
-            @apply opacity-100;
-        }
-    }
-    #bx-menu-footer > ul > li > a:focus-visible .bx-menu-footer-tooltip {
-        @apply opacity-100;
+    /* Shared tooltip, mounted on the document so a scrolling menu cannot clip it. */
+    .bx-tooltip {
+        @apply fixed pointer-events-none rounded-full px-3 py-1.5 shadow-lg bg-white text-gray-950 dark:bg-gray-900 dark:text-gray-50 text-sm font-normal;
+        z-index: 2147483646;
+        max-width: calc(100vw - 16px);
+        overflow-wrap: anywhere;
     }
 
     /* Common elements: Icons. */
@@ -4331,11 +4323,15 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
  * a solid blue-600 / blue-500 circle and a white glyph. Rows without an icon only take the label.
  */
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li > a:has(> .bx-stl-mii > *) {
+    column-gap: 0.5rem;
     padding-inline-start: 0.5rem; /* the circle sits 8px in from the row's side; 6px above and below in the 44px row */
     padding-inline-end: 0.75rem;
 }
+.bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:not(:has(> *)) {
+    display: none;
+}
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii:has(> *) {
-    @apply shrink-0 w-8 h-8 rounded-full ltr:mr-2 rtl:ml-2 bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
+    @apply shrink-0 w-8 h-8 rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] text-gray-600 dark:text-gray-400;
     transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li .bx-stl-mii > * {
@@ -4753,17 +4749,6 @@ html[data-motion="reduce"] .bx-artificer #bx-sliding-menu-account .bx-map-switch
 }
 .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-footer-text {
     @apply inline-flex items-center px-1 py-0.5 text-xs text-gray-500 dark:text-gray-400;
-}
-.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt .bx-menu-footer-tooltip {
-    @apply pointer-events-none absolute bottom-full end-0 z-10 mb-1.5 whitespace-nowrap rounded-md px-2 py-1 bg-gray-900 dark:bg-gray-100 text-xs font-medium text-white dark:text-gray-900 opacity-0 transition-opacity duration-150;
-}
-@media (hover: hover) {
-    .bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a:hover .bx-menu-footer-tooltip {
-        @apply opacity-100;
-    }
-}
-.bx-artificer #bx-sliding-menu-account .bx-map-footer-cnt ul > li > a:focus-visible .bx-menu-footer-tooltip {
-    @apply opacity-100;
 }
 
 /* Side menus (profile stats, categories, tags, followings, in-block vertical menus): unified canonical MenuRow on -8px block inset. */
