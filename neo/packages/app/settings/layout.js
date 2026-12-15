@@ -109,6 +109,11 @@ export const settingsLayout = {
         show_tabbar_on_mobile_non_logged: false,
 
         header: {
+            // The mark and its two insets fill the regular button at each density.
+            logo: {
+                regular: { height: 36, inset: 4 },
+                compact: { height: 32, inset: 2 },
+            },
             container: ' w-full z-50 header-fixed web:fixed native:absolute native:top-0 native:left-0 native:right-0  web:top-0  web:transition-[transform,background-color,border-color] web:duration-300 web:ease-in-out ',
             /**
              * Color wash behind glass chrome. Applied as an overlay that

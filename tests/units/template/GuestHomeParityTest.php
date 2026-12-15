@@ -155,10 +155,16 @@ class GuestHomeParityTest extends BxDolTestCase
     {
         // The logo link has 4px padding, the logo's own room, on the site as in NEO; the left side of the header has none.
         $sParts = self::read('neo/packages/app/ui/molecules/header/page-header-parts.js');
-        $this->assertStringContainsString('className="flex min-h-11 min-w-11 items-center justify-center p-1"', $sParts);
+        $this->assertStringContainsString('className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1"', $sParts);
 
-        // The logo is 36px inside the 44px link, on the site as in NEO.
-        $this->assertStringContainsString("mode: 'full', height: 36 })", $sParts);
+        // Both modes share a height. The link keeps its target while the artwork shrinks.
+        $this->assertStringContainsString('sources: siteLogo, height: logo.height', $sParts);
+        $this->assertStringContainsString("mode: 'full' })", $sParts);
+        $sLayout = self::read('neo/packages/app/settings/layout.js');
+        $this->assertStringContainsString('regular: { height: 36, inset: 4 }', $sLayout);
+        $this->assertStringContainsString('compact: { height: 32, inset: 2 }', $sLayout);
+        foreach (['template/', 'modules/boonex/artificer/data/template/system/'] as $sTemplate)
+            $this->assertStringContainsString('--bx-header-logo-scale: calc(8 / 9);', self::read($sTemplate . 'css/general.css'));
 
         // Below lg only the mark, as on the site (Artificer's lg:hidden mark), with no full logo on tablets.
         $this->assertStringContainsString('<View className="lg:hidden">', $sParts);

@@ -1,4 +1,5 @@
 'use client';
+import { useHeaderLogo } from 'app/lib/hooks/use-header-logo';
 import { useContext, useEffect, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
@@ -150,6 +151,7 @@ function SidebarMenu({ object, url }: Readonly<{ object: string; url: string }>)
 
 /** The first row: the logo (its mark in the narrow sidebar), Search and Add, 44px and 12px apart; in the drawer, its close button. */
 function SidebarHead() {
+    const { height } = useHeaderLogo();
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
     const addMenu = useMenuAddItems(true);
@@ -161,8 +163,8 @@ function SidebarHead() {
     return (
         <View className="neo-app-sidebar-head flex-none flex-row items-center gap-3">
             <Link href="/home" alt={t('Home')} className="neo-app-sidebar-logo flex min-h-11 min-w-11 shrink items-center">
-                <View className="neo-app-sidebar-logo-full">{appStatic('logo', { mode: 'full', height: 36 })}</View>
-                <View className="neo-app-sidebar-logo-mark">{appStatic('logo', { mode: 'mark', height: 36 })}</View>
+                <View className="neo-app-sidebar-logo-full">{appStatic('logo', { mode: 'full', height })}</View>
+                <View className="neo-app-sidebar-logo-mark">{appStatic('logo', { mode: 'mark', height })}</View>
             </Link>
             <View className="neo-app-sidebar-tools flex-row items-center gap-3">
                 {hasSearch && <Search params={{ trigger: buttonProps }} />}

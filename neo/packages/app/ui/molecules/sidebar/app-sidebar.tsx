@@ -1,3 +1,4 @@
+import { useHeaderLogo } from 'app/lib/hooks/use-header-logo';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -133,6 +134,7 @@ function MemberHead({ onNavigate, className }: Readonly<HeadProps>) {
 
 /** A guest's head: the logo, then Log In and Sign Up, the site menu's buttons (or the app's own two without them). */
 function GuestHead({ onNavigate, className }: Readonly<HeadProps>) {
+    const { height } = useHeaderLogo();
     const { t } = useTranslation();
     const { buttons } = useMenuNavigationEntries();
     const shown = buttons.length ? buttons : AUTH_BUTTONS;
@@ -145,7 +147,7 @@ function GuestHead({ onNavigate, className }: Readonly<HeadProps>) {
                 accessibilityLabel={t('Home')}
                 className="min-h-11 min-w-11 items-start justify-center self-start"
             >
-                {appStatic('logo', undefined)}
+                {appStatic('logo', { height })}
             </Pressable>
             {/* As tall as its buttons: a native button reports its height a commit late, and the list would start under them. */}
             <View className="h-11 flex-row gap-2">
