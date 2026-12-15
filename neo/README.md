@@ -61,6 +61,7 @@ APP_ORIGIN=neo://app
 | `REDIS_URL` | Multi-tenant mode only: the domain map. |
 | `PORT`, `HOST`, `PROTO`, `HTTPS` | Self-hosted web server (`apps/next/pm2.config.js`). |
 | `NEO_EDGE` | Optional. What sits in front of the web server, so the proxy passes UNA only the visitor address and location headers it set: `vercel` (the default on Vercel), `cloudflare`, `cloudfront`, `proxy` (the default: a reverse proxy or load balancer that appends to `X-Forwarded-For`, such as nginx with `$proxy_add_x_forwarded_for`, Caddy or Railway) or `none` (browsers reach `next start` directly). |
+| `NEO_INDEX_HOST` | Optional exact public hostname without protocol or port. Only this host may be indexed, even on a deployment with `NEO_NOINDEX=1`. Page-level restrictions still apply. Set at build and runtime. |
 | `NEO_NOINDEX` | Optional. `1` keeps the whole site out of search engines, for a demo, staging or preview deploy that serves the same content as the real site: every page says `noindex` (also as an `X-Robots-Tag` header, so set it at build time) and robots.txt names no sitemap. A page UNA marks `noindex` (Studio > Pages > page > Robots meta; sign in, sign up and forgot password as installed) says so without it. |
 | `NEO_IMAGES_ALLOW_LOCAL_IP` | Local development only. `1` lets `next/image` load images from a UNA on your machine or network; see below. |
 

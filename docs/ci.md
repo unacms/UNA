@@ -28,7 +28,7 @@ The `Database migrations` and `Desktop app` workflows have their own rules and a
 
 Every push to master runs the whole PHPUnit suite, on PHP 8.3 and 8.5, whatever it changed. It then deploys to production only the half that changed: UNA to api.unacms.app when something outside `neo/` changed, the NEO web client when `neo/` or `scripts/railway/neo*` changed.
 
-These deploys (production and previews) are demos, so they stay out of search engines: UNA's image sends `X-Robots-Tag: noindex` (`scripts/railway/entrypoint.sh`) and NEO's builds with `NEO_NOINDEX=1` (`scripts/railway/neo/Dockerfile`), which adds the same header, a `noindex` on every page and no sitemap in robots.txt. A service variable `UNA_NOINDEX=0` or `NEO_NOINDEX=0` turns it off.
+Deployments stay out of search by default. On the production NEO service, `NEO_INDEX_HOST=unacms.app` allows indexing only on the public hostname. Keep this unset on previews. Studio page directives still apply. By default, UNA's image sends `X-Robots-Tag: noindex` (`scripts/railway/entrypoint.sh`) and NEO's builds with `NEO_NOINDEX=1` (`scripts/railway/neo/Dockerfile`), which adds the same header, a `noindex` on every page and no sitemap in robots.txt. A service variable `UNA_NOINDEX=0` or `NEO_NOINDEX=0` turns it off.
 
 ## The production database
 

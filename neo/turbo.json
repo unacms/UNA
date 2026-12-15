@@ -15,6 +15,7 @@
     "VERCEL_GIT_COMMIT_SHA",
     "UNA_URL",
     "APP_URL",
+    "NEO_INDEX_HOST",
     "APP_ORIGIN",
     "HTTPS",
     "UNA_PREVIEW_DOMAIN",
