@@ -175,6 +175,13 @@ class BxBaseMenuFooterTest extends BxDolTestCase
                 $this->assertSame($bShowTitle, $aItem['bx_if:title']['condition'], $sName);
                 $this->assertStringContainsString('aria-haspopup="menu"', $aItem['attrs']);
                 $this->assertMatchesRegularExpression('/aria-label="[^"]+"/', $aItem['attrs']);
+                if ($sName == 'switch_language') {
+                    $sLanguage = BxDolLanguages::getInstance()->getCurrentLangName();
+                    $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+                    $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage] ?? $sLanguage);
+                    $sExpected = ($bShowTitle ? mb_strtoupper($sLanguage) . ', ' : '') . $sLabel;
+                    $this->assertStringContainsString('aria-label="' . bx_html_attribute($sExpected) . '"', $aItem['attrs']);
+                }
                 if ($bShowTitle)
                     $this->assertNotEmpty($aItem['bx_if:title']['content']['title']);
             }

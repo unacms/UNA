@@ -258,13 +258,14 @@ class BxBaseMenuFooter extends BxTemplMenu
         $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
         $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage] ?? $sLanguage);
         // The name starts with the code it shows, so speech users can say what they see (WCAG 2.5.3 Label in Name).
-        $sName = mb_strtoupper($sLanguage) . ', ' . $sLabel;
+        $bShowCode = empty($a['icon_only']);
+        $sName = $bShowCode ? mb_strtoupper($sLanguage) . ', ' . $sLabel : $sLabel;
         $sTitle = $this->_oTemplate->parseHtmlByName('menu_footer_language.html', [
             'code' => bx_process_output($sLanguage)
         ]);
 
         $a['title'] = $sTitle;
-        $a['bx_if:title']['condition'] = empty($a['icon_only']);
+        $a['bx_if:title']['condition'] = $bShowCode;
         $a['bx_if:title']['content']['title'] = $sTitle;
         $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' title="' . bx_html_attribute($sLabel) . '" aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
 
