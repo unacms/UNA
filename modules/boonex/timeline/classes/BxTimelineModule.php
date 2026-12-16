@@ -6409,6 +6409,14 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $aCheck[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ? $aCheck[CHECK_ACTION_MESSAGE] : false;
     }
 
+    protected function _canEmbedGuestProfileFeed($aParams, $bGuest)
+    {
+        return $bGuest && $aParams['type'] === BX_BASE_MOD_NTFS_TYPE_OWNER
+            && $aParams['view'] === BX_TIMELINE_VIEW_TIMELINE && $aParams['browse'] === 'list'
+            && (int)$aParams['owner_id'] > 0 && empty($aParams['start']) && empty($aParams['dynamic_mode'])
+            && bx_api_get_per_page($aParams['per_page'], 0, static::$_iClientPerPageMax) > 0;
+    }
+
     protected function _getBlockView($aBrowseParams = array())
     {
         if(empty($aBrowseParams['owner_id']))
@@ -6472,9 +6480,11 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $oMenu->setSelected('', $sView . '-view-all');
 
         $bRead = !$mixedContent;
-        if($bRead) {
-            $mixedContent = $this->_oTemplate->getViewBlock($aParams);
-        }
+        // Only the profile's own block, after profile access and any content override.
+        $bEmbed = $bRead && $this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+            && $this->_canEmbedGuestProfileFeed($aParams, !isLogged());
+        if($bRead)
+            $mixedContent = $bEmbed ? $this->_oTemplate->getViewBlockApi($aParams) : $this->_oTemplate->getViewBlock($aParams);
 
         if($this->_bIsApi)
             return [bx_api_get_block('browse', array_merge([
@@ -6482,7 +6492,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
                 'params' => $aParams,
                 'data' => $mixedContent
-            ], $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
+            ], $bEmbed ? ['guest_first_page' => true] : [], $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
 
         BxDolTemplate::getInstance()->addPageRssLink(_t('_bx_timeline_page_title_view'), $sRssUrl);
 
