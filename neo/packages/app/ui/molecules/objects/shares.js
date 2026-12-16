@@ -1,4 +1,5 @@
 import { Share, Platform } from 'react-native';
+import { useHydrated } from 'app/context/measure';
 import { useTranslation } from 'react-i18next';
 import { useCallback } from 'react';
 import { appSetting, setClipboard, openExternalLink } from 'app/lib/util';
@@ -65,9 +66,9 @@ export default function ElementShares(props) {
 
     const showAction = params?.show_action !== false;
     const showCombined = params?.show_combined === true;
-    const canWebShare =
-        (isWeb && typeof navigator !== 'undefined' && typeof navigator.share === 'function') ||
-        !isWeb;
+    // Match the server's menu trigger until the browser can select its native share sheet.
+    const hydrated = useHydrated();
+    const canWebShare = !isWeb || (hydrated && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
     const buttonProps = buildButtonProps(props);
     const { showAsButton, showLabel } = resolveActionButtonFlags(params);

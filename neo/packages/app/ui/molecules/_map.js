@@ -1,3 +1,4 @@
+import { guestAction } from 'app/lib/guest-action';
 import { memo } from "react";
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
@@ -16,8 +17,8 @@ const Views = dynamic(() => import('./objects/views'), { loading: DynamicFallbac
 const Features = dynamic(() => import('./objects/features'), { loading: DynamicFallback });
 const Favorites = dynamic(() => import('./objects/favorites'), { loading: DynamicFallback });
 const Reports = dynamic(() => import('./objects/reports'), { loading: DynamicFallback });
-const Reposts = dynamic(() => import('./objects/reposts'), { loading: DynamicFallback });
-const Shares = dynamic(() => import('./objects/shares'), { loading: DynamicFallback });
+const Reposts = dynamic(() => import('./objects/reposts'));
+const Shares = dynamic(() => import('./objects/shares'));
 const Connections = dynamic(() => import('./objects/connections'), { loading: DynamicFallback });
 const ConnectionsExt = dynamic(() => import('./objects/connections-ext'), { loading: DynamicFallback });
 const ConnectionsMenu = dynamic(() => import('./objects/connections-menu'), { loading: DynamicFallback });
@@ -44,8 +45,8 @@ export const componentsMapDefault = {
     features:memo(Features),
     favorites:memo(Favorites),
     reports: memo(Reports),
-    reposts: memo(Reposts),
-    shares: memo(Shares),
+    reposts: guestAction(Reposts),
+    shares: guestAction(Shares),
     connections: memo(Connections),
     connections_ext: memo(ConnectionsExt),
     connections_menu: memo(ConnectionsMenu),
