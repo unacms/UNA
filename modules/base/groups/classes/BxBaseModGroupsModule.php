@@ -2922,8 +2922,9 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
         // Timeline caches web post data across views. Resolve dimensions only
         // when rendering the standalone item, never for every row in a feed.
-        if(!$this->_bIsApi && $sStorage !== '')
+        if(!$this->_bIsApi && $sStorage !== '') {
             $aImage['cover_storage'] = $sStorage;
+        }
 
         if(!empty($sImageMd))
             $aImage['src_medium'] = $sImageMd;

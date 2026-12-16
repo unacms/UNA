@@ -861,8 +861,9 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
     {
         $aFile = $this->_oDb->getFileById((int)$iFileId);
         if (empty($aFile['dimensions']) || !empty($aFile['private']) ||
-            !preg_match('/^([1-9][0-9]*)x([1-9][0-9]*)$/D', $aFile['dimensions'], $aMatches))
+            !preg_match('/^([1-9]\d*)x([1-9]\d*)$/D', $aFile['dimensions'], $aMatches)) {
             return [];
+        }
 
         return ['width' => (int)$aMatches[1], 'height' => (int)$aMatches[2]];
     }

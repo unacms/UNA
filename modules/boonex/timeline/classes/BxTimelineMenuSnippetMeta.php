@@ -45,8 +45,9 @@ class BxTimelineMenuSnippetMeta extends BxBaseModTextMenuSnippetMeta
                 'autoformat' => (int)getParam('sys_format_timeago'),
             ]);
         }
-        else
+        else {
             $sDate = bx_time_js($iAdded, BX_FORMAT_DATE);
+        }
 
         return $this->getUnitMetaItemLink($sDate, array(
             'href' => $this->_oModule->_oConfig->getItemViewUrl($this->_aContentInfo),

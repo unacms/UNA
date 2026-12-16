@@ -3529,8 +3529,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if($bViewItem && $mixedLayout === true && $iTotal == 1 && !$this->_bIsApi && !isLogged() &&
                 !empty($aImage['cover_storage']) && !empty($aImage['id']) && $sImageAttrSrcset !== '') {
                 $oStorage = BxDolStorage::getObjectInstance($aImage['cover_storage']);
-                if($oStorage)
+                if($oStorage) {
                     $aImageAttrs += $oStorage->getStoredImageDimensions($aImage['id']);
+                }
             }
             $sImage = $this->parseImage($sImageSrc, $aImageAttrs);
 
