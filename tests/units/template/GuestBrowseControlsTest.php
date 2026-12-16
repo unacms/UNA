@@ -28,7 +28,7 @@ class GuestBrowseControlsTest extends BxDolTestCase
         $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
     }
 
-    public function testGuestAuthorUsesTheHigherResolutionSourceOnlyForWebThumbs(): void
+    public function testAuthorUsesTheHigherResolutionSourceOnlyForWebThumbs(): void
     {
         $oTemplate = new class extends BxBaseModProfileTemplate {
             public function __construct() {}
@@ -36,7 +36,7 @@ class GuestBrowseControlsTest extends BxDolTestCase
             public function supports($sName, $sSize, $bApi = false)
             {
                 $this->_bIsApi = $bApi;
-                return $this->_isGuestAuthorThumb($sName, $sSize);
+                return $this->_isAuthorThumb($sName, $sSize);
             }
         };
 
