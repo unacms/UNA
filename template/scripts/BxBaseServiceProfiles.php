@@ -2047,6 +2047,15 @@ class BxBaseServiceProfiles extends BxDol
         ];
     }
 
+    // The members service has already checked the profile and its connection
+    // object. Other connections and paged requests keep their own query.
+    protected function _canEmbedGuestMembers($sMode, $aPaginate, $bGuest)
+    {
+        return $bGuest && $sMode === 'members'
+            && empty($aPaginate['start']) && empty($aPaginate['forceStart'])
+            && bx_api_get_per_page($aPaginate['perPage'] ?? null, 0) > 0;
+    }
+
     protected function _serviceBrowseConnections ($sMode, $aParams = [], $iDesignBox = BX_DB_PADDING_DEF, $bDisplayEmptyMsg = false, $bAjaxPaginate = true)
     {
         $aPreview = $this->_getApiBlockPreview();
@@ -2075,6 +2084,17 @@ class BxBaseServiceProfiles extends BxDol
             // the items are profiles (BxDolSearch names them content without a module)
             $a['unit'] = 'general-profile-card';
             return [bx_api_get_block('browse_simple', $a)];
+        }
+
+        if ($this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+            && BxDolPage::getBlockProcessing() && $this->_canEmbedGuestMembers($sMode, $o->aCurrent['paginate'] ?? [], !isLogged())) {
+            $a = $o->processingAPI(true);
+            if (!is_array($a) || !isset($a['data']) || !is_array($a['data'])) {
+                return [];
+            }
+
+            $a['guest_first_page'] = true;
+            return [bx_api_get_block('browse', $a)];
         }
 
         if ($s = $o->processing()) {
