@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isEmptyGuestTextBlock, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { guestProfileScene, isEmptyGuestTextBlock, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -33,4 +33,17 @@ test('only an absent biography can be dropped from the initial guest profile row
     assert.equal(isEmptyGuestTextBlock(block([empty, { ...empty, type: 'info' }])), false)
     assert.equal(isEmptyGuestTextBlock({ ...block([empty]), type: 'feed' }), false)
     assert.equal(isEmptyGuestTextBlock(), false)
+})
+
+test('only the initially supplied profile shares the biography loading boundary', () => {
+    const bio = { type: 'block', data: { content: [{ type: 'entity_text', data: 'Bio' }] } }
+    const route = { link: '/profile', data: [bio] }
+    assert.deepEqual(guestProfileScene(route, route.link), { ...route, initialGuestProfile: true })
+    assert.equal(guestProfileScene(route, '/info'), route)
+    assert.equal(guestProfileScene(route), route)
+    assert.equal(guestProfileScene(undefined), undefined)
+    const empty = { type: 'block', data: { content: [{ type: 'entity_text', data: false }] } }
+    const other = { link: '/info', data: [empty, bio] }
+    assert.deepEqual(guestProfileScene(other, route.link), { ...other, data: [bio], initialGuestProfile: false })
+    assert.equal(other.data.length, 2)
 })

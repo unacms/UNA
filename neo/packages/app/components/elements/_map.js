@@ -17,7 +17,8 @@ import Mockup from './mockup';
 function entryRow(Component) {
     return function EntryRow(props) {
         const row = <Component {...props} />;
-        return props.initialGuestEntry ? row : <Suspense fallback={null}>{row}</Suspense>;
+        const biography = props.extraProps?.initialGuestProfile && props.type === 'entity_text';
+        return props.initialGuestEntry || biography ? row : <Suspense fallback={null}>{row}</Suspense>;
     };
 }
 

@@ -38,7 +38,7 @@ import {
     FiltersButton,
 } from './shared-ui'
 import { guestListInitialCount } from 'app/lib/list-layout'
-import { isEmptyGuestTextBlock, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { guestProfileScene, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
@@ -284,10 +284,14 @@ export const TabScene = ({
         ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
     }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage])
 
-    const sceneRoute = useMemo(() => {
-        if (currentUser || layoutName !== 'profile' || !pageRoute?.data?.some(isEmptyGuestTextBlock)) return pageRoute
-        return { ...pageRoute, data: pageRoute.data.filter(row => !isEmptyGuestTextBlock(row)) }
-    }, [pageRoute, currentUser, layoutName])
+    // Keep the server-rendered biography in its parent boundary until hydration
+    // finishes. A different tab or a client-side visit owns its loading state.
+    const [initialProfile] = useState(() =>
+        !hydrated && !currentUser && layoutName === 'profile' ? pageRoute?.link : undefined
+    )
+    const sceneRoute = useMemo(() =>
+        currentUser || layoutName !== 'profile' ? pageRoute : guestProfileScene(pageRoute, initialProfile),
+    [pageRoute, currentUser, layoutName, initialProfile])
 
     const scene = (
         <ListScene
