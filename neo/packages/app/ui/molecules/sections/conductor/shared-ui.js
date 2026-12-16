@@ -1,3 +1,4 @@
+import { isGuestLeadCard } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
 import { View, Row, Pressable } from 'app/design/view'
 import { Text } from 'app/design/typography'
@@ -545,6 +546,7 @@ const BLANK_PRELOAD = <View />
  */
 export function useListScene({
     route,
+    guestLeadId,
     skeleton,
     unitMode,
     skeletonCount = 1,
@@ -651,6 +653,7 @@ export function useListScene({
                     unitMode={unitMode}
                     routeIndex={routeIndex}
                     initialGuestProfile={route?.initialGuestProfile}
+                    leadCard={isGridList && isGuestLeadCard(guestLeadId, item, index)}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
@@ -668,6 +671,8 @@ export function useListScene({
             unitType,
             unitMode,
             isUnifiedCardList,
+            isGridList,
+            guestLeadId,
             unifiedRowCount,
             useUnifiedCardSurface,
             firstRowBlockClassName,

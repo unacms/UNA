@@ -1,3 +1,4 @@
+import { LeadCardContext } from 'app/context/lead-card';
 import { Fragment, useMemo, useRef, useState, useCallback, createContext, use } from 'react';
 import { Platform } from 'react-native';
 import Image from 'app/ui/atoms/image';
@@ -377,6 +378,7 @@ export function UnitProfileImage({
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
     const sizes = useCardImageSizes();
+    const lead = use(LeadCardContext) === data;
     const src = data?.image?.src || data?.cover?.src;
     const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
@@ -389,6 +391,7 @@ export function UnitProfileImage({
                         view="cover"
                         className="absolute u-cover rounded-full sm:rounded-xl"
                         sizes={sizes}
+                        priority={lead && src ? 'high' : undefined}
                     />
                     {src ? null : (
                         <Letter
@@ -896,6 +899,7 @@ export function UnitContentByline({ data, skeleton }) {
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
     const sizes = useCardImageSizes();
+    const lead = use(LeadCardContext) === data;
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -914,7 +918,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
                             sizes={sizes}
-                            priority={listIndex === 0}
+                            priority={lead ? 'high' : listIndex === 0}
                         />
                     </View>
                 ) : null}

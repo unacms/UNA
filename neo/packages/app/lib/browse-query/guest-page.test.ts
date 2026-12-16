@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -89,4 +89,12 @@ test('only populated static galleries use document flow, regardless of block ord
     assert.equal(isStaticGallery({ data: [gallery('gallery', []), ...data.slice(0, 2)] }), false)
     assert.equal(isStaticGallery({ data: [{ type: 'block' }] }), false)
     assert.equal(isStaticGallery(), false)
+})
+
+test('only a real first row matching the guest page gets the lead image hint', () => {
+    assert.equal(isGuestLeadCard(2, { id: 2 }, 0), true)
+    assert.equal(isGuestLeadCard(2, { id: 2 }, 1), false)
+    assert.equal(isGuestLeadCard(2, { id: 3 }, 0), false)
+    assert.equal(isGuestLeadCard(2, { id: 2, skeleton: true }, 0), false)
+    assert.equal(isGuestLeadCard(undefined, {}, 0), false)
 })
