@@ -94,6 +94,13 @@ div.cmt-cont .cmt-post-reply .bx-form-element-wrapper:first-child {
 }
 
 /*--- Menu meta ---*/
+.cmt-head .bx-base-general-unit-meta a.cmt-username,
+.cmt-head a.bx-base-general-unit-meta-ago {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--bx-control-mini, 1.5rem);
+}
+
 span.cmt-reply-to a .bx-def-icon-size {
     width: 1.0rem;
     height: 1.0rem;

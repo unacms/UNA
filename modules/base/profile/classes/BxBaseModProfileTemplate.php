@@ -718,6 +718,12 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 $sPictureTweak = $this->_prepareImage($aData, $sUniqIdPicture, $CNF['OBJECT_UPLOADERS_PICTURE'], $CNF['OBJECT_STORAGE'], $CNF['FIELD_PICTURE'], false);
             }
 
+            $bHasPicture = !empty($CNF['FIELD_PICTURE']) && !empty($aData[$CNF['FIELD_PICTURE']]);
+            $bShowPicture = $bProfileViewAllowed && $bHasPicture && $sUrlPicture;
+            $sPictureHref = $bShowPicture ? $sUrlPicture : '';
+            if(!$bHasPicture && $bIsAllowEditPicture)
+                $sPictureHref = $sUrlPictureChange;
+
             $aTmplVarsShowAvatar = array(
                 'add_class' => $sAddClassPicture,
                 'title_attr' => bx_html_attribute($sTitle),
@@ -739,7 +745,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     'content' => [true]
                 ),
                 'bx_if:is_avatar' => array(
-                    'condition' => $bUrlAvatar,
+                    'condition' => $bShowPicture && $bUrlAvatar,
                     'content' => [
                         'picture_popup_id' => $sPicturePopupId,
                         'picture_url' => $sUrlPicture,
@@ -749,10 +755,14 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 'unique_id' => $sUniqIdPicture,
                 'picture_tweak' => $sPictureTweak, 
                 'cover_settins' => isset($CNF['FIELD_PICTURE_POSITION']) ? $this->_getImageSettings($CNF['FIELD_PICTURE'], $aData[$CNF['FIELD_PICTURE_POSITION']], 'page_cover') : '',
-                'picture_href' => (!$CNF['FIELD_PICTURE'] || !$aData[$CNF['FIELD_PICTURE']]) && CHECK_ACTION_RESULT_ALLOWED === $oModule->checkAllowedEdit($aData) ? $sUrlPictureChange : 'javascript:void(0);',
+                'picture_href' => $sPictureHref,
+                'bx_if:picture_link' => [
+                    'condition' => !empty($sPictureHref),
+                    'content' => ['href' => bx_html_attribute($sPictureHref)],
+                ],
             );
 
-            if($bProfileViewAllowed && $CNF['FIELD_PICTURE'] && $aData[$CNF['FIELD_PICTURE']]) {
+            if($bShowPicture) {
                 $sPicturePopup = BxTemplFunctions::getInstance()->transBox($sPicturePopupId, $this->parseHtmlByName('image_popup.html', [
                     'image_url' => $sUrlPicture,
                     'title_attr' => bx_html_attribute($sTitle),
