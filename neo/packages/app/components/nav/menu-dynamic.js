@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Platform } from 'react-native'
 import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { useOpenModalByUrl } from 'app/context/jotai/modal';
+import { useCurrentUser } from 'app/context/user';
 import { useIsDesktop } from 'app/context/measure';
 import { useBottomSheetData } from 'app/context/bottomsheet';
 import emitter, { EVENTS } from 'app/context/emitter';
@@ -24,12 +25,18 @@ function getFixedVisibleCount(persistent, allowZeroPersistant, isDesktop) {
  */
 export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, ButtonEx, allowZeroPersistant = false, items, menuClasses, menuExClasses, isButtonOutside, offsetWidth = 50, persistent = 0, triggerClassName, triggerAccessibilityLabel }) {
     const isDesktop = useIsDesktop();
+    const { currentUser } = useCurrentUser();
+    // Keep the inline copy measurable without leaving a second focusable
+    // control offscreen when the action moves to the overflow menu.
+    const guestWeb = isWeb && !currentUser;
+    const overflowClass = guestWeb ? 'item-overlap w-max invisible pointer-events-none' : 'item-overlap';
     const { setBottomSheetData } = useBottomSheetData();
     const openModalByUrl = useOpenModalByUrl();
     
     const itemRefs = useRef([]);
     const itemRefsMore = useRef();
     const itemsRowRef = useRef(null);
+    const menuRef = useRef(null);
     // `allowZeroPersistant` wins on every viewport so a "more" menu paired with a
     // sibling that renders the persistent buttons can collapse fully (0 inline).
     // Otherwise desktop shows the full persistent count inline and mobile caps at 1.
@@ -46,8 +53,11 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
     const isDynamicMenu = true;//windowWidth > LAYOUT_BREAKPOINTS.sm;
 
     useEffect(() => {
-        if (!isFixedCount && itemRefs.current.length > 0) {
-            const menuWidth = width;
+        if (isFixedCount || !itemRefs.current.length) return;
+        const measure = () => {
+            // The stats can wrap as actions move in and out of More. Read
+            // both widths from the same layout, never a previous row size.
+            const menuWidth = guestWeb ? menuRef.current?.offsetWidth ?? width : width;
             let visibleWidth = offsetWidth + (itemRefsMore?.current ? itemRefsMore?.current?.offsetWidth : 0);
             let visibleCount = 0;
             // The row's gap takes room between the items too: without it a row that only just
@@ -57,7 +67,7 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
                 ? Number.parseFloat(getComputedStyle(row).columnGap) || 0
                 : 0;
             let shown = 0;
-            for (let i = 0; i < itemRefs.current.length; i++) {
+            for (let i = 0; i < items.length; i++) {
                 const itemWidth = itemRefs.current[i] ? itemRefs.current[i].offsetWidth : 80;
                 if (!itemRefs?.current[i]?.className?.includes('hidden')) {
                     const need = itemWidth + (shown > 0 ? gap : 0);
@@ -73,13 +83,22 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
             if (visibleCount > persistent && persistent > 0)
                 visibleCount = persistent;
 
-            if (visibleCount != visibleItemsCount && visibleCount > 0) {
+            if (visibleCount > 0) {
                 setVisibleItemsCount(visibleCount);
             }
+        };
 
-
+        measure();
+        // The row width can stay the same while the individual action chunks
+        // load or their labels change. Measure the rendered buttons again.
+        if (!guestWeb || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        if (menuRef.current) observer.observe(menuRef.current);
+        for (const item of itemRefs.current) {
+            if (item) observer.observe(item);
         }
-    }, [width, itemRefs]);
+        return () => observer.disconnect();
+    }, [width, guestWeb, isFixedCount, items.length, name, offsetWidth, persistent]);
 
     const handleLayout = useCallback((event) => {
         if (isFixedCount)
@@ -155,7 +174,8 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
                
                 className="flex-row items-center gap-2"
                 horizontal={true}
-                onLayout={handleLayout}
+                ref={menuRef}
+                onLayout={guestWeb && typeof ResizeObserver !== 'undefined' ? undefined : handleLayout}
             >
                 <View ref={itemsRowRef} className={menuClasses} >
                     {
@@ -164,8 +184,8 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
                             return <View
                                 key={name + 'menu' + iKey}
                                 className={cn(
-                                    iKey > visibleItemsCount - 1 && 'item-overlap',
-                                    aItem?.item?.settings?.class
+                                    aItem?.item?.settings?.class,
+                                    iKey >= visibleItemsCount && overflowClass
                                 )}
                                 ref={el => (itemRefs?.current ? (itemRefs.current[iKey] = el) : (el = null))} >
                                 <MenuItem item={{ ...aItem, onPress: () => openModalByUrl(aItem.link) }} visibleItemsCount={visibleItemsCount} />
