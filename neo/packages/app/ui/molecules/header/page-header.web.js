@@ -319,5 +319,5 @@ export const PageHeader = ({ pageData, guestProfile = false }) => {
     );
     // The guest profile cover owns the touch header. Match its mobileOnly
     // option before hydration, including the spacer and both header layers.
-    return guestProfile ? <div className="hidden lg:contents">{layers}</div> : layers;
+    return <div className={guestProfile ? 'hidden lg:contents' : 'contents'}>{layers}</div>;
 };
