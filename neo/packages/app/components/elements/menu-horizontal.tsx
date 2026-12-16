@@ -130,7 +130,7 @@ export default function MenuHorizontal({
                                 <View
                                     className={`rounded-full px-2 py-0.5 ms-0.5 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                         isActive
-                                            ? 'bg-accent-foreground/15'
+                                            ? (Platform.OS === 'web' ? 'bg-accent' : 'bg-accent-foreground/15')
                                             : 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22]'
                                     }`}
                                 >
