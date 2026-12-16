@@ -340,6 +340,10 @@ div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
     line-height: 1rem;
     color: rgb(var(--bx-text-gray-500, 113 113 122));
 }
+/* Keep small guest metadata legible on the tinted card surface. */
+.bx-artificer:where(.bx-user-unauthorized) .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
+    color: inherit;
+}
 :where(.dark) .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
     color: rgb(var(--bx-text-gray-400, 161 161 170));
 }

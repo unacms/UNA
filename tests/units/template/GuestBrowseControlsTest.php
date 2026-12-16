@@ -2,6 +2,12 @@
 
 class GuestBrowseControlsTest extends BxDolTestCase
 {
+    public function testGuestTimelineMetadataUsesTheCardColorBeforeDarkModeOverrides(): void
+    {
+        $sCss = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/bx_timeline/css/view.css');
+        $this->assertMatchesRegularExpression('~:where\(\.bx-user-unauthorized\)[^{]+\.bx-tl-item-raw\s*\{\s*color:\s*inherit;\s*\}\s*:where\(\.dark\)[^{]+\.bx-tl-item-raw~', $sCss);
+    }
+
     public function testGuestActionsAreButtonsAndKeepTheirHandlers(): void
     {
         $sPolls = file_get_contents(__DIR__ . '/../../../modules/boonex/polls/template/unit_meta_actions.html');
