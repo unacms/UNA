@@ -487,6 +487,9 @@ export function Conductor({
         </LeftColumnContainer>
     ) : null
 
+    // Until hydration the tab bar lives inside the page. On touch widths it then moves
+    // into the header. Mark only the guest sections that actually make that hand-off.
+    const movesGuestTabs = !currentUser && !isUseCurrentHeader && !isTasksHome && !hydrated
     const rightColumn = hasRightColumn ? (
         <RightColumnContainer
             route={tabRoute}
@@ -496,9 +499,9 @@ export function Conductor({
 
     return (
         <View
-            className={`w-full h-full${isTasksHome ? ' min-h-0 overflow-hidden' : ''}`}
+            className={`w-full h-full${movesGuestTabs ? ' guest-section-shell' : ''}${isTasksHome ? ' min-h-0 overflow-hidden' : ''}`}
             style={{
-                minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px))`,
+                minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px) - var(--neo-tabs-reserve, 0px))`,
                 ...(isTasksHome && pageHeight > 0 ? { height: pageHeight } : {}),
             }}
         >
