@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useCurrentUser } from 'app/context/user';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'app/design/typography';
 import { View, Row, ScrollView } from 'app/design/view';
@@ -52,9 +51,8 @@ export default function SearchWindow({
     onStatusChange,
 }: SearchWindowProps) {
     const { t } = useTranslation();
-    const { currentUser } = useCurrentUser();
-    // The guest results page places each group directly under PageTitle.
-    const groupHeadingLevel = mode === 'page' && !currentUser ? 2 : 3;
+    // The results page places each group directly under PageTitle.
+    const groupHeadingLevel = mode === 'page' ? 2 : 3;
     const [query, setQuery] = useState<SearchQuery>(initialQuery);
     const [keyword, setKeyword] = useState<string>(initialQuery.keyword ?? '');
     const [aiToken, setAiToken] = useState(0);
