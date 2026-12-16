@@ -934,6 +934,12 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     'condition' => $bUrlCover,
                     'content' => [true]
                 ],
+                // Preload only a visible page cover, after the module's image permissions.
+                'bx_if:preload_cover' => [
+                    'condition' => !empty($bUrlCover) && !isLogged() && isset($aParams['page'])
+                        && $aParams['page'] instanceof BxBasePage && !$aParams['page']->getPageCoverHiddenOn(),
+                    'content' => ['preload_url' => htmlspecialchars_adv($sUrlCover ?? '')]
+                ],
                 'bx_if:show_cover_placeholder' => [
                     'condition' => !$bUrlCover,
                     'content' => [true]

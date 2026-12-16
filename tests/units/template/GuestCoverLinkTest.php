@@ -2,6 +2,32 @@
 
 class GuestCoverLinkTest extends BxDolTestCase
 {
+    public function testProfileCoverPreloadIsConditionalAndPreservesTheImageUrl(): void
+    {
+        $sRoot = BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/';
+        $sUrl = '/image_transcoder.php?o=cover&h=abc';
+        $oTemplate = BxDolTemplate::getInstance();
+        foreach (['mod_profile', 'mod_groups'] as $sModule) {
+            $sTemplate = file_get_contents($sRoot . $sModule . '/cover.html');
+            $this->assertSame(1, preg_match('~<bx_if:preload_cover>.*?</bx_if:preload_cover>~s', $sTemplate, $aMatch));
+            foreach ([true, false] as $bPreload) {
+                $aVars = ['bx_if:preload_cover' => [
+                    'condition' => $bPreload,
+                    'content' => ['preload_url' => htmlspecialchars_adv($sUrl)]
+                ]];
+                $this->assertNotFalse($oTemplate->_compileContent($aMatch[0], '$aVars', 0, $aVars));
+                $sHtml = $oTemplate->parseHtmlByContent($aMatch[0], $aVars);
+                if (!$bPreload) {
+                    $this->assertSame('', $sHtml);
+                    continue;
+                }
+                $this->assertStringContainsString('rel="preload" as="image" fetchpriority="high"', $sHtml);
+                $this->assertStringContainsString('href="/image_transcoder.php?o=cover&amp;h=abc"', $sHtml);
+            }
+            $this->assertStringNotContainsString('rel="preload"', file_get_contents($sRoot . $sModule . '/cover_block.html'));
+        }
+    }
+
     public function testCoverLinksOnlyNavigateToAvailableDestinations(): void
     {
         $sRoot = __DIR__ . '/../../../modules/boonex/artificer/data/template/';
