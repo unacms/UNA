@@ -89,6 +89,47 @@ function collectSizedImages(markdown: string) {
     return [...images].sort((left, right) => left.index - right.index)
 }
 
+const unaStoragePathPattern = /^\/?sys_[^/]+_files\//
+const markdownImagePreviewWidth = 1920
+
+/**
+ * Resolve a Markdown image source for preview inside the web editor without
+ * altering the stored Markdown URL (e.g. `sys_wiki_files/<hash>`).
+ */
+export function resolveMarkdownImagePreviewUrl(source: string, unaBaseUrl = ''): string {
+    const trimmed = String(source || '').trim()
+    if (!trimmed) return ''
+
+    if (
+        trimmed.startsWith('/_next/image?')
+        || /^(?:data:image\/|blob:)/i.test(trimmed)
+        || trimmed.startsWith('/static/')
+    ) {
+        return trimmed
+    }
+
+    if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed
+    }
+
+    if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+        return ''
+    }
+
+    let resolved = trimmed
+    if (unaStoragePathPattern.test(resolved)) {
+        resolved = `/s/${resolved.replace(/^\/+/, '')}`
+    }
+
+    const base = String(unaBaseUrl || '').replace(/\/$/, '')
+    if (!base) {
+        return resolved.startsWith('/') ? resolved : `/${resolved}`
+    }
+
+    const fullUrl = `${base}/${resolved.replace(/^\/+/, '')}`
+    return `/_next/image?url=${encodeURIComponent(fullUrl)}&w=${markdownImagePreviewWidth}&q=75`
+}
+
 export function splitSizedMarkdownImages(markdown: string) {
     const source = String(markdown || '')
     const images = collectSizedImages(source)
