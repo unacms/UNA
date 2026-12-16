@@ -24,6 +24,7 @@ import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sti
 import { Loading } from 'app/customization/loading'
 import { useCurrentUser } from 'app/context/user'
 import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu'
+import { followsPostComments } from 'app/lib/post-sidebar'
 import { resolvePostHeaderTitle } from 'app/lib/post-header-title'
 import { decodeTextNode } from 'app/lib/util/html-text'
 // Keep in sync with TAB_BAR_HEIGHT in app/components/nav/tabs/native-tabs.js —
@@ -101,7 +102,7 @@ const getCommentsData = (data: PageData, blocks?: Record<string, any>) => {
  * second composer. Drop only that owned block — leave center-only comments
  * alone when the page has no comments data of its own.
  */
-function blockSource(item: LayoutBlock): string | undefined {
+function blockSource(item?: LayoutBlock): string | undefined {
     return item?.name || item?.block?.name;
 }
 
@@ -350,14 +351,25 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const commentsAt = centerBlocks.findIndex((item) => blockHasContentType(item, data, 'comments'));
     const beforeComments = commentsAt < 0 ? centerBlocks : centerBlocks.slice(0, commentsAt);
     const fromComments = commentsAt < 0 ? [] : centerBlocks.slice(commentsAt);
+    // A guest phone renders comments in the centre on the server. Keep them there
+    // as the default right-hand recommendations join the single column.
+    const ownsPageComments = !!(commentsBrowse || commentsForm);
+    const recommendationsLast = foldSidebars && isWeb && !isModal && !embedded && !currentUser && !data?.user
+        && data?.layout_parsed && !ownsPageComments && commentsAt >= 0 && foldedRestBlocks.length === 1
+        && sideBarBlocks.at(-1) === foldedRestBlocks[0]
+        && followsPostComments(data.layout,
+            findElementBySource(data, blockSource(fromComments[0])),
+            findElementBySource(data, blockSource(foldedRestBlocks[0])));
+    const tail = recommendationsLast
+        ? [...fromComments, ...foldedRestBlocks]
+        : [...foldedRestBlocks, ...fromComments];
     const orderedBlocks = foldSidebars
-        ? [...foldedAuthorBlocks, ...beforeComments, ...(hasTextBlock ? [] : infoBlocks), ...foldedRestBlocks, ...fromComments]
+        ? [...foldedAuthorBlocks, ...beforeComments, ...(hasTextBlock ? [] : infoBlocks), ...tail]
         : centerBlocks;
     // The author opens the column on every type, as on Posts, also where UNA puts it after the
     // text and actions (photos, videos).
     const isAuthor = (item: LayoutBlock) => blockHasContentType(item, data, 'entity_author');
     const mainBlocks = [...orderedBlocks.filter(isAuthor), ...orderedBlocks.filter((item) => !isAuthor(item))];
-    const ownsPageComments = !!(commentsBrowse || commentsForm);
     const commentsBlockName = blocks?.comments?.name;
     const threadBlocks = ownsPageComments
         ? mainBlocks.filter((item) => !isOwnedCommentsThreadItem(item, data, commentsData, commentsBlockName))
