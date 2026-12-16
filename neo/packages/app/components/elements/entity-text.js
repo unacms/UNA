@@ -227,14 +227,14 @@ function EditableTextField({
     )
 }
 
-export default function EntityTextBlock ({blockWrapperProps, data, block, showPad, sidebar, editable, afterTitle}) {
+export default function EntityTextBlock ({blockWrapperProps, data, block, showPad, sidebar, editable, afterTitle, priorityCover}) {
     const isEditable = !!(editable || data?.editable)
     const view = appSetting('entry', 'default_view');
     switch (view) {
         case 'small':
             return <Small blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} editable={isEditable} afterTitle={afterTitle} />;
         default:
-            return <Default blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} sidebar={sidebar} editable={isEditable} afterTitle={afterTitle} />;
+            return <Default priorityCover={priorityCover} blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} sidebar={sidebar} editable={isEditable} afterTitle={afterTitle} />;
     }
 }
 
@@ -304,7 +304,7 @@ function useEntryImageEdit({ kind, edit, module, contentId, image }) {
     return { image: shown, isUploading, pick, modal }
 }
 
-function EntryCover({ data, module, edit }) {
+function EntryCover({ data, module, edit, priorityCover }) {
     const { image, isUploading, pick, modal } = useEntryImageEdit({
         kind: 'cover', edit, module, contentId: data?.id, image: data?.image,
     })
@@ -320,6 +320,7 @@ function EntryCover({ data, module, edit }) {
                     alt={data.title}
                     className="u-cover"
                     view="cover"
+                    {...(priorityCover ? { priority: 'high', loading: 'eager' } : {})}
                     sizes={POST_ENTRY_COVER_SIZES}
                     optimizedWidthCap={POST_ENTRY_COVER_WIDTH_CAP}
                 />
@@ -403,7 +404,7 @@ function HtmlWithMedia({ html }) {
     })
 }
 
-function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, afterTitle }) {
+function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, afterTitle, priorityCover }) {
     const att = getImagesData(data);
     const isSmall = block?.module == "bx_market";
     const checked = checkEntityText(data);
@@ -423,7 +424,7 @@ function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, a
                     <Youtube videoId={videoId} />
                 </View>}
                 {!data.video && (
-                    <EntryCover data={data} module={block?.module} edit={data.images_edit?.cover} />
+                    <EntryCover priorityCover={priorityCover} data={data} module={block?.module} edit={data.images_edit?.cover} />
                 )}
                 <View className={`mx-auto w-full ${(showPad == false || sidebar ? '' : ' ')}`}>
                 <Row className="w-full items-center">

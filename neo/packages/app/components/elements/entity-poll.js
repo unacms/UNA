@@ -125,7 +125,7 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
     );
 }
 
-export default function ElementEntityPoll({ data, block, blockWrapperProps }) {
+export default function ElementEntityPoll({ data, block, blockWrapperProps, priorityCover }) {
     const videoId = data.video_embed && getYouTubeVideoId(data.video_embed) || null;
     return (
         <BlockWrapper {...blockWrapperProps}><View className="w-full">
@@ -143,6 +143,7 @@ export default function ElementEntityPoll({ data, block, blockWrapperProps }) {
                             alt={data.title}
                             className="u-cover"
                             view="cover"
+                            {...(priorityCover ? { priority: 'high', loading: 'eager' } : {})}
                             sizes={POST_ENTRY_COVER_SIZES}
                             optimizedWidthCap={POST_ENTRY_COVER_WIDTH_CAP}
                         />

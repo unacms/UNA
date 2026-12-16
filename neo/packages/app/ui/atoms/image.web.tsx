@@ -65,6 +65,7 @@ function ElementImageInner(props: ImageInnerProps) {
             unoptimized={!useOptimized}
             loader={loader}
             priority={priority ? true : undefined}
+            fetchPriority={priority === 'high' ? 'high' : undefined}
             loading={priority ? (loading ?? 'eager') : loading}
             fill={isCover || undefined}
             width={isCover ? undefined : width}
