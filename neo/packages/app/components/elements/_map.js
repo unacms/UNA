@@ -57,7 +57,7 @@ const Lang = dynamic(() => import('./lang'), { loading: DynamicFallback });
 const Menu = dynamic(() => import('./menu'), { loading: DynamicFallback });
 const Grid = dynamic(() => import('./grid'), { loading: DynamicFallback });
 const MultiPostForm = dynamic(() => import('./multi-post-form'), { loading: DynamicFallback });
-const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
+const Comments = entryRow(dynamic(() => import('./comments')));
 const CommentContent = dynamic(() => import('./comment-content'), { loading: DynamicFallback });
 const ProfileList = entryRow(dynamic(() => import('./profiles-list')));
 const Logout = dynamic(() => import('./logout'), { loading: DynamicFallback });

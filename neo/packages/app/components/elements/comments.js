@@ -17,7 +17,7 @@ export function titleWithCount(title, countFrom, count) {
 
 // The comments of a page as a block. The block (or the row a page layout puts it in) pads its
 // content, so the list and the composer are `flush`: without it they were inset twice.
-export default function ({browse, form, form_msg, url, blockWrapperProps}) {
+export default function ({browse, form, form_msg, url, blockWrapperProps, initialGuestEntry}) {
     const aItems = [];
     const [addData, setAddData] = useState({});
 
@@ -75,6 +75,7 @@ export default function ({browse, form, form_msg, url, blockWrapperProps}) {
                     addData={addData} 
                     module={browse?.data?.module || ''} 
                     requestUrl={url} 
+                    initialGuestEntry={initialGuestEntry}
                     canPost={canPost}
                     formMsg={form_msg}
                     flush
