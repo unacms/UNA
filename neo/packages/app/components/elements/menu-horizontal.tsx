@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { View, Row, ScrollView } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { Icon } from 'app/ui/atoms/icon';
@@ -99,6 +100,11 @@ export default function MenuHorizontal({
                     const isActive = Boolean(item?.selected || item?.active) || isMenuItemActive(href, effectiveCurrentUrl);
                     const addonText = resolveAddonText(item);
 
+                    // On web the title and count are already distinct text nodes in the link.
+                    const linkName = Platform.OS === 'web' && title && addonText
+                        ? undefined
+                        : [title, addonText].filter(Boolean).join(' ') || undefined;
+
                     const pill = (
                         <Row
                             className={`h-9 items-center gap-1.5 rounded-full border px-3 shrink-0 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -148,7 +154,7 @@ export default function MenuHorizontal({
                                 <Link
                                     href={href}
                                     mode="plain"
-                                    alt={[title, addonText].filter(Boolean).join(' ') || undefined}
+                                    alt={linkName}
                                     className="group block rounded-full web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-primary"
                                     target={item.target === 'blank' ? '_blank' : item.target}
                                     asExternal={item.target === '_blank' || item.target === 'blank'}
