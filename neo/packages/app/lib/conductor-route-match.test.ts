@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
     buildMenuCurrentUrl,
     conductorHref,
+    conductorTabHref,
     findConductorRouteIndex,
     findConductorRouteIndexOrZero,
     isMenuItemActive,
@@ -121,4 +122,15 @@ test('isMenuItemActive matches categories accurately across posts, photos, and d
     assert.equal(isMenuItemActive('/discussions-category?category=2', '/discussions-home'), false);
     assert.equal(isMenuItemActive('/discussions-home', '/discussions-category?category=2'), false);
     assert.equal(isMenuItemActive('/discussions-category?category=2', '/discussions-category?category=2'), true);
+});
+
+test('tab anchors keep the configured page URL and skip actions and local state', () => {
+    const route = { canNavigate: true, link: 'page/info/amara?view=public#bio' };
+    assert.equal(conductorTabHref(route), '/info/amara?view=public#bio');
+    assert.equal(conductorTabHref({ ...route, canNavigate: false }), undefined);
+    assert.equal(conductorTabHref({ ...route, item: { disabled: true } }), undefined);
+    assert.equal(conductorTabHref({ canNavigate: true, key: 'menu-2' }), undefined);
+    for (const link of ['#details', '?section=posts', 'javascript:void(0)', 'https://example.org', '\\example.org']) {
+        assert.equal(conductorTabHref({ ...route, link }), undefined);
+    }
 });

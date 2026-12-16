@@ -5,7 +5,7 @@ import { sanitazeUrl } from 'app/lib/util';
 const isWeb = Platform.OS === 'web';
 const TAB_CLASS_NAMES = { text: 'font-medium' };
 
-export default function MenuItemSubmenu({ icon, title, pressed, disabled, addon, onPress, href }) {
+export default function MenuItemSubmenu({ icon, title, pressed, disabled, addon, onPress, href, linkTab }) {
     const controlSize = 'small';
     const borderShape = 'capsule';
     // Glass on every platform: native draws Expo UI glass (tinted when
@@ -36,10 +36,10 @@ export default function MenuItemSubmenu({ icon, title, pressed, disabled, addon,
     };
 
     const finalHref = sanitazeUrl(href);
-    // Custom onPress (conductor tabs) owns navigation — a Link wrapper
-    // nests role=button inside <a> and double-fires router.push + pushState.
-    if (finalHref && !useNativeGlass && !onPress) {
-        return <NeoButtonLink {...commonProps} href={finalHref} />;
+    // The web link owns the only focus stop. For tabs the conductor cancels
+    // plain clicks and updates history itself, leaving modified clicks alone.
+    if (finalHref && !useNativeGlass && (!onPress || linkTab)) {
+        return <NeoButtonLink {...commonProps} href={finalHref} aria-current={linkTab && pressed ? 'page' : undefined} />;
     }
 
     return <NeoButton {...commonProps} interactive />;

@@ -1,5 +1,8 @@
 import { isGuestLeadCard } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
+import { useCurrentUser } from 'app/context/user'
+import { conductorTabHref } from 'app/lib/conductor-route-match'
+import { opensInThisTab } from 'app/lib/navigation/same-tab-click'
 import { View, Row, Pressable } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
@@ -348,6 +351,11 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
     )
 }
 
+export function useGuestTabHref(item) {
+    const { currentUser } = useCurrentUser()
+    return isWeb && !currentUser ? conductorTabHref(item) : undefined
+}
+
 /**
  * One top-tab pill. Click policy stays outside (`onPress(item, event)`).
  */
@@ -356,12 +364,14 @@ export function TabItem({ item, selectedIndex, onPress }) {
     // The operator's edit mode marks the tab for its overlay, as UNA's site (the menu is marked around the tabs).
     const marks = useInplacePage() ? inplaceItemMarks(item?.item) : {}
 
+    const tabHref = useGuestTabHref(item)
     if (item?.item?.id === 'hidden') return null
 
     const rawHref = item.canNavigate === false ? '' : item.link || item.key
     const href = conductorHref(rawHref)
 
     const handlePress = (event) => {
+        if (tabHref && !opensInThisTab(event)) return
         event?.preventDefault?.()
         onPress?.(item, event)
     }
@@ -370,6 +380,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
         return (
             <View className={`${item?.menu_settings?.class || ''}`}>
                 <Pressable
+                    href={tabHref}
                     accessibilityRole="link"
                     accessibilityLabel={decodeTextNode(item.title)}
                     onPress={handlePress}
@@ -394,7 +405,8 @@ export function TabItem({ item, selectedIndex, onPress }) {
                     pressed={item.index == selectedIndex}
                     disabled={item?.item?.disabled}
                     addon={getAddon(item.addon)}
-                    href={href}
+                    href={tabHref || href}
+                    linkTab={!!tabHref}
                     onPress={handlePress}
                     item={item}
                 />
