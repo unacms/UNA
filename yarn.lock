@@ -2942,10 +2942,10 @@ lucide-static@^1.91.0:
   resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.91.0.tgz#f3e690a6686294b782c018d3129a7c0535b26f55"
   integrity sha512-yAqxh8H5ZiXzJunysLy+DlCrzblmbtZEd/B2dGhgE//LKKpv1DO7FmyOdypiDYoNQjlqao1fY781tFzZsiBIzg==
 
-lucide@^1.90.0:
-  version "1.90.0"
-  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.90.0.tgz#e4c885b20e6e26311c0c47ef18a4e25a6ff0f12c"
-  integrity sha512-AsGUFiLmVPA635TI1gzqFw7f7hJOzluHG0y+mQndU5uDgMf7LDbCHoJUGdHGau+yM/F1VutuNg6PXywwMRsVXg==
+lucide@^1.91.0:
+  version "1.91.0"
+  resolved "https://registry.yarnpkg.com/lucide/-/lucide-1.91.0.tgz#6c246a448f847b82117e40f101179f3e4e38a328"
+  integrity sha512-vcZX8qHr3ppmi33Nq7ut+YGtsaFhq2fjMldrOkgpfyt5UAU8v/oqcnCWe4z92y9epDa66DiIHwtt/bJ6OfBNxQ==
 
 machina@^7.0.0:
   version "7.0.1"
