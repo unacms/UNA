@@ -307,11 +307,13 @@ export function usePageHeaderBase(pageData) {
     if (titleOverride == null && options.title) titleOverride = true;
     // Match the responsive guest logo on the first paint. Forks with a custom
     // desktop breakpoint keep their measured header.
-    const initialTitleClass = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg'
-        ? guestHeaderTitleClass(titlePage, titleOverride)
+    const initialGuestHeader = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg';
+    const initialTitleClass = initialGuestHeader
+        ? guestHeaderTitleClass(titlePage, titleOverride, pageData?.cover_home)
         : null;
-    const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (Boolean(initialTitleClass) ||
-        (!isDesktop && (titleOverride ?? isPageTitleOn(titlePage, Boolean(currentUser), screenTier, !isWeb))));
+    const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (initialGuestHeader
+        ? Boolean(initialTitleClass)
+        : (!isDesktop && (titleOverride ?? isPageTitleOn(titlePage, Boolean(currentUser), screenTier, !isWeb))));
     const isBackButton = header.backButton;
     // A section's page (it has a section menu) shows the section's icon before its name, as the desktop section header.
     const sectionIcon = useSectionIcon(pageData?.menu?.object ? pageData.menu : null, pageData?.uri);

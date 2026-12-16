@@ -79,3 +79,10 @@ test('the initial guest header respects both web tiers and legacy cover settings
     assert.equal(guestHeaderTitleClass({ title_show: 1 }, false), null);
     assert.equal(guestHeaderTitleClass(null, true), 'lg:hidden');
 });
+
+test('a guest Home cover owns the initial heading unless explicitly overridden', () => {
+    const home = { cover: 2 };
+    assert.equal(guestHeaderTitleClass(home, null, {}), null);
+    assert.equal(guestHeaderTitleClass(home, null, null), 'lg:hidden');
+    assert.equal(guestHeaderTitleClass(home, true, {}), 'lg:hidden');
+});
