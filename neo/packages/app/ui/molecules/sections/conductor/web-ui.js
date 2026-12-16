@@ -37,6 +37,7 @@ import {
     ListScene,
     FiltersButton,
 } from './shared-ui'
+import { matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
@@ -61,7 +62,7 @@ import {
     PanelHandler,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
-import { useIsDesktop, useBreakpointName } from 'app/context/measure'
+import { useHydrated, useIsDesktop, useBreakpointName } from 'app/context/measure'
 import Snackbar from 'app/ui/atoms/snackbar'
 import { useHeaderHeight } from 'app/context/jotai/layout'
 import { ItemRenderer } from 'app/components/item-renderer'
@@ -174,6 +175,9 @@ export const TabScene = ({
     const uniRef = useRef()
     const { t } = useTranslation()
     const layout = layoutForList(pageRoute?.endpoint)
+    const { currentUser } = useCurrentUser()
+    const hydrated = useHydrated()
+    const guestPage = currentUser || hydrated ? undefined : matchingGuestPage(pageRoute?.endpoint)
 
     const qKey = useMemo(
         () => conductorListQueryKey({
@@ -211,6 +215,7 @@ export const TabScene = ({
     } = useConductorList({
         route: pageRoute,
         queryKey: qKey,
+        guestPage,
         enabled: !!pageRoute?.endpoint?.request_url,
         deferNewItems: true,
         refetchOnWindowFocus: true,
@@ -271,7 +276,9 @@ export const TabScene = ({
         // Virtuoso so the single page block can fill and scroll internally.
         useWindowScroll: !fillViewport,
         no_scroll: fillViewport,
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport])
+        // Virtuoso otherwise renders zero rows on the server, even with initial query data.
+        ...(guestPage?.data.length ? { initialItemCount: Math.min(guestPage.data.length, 2 * skeletonSlotsForLayout(layout)) } : null),
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, guestPage])
 
     const scene = (
         <ListScene

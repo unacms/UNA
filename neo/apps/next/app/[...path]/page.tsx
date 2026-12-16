@@ -153,6 +153,8 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         authorization: 'Bearer ' + (tenantUnaKey ?? UNA_API_KEY),
         // The page is rendered for a NEO web viewer: UNA records site actions with this platform.
         'x-neo-platform': 'web',
+        // UNA decides guest status from the session. Request rows only for server-rendered pages.
+        'x-neo-guest-list': '1',
     };
 
     let l = tenantUnaUrl ?? UNA_URL;

@@ -1,3 +1,4 @@
+import type { GuestPage } from './guest-page'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
@@ -10,6 +11,7 @@ import {
     flattenPagesForUniList,
     dedupeUniListItems,
     fetchUniListData,
+    listPageFromPayload,
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
     mergeFirstPageIntoUniListQueryCache,
@@ -88,6 +90,7 @@ function withoutDeleted(page: any, deletedIds: Set<string>) {
 export function useUniListQuery({
     queryKey,
     requestUrl,
+    guestPage,
     defaultParams,
     enabled = true,
     deferNewItems = true,
@@ -101,7 +104,7 @@ export function useUniListQuery({
     listenSocket = '',
     matchesNewContent,
     canFetchNext,
-}: { queryKey: any; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
+}: { queryKey: any; guestPage?: GuestPage; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
     const queryClient = useQueryClient()
     // Exposed as `skipToastRef` (tail skeleton count). Not read in render here:
     // whether a data change is shown or deferred is decided by `requested` below.
@@ -138,6 +141,10 @@ export function useUniListQuery({
 
     const queryResult = useInfiniteQuery({
         queryKey,
+        initialData: guestPage ? () => ({
+            pageParams: [undefined],
+            pages: [listPageFromPayload(guestPage, defaultParams)],
+        }) : undefined,
         queryFn: ({ pageParam }) =>
             fetchUniListData({
                 pageParam,

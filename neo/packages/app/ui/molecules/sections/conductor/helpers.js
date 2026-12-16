@@ -684,6 +684,7 @@ function processEndpoint(acc, b) {
     return {
         ...acc.endpoint,
         params: b.data.params,
+        ...(b.data.guest_first_page ? { guestPage: b.data } : null),
         request_url: b.data.request_url,
         filters: b.data.filters,
         finished: false,
@@ -698,11 +699,12 @@ function processEndpoint(acc, b) {
     }
 }
 
-/** Browse payload → conductor endpoint (no list items on the object). */
+/** Keep an explicitly embedded guest page tied to the endpoint UNA supplied. */
 function endpointFromBrowsePayload(payload) {
     if (!payload?.request_url) return payload ?? null
     return {
         params: payload.params,
+        ...(payload.guest_first_page ? { guestPage: payload } : null),
         request_url: payload.request_url,
         filters: payload.filters,
         finished: false,
@@ -716,7 +718,7 @@ function endpointFromBrowsePayload(payload) {
     }
 }
 
-/** Merge a browse block into the endpoint (list items are fetched, not stored here). */
+/** Merge a browse block into the endpoint. */
 function processBrowse(acc, b) {
     acc.endpoint = processEndpoint(acc, b)
     return acc
