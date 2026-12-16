@@ -261,7 +261,7 @@ class BxTimelineMenuItemActions extends BxTemplMenuCustom
             // The visible count replaces the action text in count-only mode.
             // Keep the original translated action for live counter updates.
             $sAction = $this->_getMenuAreaLabel($aItem) ?: $this->_getMenuTitle($aItem);
-            $aItem['guest_comment_count'] = $iCount;
+            $aItem['area_label_count'] = $iCount;
             $aItem['attrs'] = $this->_getMenuAttrs($aItem) . ' data-cmt-action="' . $sAction . '"';
         }
         $sLabel = $this->_bShowTitles ? (string)$aItem['title'] : '';
@@ -277,16 +277,6 @@ class BxTimelineMenuItemActions extends BxTemplMenuCustom
                 . ' data-cmt-label="' . bx_html_attribute($sLabel) . '"';
 
         return $this->_getMenuItemDefault($aItem);
-    }
-
-    protected function _getMenuAreaLabel($a)
-    {
-        $sAction = parent::_getMenuAreaLabel($a);
-        if (!isset($a['guest_comment_count']))
-            return $sAction;
-
-        $iCount = (int)$a['guest_comment_count'];
-        return ($sAction ?: $this->_getMenuTitle($a)) . ($iCount > 0 ? ' ' . $iCount : '');
     }
 
     protected function _getMenuItemItemComment($aItem)
