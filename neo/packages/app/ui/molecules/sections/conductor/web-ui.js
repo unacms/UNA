@@ -37,6 +37,7 @@ import {
     ListScene,
     FiltersButton,
 } from './shared-ui'
+import { guestListInitialCount } from 'app/lib/list-layout'
 import { isEmptyGuestTextBlock, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
@@ -280,8 +281,8 @@ export const TabScene = ({
         useWindowScroll: !fillViewport,
         no_scroll: fillViewport,
         // Virtuoso otherwise renders zero rows on the server, even with initial query data.
-        ...(renderGuestRows ? { initialItemCount: 2 * skeletonSlotsForLayout(layout) } : null),
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows])
+        ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage])
 
     const sceneRoute = useMemo(() => {
         if (currentUser || layoutName !== 'profile' || !pageRoute?.data?.some(isEmptyGuestTextBlock)) return pageRoute
