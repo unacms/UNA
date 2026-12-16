@@ -937,6 +937,15 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         return $aResults;
     }
 
+    /** Match the embedded poll page's heading without shortening the accessible name. */
+    protected function _getPollFrameTitle($aPolls, $sTextField, $sContentTitle)
+    {
+        $aFirst = reset($aPolls);
+        $sQuestion = trim((string)($aFirst[$sTextField] ?? ''));
+        $sTitle = count($aPolls) == 1 && $sQuestion !== '' ? $sQuestion : _t('_polls_from', $sContentTitle);
+        return htmlspecialchars_adv($sTitle);
+    }
+
     protected function _getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams = array())
     {
         $aResult = parent::_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
@@ -952,6 +961,7 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
             $sInclude = $this->_oTemplate->addCss(array('polls.css'), $bDynamic);
 
             $aResult['raw'] = ($bDynamic ? $sInclude : '') . $this->_oTemplate->parseHtmlByName('poll_items_embed.html', array(
+                'embed_title' => $this->_getPollFrameTitle($aPolls, $CNF['FIELD_POLL_TEXT'], $aContentInfo[$CNF['FIELD_TITLE']] ?? ''),
                 'embed_url' => BX_DOL_URL_ROOT . bx_append_url_params($this->_oConfig->getBaseUri() . 'embed_polls/', array(
                     'id' => (int)$aContentInfo[$CNF['FIELD_ID']],
                     'param_switch_menu' => 0,
