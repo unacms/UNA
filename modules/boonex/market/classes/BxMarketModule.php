@@ -112,6 +112,42 @@ class BxMarketModule extends BxBaseModTextModule
     }
 
     /**
+     * Whether a submitted file id may be set as the main file: an empty value, one of the product's files,
+     * or a file uploaded by the author or the current profile.
+     */
+    public function isPackageFileAllowed($iFileId, $aContentInfo = [])
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iFileId = (int)$iFileId;
+        if(!$iFileId)
+            return true;
+
+        $aFile = $this->_oDb->getFile(['type' => 'file_id', 'file_id' => $iFileId]);
+        if(!empty($aFile) && is_array($aFile))
+            return (int)$aFile['content_id'] == (int)($aContentInfo[$CNF['FIELD_ID']] ?? 0);
+
+        // Not attached to any product yet.
+        $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE_FILES']);
+        $aFile = $oStorage ? $oStorage->getFile($iFileId) : false;
+        if(empty($aFile) || !is_array($aFile) || !($iOwnerId = (int)$aFile['profile_id']))
+            return false;
+
+        return $iOwnerId == (int)bx_get_logged_profile_id() || $iOwnerId == abs((int)($aContentInfo[$CNF['FIELD_AUTHOR']] ?? 0));
+    }
+
+    /**
+     * Type of a product's file. The apps used to save files with an empty type: only an update has `version_to`.
+     */
+    public function getFileType($aFile)
+    {
+        if(!empty($aFile['type']))
+            return $aFile['type'];
+
+        return !empty($aFile['version_to']) ? BX_MARKET_FILE_TYPE_UPDATE : BX_MARKET_FILE_TYPE_VERSION;
+    }
+
+    /**
      * The base form saves Icon right from the request: after a form save, put back the previous
      * value of an image field that got a file id which isn't allowed. Empty $aContentInfoOld for a new product.
      */
@@ -349,10 +385,10 @@ class BxMarketModule extends BxBaseModTextModule
 
 		$aContentInfo = $this->_oDb->getContentInfoById($iContentId);
 		if(empty($aContentInfo) || !is_array($aContentInfo))
-            return MsgBox(_t('_sys_txt_error_occured'));
+            return $this->_bIsApi ? [bx_api_get_msg(_t('_sys_txt_error_occured'))] : MsgBox(_t('_sys_txt_error_occured'));
 
     	if($this->checkAllowedDownload($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
-    		return MsgBox(_t('_bx_market_err_access_denied'));
+            return $this->_bIsApi ? [bx_api_get_msg(_t('_bx_market_err_access_denied'))] : MsgBox(_t('_bx_market_err_access_denied'));
 
         $sJsObject = $this->_oConfig->getJsObject('entry');
         $oMenu = new BxTemplMenu(array('template' => 'menu_vertical.html', 'menu_id'=> 'bx-market-downloads', 'menu_items' => array(
@@ -1468,6 +1504,9 @@ class BxMarketModule extends BxBaseModTextModule
 
         if($sStorage == $CNF['OBJECT_STORAGE'])
             return $aTmplVars;
+
+        if($bFileInfo)
+            $aFileInfo['type'] = $this->getFileType($aFileInfo);
 
         $bFileInfoVersion = $bFileInfo && isset($aFileInfo['version']);
 

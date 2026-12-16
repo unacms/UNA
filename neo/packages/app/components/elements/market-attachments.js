@@ -4,69 +4,8 @@ import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { formatFileSize } from 'app/lib/util'
+import { classifyAttachments } from 'app/lib/market-attachments'
 import { useTranslation } from 'react-i18next'
-
-const VERSION_RE = /[-_]v\.?(\d+(?:\.\d+)*)/i
-const UPDATE_RE = /_update_(\d+(?:\.\d+)*)_(\d+(?:\.\d+)*)/i
-
-function compareVersions(a, b) {
-    const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0)
-    const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0)
-    const len = Math.max(pa.length, pb.length)
-    for (let i = 0; i < len; i++) {
-        const diff = (pa[i] || 0) - (pb[i] || 0)
-        if (diff) return diff
-    }
-    return 0
-}
-
-function getDownloadUrl(item) {
-    return item?.url || item?.file_url || item?.src || ''
-}
-
-function classifyAttachments(data) {
-    const items = Array.isArray(data) ? data : []
-    const versions = []
-    const updates = []
-
-    for (const item of items) {
-        const name = item?.file_name || ''
-        const updateMatch = name.match(UPDATE_RE)
-        if (updateMatch) {
-            updates.push({
-                ...item,
-                kind: 'update',
-                versionFrom: updateMatch[1],
-                versionTo: updateMatch[2],
-                downloadUrl: getDownloadUrl(item),
-            })
-            continue
-        }
-
-        const versionMatch = name.match(VERSION_RE)
-        if (versionMatch) {
-            versions.push({
-                ...item,
-                kind: 'version',
-                version: versionMatch[1],
-                downloadUrl: getDownloadUrl(item),
-            })
-        }
-    }
-
-    versions.sort((a, b) => compareVersions(b.version, a.version))
-    updates.sort((a, b) => {
-        const to = compareVersions(b.versionTo, a.versionTo)
-        if (to) return to
-        return compareVersions(b.versionFrom, a.versionFrom)
-    })
-
-    return {
-        latest: versions[0] || null,
-        older: versions.slice(1),
-        updates,
-    }
-}
 
 function DownloadCard({ title, size, href, featured = false }) {
     const sizeLabel = formatFileSize(size) || null
@@ -116,7 +55,7 @@ export default function ElementMarketAttachments({ data, blockWrapperProps }) {
                         <Row className="flex-wrap">
                             <View className="p-1 w-full sm:w-1/2 lg:w-1/3">
                                 <DownloadCard
-                                    title={latest.version}
+                                    title={latest.title}
                                     size={latest.size || latest.file_size}
                                     href={latest.downloadUrl}
                                     featured
@@ -132,7 +71,8 @@ export default function ElementMarketAttachments({ data, blockWrapperProps }) {
                             {older.map((item, index) => (
                                
                                     <DownloadCard
-                                        title={item.version}
+                                        key={index}
+                                        title={item.title}
                                         size={item.size || item.file_size}
                                         href={item.downloadUrl}
                                     />
@@ -148,7 +88,8 @@ export default function ElementMarketAttachments({ data, blockWrapperProps }) {
                             {updates.map((item, index) => (
                                
                                     <DownloadCard
-                                        title={`from ${item.versionFrom} to ${item.versionTo}`}
+                                        key={index}
+                                        title={item.title}
                                         size={item.size || item.file_size}
                                         href={item.downloadUrl}
                                     />

@@ -438,6 +438,8 @@ class BxMarketTemplate extends BxBaseModTextTemplate
         $aResults = [];
         $sCaptionType = "";
         foreach($aFiles as $iAttachmentId => $aFile) {
+            $aFile['type'] = $aFiles[$iAttachmentId]['type'] = $this->getModule()->getFileType($aFile);
+
             $aAttachments[$iAttachmentId]['class'] = (int)$aData['package'] == $iAttachmentId ? ' bx-market-attachment-main' : '';
             $aAttachments[$iAttachmentId]['bx_if:main'] = [
                 'condition' => (int)$aData['package'] == $iAttachmentId,
@@ -478,6 +480,15 @@ class BxMarketTemplate extends BxBaseModTextTemplate
                     'type' => _t('_bx_market_form_entry_input_files_version_caption_' . $sCaptionType)
                 ]
             ];
+
+            if(bx_is_api()) {
+                $aAttachments[$iAttachmentId]['api'] = [
+                    'kind' => $aFile['type'],
+                    'version' => $aFile['version'],
+                    'version_to' => $aFile['type'] == BX_MARKET_FILE_TYPE_UPDATE ? $aFile['version_to'] : '',
+                    'is_main' => (int)$aData['package'] == $iAttachmentId,
+                ];
+            }
 
             $aFiles[$iAttachmentId] = $aAttachments[$iAttachmentId];
             $aResults[$iAttachmentId] = $aAttachments[$iAttachmentId];
