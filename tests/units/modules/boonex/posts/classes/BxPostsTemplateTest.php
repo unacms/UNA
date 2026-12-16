@@ -5,6 +5,19 @@
  */
 class BxPostsTemplateTest extends BxPostsTestCase
 {
+    public function testBreadcrumbOmitsAnUnknownCategoryButKeepsTheEntry()
+    {
+        $oTemplate = $this->bxTemplate();
+        $aPost = $this->bxSamplePost(['cat' => -99999]);
+        $sHtml = $oTemplate->entryBreadcrumb($aPost);
+        $this->assertStringNotContainsString('category=-99999', $sHtml);
+        $this->assertStringContainsString('Sample post', $sHtml);
+        $this->assertDoesNotMatchRegularExpression('~<a\b[^>]*>\s*</a>~i', $sHtml);
+
+        $sCustom = $oTemplate->entryBreadcrumb($aPost, [['url' => '/custom', 'title' => 'Custom category']]);
+        $this->assertStringContainsString('Custom category', $sCustom);
+    }
+
     public function testUnitNameClassAndHtmlId()
     {
         $o = $this->bxTemplate();
