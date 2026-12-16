@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
 import { appStatic } from 'app/lib/app-static'
 import { DynamicFallback } from 'app/lib/dynamic-fallback'
@@ -9,7 +10,7 @@ const CORE = {
     // The Sign up page's picture, heading and text (UNA's `system:create_account_intro`).
     page_intro: dynamic(() => import('app/ui/molecules/content/page-intro'), { loading: DynamicFallback }),
     // Explore's search (UNA's `system:get_block_search_window`)
-    search_window: dynamic(() => import('app/ui/molecules/search-window/explore-search'), { loading: DynamicFallback }),
+    search_window: dynamic(() => import('app/ui/molecules/search-window/explore-search')),
 }
 
 /**
@@ -21,15 +22,18 @@ const CORE = {
  *
  * A name neither has draws nothing, so UNA can send a new element to apps built before it.
  */
-export default function ElementStatic({ data, blockWrapperProps }) {
+export default function ElementStatic({ data, blockWrapperProps, extraProps }) {
     const element = data?.element
     if (!element) return null
 
     const Core = Object.hasOwn(CORE, element) ? CORE[element] : null
 
+    const component = appStatic('components_' + element, { data }) ?? (Core ? <Core data={data} /> : null)
+    // The initial field and the Explore previews must enter the document together.
+    const separate = element === 'search_window' && !extraProps?.guestGallery
     return (
         <BlockWrapper {...blockWrapperProps}>
-            {appStatic('components_' + element, { data }) ?? (Core ? <Core data={data} /> : null)}
+            {separate ? <Suspense fallback={null}>{component}</Suspense> : component}
         </BlockWrapper>
     )
 }
