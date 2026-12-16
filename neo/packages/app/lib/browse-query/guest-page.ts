@@ -101,18 +101,34 @@ export function mediaViewPhoto(row?: SectionRow) {
     if (photo?.image?.src) return photo
 }
 
+type StaticSection = { endpoint?: { request_url?: string }; data?: SectionRow[] }
+
+/** The gallery initially renders slide zero. Use the record itself so
+ * unrelated cards with the same id never receive its priority. */
+function firstGalleryItems(rows: SectionRow[]) {
+    for (const row of rows) {
+        const content = row?.data?.content
+        if (row?.type !== 'block' || !Array.isArray(content)) continue
+        for (const item of content) {
+            if (item?.type !== 'browse_simple') continue
+            const preview = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
+            const view = preview?.params?.view
+            if (view !== 'gallery' && view !== 'galery') continue
+            if (Array.isArray(preview?.data) && preview.data.length) return preview.data
+        }
+    }
+}
+
+export function guestGalleryLead(route?: StaticSection) {
+    if (route?.endpoint?.request_url || !Array.isArray(route?.data) || mediaViewPhoto(route.data[0])) return
+    return firstGalleryItems(route.data)?.[0]
+}
+
 /** A static gallery or media view has a short sequence of Studio blocks.
  * Virtualizing just its first rows can omit the photo from the document. */
-export function isStaticGallery(route?: { endpoint?: { request_url?: string }; data?: SectionRow[] }): boolean {
+export function isStaticGallery(route?: StaticSection): boolean {
     if (route?.endpoint?.request_url || !Array.isArray(route?.data)) return false
-    if (route.data.some(mediaViewPhoto)) return true
-    return route.data.some(row => row?.type === 'block' && Array.isArray(row.data?.content)
-        && row.data.content.some(item => {
-            if (item?.type !== 'browse_simple') return false
-            const data = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
-            const view = data?.params?.view
-            return (view === 'gallery' || view === 'galery') && Array.isArray(data?.data) && data.data.length > 0
-        })) || isShowcasePage(route.data)
+    return route.data.some(mediaViewPhoto) || !!firstGalleryItems(route.data) || isShowcasePage(route.data)
 }
 
 /** Keep the hint tied to the server's first result, even after sorting or pagination. */
