@@ -588,7 +588,10 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
                             $aItem['type'] = 'sound';
                             $aItem['data'] = bx_api_get_image($sStorage, $aAttachment['id']);
                         }
-                        
+                        // what a module adds to its files for the apps (Market: type and version)
+                        if (!empty($aAttachment['api']) && is_array($aAttachment['api']))
+                            $aItem = array_merge($aItem, $aAttachment['api']);
+
                         $aResult[] = $aItem;
                     }
                 }

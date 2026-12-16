@@ -7,6 +7,7 @@ import { getDefaultPasteStorageKey } from 'app/components/form-fields/media-atta
 import { markFormBaseline } from 'app/lib/form/use-form-field'
 import { getFormInitialValues } from 'app/lib/form/form-initial-values'
 import { selectorInitialValue } from 'app/lib/form/field-initial-values'
+import { isFileFieldKey } from 'app/lib/form/file-fields'
 import { View, Row } from 'app/design/view'
 import { components } from 'app/components/registry';
 import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual } from 'app/lib/util';
@@ -464,6 +465,9 @@ function FormContent({
                 if (input?.type !== 'files') continue;
                 for (const k of [key, FILES_FIELD_MIRRORS[key]]) {
                     if (k) values[k] = methods.getValues(k) ?? '';
+                }
+                for (const [k, v] of Object.entries(methods.getValues())) {
+                    if (isFileFieldKey(input.file_fields, k)) values[k] = v;
                 }
             }
         }
