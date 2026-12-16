@@ -277,6 +277,9 @@ BxDolCmts.prototype._updateCountLabels = function (iCount)
 
     $('[data-cmt-count="' + this._sObjName + '"]').each(function() {
         var sLabel = $(this).attr('data-cmt-label');
+        var sAction = $(this).attr('data-cmt-action');
+        if(sAction)
+            $(this).attr('aria-label', sAction + (iCount > 0 ? ' ' + iCount : ''));
         var sText = iCount > 0 ? (sLabel ? sLabel + ' ' + iCount : String(iCount)) : (sLabel || '');
         var oTitle = $(this).find('.bx-menu-item-title');
         if(!sText)
