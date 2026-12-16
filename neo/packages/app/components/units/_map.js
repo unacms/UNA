@@ -9,7 +9,7 @@ const GeneralProfileList = dynamic(() => import('./general-profile-list'), { loa
 const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
 const Activity = dynamic(() => import('./activity'), { loading: DynamicFallback });
 const Notifications = dynamic(() => import('./notifications'), { loading: DynamicFallback });
-const Feed = dynamic(() => import('./feed'), { loading: DynamicFallback });
+const Feed = dynamic(() => import('./feed'));
 const Price = dynamic(() => import('./price'), { loading: DynamicFallback });
 const SearchResults = dynamic(() => import('./search-results'), { loading: DynamicFallback });
 const Invitations = dynamic(() => import('./invitations'), { loading: DynamicFallback });
@@ -26,6 +26,15 @@ const GeneralContentList_ = memo(function ContentList(props) {
     return clientOnly ? <Suspense fallback={null}>{card}</Suspense> : card;
 });
 
+// Keep the initial profile's server-rendered feed in the page boundary too.
+// Rows mounted later still load independently, including after scrolling.
+const ProfileFeedRow = memo(function FeedRow({ initialGuestProfile, ...props }) {
+    const hydrated = useHydrated();
+    const [serverRow] = useState(() => initialGuestProfile && !hydrated);
+    const row = <Feed {...props} />;
+    return serverRow ? row : <Suspense fallback={null}>{row}</Suspense>;
+});
+
 export const componentsMapDefault = {
     'general-content-list': GeneralContentList_,
     'general-content-card': GeneralContentList_,
@@ -37,7 +46,7 @@ export const componentsMapDefault = {
     activity: memo(Activity),
     notifications: memo(Notifications),
     invitations: memo(Invitations),
-    feed: memo(Feed),
+    feed: ProfileFeedRow,
     price: memo(Price),
     'search-results': memo(SearchResults)
 };

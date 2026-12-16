@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
 import { resolveBrowseEmptyState, shouldShowEmptyState } from 'app/lib/browse-query'
+import { emptyProfileFeedFirst } from 'app/lib/browse-query/guest-page'
 import { layoutForList, paddingForList } from 'app/customization/functions'
 import {
     isUnifiedCardListEndpoint,
@@ -651,6 +652,7 @@ export function useListScene({
                     unitType={unitType}
                     unitMode={unitMode}
                     routeIndex={routeIndex}
+                    initialGuestProfile={route?.initialGuestProfile}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
@@ -832,6 +834,7 @@ function ListBody({
     const noContent = NoContent
         ? <NoContent endpoint={route?.endpoint} preview={scene.skeletonPreview} state={emptyState} fromSkeletons={sawSkeletons} fill={!inShell} />
         : null
+    const emptyFirst = !headerInList && scene.showNoContent && emptyProfileFeedFirst(route)
     const emptyFooter =
         headerInList && scene.showNoContent && noContent
             ? noContent
@@ -871,8 +874,9 @@ function ListBody({
                 </ResultsShell>
             ) : (
                 <>
+                    {emptyFirst ? noContent : null}
                     {list}
-                    {!headerInList && scene.showNoContent ? noContent : null}
+                    {!headerInList && !emptyFirst && scene.showNoContent ? noContent : null}
                 </>
             )}
         </>
