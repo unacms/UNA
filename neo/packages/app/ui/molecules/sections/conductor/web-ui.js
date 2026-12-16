@@ -309,7 +309,7 @@ export const TabScene = ({
     const scene = (
         <ListScene
             route={sceneRoute}
-            guestLeadId={seededPage?.data?.[0]?.id}
+            guestLeadId={layoutName === 'profile' ? undefined : seededPage?.data?.[0]?.id}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}
