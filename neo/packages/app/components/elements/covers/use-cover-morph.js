@@ -26,6 +26,7 @@ export function useCoverMorph({
     const isDesktop = useIsDesktop()
     const sizing = getCoverMorphSizing(isDesktop)
     const [collapsed, setCollapsed] = useState(false)
+    const [collapsedHeight, setCollapsedHeight] = useState(0)
     const [expandedHeight, setExpandedHeight] = useState(0)
     const [pinnedRowsHeight, setPinnedRowsHeight] = useState(0)
     const overlayMaxRef = useRef(0)
@@ -39,7 +40,7 @@ export function useCoverMorph({
     // Collapsed, the overlay is the status bar inset (cover-morph.js pads it), the compact bar
     // (stripH) and the rows pinned under it (tabs, filter). The list reserves the expanded height, so
     // the range leaves exactly that much of it showing, or the bar covers the top of the content.
-    const parallaxRange = Math.max(0, expandedHeight - sizing.stripH - stickyTop - pinnedRowsHeight)
+    const parallaxRange = Math.max(0, expandedHeight - (collapsedHeight || sizing.stripH) - stickyTop - pinnedRowsHeight)
 
     useCoverMorphDriver({
         coverScrollY,
@@ -56,6 +57,7 @@ export function useCoverMorph({
     useLayoutEffect(() => {
         overlayMaxRef.current = 0
         setExpandedHeight(0)
+        setCollapsedHeight(0)
         slotHeightRef.current = 44
         scrollCollapseRangeRef.current = 0
         onOverlayHeight?.(0)
@@ -69,6 +71,11 @@ export function useCoverMorph({
             onCollapseRange?.(parallaxRange)
         }
     }, [parallaxRange, onCollapseRange])
+
+    // Studio can supply enough counts to wrap under the name in the pinned bar.
+    const onBarLayout = useCallback((e) => {
+        if (collapsed && e.nativeEvent.layout.height > 0) setCollapsedHeight(e.nativeEvent.layout.height)
+    }, [collapsed])
 
     const onSlotLayout = useCallback((e) => {
         const h = e.nativeEvent.layout.height
@@ -100,6 +107,7 @@ export function useCoverMorph({
     return {
         collapsed,
         onSlotLayout,
+        onBarLayout,
         onInnerLayout,
         onPinnedRowsLayout,
         onRootLayout,

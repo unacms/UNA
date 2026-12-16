@@ -237,7 +237,11 @@ export function CoverMenuMeta({
                 menu_item_separator_class: compact
                     ? 'h-0.5 w-0.5 rounded-full bg-muted-foreground/60'
                     : 'h-1 w-1 rounded-full bg-muted-foreground/60',
-                className: compact ? ' gap-2 flex-nowrap h-5 items-center' : ' gap-3 flex-wrap',
+                classNameItem: {
+                    label: compact ? 'text-xs leading-5 font-medium text-foreground' : 'text-base font-medium text-foreground',
+                },
+                className: compact
+                    ? ' gap-2 min-h-5 items-center flex-wrap max-w-full' : ' gap-3 items-center flex-wrap max-w-full',
                 justify_items: 'start'
             }}
         />

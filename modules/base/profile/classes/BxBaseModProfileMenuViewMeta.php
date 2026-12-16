@@ -269,14 +269,24 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi && (!$this->_bContentPublic || !$this->_oContentProfile))
             return false;
 
         if(empty($CNF['OBJECT_VIEWS']) || empty($CNF['FIELD_VIEWS']) || (empty($this->_aContentInfo[$CNF['FIELD_VIEWS']]) && !$this->_bShowZeros))
             return false;
 
         $oObject = isset($CNF['OBJECT_VIEWS']) ? BxDolView::getObjectInstance($CNF['OBJECT_VIEWS'], $this->_aContentInfo[$CNF['FIELD_ID']]) : null;
-        
+        if($this->_bIsApi) {
+            if(!$oObject || !$oObject->isEnabled() || !$oObject->isAllowedViewView())
+                return false;
+
+            // The profile already carries the aggregate. Never request the list of viewers.
+            $iViews = (int)($this->_aContentInfo[$CNF['FIELD_VIEWS']] ?? 0);
+            return $iViews > 0 ? $this->_getMenuItemAPI($aItem, 'text', [
+                'title' => _tn('_view_n_views', $iViews)
+            ]) : false;
+        }
+
         $sIcon = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIconAsHtml(!empty($aItem['icon']) ? $aItem['icon'] : '');
         
         return $oObject ? $oObject->getCounter(['show_counter_empty' => false, 'show_counter_in_brackets' => false, 'dynamic_mode' => true, 'caption' => '_view_n_views', 'custom_icon' => $sIcon]) : '';
