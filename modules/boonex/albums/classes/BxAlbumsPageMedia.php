@@ -149,9 +149,12 @@ class BxAlbumsPageMedia extends BxTemplPage
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'photo-swipe/|photoswipe.css',
         ]);
 
+        // The public viewer needs only pushState and popstate. Keep the legacy
+        // adapter for member tools, without its unload listener on guest pages.
+        if (isLogged())
+            $this->_oModule->_oTemplate->addJs(['history.js', 'history.adapter.jquery.js']);
+
         $this->_oModule->_oTemplate->addJs([
-            'history.js',
-            'history.adapter.jquery.js',
             'photo-swipe/photoswipe.umd.min.js',
             'photo-swipe/photoswipe-lightbox.umd.min.js',
             'media_view.js',
