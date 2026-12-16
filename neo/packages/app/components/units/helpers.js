@@ -15,7 +15,7 @@ import { components } from 'app/components/registry';
 import { fetcher } from 'app/lib/fetcher';
 import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
 import { getUnitMenuItems } from 'app/customization/functions';
-import { useCurrentUser } from 'app/context/user';
+import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
 import { getSizesAttr } from 'app/lib/image-helpers';
 import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
@@ -356,8 +356,8 @@ const guestCardSizes = Platform.OS === 'web'
     : 'auto';
 
 function useCardImageSizes() {
-    const { currentUser } = useCurrentUser();
-    return currentUser ? 'auto' : guestCardSizes;
+    const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
+    return signedIn ? 'auto' : guestCardSizes;
 }
 
 // Profile row name and count line: the feed author / Messages title type, then
