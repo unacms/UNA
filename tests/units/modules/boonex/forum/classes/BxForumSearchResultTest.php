@@ -2,7 +2,7 @@
 
 class BxForumSearchResultTest extends BxDolTestCase
 {
-    public function testGuestUpdatedPagerUsesAnInstalledPageAndKeepsThePageSize(): void
+    public function testUpdatedPagerUsesAnInstalledPageAndKeepsThePageSize(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_forum'))
             $this->markTestSkipped('Discussions is not enabled.');
