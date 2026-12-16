@@ -416,7 +416,7 @@ export default function UniList(props: UniListProps) {
     // Virtuoso pieces
     // ------------------------------------------------------------------
 
-    const rowClass = stacked ? `min-h-px ${layout}` : 'min-h-px'
+    const rowClass = stacked && layout ? `min-h-px ${layout}` : 'min-h-px'
     const itemContent = useCallback((index: number, item: any) => (
         <View className={isGrid ? 'min-h-px h-full' : rowClass}>
             {renderItem({ item, index })}
