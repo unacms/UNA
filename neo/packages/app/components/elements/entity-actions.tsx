@@ -47,7 +47,7 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
     return (
         <BlockWrapper {...blockWrapperProps}>
             <Row className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
-                <View className={extraProps?.guestGallery ? "min-w-0 flex-1" : "min-w-0"}>
+                <View className={extraProps?.guestGallery ? "min-w-0 grow" : "min-w-0"}>
                     <Menu
                         {...menuData}
                         alignItems="start"
