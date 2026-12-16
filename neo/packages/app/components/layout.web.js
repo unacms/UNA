@@ -65,6 +65,9 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
     // (`neo-app-shell`, design/styles/global.web.css). Members only: the sidebar's menus are theirs (and hidden while
     // the email confirmation gate locks the site).
     const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
+    // The profile cover owns the touch header. Match PageHeaderOptions before
+    // the viewport hook has mounted so the cover starts at the top on first paint.
+    const pageHeader = <PageHeader layoutName={layoutName} pageData={data} />
     const hasSidebar = pageLayout === 'application' && !!currentUser && !lockUnconfirmed;
 
     return (
@@ -82,7 +85,9 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
             {hasSidebar && <AppSidebar pageData={data} />}
             {!isDesktop && <Informer />}
             <HeaderOptionsProvider>
-                <PageHeader layoutName={layoutName} pageData={data} />
+                {!currentUser && layoutName === 'profile'
+                    ? <div className="hidden lg:contents">{pageHeader}</div>
+                    : pageHeader}
                 <Content layoutName={layoutName} currentUser={currentUser} url={data?.url} stripInMain={isDesktop}>{children}</Content>
             </HeaderOptionsProvider>
             <Footer />

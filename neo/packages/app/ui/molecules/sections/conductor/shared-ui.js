@@ -840,6 +840,7 @@ function ListBody({
     const list = (
         <UniList
             {...uniListProps}
+            {...(uniListProps.initialItemCount ? { initialItemCount: Math.min(uniListProps.initialItemCount, listRows.length) } : null)}
             listClassName={uniListProps.listClassName ?? unifiedListClassName}
             ListHeaderComponent={headerInList ? scene.chrome : undefined}
             data={listRows}

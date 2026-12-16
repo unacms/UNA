@@ -37,7 +37,7 @@ import {
     ListScene,
     FiltersButton,
 } from './shared-ui'
-import { matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { isEmptyGuestTextBlock, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
@@ -268,6 +268,9 @@ export const TabScene = ({
         t,
     ])
 
+    // Static sections have no query. A browse section needs its matching first
+    // page, otherwise its blocks still belong to the loading state.
+    const renderGuestRows = !currentUser && !hydrated && !fillViewport && (!!guestPage || !pageRoute?.endpoint?.request_url)
     const uniListProps = useMemo(() => ({
         listState: pageRoute?.state,
         mode: layout == 'w-full' ? 'simple' : '',
@@ -277,12 +280,17 @@ export const TabScene = ({
         useWindowScroll: !fillViewport,
         no_scroll: fillViewport,
         // Virtuoso otherwise renders zero rows on the server, even with initial query data.
-        ...(guestPage?.data.length ? { initialItemCount: Math.min(guestPage.data.length, 2 * skeletonSlotsForLayout(layout)) } : null),
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, guestPage])
+        ...(renderGuestRows ? { initialItemCount: 2 * skeletonSlotsForLayout(layout) } : null),
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows])
+
+    const sceneRoute = useMemo(() => {
+        if (currentUser || layoutName !== 'profile' || !pageRoute?.data?.some(isEmptyGuestTextBlock)) return pageRoute
+        return { ...pageRoute, data: pageRoute.data.filter(row => !isEmptyGuestTextBlock(row)) }
+    }, [pageRoute, currentUser, layoutName])
 
     const scene = (
         <ListScene
-            route={pageRoute}
+            route={sceneRoute}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}

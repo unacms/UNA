@@ -18,3 +18,11 @@ export function matchingGuestPage(endpoint?: Endpoint): GuestPage | undefined {
     if (page.params !== endpoint.params || Number(page.params.start) !== 0) return
     return page
 }
+
+/** A missing biography has no rendered content. As the first virtual row it would
+ * make the list measure a blank block before it can show the first real post. */
+export function isEmptyGuestTextBlock(row?: { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }): boolean {
+    const content = row?.data?.content
+    return row?.type === 'block' && Array.isArray(content) && content.length === 1
+        && content[0]?.type === 'entity_text' && content[0].data === false
+}
