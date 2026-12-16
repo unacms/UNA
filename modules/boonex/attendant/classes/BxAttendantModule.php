@@ -230,23 +230,24 @@ class BxAttendantModule extends BxDolModule
     
     public function processPopupOnEvent($aEvent)
     {
-        $sRv = '';
         $sDefaultEvent = getParam('bx_attendant_on_profile_event_list');
         $oProfile = BxDolProfile::getInstance($aEvent['profile_id']);
         $oAccount = $oProfile ? $oProfile->getAccountObject() : null;
+
         $bNeedRaiseEvent = false;
-        if ($aEvent['event'] == 'add' && $aEvent['module'] == 'profile'){
+        if ($aEvent['event'] == 'add' && $aEvent['module'] == 'profile') {
             if (getParam('bx_attendant_on_profile_creation_modules') != '' && ($sDefaultEvent == BX_ATTENDANT_ON_PROFILE_CREATION_EVENT_AFTER_REGISTRATION || ($sDefaultEvent == BX_ATTENDANT_ON_PROFILE_CREATION_EVENT_AFTER_CONFIRMATION  && $oAccount != null &&  $oAccount->isConfirmed()))){
-                if ($oProfile->getModule() != 'system'){
+                if ($oProfile->getModule() != 'system') {
                     $bNeedRaiseEvent = true;
                 }
             }
         }
-        else{
+        else {
             bx_alert('bx_attendant', 'before_show_popup', bx_get_logged_profile_id(), 0, ['module' => $aEvent['module'], 'event' => $aEvent['event'], 'object_id' => $aEvent['object_id'], 'result' => &$bNeedRaiseEvent]);
         }
+
         if ($bNeedRaiseEvent)
-            return getParam('bx_attendant_on_profile_creation_modules').'<script>oBxAttendant.showPopup("' . $aEvent['module'] . '", "' . $aEvent['event'] . '", ' . $aEvent['object_id'] . ')</script>';
+            return '<script>oBxAttendant.showPopup(0, "' . $aEvent['module'] . '", "' . $aEvent['event'] . '", ' . $aEvent['object_id'] . ')</script>';
         else
             return false;
     }
