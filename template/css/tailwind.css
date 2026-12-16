@@ -5624,7 +5624,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
         }
     }
     .bx-layout-cell > :is(.bx-post-byline, .bx-post-article, .sys-author-profile, .bx-post-trail) {
-        @apply -mx-4;
+        margin-inline: calc(-1 * var(--bx-post-inset));
     }
     .bx-post-byline .sys-author-info {
         padding-block: var(--bx-post-space);
