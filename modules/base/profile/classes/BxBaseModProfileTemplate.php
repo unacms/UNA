@@ -766,6 +766,13 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             if(!$bHasPicture && $bIsAllowEditPicture)
                 $sPictureHref = $sUrlPictureChange;
 
+            $aAvatarPopup = array(
+                'condition' => $bShowPicture && $bUrlAvatar,
+                'content' => [
+                    'picture_popup_id' => $sPicturePopupId,
+                    'picture_url' => $sUrlPicture,
+                ]
+            );
             $aTmplVarsShowAvatar = array(
                 'add_class' => $sAddClassPicture,
                 'title_attr' => bx_html_attribute($sTitle),
@@ -786,21 +793,16 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     'condition' => $oProfile->isOnline(),
                     'content' => [true]
                 ),
-                'bx_if:is_avatar' => array(
-                    'condition' => $bShowPicture && $bUrlAvatar,
-                    'content' => [
-                        'picture_popup_id' => $sPicturePopupId,
-                        'picture_url' => $sUrlPicture,
-                    ]
-                ),
+                'bx_if:is_avatar' => $aAvatarPopup,
                 'picture_avatar_url' => $bUrlAvatar ? $sUrlAvatar : $this->getImageUrl('no-picture-preview.png'),
                 'unique_id' => $sUniqIdPicture,
                 'picture_tweak' => $sPictureTweak, 
                 'cover_settins' => isset($CNF['FIELD_PICTURE_POSITION']) ? $this->_getImageSettings($CNF['FIELD_PICTURE'], $aData[$CNF['FIELD_PICTURE_POSITION']], 'page_cover') : '',
                 'picture_href' => $sPictureHref,
+                'bx_if:picture_link_end' => ['condition' => !empty($sPictureHref), 'content' => []],
                 'bx_if:picture_link' => [
                     'condition' => !empty($sPictureHref),
-                    'content' => ['href' => bx_html_attribute($sPictureHref)],
+                    'content' => ['href' => bx_html_attribute($sPictureHref), 'bx_if:is_avatar' => $aAvatarPopup],
                 ],
             );
 
