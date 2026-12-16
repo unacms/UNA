@@ -38,3 +38,20 @@
 .dark .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
     color: rgb(var(--bx-text-gray-100));
 }
+
+/* FullCalendar 7 generates its theme classes. Use the day header and date
+   hooks to keep the hit area separate from the events in the same cell. */
+.bx-user-unauthorized [data-bx-calendar] .bx-calendar-day-heading .bx-calendar-date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--bx-control-mini);
+    min-block-size: var(--bx-control-mini);
+}
+
+[data-bx-calendar] .bx-calendar-adjacent .bx-calendar-date {
+    color: rgb(var(--bx-text-gray-600));
+}
+.dark [data-bx-calendar] .bx-calendar-adjacent .bx-calendar-date {
+    color: rgb(var(--bx-text-gray-400));
+}

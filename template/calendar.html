@@ -27,7 +27,7 @@
     var oBxFullCalendar = null;
     var fBxFullCalendarInit = function() {
         bx_sync_theme_color();
-        oBxFullCalendar = new FullCalendar.Calendar(oElement, $.extend({}, oDefaults, oOptions));
+        oBxFullCalendar = new FullCalendar.Calendar(oElement, bx_calendar_options(oDefaults, oOptions));
         oBxFullCalendar.render();
     };
 
