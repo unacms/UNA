@@ -1,0 +1,33 @@
+<script>
+(function () {
+    const article = document.querySelector('.bx-artificer.bx-user-unauthorized .bx-layout-cell > .bx-post-byline:first-child + .bx-post-article');
+    const page = article?.closest('.bx-layout-topbottom-area-bar-right');
+    if (!page) return;
+
+    const trail = page.querySelector('.bx-layout-cell > .bx-post-trail:only-child');
+    const author = article.previousElementSibling;
+    const info = page.querySelector('.bx-layout-cell > .bx-post-details:first-child');
+    const title = article.querySelector('.bx-base-text-title-bages');
+    if (!trail || !title || !info) return;
+
+    // Keep a single copy of each link, with keyboard and reading order together.
+    // Restore the exact Studio positions when the layout returns to two columns.
+    const counts = author.querySelector('.sys-author-profile');
+    const extras = counts ? [counts, trail] : [trail];
+    const slots = [info, ...extras].map(node => [node, document.createComment('')]);
+    function layout() {
+        const fold = getComputedStyle(page).getPropertyValue('--bx-post-phone').trim() === '1';
+        if (fold === page.classList.contains('bx-post-folded')) return;
+        page.classList.toggle('bx-post-folded', fold);
+        if (fold) {
+            for (const [node, slot] of slots) node.before(slot);
+            title.after(info);
+            article.after(...extras);
+        } else {
+            for (const [node, slot] of slots) slot.replaceWith(node);
+        }
+    }
+    layout();
+    new ResizeObserver(layout).observe(page);
+})();
+</script>
