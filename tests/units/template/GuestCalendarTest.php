@@ -15,6 +15,7 @@ class GuestCalendarTest extends BxDolTestCase
         $this->assertStringContainsString("document.body.classList.contains('bx-user-unauthorized')", $sJs);
         $this->assertStringContainsString('todayHint: null', $sJs);
         $this->assertStringContainsString("eventClass: 'bx-calendar-event'", $sJs);
+        $this->assertStringContainsString("eventContrastColor: 'currentColor'", $sJs);
         $this->assertStringContainsString('$.extend({}, oDefaults, oGuest, oOptions)', $sJs);
         $sCss = file_get_contents($sRoot . 'template/css/fullcalendar.css');
         $this->assertStringContainsString('.bx-calendar-day-heading .bx-calendar-date', $sCss);
