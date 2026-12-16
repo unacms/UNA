@@ -21,6 +21,21 @@ class GuestNavigationLabelsTest extends BxDolTestCase
         $this->assertStringContainsString('title="__embed_title__"', file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/general/template/poll_items_embed.html'));
     }
 
+    public function testStandaloneTimelinePollFrameUsesItsTitleOrLocalizedFallback(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_polls'))
+            $this->markTestSkipped('Polls is not enabled.');
+
+        $oPolls = BxDolModule::getInstance('bx_polls');
+        $oRender = new ReflectionMethod($oPolls, '_getTimelinePollEmbed');
+        $sHtml = $oRender->invoke($oPolls, 42, 'Choose "Tea" & <Coffee>?');
+        $this->assertStringContainsString('title="Choose &quot;Tea&quot; &amp; &lt;Coffee&gt;?"', $sHtml);
+        $this->assertStringContainsString('embed_entry/?id=42', $sHtml);
+        $sLabel = htmlspecialchars_adv(_t('_bx_polls_menu_item_title_view_entry_submenu_entry'));
+        $this->assertNotEmpty($sLabel);
+        $this->assertStringContainsString('title="' . $sLabel . '"', $oRender->invoke($oPolls, 42, '  '));
+    }
+
     public function testSidebarMenuRowsBelongToAListInsideNavigation(): void
     {
         $sTemplate = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/system/sidebar_site.html');
