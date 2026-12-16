@@ -73,7 +73,7 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:h-auto focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-card-foreground focus:shadow-md focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ring"
             >
-                Skip to content
+                {t('skip_to_main_content')}
             </a>
             <Suggestions />
             <AsyncWorker />

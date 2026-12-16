@@ -2483,6 +2483,11 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             case 'included_js':
                 $sRet = json_encode($this->getIncludedUrls('js_compiled'));
                 break;
+            case 'skip_link_page':
+                // A bare fragment resolves against the site's <base>, not the current page.
+                $sUrl = str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/') ? bx_get_self_url() : BX_DOL_URL_ROOT;
+                $sRet = htmlspecialchars($sUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                break;
             case 'base':
                 $sRet = bx_convert_array2attrs($this->aPage['base']);
                 break;
