@@ -12,6 +12,7 @@ import {
     ListsToggle,
     BlockTypeSelect,
     CreateLink,
+    InsertImage,
     Separator,
     headingsPlugin,
     listsPlugin,
@@ -20,6 +21,7 @@ import {
     markdownShortcutPlugin,
     linkPlugin,
     linkDialogPlugin,
+    imagePlugin,
     toolbarPlugin,
     tablePlugin,
     codeBlockPlugin,
@@ -44,6 +46,8 @@ import { useThemeName } from 'app/design/theme'
 import { appSetting, cn } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter'
 import Loading from 'app/ui/atoms/loading'
+import { UNA_URL } from 'app/config'
+import { resolveMarkdownImagePreviewUrl } from 'app/lib/markdown/images'
 
 const inputSettings = appSetting('theme', 'inputs')
 
@@ -170,6 +174,7 @@ export function MarkdownTextInput({
     const editorRef = useRef(null)
     const initialMarkdown = useRef(externalValue)
     const lastWrittenRef = useRef(externalValue)
+    const parseErrorRef = useRef(false)
     const [mounted, setMounted] = useState(false)
     const themeName = useThemeName()
     const isDark = themeName === 'dark'
@@ -181,6 +186,7 @@ export function MarkdownTextInput({
     useEffect(() => {
         if (externalValue === lastWrittenRef.current) return
         lastWrittenRef.current = externalValue
+        parseErrorRef.current = false
         setValue(name, externalValue)
         if (mounted) {
             editorRef.current?.setMarkdown(externalValue || '')
@@ -217,6 +223,10 @@ export function MarkdownTextInput({
             markdownShortcutPlugin(),
             linkPlugin(),
             linkDialogPlugin(),
+            imagePlugin({
+                disableImageResize: true,
+                imagePreviewHandler: async (src) => resolveMarkdownImagePreviewUrl(src, UNA_URL),
+            }),
             tablePlugin(),
             frontmatterPlugin(),
             htmlAsTextPlugin(),
@@ -269,6 +279,7 @@ export function MarkdownTextInput({
                             <BlockTypeSelect />
                             <Separator />
                             <CreateLink />
+                            <InsertImage />
                         </DiffSourceToggleWrapper>
                     ),
                 }),
@@ -323,11 +334,21 @@ export function MarkdownTextInput({
                     // Wiki markdown is not MDX — HTML/`<br/>`/`</tag>`/`<https://…>` must not
                     // go through mdast-util-mdx-jsx or rich-text parse fails (see emails-notifications).
                     suppressHtmlProcessing
+                    onError={() => {
+                        parseErrorRef.current = true
+                    }}
                     onChange={(markdown, initialMarkdownNormalize) => {
                         if (disabled) return
                         const next = markdown ?? ''
+                        const unchanged = next === lastWrittenRef.current
                         lastWrittenRef.current = next
-                        if (initialMarkdownNormalize) return
+                        if (initialMarkdownNormalize) {
+                            // If rich-text import errored, MDXEditor leaves initialMarkdownNormalize
+                            // stuck at true — still propagate subsequent Source-mode edits.
+                            if (!parseErrorRef.current || unchanged) return
+                        } else {
+                            parseErrorRef.current = false
+                        }
                         field.onChange(next)
                     }}
                     onBlur={field.onBlur}
