@@ -35,11 +35,11 @@ function matchesPagerLink(params: GuestPage['params'], pageUrl?: string): boolea
     return sizes.length === 0 || (sizes.length === 1 && sizes[0] === String(size))
 }
 
-type ProfileRow = { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }
+type SectionRow = { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }
 
 /** A missing biography has no rendered content. As the first virtual row it would
  * make the list measure a blank block before it can show the first real post. */
-export function isEmptyGuestTextBlock(row?: ProfileRow): boolean {
+export function isEmptyGuestTextBlock(row?: SectionRow): boolean {
     const content = row?.data?.content
     return row?.type === 'block' && Array.isArray(content) && content.length === 1
         && content[0]?.type === 'entity_text' && content[0].data === false
@@ -47,7 +47,7 @@ export function isEmptyGuestTextBlock(row?: ProfileRow): boolean {
 
 /** The initial web profile should keep its biography until the rest of the page
  * can hydrate. Other tabs still load their blocks independently. */
-export function guestProfileScene<T extends { link?: string; data?: ProfileRow[] }>(
+export function guestProfileScene<T extends { link?: string; data?: SectionRow[] }>(
     route: T | undefined,
     initialLink?: string,
 ) {
@@ -70,4 +70,17 @@ export function emptyProfileFeedFirst(route?: {
     data?: readonly unknown[]
 }): boolean {
     return route?.initialGuestProfile === true && route.endpoint?.unit === 'feed' && route.data?.length === 0
+}
+
+/** A static gallery is a short sequence of Studio blocks. Virtualizing just
+ * its first rows can omit the photo entirely from the initial document. */
+export function isStaticGallery(route?: { endpoint?: { request_url?: string }; data?: SectionRow[] }): boolean {
+    if (route?.endpoint?.request_url || !Array.isArray(route?.data)) return false
+    return route.data.some(row => row?.type === 'block' && Array.isArray(row.data?.content)
+        && row.data.content.some(item => {
+            if (item?.type !== 'browse_simple') return false
+            const data = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
+            const view = data?.params?.view
+            return (view === 'gallery' || view === 'galery') && Array.isArray(data?.data) && data.data.length > 0
+        }))
 }

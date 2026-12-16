@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -76,4 +76,17 @@ test('the empty guest feed precedes sidebar rows without displacing configured b
     assert.equal(emptyProfileFeedFirst({ ...initial, endpoint: { unit: 'card' } }), false)
     assert.equal(emptyProfileFeedFirst({ ...initial, initialGuestProfile: false }), false)
     assert.equal(emptyProfileFeedFirst(undefined), false)
+})
+
+test('only populated static galleries use document flow, regardless of block order', () => {
+    const gallery = (view: string, data: unknown[]) => ({
+        type: 'block', data: { content: [{ type: 'browse_simple', data: { params: { view }, data } }] },
+    })
+    const data = [gallery('row', [1]), gallery('list', [2]), gallery('gallery', [3])]
+    assert.equal(isStaticGallery({ data }), true)
+    assert.equal(isStaticGallery({ data: [gallery('galery', [1])] }), true)
+    assert.equal(isStaticGallery({ data, endpoint: { request_url: '/browse' } }), false)
+    assert.equal(isStaticGallery({ data: [gallery('gallery', []), ...data.slice(0, 2)] }), false)
+    assert.equal(isStaticGallery({ data: [{ type: 'block' }] }), false)
+    assert.equal(isStaticGallery(), false)
 })
