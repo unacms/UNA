@@ -36,6 +36,7 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
     const itemRefs = useRef([]);
     const itemRefsMore = useRef();
     const itemsRowRef = useRef(null);
+    const menuRef = useRef(null);
     // `allowZeroPersistant` wins on every viewport so a "more" menu paired with a
     // sibling that renders the persistent buttons can collapse fully (0 inline).
     // Otherwise desktop shows the full persistent count inline and mobile caps at 1.
@@ -54,7 +55,9 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
     useEffect(() => {
         if (isFixedCount || !itemRefs.current.length) return;
         const measure = () => {
-            const menuWidth = width;
+            // The stats can wrap as actions move in and out of More. Read
+            // both widths from the same layout, never a previous row size.
+            const menuWidth = guestWeb ? menuRef.current?.offsetWidth ?? width : width;
             let visibleWidth = offsetWidth + (itemRefsMore?.current ? itemRefsMore?.current?.offsetWidth : 0);
             let visibleCount = 0;
             // The row's gap takes room between the items too: without it a row that only just
@@ -90,6 +93,7 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
         // load or their labels change. Measure the rendered buttons again.
         if (!guestWeb || typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(measure);
+        if (menuRef.current) observer.observe(menuRef.current);
         for (const item of itemRefs.current) {
             if (item) observer.observe(item);
         }
@@ -170,7 +174,8 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
                
                 className="flex-row items-center gap-2"
                 horizontal={true}
-                onLayout={handleLayout}
+                ref={menuRef}
+                onLayout={guestWeb && typeof ResizeObserver !== 'undefined' ? undefined : handleLayout}
             >
                 <View ref={itemsRowRef} className={menuClasses} >
                     {
