@@ -45,23 +45,40 @@ export function isEmptyGuestTextBlock(row?: SectionRow): boolean {
         && content[0]?.type === 'entity_text' && content[0].data === false
 }
 
-/** A Studio showcase and its companion previews already have their rows.
- * A live list or other widget must retain its own loading state. */
+/** Explore shows its Studio previews only before a search is active. */
+function isExploreWindow(item: { type?: string; data?: unknown }): boolean {
+    if (item.type !== 'static') return false
+    const search = item.data as { element?: string; mode?: string; query?: unknown } | undefined
+    return search?.element === 'search_window' && search.mode === 'explore'
+        && !!search.query && typeof search.query === 'object' && !Object.keys(search.query).length
+}
+
+/** Keep the field or showcase with its populated previews. Live lists
+ * and other widgets retain their own loading state. */
 function isShowcasePage(rows: SectionRow[]): boolean {
+    let explore = false
+    let populated = false
     let showcase = false
     const ready = rows.every(row => {
         const content = row?.data?.content
         if (row?.type !== 'block' || !Array.isArray(content) || !content.length) return false
         return content.every(item => {
+            if (item && isExploreWindow(item)) {
+                explore = true
+                return true
+            }
             if (item?.type === 'menu') return true
             if (item?.type !== 'browse_simple') return false
             const preview = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
             if (!Array.isArray(preview?.data)) return false
-            if (preview.params?.view === 'showcase' && preview.data.length) showcase = true
+            if (preview.data.length) {
+                populated = true
+                if (preview.params?.view === 'showcase') showcase = true
+            }
             return true
         })
     })
-    return ready && showcase
+    return ready && populated && (showcase || explore)
 }
 
 /** The initial web profile should keep its biography until the rest of the page

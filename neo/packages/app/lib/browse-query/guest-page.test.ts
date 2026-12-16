@@ -89,6 +89,18 @@ test('a populated showcase can stay with its menus and loaded previews only', ()
     assert.equal(isStaticGallery({ data: [block('browse_simple', { params: { view: 'showcase' }, data: [] })] }), false)
 })
 
+test('Explore keeps loaded previews with the initial search field only', () => {
+    const search = (query: unknown, mode = 'explore') => ({
+        type: 'block', data: { content: [{ type: 'static', data: { element: 'search_window', mode, query } }] },
+    })
+    const list = { type: 'block', data: { content: [{ type: 'browse_simple', data: { data: [1] } }] } }
+    assert.equal(isStaticGallery({ data: [search({}), list] }), true)
+    assert.equal(isStaticGallery({ data: [search({ keyword: 'books' }), list] }), false)
+    assert.equal(isStaticGallery({ data: [search({}, 'modal'), list] }), false)
+    assert.equal(isStaticGallery({ data: [search({})] }), false)
+    assert.equal(isStaticGallery({ data: [search({}), list], endpoint: { request_url: '/browse' } }), false)
+})
+
 test('only populated static galleries use document flow, regardless of block order', () => {
     const gallery = (view: string, data: unknown[]) => ({
         type: 'block', data: { content: [{ type: 'browse_simple', data: { params: { view }, data } }] },
