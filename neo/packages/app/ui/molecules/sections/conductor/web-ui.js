@@ -34,6 +34,7 @@ import {
     LeftColumnMenuDropdown,
     Addon,
     TabItem,
+    useGuestTabHref,
     TabList,
     ListScene,
     FiltersButton,
@@ -731,6 +732,7 @@ function TabMenuItem({ item }) {
 /** Row inside the "▾" overflow dropdown; closes the dropdown on select. */
 const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
     const { onSelect } = useContext(TabMenuContext)
+    const href = useGuestTabHref(item)
     const { t } = useTranslation()
     const { title, icon, menu_settings } = item
     const itemClassName = menu_settings?.class ? ` ${menu_settings.class}` : ''
@@ -750,6 +752,7 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
         return (
             <Pressable
                 className={itemClassName}
+                href={href}
                 accessibilityRole="link"
                 accessibilityLabel={decodeTextNode(title)}
                 onPress={handlePress}
@@ -765,6 +768,7 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
     return (
         <Pressable
             className={itemClassName}
+            href={href}
             onPress={handlePress}
         >
             <Row className="web:hover:cursor-pointer justify-between flex flex-row h-10 px-3 text-base rounded-xl web:hover:bg-muted items-center ">
