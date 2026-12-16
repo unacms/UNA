@@ -1,9 +1,10 @@
-import { memo } from "react";
+import { memo, Suspense, useState } from 'react';
+import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
 // Each unit is its own chunk (see lib/dynamic-fallback.js).
-const GeneralContentList = dynamic(() => import('./general-content-list'), { loading: DynamicFallback });
+const GeneralContentList = dynamic(() => import('./general-content-list'));
 const GeneralProfileList = dynamic(() => import('./general-profile-list'), { loading: DynamicFallback });
 const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
 const Activity = dynamic(() => import('./activity'), { loading: DynamicFallback });
@@ -14,7 +15,16 @@ const SearchResults = dynamic(() => import('./search-results'), { loading: Dynam
 const Invitations = dynamic(() => import('./invitations'), { loading: DynamicFallback });
 
 
-const GeneralContentList_ = memo(GeneralContentList)
+// Keep server-rendered cards inside the page's hydration boundary. A null
+// fallback per card lets the virtual grid measure empty cells as the chunks
+// load. Rows added later (scroll, filters, native) still suspend separately.
+// Keep that choice for the life of the row so hydration never remounts it.
+const GeneralContentList_ = memo(function ContentList(props) {
+    const hydrated = useHydrated();
+    const [clientOnly] = useState(hydrated);
+    const card = <GeneralContentList {...props} />;
+    return clientOnly ? <Suspense fallback={null}>{card}</Suspense> : card;
+});
 
 export const componentsMapDefault = {
     'general-content-list': GeneralContentList_,
