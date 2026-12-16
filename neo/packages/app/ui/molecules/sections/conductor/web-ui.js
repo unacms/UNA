@@ -40,7 +40,7 @@ import {
 } from './shared-ui'
 import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
-import { guestProfileScene, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
@@ -275,7 +275,9 @@ export const TabScene = ({
 
     // Static sections have no query. A browse section needs its matching first
     // page, otherwise its blocks still belong to the loading state.
-    const renderGuestRows = !currentUser && !hydrated && !fillViewport && (!!guestPage || !pageRoute?.endpoint?.request_url)
+    const guestGallery = !currentUser && !fillViewport && layoutName !== 'profile' && isStaticGallery(pageRoute)
+    const renderGuestRows = !currentUser && !hydrated && !fillViewport && !guestGallery
+        && (!!guestPage || !pageRoute?.endpoint?.request_url)
     const uniListProps = useMemo(() => ({
         listState: pageRoute?.state,
         mode: layout == 'w-full' ? 'simple' : '',
@@ -283,14 +285,18 @@ export const TabScene = ({
         // Viewport-locked pages (tasks-home) own their own scroller; skip
         // Virtuoso so the single page block can fill and scroll internally.
         useWindowScroll: !fillViewport,
-        no_scroll: fillViewport,
+        // Keep the gallery in the initial document with the surrounding Studio blocks.
+        no_scroll: fillViewport || guestGallery,
+        flowLayout: guestGallery,
         // Virtuoso otherwise renders zero rows on the server, even with initial query data.
         ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage])
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage, guestGallery])
 
-    const sceneRoute = useMemo(() =>
-        currentUser || layoutName !== 'profile' ? pageRoute : guestProfileScene(pageRoute, initialProfile),
-    [pageRoute, currentUser, layoutName, initialProfile])
+    const sceneRoute = useMemo(() => {
+        if (guestGallery) return { ...pageRoute, guestGallery }
+        if (!currentUser && layoutName === 'profile') return guestProfileScene(pageRoute, initialProfile)
+        return pageRoute
+    }, [pageRoute, currentUser, layoutName, initialProfile, guestGallery])
 
     // Mirror the side panel's responsive visibility for the first paint.
     // Once the tier is known the normal Studio filtering takes over.
