@@ -1,4 +1,5 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
+import { useHydrated } from 'app/context/measure'
 import dynamic from 'next/dynamic'
 import { appStatic } from 'app/lib/app-static'
 import { DynamicFallback } from 'app/lib/dynamic-fallback'
@@ -24,13 +25,16 @@ const CORE = {
  */
 export default function ElementStatic({ data, blockWrapperProps, extraProps }) {
     const element = data?.element
+    const hydrated = useHydrated()
+    // Only the initial field hydrates with its previews. Later tab switches
+    // suspend locally. Keep that boundary stable while the user types.
+    const [initialField] = useState(() => !hydrated && element === 'search_window' && !!extraProps?.guestGallery)
     if (!element) return null
 
     const Core = Object.hasOwn(CORE, element) ? CORE[element] : null
 
     const component = appStatic('components_' + element, { data }) ?? (Core ? <Core data={data} /> : null)
-    // The initial field and the Explore previews must enter the document together.
-    const separate = element === 'search_window' && !extraProps?.guestGallery
+    const separate = element === 'search_window' && !initialField
     return (
         <BlockWrapper {...blockWrapperProps}>
             {separate ? <Suspense fallback={null}>{component}</Suspense> : component}
