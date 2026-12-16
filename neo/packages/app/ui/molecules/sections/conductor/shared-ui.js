@@ -1,4 +1,4 @@
-import { isGuestLeadCard } from 'app/lib/browse-query/guest-page'
+import { isGuestLeadCard, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
 import { useCurrentUserStore } from 'app/context/user'
 import { conductorTabHref } from 'app/lib/conductor-route-match'
@@ -826,6 +826,7 @@ function ListBody({
     route,
     scene,
     headerInList,
+    separateGridBlocks,
     showListPreload,
     listRef,
     handleEndReached,
@@ -845,7 +846,7 @@ function ListBody({
     // the page's comes from the block's Studio override: later requests have no block to ask.
     const pageEmptyState = route?.endpoint?.empty_state
     const emptyState = resolveBrowseEmptyState(pageEmptyState, scene.emptyState)
-    const { shell, inShell, listEndpoint, listRows, rowsBefore, rowsAfter } = useResultsShell({ route, scene, headerInList, wantsPreload })
+    const { shell, inShell, listEndpoint, listRows, rowsBefore, rowsAfter } = useResultsShell({ route, scene, headerInList, separateGridBlocks, wantsPreload })
     const noContent = NoContent
         ? <NoContent endpoint={route?.endpoint} preview={scene.skeletonPreview} state={emptyState} fromSkeletons={sawSkeletons} fill={!inShell} />
         : null
@@ -891,11 +892,24 @@ function ListBody({
                 <>
                     {emptyFirst ? noContent : null}
                     {list}
+                    {renderPageBlocks(route, rowsAfter, scene.blockClassName)}
                     {!headerInList && !emptyFirst && scene.showNoContent ? noContent : null}
                 </>
             )}
         </>
     )
+}
+
+function renderPageBlocks(route, rows, otherRow, firstClassName = otherRow) {
+    return rows.map((item, idx) => (
+        <View key={item.id} className="w-full">
+            <ItemRenderer
+                route={route}
+                item={item}
+                blockClassName={idx === 0 ? firstClassName : otherRow}
+            />
+        </View>
+    ))
 }
 
 /**
@@ -910,18 +924,9 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
         hasChrome: Boolean(scene.chrome),
         hasRowsBefore: rowsBefore.length > 0,
     })
-    const renderRows = (rows, firstClassName = otherRow) => rows.map((item, idx) => (
-        <View key={item.id} className="w-full">
-            <ItemRenderer
-                route={route}
-                item={item}
-                blockClassName={idx === 0 ? firstClassName : otherRow}
-            />
-        </View>
-    ))
     return (
         <>
-            {renderRows(rowsBefore, firstRowBefore)}
+            {renderPageBlocks(route, rowsBefore, otherRow, firstRowBefore)}
             {/* In the column's inset like the page's other blocks, 16px under the tabs as the side columns'. */}
             <BlockWrapper block={shell} config={shell.config} listShell wrapperClassses={shellWrapper}>
                 {/* The grid spaces its cards 16px from its edges itself: inside the block's padding they
@@ -929,7 +934,7 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
                 <View className="-m-4">{children}</View>
                 {scene.showNoContent ? noContent : null}
             </BlockWrapper>
-            {renderRows(rowsAfter)}
+            {renderPageBlocks(route, rowsAfter, otherRow)}
         </>
     )
 }
@@ -943,7 +948,7 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
  * other blocks (above or under the list) and, below the right column's breakpoint, that column's blocks
  * stay outside it, where they were.
  */
-function useResultsShell({ route, scene, headerInList, wantsPreload }) {
+function useResultsShell({ route, scene, headerInList, separateGridBlocks, wantsPreload }) {
     const shell = route?.endpoint?.block
     const isSearched = hasFilterValues(route?.endpoint?.params?.filters)
     const hasSomething = !scene.isEmpty || scene.showNoContent || (wantsPreload && isSearched)
@@ -953,6 +958,7 @@ function useResultsShell({ route, scene, headerInList, wantsPreload }) {
         [inShell, route?.endpoint]
     )
     const rows = useMemo(() => {
+        if (!inShell && separateGridBlocks) return { rowsBefore: EMPTY_LIST_ITEMS, ...splitGuestGridRows(scene.rows) }
         if (!inShell) return { listRows: scene.rows, rowsBefore: EMPTY_LIST_ITEMS, rowsAfter: EMPTY_LIST_ITEMS }
         const beforeIds = new Set(filterConductorPageBlocks(route?.data).filter((item) => !item.afterList).map((item) => item.id))
         const blocks = scene.rows.filter((item) => item?.type === 'block')
@@ -961,7 +967,7 @@ function useResultsShell({ route, scene, headerInList, wantsPreload }) {
             rowsBefore: blocks.filter((item) => beforeIds.has(item.id)),
             rowsAfter: blocks.filter((item) => !beforeIds.has(item.id)),
         }
-    }, [inShell, scene.rows, route?.data])
+    }, [inShell, separateGridBlocks, scene.rows, route?.data])
     return { shell, inShell, listEndpoint, ...rows }
 }
 
@@ -1001,6 +1007,7 @@ function hasFilterValues(filters) {
 export function ListScene({
     route,
     headerInList = false,
+    separateGridBlocks = false,
     showListPreload = false,
     listRef,
     handleEndReached,
@@ -1022,6 +1029,7 @@ export function ListScene({
                 route={route}
                 scene={scene}
                 headerInList={headerInList}
+                separateGridBlocks={separateGridBlocks}
                 showListPreload={showListPreload}
                 listRef={listRef}
                 handleEndReached={handleEndReached}

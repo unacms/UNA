@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { splitGuestGridRows, isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -120,4 +120,13 @@ test('only a real first row matching the guest page gets the lead image hint', (
     assert.equal(isGuestLeadCard(2, { id: 3 }, 0), false)
     assert.equal(isGuestLeadCard(2, { id: 2, skeleton: true }, 0), false)
     assert.equal(isGuestLeadCard(undefined, {}, 0), false)
+})
+
+test('guest grids keep cards together and stack sidebar and after-list blocks in Studio order', () => {
+    const cards = [{ type: 'post', id: 1 }, { type: 'post', id: 2 }]
+    const blocks = [{ type: 'block', id: 3 }, { type: 'block', id: 4 }]
+    assert.deepEqual(splitGuestGridRows([...cards, ...blocks]), { listRows: cards, rowsAfter: blocks })
+    assert.deepEqual(splitGuestGridRows(blocks), { listRows: [], rowsAfter: blocks })
+    assert.equal(splitGuestGridRows(cards).listRows, cards)
+    assert.deepEqual(splitGuestGridRows([]), { listRows: [], rowsAfter: [] })
 })

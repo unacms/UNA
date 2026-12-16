@@ -72,8 +72,8 @@ export type UniListProps<T = any> = {
     scrollProps?: { headerHeight?: number; [key: string]: unknown }
 
     // Web only (ignored on native)
-    /** 'simple' = single column list, else grid. */
-    mode?: 'simple' | '' | string
+    /** 'simple' = single column, 'stacked' = variable-height cards with layout insets, else grid. */
+    mode?: 'simple' | 'stacked' | '' | string
     /** Fixed height → own scroller; none → window scroll. */
     height?: number | string
     useWindowScroll?: boolean
