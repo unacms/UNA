@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
@@ -10,6 +11,16 @@ import DataTable from './table';
 import Static from './static';
 import Mockup from './mockup';
 
+// Author, entry and actions arrive together in guest page HTML. Let the page
+// hydrate them together so a row cannot collapse as its neighbours load.
+// Client-only, modal and native rows keep their own loading boundary.
+function entryRow(Component) {
+    return function EntryRow(props) {
+        const row = <Component {...props} />;
+        return props.initialGuestEntry ? row : <Suspense fallback={null}>{row}</Suspense>;
+    };
+}
+
 // Everything else is its own chunk: fetched when a page renders it, and
 // preloaded in the HTML when it was rendered during SSR (see lib/dynamic-fallback.js).
 const Browse = dynamic(() => import('./browse'), { loading: DynamicFallback });
@@ -21,12 +32,12 @@ const Informer = dynamic(() => import('./informer'), { loading: DynamicFallback 
 const Onboarding = dynamic(() => import('./onboarding'), { loading: DynamicFallback });
 const Login = dynamic(() => import('./login'), { loading: DynamicFallback });
 const Redirect = dynamic(() => import('./redirect'), { loading: DynamicFallback });
-const EntityPoll = dynamic(() => import('./entity-poll'), { loading: DynamicFallback });
+const EntityPoll = entryRow(dynamic(() => import('./entity-poll')));
 const EntityAttachments = dynamic(() => import('./entity-attachments'), { loading: DynamicFallback });
 const MarketAttachments = dynamic(() => import('./market-attachments'), { loading: DynamicFallback });
-const EntityAuthor = dynamic(() => import('./entity-author'), { loading: DynamicFallback });
-const EntityActions = dynamic(() => import('./entity-actions'), { loading: DynamicFallback });
-const EntityInfo = dynamic(() => import('./entity-info'), { loading: DynamicFallback });
+const EntityAuthor = entryRow(dynamic(() => import('./entity-author')));
+const EntityActions = entryRow(dynamic(() => import('./entity-actions')));
+const EntityInfo = entryRow(dynamic(() => import('./entity-info')));
 const EntityCover = dynamic(() => import('./entity-cover'), { loading: DynamicFallback });
 const ProfileMenu = dynamic(() => import('./profile-menu'), { loading: DynamicFallback });
 const CategoriesList = dynamic(() => import('./categories-list'), { loading: DynamicFallback });
@@ -42,7 +53,7 @@ const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback 
 const CommentContent = dynamic(() => import('./comment-content'), { loading: DynamicFallback });
 const ProfileList = dynamic(() => import('./profiles-list'), { loading: DynamicFallback });
 const Logout = dynamic(() => import('./logout'), { loading: DynamicFallback });
-const EntityText = dynamic(() => import('./entity-text'), { loading: DynamicFallback });
+const EntityText = entryRow(dynamic(() => import('./entity-text')));
 EntityText.checkEmpty = entityTextCheckEmpty;
 const AiAgent = dynamic(() => import('./ai_agent'), { loading: DynamicFallback });
 const AiAgentsAdmin = dynamic(() => import('./ai_agents_admin'), { loading: DynamicFallback });

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
+import { useState, useDeferredValue, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { View } from 'app/design/view';
 import { BlockByName, DataByName } from 'app/components/block';
 import { LAYOUT_BREAKPOINTS, isNativeTabsEnabled, findElementBySource } from 'app/lib/util';
@@ -8,7 +8,7 @@ import { EdgeBlurView, edgeBlurConfig } from 'app/ui/atoms/edge-blur';
 import { Platform } from 'react-native'
 import { useLocalSearchParams } from 'app/lib/hooks/router'
 import emitter, { EVENTS } from 'app/context/emitter';
-import { useIsDesktop, useWindowHeight, useBreakpoint, useBreakpointName } from 'app/context/measure';
+import { useHydrated, useIsDesktop, useWindowHeight, useBreakpoint, useBreakpointName } from 'app/context/measure';
 import { appSetting } from 'app/lib/util';
 import { Block as BlockJs } from 'app/ui/molecules/page/page-block';
 import {
@@ -165,7 +165,14 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const windowHeight = useWindowHeight();
     const insets = useSafeAreaInsets();
     const { currentUser } = useCurrentUser();
-    const isDesktop = useIsDesktop();
+    const desktop = useIsDesktop();
+    const hydrated = useHydrated();
+    // Keep the same boundary when the touch layout remounts the server-rendered rows.
+    const [fromServer] = useState(!hydrated);
+    const initialGuestEntry = fromServer && !data?.user && !currentUser && !isModal && !embedded;
+    // Keep the visible entry while the folded sidebar's chunks are loading.
+    const deferredDesktop = useDeferredValue(desktop);
+    const isDesktop = initialGuestEntry ? deferredDesktop : desktop;
     const [replyId, setReplyId] = useState<string | false>(false);
     const [scrollToEnd, setScrollToEnd] = useState<string | boolean>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -301,6 +308,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                     <BlockByName
                         key={`primary_${value.name}`}
                         isModal={isModal}
+                        initialGuestEntry={initialGuestEntry}
                         data={data}
                         name={value}
                         contentOnly
@@ -312,6 +320,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                     <BlockByName
                         key={value.name}
                         isModal={isModal}
+                        initialGuestEntry={initialGuestEntry}
                         data={data}
                         name={value}
                         contentOnly
@@ -344,6 +353,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         ? mainBlocks.filter((item) => !isOwnedCommentsThreadItem(item, data, commentsData, commentsBlockName))
         : mainBlocks;
 
+    const primaryEntry = threadBlocks.find((item) =>
+        blockHasContentType(item, data, 'entity_text') || blockHasContentType(item, data, 'entity_poll'));
     const aItems = useMemo(() => threadBlocks.map((value, index) => ({
         id: `block_${value.name}`,
         data: (
@@ -354,11 +365,13 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                     name={value}
                     contentOnly={true}
                     compact={compact}
+                    initialGuestEntry={initialGuestEntry}
+                    priorityCover={initialGuestEntry && value === primaryEntry}
                     afterTitle={blockHasContentType(value, data, 'entity_text') ? afterTitle : undefined}
                 />
             </View>
         )
-    })), [threadBlocks, data, isModal, afterTitle, compact]);
+    })), [threadBlocks, data, isModal, afterTitle, compact, initialGuestEntry, primaryEntry]);
 
     const isRightCol = sideBarBlocks.length > 0 && isDesktop
     const isLeftCol = leftBarBlocks.length > 0 && isDesktop
