@@ -25,6 +25,7 @@ export type ToolbarConfigItem = {
 /** UNA's toolbar menu as its API sends it: the items, and the button size and shape. */
 export type ToolbarMenu = {
     items?: unknown;
+    button_style?: unknown;
     button_size?: unknown;
     button_shape?: unknown;
 };
@@ -86,7 +87,12 @@ const MEMBER_TOOLBAR_BUTTONS: Record<string, { primary: boolean }> = { login: { 
  * Toolbar (`visitorToolbar: false`) keeps its own look, as Artificer's site draws it: Log in and Sign up labelled, Sign
  * up the main one, every other item an icon.
  */
-export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: ToolbarMenu | null | undefined, { visitorToolbar = true }: { visitorToolbar?: boolean } = {}): ToolbarConfigItem[] {
+export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: ToolbarMenu | null | undefined, {
+    visitorToolbar = true, webStyles,
+}: {
+    visitorToolbar?: boolean;
+    webStyles?: { style: string; primaryStyle: string };
+} = {}): ToolbarConfigItem[] {
     if (!menu || !Array.isArray(menu.items)) return config;
     const first = config.findIndex(isUnaToolbarItem);
     if (first < 0) return config;
@@ -104,7 +110,11 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
         const base = configured.get(name);
 
         if (name === 'search') {
-            const trigger = look.icon ? { borderShape: look.icon } : null;
+            const trigger = look.icon || webStyles?.style ? {
+                ...(webStyles?.style ? { style: webStyles.style } : null),
+                ...base?.trigger,
+                ...(look.icon ? { borderShape: look.icon } : null),
+            } : null;
             fromMenu.push({ ...(base ?? { component: 'search', className: '' }), ...(trigger ? { trigger } : null), ...desktopSize(look) });
             continue;
         }
@@ -118,6 +128,7 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
         const primary = visitorToolbar ? Number(raw.primary) === 1 : !!memberButton?.primary;
         const { title: _title, image: _image, imageSrc: _imageSrc, primary: _primary, ...baseProps } = base?.props ?? {};
         const shape = labelled ? look.labelled : look.icon;
+        const style = primary ? webStyles?.primaryStyle : webStyles?.style;
         fromMenu.push({
             ...base,
             component: 'link',
@@ -126,6 +137,7 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
             href: itemHref(raw.link) ?? base?.href,
             title,
             props: {
+                ...(style ? { style } : null),
                 ...baseProps,
                 neoButton: true,
                 ...(labelled ? { title } : { ...(imageSrc ? { imageSrc } : { image: icon }), accessibilityLabel: title || name }),
@@ -136,7 +148,12 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
         });
     }
 
-    return [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
+    // The small-screen Menu button belongs to the client. Give it the toolbar
+    // surface too, with the same precedence for a project's own button style.
+    const items = [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
+    return webStyles ? items.map((item) => item.component === 'menu_navigation'
+        ? { ...item, props: { style: webStyles.style, ...item.props } }
+        : item) : items;
 }
 
 /**
