@@ -2,7 +2,7 @@
 
 class ProfileCoverCountsTest extends BxDolTestCase
 {
-    public function testEmptyConnectionsDoNotOfferLinksOrLoadPreviewProfiles(): void
+    public function testProfileConnectionsOmitEmptyCountsAndShareOneGuestPreview(): void
     {
         $oMenu = new class extends BxBaseModGroupsMenuViewMeta {
             public function __construct()
@@ -16,6 +16,21 @@ class ProfileCoverCountsTest extends BxDolTestCase
                     public $CNF = ['OBJECT_CONNECTIONS' => 'cover_members_test'];
                     public function isFriends() { return true; }
                 }];
+            }
+
+            public function guestPreview($bShowMembers)
+            {
+                $this->_bIsApi = $this->_bConnectionsPreview = false;
+                $this->_aObject['menu_items'] = ['members' => ['active' => $bShowMembers], 'subscribers' => ['active' => 1]];
+                $this->_oModule->_oTemplate = new class {
+                    public function getConnectionsPreview($iProfile, $aShow)
+                    {
+                        return implode(',', array_keys(array_filter($aShow))) . ':';
+                    }
+                };
+                $aItem = ['title' => '_sys_menu_item_title_sm_subscribers'];
+                $sMembers = $bShowMembers ? $this->_getMenuItemMembers($aItem) : '';
+                return [$sMembers, $this->_getMenuItemSubscribers($aItem)];
             }
 
             public function counts()
@@ -32,6 +47,7 @@ class ProfileCoverCountsTest extends BxDolTestCase
         $oConnection = new class {
             public $count = 0;
             public $lists = 0;
+            public function getCounter() { return (string)$this->count; }
             public function getCounterAPI() { return ['count' => $this->count, 'countf' => (string)$this->count]; }
             public function getConnectedListAPI() { ++$this->lists; return []; }
         };
@@ -47,6 +63,8 @@ class ProfileCoverCountsTest extends BxDolTestCase
             $oConnection->count = 3;
             $this->assertSame(['3', '3', '3', '3'], array_column($oMenu->counts(), 'title'));
             $this->assertSame(4, $oConnection->lists);
+            $this->assertSame(['followers,members:3', '3'], $oMenu->guestPreview(true));
+            $this->assertSame(['', 'followers:3'], $oMenu->guestPreview(false));
         } finally {
             foreach ($aOriginal as $sKey => $oOriginal) {
                 if ($oOriginal === null)

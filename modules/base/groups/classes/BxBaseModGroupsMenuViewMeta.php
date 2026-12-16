@@ -48,6 +48,10 @@ class BxBaseModGroupsMenuViewMeta extends BxBaseModProfileMenuViewMeta
             ]);
         }
 
+        // Guest covers share one preview across the visible membership and follower counts.
+        if(!isLogged())
+            return $this->_getConnectionCounter($oConnection, true, $aItem);
+
         $sIcon = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIconAsHtml(!empty($aItem['icon']) ? $aItem['icon'] : '');
         return $oConnection->getCounter($iContentProfileId, true, ['caption' => $aItem['title'], 'custom_icon' => $sIcon], BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
     }
