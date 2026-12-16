@@ -49,6 +49,11 @@
     min-block-size: var(--bx-control-mini);
 }
 
+.bx-user-unauthorized [data-bx-calendar] a.bx-calendar-event {
+    min-block-size: var(--bx-control-mini);
+    align-items: center;
+}
+
 [data-bx-calendar] .bx-calendar-adjacent .bx-calendar-date {
     color: rgb(var(--bx-text-gray-600));
 }

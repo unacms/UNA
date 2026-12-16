@@ -2236,6 +2236,7 @@ function bx_calendar_options(oDefaults, oOptions)
         // A null hint uses the localized button text in all three views.
         todayHint: null,
         navLinkClass: 'bx-calendar-date',
+        eventClass: 'bx-calendar-event',
         dayCellTopClass: function(oDay) {
             return oDay.isOther ? 'bx-calendar-day-heading bx-calendar-adjacent' : 'bx-calendar-day-heading';
         }
