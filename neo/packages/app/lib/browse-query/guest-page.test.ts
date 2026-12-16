@@ -72,7 +72,10 @@ test('the empty guest feed precedes sidebar rows without displacing configured b
     const profile = { link: '/profile', data: [empty], endpoint: { unit: 'feed' } }
     const initial = guestProfileScene(profile, profile.link)
     assert.equal(emptyProfileFeedFirst(initial), true)
-    assert.equal(emptyProfileFeedFirst({ ...initial, data: [{ type: 'block' }] }), false)
+    const withMembers = { ...initial, data: [{ type: 'block' }] }
+    assert.equal(emptyProfileFeedFirst(withMembers), true)
+    assert.equal(emptyProfileFeedFirst(withMembers, [{ type: 'post' }]), false)
+    assert.equal(emptyProfileFeedFirst({ ...initial, data: undefined }), false)
     assert.equal(emptyProfileFeedFirst({ ...initial, endpoint: { unit: 'card' } }), false)
     assert.equal(emptyProfileFeedFirst({ ...initial, initialGuestProfile: false }), false)
     assert.equal(emptyProfileFeedFirst(undefined), false)
