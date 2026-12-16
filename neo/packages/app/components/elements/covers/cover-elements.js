@@ -8,6 +8,8 @@ import {
     isWeb,
 } from 'app/lib/util'
 import { useThemeValue } from 'app/design/theme'
+import { useLayoutSettingsStore } from 'app/context/layout-settings'
+import { getImageProps } from 'app/lib/image-helpers'
 import Profile from 'app/ui/molecules/profile/profile'
 import { NeoButton } from 'app/design/controls/neo-button/neo-button'
 import { fetcher } from 'app/lib/fetcher'
@@ -99,12 +101,22 @@ export function getCoverBackButton() {
 function CoverDefaultArt({ art, priority }) {
     const dark = art.dark || art.light
     const themeSrc = useThemeValue(art.light, dark)
+    const theme = useLayoutSettingsStore(state => state.layoutSettings?.theme)
 
     if (!isWeb)
         return <View className="absolute inset-0"><Image alt="" view="cover" src={themeSrc} contentFit="cover" nobg /></View>
 
     return (
         <View className="absolute inset-0" aria-hidden>
+            {/* Keep both images lazy. Only the matching system variant should start before layout. */}
+            {priority === 'high' && dark !== art.light && theme === 'auto' ? (
+                <>
+                    <link rel="preload" as="image" fetchPriority="high" media="(prefers-color-scheme: light)"
+                        href={getImageProps({ src: art.light }).normalizedSrc} />
+                    <link rel="preload" as="image" fetchPriority="high" media="(prefers-color-scheme: dark)"
+                        href={getImageProps({ src: dark }).normalizedSrc} />
+                </>
+            ) : null}
             <Image alt="" view="cover" src={art.light} unoptimized
                 className={dark === art.light ? "u-cover" : "u-cover dark:hidden"}
                 priority={dark === art.light && priority === 'high' ? 'high' : undefined}
