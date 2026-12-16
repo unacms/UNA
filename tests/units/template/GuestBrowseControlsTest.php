@@ -47,4 +47,24 @@ class GuestBrowseControlsTest extends BxDolTestCase
         $sProfile = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/profile/template/unit_wo_info.html');
         $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
     }
+
+    public function testWebCounterIconsUseTheNextProfileSize(): void
+    {
+        $oTemplate = new class extends BxBaseModProfileTemplate {
+            public function __construct() {}
+
+            public function supports($sName, $sSize, $bApi = false)
+            {
+                $this->_bIsApi = $bApi;
+                return $this->_isCounterIcon($sName, $sSize);
+            }
+        };
+
+        $this->assertTrue($oTemplate->supports('unit_wo_info_links.html', 'icon'));
+        $this->assertFalse($oTemplate->supports('unit_wo_info_links.html', 'icon', true));
+        $this->assertFalse($oTemplate->supports('unit_wo_info_links.html', 'thumb'));
+        $this->assertFalse($oTemplate->supports('unit_wo_info.html', 'icon'));
+        $sProfile = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/profile/template/unit_wo_info_links.html');
+        $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
+    }
 }

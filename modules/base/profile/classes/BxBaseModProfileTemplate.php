@@ -310,6 +310,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         $sThumb2x = $bThumbUrl && (($sTemplate === 'unit.html' && $sTemplateSize === 'thumb')
             || $this->_isAuthorThumb($sTemplate, $sTemplateSize))
             ? $this->urlAvatar($aData, false) : '';
+        if($bThumbUrl && $this->_isCounterIcon($sTemplate, $sTemplateSize))
+            $sThumb2x = $this->urlThumb($aData, false);
 
         // Before the cover fallback: an allowed cover never authorizes a profile picture.
         $aCardSources = $bThumbUrl && $sTemplateSize === 'card' && $this->_isUnitCard($sTemplate)
@@ -1226,6 +1228,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected function _isAuthorThumb($sTemplate, $sSize)
     {
         return $sTemplate === 'unit_wo_info.html' && $sSize === 'thumb' && !$this->_bIsApi;
+    }
+
+    protected function _isCounterIcon($sTemplate, $sSize)
+    {
+        return $sTemplate === 'unit_wo_info_links.html' && $sSize === 'icon' && !$this->_bIsApi;
     }
 
     protected function _getUnitThumbUrl($sSize, $aData, $bSubstituteNoImage = true)
