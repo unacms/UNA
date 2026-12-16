@@ -23,6 +23,26 @@ class BxForumTemplateTest extends BxDolTestCase
         $this->assertStringContainsString($oCategory->getCategoryTitle(1), $sHtml);
     }
 
+    public function testGuestContextOmitsMissingProfile(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_forum')) {
+            $this->markTestSkipped('Discussions is not enabled.');
+        }
+
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $sClass = $oModule->_oTemplate->getClassName();
+        $aRequest = $_GET;
+        try {
+            $_GET['api'] = 1;
+            $oTemplate = new $sClass($oModule->_oConfig, $oModule->_oDb);
+            $sField = $oModule->_oConfig->CNF['FIELD_ALLOW_VIEW_TO'];
+            $this->assertSame('', $oTemplate->entryContext([$sField => -PHP_INT_MAX]));
+        }
+        finally {
+            $_GET = $aRequest;
+        }
+    }
+
     public function testGuestPollExposesOnlyQuestionAndChoices(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_forum')) {

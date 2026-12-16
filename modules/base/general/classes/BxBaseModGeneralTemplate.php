@@ -638,7 +638,11 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         $iProfileId = - $iContextId;
 
         $oProfile = BxDolProfile::getInstance($iProfileId);
-        if (!$oProfile) 
+        $bGuestApi = $this->_bIsApi && !isLogged();
+        if ($bGuestApi && !($oProfile instanceof BxDolProfile))
+            return '';
+
+        if (!$oProfile)
             $oProfile = BxDolProfileUndefined::getInstance();
 
         if (!$oProfile)
@@ -646,7 +650,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $sName = $oProfile->getDisplayName();
         $sAddon = $sFuncContextAddon ? $this->$sFuncContextAddon($aData, $oProfile) : '';
-        if ($this->_bIsApi && !isLogged()) {
+        if ($bGuestApi) {
             return [bx_api_get_block('profiles_list', [
                 'data' => [BxDolProfile::getData($oProfile)],
                 'guest_context' => [
