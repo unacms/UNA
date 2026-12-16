@@ -5611,8 +5611,11 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
     --bx-post-inset: var(--bx-layout-gap, theme('spacing.4'));
     --bx-post-space: calc(2.5 * var(--bx-density-unit, theme('spacing.1')));
 
-    .bx-layout-cell:has(> .bx-post-byline) {
-        @apply gap-0;
+    .bx-layout-cell > :is(.bx-post-article, .sys-author-profile, .bx-post-trail) {
+        margin-block-start: calc(-1 * var(--bx-post-inset));
+    }
+    .bx-post-byline .sys-author-profile:empty {
+        display: none;
     }
     :is(.bx-post-byline, .bx-post-article, .bx-post-details, .bx-post-trail) > .bx-db-container {
         @apply shadow-none border-0 rounded-none;
@@ -5636,6 +5639,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
         @apply my-0;
     }
     .bx-post-details > .bx-db-container {
+        @apply bg-transparent;
         > .bx-db-header {
             @apply sr-only;
         }

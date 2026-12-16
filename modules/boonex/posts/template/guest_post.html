@@ -13,7 +13,7 @@
     // Keep a single copy of each link, with keyboard and reading order together.
     // Restore the exact Studio positions when the layout returns to two columns.
     const counts = author.querySelector('.sys-author-profile');
-    const extras = counts ? [counts, trail] : [trail];
+    const extras = counts?.childElementCount || counts?.textContent.trim() ? [counts, trail] : [trail];
     const slots = [info, ...extras].map(node => [node, document.createComment('')]);
     function layout() {
         const fold = getComputedStyle(page).getPropertyValue('--bx-post-phone').trim() === '1';
