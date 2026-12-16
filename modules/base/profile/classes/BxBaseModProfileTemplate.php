@@ -798,7 +798,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 'picture_tweak' => $sPictureTweak, 
                 'cover_settins' => isset($CNF['FIELD_PICTURE_POSITION']) ? $this->_getImageSettings($CNF['FIELD_PICTURE'], $aData[$CNF['FIELD_PICTURE_POSITION']], 'page_cover') : '',
                 'picture_href' => $sPictureHref,
-                'bx_if:picture_link_end' => ['condition' => !empty($sPictureHref), 'content' => []],
+                'bx_if:picture_link_end' => ['condition' => !empty($sPictureHref), 'content' => [true]],
                 'bx_if:picture_link' => [
                     'condition' => !empty($sPictureHref),
                     'content' => ['href' => bx_html_attribute($sPictureHref), 'bx_if:is_avatar' => $aAvatarPopup],

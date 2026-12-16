@@ -10,7 +10,7 @@ class GuestCoverLinkTest extends BxDolTestCase
                 $sTemplate = file_get_contents($sRoot . $sModule . '/' . $sFile);
                 $this->assertSame(1, preg_match('~<bx_if:picture_link><a class="bx-base-pofile-cover-thumb.*?</a></bx_if:picture_link_end>~s', $sTemplate, $aMatch));
                 foreach(['', '/edit', '/picture'] as $sHref) {
-                    $sLink = BxDolTemplate::getInstance()->parseHtmlByContent($aMatch[0], [
+                    $aVars = [
                         'bx_if:picture_link' => [
                             'condition' => $sHref !== '',
                             'content' => [
@@ -21,9 +21,12 @@ class GuestCoverLinkTest extends BxDolTestCase
                                 ],
                             ],
                         ],
-                        'bx_if:picture_link_end' => ['condition' => $sHref !== '', 'content' => []],
+                        'bx_if:picture_link_end' => ['condition' => $sHref !== '', 'content' => [true]],
                         'letter' => 'A',
-                    ]);
+                    ];
+                    $oTemplate = BxDolTemplate::getInstance();
+                    $this->assertNotFalse($oTemplate->_compileContent($aMatch[0], '$aVars', 0, $aVars));
+                    $sLink = $oTemplate->parseHtmlByContent($aMatch[0], $aVars);
                     $this->assertStringContainsString('>A</p>', $sLink);
                     $this->assertSame($sHref !== '' ? 1 : 0, preg_match_all('/<a\b/', $sLink));
                     $this->assertSame($sHref !== '' ? 1 : 0, preg_match_all('~</a>~', $sLink));
