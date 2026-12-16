@@ -6,7 +6,7 @@ import { appSetting, formatDateInterval, cloneObject, cn, useDateLocaleTag } fro
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { withMergedItemLists } from 'app/lib/profile-connections'
-import { useIsDesktop, useBreakpointName } from 'app/context/measure'
+import { useHydrated, useIsDesktop, useBreakpointName } from 'app/context/measure'
 import { components } from 'app/components/registry'
 import {
     CoverMenuMeta,
@@ -56,6 +56,7 @@ export function CoverMorphBody({
 }) {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
+    const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     const isDesktop = useIsDesktop()
     const breakpointName = useBreakpointName()
@@ -147,6 +148,7 @@ export function CoverMorphBody({
                 profileData.info?.date_end,
                 t,
                 dateLocaleTag,
+                hydrated ? undefined : 'UTC',
             )}
         </Text>
     )

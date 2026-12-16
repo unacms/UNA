@@ -1,3 +1,4 @@
+import { useHydrated } from 'app/context/measure'
 import Image from 'app/ui/atoms/image'
 import Link from 'app/ui/atoms/link'
 import Embed from 'app/ui/molecules/content/embed'
@@ -68,6 +69,7 @@ export const UnitImages = memo(({ images }) => {
 
 export const GroupView = memo(({ data, styles, url, isCompact }) => {
     const { t } = useTranslation()
+    const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     return (
         <View
@@ -106,7 +108,9 @@ export const GroupView = memo(({ data, styles, url, isCompact }) => {
                                     data.content.date_start,
                                     data.content.date_end || data.content.date_start,
                                     t,
-                                    dateLocaleTag
+                                    dateLocaleTag,
+                hydrated ? undefined : 'UTC',
+                                    hydrated ? undefined : 'UTC'
                                 )}
                             </Text>
                         </Row>

@@ -141,13 +141,17 @@ function resolveLocaleTag(explicit?: string): string {
     return currentDateLocaleTag;
 }
 
-function isSameCalendarDay(a: Date, b: Date): boolean {
+function isSameCalendarDay(a: Date, b: Date, utc: boolean): boolean {
+    if (utc) return a.getUTCFullYear() === b.getUTCFullYear()
+        && a.getUTCMonth() === b.getUTCMonth()
+        && a.getUTCDate() === b.getUTCDate();
     return a.getFullYear() === b.getFullYear()
         && a.getMonth() === b.getMonth()
         && a.getDate() === b.getDate();
 }
 
-function isSameClockTime(a: Date, b: Date): boolean {
+function isSameClockTime(a: Date, b: Date, utc: boolean): boolean {
+    if (utc) return a.getUTCHours() === b.getUTCHours() && a.getUTCMinutes() === b.getUTCMinutes();
     return a.getHours() === b.getHours() && a.getMinutes() === b.getMinutes();
 }
 
@@ -321,24 +325,25 @@ function formatDateUniversal(date: Date, t: TFunction, {
 }
 
 /**
+ * Use UTC through web hydration so both the date text and the decision to collapse a shared day match.
  * "start - end" for two Unix timestamps (seconds), collapsing a shared day or time.
  * Pass `locale` from `useDateLocaleTag()` in anything rendered on the server: the
  * module-level tag switches to the device locale as soon as any component hydrates,
  * so a later-hydrating caller without it renders a different date order than SSR.
  */
-export const formatDateInterval = (dateStart: number, dateEnd: number | null | undefined, t: TFunction, locale: string = currentDateLocaleTag): string => {
+export const formatDateInterval = (
+    dateStart: number,
+    dateEnd: number | null | undefined,
+    t: TFunction,
+    locale: string = currentDateLocaleTag,
+    timeZone?: 'UTC',
+): string => {
     const start = new Date(dateStart * 1000);
     const end = dateEnd ? new Date(dateEnd * 1000) : start;
-
-    const isSingleDate = isSameCalendarDay(start, end);
-    const isSingleTime = isSameClockTime(start, end);
-
-    if (isSingleDate)
-        if (isSingleTime)
-            return formatDate(start, t, { inFuture: true, showTime: true, month: '2-digit', locale });
-        else
-            return formatDate(start, t, { inFuture: true, showTime: true, month: '2-digit', locale }) + ' - ' + formatDate(end, t, { inFuture: true, showTime: true, showDate: false, month: '2-digit', locale });
-    else
-        return formatDate(start, t, { inFuture: true, showTime: true, month: '2-digit', locale }) + ' - ' + formatDate(end, t, { inFuture: true, showTime: true, showDate: true, month: '2-digit', locale });
-
+    const utc = timeZone === 'UTC';
+    const sameDay = isSameCalendarDay(start, end, utc);
+    const options: FormatDateOptions = { inFuture: true, showTime: true, month: '2-digit', locale, timeZone };
+    const first = formatDate(start, t, options);
+    if (sameDay && isSameClockTime(start, end, utc)) return first;
+    return first + ' - ' + formatDate(end, t, { ...options, showDate: !sameDay });
 };
