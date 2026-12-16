@@ -135,7 +135,14 @@ export function CoverMorphBody({
     const metaDate = !!profileData.info?.date_start && (
         <Text
             numberOfLines={1}
-            className="text-muted-foreground text-xs leading-5 uppercase font-semibold tracking-tight"
+            className={cn(
+                'text-muted-foreground text-xs leading-5 uppercase font-semibold tracking-tight',
+                // Local time can add a second date after hydration. Keep the interval
+                // below the counts on narrow guest covers in both renders.
+                Platform.OS === 'web' && !currentUser && metaMenuItems.length > 0 &&
+                    !!profileData.info.date_end && profileData.info.date_end !== profileData.info.date_start &&
+                    'w-full sm:w-auto',
+            )}
         >
             {formatDateInterval(
                 profileData.info?.date_start,
