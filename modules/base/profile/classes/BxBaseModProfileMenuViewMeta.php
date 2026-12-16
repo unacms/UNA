@@ -346,7 +346,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 return false;
 
             return $this->_getMenuItemAPI($aItem, 'text', [
-                'title' => (int)$this->_aContentInfo[$CNF['FIELD_REACTIONS']] . ' ' . _t($aItem['title'])
+                'title' => _tn('_vote_n_reactions', (int)$this->_aContentInfo[$CNF['FIELD_REACTIONS']])
             ]);
         }
 

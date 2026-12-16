@@ -5605,6 +5605,9 @@
 	<string name="_vote_err_reaction_not_available"><![CDATA[Эта реакция недоступна.]]></string>
 	<string name="_vote_err_reactions_limit"><![CDATA[Можно поставить не больше {0} реакций.]]></string>
 	<string name="_vote_err_duplicate_vote"><![CDATA[Повторный голос]]></string>
+        <string name="_vote_n_reactions"><![CDATA[{0} реакций]]></string>
+        <string name="_vote_n_reactions_few"><![CDATA[{0} реакции]]></string>
+        <string name="_vote_n_reactions_one"><![CDATA[{0} реакция]]></string>
         <string name="_vote_n_votes"><![CDATA[{0} голосов]]></string>
 	<string name="_vote_n_votes_few"><![CDATA[{0} голоса]]></string>
 	<string name="_vote_n_votes_one"><![CDATA[{0} голос]]></string>

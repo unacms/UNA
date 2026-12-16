@@ -19,9 +19,9 @@ class ProfileCoverCountsTest extends BxDolTestCase
                 ]]];
             }
 
-            public function counts()
+            public function counts($iReactions = 2)
             {
-                $this->_aContentInfo = ['id' => 123, 'votes' => 8, 'reactions' => 2, 'score' => -2,
+                $this->_aContentInfo = ['id' => 123, 'votes' => 8, 'reactions' => $iReactions, 'score' => -2,
                     'up' => 1, 'down' => 3, 'comments' => 7];
                 $aItem = ['id' => 18, 'title' => '_sys_menu_item_title_sm_reactions'];
                 return [
@@ -65,9 +65,10 @@ class ProfileCoverCountsTest extends BxDolTestCase
                 $this->assertArrayNotHasKey('list', $aItem);
             }
             $this->assertSame([
-                _tn('_vote_n_votes', 8), '2 ' . _t('_sys_menu_item_title_sm_reactions'),
+                _tn('_vote_n_votes', 8), _tn('_vote_n_reactions', 2),
                 _t('_sys_score_n_score', -2), _tn('_cmt_txt_n_comments', 4)
             ], array_column($oMenu->counts(), 'title'));
+            $this->assertSame(_tn('_vote_n_reactions', 1), $oMenu->counts(1)[1]['title']);
             $oView->allowed = false;
             $this->assertFalse($oMenu->views(23));
             $this->assertSame([false, false, false, false], $oMenu->counts());
