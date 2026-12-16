@@ -519,25 +519,24 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
      */
     protected function _getCardImageSources($aData, $sGalleryUrl)
     {
-        $CNF = &$this->_oConfig->CNF;
-        if(bx_is_api() || empty($CNF['FIELD_PICTURE']) || empty($aData[$CNF['FIELD_PICTURE']]) ||
-           empty($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']) || empty($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']) ||
-           preg_match('/[.]svg(?:[?#]|$)/i', $sGalleryUrl))
+        $aConfig = &$this->_oConfig->CNF;
+        if (bx_is_api() || empty($aConfig['FIELD_PICTURE']) || empty($aData[$aConfig['FIELD_PICTURE']]) ||
+           empty($aConfig['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']) || empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']) ||
+           preg_match('/[.]svg(?:[?#]|$)/i', $sGalleryUrl)) {
             return [];
+        }
 
-        $oAvatar = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
-        $oGallery = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']);
-        if(!$oAvatar || !$oGallery)
+        $oAvatar = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $iAvatar = $oAvatar ? (int)$oAvatar->getMaxResizeDimention('Resize', 'w') : 0;
+        $iGallery = $oGallery ? (int)$oGallery->getMaxResizeDimention('Resize', 'w') : 0;
+        if ($iAvatar <= 0 || $iAvatar >= $iGallery) {
             return [];
-
-        $iAvatar = (int)$oAvatar->getMaxResizeDimention('Resize', 'w');
-        $iGallery = (int)$oGallery->getMaxResizeDimention('Resize', 'w');
-        if($iAvatar <= 0 || $iAvatar >= $iGallery)
-            return [];
+        }
 
         // Defer the storage lookup to the signed image endpoint. Most desktop
         // cards never request the alternate image.
-        $sAvatar = $oAvatar->getFileUrlNotReady($aData[$CNF['FIELD_PICTURE']]);
+        $sAvatar = $oAvatar->getFileUrlNotReady($aData[$aConfig['FIELD_PICTURE']]);
         return [
             'avatar_src' => bx_html_attribute($sAvatar),
             'avatar_width' => $iAvatar,
