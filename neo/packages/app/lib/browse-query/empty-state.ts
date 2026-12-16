@@ -49,3 +49,8 @@ export function resolveBrowseEmptyState(
     if (pageEmptyState?.custom) return pageEmptyState;
     return responseEmptyState ?? pageEmptyState ?? null;
 }
+
+/** An explicit empty first page, never a missing payload or an empty slice of a longer thread. */
+export function hasEmptyCommentPage(page?: { total_count?: unknown; data?: unknown } | null): boolean {
+    return page?.total_count === 0 && Array.isArray(page.data) && page.data.length === 0;
+}

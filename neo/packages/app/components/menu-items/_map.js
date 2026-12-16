@@ -1,3 +1,4 @@
+import { guestAction } from 'app/lib/guest-action';
 import { memo, Suspense, useState } from "react";
 import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
@@ -11,8 +12,8 @@ import TopMenu from './topmenu';
 // The other menu item types are each their own chunk (see lib/dynamic-fallback.js).
 const Link = dynamic(() => import('./link'), { loading: DynamicFallback });
 const Button = dynamic(() => import('./button'), { loading: DynamicFallback });
-const Element = dynamic(() => import('./element'), { loading: DynamicFallback });
-const Callback = dynamic(() => import('./callback'), { loading: DynamicFallback });
+const Element = dynamic(() => import('./element'));
+const Callback = dynamic(() => import('./callback'));
 const Modal = dynamic(() => import('./modal'), { loading: DynamicFallback });
 const Submenu = dynamic(() => import('./submenu'), { loading: DynamicFallback });
 const Blockmenu = dynamic(() => import('./blockmenu'), { loading: DynamicFallback });
@@ -32,8 +33,8 @@ const UnitAction = memo(function UnitAction({ guestCard, ...props }) {
 export const componentsMapDefault = {
     link: memo(Link),
     button: memo(Button),
-    element: memo(Element),
-    callback: memo(Callback),
+    element: memo(guestAction(Element)),
+    callback: memo(guestAction(Callback)),
    // modal: memo(Callback),
     modal: memo(Modal),
     dropdown: memo(DropdownItem),

@@ -1,3 +1,4 @@
+import { guestAction } from 'app/lib/guest-action';
 import { memo } from "react";
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
@@ -7,17 +8,17 @@ import HeaderElement from './header/header-element';
 
 // Each molecule is its own chunk: fetched when a page renders it, and preloaded
 // in the HTML when it was rendered during SSR (see lib/dynamic-fallback.js).
-const Likes = dynamic(() => import('./objects/likes'), { loading: DynamicFallback });
-const Stars = dynamic(() => import('./objects/stars'), { loading: DynamicFallback });
-const Reactions = dynamic(() => import('./objects/reactions'), { loading: DynamicFallback });
-const Scores = dynamic(() => import('./objects/scores'), { loading: DynamicFallback });
-const Comments = dynamic(() => import('./objects/comments'), { loading: DynamicFallback });
-const Views = dynamic(() => import('./objects/views'), { loading: DynamicFallback });
-const Features = dynamic(() => import('./objects/features'), { loading: DynamicFallback });
-const Favorites = dynamic(() => import('./objects/favorites'), { loading: DynamicFallback });
-const Reports = dynamic(() => import('./objects/reports'), { loading: DynamicFallback });
-const Reposts = dynamic(() => import('./objects/reposts'), { loading: DynamicFallback });
-const Shares = dynamic(() => import('./objects/shares'), { loading: DynamicFallback });
+const Likes = dynamic(() => import('./objects/likes'));
+const Stars = dynamic(() => import('./objects/stars'));
+const Reactions = dynamic(() => import('./objects/reactions'));
+const Scores = dynamic(() => import('./objects/scores'));
+const Comments = dynamic(() => import('./objects/comments'));
+const Views = dynamic(() => import('./objects/views'));
+const Features = dynamic(() => import('./objects/features'));
+const Favorites = dynamic(() => import('./objects/favorites'));
+const Reports = dynamic(() => import('./objects/reports'));
+const Reposts = dynamic(() => import('./objects/reposts'));
+const Shares = dynamic(() => import('./objects/shares'));
 const Connections = dynamic(() => import('./objects/connections'), { loading: DynamicFallback });
 const ConnectionsExt = dynamic(() => import('./objects/connections-ext'), { loading: DynamicFallback });
 const ConnectionsMenu = dynamic(() => import('./objects/connections-menu'), { loading: DynamicFallback });
@@ -35,17 +36,17 @@ const PushPrompt = dynamic(() => import('./system/push-prompt'), { loading: Dyna
 const AiAgent = dynamic(() => import('./ai-agent/agent'), { loading: DynamicFallback });
 
 export const componentsMapDefault = {
-    likes: memo(Likes),
-    stars: (Stars),
-    reactions: (Reactions),
-    scores: memo(Scores),
-    comments: (Comments),
-    views: memo(Views),
-    features:memo(Features),
-    favorites:memo(Favorites),
-    reports: memo(Reports),
-    reposts: memo(Reposts),
-    shares: memo(Shares),
+    likes: memo(guestAction(Likes)),
+    stars: guestAction(Stars),
+    reactions: guestAction(Reactions),
+    scores: memo(guestAction(Scores)),
+    comments: guestAction(Comments),
+    views: memo(guestAction(Views)),
+    features: memo(guestAction(Features)),
+    favorites: memo(guestAction(Favorites)),
+    reports: memo(guestAction(Reports)),
+    reposts: memo(guestAction(Reposts)),
+    shares: memo(guestAction(Shares)),
     connections: memo(Connections),
     connections_ext: memo(ConnectionsExt),
     connections_menu: memo(ConnectionsMenu),

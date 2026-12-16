@@ -1,3 +1,4 @@
+import { hasEmptyCommentPage } from 'app/lib/browse-query/empty-state';
 import { appSetting, stripTags } from 'app/lib/util';
 import { Pressable, View, Row } from 'app/design/view';
 import UniList from 'app/ui/atoms/unilist'
@@ -128,7 +129,10 @@ export function CommentsBrowse({
     })
     // State, not the ref: the empty placeholder must re-render once the first
     // page lands, even when the list stays empty.
-    const [isLoaded, setIsLoaded] = useState(false)
+    // UNA can already have supplied an empty first page. Render its message
+    // with the thread instead of inserting it above the footer after mount.
+    const [isLoaded, setIsLoaded] = useState(() => Platform.OS === 'web' && !currentUser && !isModal && !embedded
+        && !isCommentId(scrollToIndex) && hasEmptyCommentPage(browse?.data))
 
     const baseParams = {
         //static

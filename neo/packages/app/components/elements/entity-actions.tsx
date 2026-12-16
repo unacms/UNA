@@ -1,3 +1,4 @@
+import { GuestActions } from 'app/lib/guest-action';
 import { View, Row } from 'app/design/view';
 import Menu from 'app/components/menu';
 import { BlockWrapper } from 'app/components/block-wrapper'
@@ -45,36 +46,38 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
     const counters = (appSetting('feed', 'counters_menu') || {}) as Record<string, unknown>
 
     return (
-        <BlockWrapper {...blockWrapperProps}>
-            <Row className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
-                <View className={extraProps?.guestGallery ? "min-w-0 grow" : "min-w-0"}>
-                    <Menu
-                        {...menuData}
-                        alignItems="start"
-                        autoSize={true}
-                        autoFilter={false}
-                        // The look of the buttons is UNA's (Studio > Navigation > the actions menu > "Button style" /
-                        // "Button size"). The defaults are for a menu UNA leaves on Automatic.
-                        params={{
-                            className: compact ? 'gap-x-1' : 'gap-x-2',
-                            button_variant_default: compact ? 'borderless' : 'default',
-                            button_size_default: 'small',
-                            button_rounded: false,
-                            button_full_width: false,
-                            // UNA's Counters for the menu (Studio > Navigation): button groups unless it says otherwise.
-                            ...countersModeParams(mode),
-                        }}
-                    />
-                </View>
-                {stats.length > 0 && (
-                    <Menu
-                        {...data}
-                        items={stats}
-                        displayType="button"
-                        params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false }}
-                    />
-                )}
-            </Row>
-        </BlockWrapper>
+        <GuestActions.Provider value={!!extraProps?.guestGallery}>
+            <BlockWrapper {...blockWrapperProps}>
+                <Row className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
+                    <View className={extraProps?.guestGallery ? "min-w-0 grow" : "min-w-0"}>
+                        <Menu
+                            {...menuData}
+                            alignItems="start"
+                            autoSize={true}
+                            autoFilter={false}
+                            // The look of the buttons is UNA's (Studio > Navigation > the actions menu > "Button style" /
+                            // "Button size"). The defaults are for a menu UNA leaves on Automatic.
+                            params={{
+                                className: compact ? 'gap-x-1' : 'gap-x-2',
+                                button_variant_default: compact ? 'borderless' : 'default',
+                                button_size_default: 'small',
+                                button_rounded: false,
+                                button_full_width: false,
+                                // UNA's Counters for the menu (Studio > Navigation): button groups unless it says otherwise.
+                                ...countersModeParams(mode),
+                            }}
+                        />
+                    </View>
+                    {stats.length > 0 && (
+                        <Menu
+                            {...data}
+                            items={stats}
+                            displayType="button"
+                            params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false }}
+                        />
+                    )}
+                </Row>
+            </BlockWrapper>
+        </GuestActions.Provider>
     );
 }
