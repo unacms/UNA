@@ -35,7 +35,7 @@ function matchesPagerLink(params: GuestPage['params'], pageUrl?: string): boolea
     return sizes.length === 0 || (sizes.length === 1 && sizes[0] === String(size))
 }
 
-type SectionRow = { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }
+type SectionRow = { type?: string; data?: { source?: string; content?: { type?: string; data?: unknown }[] } }
 
 /** A missing biography has no rendered content. As the first virtual row it would
  * make the list measure a blank block before it can show the first real post. */
@@ -72,10 +72,21 @@ export function emptyProfileFeedFirst(route?: {
     return route?.initialGuestProfile === true && route.endpoint?.unit === 'feed' && route.data?.length === 0
 }
 
-/** A static gallery is a short sequence of Studio blocks. Virtualizing just
- * its first rows can omit the photo entirely from the initial document. */
+/** A media view uses the same text element as posts. Only the media
+ * service's own image is eligible for the guest gallery treatment. */
+export function mediaViewPhoto(row?: SectionRow) {
+    if (row?.type !== 'block' || !row.data?.source?.endsWith(':media_view')) return
+    const content = row.data.content
+    if (!Array.isArray(content) || content[0]?.type !== 'entity_text') return
+    const photo = content[0].data as { image?: { src?: string } } | undefined
+    if (photo?.image?.src) return photo
+}
+
+/** A static gallery or media view has a short sequence of Studio blocks.
+ * Virtualizing just its first rows can omit the photo from the document. */
 export function isStaticGallery(route?: { endpoint?: { request_url?: string }; data?: SectionRow[] }): boolean {
     if (route?.endpoint?.request_url || !Array.isArray(route?.data)) return false
+    if (route.data.some(mediaViewPhoto)) return true
     return route.data.some(row => row?.type === 'block' && Array.isArray(row.data?.content)
         && row.data.content.some(item => {
             if (item?.type !== 'browse_simple') return false
