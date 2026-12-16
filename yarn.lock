@@ -3867,10 +3867,10 @@ outlayer@^2.1.0:
     fizzy-ui-utils "^2.0.0"
     get-size "^2.0.2"
 
-ovenplayer@^0.11.0:
-  version "0.11.0"
-  resolved "https://registry.yarnpkg.com/ovenplayer/-/ovenplayer-0.11.0.tgz#8325cc9066330719adaa6f48606e998f0f489d33"
-  integrity sha512-EtcCcYhnROKAGDfnFqCDbJHLbDV/3CX4e65x0VfroHxPp8A2XQPXyqY+W44kum+w/Q0YEImb0W3GKFBX6dwBfw==
+ovenplayer@^0.11.1:
+  version "0.11.1"
+  resolved "https://registry.yarnpkg.com/ovenplayer/-/ovenplayer-0.11.1.tgz#15f1763549eae0cdf24e2a8dd55210d71e7226b3"
+  integrity sha512-UdPsQfmLOnsvy3z+bSD8Wik40u0zwjBbnd70LqtpGNKl/CZlNpY3Ol2mTePmTOdpRtmEbQgo/i1Ik8uqdEbYww==
 
 own-keys@^1.0.1:
   version "1.0.2"
