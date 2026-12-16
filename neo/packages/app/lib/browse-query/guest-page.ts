@@ -1,4 +1,4 @@
-/** A first page embedded by UNA in the guest document, including a genuine empty result. */
+/** The initial page embedded by UNA in the guest document, including a genuine empty result. */
 export interface GuestPage {
     guest_first_page: true
     data: readonly unknown[]
@@ -11,12 +11,28 @@ export interface GuestPage {
 type Endpoint = Partial<Omit<GuestPage, 'data' | 'guest_first_page'>> & { guestPage?: GuestPage }
 
 /** An endpoint replacement or a filter change must use its own query, never the server's original rows. */
-export function matchingGuestPage(endpoint?: Endpoint): GuestPage | undefined {
+export function matchingGuestPage(endpoint?: Endpoint, pageUrl?: string): GuestPage | undefined {
     const page = endpoint?.guestPage
     if (!page?.guest_first_page || !Array.isArray(page.data) || !page.request_url || !page.params) return
     if (page.request_url !== endpoint?.request_url || page.module !== endpoint.module || page.unit !== endpoint.unit) return
-    if (page.params !== endpoint.params || Number(page.params.start) !== 0) return
-    return page
+    if (page.params !== endpoint.params) return
+    if (page.params.start === 0 || page.params.start === '0') return page
+    return matchesPagerLink(page.params, pageUrl) ? page : undefined
+}
+
+/** A guest can open a pager link directly. Check the offset and any explicit
+ * page size before using that slice as the initial rows of the infinite list. */
+function matchesPagerLink(params: GuestPage['params'], pageUrl?: string): boolean {
+    const { start, per_page: size } = params
+    if (typeof start !== 'number' || !Number.isSafeInteger(start) || start <= 0) return false
+    if (typeof size !== 'number' || !Number.isSafeInteger(size) || size <= 0) return false
+    if (typeof pageUrl !== 'string') return false
+    const [path = ''] = pageUrl.split('#')
+    const query = new URLSearchParams(path.split('?')[1] ?? '')
+    const offsets = query.getAll('start')
+    const sizes = query.getAll('per_page')
+    if (offsets.length !== 1 || offsets[0] !== String(start)) return false
+    return sizes.length === 0 || (sizes.length === 1 && sizes[0] === String(size))
 }
 
 type ProfileRow = { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }
