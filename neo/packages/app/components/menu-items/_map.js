@@ -33,8 +33,8 @@ const UnitAction = memo(function UnitAction({ guestCard, ...props }) {
 export const componentsMapDefault = {
     link: memo(Link),
     button: memo(Button),
-    element: guestAction(Element),
-    callback: guestAction(Callback),
+    element: memo(guestAction(Element)),
+    callback: memo(guestAction(Callback)),
    // modal: memo(Callback),
     modal: memo(Modal),
     dropdown: memo(DropdownItem),
