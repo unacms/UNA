@@ -716,3 +716,15 @@
         margin-block-start: calc(-1 * var(--neo-tabs-reserve, 0px));
     }
 }
+
+/* Give a short profile the same scroll room as the cover driver before its
+ * first measurement. The driver's measured inline height then takes over. */
+.guest-profile-content {
+    --neo-profile-top: var(--neo-profile-header);
+    min-height: calc(100dvh - var(--neo-profile-top) - var(--neo-profile-strip) - var(--neo-section-tabs-height));
+}
+@media (width < theme(--breakpoint-lg)) {
+    .guest-profile-content {
+        --neo-profile-top: 0px;
+    }
+}

@@ -756,6 +756,31 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         }
     }
 
+    /** The same visible posts and pagination for a guest profile page and its feed endpoint. */
+    public function getViewBlockApi($aParams)
+    {
+        $this->_bPostsHasMore = null;
+        $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions_all'));
+        if(!$oMenuActions)
+            $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions'));
+
+        $oMenuManage = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_manage'));
+
+        $aPosts = $this->getPosts(array_merge($aParams, ['return_data_type' => 'array']));
+        $this->_primePostsApiProfiles($aPosts);
+
+        foreach($aPosts as &$aPost) {
+            $aPost = array_merge($aPost, [
+                'menu_actions' => $oMenuActions,
+                'menu_manage' => $oMenuManage
+            ]);
+
+            $aPost = $this->_getPostApi($aPost, $aParams);
+        }
+
+        return $aPosts;
+    }
+
     public function getViewBlock($aParams)
     {
         $oModule = $this->getModule();
@@ -767,25 +792,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(defined('BX_API_PAGE'))
                 return [];
 
-            $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions_all'));
-            if(!$oMenuActions)
-                $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions'));
-
-            $oMenuManage = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_manage'));
-
-            $aPosts = $this->getPosts(array_merge($aParams, ['return_data_type' => 'array']));
-            $this->_primePostsApiProfiles($aPosts);
-
-            foreach($aPosts as &$aPost) {
-                $aPost = array_merge($aPost, [
-                    'menu_actions' => $oMenuActions,
-                    'menu_manage' => $oMenuManage
-                ]);
-
-                $aPost = $this->_getPostApi($aPost, $aParams);
-            }
-
-            return $aPosts;
+            return $this->getViewBlockApi($aParams);
         }
 
         list($sContent, $sLoadMore, $sBack, $sEmpty, $iEvent, $bEventsToLoad) = $this->getPosts($aParams);

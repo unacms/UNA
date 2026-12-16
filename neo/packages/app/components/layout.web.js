@@ -82,7 +82,7 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
             {hasSidebar && <AppSidebar pageData={data} />}
             {!isDesktop && <Informer />}
             <HeaderOptionsProvider>
-                <PageHeader layoutName={layoutName} pageData={data} />
+                <PageHeader layoutName={layoutName} pageData={data} guestProfile={!currentUser && layoutName === 'profile'} />
                 <Content layoutName={layoutName} currentUser={currentUser} url={data?.url} stripInMain={isDesktop}>{children}</Content>
             </HeaderOptionsProvider>
             <Footer />

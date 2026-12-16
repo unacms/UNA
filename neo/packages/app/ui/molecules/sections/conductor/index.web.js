@@ -1,4 +1,5 @@
 import { useCallback, useState, useEffect, useMemo } from 'react'
+import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
 import { isPageTitleOn } from 'app/lib/page-cover';
 import { View } from 'app/design/view'
@@ -489,6 +490,7 @@ export function Conductor({
 
     // Until hydration the tab bar lives inside the page. On touch widths it then moves
     // into the header. Mark only the guest sections that actually make that hand-off.
+    const guestProfileCover = !currentUser && layoutName === 'profile' && data?.cover_block?.profile && !isHideCover
     const movesGuestTabs = !currentUser && !isUseCurrentHeader && !isTasksHome && !hydrated
     const rightColumn = hasRightColumn ? (
         <RightColumnContainer
@@ -524,7 +526,11 @@ export function Conductor({
                 // Grows to the wrapper's viewport min-height (flex-auto), so the columns and the
                 // column line reach the page bottom on a short or empty tab, as on wiki pages.
                 // `conductor-tab-content` is a hook: web-ui.js and use-cover-morph-driver.web.js find this element by it.
-                className={`conductor-tab-content ${contentWidth} mx-auto${isTasksHome ? ' min-h-0 flex-1 h-full overflow-hidden' : ' flex-auto'}${sectionRootHidden}`}
+                className={`conductor-tab-content${guestProfileCover ? ' guest-profile-content' : ''} ${contentWidth} mx-auto${isTasksHome ? ' min-h-0 flex-1 h-full overflow-hidden' : ' flex-auto'}${sectionRootHidden}`}
+                style={guestProfileCover ? {
+                    '--neo-profile-header': `${pageHeaderHeight}px`,
+                    '--neo-profile-strip': `${getCoverMorphSizing(isDesktop).stripH}px`,
+                } : undefined}
             >
                 <TabSceneHeader
                     route={activeRoute}
