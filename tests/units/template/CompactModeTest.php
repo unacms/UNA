@@ -31,6 +31,9 @@ class CompactModeTest extends BxDolTestCase
         $sJs = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/js/view.js');
 
         $this->assertStringContainsString('bx-menu-hor', $sTpl);
+        $this->assertMatchesRegularExpression('/<ul [^>]*aria-label="__label_group__"[^>]*>/', $sTpl);
+        $this->assertStringNotContainsString('role="group"', $sTpl);
+        $this->assertSame(2, preg_match_all('/<li\s/', $sTpl));
         $this->assertStringContainsString('bx-stl-mil-sm', $sTpl);
         $this->assertStringContainsString('data-bx-tl-feed-density="compact"', $sTpl);
         $this->assertStringContainsString("bx_tl_set_feed_density('compact')", $sTpl);
