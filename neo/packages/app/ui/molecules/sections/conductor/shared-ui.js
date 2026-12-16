@@ -21,6 +21,7 @@ import {
     UNIFIED_CARD_LIST_SURFACE_CLASS,
 } from 'app/lib/list-layout'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
+import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { useScreenTier } from 'app/context/measure'
 import { useInplacePage } from 'app/context/inplace-edit'
 import { inplaceItemMarks } from 'app/components/elements/inplace-edit/inplace-marks'
@@ -102,6 +103,7 @@ export const LeftColumnContent = memo(function LeftColumnContent({
     const items = itemsProp ?? route?.leftbar?.content ?? []
     if (!items.length) return null
 
+    const initialInfo = route?.initialGuestProfile && canStackGuestProfileInfo(items)
     const pageData = restoreFormValues
         ? pageDataWithRestoredFormValues(
               route?.pageData,
@@ -120,7 +122,10 @@ export const LeftColumnContent = memo(function LeftColumnContent({
     return (
         <View className={className}>
             {items.map((block, index) => {
-                const name = resolveLeftColumnBlockName(block)
+                const configuredName = resolveLeftColumnBlockName(block)
+                const name = initialInfo && configuredName && typeof configuredName === 'object'
+                    ? { ...configuredName, initialGuestProfile: true }
+                    : configuredName
                 if (!name) return null
                 const element = leftColumnElement(block, pageData)
                 // Same rule as BlockByName: a block with no content renders nothing.
