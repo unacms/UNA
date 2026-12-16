@@ -1627,8 +1627,8 @@ class BxPaymentModule extends BxBaseModPaymentModule
             $sCurrency = $this->getVendorCurrencyCode($iSellerId);
 
         $fDiscounted = 1;
-        if(($fAmountPaid = $aParams['amount'] ?? false) !== false)
-            $fDiscounted = (float)$fAmountPaid / (float)$mixedPending['amount'];
+        if(($fAmountPaid = $aParams['amount'] ?? false) !== false && ($fAmountPending = (float)$aPending["amount"]) > 0)
+            $fDiscounted = (float)$fAmountPaid / $fAmountPending;
 
         $bResult = false;
         $aItems = $this->_oConfig->descriptorsM2A($aPending['items']);
