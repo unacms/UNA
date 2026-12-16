@@ -2224,8 +2224,9 @@ headroom.js@^0.12.0:
   integrity sha512-iXnAafUm3FdzfJ91uixLws2hkKI1jC8bAKK/pt7XYr8Ie1jO7xbK48Ycpl9tUPyBgkzuj1p/PhJS0fy4E/5anA==
 
 "highlight.js@github:highlightjs/highlight.js":
-  version "11.12.0"
-  resolved "https://codeload.github.com/highlightjs/highlight.js/tar.gz/12c81136b3d9cf473030e5b02c37d4a0746159ee"
+  version "11.13.0"
+  uid "4f46fc3cf48342bf2f88442f8da3e7151e03c1dd"
+  resolved "https://codeload.github.com/highlightjs/highlight.js/tar.gz/4f46fc3cf48342bf2f88442f8da3e7151e03c1dd"
 
 highlight.js@~11.11.0:
   version "11.11.2"
