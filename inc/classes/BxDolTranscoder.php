@@ -771,6 +771,12 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             $this->_iDevicePixelRatio = 1;
     }
 
+    /** On these phones both screen densities use the same resized file. */
+    public function isMobileResizeLimited()
+    {
+        return $this->isMobile() && $this->getMaxResizeDimention() >= BX_DOL_MAX_RETINA_DIMENSION_MOBILE;
+    }
+
     public function getDevicePixelRatio ()
     {   
         $iRet = 1;
@@ -780,7 +786,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             $iRet = bx_get_device_pixel_ratio();
 
         // don't resize images on mobile if they are already big enough
-        if ($iRet > 1 && $this->isMobile() && $this->getMaxResizeDimention() >= BX_DOL_MAX_RETINA_DIMENSION_MOBILE)
+        if ($iRet > 1 && $this->isMobileResizeLimited())
             $iRet = 1;
 
         return $iRet;

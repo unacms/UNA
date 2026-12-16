@@ -1087,6 +1087,16 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         return $sImageUrl;
     }
 
+    private function canResolveGuestCover($sField, $sTranscodeObject, $oTranscoder)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        return $sField === ($CNF['FIELD_COVER'] ?? null)
+            && $sTranscodeObject === ($CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? null)
+            && $oTranscoder instanceof BxDolTranscoderImage
+            && $oTranscoder->isDevicePixelRatioUnknown() && !isLogged()
+            && $oTranscoder->isMobileResizeLimited();
+    }
+
     /**
      * Get profile picture icon url
      */
@@ -1095,8 +1105,14 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         $sImageUrl = false;
         if (isset($aData[$sField]) && $aData[$sField]) {
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sTranscodeObject);
-            if ($oImagesTranscoder)
+            if ($oImagesTranscoder) {
+                // Resolve a ready cover before the first density cookie arrives. Leave the shared transcoder unchanged.
+                if ($this->canResolveGuestCover($sField, $sTranscodeObject, $oImagesTranscoder)) {
+                    $oImagesTranscoder = clone $oImagesTranscoder;
+                    $oImagesTranscoder->forceDevicePixelRatio(1);
+                }
                 $sImageUrl = $oImagesTranscoder->getFileUrl($aData[$sField]);
+            }
         }
 
         if(!$bSubstituteNoImage || $sImageUrl)

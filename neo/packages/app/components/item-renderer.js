@@ -52,6 +52,7 @@ export function BlockItemRenderer({ route, item, sidebar, className = '' }) {
         fill: fillViewport,
         extraProps: {
             initialGuestProfile: route?.initialGuestProfile,
+            guestGallery: route?.guestGallery,
             pageTitle: route?.title,
             pageContext: route?.pageData?.context,
         },

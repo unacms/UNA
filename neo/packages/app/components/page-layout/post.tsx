@@ -627,6 +627,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             <CommentsBrowse
                                 scrollToIndex={scrollToEnd}
                                 addItems={aItems}
+                                initialGuestEntry={initialGuestEntry}
                                 browse={commentsBrowse}
                                 module={commentsModule}
                                 requestUrl={commentsRequestUrl}
@@ -674,6 +675,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             embedded={embedded}
                             scrollToIndex={scrollToEnd}
                             addItems={aItems}
+                            initialGuestEntry={initialGuestEntry}
                             browse={commentsBrowse}
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
@@ -770,6 +772,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             embedded
                             scrollToIndex={scrollToEnd}
                             addItems={aItems}
+                            initialGuestEntry={initialGuestEntry}
                             browse={commentsBrowse}
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}
@@ -796,6 +799,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         <CommentsBrowse
                             scrollToIndex={scrollToEnd}
                             addItems={aItems}
+                            initialGuestEntry={initialGuestEntry}
                             browse={commentsBrowse}
                             module={commentsModule}
                             requestUrl={commentsRequestUrl}

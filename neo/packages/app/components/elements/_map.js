@@ -21,16 +21,18 @@ function entryRow(Component) {
         const hydrated = useHydrated();
         // A sidebar row moved into the list after hydration is a new mount.
         // Only the original server rows should suspend with the page.
-        const [serverProfileRow] = useState(() => !hydrated && !!props.extraProps?.initialGuestProfile
-            && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type));
-        return props.initialGuestEntry || serverProfileRow ? row : <Suspense fallback={null}>{row}</Suspense>;
+        const [serverRow] = useState(() => !hydrated && (
+            props.extraProps?.guestGallery || (props.extraProps?.initialGuestProfile
+                && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type))
+        ));
+        return (props.initialGuestEntry && props.type !== 'browse_simple') || serverRow ? row : <Suspense fallback={null}>{row}</Suspense>;
     };
 }
 
 // Everything else is its own chunk: fetched when a page renders it, and
 // preloaded in the HTML when it was rendered during SSR (see lib/dynamic-fallback.js).
 const Browse = dynamic(() => import('./browse'), { loading: DynamicFallback });
-const BrowseSimple = dynamic(() => import('./browse-simple'), { loading: DynamicFallback });
+const BrowseSimple = entryRow(dynamic(() => import('./browse-simple')));
 const BrowseList = dynamic(() => import('./browse-list'), { loading: DynamicFallback });
 const Form = dynamic(() => import('./form'), { loading: DynamicFallback });
 const Msg = dynamic(() => import('./msg'), { loading: DynamicFallback });
@@ -55,7 +57,7 @@ const Lang = dynamic(() => import('./lang'), { loading: DynamicFallback });
 const Menu = dynamic(() => import('./menu'), { loading: DynamicFallback });
 const Grid = dynamic(() => import('./grid'), { loading: DynamicFallback });
 const MultiPostForm = dynamic(() => import('./multi-post-form'), { loading: DynamicFallback });
-const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
+const Comments = entryRow(dynamic(() => import('./comments')));
 const CommentContent = dynamic(() => import('./comment-content'), { loading: DynamicFallback });
 const ProfileList = entryRow(dynamic(() => import('./profiles-list')));
 const Logout = dynamic(() => import('./logout'), { loading: DynamicFallback });
