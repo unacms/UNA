@@ -122,6 +122,9 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
 
         // try to get template variables from cache; an API request builds them differently (badges as an array), so it has its own entry
         $sCacheKey = 'sprofile_unit_vars:' . $iProfile . ':' . $sTemplateSize . ':onl' . ($oProfile->isOnline() ? 1 : 0) . ':' . $sTemplate . ':avci' . ($isAllowedViewCoverImage ? '1' : '0') . ':avpi' . ($isAllowedViewProfileImage ? '1' : '0') . ':pp' . ($isProfilePublic ? '1' : '0') . ':api' . ($this->_bIsApi ? '1' : '0');
+        if ($this->_isGuestAuthorThumb($sTemplate, $sTemplateSize))
+            $sCacheKey .= ':guest-byline';
+
         $aVars = bx_content_cache_get($sCacheKey);
         if (null === $aVars) {
             // get template variables if not found in cache
@@ -305,9 +308,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $sThumbUrl = $this->_getUnitThumbUrl($sTemplateSize, $aData, false);
         $bThumbUrl = !empty($sThumbUrl);
 
-        // Use the larger rendition only for a visible thumbnail in a standard
-        // profile row. Cards, cover fallbacks and private images keep their own rules.
-        $sThumb2x = $bThumbUrl && $sTemplate === 'unit.html' && $sTemplateSize === 'thumb'
+        // Only offer a second rendition for an already visible profile picture.
+        // A cover fallback or a private photo must never acquire a srcset.
+        $sThumb2x = $bThumbUrl && (($sTemplate === 'unit.html' && $sTemplateSize === 'thumb')
+            || $this->_isGuestAuthorThumb($sTemplate, $sTemplateSize))
             ? $this->urlAvatar($aData, false) : '';
 
         // Before the cover fallback: an allowed cover never authorizes a profile picture.
@@ -1204,6 +1208,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected function _isUnitThumb($aData, $sTemplateName = 'unit.html')
     {
         return true;
+    }
+
+    protected function _isGuestAuthorThumb($sTemplate, $sSize)
+    {
+        return $sTemplate === 'unit_wo_info.html' && $sSize === 'thumb' && !$this->_bIsApi && !isLogged();
     }
 
     protected function _getUnitThumbUrl($sSize, $aData, $bSubstituteNoImage = true)
