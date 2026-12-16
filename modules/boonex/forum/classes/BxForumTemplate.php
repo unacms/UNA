@@ -23,26 +23,6 @@ class BxForumTemplate extends BxBaseModTextTemplate
         parent::__construct($oConfig, $oDb);
     }
 
-    public function entryBreadcrumb($aContentInfo, $aTmplVarsItems = array())
-    {
-    	$CNF = &BxDolModule::getInstance($this->MODULE)->_oConfig->CNF;
-
-        $oPermalink = BxDolPermalinks::getInstance();
-        $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
-
-    	$aTmplVarsItems = array(array(
-        	'url' => bx_append_url_params($oPermalink->permalink('page.php?i=' . $CNF['URI_CATEGORY_ENTRIES']), array(
-        		'category' => $aContentInfo[$CNF['FIELD_CATEGORY']]
-        	)),
-        	'title' => $oCategory->getCategoryTitle($aContentInfo[$CNF['FIELD_CATEGORY']])
-        ), array(
-        	'url' => $oPermalink->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aContentInfo[$CNF['FIELD_ID']]),
-        	'title' => bx_process_output($aContentInfo[$CNF['FIELD_TITLE']])
-        ));
-
-    	return parent::entryBreadcrumb($aContentInfo, $aTmplVarsItems);
-    }
-
     public function entryParticipants($aContentInfo, $iMaxVisible = 2, $sFloat = 'left')
     {
         $oModule = BxDolModule::getInstance($this->MODULE);
