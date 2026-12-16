@@ -36,6 +36,13 @@ class GuestNavigationLabelsTest extends BxDolTestCase
         $this->assertStringContainsString('title="' . $sLabel . '"', $oRender->invoke($oPolls, 42, '  '));
     }
 
+    public function testGuestPollControlsUseTheCardTextAndControlSize(): void
+    {
+        $sCss = BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/mod_text/css/';
+        $this->assertMatchesRegularExpression('~\.bx-user-unauthorized \.bx-base-text-poll-answer [^{]+\.bx-vote-disabled\s*\{[^}]*color:\s*inherit;~', file_get_contents($sCss . 'polls.css'));
+        $this->assertMatchesRegularExpression('~\.bx-user-unauthorized \.bx-menu-object-bx_polls_snippet_meta [^{]*\.bx-base-text-unit-author[^{]*\.bx-base-text-unit-switcher[^{]*\{[^}]*min-height:\s*var\(--bx-control-mini\);~', file_get_contents($sCss . 'main.css'));
+    }
+
     public function testSidebarMenuRowsBelongToAListInsideNavigation(): void
     {
         $sTemplate = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/system/sidebar_site.html');

@@ -2,6 +2,11 @@
 .bx-base-text-unit-cnt {
     width: 100%;
 }
+.bx-user-unauthorized .bx-menu-object-bx_polls_snippet_meta :is(.bx-base-text-unit-author, .bx-base-text-unit-switcher) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--bx-control-mini);
+}
 .bx-base-text-unit-cover {
     position: relative;
 }
