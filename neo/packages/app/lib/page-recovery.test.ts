@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     getNotAllowedActions,
+    guestPageAccess,
     hasPageBlocks,
     shouldRenderDefaultPageBody,
 } from './page-recovery.ts';
@@ -41,4 +42,19 @@ test('getNotAllowedActions offers Sign in and Sign up recovery CTAs for guests',
         memberActions.map((a) => [a.id, a.href, a.labelKey]),
         [['home', '/', 'Go to the home page']],
     );
+});
+
+test('a public guest prompt keeps server labels and only known recovery actions', () => {
+    const prompt = { title: 'Title', text: 'Details', icon: 'log-in' };
+    const buttons = [
+        { title: 'Register', link: '/create-account' },
+        { title: 'Outside', link: '//example.com' },
+        { title: 'Enter', link: '/login' },
+    ];
+    assert.equal(guestPageAccess(undefined), undefined);
+    assert.equal(guestPageAccess(prompt), undefined);
+    assert.equal(guestPageAccess({ ...prompt, buttons: [buttons[1]!] }), undefined);
+    const result = guestPageAccess({ ...prompt, buttons });
+    assert.equal(result?.icon, prompt.icon);
+    assert.deepEqual(result?.actions.map(a => [a.href, a.label]), [['/create-account', 'Register'], ['/login', 'Enter']]);
 });
