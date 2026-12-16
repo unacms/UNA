@@ -45,6 +45,25 @@ export function isEmptyGuestTextBlock(row?: SectionRow): boolean {
         && content[0]?.type === 'entity_text' && content[0].data === false
 }
 
+/** A Studio showcase and its companion previews already have their rows.
+ * A live list or other widget must retain its own loading state. */
+function isShowcasePage(rows: SectionRow[]): boolean {
+    let showcase = false
+    const ready = rows.every(row => {
+        const content = row?.data?.content
+        if (row?.type !== 'block' || !Array.isArray(content) || !content.length) return false
+        return content.every(item => {
+            if (item?.type === 'menu') return true
+            if (item?.type !== 'browse_simple') return false
+            const preview = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
+            if (!Array.isArray(preview?.data)) return false
+            if (preview.params?.view === 'showcase' && preview.data.length) showcase = true
+            return true
+        })
+    })
+    return ready && showcase
+}
+
 /** The initial web profile should keep its biography until the rest of the page
  * can hydrate. Other tabs still load their blocks independently. */
 export function guestProfileScene<T extends { link?: string; data?: SectionRow[] }>(
@@ -82,5 +101,5 @@ export function isStaticGallery(route?: { endpoint?: { request_url?: string }; d
             const data = item.data as { params?: { view?: string }; data?: unknown[] } | undefined
             const view = data?.params?.view
             return (view === 'gallery' || view === 'galery') && Array.isArray(data?.data) && data.data.length > 0
-        }))
+        })) || isShowcasePage(route.data)
 }

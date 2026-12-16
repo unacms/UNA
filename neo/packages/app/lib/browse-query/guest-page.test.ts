@@ -78,6 +78,17 @@ test('the empty guest feed precedes sidebar rows without displacing configured b
     assert.equal(emptyProfileFeedFirst(undefined), false)
 })
 
+test('a populated showcase can stay with its menus and loaded previews only', () => {
+    const block = (type: string, data?: unknown) => ({ type: 'block', data: { content: [{ type, data }] } })
+    const featured = block('browse_simple', { params: { view: 'showcase' }, data: [1] })
+    const data = [block('menu'), featured, block('browse_simple', { data: [2] })]
+    assert.equal(isStaticGallery({ data }), true)
+    assert.equal(isStaticGallery({ data, endpoint: { request_url: '/browse' } }), false)
+    assert.equal(isStaticGallery({ data: [featured, block('browse_simple')] }), false)
+    assert.equal(isStaticGallery({ data: [featured, block('comments')] }), false)
+    assert.equal(isStaticGallery({ data: [block('browse_simple', { params: { view: 'showcase' }, data: [] })] }), false)
+})
+
 test('only populated static galleries use document flow, regardless of block order', () => {
     const gallery = (view: string, data: unknown[]) => ({
         type: 'block', data: { content: [{ type: 'browse_simple', data: { params: { view }, data } }] },
