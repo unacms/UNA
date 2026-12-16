@@ -204,6 +204,7 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
     }
 
     const MenuItem = components['menu-item']['unit']
+    const guestCard = Platform.OS === 'web' && !!data.guest_card;
 
     const ownButton = isProfileUnitModule(moduleName) && unitType === 'person_friends'
         ? unitMessageItem(data, handleClick, t)
@@ -225,9 +226,9 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
     }
 
     return {
-        primaryMenuItem: primary ? <MenuItem menuItem={primary} isPrimary={true}/> : null,
-        secondaryMenuItem: secondary ? <MenuItem menuItem={secondary} isPrimary={false}/> : null,
-        deleteMenuItem: actions.dismiss ? <MenuItem menuItem={unitDismissItem(actions.dismiss)} isPrimary={false}/> : null,
+        primaryMenuItem: primary ? <MenuItem guestCard={guestCard} menuItem={primary} isPrimary={true}/> : null,
+        secondaryMenuItem: secondary ? <MenuItem guestCard={guestCard} menuItem={secondary} isPrimary={false}/> : null,
+        deleteMenuItem: actions.dismiss ? <MenuItem guestCard={guestCard} menuItem={unitDismissItem(actions.dismiss)} isPrimary={false}/> : null,
     };
 }
 
