@@ -93,6 +93,23 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
         return $aRow ? [(int)$aRow['id'], (int)$aRow['content_id']] : [null, null];
     }
 
+    public function testCardOffersTheConfiguredSmallerAvatarAndKeepsTheGalleryFallback(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_persons');
+        $oTemplate = $oModule->_oTemplate;
+        if($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oTemplate);
+
+        $sGallery = BX_DOL_URL_ROOT . 'gallery.jpg';
+        $aSources = (new ReflectionMethod($oTemplate, '_getCardImageSources'))->invoke($oTemplate, ['picture' => 1], $sGallery);
+        $this->assertSame($sGallery, $aSources['gallery_src']);
+        $this->assertGreaterThan(0, $aSources['avatar_width']);
+        $this->assertGreaterThan($aSources['avatar_width'], $aSources['gallery_width']);
+        $this->assertStringContainsString('image_transcoder.php?', $aSources['avatar_src']);
+        $this->assertStringContainsString('bx_persons_avatar_big', $aSources['avatar_src']);
+    }
+
     public function testMemberSeesTwoButtonsTheFirstOneMain(): void
     {
         $this->assertGreaterThan(0, $this->_iProfileId, 'The test admin has no profile.');

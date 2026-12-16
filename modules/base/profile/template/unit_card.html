@@ -3,7 +3,7 @@
         <a class="bx-base-pofile-card-picture" href="__content_url__" onclick="__content_click__" aria-hidden="true" tabindex="-1">
             <bx_if:show_thumbnail>
                 <bx_if:show_thumb_image>
-                    <img alt="" class="bx-base-pofile-card-img" src="__thumb_url__" loading="lazy" />
+                    <img alt="" class="bx-base-pofile-card-img" loading="lazy" <bx_if:card_sources>sizes="auto" srcset="__avatar_src__ __avatar_width__w, __gallery_src__ __gallery_width__w" </bx_if:card_sources>src="__thumb_url__" />
                 </bx_if:show_thumb_image>
                 <bx_if:show_thumb_letter>
                     <span class="bx-base-pofile-card-letter" style="--bx-card-letter:__color__">__letter__</span>
