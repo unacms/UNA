@@ -24,6 +24,7 @@ type PageProps = {
 
 /** Link preview hints; only newer UNA versions send them. */
 type UnaPageMeta = {
+    document_title?: string;
     image_width?: number | string;
     image_height?: number | string;
     card?: string;
@@ -285,7 +286,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
     return {
         ...(origin && { metadataBase: new URL(origin) }),
-        title: name,
+        title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
         ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
         alternates: { canonical: url },

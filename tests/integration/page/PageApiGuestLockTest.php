@@ -137,6 +137,7 @@ class PageApiGuestLockTest extends BxDolIntegrationTestCase
         $this->assertSame(403, $aData['page_status'] ?? null);
         $this->assertSame($sSiteTitle, $aData['title']);
         $this->assertSame($sSiteTitle, $aData['name']);
+        $this->assertArrayNotHasKey('document_title', $aData['meta'] ?? []);
         $this->assertSame('', $aData['description']);
         $this->assertSame('', $aData['keywords']);
         $this->assertSame('', $aData['image']);
@@ -151,6 +152,7 @@ class PageApiGuestLockTest extends BxDolIntegrationTestCase
 
         $this->assertArrayNotHasKey('page_status', $aData);
         $this->assertSame(self::MARK . ' post', $aData['title']);
+        $this->assertSame(bx_process_output(BxDolTemplate::getInstance()->getPageTitleWithSite($aData['title'])), $aData['meta']['document_title']);
         $this->assertNotEmpty($aData['elements']);
     }
 
