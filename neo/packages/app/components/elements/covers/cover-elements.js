@@ -96,7 +96,7 @@ export function getCoverBackButton() {
  * The template's own art on a profile without a cover picture, as the site shows it (UNA's `cover_default`, light
  * and dark). Web draws both and lets the colour scheme pick, so the server's HTML is right; native the one for its theme.
  */
-function CoverDefaultArt({ art }) {
+function CoverDefaultArt({ art, priority }) {
     const dark = art.dark || art.light
     const themeSrc = useThemeValue(art.light, dark)
 
@@ -105,7 +105,10 @@ function CoverDefaultArt({ art }) {
 
     return (
         <View className="absolute inset-0" aria-hidden>
-            <Image alt="" view="cover" src={art.light} unoptimized className="u-cover dark:hidden" />
+            <Image alt="" view="cover" src={art.light} unoptimized
+                className={dark === art.light ? "u-cover" : "u-cover dark:hidden"}
+                priority={dark === art.light && priority === 'high' ? 'high' : undefined}
+            />
             {dark !== art.light ? <Image alt="" view="cover" src={dark} unoptimized className="u-cover hidden dark:block" /> : null}
         </View>
     )
@@ -161,7 +164,7 @@ export function CoverImage({
                             priority={priority}
                         />
                     ) : defaultArt?.light ? (
-                        <CoverDefaultArt art={defaultArt} />
+                        <CoverDefaultArt art={defaultArt} priority={priority} />
                     ) : null}
                     {imageUrl?.includes('data:') || isUploading ? (
                         <View className="absolute inset-0 h-full w-full opacity-60 bg-card justify-center items-center">
