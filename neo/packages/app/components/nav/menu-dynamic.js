@@ -29,7 +29,7 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
     // Keep the inline copy measurable without leaving a second focusable
     // control offscreen when the action moves to the overflow menu.
     const guestWeb = isWeb && !currentUser;
-    const overflowClass = guestWeb ? 'absolute top-0 left-0 invisible pointer-events-none' : 'item-overlap';
+    const overflowClass = guestWeb ? 'item-overlap w-max invisible pointer-events-none' : 'item-overlap';
     const { setBottomSheetData } = useBottomSheetData();
     const openModalByUrl = useOpenModalByUrl();
     
@@ -80,7 +80,7 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
             if (visibleCount > persistent && persistent > 0)
                 visibleCount = persistent;
 
-            if (visibleCount > 0 || (guestWeb && width > 0)) {
+            if (visibleCount > 0) {
                 setVisibleItemsCount(visibleCount);
             }
         };
