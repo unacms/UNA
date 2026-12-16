@@ -45,3 +45,13 @@ export function guestProfileScene<T extends { link?: string; data?: ProfileRow[]
         data: hasEmptyText ? route.data.filter(row => !isEmptyGuestTextBlock(row)) : route.data,
     }
 }
+
+/** On a narrow profile the sidebar joins the list after hydration. An empty
+ * feed with no leading blocks belongs before those new rows, as on UNA. */
+export function emptyProfileFeedFirst(route?: {
+    initialGuestProfile?: boolean
+    endpoint?: { unit?: string }
+    data?: readonly unknown[]
+}): boolean {
+    return route?.initialGuestProfile === true && route.endpoint?.unit === 'feed' && route.data?.length === 0
+}

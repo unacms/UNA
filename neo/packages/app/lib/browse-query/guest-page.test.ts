@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guestProfileScene, isEmptyGuestTextBlock, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -46,4 +46,15 @@ test('only the initially supplied profile shares the biography loading boundary'
     const other = { link: '/info', data: [empty, bio] }
     assert.deepEqual(guestProfileScene(other, route.link), { ...other, data: [bio], initialGuestProfile: false })
     assert.equal(other.data.length, 2)
+})
+
+test('the empty guest feed precedes sidebar rows without displacing configured blocks', () => {
+    const empty = { type: 'block', data: { content: [{ type: 'entity_text', data: false }] } }
+    const profile = { link: '/profile', data: [empty], endpoint: { unit: 'feed' } }
+    const initial = guestProfileScene(profile, profile.link)
+    assert.equal(emptyProfileFeedFirst(initial), true)
+    assert.equal(emptyProfileFeedFirst({ ...initial, data: [{ type: 'block' }] }), false)
+    assert.equal(emptyProfileFeedFirst({ ...initial, endpoint: { unit: 'card' } }), false)
+    assert.equal(emptyProfileFeedFirst({ ...initial, initialGuestProfile: false }), false)
+    assert.equal(emptyProfileFeedFirst(undefined), false)
 })
