@@ -241,6 +241,9 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if ($bActAsProfile)
             $sUrl = 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id=' . $oProfile->id();
         $sUrl = BxDolPermalinks::getInstance()->permalink($sUrl);
+        if ($this->_bIsApi && !isLogged()) {
+            $sUrl = bx_api_get_relative_url($sUrl);
+        }
         return _t($CNF['T']['txt_all_entries_in'], $sUrl, $oProfile->getDisplayName(), $this->getModule()->_oDb->getEntriesNumByContext($oProfile->id()));
     }
     
@@ -643,6 +646,16 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $sName = $oProfile->getDisplayName();
         $sAddon = $sFuncContextAddon ? $this->$sFuncContextAddon($aData, $oProfile) : '';
+        if ($this->_bIsApi && !isLogged()) {
+            return [bx_api_get_block('profiles_list', [
+                'data' => [BxDolProfile::getData($oProfile)],
+                'guest_context' => [
+                    'description' => $sFuncContextDesc ? $this->$sFuncContextDesc($aData) : '',
+                    'addon' => $sAddon,
+                ],
+            ])];
+        }
+
         $aVars = array (
             'author_url' => $oProfile->getUrl(),
             'author_thumb_url' => $oProfile->getThumb(),
@@ -935,6 +948,18 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $iProfileId = bx_get_logged_profile_id();
 
+        if ($this->_bIsApi && !$iProfileId && !isLogged()) {
+            $aItems = [];
+            foreach ($aPolls as $aPoll) {
+                $aAnswers = $this->_getPollAnswers($aPoll);
+                if (is_array($aAnswers) && $aAnswers) {
+                    $aItems[] = $this->_getGuestPoll($aPoll, $aAnswers, $CNF);
+                }
+            }
+
+            return $aItems ? [bx_api_get_block('entity_poll', ['guest_polls' => $aItems])] : [];
+        }
+
         $sPolls = '';
         foreach($aPolls as $aPoll)
             $sPolls .= $this->getPollItem($aPoll, $iProfileId);
@@ -946,6 +971,24 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         return $this->getJsCode('poll') . $this->parseHtmlByName('poll_items.html', array(
             'polls' => $sPolls
         ));
+    }
+
+    // Guests see the question and choices without voting controls or individual results.
+    protected function _getGuestPoll($aPoll, $aAnswers, $CNF)
+    {
+        $aChoices = [];
+        foreach ($aAnswers as $aAnswer) {
+            $aChoices[] = [
+                'id' => (int)$aAnswer['id'],
+                'title' => bx_process_output($aAnswer['title'], BX_DATA_TEXT),
+            ];
+        }
+
+        return [
+            'id' => (int)$aPoll[$CNF['FIELD_POLL_ID']],
+            'title' => bx_process_output($aPoll[$CNF['FIELD_POLL_TEXT']], BX_DATA_TEXT),
+            'subentries' => $aChoices,
+        ];
     }
 
     public function entryPollAnswers($aPoll, $bDynamic = false)

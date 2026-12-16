@@ -126,6 +126,17 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
 }
 
 export default function ElementEntityPoll({ data, block, blockWrapperProps, priorityCover }) {
+    if (Array.isArray(data.guest_polls)) {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <View className="gap-2">
+                    {data.guest_polls.map(poll => (
+                        <PollItem key={poll.id} data={poll} showTitle disabled />
+                    ))}
+                </View>
+            </BlockWrapper>
+        );
+    }
     const videoId = data.video_embed && getYouTubeVideoId(data.video_embed) || null;
     return (
         <BlockWrapper {...blockWrapperProps}><View className="w-full">

@@ -22,4 +22,29 @@ class BxForumTemplateTest extends BxDolTestCase
         $this->assertStringContainsString(bx_append_url_params($sRoute, ['category' => 1]), $sHtml);
         $this->assertStringContainsString($oCategory->getCategoryTitle(1), $sHtml);
     }
+
+    public function testGuestPollExposesOnlyQuestionAndChoices(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_forum')) {
+            $this->markTestSkipped('Discussions is not enabled.');
+        }
+
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $sClass = $oModule->_oTemplate->getClassName();
+        $oTemplate = (new ReflectionClass($sClass))->newInstanceWithoutConstructor();
+        $oMethod = new ReflectionMethod($oTemplate, '_getGuestPoll');
+        $aPoll = $oMethod->invoke($oTemplate, ['id' => 12, 'text' => 'Which day?', 'author_id' => 42], [
+            ['id' => 33, 'title' => 'Friday', 'votes' => 2],
+            ['id' => 34, 'title' => 'Saturday', 'votes' => 1],
+        ], $oModule->_oConfig->CNF);
+
+        $this->assertSame([
+            'id' => 12,
+            'title' => 'Which day?',
+            'subentries' => [
+                ['id' => 33, 'title' => 'Friday'],
+                ['id' => 34, 'title' => 'Saturday'],
+            ],
+        ], $aPoll);
+    }
 }
