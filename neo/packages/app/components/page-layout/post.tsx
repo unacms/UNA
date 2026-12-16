@@ -309,9 +309,11 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         && allInfoBlocks.every(item => findElementBySource(data, blockSource(item))?.content?.length === 1);
     const inlineInfo = previewInfo ? allInfoBlocks : infoBlocks;
     const showFoldedInfo = hasTextBlock && inlineInfo.length > 0;
+    const infoPadding = previewInfo ? 'py-3 lg:hidden' : 'py-3';
+    const centerPadding = responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4';
     const afterTitle = showFoldedInfo || primaryFields
         ? (
-            <View className={primaryFields ? 'pt-2 pb-3 gap-2' : previewInfo ? 'py-3 lg:hidden' : 'py-3'}>
+            <View className={primaryFields ? 'pt-2 pb-3 gap-2' : infoPadding}>
                 {primaryFields ? allInfoBlocks.map((value) => (
                     <BlockByName
                         key={`primary_${value.name}`}
@@ -748,7 +750,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                 </>
             )}
             {/* Embedded (a task in its list) sits in a section that pads it already: no second 16px here. */}
-            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4 '}>
+            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : centerPadding}>
                 {embedded ? (
                     // A card like the side blocks next to it: on a bare background the entry read as part of the page.
                     <Block isBg className="w-full mx-auto">
