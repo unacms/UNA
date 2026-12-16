@@ -441,7 +441,7 @@ class BxBaseServicesSearch extends BxDol
                 'focus' => bx_get('search') ? 1 : 0,
             ];
             // The guest field renders before the app requests its scope and results.
-            if(!isLogged())
+            if(!isLogged() && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1')
                 $aData['placeholder'] = _t(static::getSearchPlaceholderKey(BxDolAiSearchParser::getInstance()->isAvailable()));
 
             return [bx_api_get_block('static', $aData)];

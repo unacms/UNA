@@ -9,9 +9,13 @@ class BxBaseServicesSearchTest extends BxDolTestCase
     public function testGuestExplorePromptMatchesSearchScope(): void
     {
         $aRequest = $_GET;
+        $sHeader = $_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? null;
         $_GET = ['api' => 1, 'search' => 1];
         try {
             $oService = new BxTemplServicesSearch();
+            unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            $this->assertArrayNotHasKey('placeholder', $oService->serviceGetBlockSearchWindow()[0]['data']);
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
             $aField = $oService->serviceGetBlockSearchWindow()[0]['data'];
             $aScope = $oService->serviceSearchWindow(['params' => ['scope_only' => 1]])[0]['data'];
 
@@ -22,6 +26,10 @@ class BxBaseServicesSearchTest extends BxDolTestCase
         }
         finally {
             $_GET = $aRequest;
+            if ($sHeader === null)
+                unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            else
+                $_SERVER['HTTP_X_NEO_GUEST_LIST'] = $sHeader;
         }
     }
 
