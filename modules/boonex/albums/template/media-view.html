@@ -23,7 +23,7 @@
     <div class="bx-albums-media-file">
         <bx_if:image>
             <a href="__url_img__" onclick="bx_albums_open_gallery(event || window.event, this, '__context__', window.glBxAlbumsItems)" data-media-id="__media_id__" data-url="__url__" data-src="__url_img__" data-width="__w__" data-height="__h__" data-alt="__title_attr__">
-                <img src="__url_img__" alt="__title_attr__" />
+                <img src="__url_img__" alt="__title_attr__" class="h-auto" fetchpriority="high"<bx_if:size> width="__width__" height="__height__"</bx_if:size> />
             </a>
         </bx_if:image>
         <bx_if:video>

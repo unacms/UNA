@@ -230,6 +230,16 @@ class BxAlbumsTemplate extends BxBaseModTextTemplate
                 'entry_text' => $sAlbumTitle,
             ]);
 
+        if (!empty($aVars['bx_if:image']['condition'])) {
+            $aImage = $aVars['bx_if:image']['content'];
+            $iWidth = (int)($aImage['w'] ?? 0);
+            $iHeight = (int)($aImage['h'] ?? 0);
+            $aVars['bx_if:image']['content']['bx_if:size'] = [
+                'condition' => $iWidth > 0 && $iHeight > 0,
+                'content' => ['width' => $iWidth, 'height' => $iHeight]
+            ];
+        }
+
         $aVars = array_merge($aVars, [
             'album' => _t('_bx_albums_txt_media_album_link', $sAlbumUrl, $sAlbumTitle, $oProfile->getUrl(), $oProfile->getDisplayName()),
             'js_code' => $this->getJsCode('main')
