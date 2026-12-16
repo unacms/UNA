@@ -119,6 +119,16 @@
 }
 
 /*-- Entry: Author block --*/
+/* Size the author independently of the initial ISO timestamp. When
+   space is tight the profile counters can still wrap as a group. */
+.bx-user-unauthorized .sys-author-info .sys-author {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+.bx-user-unauthorized .sys-author-info .sys-author .bx-def-unit-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 .sys-author-info .sys-author-profile ul.bx-menu-custom.bx-menu-custom-hor {
     -webkit-flex-wrap: wrap;
     flex-wrap: wrap;

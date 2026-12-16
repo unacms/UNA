@@ -1054,7 +1054,8 @@
     html:not(.bx-page-inplace-edit-on) body:not(.bx-std) .bx-layout-row:has(> .bx-layout-gap):not(:has(> .bx-layout-gap .bx-layout-cell > *)) > .bx-layout-col {
         flex-grow: 1;
     }
-    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half):not(:only-child),
+    /* A streaming row cannot match :only-child until it closes. Wait for a real sibling before growing the first column. */
+    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :nth-child(2)) > :is(.bx-layout-column-wide, .bx-layout-column-half),
     html:not(.bx-page-inplace-edit-on) body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :is(.bx-layout-column-wide, .bx-layout-column-half)):not(:has(> :is(.bx-layout-column-wide, .bx-layout-column-half) .bx-layout-cell > *)) > .bx-layout-col {
         flex-grow: 1;
     }
