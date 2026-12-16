@@ -296,17 +296,26 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi && (!$this->_bContentPublic || !$this->_oContentProfile))
             return false;
 
         if(empty($CNF['OBJECT_VOTES']) || empty($CNF['FIELD_VOTES']) || (empty($this->_aContentInfo[$CNF['FIELD_VOTES']]) && !$this->_bShowZeros))
             return false;
         
-        $sIcon = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIconAsHtml(!empty($aItem['icon']) ? $aItem['icon'] : '');
-        
         $oObject = BxDolVote::getObjectInstance($CNF['OBJECT_VOTES'], $this->_aContentInfo[$CNF['FIELD_ID']]);
         if(!$oObject || !$oObject->isEnabled())
-            return '';
+            return $this->_bIsApi ? false : '';
+
+        if($this->_bIsApi) {
+            if(!$oObject->isAllowedVoteView())
+                return false;
+
+            return $this->_getMenuItemAPI($aItem, 'text', [
+                'title' => _tn('_vote_n_votes', (int)$this->_aContentInfo[$CNF['FIELD_VOTES']])
+            ]);
+        }
+
+        $sIcon = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIconAsHtml(!empty($aItem['icon']) ? $aItem['icon'] : '');
 
         return $oObject->getCounter([
             'show_counter_label_icon' => true, 
@@ -321,7 +330,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi && (!$this->_bContentPublic || !$this->_oContentProfile))
             return false;
 
         $sKo = 'OBJECT_REACTIONS';
@@ -331,6 +340,15 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
         $oObject = BxDolVote::getObjectInstance($CNF[$sKo], $this->_aContentInfo[$CNF['FIELD_ID']]);
         if(!$oObject || !$oObject->isEnabled())
             return false;
+
+        if($this->_bIsApi) {
+            if(!$oObject->isAllowedVoteView())
+                return false;
+
+            return $this->_getMenuItemAPI($aItem, 'text', [
+                'title' => (int)$this->_aContentInfo[$CNF['FIELD_REACTIONS']] . ' ' . _t($aItem['title'])
+            ]);
+        }
 
         return $oObject->getCounter([
             'show_counter_style' => 'compound',
@@ -343,7 +361,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi && (!$this->_bContentPublic || !$this->_oContentProfile))
             return false;
 
         $sKo = 'OBJECT_SCORES';
@@ -353,6 +371,15 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
         $oObject = BxDolScore::getObjectInstance($CNF[$sKo], $this->_aContentInfo[$CNF['FIELD_ID']]);
         if(!$oObject || !$oObject->isEnabled())
             return false;
+
+        if($this->_bIsApi) {
+            if(empty($CNF['FIELD_SCORE']) || !isset($this->_aContentInfo[$CNF['FIELD_SCORE']]) || !$oObject->isAllowedVoteView())
+                return false;
+
+            return $this->_getMenuItemAPI($aItem, 'text', [
+                'title' => _t('_sys_score_n_score', (int)$this->_aContentInfo[$CNF['FIELD_SCORE']])
+            ]);
+        }
 
         return $oObject->getCounter([
             'show_counter_label_icon' => true,
@@ -365,7 +392,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi && (!$this->_bContentPublic || !$this->_oContentProfile))
             return false;
 
         if(empty($CNF['OBJECT_COMMENTS']) || empty($CNF['FIELD_COMMENTS']) || (empty($this->_aContentInfo[$CNF['FIELD_COMMENTS']]) && !$this->_bShowZeros))
@@ -374,6 +401,16 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
         $oComments = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $this->_aContentInfo[$CNF['FIELD_ID']]);
         if(!$oComments || !$oComments->isEnabled())
             return false;
+
+        if($this->_bIsApi) {
+            if($oComments->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED)
+                return false;
+
+            $iCount = $oComments->getCommentsCountAll(0, true);
+            return $iCount > 0 ? $this->_getMenuItemAPI($aItem, 'text', [
+                'title' => _tn('_cmt_txt_n_comments', $iCount)
+            ]) : false;
+        }
 
         $oObject = isset($CNF['OBJECT_COMMENTS']) ? BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $this->_aContentInfo[$CNF['FIELD_ID']]) : null;
 

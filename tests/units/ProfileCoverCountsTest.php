@@ -10,8 +10,26 @@ class ProfileCoverCountsTest extends BxDolTestCase
                 $this->_bIsApi = true;
                 $this->_oContentProfile = new stdClass();
                 $this->_oModule = (object)['_oConfig' => (object)['CNF' => [
-                    'OBJECT_VIEWS' => 'profile_cover_test', 'FIELD_ID' => 'id', 'FIELD_VIEWS' => 'views'
+                    'OBJECT_VIEWS' => 'profile_cover_test', 'FIELD_ID' => 'id', 'FIELD_VIEWS' => 'views',
+                    'OBJECT_VOTES' => 'profile_cover_test', 'FIELD_VOTES' => 'votes',
+                    'OBJECT_REACTIONS' => 'profile_cover_test', 'FIELD_REACTIONS' => 'reactions',
+                    'OBJECT_SCORES' => 'profile_cover_test', 'FIELD_SCORE' => 'score',
+                    'FIELD_SCORE_UP' => 'up', 'FIELD_SCORE_DOWN' => 'down',
+                    'OBJECT_COMMENTS' => 'profile_cover_test', 'FIELD_COMMENTS' => 'comments'
                 ]]];
+            }
+
+            public function counts()
+            {
+                $this->_aContentInfo = ['id' => 123, 'votes' => 8, 'reactions' => 2, 'score' => -2,
+                    'up' => 1, 'down' => 3, 'comments' => 7];
+                $aItem = ['id' => 18, 'title' => '_sys_menu_item_title_sm_reactions'];
+                return [
+                    $this->_getMenuItemVotes(['name' => 'votes'] + $aItem),
+                    $this->_getMenuItemReactions(['name' => 'reactions'] + $aItem),
+                    $this->_getMenuItemScores(['name' => 'scores'] + $aItem),
+                    $this->_getMenuItemComments(['name' => 'comments'] + $aItem)
+                ];
             }
 
             public function views($iViews)
@@ -21,16 +39,21 @@ class ProfileCoverCountsTest extends BxDolTestCase
             }
         };
 
-        $sKey = 'BxDolView!profile_cover_test123';
+        $aObjects = ['BxDolView', 'BxDolVote', 'BxDolScore', 'BxDolCmts'];
         $oView = new class {
             public $enabled = true;
             public $allowed = true;
             public function isAllowedViewView() { return $this->allowed; }
+            public function isAllowedVoteView() { return $this->allowed; }
+            public function isViewAllowed() { return $this->allowed ? CHECK_ACTION_RESULT_ALLOWED : false; }
+            public function getCommentsCountAll($iId, $bRecalculate) { return $bRecalculate ? 4 : 7; }
             public function isEnabled() { return $this->enabled; }
         };
-        $GLOBALS['bxDolClasses'][$sKey] = $oView;
+        foreach ($aObjects as $sClass)
+            $GLOBALS['bxDolClasses'][$sClass . '!profile_cover_test123'] = $oView;
         try {
             $this->assertFalse($oMenu->views(23));
+            $this->assertSame([false, false, false, false], $oMenu->counts());
             $oMenu->setContentPublic(true);
             $this->assertFalse($oMenu->views(0));
             foreach ([1, 23] as $iCount) {
@@ -41,13 +64,20 @@ class ProfileCoverCountsTest extends BxDolTestCase
                 $this->assertSame('', $aItem['link']);
                 $this->assertArrayNotHasKey('list', $aItem);
             }
+            $this->assertSame([
+                _tn('_vote_n_votes', 8), '2 ' . _t('_sys_menu_item_title_sm_reactions'),
+                _t('_sys_score_n_score', -2), _tn('_cmt_txt_n_comments', 4)
+            ], array_column($oMenu->counts(), 'title'));
             $oView->allowed = false;
             $this->assertFalse($oMenu->views(23));
+            $this->assertSame([false, false, false, false], $oMenu->counts());
             $oView->allowed = true;
             $oView->enabled = false;
             $this->assertFalse($oMenu->views(23));
+            $this->assertSame([false, false, false, false], $oMenu->counts());
         } finally {
-            unset($GLOBALS['bxDolClasses'][$sKey]);
+            foreach ($aObjects as $sClass)
+                unset($GLOBALS['bxDolClasses'][$sClass . '!profile_cover_test123']);
         }
     }
 }
