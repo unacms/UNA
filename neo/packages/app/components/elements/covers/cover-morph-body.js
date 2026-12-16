@@ -205,7 +205,7 @@ export function CoverMorphBody({
                                     // The page header is hidden on a cover page: Back is on the cover,
                                     // expanded and collapsed alike, where `useShowCoverBackButton` allows it.
                                     suppressCoverBackButton={suppressCoverBackButton}
-                                    priority
+                                    priority={Platform.OS === 'web' && !currentUser ? 'high' : true}
                                 />
                             </View>
                         </View>
