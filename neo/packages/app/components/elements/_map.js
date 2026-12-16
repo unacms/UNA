@@ -1,4 +1,5 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
+import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
@@ -17,8 +18,12 @@ import Mockup from './mockup';
 function entryRow(Component) {
     return function EntryRow(props) {
         const row = <Component {...props} />;
-        const profileRow = props.extraProps?.initialGuestProfile && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type);
-        return props.initialGuestEntry || profileRow ? row : <Suspense fallback={null}>{row}</Suspense>;
+        const hydrated = useHydrated();
+        // A sidebar row moved into the list after hydration is a new mount.
+        // Only the original server rows should suspend with the page.
+        const [serverProfileRow] = useState(() => !hydrated && !!props.extraProps?.initialGuestProfile
+            && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type));
+        return props.initialGuestEntry || serverProfileRow ? row : <Suspense fallback={null}>{row}</Suspense>;
     };
 }
 

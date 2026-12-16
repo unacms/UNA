@@ -164,6 +164,7 @@ export const TabScene = ({
     onFormChangedValues,
     leftColumnExcludedFromMainIds = null,
     fillViewport = false,
+    initialProfile,
     leftBreakpoint,
     isLeftColumnShown,
     isRightColumnShown,
@@ -287,11 +288,6 @@ export const TabScene = ({
         ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
     }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage])
 
-    // Keep the server-rendered profile rows in their parent boundary until hydration
-    // finishes. A different tab or a client-side visit owns its loading state.
-    const [initialProfile] = useState(() =>
-        !hydrated && !currentUser && layoutName === 'profile' ? pageRoute?.link : undefined
-    )
     const sceneRoute = useMemo(() =>
         currentUser || layoutName !== 'profile' ? pageRoute : guestProfileScene(pageRoute, initialProfile),
     [pageRoute, currentUser, layoutName, initialProfile])
