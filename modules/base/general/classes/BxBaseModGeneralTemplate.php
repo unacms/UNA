@@ -263,6 +263,8 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
             ]
         ];
         $aVars['entry_text'] = $this->getText($aData);
+        if (!isLogged())
+            $aVars['entry_text'] = bx_normalize_entry_headings($aVars['entry_text']);
         $aVars['badges'] = $this->getModule()->serviceGetBadges($aData[$CNF['FIELD_ID']]);
         if (!empty($CNF['OBJECT_METATAGS'])) {
             $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);
