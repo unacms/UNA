@@ -2547,6 +2547,14 @@ class BxBasePage extends BxDolPage
             'elements' => $aElements
         ];
 
+        // Match the guest browser tab without changing the heading or link preview.
+        if(!$bLogged && $bIsAllowed) {
+            $sDocumentTitle = strip_tags((string)$sMetaTitle);
+            if($sDocumentTitle === '')
+                $sDocumentTitle = strip_tags((string)$sName);
+            $a['meta']['document_title'] = bx_process_output(BxDolTemplate::getInstance()->getPageTitleWithSite($sDocumentTitle));
+        }
+
         // What the operator's edit mode may do on the page, in the apps as on the site.
         if($bIsAllowed && ($aInplace = self::getInplaceEditAPI()))
             $a['inplace'] = $aInplace;

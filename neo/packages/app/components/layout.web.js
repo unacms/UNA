@@ -97,15 +97,15 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
 
 });
 
-const metaAdder = (queryProperty, value) => {
-    let element = document.querySelector(`meta[${queryProperty}]`);
-    if (element) {
-        element.setAttribute("content", value);
-    } else {
-        element = `<meta ${queryProperty} content="${value}" />`;
-        document.head.insertAdjacentHTML("beforeend", element);
+function setPreviewTitle(value) {
+    let element = document.querySelector('meta[property="og:title"]');
+    if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute('property', 'og:title');
+        document.head.appendChild(element);
     }
-};
+    element.setAttribute('content', value);
+}
 
 export default function Layout(props) {
 
@@ -184,24 +184,14 @@ export default function Layout(props) {
     }
 
 
+    const documentTitle = !currentUser && !data?.page_status && !data?.redirect && data?.meta?.document_title;
     useEffect(() => {
-        if (data?.title) {
-            if (appSetting('notifications', 'count_in_title')) {
-                if (currentUser?.notifications > 0) {
-                    document.title = decodeText('(' + currentUser?.notifications + ') ' + data?.title);
-                }
-                else {
-                    document.title = decodeText(data?.title);
-                }
-            }
-            else {
-                document.title = decodeText(data?.title);
-            }
-
-        }
-        metaAdder('property="og:title"', decodeText(data?.title))
-
-    }, [currentUser?.notifications]);
+        if (!data?.title) return;
+        const count = currentUser?.notifications;
+        const prefix = count > 0 && appSetting('notifications', 'count_in_title') ? '(' + count + ') ' : '';
+        document.title = prefix + decodeText(documentTitle || data.title);
+        setPreviewTitle(decodeText(data.title));
+    }, [currentUser?.notifications, data?.title, documentTitle]);
 
     const themeSuffix = useThemeValue('', '_dark');
     const stylesBgImage = {
