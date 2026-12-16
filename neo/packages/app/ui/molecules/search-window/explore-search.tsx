@@ -6,7 +6,7 @@ import type { SearchWindowStatus } from './search-window.types';
 
 type ExploreSearchProps = {
     /** UNA's `static` item (system:get_block_search_window): the page's query, and `focus` from the header's Search. */
-    data?: { query?: Record<string, unknown>; focus?: number | boolean };
+    data?: { query?: Record<string, unknown>; focus?: number | boolean; placeholder?: string };
 };
 
 /**
@@ -34,6 +34,7 @@ export default function ExploreSearch({ data }: ExploreSearchProps) {
     return (
         <SearchWindow
             initialQuery={initialQuery}
+            initialPlaceholder={data?.placeholder}
             mode="explore"
             autoFocus={!!data?.focus}
             onQueryChange={(query) => setHasQuery(hasSearchQuery(query))}
