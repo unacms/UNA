@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -67,4 +67,15 @@ test('resolvePageTitleMode keeps semantic sr-only h1 when cover/title is off wit
     assert.equal(resolvePageTitleMode({ name: 'Sign up', cover: 0 }, false, true), 'none');
     assert.equal(resolvePageTitleMode({ name: 'Missing', cover: 1, page_status: 404 }, false, false), 'none');
     assert.equal(resolvePageTitleMode({ name: '', cover: 1 }, false, false), 'none');
+});
+
+
+test('the initial guest header respects both web tiers and legacy cover settings', () => {
+    assert.equal(guestHeaderTitleClass({ title_show: 1 }), 'lg:hidden');
+    assert.equal(guestHeaderTitleClass({ title_show: 1, title_hidden_on: ['tablet'] }), 'sm:hidden');
+    assert.equal(guestHeaderTitleClass({ cover: 1, cover_hidden_on: ['phone'] }), 'hidden sm:flex lg:hidden');
+    assert.equal(guestHeaderTitleClass({ title_show: 1, title_hidden_on: ['phone', 'tablet'] }), null);
+    assert.equal(guestHeaderTitleClass({ title_show: 0, cover: 1 }), null);
+    assert.equal(guestHeaderTitleClass({ title_show: 1 }, false), null);
+    assert.equal(guestHeaderTitleClass(null, true), 'lg:hidden');
 });

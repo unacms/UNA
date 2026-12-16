@@ -85,3 +85,12 @@ export function resolvePageTitleMode(
     }
     return isOwnHeading ? 'none' : 'sr-only';
 }
+
+
+/** Before hydration the server has no viewport. Let the browser apply Studio's guest title tiers. */
+export function guestHeaderTitleClass(page: PageTitleSettings, override?: boolean): string | null {
+    const phone = override ?? isPageTitleOn(page, false, 'phone', false);
+    const tablet = override ?? isPageTitleOn(page, false, 'tablet', false);
+    if (phone) return tablet ? 'lg:hidden' : 'sm:hidden';
+    return tablet ? 'hidden sm:flex lg:hidden' : null;
+}
