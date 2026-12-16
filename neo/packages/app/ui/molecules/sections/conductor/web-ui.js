@@ -182,7 +182,8 @@ export const TabScene = ({
     const layout = layoutForList(pageRoute?.endpoint)
     const { currentUser } = useCurrentUser()
     const hydrated = useHydrated()
-    const guestPage = currentUser || hydrated ? undefined : matchingGuestPage(pageRoute?.endpoint, pageRoute?.pageData?.url)
+    const seededPage = currentUser ? undefined : matchingGuestPage(pageRoute?.endpoint, pageRoute?.pageData?.url)
+    const guestPage = hydrated ? undefined : seededPage
 
     const qKey = useMemo(
         () => conductorListQueryKey({
@@ -308,6 +309,7 @@ export const TabScene = ({
     const scene = (
         <ListScene
             route={sceneRoute}
+            guestLeadId={layoutName === 'profile' ? undefined : seededPage?.data?.[0]?.id}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}

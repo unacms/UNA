@@ -1,3 +1,4 @@
+import { LeadCardContext } from 'app/context/lead-card';
 import { View } from 'app/design/view';
 import { memo } from 'react';
 import Unit from 'app/components/unit';
@@ -18,23 +19,26 @@ function isTasksListBlock(item) {
  * `routeIndex`: unit rows get it instead of `route` (see useListScene).
  * `blockClassName`: extra classes for a page block's wrapper (the conductor's inset for blocks in a list).
  */
-function ItemRenderer_({ route, routeIndex, initialGuestProfile, item, unit, module, unitMode, unitType, sidebar, blockClassName, listIndex, listCount, inCompactList }) {
+function ItemRenderer_({ route, routeIndex, initialGuestProfile, leadCard, item, unit, module, unitMode, unitType, sidebar, blockClassName, listIndex, listCount, inCompactList }) {
     if (item?.type === 'block') {
         return <BlockItemRenderer item={item} route={route} sidebar={sidebar} className={blockClassName} />;
     } else {
+        const card = (
+            <Unit
+                initialGuestProfile={initialGuestProfile}
+                unitType={unitType}
+                module={module}
+                unit={unit}
+                data={item}
+                mode={unitMode}
+                listIndex={listIndex}
+                listCount={listCount}
+                inCompactList={inCompactList}
+            />
+        );
         return (
             <View key={`${routeIndex ?? route?.index}-${item.id}`} className="sm:h-full">
-                <Unit
-                    initialGuestProfile={initialGuestProfile}
-                    unitType={unitType}
-                    module={module}
-                    unit={unit}
-                    data={item}
-                    mode={unitMode}
-                    listIndex={listIndex}
-                    listCount={listCount}
-                    inCompactList={inCompactList}
-                />
+                {leadCard ? <LeadCardContext.Provider value={item}>{card}</LeadCardContext.Provider> : card}
             </View>
         );
     }

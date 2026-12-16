@@ -84,3 +84,8 @@ export function isStaticGallery(route?: { endpoint?: { request_url?: string }; d
             return (view === 'gallery' || view === 'galery') && Array.isArray(data?.data) && data.data.length > 0
         }))
 }
+
+/** Keep the hint tied to the server's first result, even after sorting or pagination. */
+export function isGuestLeadCard(leadId: unknown, item: { id?: unknown; skeleton?: unknown } | undefined, index: number): boolean {
+    return index === 0 && leadId != null && item?.id === leadId && !item.skeleton
+}
