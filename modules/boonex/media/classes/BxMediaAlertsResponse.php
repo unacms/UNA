@@ -44,6 +44,9 @@ class BxMediaAlertsResponse extends BxDolAlertsResponse
 			if (getParam('bx_media_text_header_image_enabled') != 'on' && $oAlert->aExtras['image_type'] == 'header_image')
 				return ;
 			
+            if(!isLogged())
+                $this->_oModule->addEditorAssets();
+
 			$sUniq = genRndPwd (8, false);
 			$sSelector = 'bx-media-editable-' .$oAlert->aExtras['module'] . '-' . $oAlert->aExtras['field'] . '-' . $oAlert->aExtras['content_id']; 
 			$oAlert->aExtras['add_class'] = 'bx-media-editable ' . $sSelector;
