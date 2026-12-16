@@ -26,7 +26,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     protected $_aContentProfileInfo;
 
     /**
-     * The friends' and followers' counts share one group of avatars, drawn before the first of them
+     * Connection counts share one group of avatars, drawn before the first of them
      * (BxBaseModProfileTemplate::getConnectionsPreview); whether it is drawn already.
      */
     protected $_bConnectionsPreview;
@@ -81,7 +81,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
     }
 
     /**
-     * A count of the profile's friends or followers on the site: its text, after the one group of avatars the two
+     * A count of the profile's connections on the site: its text, after the one group of avatars the
      * counts share where it is the first of them drawn.
      */
     protected function _getConnectionCounter($oConnection, $bIsMutual, $aItem)
@@ -103,7 +103,7 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
         return $this->_oModule->_oTemplate->getConnectionsPreview($iContentProfileId, [
             'friends' => $this->_isCountShown('friends'),
             'followers' => $this->_isCountShown('subscribers'),
-            'members' => false
+            'members' => !isLogged() && $this->_isCountShown('members')
         ]) . $sCounter;
     }
 
@@ -180,6 +180,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_FRIENDS']))
@@ -213,6 +215,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_SUBSCRIPTIONS']))
@@ -246,6 +250,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_RELATIONS']))
