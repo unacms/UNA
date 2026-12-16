@@ -159,19 +159,24 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     	$CNF = &$this->getModule()->_oConfig->CNF;
 
         $aTmplVarsItems = array();
-        if(!empty($CNF['OBJECT_CATEGORY']) && !empty($CNF['FIELD_CATEGORY'])) {
+        if(!empty($CNF['OBJECT_CATEGORY']) && !empty($CNF['FIELD_CATEGORY']) && isset($aContentInfo[$CNF['FIELD_CATEGORY']])) {
+            $sValue = $aContentInfo[$CNF['FIELD_CATEGORY']];
             $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
+            $sTitle = $oCategory ? $oCategory->getCategoryTitle($sValue) : '';
 
-            $aParams = [];
-            if(isset($CNF['URL_CATEGORY']))
-                $aParams['page'] = bx_append_url_params(BxDolPermalinks::getInstance()->permalink($CNF['URL_CATEGORY']), [
-                    'category' => '{keyword}'
-                ], true, ['{keyword}']);
+            // An uncategorized entry or a removed category has no breadcrumb label.
+            if(trim((string)$sTitle) !== '') {
+                $aParams = [];
+                if(isset($CNF['URL_CATEGORY']))
+                    $aParams['page'] = bx_append_url_params(BxDolPermalinks::getInstance()->permalink($CNF['URL_CATEGORY']), [
+                        'category' => '{keyword}'
+                    ], true, ['{keyword}']);
 
-            $aTmplVarsItems[] = array(
-                'url' => $oCategory->getCategoryUrl($aContentInfo[$CNF['FIELD_CATEGORY']], $aParams),
-                'title' => $oCategory->getCategoryTitle($aContentInfo[$CNF['FIELD_CATEGORY']])
-            );
+                $aTmplVarsItems[] = array(
+                    'url' => $oCategory->getCategoryUrl($sValue, $aParams),
+                    'title' => $sTitle
+                );
+            }
         }
 
     	$aTmplVarsItems[] = array(
