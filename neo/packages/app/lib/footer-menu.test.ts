@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
+import { canRenderInitialFooter, footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
 
 test('Navigation can omit every footer control, including Theme', () => {
     const links = [{ name: 'about' }, { name: 'copyright' }];
@@ -30,4 +30,14 @@ test('only icon-only preference controls need a tooltip', () => {
     assert.equal(footerControl(item, 'Theme').tooltip, undefined);
     assert.equal(footerControl({ ...item, icon_only: 1 }, 'Theme').tooltip, 'Theme');
     assert.equal(footerControl({}, 'Theme').accessibilityLabel, 'Theme');
+});
+
+
+test('only viewport-independent guest footer items can appear before hydration', () => {
+    assert.equal(canRenderInitialFooter(undefined), false);
+    assert.equal(canRenderInitialFooter([]), true);
+    assert.equal(canRenderInitialFooter([{ hidden_on: false }, { hidden_on: [] }]), true);
+    assert.equal(canRenderInitialFooter([{ hidden_on: ['desktop'] }]), false);
+    assert.equal(canRenderInitialFooter([{ subitems: [{ hidden_on: ['phone'] }] }]), false);
+    assert.equal(canRenderInitialFooter([{ items: { terms: { hidden_on: ['tablet'] } } }]), false);
 });

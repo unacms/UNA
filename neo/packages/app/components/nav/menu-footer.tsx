@@ -1,16 +1,16 @@
-import { footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
+import { canRenderInitialFooter, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
 import { View } from 'app/design/view'
 import { Platform } from 'react-native'
 import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useTranslation } from 'react-i18next';
-import { useMemo, memo, type ReactNode } from 'react';
+import { useContext, useMemo, memo, type ReactNode } from 'react';
 import { NeoButtonLink } from 'app/design/controls'
 import { Text } from 'app/design/typography'
 import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon'
 import Image from 'app/ui/atoms/image'
 import { useCurrentUserNoCounters } from 'app/context/user';
-import { useMenuData } from 'app/context/menu-data';
+import { InitialMenusContext, useMenuData } from 'app/context/menu-data';
 import { useInplaceMarksOn } from 'app/context/inplace-edit';
 import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 import { useLayoutSettings } from 'app/context/layout-settings';
@@ -626,9 +626,11 @@ function MenuFooterComponent({
     const useStaticFooter = Array.isArray(staticFooter) && staticFooter.length > 0;
     const usesRemoteFooter = !menu_items && !useStaticFooter;
     const { available: soundsAvailable } = useSoundsLevel();
-    const { menuData, isFetched, isLoading } = useMenuData(
-        (!usesRemoteFooter || !hydrated) ? null : appSetting('menu_items', 'objects', 'footer')
-    );
+    const initialMenus = useContext(InitialMenusContext);
+    const object = usesRemoteFooter ? appSetting('menu_items', 'objects', 'footer') : null;
+    const ready = hydrated || (Platform.OS === 'web' && !currentUser && typeof object === 'string'
+        && canRenderInitialFooter(initialMenus?.[object]?.items));
+    const { menuData, isFetched, isLoading } = useMenuData(ready ? object : null);
 
     const remoteItems = useMemo((): FooterMenuItem[] => (
         usesRemoteFooter ? menuItemsByNameNew('', menuData, currentUser) : []
@@ -652,7 +654,7 @@ function MenuFooterComponent({
         [btnStyle, variant, size, itemClassName, switchStyle]
     );
 
-    if (usesRemoteFooter && (!hydrated || isLoading || !isFetched))
+    if (usesRemoteFooter && (!ready || isLoading || !isFetched))
         return <MenuFooterSkeleton cntClasses={cntClasses} />;
 
     // A caller or a fork can still supply a standalone footer without the server menu.

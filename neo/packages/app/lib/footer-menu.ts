@@ -35,3 +35,15 @@ export function footerControl(item: FooterItem, accessibilityLabel: string) {
     const label = footerLabel(item);
     return { label, accessibilityLabel, tooltip: label ? undefined : accessibilityLabel, tooltipSide: 'top' as const };
 }
+
+
+/** Only a guest menu with the same items on every web tier can be drawn before the viewport is known. */
+export function canRenderInitialFooter(items: unknown): boolean {
+    if (!items || typeof items !== 'object') return false;
+    return Object.values(items).every(item => {
+        if (!item || typeof item !== 'object') return false;
+        if (Array.isArray(item.hidden_on) ? item.hidden_on.length : item.hidden_on) return false;
+        return (!item.subitems || canRenderInitialFooter(item.subitems)) &&
+            (!item.items || canRenderInitialFooter(item.items));
+    });
+}
