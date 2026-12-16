@@ -373,3 +373,9 @@ div.bx-base-general-entity-actions .bx-menu-custom-hor li.bx-menu-item-more-auto
 .bx-base-profile-entity-content.bx-def-vanilla-html:last-child {
     margin-bottom: 0;
 }
+/* The column can be narrower than the avatar token on tablets. */
+.bx-base-pofile-cover-thumb img.bx-base-pofile-unit-thumb {
+    aspect-ratio: 1;
+    height: auto;
+    object-fit: cover;
+}
