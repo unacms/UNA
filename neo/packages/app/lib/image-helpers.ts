@@ -67,6 +67,7 @@ export function toUnaDisplayImageItem(image: any) {
     if (!src) return null;
     return {
         src,
+        alt: typeof image.alt === 'string' ? image.alt.trim() : '',
         width: image.width,
         height: image.height,
         type: 'image',

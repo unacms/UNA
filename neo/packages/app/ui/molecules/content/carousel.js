@@ -31,13 +31,17 @@ const Image2 = memo((item) => {
     const { t } = useTranslation();
     const handlePress = useCallback(() => item.handleShowImage(item), [item]);
     const sizes = tileSizes(item.maxWidth || LAYOUT_BREAKPOINTS.lg, item.len > 1);
+    const media = item.data[item.index];
+    const action = item.type === 'video' ? t('Play video') : media?.alt || t('item_bx_photos');
+    const position = item.data.length > 1 ? ` ${item.index + 1}/${item.data.length}` : '';
+    const more = item.row === 1 && item.index2 === 1 && item.data.length > 3 ? `+${item.data.length - 3}` : '';
 
     return (
         <View className={(item.len > 1 ? 'w-1/2' : 'w-full') + ' h-full bg-muted  '}>
             <Pressable
                 style={{ flex: 1, justifyContent: 'center' }}
                 onPress={handlePress}
-                accessibilityLabel={item.type == 'video' ? t('Play video') : undefined}
+                accessibilityLabel={more ? `${more} ${action}${position}` : `${action}${position}`}
             >
                 {/* Video tiles show the poster only; playback starts in the lightbox (or a hover preview on web). */}
                 {item.type == 'image' ? ((item.width && item.height) ?
@@ -45,7 +49,7 @@ const Image2 = memo((item) => {
                     <Image sizes={sizes} src={item.src} alt='' view="cover" className=" u-cover   gap-x-1 " />
                 ) : <VideoThumb src={item.src} poster={item.poster} sizes={sizes} />}
 
-                {item.row == 1 && item?.index2 == 1 && item.data.length > 3 && <View className='absolute z-50 w-full h-full text-center items-center justify-center'><Text className='text-5xl lg:text-7xl text-white'>+{item.data.length - 3}</Text></View>}
+                {!!more && <View className='absolute z-50 w-full h-full text-center items-center justify-center'><Text className='text-5xl lg:text-7xl text-white'>{more}</Text></View>}
             </Pressable>
         </View>
     )
@@ -247,6 +251,7 @@ function CarouselContent({ data, maxWidth }) {
                                 alignItems: 'center',
                                 overflow: 'hidden',
                             }}
+                            accessibilityLabel={t('Close')}
                             onPress={() => setCurrentImageIndex(false)}
                         >
                             <ReactNativeZoomableView
