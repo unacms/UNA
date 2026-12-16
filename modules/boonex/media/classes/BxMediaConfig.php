@@ -30,6 +30,32 @@ class BxMediaConfig extends BxBaseModGeneralConfig
         ];
     }
 
+    public function getEditorScripts()
+    {
+        return [
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-preview.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-transform.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-crop.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-resize.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-file-validate-size.min.js',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-file-validate-type.min.js',
+            'BxMediaEditor.js',
+            'BxMediaUploader.js',
+            'BxMediaChanger.js',
+        ];
+    }
+
+    public function getEditorStyles()
+    {
+        return [
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond.min.css',
+            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-preview.min.css',
+            'main.css',
+            'media-editor.css',
+        ];
+    }
+
     /**
      * Language keys js/BxMediaEditor.js reads with _t().
      */
