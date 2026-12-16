@@ -20,6 +20,11 @@ export async function fetchUniListData({ pageParam, requestUrl, defaultParams }:
     const res = await fetcher(sUrl)
     const payload = Array.isArray(res?.data) ? res.data[0]?.data : undefined
 
+    return listPageFromPayload(payload, currentParam)
+}
+
+/** Embedded and fetched rows use the same cursor, end marker and empty state. */
+export function listPageFromPayload(payload: any, currentParam: any) {
     const params = payload?.params ?? currentParam ?? {}
     if (payload?.data) {
         return {

@@ -30,6 +30,7 @@ const NATIVE_LIST_GC_MS = 30 * 60 * 1000
 export function useConductorList({
     route,
     queryKey,
+    guestPage,
     enabled = true,
     deferNewItems = true,
     refetchOnWindowFocus = false,
@@ -46,6 +47,7 @@ export function useConductorList({
         queryKey,
         requestUrl: route?.endpoint?.request_url,
         defaultParams: route?.endpoint?.params,
+        guestPage,
         enabled,
         deferNewItems,
         refetchOnWindowFocus,
