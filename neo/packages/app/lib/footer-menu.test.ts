@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canRenderInitialFooter, footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
+import { canRenderInitialFooter, footerLanguage, footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
 
 test('Navigation can omit every footer control, including Theme', () => {
     const links = [{ name: 'about' }, { name: 'copyright' }];
@@ -40,4 +40,14 @@ test('only viewport-independent guest footer items can appear before hydration',
     assert.equal(canRenderInitialFooter([{ hidden_on: ['desktop'] }]), false);
     assert.equal(canRenderInitialFooter([{ subitems: [{ hidden_on: ['phone'] }] }]), false);
     assert.equal(canRenderInitialFooter([{ items: { terms: { hidden_on: ['tablet'] } } }]), false);
+});
+
+test('the initial language trigger follows the request until preferences hydrate', () => {
+    const langs = ['auto', 'en', 'ru'];
+    const initial = { currentLang: 'ru', activeLang: 'ru' };
+    assert.deepEqual(footerLanguage(langs, 'auto', 'en', false, 'ru'), initial);
+    assert.deepEqual(footerLanguage(langs, 'auto', 'ru', false, 'ru'), initial);
+    assert.deepEqual(footerLanguage(langs, 'en', 'en', false, 'ru'), initial);
+    assert.deepEqual(footerLanguage(langs, 'auto', 'en', true, 'ru'), { currentLang: 'auto', activeLang: 'en' });
+    assert.deepEqual(footerLanguage(langs, 'ru', 'ru', true, 'en'), initial);
 });

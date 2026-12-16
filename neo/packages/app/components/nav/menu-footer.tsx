@@ -1,4 +1,4 @@
-import { canRenderInitialFooter, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
+import { canRenderInitialFooter, footerLanguage, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
 import { View } from 'app/design/view'
 import { Platform } from 'react-native'
 import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
@@ -155,12 +155,6 @@ const normalizeFooterHref = (href: unknown = '') => {
         return value;
     }
     return `/${value}`;
-};
-
-const resolveFooterLang = (langs: string[], lang?: string | null, langCode?: string | null) => {
-    if (lang && langs.includes(lang)) return lang;
-    if (langCode && langs.includes(langCode)) return langCode;
-    return langs[0] || '';
 };
 
 const menuFooterSkeletonWidths = ['w-12', 'w-12', 'w-12', 'w-12', 'w-12'];
@@ -416,13 +410,12 @@ function FooterBadgeItem({ item, href, visualProps }: Readonly<FooterControlProp
 }
 
 function FooterLanguageSwitcher({ item, langs, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem; langs: string[] }>) {
-    const { t } = useTranslation();
-    const { lang, langCode, autoLangCode, setLang } = useLayoutSettings();
+    const { t, i18n } = useTranslation();
+    const { lang, langCode, autoLangCode, setLang, hydrated } = useLayoutSettings();
     // The chosen option ('auto' for System), and the language actually in use (langCode), which the
     // trigger shows. The System option always names the device's language (autoLangCode), even while
     // another language is chosen, because that is what choosing it switches to.
-    const currentLang = resolveFooterLang(langs, lang, langCode);
-    const activeLang = currentLang === 'auto' ? langCode : currentLang;
+    const { currentLang, activeLang } = footerLanguage(langs, lang, langCode, hydrated, i18n.language);
 
     const items = useMemo((): DropdownMenuItemData[] => (
         langs.map((language) => ({

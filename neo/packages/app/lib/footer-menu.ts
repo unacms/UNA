@@ -47,3 +47,16 @@ export function canRenderInitialFooter(items: unknown): boolean {
             (!item.items || canRenderInitialFooter(item.items));
     });
 }
+
+const resolveFooterLang = (langs: string[], lang?: string | null, langCode?: string | null) => {
+    if (lang && langs.includes(lang)) return lang;
+    if (langCode && langs.includes(langCode)) return langCode;
+    return langs[0] || '';
+};
+
+// Use the request's translation context until the client can apply saved or device preferences.
+export function footerLanguage(langs: string[], lang: string | null | undefined, langCode: string, hydrated: boolean, requestLang: string) {
+    const code = hydrated ? langCode : requestLang;
+    const currentLang = resolveFooterLang(langs, hydrated ? lang : undefined, code);
+    return { currentLang, activeLang: currentLang === 'auto' ? code : currentLang };
+}
