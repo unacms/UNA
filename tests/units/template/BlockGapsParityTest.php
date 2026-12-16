@@ -35,7 +35,12 @@ class BlockGapsParityTest extends BxDolTestCase
         $this->assertStringContainsString("? 'mt-0.5 sm:mt-0 sm:-me-4 sm:p-4'", $s, 'Profile left column over the center\'s inset.');
         $this->assertStringContainsString('`sm:-me-4 ${appSetting(\'conductor\', \'sidebar_container\')}`', $s, 'Section sidebar over the center\'s inset.');
         $this->assertStringContainsString('mt-0.5 sm:mt-0 sm:-ms-4 sm:px-4 sm:pt-4', $s, 'Right column over the center\'s inset.');
-        $this->assertStringContainsString('leftColumnClassName="gap-y-4 mb-0.5 sm:mb-4"', $s);
+        // The only conditional class on the inline column hides it at the side panel's breakpoint.
+        $this->assertMatchesRegularExpression(
+            '/leftColumnClassName=\{`gap-y-4 mb-0\.5 sm:mb-4\$\{\w+ \? ` \$\{leftBreakpoint\}:hidden` : \'\'\}`\}/',
+            $s,
+            'Both visibility states keep the 16px gap and the tablet bottom margin.'
+        );
 
         $this->assertStringContainsString("'mb-0.5 sm:mb-4'", self::read('neo/packages/app/components/item-renderer.js'), '16px under each block from tablet up.');
 

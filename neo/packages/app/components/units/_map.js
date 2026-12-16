@@ -6,7 +6,7 @@ import { DynamicFallback } from 'app/lib/dynamic-fallback';
 // Each unit is its own chunk (see lib/dynamic-fallback.js).
 const GeneralContentList = dynamic(() => import('./general-content-list'));
 const GeneralProfileList = dynamic(() => import('./general-profile-list'), { loading: DynamicFallback });
-const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
+const Comments = dynamic(() => import('./comments'));
 const Activity = dynamic(() => import('./activity'), { loading: DynamicFallback });
 const Notifications = dynamic(() => import('./notifications'), { loading: DynamicFallback });
 const Feed = dynamic(() => import('./feed'));
@@ -26,6 +26,14 @@ const GeneralContentList_ = memo(function ContentList(props) {
     return clientOnly ? <Suspense fallback={null}>{card}</Suspense> : card;
 });
 
+// A local null fallback would collapse a rendered reply to the list's 1px minimum.
+const CommentRow = memo(function CommentRow({ initialGuestEntry, ...props }) {
+    const hydrated = useHydrated();
+    const [serverRow] = useState(() => initialGuestEntry && !hydrated);
+    const row = <Comments {...props} />;
+    return serverRow ? row : <Suspense fallback={null}>{row}</Suspense>;
+});
+
 // Keep the initial profile's server-rendered feed in the page boundary too.
 // Rows mounted later still load independently, including after scrolling.
 const ProfileFeedRow = memo(function FeedRow({ initialGuestProfile, ...props }) {
@@ -42,7 +50,7 @@ export const componentsMapDefault = {
     'general-context-card': GeneralContentList_,
     'general-profile-list': memo(GeneralProfileList),
     'mixed': GeneralContentList_,
-    comments: memo(Comments),
+    comments: CommentRow,
     activity: memo(Activity),
     notifications: memo(Notifications),
     invitations: memo(Invitations),
