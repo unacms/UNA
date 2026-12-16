@@ -54,6 +54,36 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         ];
     }
 
+    public function testTextCoverPassesItsConfiguredStorageOnlyWhenAvailable(): void
+    {
+        $oModule = new class extends BxBaseModTextModule {
+            public $_oConfig;
+
+            public function __construct()
+            {
+                $this->_bIsApi = false;
+                $this->_oConfig = new class {
+                    public $CNF = ['FIELD_THUMB' => 'thumb', 'OBJECT_STORAGE' => 'entry_covers'];
+
+                    public function getImageUrl($iId, $aTranscoders)
+                    {
+                        return '/image/' . $iId;
+                    }
+                };
+            }
+
+            public function images($iThumb)
+            {
+                return $this->_getImagesForTimelinePost([], ['thumb' => $iThumb], '/post');
+            }
+        };
+
+        $this->assertSame('entry_covers', $oModule->images(1)[0]['cover_storage']);
+        $this->assertSame([], $oModule->images(0));
+        unset($oModule->_oConfig->CNF['OBJECT_STORAGE']);
+        $this->assertArrayNotHasKey('cover_storage', $oModule->images(1)[0]);
+    }
+
     public function testStandaloneGuestCoverReservesOnlyPublicStoredDimensions(): void
     {
         $oQuery = $this->createMock(BxDolStorageQuery::class);

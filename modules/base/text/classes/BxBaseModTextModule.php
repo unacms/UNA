@@ -748,7 +748,13 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         if (bx_is_api())
             return $aResults;
         
-        if (count($aResults) == 0 && isset($CNF['PARAM_USE_GALERY_AS_COVER']) && getParam($CNF['PARAM_USE_GALERY_AS_COVER']) == 'on'){
+        // Only the entry cover uses the module's storage. The fallback below
+        // comes from the separate attachment storage, which can reuse file IDs.
+        if (!empty($aResults[0]['id']) && !empty($CNF['OBJECT_STORAGE']) && !bx_is_api_v2()) {
+            $aResults[0]['cover_storage'] = $CNF['OBJECT_STORAGE'];
+        }
+
+        if (empty($aResults) && isset($CNF['PARAM_USE_GALERY_AS_COVER']) && getParam($CNF['PARAM_USE_GALERY_AS_COVER']) == 'on'){
             $aResults = $this->_getImagesForTimelinePostAttachInner($aEvent, $aContentInfo, $sUrl, $aBrowseParams);
             if (count($aResults) > 1){
                 $aResults = array_slice($aResults, 0, 1);
