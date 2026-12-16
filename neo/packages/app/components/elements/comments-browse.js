@@ -61,6 +61,7 @@ function dismissCommentEditorKeyboard() {
 }
 
 export function CommentsBrowse({
+    initialGuestEntry = false,
     browse,
     requestUrl,
     module,
@@ -109,10 +110,14 @@ export function CommentsBrowse({
     const { currentUser } = useCurrentUser();
     const viewMode = browse?.data?.view;
 
-    const [refetchState, dispatch] = useReducer(refetchUniListReducer, {
-        visibleItems: [],
+    // The guest page already contains the first replies. Rendering them with the post also
+    // lets Next preload their unit, so the list can measure real rows on its first pass.
+    const [refetchState, dispatch] = useReducer(refetchUniListReducer, null, () => ({
+        visibleItems: Platform.OS === 'web' && initialGuestEntry && !isCommentId(scrollToIndex) && browse?.data?.data
+            ? buildFlatListFromTree(browse.data.data, viewMode)
+            : [],
         hasNewData: false
-    })
+    }))
 
     const refetchRef = useRef({
         skipToast: false,
@@ -571,6 +576,7 @@ export function CommentsBrowse({
                         hideActions={hideActions}
                         replyId={replyId}
                         {...item}
+                        initialGuestEntry={initialGuestEntry && Platform.OS === 'web'}
                         module={browseParams.module}
                         view={viewMode}
                         max_level={browseParams.max_level}
@@ -579,7 +585,7 @@ export function CommentsBrowse({
                 </View>
             </TouchableWithoutFeedback>
         );
-    }, [scrollToIndex, hideActions, replyId, browseParams.module, browseParams.max_level, viewMode, dismissComposerIfIdle, flush]);
+    }, [initialGuestEntry, scrollToIndex, hideActions, replyId, browseParams.module, browseParams.max_level, viewMode, dismissComposerIfIdle, flush]);
 
     return (
         <>
@@ -602,7 +608,7 @@ export function CommentsBrowse({
                 // Web: the post's own blocks and the comments header are rows of this list. Render
                 // them on the server and in the first client render, so the post doesn't appear
                 // (and push the page) only once Virtuoso has measured the window.
-                initialItemCount={headCount}
+                initialItemCount={headCount + (isLoaded ? 0 : refetchState.visibleItems.length)}
                 extraData={marginBottom}
                 refer={flashListRef}
                 onRefresh={refetch}
@@ -719,7 +725,8 @@ function buildFlatListFromTree(items, viewMode) {
 
         Object.keys(items).forEach((k) => {
             let ilen = Object.keys(items[k]).length
-            let item = ilen == 1 ? items[k][Object.keys(items[k])[0]] : items[k]
+            // Keep layout fields and parent references out of the shared page and query data.
+            const item = { ...(ilen == 1 ? items[k][Object.keys(items[k])[0]] : items[k]) }
 
             let childs = Object.keys(item.items || {})
             let last_child = 0
