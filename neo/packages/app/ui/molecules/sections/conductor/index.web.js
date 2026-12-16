@@ -564,7 +564,7 @@ export function Conductor({
                         leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
                         fillViewport={isTasksHome}
                         initialProfile={initialProfile}
-                        leftBreakpoint={columnCells.left?.breakpoint}
+                        leftBreakpoint={hasLeftColumn ? columnCells.left?.breakpoint : undefined}
                         isLeftColumnShown={isLeftColumnShown}
                         isRightColumnShown={isRightColumnShown}
                         layoutName={layoutName}

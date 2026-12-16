@@ -294,8 +294,8 @@ export const TabScene = ({
 
     // Mirror the side panel's responsive visibility for the first paint.
     // Once the tier is known the normal Studio filtering takes over.
-    const stackInfo = !hydrated && sceneRoute?.initialGuestProfile && Object.hasOwn(LAYOUT_BREAKPOINTS, leftBreakpoint)
-        && canStackGuestProfileInfo(sceneRoute.leftbar?.content)
+    const initialPanel = !hydrated && !currentUser && Object.hasOwn(LAYOUT_BREAKPOINTS, leftBreakpoint)
+    const stackInfo = initialPanel && sceneRoute?.initialGuestProfile && canStackGuestProfileInfo(sceneRoute.leftbar?.content)
     const scene = (
         <ListScene
             route={sceneRoute}
@@ -307,7 +307,7 @@ export const TabScene = ({
             leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
             onFormChangedValues={onFormChangedValues}
             // Same bottom spacing as the list rows below (see item-renderer).
-            leftColumnClassName={`gap-y-4 mb-0.5 sm:mb-4${stackInfo ? ` ${leftBreakpoint}:hidden` : ''}`}
+            leftColumnClassName={`gap-y-4 mb-0.5 sm:mb-4${initialPanel ? ` ${leftBreakpoint}:hidden` : ''}`}
             blockClassName={blockClassName}
             blockTopClassName={blockTopClassName}
             isInited={isInited}
