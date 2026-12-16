@@ -2237,6 +2237,8 @@ function bx_calendar_options(oDefaults, oOptions)
         todayHint: null,
         navLinkClass: 'bx-calendar-date',
         eventClass: 'bx-calendar-event',
+        // FullCalendar 7 uses eventContrastColor on the site's translucent event background.
+        eventContrastColor: 'currentColor',
         dayCellTopClass: function(oDay) {
             return oDay.isOther ? 'bx-calendar-day-heading bx-calendar-adjacent' : 'bx-calendar-day-heading';
         }
