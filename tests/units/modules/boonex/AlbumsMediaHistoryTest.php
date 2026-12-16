@@ -12,4 +12,21 @@ class AlbumsMediaHistoryTest extends BxDolTestCase
             $sPage
         );
     }
+
+    public function testAlbumNavigationAndHistory(): void
+    {
+        $sNode = trim((string)shell_exec('command -v node 2>/dev/null'));
+        if ($sNode !== '') {
+            $sTest = __DIR__ . '/albums_media_history.test.mjs';
+            exec(escapeshellarg($sNode) . ' --test ' . escapeshellarg($sTest) . ' 2>&1', $aOutput, $iCode);
+            $this->assertSame(0, $iCode, implode("\n", $aOutput));
+            return;
+        }
+
+        $sJs = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/albums/js/media_view.js');
+        $this->assertStringContainsString("on('popstate.bxAlbums'", $sJs);
+        $this->assertStringContainsString("!$('.bx-albums-media-view').length", $sJs);
+        $this->assertStringContainsString('oState.htmx', $sJs);
+        $this->assertStringContainsString('bx_albums_reload_page(location.href, document.title, false)', $sJs);
+    }
 }

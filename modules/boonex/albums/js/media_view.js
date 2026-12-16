@@ -101,11 +101,15 @@ $(document).ready(function () {
     if (!window.History || !History.Adapter) {
         var sInitialTitle = document.title;
         $(window).off('popstate.bxAlbums').on('popstate.bxAlbums', function (event) {
+            // HTMX can replace the viewer without unloading the window.
+            var oState = event.originalEvent && event.originalEvent.state;
+            if ((oState && oState.htmx) || !$('.bx-albums-media-view').length)
+                return;
+
             // A fragment change within the same picture needs no block reload.
             if (glBxAlbumsActualUrl.split('#')[0] === location.href.split('#')[0])
                 return;
 
-            var oState = event.originalEvent.state;
             document.title = oState && oState.bxAlbumsTitle || sInitialTitle;
             bx_albums_reload_page(location.href, document.title, false);
         });

@@ -18,7 +18,9 @@ test('album arrows and traversal preserve the first title without pushing during
             location.href = new URL(url, location.href).href
         },
     }
-    const $ = () => ({
+    let viewerMounted = true
+    const $ = selector => ({
+        length: selector === '.bx-albums-media-view' && viewerMounted ? 1 : 0,
         ready: fn => fn(),
         on(name, fn) { handlers.set(name, fn) },
         off(name) { handlers.delete(name); return this },
@@ -39,6 +41,14 @@ test('album arrows and traversal preserve the first title without pushing during
     assert.equal(document.title, 'Second')
     location.href += '#comments'
     pop({ originalEvent: { state: null } })
+    location.href = 'https://example.org/people'
+    document.title = 'People'
+    pop({ originalEvent: { state: { htmx: true } } })
+    assert.equal(document.title, 'People')
+    viewerMounted = false
+    pop({ originalEvent: { state: null } })
+    pop({})
+    assert.equal(document.title, 'People')
     assert.equal(pushes.length, 1)
     assert.deepEqual(reloads, [[7, '/photo/two'], [7, initial], [7, second]])
 })
