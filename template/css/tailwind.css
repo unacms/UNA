@@ -4561,7 +4561,7 @@ html[data-motion="reduce"] .bx-popup .bx-menu-highlight-list::before {
 }
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon:not(.bx-def-unit-alert):not(:has(> .bx-menu-addon-cnt)),
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon:not(.bx-def-unit-alert) > .bx-menu-addon-cnt {
-    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+    @apply bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300;
 }
 /* Destructive popup row (Sign out): soft red wash, red text, red icon circle stepping up on hover and press. */
 .bx-artificer :is(.bx-popup, .bx-search-window-dropdown) ul:is(.bx-menu-ver, .bx-menu-custom-ver, .bx-menu-floating-blocks-wide, [class*="bx-menu-object-"]):not(.bx-menu-hor):not(.bx-menu-custom-hor):not(.bx-menu-floating-blocks):not(.bx-menu-list-desc-cards) > li.bx-menu-item-logout:hover {
@@ -5131,7 +5131,7 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt,
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt,
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
-    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
+    @apply bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300;
 }
 /* Dashboard Manage rows: the glyph in the middle of its 32px circle, without the 24px box and end margin `.bx-stl-mii > *`
    gives an icon beside its label, which pushed it off the circle. */
@@ -5186,12 +5186,7 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
 .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
 .bx-artificer ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
-    @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
-}
-
-/* The selected row is already tinted. Match the guest web accent surface in NEO. */
-.bx-artificer.bx-user-unauthorized :is(ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item, ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt {
-    @apply bg-blue-100 dark:bg-blue-900;
+    @apply bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300;
 }
 
 /* Select2 dark/light styles */
