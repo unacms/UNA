@@ -3274,6 +3274,37 @@ function bx_linkify_embeded($sText)
 }
 
 /**
+ * Close gaps below the entry's H1 without reserializing the member's HTML.
+ * Remember source levels so siblings stay siblings after a skipped level.
+ */
+function bx_normalize_entry_headings($sHtml)
+{
+    if (!is_string($sHtml) || !preg_match('~<h[2-6](?=[\s>])~i', $sHtml))
+        return $sHtml;
+
+    // Consume complete tags (including quoted attributes), comments and raw
+    // text elements. Only a heading's level digit can change.
+    $sTags = <<<'REGEX'
+~(?(DEFINE)(?<attrs>(?:[^"'>]++|"[^"]*"|'[^']*')*+))
+  (?:<!--.*?-->|<(?<raw>script|style|textarea|title)(?=[\s>])(?&attrs)>.*?</\k<raw>\s*>)(*SKIP)(*F)
+  |(?<prefix><(?<close>/?)h)(?<level>[1-6])(?=[\s>])(?<suffix>(?&attrs)>)
+  |</?[a-z](?&attrs)>(*SKIP)(*F)
+~isx
+REGEX;
+    $aLevels = [];
+    $sResult = preg_replace_callback($sTags, static function ($aMatch) use (&$aLevels) {
+        $iSource = (int)$aMatch['level'];
+        if (!$aMatch['close']) {
+            while ($aLevels && array_key_last($aLevels) >= $iSource)
+                array_pop($aLevels);
+            $aLevels[$iSource] = min($iSource, ($aLevels ? end($aLevels) : 1) + 1);
+        }
+        return $aMatch['prefix'] . ($aLevels[$iSource] ?? $iSource) . $aMatch['suffix'];
+    }, $sHtml);
+    return $sResult ?? $sHtml;
+}
+
+/**
  * Wrap in A tag links in HTML string, which aren't wrapped in A tag yet
  * @param $sHtmlOrig - HTML string
  * @param $sAttrs - attributes string to add to the added A tag
