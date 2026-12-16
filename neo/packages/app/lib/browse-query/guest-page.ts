@@ -152,3 +152,14 @@ export function isStaticGallery(route?: StaticSection): boolean {
 export function isGuestLeadCard(leadId: unknown, item: { id?: unknown; skeleton?: unknown } | undefined, index: number): boolean {
     return index === 0 && leadId != null && item?.id === leadId && !item.skeleton
 }
+
+/** VirtuosoGrid measures one card for every cell. Let trailing Studio blocks
+ * (including the stacked sidebar) take their natural height below the grid. */
+export function splitGuestGridRows<T extends { type?: string }>(rows: readonly T[]) {
+    let end = rows.length
+    while (end > 0 && rows[end - 1]?.type === 'block') end--
+    return {
+        listRows: end === rows.length ? rows : rows.slice(0, end),
+        rowsAfter: rows.slice(end),
+    }
+}

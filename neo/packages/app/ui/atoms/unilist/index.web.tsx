@@ -312,7 +312,8 @@ export default function UniList(props: UniListProps) {
 
     const uniRef = useRef<any>(undefined)
     const rows = useMemo(() => dedupeById(rawData), [rawData])
-    const isGrid = mode != 'simple'
+    const stacked = mode === 'stacked'
+    const isGrid = !stacked && mode !== 'simple'
     const listPadding = paddingForList(usePageListEndpoint(endpoint))
 
     // ------------------------------------------------------------------
@@ -415,11 +416,12 @@ export default function UniList(props: UniListProps) {
     // Virtuoso pieces
     // ------------------------------------------------------------------
 
+    const rowClass = stacked && layout ? `min-h-px ${layout}` : 'min-h-px'
     const itemContent = useCallback((index: number, item: any) => (
-        <View className={isGrid ? 'min-h-px h-full' : 'min-h-px'}>
+        <View className={isGrid ? 'min-h-px h-full' : rowClass}>
             {renderItem({ item, index })}
         </View>
-    ), [renderItem, isGrid])
+    ), [renderItem, isGrid, rowClass])
 
     /** Grid cell: `layout` class sets the column width (w-1/2, w-1/3, …). */
     const GridItemComponent = useMemo(() => {

@@ -67,7 +67,7 @@ import {
     PanelHandler,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
-import { useHydrated, useIsDesktop, useBreakpointName } from 'app/context/measure'
+import { useHydrated, useIsDesktop, useBreakpoint, useBreakpointName } from 'app/context/measure'
 import Snackbar from 'app/ui/atoms/snackbar'
 import { useHeaderHeight } from 'app/context/jotai/layout'
 import { ItemRenderer } from 'app/components/item-renderer'
@@ -281,9 +281,14 @@ export const TabScene = ({
     const guestGallery = !currentUser && !fillViewport && layoutName !== 'profile' && isStaticGallery(pageRoute)
     const renderGuestRows = !currentUser && !hydrated && !fillViewport && !guestGallery
         && (!!guestPage || !pageRoute?.endpoint?.request_url)
+    // Phone cards can wrap onto a second line. Measure each row rather than
+    // extrapolating the first card's height all the way to the sidebar.
+    const phone = useBreakpoint() < LAYOUT_BREAKPOINTS.sm
+    const guestGrid = !currentUser && !fillViewport && !guestGallery && layout !== 'w-full'
+    const gridMode = guestGrid && phone ? 'stacked' : ''
     const uniListProps = useMemo(() => ({
         listState: pageRoute?.state,
-        mode: layout == 'w-full' ? 'simple' : '',
+        mode: layout === 'w-full' ? 'simple' : gridMode,
         storagekey: pageRoute?.storageKeyValue,
         // Viewport-locked pages (tasks-home) own their own scroller; skip
         // Virtuoso so the single page block can fill and scroll internally.
@@ -293,7 +298,7 @@ export const TabScene = ({
         flowLayout: guestGallery,
         // Virtuoso otherwise renders zero rows on the server, even with initial query data.
         ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage, guestGallery])
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage, guestGallery, gridMode])
 
     const sceneRoute = useMemo(() => {
         if (guestGallery) return { ...pageRoute, guestGallery }
@@ -311,6 +316,7 @@ export const TabScene = ({
     const scene = (
         <ListScene
             route={sceneRoute}
+            separateGridBlocks={guestGrid}
             guestLeadId={layoutName === 'profile' ? undefined : seededPage?.data?.[0]?.id}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
