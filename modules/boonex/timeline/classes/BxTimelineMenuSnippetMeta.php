@@ -33,7 +33,22 @@ class BxTimelineMenuSnippetMeta extends BxBaseModTextMenuSnippetMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        return $this->getUnitMetaItemLink(bx_time_js($this->_aContentInfo[$CNF['FIELD_ADDED']], BX_FORMAT_DATE), array(
+        $iAdded = $this->_aContentInfo[$CNF['FIELD_ADDED']];
+        if(!$this->_bIsApi && !isLogged()) {
+            // Keep the machine timestamp intact. The visible ISO date fits the
+            // byline before bx_time applies the visitor's timezone and locale.
+            $sUtc = bx_time_utc($iAdded);
+            $sDate = $this->_oModule->_oTemplate->parseHtmlByName('item_date.html', [
+                'datetime' => $sUtc,
+                'date' => explode('T', $sUtc)[0],
+                'format' => bx_html_attribute(getParam(BX_FORMAT_DATE)),
+                'autoformat' => (int)getParam('sys_format_timeago'),
+            ]);
+        }
+        else
+            $sDate = bx_time_js($iAdded, BX_FORMAT_DATE);
+
+        return $this->getUnitMetaItemLink($sDate, array(
             'href' => $this->_oModule->_oConfig->getItemViewUrl($this->_aContentInfo),
             'class' => $this->_sStylePrefix . '-date bx-base-text-unit-date'
         ));

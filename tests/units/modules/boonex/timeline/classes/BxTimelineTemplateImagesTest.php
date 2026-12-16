@@ -54,6 +54,58 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         ];
     }
 
+    public function testStandaloneGuestCoverReservesOnlyPublicStoredDimensions(): void
+    {
+        $oQuery = $this->createMock(BxDolStorageQuery::class);
+        $oQuery->expects($this->exactly(4))->method('getFileById')->with(1)->willReturnOnConsecutiveCalls(
+            ['dimensions' => '1200x436', 'private' => 0],
+            ['dimensions' => '1200x436', 'private' => 1],
+            ['dimensions' => '0x436', 'private' => 0],
+            false
+        );
+        $sKey = 'BxDolStorage!timeline_test_cover';
+        $GLOBALS['bxDolClasses'][$sKey] = new class($oQuery) extends BxDolStorage {
+            public function __construct($oQuery)
+            {
+                $this->_oDb = $oQuery;
+            }
+        };
+        try {
+            $aImage = $this->image(1) + ['cover_storage' => 'timeline_test_cover'];
+            $aItem = ['view' => BX_TIMELINE_VIEW_ITEM];
+            [$s] = $this->images([$aImage], 'Cover', $aItem);
+            $this->assertStringContainsString('width="1200"', $s);
+            $this->assertStringContainsString('height="436"', $s);
+            $this->assertStringContainsString('sizes="100vw"', $s);
+
+            foreach (['private', 'invalid', 'missing'] as $sReason) {
+                [$s] = $this->images([$aImage], 'Cover', $aItem);
+                $this->assertStringNotContainsString(' width=', $s, $sReason);
+                $this->assertStringNotContainsString(' height=', $s, $sReason);
+            }
+
+            // Neither the feed nor a gallery should add per-image lookups.
+            $this->images([$aImage]);
+            $this->images([$aImage, $this->image(2)], '', $aItem);
+            $this->images([$aImage], '', $aItem, ['layout' => BX_TIMELINE_ML_GALLERY]);
+        } finally {
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+        }
+    }
+
+    public function testGuestBylineKeepsTheFullInstantForLocalFormatting(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $oMenu = clone BxDolMenu::getObjectInstance($oModule->_oConfig->getObject('menu_item_meta'));
+        $iAdded = strtotime('2026-10-31 08:14:33 UTC');
+        $oMenu->setEvent(['id' => 42, $oModule->_oConfig->CNF['FIELD_ADDED'] => $iAdded]);
+        $sDate = $this->bxCallProtectedArgs($oMenu, '_getMenuItemDate', [[]]);
+        $this->assertStringContainsString('datetime="' . bx_time_utc($iAdded) . '"', $sDate);
+        $this->assertStringContainsString('data-bx-format="' . bx_html_attribute(getParam(BX_FORMAT_DATE)) . '"', $sDate);
+        $this->assertStringContainsString('data-bx-autoformat="' . (int)getParam('sys_format_timeago') . '"', $sDate);
+        $this->assertStringContainsString('>2026-10-31</time>', $sDate);
+    }
+
     public function testSingleImageIsNamedAfterThePost(): void
     {
         [$s] = $this->images([$this->image(1)], 'Trip to the "lake"');
