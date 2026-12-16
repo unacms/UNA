@@ -166,7 +166,7 @@ function ErrorPage({ type, data }) {
     return (
         <Page data={data}>
             <Redirect ref={redirectRef} />
-            {!redirectUrl && appStatic(staticPageKey)}
+            {!redirectUrl && appStatic(staticPageKey, { guestAccess: data?.guest_access })}
             <View className="flex-1" />
             {!redirectUrl && <PageFooter />}
         </Page>

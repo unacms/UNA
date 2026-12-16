@@ -65,4 +65,13 @@ class GuestNavigationLabelsTest extends BxDolTestCase
         $sTemplate = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/boonex/artificer/data/template/system/sidebar_site.html');
         $this->assertMatchesRegularExpression('~<nav [^>]*>\s*<ul[^>]*>\s*__menu__\s*</ul>\s*</nav>~', $sTemplate);
     }
+
+    public function testGuestPageDenialUsesTheGenericSignInPrompt(): void
+    {
+        $aPrompt = BxBasePage::getGuestPageAccessAPI();
+        $this->assertSame(['icon', 'title', 'text', 'buttons'], array_keys($aPrompt));
+        $this->assertSame(_t('_sys_acl_state_unauthenticated_title'), $aPrompt['title']);
+        $this->assertSame(_t('_sys_txt_access_denied_guest_page'), $aPrompt['text']);
+        $this->assertSame(['/login', '/create-account'], array_column($aPrompt['buttons'], 'link'));
+    }
 }

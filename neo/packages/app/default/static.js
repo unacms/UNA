@@ -18,7 +18,7 @@ import Illustration from 'app/ui/molecules/content/illustration'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { landingText } from 'app/lib/landing-text'
 import { useCurrentUser } from 'app/context/user'
-import { getNotAllowedActions } from 'app/lib/page-recovery'
+import { guestPageAccess, getNotAllowedActions } from 'app/lib/page-recovery'
 const isWeb = Platform.OS === 'web'
 
 // Illustration, title and text: one stack with gap-6, no margins or padding of their own
@@ -197,22 +197,23 @@ const BootstrapOffline = ({ onRetry }) => {
     )
 }
 
-const PageNotAllowed = () => {
+const PageNotAllowed = ({ guestAccess }) => {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
-    const actions = getNotAllowedActions(!currentUser)
+    const access = isWeb && !currentUser ? guestPageAccess(guestAccess) : undefined
+    const actions = access?.actions ?? getNotAllowedActions(!currentUser)
     return (
         <>
             <View className="p-8 mx-auto">
                 <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
                     <View className="mx-auto m-4 text-secondary-foreground">
-                        <Icon icon="Binoculars" width={32} height={32} />
+                        <Icon icon={access?.icon || 'Binoculars'} width={32} height={32} />
                     </View>
                     <H1 isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
-                        {t('403 - not allowed')}
+                        {access?.title || t('403 - not allowed')}
                     </H1>
                     <Text className="text-center text-base text-muted-foreground">
-                        {t('Page not allowed, sorry.')}
+                        {access?.text || t('Page not allowed, sorry.')}
                     </Text>
                     <Row className="flex-wrap items-center justify-center gap-2 mt-2">
                         {actions.map((action) => (
@@ -221,7 +222,7 @@ const PageNotAllowed = () => {
                                 href={action.href}
                                 style={action.style}
                                 controlSize="regular"
-                                label={t(action.labelKey)}
+                                label={action.label || t(action.labelKey)}
                             />
                         ))}
                     </Row>

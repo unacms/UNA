@@ -2739,8 +2739,11 @@ class BxBasePage extends BxDolPage
             $a['page_status'] = 403;
         else if($bIsAvailable !== true)
             $a['page_status'] = 404;
-        else if($bIsVisible !== true)
+        else if($bIsVisible !== true) {
             $a['page_status'] = 403;
+            if(!$bLogged && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1')
+                $a['guest_access'] = self::getGuestPageAccessAPI();
+        }
 
         return array_merge($a, [
             'version' => ($sVersion = bx_get_ver()) && $sVersion == BX_DOL_VERSION ? $sVersion : 'invalid',
@@ -2748,6 +2751,16 @@ class BxBasePage extends BxDolPage
             'sounds' => BxDolSounds::getInstance()->getConfig(),
             'ts' => time()
         ]);
+    }
+
+    /** Same guest prompt as the web page. Never include a title or reason from the closed content. */
+    public static function getGuestPageAccessAPI()
+    {
+        $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, _t('_sys_txt_access_denied_guest_page'));
+        foreach($aState['buttons'] as $i => $aButton)
+            $aState['buttons'][$i]['link'] = bx_api_get_relative_url($aButton['link'], 'page.php?i=');
+
+        return array_intersect_key($aState, array_flip(['icon', 'title', 'text', 'buttons']));
     }
 
     /**

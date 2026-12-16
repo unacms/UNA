@@ -60,3 +60,25 @@ export function getNotAllowedActions(isGuest: boolean): RecoveryAction[] {
         { id: 'home', href: '/', labelKey: 'Go to the home page', style: 'bordered' },
     ];
 }
+
+type GuestAccess = {
+    title?: string;
+    text?: string;
+    icon?: string;
+    buttons?: { title?: string; link?: string }[];
+};
+
+/** UNA translates the guest invitation. Only offer the client's known recovery destinations. */
+export function guestPageAccess(state?: GuestAccess | null) {
+    if (!state || typeof state.title !== 'string' || !state.title || typeof state.text !== 'string' || !state.text
+        || !Array.isArray(state.buttons)) return undefined;
+
+    const allowed = getNotAllowedActions(true);
+    const actions = state.buttons.flatMap((button) => {
+        const action = allowed.find(({ href }) => href === button?.link);
+        return action && typeof button?.title === 'string' && button.title
+            ? [{ ...action, label: button.title }] : [];
+    });
+    if (!actions.length) return undefined;
+    return { title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
+}
