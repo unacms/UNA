@@ -17,6 +17,25 @@ class SubmenuAlignmentTest extends BxDolTestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testGuestSectionKeepsOneStudioTitleAndSearchInThePageFragment(): void
+    {
+        $sCover = self::read('modules/boonex/artificer/data/template/system/cover.html');
+        $this->assertMatchesRegularExpression('~<bx_if:title_section>.*?__title_class__.*?bx-section-heading.*?bx-section-name.*?__icon__.*?<h1[^>]*>__title__</h1>.*?<bx_if:search>__search__</bx_if:search>~s', $sCover);
+        $this->assertStringNotContainsString('bx-def-z-index-nav', $sCover);
+        $this->assertSame(1, substr_count($sCover, '__search__'));
+
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString('@supports (inset-inline-start: anchor(--bx-mark end))', $sCss);
+        $this->assertStringContainsString('.bx-cover-title:not(.bx-def-media-phone-hide, .bx-def-media-tablet-hide)', $sCss);
+        $this->assertStringContainsString('height: anchor-size(--bx-title-slot height)', $sCss);
+        foreach (['.bx-section-heading', '.bx-section-name'] as $sSelector)
+            $this->assertMatchesRegularExpression('~' . preg_quote($sSelector, '~') . '\s*\{\s*position: fixed;\s*z-index: var\(--bx-z-index-nav\);~', $sCss);
+        $this->assertStringContainsString('.bx-page-block-container:first-child:not(:has(.bx-db-header))', $sCss);
+        $this->assertStringContainsString('.bx-section-heading > .bx-cover-search', $sCss);
+        $this->assertStringContainsString('.bx-dbc-nopadding.bx-dbc-nobg', $sCss);
+        $this->assertStringContainsString('.bx-base-puw-gallery:not(.bx-base-unit-showcase-wrapper):has(> .bx-base-pofile-card)', $sCss);
+    }
+
     public function testBarStartsAtTheLeft(): void
     {
         foreach (['template/_page_submenu.html', 'modules/boonex/artificer/data/template/system/pt_application.html'] as $sFile) {

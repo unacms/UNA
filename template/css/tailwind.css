@@ -5461,3 +5461,132 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
     padding-bottom: 0.375rem;
 }
 
+
+/* Keep the section in the page fragment so navigation, history and Studio
+   visibility still own it. Without anchor positioning the full row remains. */
+@media (width < theme('screens.lg')) {
+    @supports (inset-inline-start: anchor(--bx-mark end)) and (height: anchor-size(--bx-title-slot height)) {
+        .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application):has(#bx-toolbar #bx-logo-container):has(
+            .bx-cover-title:not(.bx-def-media-phone-hide, .bx-def-media-tablet-hide)
+            .bx-section-heading > .bx-cover-actions:empty
+        ) {
+            --bx-section-pad: theme('spacing[2.5]');
+            @media (width < theme('screens.sm')) {
+                &:has(.bx-section-heading > .bx-cover-search) #bx-menu-toolbar-item-search {
+                    display: none;
+                }
+                .bx-section-heading > .bx-cover-search {
+                    @apply rounded-full min-h-[var(--bx-control-regular)] min-w-[var(--bx-control-regular)];
+                }
+            }
+            @media (width >= theme('screens.sm')) {
+                /* Let the scoped search scroll with the tabs. Global search stays in the toolbar. */
+                .bx-section-heading {
+                    position: relative;
+                    padding-block: 0;
+                }
+                .bx-section-heading > .bx-cover-search {
+                    position: absolute;
+                    inset-inline-end: 0;
+                    top: var(--bx-section-pad);
+                }
+                &:has(.bx-section-heading > .bx-cover-search) #bx-menu-main-bar {
+                    padding-inline-end: calc(var(--bx-control-small) + theme('spacing.6'));
+                }
+            }
+            #bx-logo-container {
+                anchor-name: --bx-mark;
+                margin-inline-end: 0;
+            }
+            #bx-toolbar-content > .bx-toolbar-items-group {
+                anchor-name: --bx-title-slot;
+                min-width: 0;
+            }
+            .bx-section-heading > .bx-cover-actions:empty {
+                display: none;
+            }
+            .bx-section-heading > .bx-section-name > span {
+                @apply size-[var(--bx-control-small)];
+            }
+            @media (width < theme('screens.sm')) {
+                .bx-section-heading {
+                    position: fixed;
+                    z-index: var(--bx-z-index-nav);
+                    top: anchor(--bx-title-slot top);
+                    height: anchor-size(--bx-title-slot height);
+                    inset-inline: anchor(--bx-mark end) anchor(--bx-title-slot end);
+                    padding-block: 0;
+                    padding-inline-start: var(--bx-control-pad-y);
+                }
+            }
+            @media (width >= theme('screens.sm')) {
+                .bx-section-name {
+                    position: fixed;
+                    z-index: var(--bx-z-index-nav);
+                    top: anchor(--bx-title-slot top);
+                    height: anchor-size(--bx-title-slot height);
+                    inset-inline: anchor(--bx-mark end) anchor(--bx-title-slot end);
+                    padding-block: 0;
+                    padding-inline-start: var(--bx-control-pad-y);
+                }
+            }
+        }
+    }
+}
+
+/* Style the existing tab affordance, including the selected overflow item.
+   Menu widths and the More popup still belong to the navigation builder. */
+@media (width < theme('screens.lg')) {
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-bar-wrapper:has(.bx-menu-main-submenu) {
+        @apply bg-transparent border-0;
+        .bx-menu-main-bar-cnt {
+            height: calc(var(--bx-control-small) + 2 * theme('spacing[2.5]'));
+            margin-bottom: 0;
+        }
+        .bx-menu-main-submenu > .bx-menu-item > a {
+            display: flex;
+            align-items: center;
+            height: calc(var(--bx-control-small) + 2 * theme('spacing[2.5]'));
+            padding-block: 0;
+        }
+    }
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-underline {
+        display: none;
+    }
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-pill {
+        @apply border border-gray-200 dark:border-gray-700 shadow-sm;
+        height: var(--bx-control-small);
+        inset-block: 0;
+        margin-block: auto;
+    }
+    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
+        @apply bg-blue-200/60 dark:bg-blue-900/60 border-transparent;
+    }
+}
+
+/* A single column of guest cards in a full-width, unframed results block.
+   Keep Studio's framed blocks, showcases, sidebars and galleries intact. */
+@media (width < theme('screens.sm')) {
+    .bx-artificer.bx-user-unauthorized .bx-layout-cell > .bx-page-block-container:first-child:not(:has(.bx-db-header)) {
+        --bx-list-offset: calc(-1 * var(--bx-layout-gap, theme('spacing.4')));
+    }
+    .bx-artificer.bx-user-unauthorized .bx-layout-column-fullwidth .bx-dbc-nopadding.bx-dbc-nobg
+    .bx-search-result-block.bx-base-puw-gallery:not(.bx-base-unit-showcase-wrapper):has(> .bx-base-pofile-card) {
+        --bx-list-inset: var(--bx-layout-gap, theme('spacing.4'));
+        margin-inline: calc(-1 * var(--bx-list-inset));
+        margin-block: 0;
+        margin-block-start: var(--bx-list-offset, 0);
+
+        > .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+            padding: 0;
+        }
+        > .bx-base-pofile-card > .bx-base-pofile-card-cnt {
+            @apply border-0 rounded-none shadow-none;
+            padding-inline: var(--bx-list-inset);
+        }
+        > .bx-base-pofile-card + .bx-base-pofile-card > .bx-base-pofile-card-cnt {
+            border-top-width: theme('borderWidth.DEFAULT');
+            @apply border-solid border-gray-200/60 dark:border-gray-800/60;
+        }
+    }
+}
