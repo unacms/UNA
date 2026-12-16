@@ -18,8 +18,12 @@ export function conductorHref(link: unknown): string | undefined {
 }
 
 /** Only a configured page path can be opened separately. A section key is local state. */
-export function conductorTabHref(route: ConductorRouteLike & { item?: { disabled?: boolean } }): string | undefined {
+export function conductorTabHref(route: ConductorRouteLike & { item?: { disabled?: boolean; link?: unknown; url?: unknown } }): string | undefined {
     if (!route.canNavigate || route.item?.disabled) return undefined;
+    // fillTabs has already stripped leading slashes from the route. Check
+    // the original menu item too, before a network path can look local.
+    const raw = String(route.item?.link || route.item?.url || route.link || '').trim();
+    if (raw.startsWith('//') || route.link?.trim().startsWith('//')) return undefined;
     const path = normalizeConductorLink(route.link);
     if (!path || /^[?#]|^[a-z][a-z\d+.-]*:|[\\\r\n\t]/i.test(path)) return undefined;
     return conductorHref(path);

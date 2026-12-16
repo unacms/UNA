@@ -130,7 +130,9 @@ test('tab anchors keep the configured page URL and skip actions and local state'
     assert.equal(conductorTabHref({ ...route, canNavigate: false }), undefined);
     assert.equal(conductorTabHref({ ...route, item: { disabled: true } }), undefined);
     assert.equal(conductorTabHref({ canNavigate: true, key: 'menu-2' }), undefined);
-    for (const link of ['#details', '?section=posts', 'javascript:void(0)', 'https://example.org', '\\example.org']) {
+    assert.equal(conductorTabHref({ ...route, link: 'example.org', item: { link: '//example.org' } }), undefined);
+    assert.equal(conductorTabHref({ ...route, link: 'example.org', item: { url: '//example.org' } }), undefined);
+    for (const link of [' //example.org', '#details', '?section=posts', 'javascript:void(0)', 'https://example.org', '\\example.org']) {
         assert.equal(conductorTabHref({ ...route, link }), undefined);
     }
 });

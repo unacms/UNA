@@ -1,6 +1,6 @@
 import { isGuestLeadCard } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
-import { useCurrentUser } from 'app/context/user'
+import { useCurrentUserStore } from 'app/context/user'
 import { conductorTabHref } from 'app/lib/conductor-route-match'
 import { opensInThisTab } from 'app/lib/navigation/same-tab-click'
 import { View, Row, Pressable } from 'app/design/view'
@@ -352,8 +352,8 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
 }
 
 export function useGuestTabHref(item) {
-    const { currentUser } = useCurrentUser()
-    return isWeb && !currentUser ? conductorTabHref(item) : undefined
+    const isGuest = useCurrentUserStore((state) => !state.currentUser)
+    return isWeb && isGuest ? conductorTabHref(item) : undefined
 }
 
 /**
