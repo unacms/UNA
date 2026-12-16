@@ -6,6 +6,7 @@ import {
     PROFILE_CARD_LIST_LAYOUT,
     UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS,
     UNIFIED_CARD_LIST_SURFACE_CLASS,
+    guestListInitialCount,
     isUnifiedCardListEndpoint,
     resolveLayoutForList,
 } from './list-layout.ts';
@@ -64,4 +65,13 @@ test('isUnifiedCardListEndpoint identifies bx_forum browse lists and excludes se
     assert.match(UNIFIED_CARD_LIST_SURFACE_CLASS, /divide-y/);
     assert.match(UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS, /sm:rounded-card/);
     assert.match(UNIFIED_CARD_LIST_PAGE_SURFACE_CLASS, /divide-y/);
+});
+
+test('guest unified lists start with the supplied page while grids and static sections keep two rows', () => {
+    const page = { module: 'bx_forum', request_url: '/browse', data: Array.from({ length: 9 }) };
+    assert.equal(guestListInitialCount(page, 1), 9);
+    assert.equal(guestListInitialCount({ ...page, data: [1] }, 1), 2);
+    assert.equal(guestListInitialCount({ ...page, data: [] }, 1), 2);
+    assert.equal(guestListInitialCount({ ...page, module: 'bx_posts' }, 4), 8);
+    assert.equal(guestListInitialCount(undefined, 1), 2);
 });

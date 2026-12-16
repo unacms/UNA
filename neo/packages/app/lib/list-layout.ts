@@ -1,3 +1,4 @@
+import type { GuestPage } from './browse-query/guest-page';
 import { FLUSH_LIST_MODULES } from '../components/units/flush-list.js';
 
 export type ListLayoutEndpoint =
@@ -54,6 +55,18 @@ export function isUnifiedCardListEndpoint(endpoint: ListLayoutEndpoint, unitMode
         Boolean(requestUrl?.includes('r=bx_forum')) ||
         Boolean(paramsRequestUrl?.includes('r=bx_forum'))
     );
+}
+
+/**
+ * Short rows share a single surface. Rendering just its first two items puts the
+ * footer inside the viewport until Virtuoso measures the rest. Use only the
+ * matched first page already embedded by UNA. Grids still start with two rows.
+ */
+export function guestListInitialCount(page: Pick<GuestPage, 'module' | 'request_url' | 'data'> | undefined, slots: number): number {
+    // Keep room for page blocks even on short or empty results. ListBody
+    // clamps the count to the actual rows after placing those blocks.
+    const initial = 2 * slots;
+    return page && isUnifiedCardListEndpoint(page) ? Math.max(initial, page.data.length) : initial;
 }
 
 /**
