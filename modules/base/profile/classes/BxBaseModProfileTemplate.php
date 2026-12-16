@@ -310,6 +310,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         $sThumb2x = $bThumbUrl && $sTemplate === 'unit.html' && $sTemplateSize === 'thumb'
             ? $this->urlAvatar($aData, false) : '';
 
+        // Before the cover fallback: an allowed cover never authorizes a profile picture.
+        $aCardSources = $bThumbUrl && $sTemplateSize === 'card' && $this->_isUnitCard($sTemplate)
+            ? $this->_getCardImageSources($aData, $sThumbUrl) : [];
+
         // a card with no picture of its own (a group, an event) shows its cover in the picture's place
         if(!$bThumbUrl && $bCoverUrl && $this->_isUnitCard($sTemplate)) {
             $sThumbUrl = $sCoverUrl;
@@ -324,6 +328,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     'class_size' => '',
                     'size' => $sTemplateSize,
                     'thumb_url' => $sThumbUrl,
+                    'bx_if:card_sources' => [
+                        'condition' => !empty($aCardSources),
+                        'content' => $aCardSources,
+                    ],
                     'bx_if:retina' => [
                         'condition' => !empty($sThumb2x) && $sThumb2x !== $sThumbUrl,
                         'content' => ['thumb_2x' => bx_html_attribute((string)$sThumb2x)],
@@ -501,6 +509,40 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     ],
                 ]
             ],
+        ];
+    }
+
+    /**
+     * Offer a smaller image for narrow cards. The browser knows the actual
+     * slot width, including side columns and compact mode. Resize settings
+     * are cached by the transcoders, and only the selected URL is requested.
+     */
+    protected function _getCardImageSources($aData, $sGalleryUrl)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if(bx_is_api() || empty($CNF['FIELD_PICTURE']) || empty($aData[$CNF['FIELD_PICTURE']]) ||
+           empty($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']) || empty($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']) ||
+           preg_match('/[.]svg(?:[?#]|$)/i', $sGalleryUrl))
+            return [];
+
+        $oAvatar = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        if(!$oAvatar || !$oGallery)
+            return [];
+
+        $iAvatar = (int)$oAvatar->getMaxResizeDimention('Resize', 'w');
+        $iGallery = (int)$oGallery->getMaxResizeDimention('Resize', 'w');
+        if($iAvatar <= 0 || $iAvatar >= $iGallery)
+            return [];
+
+        // Defer the storage lookup to the signed image endpoint. Most desktop
+        // cards never request the alternate image.
+        $sAvatar = $oAvatar->getFileUrlNotReady($aData[$CNF['FIELD_PICTURE']]);
+        return [
+            'avatar_src' => bx_html_attribute($sAvatar),
+            'avatar_width' => $iAvatar,
+            'gallery_src' => bx_html_attribute($sGalleryUrl),
+            'gallery_width' => $iGallery,
         ];
     }
 
