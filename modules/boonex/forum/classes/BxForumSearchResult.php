@@ -140,7 +140,14 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 break;
 
             case 'updated':
-                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_UPDATED']);
+                $sUrl = $CNF['URL_UPDATED'];
+                // The default installation puts Recently updated on the overview.
+                // Keep a dedicated page when a site has one.
+                if(!isLogged() && preg_match('~^page\.php\?i=([a-zA-Z0-9_-]+)$~D', $sUrl, $aMatch) && !BxDolPageQuery::getPageObjectNameByURI($aMatch[1])) {
+                    $aOverview = BxDolPageQuery::getPageObject($CNF['OBJECT_PAGE_OVERVIEW']);
+                    $sUrl = !empty($aOverview['uri']) ? 'page.php?i=' . $aOverview['uri'] : $CNF['URL_HOME'];
+                }
+                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($sUrl);
                 $this->aCurrent['title'] = _t('_bx_forum_page_title_browse_updated');
                 $this->aCurrent['rss']['link'] = 'modules/?r=forum/rss/' . $sMode;
                 $this->aCurrent['sorting'] = 'updated';
