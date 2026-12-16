@@ -121,7 +121,10 @@ export const LeftColumnContent = memo(function LeftColumnContent({
     return (
         <View className={className}>
             {items.map((block, index) => {
-                const name = resolveLeftColumnBlockName(block)
+                const configuredName = resolveLeftColumnBlockName(block)
+                const name = route?.initialGuestProfile && configuredName && typeof configuredName === 'object'
+                    ? { ...configuredName, initialGuestProfile: true }
+                    : configuredName
                 if (!name) return null
                 const element = leftColumnElement(block, pageData)
                 // Same rule as BlockByName: a block with no content renders nothing.

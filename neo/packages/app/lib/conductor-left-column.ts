@@ -79,3 +79,13 @@ export function partitionVisibleLeftColumn<T extends LeftColumnBlock>(
     });
     return { menuBlocks, filterBlocks };
 }
+
+/** The server does not know the screen tier. Only the plain profile info
+ * block can be shown below the panel breakpoint without guessing visibility. */
+export function canStackGuestProfileInfo(items?: readonly LeftColumnBlock[]): boolean {
+    if (items?.length !== 1) return false;
+    const data = items[0]?.data;
+    if (!data || isLeftColumnFilterFormBlock(items[0]) || data.config_api?.use_as_menu) return false;
+    if (data.hidden_on && (!Array.isArray(data.hidden_on) || data.hidden_on.length)) return false;
+    return Array.isArray(data.content) && data.content.length === 1 && data.content[0]?.type === 'entity_info';
+}

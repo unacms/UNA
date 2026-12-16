@@ -1,4 +1,5 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
+import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
@@ -17,8 +18,12 @@ import Mockup from './mockup';
 function entryRow(Component) {
     return function EntryRow(props) {
         const row = <Component {...props} />;
-        const biography = props.extraProps?.initialGuestProfile && props.type === 'entity_text';
-        return props.initialGuestEntry || biography ? row : <Suspense fallback={null}>{row}</Suspense>;
+        const hydrated = useHydrated();
+        // A sidebar row moved into the list after hydration is a new mount.
+        // Only the original server rows should suspend with the page.
+        const [serverProfileRow] = useState(() => !hydrated && !!props.extraProps?.initialGuestProfile
+            && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type));
+        return props.initialGuestEntry || serverProfileRow ? row : <Suspense fallback={null}>{row}</Suspense>;
     };
 }
 
@@ -52,7 +57,7 @@ const Grid = dynamic(() => import('./grid'), { loading: DynamicFallback });
 const MultiPostForm = dynamic(() => import('./multi-post-form'), { loading: DynamicFallback });
 const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
 const CommentContent = dynamic(() => import('./comment-content'), { loading: DynamicFallback });
-const ProfileList = dynamic(() => import('./profiles-list'), { loading: DynamicFallback });
+const ProfileList = entryRow(dynamic(() => import('./profiles-list')));
 const Logout = dynamic(() => import('./logout'), { loading: DynamicFallback });
 const EntityText = entryRow(dynamic(() => import('./entity-text')));
 EntityText.checkEmpty = entityTextCheckEmpty;

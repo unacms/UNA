@@ -281,6 +281,15 @@ export function Conductor({
      * re-expand. The center list always follows `activeRoute`.
      */
     const tabRoute = activeRoute?.inited ? activeRoute : prevRoute
+    // Both side panels and the center list hydrate the same initial guest tab.
+    const [initialProfile] = useState(() =>
+        !hydrated && !currentUser && layoutName === 'profile' ? activeRoute?.link : undefined
+    )
+    const panelRoute = useMemo(() =>
+        !currentUser && layoutName === 'profile' && initialProfile && tabRoute?.link === initialProfile
+            ? { ...tabRoute, initialGuestProfile: true }
+            : tabRoute,
+    [currentUser, layoutName, initialProfile, tabRoute])
     /**
      * The page whose cover band and title settings show: the current tab's own (Studio → Pages → that page → Cover,
      * Title), as the site shows each tab as its own page. A tab switch only pushes the URL, so `data` stays the page
@@ -481,7 +490,7 @@ export function Conductor({
             {/* In the section's panel, menu blocks' links line up with the panel's own (pulled out with -mx-1, so
                 their icons align with the section title's); in a plain column each block keeps its own padding. */}
             <LeftColumnContent
-                route={tabRoute}
+                route={panelRoute}
                 onChange={onFormChangedValues}
                 menuItemsClassName={isPlainLeftColumn(layoutName, menu) ? undefined : '-mx-1'}
             />
@@ -494,7 +503,7 @@ export function Conductor({
     const movesGuestTabs = !currentUser && !isUseCurrentHeader && !isTasksHome && !hydrated
     const rightColumn = hasRightColumn ? (
         <RightColumnContainer
-            route={tabRoute}
+            route={panelRoute}
             stickyColumnStyle={isTasksHome ? LOCKED_COLUMN_STYLE : stickyColumnStyle}
         />
     ) : null
@@ -554,6 +563,8 @@ export function Conductor({
                         skeleton={skeleton}
                         leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
                         fillViewport={isTasksHome}
+                        initialProfile={initialProfile}
+                        leftBreakpoint={columnCells.left?.breakpoint}
                         isLeftColumnShown={isLeftColumnShown}
                         isRightColumnShown={isRightColumnShown}
                         layoutName={layoutName}

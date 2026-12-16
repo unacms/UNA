@@ -6,6 +6,7 @@ import { SidebarTitle } from 'app/ui/molecules/sidebar-title'
 import { buildMenuSections, hasMenuSections } from 'app/lib/menu-sections'
 import {
     appSetting,
+    LAYOUT_BREAKPOINTS,
     decodeTextNode,
     getMenuSettings,
     getMenuSectionNav,
@@ -37,6 +38,7 @@ import {
     ListScene,
     FiltersButton,
 } from './shared-ui'
+import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
 import { guestProfileScene, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
@@ -162,6 +164,8 @@ export const TabScene = ({
     onFormChangedValues,
     leftColumnExcludedFromMainIds = null,
     fillViewport = false,
+    initialProfile,
+    leftBreakpoint,
     isLeftColumnShown,
     isRightColumnShown,
     layoutName,
@@ -284,15 +288,14 @@ export const TabScene = ({
         ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
     }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage])
 
-    // Keep the server-rendered biography in its parent boundary until hydration
-    // finishes. A different tab or a client-side visit owns its loading state.
-    const [initialProfile] = useState(() =>
-        !hydrated && !currentUser && layoutName === 'profile' ? pageRoute?.link : undefined
-    )
     const sceneRoute = useMemo(() =>
         currentUser || layoutName !== 'profile' ? pageRoute : guestProfileScene(pageRoute, initialProfile),
     [pageRoute, currentUser, layoutName, initialProfile])
 
+    // Mirror the side panel's responsive visibility for the first paint.
+    // Once the tier is known the normal Studio filtering takes over.
+    const stackInfo = !hydrated && sceneRoute?.initialGuestProfile && Object.hasOwn(LAYOUT_BREAKPOINTS, leftBreakpoint)
+        && canStackGuestProfileInfo(sceneRoute.leftbar?.content)
     const scene = (
         <ListScene
             route={sceneRoute}
@@ -300,11 +303,11 @@ export const TabScene = ({
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}
             includeSidebar={showSidebarInList}
-            showMobileLeftColumn={showLeftColumnInList}
+            showMobileLeftColumn={showLeftColumnInList || stackInfo}
             leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
             onFormChangedValues={onFormChangedValues}
             // Same bottom spacing as the list rows below (see item-renderer).
-            leftColumnClassName="gap-y-4 mb-0.5 sm:mb-4"
+            leftColumnClassName={`gap-y-4 mb-0.5 sm:mb-4${stackInfo ? ` ${leftBreakpoint}:hidden` : ''}`}
             blockClassName={blockClassName}
             blockTopClassName={blockTopClassName}
             isInited={isInited}
