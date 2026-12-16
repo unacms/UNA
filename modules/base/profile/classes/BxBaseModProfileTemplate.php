@@ -305,9 +305,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $sThumbUrl = $this->_getUnitThumbUrl($sTemplateSize, $aData, false);
         $bThumbUrl = !empty($sThumbUrl);
 
-        // Use the larger rendition only for a visible thumbnail in a standard
-        // profile row. Cards, cover fallbacks and private images keep their own rules.
-        $sThumb2x = $bThumbUrl && $sTemplate === 'unit.html' && $sTemplateSize === 'thumb'
+        // Only offer a second rendition for an already visible profile picture.
+        // A cover fallback or a private photo must never acquire a srcset.
+        $sThumb2x = $bThumbUrl && (($sTemplate === 'unit.html' && $sTemplateSize === 'thumb')
+            || $this->_isAuthorThumb($sTemplate, $sTemplateSize))
             ? $this->urlAvatar($aData, false) : '';
 
         // Before the cover fallback: an allowed cover never authorizes a profile picture.
@@ -1204,6 +1205,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected function _isUnitThumb($aData, $sTemplateName = 'unit.html')
     {
         return true;
+    }
+
+    protected function _isAuthorThumb($sTemplate, $sSize)
+    {
+        return $sTemplate === 'unit_wo_info.html' && $sSize === 'thumb' && !$this->_bIsApi;
     }
 
     protected function _getUnitThumbUrl($sSize, $aData, $bSubstituteNoImage = true)

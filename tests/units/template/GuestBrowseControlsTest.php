@@ -27,4 +27,24 @@ class GuestBrowseControlsTest extends BxDolTestCase
         $sProfile = file_get_contents(__DIR__ . '/../../../modules/base/profile/template/unit.html');
         $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
     }
+
+    public function testAuthorUsesTheHigherResolutionSourceOnlyForWebThumbs(): void
+    {
+        $oTemplate = new class extends BxBaseModProfileTemplate {
+            public function __construct() {}
+
+            public function supports($sName, $sSize, $bApi = false)
+            {
+                $this->_bIsApi = $bApi;
+                return $this->_isAuthorThumb($sName, $sSize);
+            }
+        };
+
+        $this->assertTrue($oTemplate->supports('unit_wo_info.html', 'thumb'));
+        $this->assertFalse($oTemplate->supports('unit_wo_info.html', 'thumb', true));
+        $this->assertFalse($oTemplate->supports('unit_wo_info.html', 'icon'));
+        $this->assertFalse($oTemplate->supports('unit_wo_info_links.html', 'thumb'));
+        $sProfile = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/profile/template/unit_wo_info.html');
+        $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
+    }
 }
