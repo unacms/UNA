@@ -178,7 +178,7 @@ export const TabScene = ({
     const layout = layoutForList(pageRoute?.endpoint)
     const { currentUser } = useCurrentUser()
     const hydrated = useHydrated()
-    const guestPage = currentUser || hydrated ? undefined : matchingGuestPage(pageRoute?.endpoint)
+    const guestPage = currentUser || hydrated ? undefined : matchingGuestPage(pageRoute?.endpoint, pageRoute?.pageData?.url)
 
     const qKey = useMemo(
         () => conductorListQueryKey({

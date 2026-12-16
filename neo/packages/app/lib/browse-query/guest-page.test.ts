@@ -24,6 +24,25 @@ test('a new filter, endpoint, unit, module or subsequent page must fetch its own
     assert.equal(matchingGuestPage({ ...next, guestPage: next }), undefined)
 })
 
+test('only the exact embedded slice can seed a direct guest pager visit', () => {
+    const slice = { ...page, params: { start: 12, per_page: 12 }, data: [{ id: 13 }] }
+    const paged = { ...slice, guestPage: slice }
+    const url = 'posts-top?type=&start=12&per_page=12'
+    assert.equal(matchingGuestPage(paged, url), slice)
+    assert.equal(matchingGuestPage(paged, 'posts-top?start=12#list'), slice)
+    assert.equal(matchingGuestPage({ ...paged, params: { ...slice.params, start: 24 } }, url), undefined)
+    assert.equal(matchingGuestPage({ ...paged, params: { ...slice.params, category: 2 } }, url), undefined)
+    for (const params of [{ start: -1, per_page: 12 }, { start: 1.5, per_page: 12 },
+        { start: 12, per_page: 0 }, { start: 12, per_page: '12' }]) {
+        const invalid = { ...slice, params }
+        assert.equal(matchingGuestPage({ ...invalid, guestPage: invalid }, 'posts-top?start=' + params.start), undefined)
+    }
+    for (const query of ['', 'start=0', 'start=24', 'start=12&per_page=6', 'start=12&start=24',
+        'start=12&per_page=12&per_page=6']) {
+        assert.equal(matchingGuestPage(paged, 'posts-top?' + query), undefined)
+    }
+})
+
 test('only an absent biography can be dropped from the initial guest profile rows', () => {
     const empty = { type: 'entity_text', data: false }
     const block = (content: typeof empty[]) => ({ type: 'block', data: { content } })
