@@ -392,6 +392,7 @@ class BxFilesSearchResult extends BxBaseModTextSearchResult
         $aInputSorting = [
             'type' => 'select',
             'name' => 'sorting',
+            'area_label' => '_sys_txt_search_sort_by',
             'value' => $aParams['sorting'],
             'values' => $aSortingOptions,
             'attrs' => [
