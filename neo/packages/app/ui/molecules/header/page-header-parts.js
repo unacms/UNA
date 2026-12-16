@@ -6,13 +6,13 @@ import { ScopedTheme } from 'uniwind';
 import { nativeDriver } from 'app/lib/platform/animation';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { FeedbackHaptics, appSetting, getMenuItemTitleForUri, screenTierOf, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, cn, getMenuItemTitleForUri, screenTierOf, getMenuSettings, isMenuSectionList, isOwnHeadingPage } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import { useCurrentUser } from 'app/context/user';
 import { appStatic } from 'app/lib/app-static';
 import { usePathname, useRouter } from 'app/lib/hooks/router';
 import { components } from 'app/components/registry';
-import { useIsDesktop, useScreenTier } from 'app/context/measure';
+import { useHydrated, useIsDesktop, useScreenTier } from 'app/context/measure';
 import { NeoButton, NeoButtonLink } from 'app/design/controls';
 import { useNeoButtonColorScheme } from 'app/design/controls/neo-button/color-scheme-context';
 import Link from 'app/ui/atoms/link';
@@ -35,7 +35,7 @@ import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
 import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
-import { isPageTitleOn } from 'app/lib/page-cover';
+import { guestHeaderTitleClass, isPageTitleOn } from 'app/lib/page-cover';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 const DEFAULT_CONTENT_PINNED_FIXED =
@@ -301,9 +301,19 @@ export function usePageHeaderBase(pageData) {
     // A section's current tab (`options.page`, from the conductor) has its own title settings: a tab switch keeps
     // the page it was opened on.
     const titlePage = options.page ?? pageData;
-    const isTitleOn = isPageTitleOn(titlePage, Boolean(currentUser), screenTier, !isWeb);
-    const isShowTitle = !isDesktop && !lockUnconfirmed && !pageData?.page_status
-        && (options.showTitle ?? (!isOwnHeading && (Boolean(options.title) || isTitleOn)));
+    const hydrated = useHydrated();
+    let titleOverride = options.showTitle;
+    if (titleOverride == null && isOwnHeading) titleOverride = false;
+    if (titleOverride == null && options.title) titleOverride = true;
+    // Match the responsive guest logo on the first paint. Forks with a custom
+    // desktop breakpoint keep their measured header.
+    const initialGuestHeader = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg';
+    const initialTitleClass = initialGuestHeader
+        ? guestHeaderTitleClass(titlePage, titleOverride, pageData?.cover_home)
+        : null;
+    const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (initialGuestHeader
+        ? Boolean(initialTitleClass)
+        : (!isDesktop && (titleOverride ?? isPageTitleOn(titlePage, Boolean(currentUser), screenTier, !isWeb))));
     const isBackButton = header.backButton;
     // A section's page (it has a section menu) shows the section's icon before its name, as the desktop section header.
     const sectionIcon = useSectionIcon(pageData?.menu?.object ? pageData.menu : null, pageData?.uri);
@@ -331,7 +341,7 @@ export function usePageHeaderBase(pageData) {
         let nextTitle = menuSettings.name || titlePage?.cover_title || titlePage?.name;
         // A section that opens on its own menu (Settings): below desktop that list replaces the tab row,
         // so each page is named by its item ("Email"); the section's own page, the list, keeps the section name.
-        if (!isDesktop && isMenuSectionList(pageData?.menu) && pageData?.uri !== menuSettings.hub) {
+        if ((!isDesktop || initialTitleClass) && isMenuSectionList(pageData?.menu) && pageData?.uri !== menuSettings.hub) {
             nextTitle = getMenuItemTitleForUri(pageData?.menu, pageData?.uri) || nextTitle;
         }
         if (header.title) {
@@ -339,7 +349,7 @@ export function usePageHeaderBase(pageData) {
         }
 
         return (nextTitle || '').replace('__notification__', '');
-    }, [header.title, isDesktop, menuSettings.hub, menuSettings.name, titlePage?.cover_title, titlePage?.name, pageData?.menu, pageData?.uri]);
+    }, [header.title, isDesktop, initialTitleClass, menuSettings.hub, menuSettings.name, titlePage?.cover_title, titlePage?.name, pageData?.menu, pageData?.uri]);
 
     const onHeaderLayout = useCallback((event) => {
         const { height } = event.nativeEvent.layout;
@@ -414,6 +424,7 @@ export function usePageHeaderBase(pageData) {
         hasTabBar,
         isShowLogo,
         isShowTitle,
+        initialTitleClass,
         isWeb,
         onHeaderLayout,
         sectionIcon,
@@ -439,6 +450,7 @@ export const PageHeaderBody = memo(({
     hasTabBar,
     isShowLogo,
     isShowTitle,
+    initialTitleClass,
     isWeb,
     onMainHeaderLayout,
     onSubHeaderLayout,
@@ -579,7 +591,7 @@ export const PageHeaderBody = memo(({
         leftElement = (
             <Row className="min-w-0 shrink items-center gap-3">
                 {Logo}
-                <View className="min-w-0 shrink">{titleElement}</View>
+                <View className={cn('min-w-0 shrink', initialTitleClass)}>{titleElement}</View>
             </Row>
         );
     } else if (isShowLogo) {
