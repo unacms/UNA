@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
+import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
 
 test('the picture is the image, else the cover, else none', () => {
     const image = { storage: 'bx_posts_photos', src: 'https://site/s/a.jpg' };
@@ -29,4 +29,13 @@ test('the time is the first known one', () => {
     assert.equal(getContentCardTime({ date: '1794149090', added: 1 }), 1794149090);
     assert.equal(getContentCardTime({ date: 'soon' }), 0);
     assert.equal(getContentCardTime({}), 0);
+});
+
+test('phone card thumbnails follow the profile width until the grid starts', () => {
+    const grid = '(max-width: 768px) 33vw, 25vw';
+    assert.equal(cardImageSizes(56, 640, grid), '(width < 640px) 56px, ' + grid);
+    assert.equal(cardImageSizes(48, 720, grid), '(width < 720px) 48px, ' + grid);
+    assert.equal(cardImageSizes(NaN, 640, grid), grid);
+    assert.equal(cardImageSizes(0, 640, grid), grid);
+    assert.equal(cardImageSizes(56, -1, grid), grid);
 });
