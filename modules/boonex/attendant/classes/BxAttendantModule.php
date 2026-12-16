@@ -196,11 +196,10 @@ class BxAttendantModule extends BxDolModule
      */
     public function serviceHandleActionView()
     {
-        $sRv = $this->_oTemplate->init();
-        
         if (!isLogged())
             return;
-        
+
+        $sRv = $this->_oTemplate->init();
         $aEvents = $this->_oDb->getEvents(array('type' => 'active_by_action_and_profile_id', 'action' => 'view', 'profile_id' => bx_get_logged_profile_id()));
         foreach($aEvents as $aEvent){
             //$oRv = call_user_func_array(array($this, $aEvent['method']), array($aEvent['object_id']));
