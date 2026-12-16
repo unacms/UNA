@@ -50,3 +50,9 @@ export function getContentCardTime(data: ContentCardData): number {
     }
     return 0;
 }
+
+/** Phone rows show a fixed thumbnail. From the grid breakpoint, keep the configured column sizes. */
+export function cardImageSizes(rowWidth: number, gridFrom: number, gridSizes: string): string {
+    if (!Number.isFinite(rowWidth) || rowWidth <= 0 || !Number.isFinite(gridFrom) || gridFrom <= 0) return gridSizes;
+    return `(width < ${gridFrom}px) ${rowWidth}px, ${gridSizes}`;
+}

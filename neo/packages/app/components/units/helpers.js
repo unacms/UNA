@@ -13,11 +13,12 @@ import Badge from 'app/ui/molecules/profile/badge';
 import { Skeleton } from 'app/ui/atoms/skeleton';
 import { components } from 'app/components/registry';
 import { fetcher } from 'app/lib/fetcher';
-import { appSetting, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
+import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
+import { getSizesAttr } from 'app/lib/image-helpers';
+import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
 import { useRouter, useCurrentTabPath, useFocusEffect } from 'app/lib/hooks/router';
@@ -350,6 +351,14 @@ export function useUnitActions({ unitType, data, module, t = null }) {
 // Notifications; the sm+ grid shows the photo as a full-width square.
 // Its corners there are 12px (rounded-xl): the card's 20px (rounded-card) less its 8px padding, so they run parallel.
 const ROW_AVATAR = appSetting('theme', 'profile_sizes', 'xl');
+const guestCardSizes = Platform.OS === 'web'
+    ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm, getSizesAttr('auto'))
+    : 'auto';
+
+function useCardImageSizes() {
+    const { currentUser } = useCurrentUser();
+    return currentUser ? 'auto' : guestCardSizes;
+}
 
 // Profile row name and count line: the feed author / Messages title type, then
 // a 20px line like the Messages snippet, with no gap between them.
@@ -367,6 +376,7 @@ export function UnitProfileImage({
 }) {
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
+    const sizes = useCardImageSizes();
     const src = data?.image?.src || data?.cover?.src;
     const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
@@ -378,7 +388,7 @@ export function UnitProfileImage({
                         alt={data.title}
                         view="cover"
                         className="absolute u-cover rounded-full sm:rounded-xl"
-                        sizes="auto"
+                        sizes={sizes}
                     />
                     {src ? null : (
                         <Letter
@@ -885,6 +895,7 @@ export function UnitContentByline({ data, skeleton }) {
  */
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
+    const sizes = useCardImageSizes();
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -902,6 +913,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             className="absolute u-cover"
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
+                            sizes={sizes}
                             priority={listIndex === 0}
                         />
                     </View>
