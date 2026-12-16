@@ -111,9 +111,9 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
 
         if (name === 'search') {
             const trigger = look.icon || webStyles?.style ? {
+                ...(webStyles?.style ? { style: webStyles.style } : null),
                 ...base?.trigger,
                 ...(look.icon ? { borderShape: look.icon } : null),
-                ...(webStyles?.style ? { style: webStyles.style } : null),
             } : null;
             fromMenu.push({ ...(base ?? { component: 'search', className: '' }), ...(trigger ? { trigger } : null), ...desktopSize(look) });
             continue;
@@ -137,8 +137,8 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
             href: itemHref(raw.link) ?? base?.href,
             title,
             props: {
-                ...baseProps,
                 ...(style ? { style } : null),
+                ...baseProps,
                 neoButton: true,
                 ...(labelled ? { title } : { ...(imageSrc ? { imageSrc } : { image: icon }), accessibilityLabel: title || name }),
                 ...(primary ? { primary: true } : null),
@@ -148,7 +148,12 @@ export function composeVisitorToolbar(config: ToolbarConfigItem[], menu: Toolbar
         });
     }
 
-    return [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
+    // The small-screen Menu button belongs to the client. Give it the toolbar
+    // surface too, with the same precedence for a project's own button style.
+    const items = [...config.slice(0, first), ...fromMenu, ...config.slice(first).filter((item) => !isUnaToolbarItem(item))];
+    return webStyles ? items.map((item) => item.component === 'menu_navigation'
+        ? { ...item, props: { style: webStyles.style, ...item.props } }
+        : item) : items;
 }
 
 /**

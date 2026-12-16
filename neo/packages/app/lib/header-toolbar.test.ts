@@ -237,3 +237,18 @@ test('guest web toolbar uses the menu styles for Search, secondary and primary l
     assert.equal(composeVisitorToolbar(CONFIG, menu, { webStyles })[0]?.props?.style, 'glassProminent');
     assert.equal(composeVisitorToolbar(CONFIG, menu)[0]?.props?.style, undefined);
 });
+
+test('Automatic on guest web respects project overrides and covers the mobile menu trigger', () => {
+    const webStyles = guestWebToolbarStyles('');
+    const menu = { items: [{ name: 'search' }, { name: 'login' }] };
+    const config = [
+        { component: 'search', trigger: { style: 'plain' } },
+        { component: 'link', una: 'login', props: { style: 'glass' } },
+        { component: 'menu_navigation', props: { auth: true } },
+    ];
+    const [search, login, navigation] = composeVisitorToolbar(config, menu, { webStyles });
+    assert.equal(search?.trigger?.style, 'plain');
+    assert.equal(login?.props?.style, 'glass');
+    assert.deepEqual(navigation?.props, { style: 'bordered', auth: true });
+    assert.deepEqual(composeVisitorToolbar(config, menu)[2]?.props, { auth: true });
+});
