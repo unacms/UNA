@@ -43,6 +43,7 @@ const LIST = { modal: 'px-2', page: '-mx-2', explore: '-mx-2' } as const;
 
 export default function SearchWindow({
     initialQuery = {},
+    initialPlaceholder,
     mode = 'modal',
     autoFocus = true,
     onClose,
@@ -83,7 +84,7 @@ export default function SearchWindow({
     const strings = {
         ...rawStrings,
         title: rawStrings.title || t('Search'),
-        placeholder: rawStrings.placeholder || t('Search') + '…',
+        placeholder: rawStrings.placeholder || initialPlaceholder || t('Search') + '…',
         hint: rawStrings.hint || t('Type to search everything you can see.'),
         error: rawStrings.error || t('Search didn’t work. Please try again.'),
         full: rawStrings.full || t('Open full results'),

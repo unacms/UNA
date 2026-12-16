@@ -6,6 +6,25 @@
  */
 class BxBaseServicesSearchTest extends BxDolTestCase
 {
+    public function testGuestExplorePromptMatchesSearchScope(): void
+    {
+        $aRequest = $_GET;
+        $_GET = ['api' => 1, 'search' => 1];
+        try {
+            $oService = new BxTemplServicesSearch();
+            $aField = $oService->serviceGetBlockSearchWindow()[0]['data'];
+            $aScope = $oService->serviceSearchWindow(['params' => ['scope_only' => 1]])[0]['data'];
+
+            $this->assertSame('search_window', $aField['element']);
+            $this->assertSame(1, $aField['focus']);
+            $this->assertNotEmpty($aField['placeholder']);
+            $this->assertSame($aScope['strings']['placeholder'], $aField['placeholder']);
+        }
+        finally {
+            $_GET = $aRequest;
+        }
+    }
+
     public function testSearchWithoutLiveRaisesNoWarning(): void
     {
         $bHadApi = array_key_exists('api', $_GET);
