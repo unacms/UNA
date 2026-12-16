@@ -21,7 +21,9 @@ const Invitations = dynamic(() => import('./invitations'), { loading: DynamicFal
 // Keep that choice for the life of the row so hydration never remounts it.
 const GeneralContentList_ = memo(function ContentList(props) {
     const hydrated = useHydrated();
-    const [clientOnly] = useState(hydrated);
+    // Featured cards folded below the initial guest post mount after hydration.
+    // Let their enclosing Browse boundary show the cards as a group.
+    const [clientOnly] = useState(hydrated && !props.initialGuestEntry);
     const card = <GeneralContentList {...props} />;
     return clientOnly ? <Suspense fallback={null}>{card}</Suspense> : card;
 });
