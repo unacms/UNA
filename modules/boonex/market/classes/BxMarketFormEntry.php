@@ -317,6 +317,9 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
         ];
 
         $aResult = ['type' => $sType];
+        if($sType == BX_MARKET_FILE_TYPE_VERSION)
+            $aResult['version_to'] = ''; // left from when the file was an update
+
         foreach($aFields as $sColumn => $sPrefix) {
             $mixedValue = $this->getCleanValue($sPrefix . $iFileId);
             if($mixedValue !== false && $mixedValue !== null)

@@ -51,6 +51,7 @@ test('an update chooses from the versions of the other files', () => {
     const values = (file: FieldFile, files: FieldFile[]) => fileFieldOptions(FIELDS, files, file, field('version-from')).map((o) => o.value);
     assert.deepEqual(values(update, [v1, v2, update]), ['', '1.0', '1.1']);
     assert.deepEqual(values(update, [update]), ['', '1.0'], 'the stored value stays');
+    assert.equal(fileFieldOptions(FIELDS, [v1, update], update, field('version-from'))[0]!.label, '----', 'the empty option is not blank');
 });
 
 test('one main file, and an update is never it', () => {

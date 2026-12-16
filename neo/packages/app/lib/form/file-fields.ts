@@ -32,7 +32,8 @@ export function isFileFieldVisible(fields: FileField[], file: FieldFile, field: 
     return Object.entries(field.show_if ?? {}).every(([name, value]) => fileFieldValue(fields, file, name) === value);
 }
 
-/** Options of a select; a stored value that is no longer among them stays selectable. */
+/** Options of a select; a stored value that is no longer among them stays selectable.
+ * The empty one has a label, or iOS draws a blank button. */
 export function fileFieldOptions(fields: FileField[], files: FieldFile[], file: FieldFile, field: FileField) {
     if (!field.values_from) return (field.values ?? []).map(({ key, value }) => ({ value: key, label: value }));
 
@@ -43,7 +44,7 @@ export function fileFieldOptions(fields: FileField[], files: FieldFile[], file: 
             .map((item) => fileFieldValue(fields, item, source.name).trim())
         : [];
     const options = new Set(['', ...values, fileFieldValue(fields, file, field.name)]);
-    return [...options].map((value) => ({ value, label: value }));
+    return [...options].map((value) => ({ value, label: value || '----' }));
 }
 
 /** The files with one field of one file changed; choosing the main file unchooses the previous one. */

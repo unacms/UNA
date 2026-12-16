@@ -183,6 +183,16 @@ class MarketFileFieldsTest extends BxDolIntegrationTestCase
         $this->assertSame(0, (int)$this->product()['package'], '0 unsets the main file.');
     }
 
+    public function testUpdateChangedToVersionLosesVersionTo(): void
+    {
+        $iFile = $this->storeFile($this->_iProfileId);
+        $this->attach($iFile, ['type' => 'update', 'version' => '1.0', 'version_to' => '2.0']);
+
+        $this->save([$iFile], ['type-' . $iFile => 'version', 'version-' . $iFile => '2.0']);
+
+        $this->assertSame(['version', '2.0', ''], $this->file($iFile));
+    }
+
     public function testSiteFormWithoutTheCheckboxUnsetsMainFile(): void
     {
         $iFile = $this->storeFile($this->_iProfileId);

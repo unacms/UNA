@@ -39,7 +39,7 @@ export default function FileFieldsList({ files, fields, onChange, onRemove }: Pr
                         <Row className="items-center gap-3">
                             <View className="h-10 w-10 items-center justify-center rounded-lg bg-muted">
                                 {file.preload
-                                    ? <UploadProgress uploadId={file.uploadId} size={24} />
+                                    ? <UploadProgress uploadId={file.uploadId} size={36} />
                                     : <Icon icon="File" size={20} className="text-muted-foreground" />}
                             </View>
                             <Text className="flex-1 min-w-0 text-sm font-medium text-foreground" numberOfLines={1}>
