@@ -13,10 +13,10 @@
                 <div class="bx-base-pofile-ci-cnt relative flex flex-col -mt-24 lg:-mt-16 lg:flex-row lg:items-center">
                     <bx_if:show_avatar>
                         <div class="bx-base-pofile-cover-thumb bx-def-ava-big-size relative lg:absolute flex self-center lg:flex-none z-10 __add_class__">
-                            <a class="bx-base-pofile-cover-thumb hover:no-underline"<bx_if:picture_link> href="__href__"</bx_if:picture_link> <bx_if:is_avatar>onclick="$('#__picture_popup_id__').dolPopupImage(this.href, $(this).parent()); event.preventDefault(); event.stopPropagation();"</bx_if:is_avatar>>
+                            <bx_if:picture_link><a class="bx-base-pofile-cover-thumb hover:no-underline" href="__href__" <bx_if:is_avatar>onclick="$('#__picture_popup_id__').dolPopupImage(this.href, $(this).parent()); event.preventDefault(); event.stopPropagation();"</bx_if:is_avatar>></bx_if:picture_link>
                                 <img alt="__title_attr__" class="bx-base-pofile-unit-thumb bx-def-ava-big bx-def-ava-big-size rounded-full ring-4 mx-auto ring-white dark:ring-gray-900 h-48 w-48 __img_class__ bx-image-edit-source-__unique_id__" src="__ava_url__"  <bx_if:show_ava_letter> style="display:none" </bx_if:show_ava_letter> />
                                 <p class="bx-base-pofile-unit-thumb bx-def-ava-big bx-def-ava-big-size flex items-center justify-center box-border m-0 rounded-full ring-4 mx-auto ring-white dark:ring-gray-900 h-48 w-48 text-white font-bold text-5xl __img_class__-placeholder" style="background-color:rgba(__color__);<bx_if:show_ava_image>display:none</bx_if:show_ava_image>" >__letter__</p>
-                            </a>
+                            <bx_if:picture_link_end></a></bx_if:picture_link_end>
                             <bx_if:show_online>
                                 <div class="bx-base-pofile-unit-online"></div>
                             </bx_if:show_online>

@@ -519,25 +519,24 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
      */
     protected function _getCardImageSources($aData, $sGalleryUrl)
     {
-        $CNF = &$this->_oConfig->CNF;
-        if(bx_is_api() || empty($CNF['FIELD_PICTURE']) || empty($aData[$CNF['FIELD_PICTURE']]) ||
-           empty($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']) || empty($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']) ||
-           preg_match('/[.]svg(?:[?#]|$)/i', $sGalleryUrl))
+        $aConfig = &$this->_oConfig->CNF;
+        if (bx_is_api() || empty($aConfig['FIELD_PICTURE']) || empty($aData[$aConfig['FIELD_PICTURE']]) ||
+           empty($aConfig['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']) || empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']) ||
+           preg_match('/[.]svg(?:[?#]|$)/i', $sGalleryUrl)) {
             return [];
+        }
 
-        $oAvatar = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
-        $oGallery = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY']);
-        if(!$oAvatar || !$oGallery)
+        $oAvatar = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $iAvatar = $oAvatar ? (int)$oAvatar->getMaxResizeDimention('Resize', 'w') : 0;
+        $iGallery = $oGallery ? (int)$oGallery->getMaxResizeDimention('Resize', 'w') : 0;
+        if ($iAvatar <= 0 || $iAvatar >= $iGallery) {
             return [];
-
-        $iAvatar = (int)$oAvatar->getMaxResizeDimention('Resize', 'w');
-        $iGallery = (int)$oGallery->getMaxResizeDimention('Resize', 'w');
-        if($iAvatar <= 0 || $iAvatar >= $iGallery)
-            return [];
+        }
 
         // Defer the storage lookup to the signed image endpoint. Most desktop
         // cards never request the alternate image.
-        $sAvatar = $oAvatar->getFileUrlNotReady($aData[$CNF['FIELD_PICTURE']]);
+        $sAvatar = $oAvatar->getFileUrlNotReady($aData[$aConfig['FIELD_PICTURE']]);
         return [
             'avatar_src' => bx_html_attribute($sAvatar),
             'avatar_width' => $iAvatar,
@@ -766,6 +765,13 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             if(!$bHasPicture && $bIsAllowEditPicture)
                 $sPictureHref = $sUrlPictureChange;
 
+            $aAvatarPopup = array(
+                'condition' => $bShowPicture && $bUrlAvatar,
+                'content' => [
+                    'picture_popup_id' => $sPicturePopupId,
+                    'picture_url' => $sUrlPicture,
+                ]
+            );
             $aTmplVarsShowAvatar = array(
                 'add_class' => $sAddClassPicture,
                 'title_attr' => bx_html_attribute($sTitle),
@@ -786,21 +792,16 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                     'condition' => $oProfile->isOnline(),
                     'content' => [true]
                 ),
-                'bx_if:is_avatar' => array(
-                    'condition' => $bShowPicture && $bUrlAvatar,
-                    'content' => [
-                        'picture_popup_id' => $sPicturePopupId,
-                        'picture_url' => $sUrlPicture,
-                    ]
-                ),
+                'bx_if:is_avatar' => $aAvatarPopup,
                 'picture_avatar_url' => $bUrlAvatar ? $sUrlAvatar : $this->getImageUrl('no-picture-preview.png'),
                 'unique_id' => $sUniqIdPicture,
                 'picture_tweak' => $sPictureTweak, 
                 'cover_settins' => isset($CNF['FIELD_PICTURE_POSITION']) ? $this->_getImageSettings($CNF['FIELD_PICTURE'], $aData[$CNF['FIELD_PICTURE_POSITION']], 'page_cover') : '',
                 'picture_href' => $sPictureHref,
+                'bx_if:picture_link_end' => ['condition' => !empty($sPictureHref), 'content' => [true]],
                 'bx_if:picture_link' => [
                     'condition' => !empty($sPictureHref),
-                    'content' => ['href' => bx_html_attribute($sPictureHref)],
+                    'content' => ['href' => bx_html_attribute($sPictureHref), 'bx_if:is_avatar' => $aAvatarPopup],
                 ],
             );
 
