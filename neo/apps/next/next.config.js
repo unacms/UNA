@@ -2,6 +2,7 @@ const path = require('path'); // path import
 const webpack = require('webpack');
 const { withExpo } = require('@expo/next-adapter')
 const merge = require('deepmerge');
+const { deviceSizes, imageSizes } = require('app/settings/image-sizes');
 const { ImageRemotePatterns } = require('app/settings/images-allowlist');
 // Import and run resource copying
 const fs = require('fs');
@@ -416,8 +417,8 @@ const nextConfig = {
         // Keep optimized variants warm so browse grids don't re-hit the optimizer on every visit.
         minimumCacheTTL: 60 * 60 * 24,
         // Card thumbnails never need 3840w; dropping the top sizes avoids expensive optimizer failures.
-        deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-        imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+        deviceSizes,
+        imageSizes,
         // Local development against a UNA on localhost or a LAN address. Next 16 refuses
         // upstream images that resolve to a private IP (SSRF protection); never set in production.
         dangerouslyAllowLocalIP: allowLocalImageIPs,

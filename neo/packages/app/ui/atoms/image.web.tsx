@@ -49,7 +49,7 @@ function ElementImageInner(props: ImageInnerProps) {
     });
 
     const useOptimized = canOptimize && !useOriginalImage;
-    const loader = useOptimized ? createOptimizedLoader(optimizedWidthCap ?? 1920) : undefined;
+    const loader = useOptimized ? createOptimizedLoader(optimizedWidthCap) : undefined;
     const objectFit = contentFit ?? (isCover ? 'cover' : undefined);
     const imageKey = `${normalizedSrc}-${useOptimized ? 'opt' : 'orig'}`;
 
