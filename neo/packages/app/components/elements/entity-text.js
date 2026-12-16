@@ -227,14 +227,15 @@ function EditableTextField({
     )
 }
 
-export default function EntityTextBlock ({blockWrapperProps, data, block, showPad, sidebar, editable, afterTitle, priorityCover}) {
+export default function EntityTextBlock ({blockWrapperProps, data, block, showPad, sidebar, editable, afterTitle, priorityCover, extraProps}) {
+    const leadCover = priorityCover || (data && extraProps?.leadMediaPhoto === data)
     const isEditable = !!(editable || data?.editable)
     const view = appSetting('entry', 'default_view');
     switch (view) {
         case 'small':
             return <Small blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} editable={isEditable} afterTitle={afterTitle} />;
         default:
-            return <Default priorityCover={priorityCover} blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} sidebar={sidebar} editable={isEditable} afterTitle={afterTitle} />;
+            return <Default priorityCover={leadCover} blockWrapperProps={blockWrapperProps} block={block} data={data} showPad={showPad} sidebar={sidebar} editable={isEditable} afterTitle={afterTitle} />;
     }
 }
 

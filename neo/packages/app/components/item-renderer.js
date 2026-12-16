@@ -1,6 +1,7 @@
 import { LeadCardContext } from 'app/context/lead-card';
 import { View } from 'app/design/view';
 import { memo } from 'react';
+import { mediaViewPhoto } from 'app/lib/browse-query/guest-page'
 import Unit from 'app/components/unit';
 import { BlockByName2 } from 'app/components/block'
 import { isTasksHomeUri } from 'app/components/elements/tasks/helpers'
@@ -57,6 +58,7 @@ export function BlockItemRenderer({ route, item, sidebar, className = '' }) {
         extraProps: {
             initialGuestProfile: route?.initialGuestProfile,
             guestGallery: route?.guestGallery,
+            leadMediaPhoto: route?.guestGallery ? mediaViewPhoto(route.data?.[0]) : undefined,
             pageTitle: route?.title,
             pageContext: route?.pageData?.context,
         },
