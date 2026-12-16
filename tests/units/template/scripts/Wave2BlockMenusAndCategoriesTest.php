@@ -73,6 +73,7 @@ class Wave2BlockMenusAndCategoriesTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('padding-inline-start: 0.75rem; /* symmetric 12px when iconless */', $sTailwind);
         $this->assertStringContainsString('padding-inline-start: 0.5rem; /* 8px start for 32px icon circle */', $sTailwind);
         $this->assertStringContainsString('@apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;', $sTailwind);
+        $this->assertMatchesRegularExpression('/[.]bx-artificer[.]bx-user-unauthorized [^{}]+[.]bx-menu-addon-cnt [{]\s*@apply bg-blue-100 dark:bg-blue-900;/', $sTailwind);
         $this->assertStringContainsString('@apply bg-gray-950/[0.12] dark:bg-gray-50/[0.15] text-gray-950 dark:text-gray-50;', $sTailwind);
         $this->assertStringContainsString('@apply bg-gray-950/[0.18] dark:bg-gray-50/[0.22] text-gray-950 dark:text-gray-50;', $sTailwind);
     }

@@ -5133,6 +5133,10 @@ html[data-motion="reduce"] .bx-artificer :is(ul.bx-menu-vertical-more-less, ul.b
 .bx-artificer :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt {
     @apply bg-blue-700/15 dark:bg-blue-300/15 text-blue-700 dark:text-blue-300;
 }
+/* The selected row is already tinted. Match the guest web accent surface in NEO. */
+.bx-artificer.bx-user-unauthorized :is(ul.bx-menu-vertical-more-less > li, ul.bx-menu-profile-followings > li, ul.bx-menu-pf-subitems > li, .bx-db-content > ul.bx-menu-ver > li, .bx-category-list .bx-category-list-item, .bx-ads-categories .bx-ads-category):is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt {
+    @apply bg-blue-100 dark:bg-blue-900;
+}
 /* Dashboard Manage rows: the glyph in the middle of its 32px circle, without the 24px box and end margin `.bx-stl-mii > *`
    gives an icon beside its label, which pushed it off the circle. */
 .bx-artificer .bx-menu-floating-blocks-dash .bx-stl-mii > * {
