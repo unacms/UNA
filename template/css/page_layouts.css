@@ -149,3 +149,10 @@ html[data-density="compact"] body:not(.bx-std) {
 .bx-media-phone .bx-layout-row:not(.bx-lr-dump) > .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-phone-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-phone-hide))) {
     display: none;
 }
+
+/* Empty Explore starts as one row. The filter moves beside the field on
+   setup, leaving its dropdown panels here. A search fills the results. */
+.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-chips-wrap:has(.bx-search-window-chip-add),
+.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-results:empty + .bx-search-window-footer {
+    display: none;
+}
