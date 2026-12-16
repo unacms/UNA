@@ -19,10 +19,29 @@ export function matchingGuestPage(endpoint?: Endpoint): GuestPage | undefined {
     return page
 }
 
+type ProfileRow = { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }
+
 /** A missing biography has no rendered content. As the first virtual row it would
  * make the list measure a blank block before it can show the first real post. */
-export function isEmptyGuestTextBlock(row?: { type?: string; data?: { content?: { type?: string; data?: unknown }[] } }): boolean {
+export function isEmptyGuestTextBlock(row?: ProfileRow): boolean {
     const content = row?.data?.content
     return row?.type === 'block' && Array.isArray(content) && content.length === 1
         && content[0]?.type === 'entity_text' && content[0].data === false
+}
+
+/** The initial web profile should keep its biography until the rest of the page
+ * can hydrate. Other tabs still load their blocks independently. */
+export function guestProfileScene<T extends { link?: string; data?: ProfileRow[] }>(
+    route: T | undefined,
+    initialLink?: string,
+) {
+    if (!Array.isArray(route?.data)) return route
+    const initialGuestProfile = !!initialLink && initialLink === route.link
+    const hasEmptyText = route.data.some(isEmptyGuestTextBlock)
+    if (!initialGuestProfile && !hasEmptyText) return route
+    return {
+        ...route,
+        initialGuestProfile,
+        data: hasEmptyText ? route.data.filter(row => !isEmptyGuestTextBlock(row)) : route.data,
+    }
 }
