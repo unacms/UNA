@@ -1043,13 +1043,13 @@ ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-act
 ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
 ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
 ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
-    background-color: rgb(var(--bx-accent-700, 29 78 216) / 0.15);
+    background-color: rgb(var(--bx-accent-100));
     color: rgb(var(--bx-accent-700, 29 78 216));
 }
 :where(.dark) ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active) .bx-menu-addon-cnt,
 :where(.dark) ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):hover .bx-menu-addon-cnt,
 :where(.dark) ul.bx-menu-object-bx_forum_categories_hor > li.bx-menu-item:is(.bx-menu-item-active, .bx-menu-tab-active):active .bx-menu-addon-cnt {
-    background-color: rgb(var(--bx-accent-300, 147 197 253) / 0.15);
+    background-color: rgb(var(--bx-accent-900));
     color: rgb(var(--bx-accent-300, 147 197 253));
 }
 
