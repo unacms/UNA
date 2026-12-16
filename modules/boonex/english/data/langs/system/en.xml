@@ -5688,6 +5688,8 @@
 	<string name="_vote_err_reaction_not_available"><![CDATA[This reaction is not available.]]></string>
 	<string name="_vote_err_reactions_limit"><![CDATA[You can give up to {0} reactions.]]></string>
 	<string name="_vote_err_duplicate_vote"><![CDATA[Duplicate vote]]></string>
+        <string name="_vote_n_reactions"><![CDATA[{0} reactions]]></string>
+        <string name="_vote_n_reactions_one"><![CDATA[{0} reaction]]></string>
         <string name="_vote_n_votes"><![CDATA[{0} votes]]></string>
 	<string name="_vote_n_votes_one"><![CDATA[{0} vote]]></string>
 	<string name="_week_fri"><![CDATA[Friday]]></string>

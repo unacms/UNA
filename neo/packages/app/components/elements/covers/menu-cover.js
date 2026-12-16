@@ -1,4 +1,7 @@
 import Menu from 'app/components/menu'
+import { toControlSize } from 'app/design/controls/neo-button/control-scale'
+import { useResolvedNeoButton } from 'app/design/controls/neo-button/neo-button-resolver'
+import { cn } from 'app/lib/util'
 import { useState } from 'react'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
 import { useIsDesktop } from 'app/context/measure';
@@ -219,13 +222,15 @@ export function CoverMenuMeta({
     ...props
 }) {
     const hideAvatars = hide_avatars === true
+    const size = button_size || (compact ? 'mini' : 'regular')
+    const { fontCls } = useResolvedNeoButton({ controlSize: toControlSize(size), buttonStyle: 'plain' })
     return (
         <Menu
             {...props}
             displayType="mixed"
             params={{
                 button_style: 'plain',
-                button_size: button_size || (compact ? 'mini' : 'regular'),
+                button_size: size,
                 button_border_shape: 'capsule',
                 button_content_insets: { x: 0 },
                 button_className: compact ? 'h-5 min-h-5 min-w-0' : undefined,
@@ -237,7 +242,11 @@ export function CoverMenuMeta({
                 menu_item_separator_class: compact
                     ? 'h-0.5 w-0.5 rounded-full bg-muted-foreground/60'
                     : 'h-1 w-1 rounded-full bg-muted-foreground/60',
-                className: compact ? ' gap-2 flex-nowrap h-5 items-center' : ' gap-3 flex-wrap',
+                classNameItem: {
+                    label: cn('font-medium text-foreground', fontCls, compact && 'leading-5'),
+                },
+                className: compact
+                    ? ' gap-2 min-h-5 items-center flex-wrap max-w-full' : ' gap-3 items-center flex-wrap max-w-full',
                 justify_items: 'start'
             }}
         />

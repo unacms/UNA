@@ -6,7 +6,7 @@ import { appSetting, formatDateInterval, cloneObject, cn, useDateLocaleTag } fro
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { withMergedItemLists } from 'app/lib/profile-connections'
-import { useHydrated, useIsDesktop, useBreakpointName } from 'app/context/measure'
+import { useHydrated, useIsDesktop } from 'app/context/measure'
 import { components } from 'app/components/registry'
 import {
     CoverMenuMeta,
@@ -59,7 +59,6 @@ export function CoverMorphBody({
     const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     const isDesktop = useIsDesktop()
-    const breakpointName = useBreakpointName()
     const sizing = getCoverMorphSizing(isDesktop)
     const { avatarExpandedKey, avatarCollapsedWidthClass, avatarHeightClass, stripH } =
         sizing
@@ -116,17 +115,12 @@ export function CoverMorphBody({
             ? 0
             : collapsed && hideCollapsedBar
                 ? 0
-                : compactBar
-                    ? (isNone ? flowH : stripH)
-                    : flowH
+                : flowH ?? stripH
 
     const profileTitle = profileData.display_name || profileData.title || ''
     // The counts that come with their first profiles (friends, followers) share one group of avatars, before the
     // first of them: a friend is usually a follower too (lib/profile-connections.ts).
-    const metaMenuItems = withMergedItemLists(data.meta_menu?.items, { exclude: currentUser?.id }).slice(
-        0,
-        breakpointName ? undefined : 2,
-    )
+    const metaMenuItems = withMergedItemLists(data.meta_menu?.items, { exclude: currentUser?.id })
     const metaMenuCompact = data?.meta_menu
         ? {
             ...data.meta_menu,
@@ -336,7 +330,7 @@ export function CoverMorphBody({
                         <View
                             className={cn(
                                 'self-start max-w-full',
-                                compactBar && 'h-11 justify-center',
+                                compactBar && 'min-h-11 justify-center',
                             )}
                         >
                             <Row
@@ -367,7 +361,7 @@ export function CoverMorphBody({
                             </Row>
                             <Row
                                 className={cn(
-                                    'items-center gap-1 min-w-0',
+                                    'items-center gap-1 flex-wrap min-w-0',
                                     compactBar && 'hidden',
                                 )}
                             >
@@ -376,7 +370,7 @@ export function CoverMorphBody({
                             </Row>
                             <Row
                                 className={cn(
-                                    'items-center gap-2 flex-nowrap min-w-0 h-5',
+                                    'items-center gap-2 flex-wrap min-w-0 min-h-5',
                                     (!compactBar || !hasCompactMeta) && 'hidden',
                                 )}
                             >
