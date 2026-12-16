@@ -46,7 +46,9 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
                     <Row className='items-center gap-x-1 justify-start'>
                         <Text className=" text-center font-medium leading-5 text-xs text-secondary-foreground">{t('in')}</Text>
                         {isContextLinkable ? (
-                            <Link href={contextUrl} size="xs" variant="secondary">
+                            <Link href={contextUrl} size="xs" variant="secondary"
+                                accessibilityLabel={currentUser ? undefined : context.display_name}
+                                className={currentUser ? undefined : "web:flex web:min-h-6 web:min-w-6 web:items-center"}>
                                 {contextIdentity}
                             </Link>
                         ) : contextIdentity}
