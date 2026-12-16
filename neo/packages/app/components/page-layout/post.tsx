@@ -24,6 +24,7 @@ import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sti
 import { Loading } from 'app/customization/loading'
 import { useCurrentUser } from 'app/context/user'
 import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu'
+import { followsPostComments } from 'app/lib/post-sidebar'
 import { resolvePostHeaderTitle } from 'app/lib/post-header-title'
 import { decodeTextNode } from 'app/lib/util/html-text'
 // Keep in sync with TAB_BAR_HEIGHT in app/components/nav/tabs/native-tabs.js —
@@ -32,6 +33,7 @@ import { decodeTextNode } from 'app/lib/util/html-text'
 const JS_TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 52 : 56;
 // JS tab bar bounds the screen; the composer just needs breathing room above it.
 const COMPOSER_FOOTER_GAP = 4;
+const responsiveGuestWeb = Platform.OS === 'web' && (appSetting('layout', 'tablet_mode_from') || 'lg') === 'lg';
 
 // JavaScript components whose props are not typed yet: their optional props read as required.
 const CommentsBrowse = CommentsBrowseJs as ComponentType<any>;
@@ -100,7 +102,7 @@ const getCommentsData = (data: PageData, blocks?: Record<string, any>) => {
  * second composer. Drop only that owned block — leave center-only comments
  * alone when the page has no comments data of its own.
  */
-function blockSource(item: LayoutBlock): string | undefined {
+function blockSource(item?: LayoutBlock): string | undefined {
     return item?.name || item?.block?.name;
 }
 
@@ -300,10 +302,19 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     // The primary fields are chips under the title on every size; the Info block keeps the rest.
     const allInfoBlocks = [...sideBarBlocks, ...leftBarBlocks].filter((item) => blockHasContentType(item, data, 'entity_info'));
     const primaryFields = hasTextBlock && allInfoBlocks.length > 0 && infoPrimaryFields?.length ? infoPrimaryFields : null;
-    const showFoldedInfo = foldSidebars && hasTextBlock && infoBlocks.length > 0;
+    // Server panels start in desktop mode. Until the viewport is known, let CSS put
+    // read-only details in the same place as the phone layout. Never repeat a mixed
+    // block (it may contain a form), or a task's separately configured primary fields.
+    const responsiveGuest = initialGuestEntry && responsiveGuestWeb;
+    const previewInfo = responsiveGuest && !foldSidebars && (!hydrated || !desktop) && !primaryFields
+        && allInfoBlocks.every(item => findElementBySource(data, blockSource(item))?.content?.length === 1);
+    const inlineInfo = previewInfo ? allInfoBlocks : infoBlocks;
+    const showFoldedInfo = hasTextBlock && inlineInfo.length > 0;
+    const infoPadding = previewInfo ? 'py-3 lg:hidden' : 'py-3';
+    const centerPadding = responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4';
     const afterTitle = showFoldedInfo || primaryFields
         ? (
-            <View className={primaryFields ? 'pt-2 pb-3 gap-2' : 'py-3'}>
+            <View className={primaryFields ? 'pt-2 pb-3 gap-2' : infoPadding}>
                 {primaryFields ? allInfoBlocks.map((value) => (
                     <BlockByName
                         key={`primary_${value.name}`}
@@ -316,7 +327,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         infoOnly={primaryFields}
                     />
                 )) : null}
-                {showFoldedInfo ? infoBlocks.map((value) => (
+                {showFoldedInfo ? inlineInfo.map((value) => (
                     <BlockByName
                         key={value.name}
                         isModal={isModal}
@@ -340,14 +351,25 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const commentsAt = centerBlocks.findIndex((item) => blockHasContentType(item, data, 'comments'));
     const beforeComments = commentsAt < 0 ? centerBlocks : centerBlocks.slice(0, commentsAt);
     const fromComments = commentsAt < 0 ? [] : centerBlocks.slice(commentsAt);
+    // A guest phone renders comments in the centre on the server. Keep them there
+    // as the default right-hand recommendations join the single column.
+    const ownsPageComments = !!(commentsBrowse || commentsForm);
+    const recommendationsLast = foldSidebars && isWeb && !isModal && !embedded && !currentUser && !data?.user
+        && data?.layout_parsed && !ownsPageComments && commentsAt >= 0 && foldedRestBlocks.length === 1
+        && sideBarBlocks.at(-1) === foldedRestBlocks[0]
+        && followsPostComments(data.layout,
+            findElementBySource(data, blockSource(fromComments[0])),
+            findElementBySource(data, blockSource(foldedRestBlocks[0])));
+    const tail = recommendationsLast
+        ? [...fromComments, ...foldedRestBlocks]
+        : [...foldedRestBlocks, ...fromComments];
     const orderedBlocks = foldSidebars
-        ? [...foldedAuthorBlocks, ...beforeComments, ...(hasTextBlock ? [] : infoBlocks), ...foldedRestBlocks, ...fromComments]
+        ? [...foldedAuthorBlocks, ...beforeComments, ...(hasTextBlock ? [] : infoBlocks), ...tail]
         : centerBlocks;
     // The author opens the column on every type, as on Posts, also where UNA puts it after the
     // text and actions (photos, videos).
     const isAuthor = (item: LayoutBlock) => blockHasContentType(item, data, 'entity_author');
     const mainBlocks = [...orderedBlocks.filter(isAuthor), ...orderedBlocks.filter((item) => !isAuthor(item))];
-    const ownsPageComments = !!(commentsBrowse || commentsForm);
     const commentsBlockName = blocks?.comments?.name;
     const threadBlocks = ownsPageComments
         ? mainBlocks.filter((item) => !isOwnedCommentsThreadItem(item, data, commentsData, commentsBlockName))
@@ -740,7 +762,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                 </>
             )}
             {/* Embedded (a task in its list) sits in a section that pads it already: no second 16px here. */}
-            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : 'mt-0.5 sm:m-0 sm:p-4 '}>
+            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : centerPadding}>
                 {embedded ? (
                     // A card like the side blocks next to it: on a bare background the entry read as part of the page.
                     <Block isBg className="w-full mx-auto">

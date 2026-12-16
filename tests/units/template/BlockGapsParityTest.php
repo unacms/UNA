@@ -40,7 +40,10 @@ class BlockGapsParityTest extends BxDolTestCase
         $this->assertStringContainsString("'mb-0.5 sm:mb-4'", self::read('neo/packages/app/components/item-renderer.js'), '16px under each block from tablet up.');
 
         $sPost = self::read('neo/packages/app/components/page-layout/post.tsx');
-        $this->assertStringContainsString("'mt-0.5 sm:m-0 sm:p-4 '", $sPost);
+        $this->assertStringContainsString("responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4'", $sPost,
+            'Guest posts fold through tablet. Standard posts keep their 16px inset from sm.');
+        $this->assertStringContainsString("className={embedded ? '' : centerPadding}", $sPost,
+            'The centre panel applies the responsive padding unless already embedded.');
         // The dialog draws its side column flush (`sm:ps-4`); the page keeps it over the center's inset.
         $this->assertSame(1, substr_count($sPost, ' hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4'), 'Post page side column.');
         $this->assertStringNotContainsString('w-full hidden sm:flex gap-4', $sPost, 'No w-full: the box grows into its negative margin, so the outer gutter stays 16px.');
