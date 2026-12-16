@@ -302,6 +302,9 @@ export const TabScene = ({
     // Once the tier is known the normal Studio filtering takes over.
     const stackInfo = !hydrated && sceneRoute?.initialGuestProfile && Object.hasOwn(LAYOUT_BREAKPOINTS, leftBreakpoint)
         && canStackGuestProfileInfo(sceneRoute.leftbar?.content)
+    // ListScene defaults an undefined left column to the right sidebar.
+    // A guest section without a profile must explicitly decline that copy.
+    const mobileLeft = showLeftColumnInList || stackInfo
     const scene = (
         <ListScene
             route={sceneRoute}
@@ -309,7 +312,7 @@ export const TabScene = ({
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}
             includeSidebar={showSidebarInList}
-            showMobileLeftColumn={showLeftColumnInList || stackInfo}
+            showMobileLeftColumn={currentUser ? mobileLeft : Boolean(mobileLeft)}
             leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
             onFormChangedValues={onFormChangedValues}
             // Same bottom spacing as the list rows below (see item-renderer).
