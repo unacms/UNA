@@ -34,6 +34,8 @@ class BxBaseModGroupsMenuViewMeta extends BxBaseModProfileMenuViewMeta
 
         if($this->_bIsApi) {
             $aCounter = $oConnection->getCounterAPI($iContentProfileId, true, ['caption' => $aItem['title']], BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_MEMBERS']))

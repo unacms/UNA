@@ -2,6 +2,61 @@
 
 class ProfileCoverCountsTest extends BxDolTestCase
 {
+    public function testEmptyConnectionsDoNotOfferLinksOrLoadPreviewProfiles(): void
+    {
+        $oMenu = new class extends BxBaseModGroupsMenuViewMeta {
+            public function __construct()
+            {
+                $this->_bIsApi = $this->_bContentPublic = true;
+                $this->_oContentProfile = new class {
+                    public function id() { return 123; }
+                    public function getUrl() { return BX_DOL_URL_ROOT; }
+                };
+                $this->_oModule = (object)['_oConfig' => new class {
+                    public $CNF = ['OBJECT_CONNECTIONS' => 'cover_members_test'];
+                    public function isFriends() { return true; }
+                }];
+            }
+
+            public function counts()
+            {
+                $aItem = ['id' => 1, 'title' => '_sys_menu_item_title_sm_subscribers'];
+                return [
+                    $this->_getMenuItemFriends(['name' => 'friends'] + $aItem),
+                    $this->_getMenuItemSubscribers(['name' => 'subscribers'] + $aItem),
+                    $this->_getMenuItemRelations(['name' => 'relations'] + $aItem),
+                    $this->_getMenuItemMembers(['name' => 'members'] + $aItem),
+                ];
+            }
+        };
+        $oConnection = new class {
+            public $count = 0;
+            public $lists = 0;
+            public function getCounterAPI() { return ['count' => $this->count, 'countf' => (string)$this->count]; }
+            public function getConnectedListAPI() { ++$this->lists; return []; }
+        };
+        $aOriginal = [];
+        foreach (['sys_profiles_friends', 'sys_profiles_subscriptions', 'sys_profiles_relations', 'cover_members_test'] as $sObject) {
+            $sKey = 'BxTemplConnection!' . $sObject;
+            $aOriginal[$sKey] = $GLOBALS['bxDolClasses'][$sKey] ?? null;
+            $GLOBALS['bxDolClasses'][$sKey] = $oConnection;
+        }
+        try {
+            $this->assertSame([false, false, false, false], $oMenu->counts());
+            $this->assertSame(0, $oConnection->lists);
+            $oConnection->count = 3;
+            $this->assertSame(['3', '3', '3', '3'], array_column($oMenu->counts(), 'title'));
+            $this->assertSame(4, $oConnection->lists);
+        } finally {
+            foreach ($aOriginal as $sKey => $oOriginal) {
+                if ($oOriginal === null)
+                    unset($GLOBALS['bxDolClasses'][$sKey]);
+                else
+                    $GLOBALS['bxDolClasses'][$sKey] = $oOriginal;
+            }
+        }
+    }
+
     public function testProfileViewsArePublicAggregateTextOnly(): void
     {
         $oMenu = new class extends BxBaseModProfileMenuViewMeta {

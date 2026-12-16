@@ -180,6 +180,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_FRIENDS']))
@@ -213,6 +215,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_SUBSCRIPTIONS']))
@@ -246,6 +250,8 @@ class BxBaseModProfileMenuViewMeta extends BxTemplMenuUnitMeta
                 'content_type' => BX_CONNECTIONS_CONTENT_TYPE_INITIATORS, 
                 'caption' => $aItem['title']
             ]);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_RELATIONS']))
