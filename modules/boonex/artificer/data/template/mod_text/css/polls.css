@@ -103,6 +103,11 @@
 
 
 /*--- Poll item ---*/
+/* Guests can read each answer even when voting is unavailable. */
+.bx-poll-guest .bx-base-text-poll-answer .bx-vote-likes .bx-vote-element-holder .bx-vote-do-vote.bx-vote-disabled {
+    color: inherit;
+}
+
 /*+++ Poll item: Actions +++*/
 .bx-base-text-poll-actions {
     position: relative;

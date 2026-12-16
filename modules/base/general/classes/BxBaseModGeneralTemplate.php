@@ -1217,6 +1217,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         }
 
     	return $this->parseHtmlByName('poll_item_answers.html', [
+            'bx_if:guest' => ['condition' => !isLogged(), 'content' => [true]],
             'html_id' => $this->_oConfig->getHtmlIds('poll_content') . $aPoll[$CNF['FIELD_POLL_ID']],
             'bx_repeat:answers' => $aTmplVarsAnswers
         ]);
