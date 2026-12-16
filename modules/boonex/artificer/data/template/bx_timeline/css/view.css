@@ -488,6 +488,10 @@ div.bx-tl-view-item  div.bx-tl-item-images.bx-tl-ii-single div.bx-tl-item-image 
     outline: 1px solid rgb(0 0 0 / 0.10);
     outline-offset: -1px;
 }
+.bx-tl-view-item .bx-tl-ii-single img.bx-tl-item-image[width][height] {
+    width: 100%;
+    height: auto;
+}
 :where(.dark) div.bx-tl-view-timeline div.bx-tl-item-images div.bx-tl-item-image img,
 :where(.dark) div.bx-tl-view-item div.bx-tl-item-images div.bx-tl-item-image img,
 :where(.dark) div.bx-tl-view-outline div.bx-tl-item-image img {

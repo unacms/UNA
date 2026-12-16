@@ -854,6 +854,21 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
     }
 
     /**
+     * Layout hint for an already visible image. Unlike getFile(), never fetch the
+     * original or backfill missing metadata while rendering the page.
+     */
+    public function getStoredImageDimensions($iFileId)
+    {
+        $aFile = $this->_oDb->getFileById((int)$iFileId);
+        if (empty($aFile['dimensions']) || !empty($aFile['private']) ||
+            !preg_match('/^([1-9]\d*)x([1-9]\d*)$/D', $aFile['dimensions'], $aMatches)) {
+            return [];
+        }
+
+        return ['width' => (int)$aMatches[1], 'height' => (int)$aMatches[2]];
+    }
+
+    /**
      * Get file info array by file id.
      * @param $iFileId file id
      * @return array

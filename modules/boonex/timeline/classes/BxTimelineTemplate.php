@@ -3519,12 +3519,21 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             else
                 $sImageAlt = $sImageTitle !== '' ? $sImageTitle : _t('_bx_timeline_txt_image_alt');
 
-            $sImage = $this->parseImage($sImageSrc, array(
+            $aImageAttrs = [
                 'class' => $sStylePrefix . '-item-image',
                 'srcset' => trim($sImageAttrSrcset, ", "),
                 'sizes' => $sImageAttrSizes,
                 'alt' => $sImageAlt
-            ));
+            ];
+
+            if($bViewItem && $mixedLayout === true && $iTotal == 1 && !$this->_bIsApi && !isLogged() &&
+                !empty($aImage['cover_storage']) && !empty($aImage['id']) && $sImageAttrSrcset !== '') {
+                $oStorage = BxDolStorage::getObjectInstance($aImage['cover_storage']);
+                if($oStorage) {
+                    $aImageAttrs += $oStorage->getStoredImageDimensions($aImage['id']);
+                }
+            }
+            $sImage = $this->parseImage($sImageSrc, $aImageAttrs);
 
             $aAttrs = array();
             if(isset($aImage['onclick']))
