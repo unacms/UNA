@@ -3489,6 +3489,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         // A gallery slide takes the full card width, including on wide profile pages.
         // A single photo may share the attachments gallery with a video.
         $bGallery = $sDisplay == BX_TIMELINE_ML_GALLERY || (is_array($mixedLayout) && ($mixedLayout['layout'] ?? '') == BX_TIMELINE_ML_GALLERY);
+        $bGuestSlides = $bViewItem && $sDisplay == BX_TIMELINE_ML_GALLERY && !$this->_bIsApi && !isLogged();
         $sImageAttrSizes = $bViewItem || $bGallery ? '100vw' : '(min-width: 768px) 500px, 100vw';
 
         /*
@@ -3525,6 +3526,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'sizes' => $sImageAttrSizes,
                 'alt' => $sImageAlt
             ];
+
+            if($bGuestSlides && $sImageAttrSrcset !== '')
+                $aImageAttrs['fetchpriority'] = $iImageIndex == 1 ? 'high' : 'low';
 
             if($bViewItem && $mixedLayout === true && $iTotal == 1 && !$this->_bIsApi && !isLogged() &&
                 !empty($aImage['cover_storage']) && !empty($aImage['id']) && $sImageAttrSrcset !== '') {

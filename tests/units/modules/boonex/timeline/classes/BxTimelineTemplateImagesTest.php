@@ -161,6 +161,21 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         $this->assertStringContainsString('alt="' . $this->translated('_bx_timeline_txt_image_alt_n', 2, 2) . '"', $a[1]);
     }
 
+    public function testOnlyGuestItemGalleryPrioritizesFirstSlide(): void
+    {
+        $aImages = [$this->image(1), $this->image(2)];
+        $aItem = ['view' => BX_TIMELINE_VIEW_ITEM];
+        [$sFirst, $sSecond] = $this->images($aImages, '', $aItem);
+        $this->assertStringContainsString('fetchpriority="high"', $sFirst);
+        $this->assertStringContainsString('fetchpriority="low"', $sSecond);
+        $this->assertStringContainsString('2-1200.jpg 1200w', $sSecond);
+
+        foreach ([$this->images($aImages), $this->images([$this->image(1)], '', $aItem),
+            $this->images($aImages, '', $aItem, ['layout' => BX_TIMELINE_ML_SHOWCASE])] as $aOther)
+            foreach ($aOther as $sOther)
+                $this->assertStringNotContainsString('fetchpriority=', $sOther);
+    }
+
     public function testGalleryUsesTheWideImageCandidateOnDesktop(): void
     {
         foreach ([2, 3] as $iCount) {
