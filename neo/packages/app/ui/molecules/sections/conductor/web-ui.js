@@ -532,6 +532,7 @@ export const TabSceneColumns = ({
                 <>
                     <Panel
                         className={`hidden ${leftBreakpoint}:block`}
+                        sizes={{ base: leftBase, responsive: leftResponsive }}
                         {...leftPanelProps}
                     >
                         {leftColumn}
@@ -543,7 +544,11 @@ export const TabSceneColumns = ({
                     />
                 </>
             )}
-            <Panel {...centerPanelProps} className={fillViewport ? 'h-full min-h-0' : undefined}>
+            <Panel
+                sizes={{ base: centerBase, responsive: centerResponsive }}
+                {...centerPanelProps}
+                className={fillViewport ? 'h-full min-h-0' : undefined}
+            >
                 <View
                     className={`${isRightColumn ? 'flex-auto' : 'w-full mx-auto'
                         } ${layoutName !== 'navigator' || !pageRoute?.endpoint?.request_url
@@ -568,6 +573,7 @@ export const TabSceneColumns = ({
                     />
                     <Panel
                         className={`hidden ${rightBreakpoint}:block `}
+                        sizes={{ base: rightBase, responsive: rightResponsive }}
                         {...rightPanelProps}
                     >
                         {rightColumn}
