@@ -777,6 +777,10 @@ class BxBaseStudioOptions extends BxDolStudioOptions
                 break;
         }
 
+        // Settings > Metrics: the checkbox says where the metrics are served.
+        if($aItem['name'] == 'sys_metrics_enabled')
+            $aField['info'] = _t($aItem['info'], BxDolMetrics::getInstance()->getEndpointUrl());
+
         // Settings > Sounds: the set, volume, level and each kind of action play as they are picked (bx_sound_preview).
         if($aItem['type'] == 'select' && strpos($aItem['name'], 'sys_sounds_') === 0)
             $aField['attrs'] = array_merge($aField['attrs'], [
