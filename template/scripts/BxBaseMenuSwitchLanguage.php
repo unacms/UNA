@@ -37,40 +37,43 @@ class BxBaseMenuSwitchLanguage extends BxTemplMenu
 
     protected function loadData()
     {
-        $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
-        if(empty($aLanguages) || !is_array($aLanguages) || count($aLanguages) < 2)
+        $aLanguages = BxDolLanguagesQuery::getInstance()->getSwitcherLanguages();
+        if(count($aLanguages) < 2)
             return;
 
-        $oModuleQuery = BxDolModuleQuery::getInstance();
-
-        // Items are named 'lang-<name>' (below).
-        $sLanguage = BxDolLanguages::getInstance()->getCurrentLangName();
-        $this->setSelected('', 'lang-' . $sLanguage);
+        $oLanguages = BxDolLanguages::getInstance();
+        $bSystem = $this->_sType == 'popup' && !isLogged() && !bx_is_api();
+        $sLanguage = $oLanguages->getCurrentLangName();
+        $this->setSelected('', 'lang-' . ($bSystem && !isset($aLanguages[$_COOKIE['lang'] ?? '']) ? 'auto' : $sLanguage));
 
         list($sPageLink, $aPageParams) = $this->{'getBaseUrl' . bx_gen_method_name($this->_sType)}();
 
         $oPermalink = BxDolPermalinks::getInstance();
         $sMethod = 'getItemTitle' . bx_gen_method_name($this->_sType);
 
+        $aTitles = [];
+        if($bSystem)
+            $aTitles['auto'] = _t('_sys_menu_item_title_switch_language_auto', mb_strtoupper($oLanguages->getSystemLangName()));
+
+        foreach($aLanguages as $sName => $aLanguage) {
+            $sTitle = getParam($aLanguage['module'] . '_switcher_title');
+            // Keep Studio overrides. Stock titles use the language pack's own name.
+            if($bSystem && (!$sTitle || $sTitle === $aLanguage['Title']))
+                $sTitle = $aLanguage['native_title'];
+            $aTitles[$sName] = $sTitle ?: $aLanguage['Title'];
+        }
+
         $aItems = array();
-        foreach( $aLanguages as $sName => $sLang ) {
-            $aModule = $oModuleQuery->getModuleByUri($sName);
-            if(empty($aModule) || !is_array($aModule) || (int)$aModule['enabled'] == 0)
-                continue;
-
+        foreach($aTitles as $sName => $sLang) {
             $aPageParams['lang'] = $sName;
-
-            $sTitle = getParam($aModule['name'] . '_switcher_title');
-            if(!empty($sTitle))
-                $sLang = $sTitle;
 
             $aItems[] = array(
                 'id' => $sName,
                 'name' => 'lang-' . $sName,
                 'class' => '',
-                'title' => $this->$sMethod($sName, $sLang),
+                'title' => $this->$sMethod($sName, $bSystem ? bx_html_attribute($sLang) : $sLang),
                 'target' => '_self',
-                'icon' => $this->_sType == 'popup' ? $this->getLanguageGlyph($sName) : '',
+                'icon' => $this->_sType == 'popup' ? ($sName === 'auto' ? 'languages' : $this->getLanguageGlyph($sName)) : '',
                 'link' => bx_html_attribute($oPermalink->permalink(bx_append_url_params($sPageLink, $aPageParams))),
                 'onclick' => ''
             );
@@ -93,7 +96,7 @@ class BxBaseMenuSwitchLanguage extends BxTemplMenu
     {
         // A language with a glyph shows it as the row's icon (above), as NEO's switcher does; others keep the flag.
         return $this->_oTemplate->parseHtmlByName('menu_switch_language_title.html', [
-            'icon' => $this->getLanguageGlyph($sName) ? '' : genFlag($sName),
+            'icon' => $sName === 'auto' || $this->getLanguageGlyph($sName) ? '' : genFlag($sName),
             'title' => $sTitle
         ]);
     }

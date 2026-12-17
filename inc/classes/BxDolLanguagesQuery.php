@@ -98,6 +98,17 @@ class BxDolLanguagesQuery extends BxDolDb implements iBxDolSingleton
         return $this->getPairs($sSql, $sKey, 'Title');
     }
 
+    /** Each enabled language names itself using its own translation of the language title. */
+    public function getSwitcherLanguages()
+    {
+        return $this->getAllWithKey("SELECT l.`Name`, l.`Title`, m.`name` AS `module`, s.`String` AS `native_title`
+            FROM `sys_localization_languages` l
+            INNER JOIN `sys_modules` m ON m.`uri` = l.`Name` AND m.`enabled` = 1
+            LEFT JOIN `sys_localization_keys` k ON k.`Key` = CONCAT('__', l.`Title`)
+            LEFT JOIN `sys_localization_strings` s ON s.`IDKey` = k.`ID` AND s.`IDLanguage` = l.`ID`
+            WHERE l.`Enabled` = 1 ORDER BY l.`Title`", 'Name');
+    }
+
     function getLanguagesBy($aParams, &$aItems, $bReturnCount = true)
     {
         $aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));

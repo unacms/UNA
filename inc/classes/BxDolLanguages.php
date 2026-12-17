@@ -52,27 +52,41 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
         return $GLOBALS['bxDolClasses'][__CLASS__];
     }
 
-    function getCurrentLangName($bSetCookie = true)
+    /** The browser's first supported language, or the same site fallback as a first visit. */
+    public function getSystemLangName()
     {
-        $sLang = '';
-
-        if(!$sLang && !empty($_GET['lang']))
-            $sLang = $this->tryToGetLang($_GET['lang'], $bSetCookie);
-
-        if(!$sLang && !empty($_POST['lang']))
-            $sLang = $this->tryToGetLang($_POST['lang'], $bSetCookie);
-
-        if(!$sLang && !empty($_COOKIE['lang']))
-            $sLang = $this->tryToGetLang($_COOKIE['lang']);
-
-        if(!$sLang && !empty($_SERVER['HTTP_ACCEPT_LANGUAGE']))
-            $sLang = $this->tryToGetLang($_SERVER['HTTP_ACCEPT_LANGUAGE']);
-
+        $sLang = $this->tryToGetLang($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
         if(!$sLang)
             $sLang = $this->tryToGetLang(getParam('lang_default'));
 
+        return $sLang ?: $this->tryToGetLang(BX_DOL_LANGUAGE_DEFAULT);
+    }
+
+    function getCurrentLangName($bSetCookie = true)
+    {
+        $sLang = '';
+        // The popup resets a guest browser preference. API requests and account
+        // language updates retain the ordinary language resolution path.
+        $bSystem = ($_GET['lang'] ?? '') === 'auto' && !bx_is_api() && !isLogged();
+        if($bSystem) {
+            if($bSetCookie && isset($_COOKIE['lang'])) {
+                bx_setcookie('lang', '', time() - 3600);
+                unset($_COOKIE['lang']);
+            }
+        }
+        else {
+            if(!empty($_GET['lang']))
+                $sLang = $this->tryToGetLang($_GET['lang'], $bSetCookie);
+
+            if(!$sLang && !empty($_POST['lang']))
+                $sLang = $this->tryToGetLang($_POST['lang'], $bSetCookie);
+
+            if(!$sLang && !empty($_COOKIE['lang']))
+                $sLang = $this->tryToGetLang($_COOKIE['lang']);
+        }
+
         if(!$sLang)
-            $sLang = $this->tryToGetLang(BX_DOL_LANGUAGE_DEFAULT);
+            $sLang = $this->getSystemLangName();
 
         // No language is installed yet (the installer, before the first language module): nothing to set the locale for, and the current language isn't known either.
         if (!$sLang)
