@@ -32,10 +32,22 @@ test('the time is the first known one', () => {
 });
 
 test('phone card thumbnails follow the profile width until the grid starts', () => {
-    const grid = '(max-width: 768px) 33vw, 25vw';
-    assert.equal(cardImageSizes(56, 640, grid), '(width < 640px) 56px, ' + grid);
-    assert.equal(cardImageSizes(48, 720, grid), '(width < 720px) 48px, ' + grid);
-    assert.equal(cardImageSizes(NaN, 640, grid), grid);
-    assert.equal(cardImageSizes(0, 640, grid), grid);
-    assert.equal(cardImageSizes(56, -1, grid), grid);
+    const grid = cardImageSizes();
+    assert.equal(grid, '(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, (max-width: 1280px) 25vw, 320px');
+    const mixed = cardImageSizes(56, 640);
+    assert.ok(mixed.startsWith('(width < 640px) 56px, '));
+    assert.ok(mixed.endsWith('(max-width: 1280px) calc(100vw / 4), 320px'));
+    assert.equal(cardImageSizes(48, 720), mixed.replace('(width < 640px) 56px', '(width < 720px) 48px'));
+    assert.equal(cardImageSizes(NaN, 640), grid);
+    assert.equal(cardImageSizes(0, 640), grid);
+    assert.equal(cardImageSizes(56, -1), grid);
+});
+
+test('Next offers small phone thumbnails as well as grid candidates', async () => {
+    const { getImageProps } = await import('next/image.js');
+    const sizes = cardImageSizes(56, 640);
+    const { props } = getImageProps({ src: '/card.jpg', alt: '', fill: true, sizes });
+    assert.match(props.srcSet ?? '', / 64w,/);
+    assert.match(props.srcSet ?? '', / 128w,/);
+    assert.match(props.srcSet ?? '', / 640w,/);
 });

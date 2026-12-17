@@ -51,8 +51,32 @@ export function getContentCardTime(data: ContentCardData): number {
     return 0;
 }
 
-/** Phone rows show a fixed thumbnail. From the grid breakpoint, keep the configured column sizes. */
-export function cardImageSizes(rowWidth: number, gridFrom: number, gridSizes: string): string {
-    if (!Number.isFinite(rowWidth) || rowWidth <= 0 || !Number.isFinite(gridFrom) || gridFrom <= 0) return gridSizes;
-    return `(width < ${gridFrom}px) ${rowWidth}px, ${gridSizes}`;
+/** Default `sizes` for browse grids: 2 / 3 / 4 columns, then a 320px desktop cap. */
+export function cardImageSizes(rowWidth = 0, gridFrom = 0): string {
+    const hasRow = Number.isFinite(rowWidth) && rowWidth > 0 && Number.isFinite(gridFrom) && gridFrom > 0;
+    const perLine = [
+        { width: 1280, count: 4 },
+        { width: 1024, count: 4 },
+        { width: 768, count: 3 },
+        { width: 640, count: 2 },
+    ];
+
+    const sorted = perLine
+        .filter((x) => x?.width && x?.count > 0)
+        .sort((a, b) => a.width - b.width);
+
+    if (!sorted.length) return '100vw';
+
+    const parts = sorted.map(({ width, count }) => {
+        // Next uses bare vw values to prune srcSet, losing small fixed-width row images.
+        // Express grid columns as fractions when the same image also serves a phone row.
+        const slot = hasRow ? `calc(100vw / ${count})` : `${Math.floor(100 / count)}vw`;
+        return `(max-width: ${width}px) ${slot}`;
+    });
+
+    if (hasRow) parts.unshift(`(width < ${gridFrom}px) ${rowWidth}px`);
+
+    const last = sorted[sorted.length - 1];
+    parts.push(`${Math.max(256, Math.floor(1280 / last!.count))}px`);
+    return parts.join(', ');
 }
