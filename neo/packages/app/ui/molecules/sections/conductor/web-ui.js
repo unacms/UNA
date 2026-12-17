@@ -1446,9 +1446,11 @@ export function TopSidebar({
                 <View className={`${widthClass} mx-auto w-full`}>
                     {/* First line, from lg: below it the page header shows the title and the actions. A page whose title
                         is off (Studio → Pages → page → Title) has none: its Add goes to the end of the tab row. */}
-                    {/* Without the title row the page keeps its heading, for screen readers only. */}
-                    {!showTitle && !!srTitle && (
-                        <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+                    {/* The compact header's label is plain text. Supply the heading only while its desktop row is absent. */}
+                    {!!srTitle && (
+                        <Text {...headingProps(1)} className={showTitle ? `sr-only ${conductorTheme.hide_top_menu_from}:hidden` : 'sr-only'}>
+                            {srTitle}
+                        </Text>
                     )}
                     {showTitle && (
                         // 44px icon with 10px above and below: the 64px strip of a compact profile cover, the group centred in it.
@@ -1563,6 +1565,7 @@ export const TabBar = ({
     const { t } = useTranslation()
     const menuSettings = getMenuSettings(menu.object, menu.config, menu)
     const isDesktop = useIsDesktop()
+    const { currentUser } = useCurrentUser()
     // Left-column menus and the Filters trigger sit at the end of the tab row while the left
     // panel is off screen (below its breakpoint, which can be wider than `isDesktop`).
     const hasLeftColumnMenus = (showLeftColumnMenus ?? !isDesktop) && leftColumnMenus.length > 0
@@ -1605,8 +1608,8 @@ export const TabBar = ({
             actionButtons={<AddMenu menu={menu} filter="hideInTopBar" actionStyle="glassProminent" labelled />}
             // No section name where the page's title is off on desktop: the Add button moves to the tab row's end.
             title={showTitle ? t(menuSettings?.name) : ''}
-            // On desktop the page's heading stays for screen readers (below it the page header names the page).
-            srTitle={!showTitle && isDesktop ? t(menuSettings?.name) : ''}
+            // Guest sections retain a level-one heading at narrow widths even when the visible title is off.
+            srTitle={!currentUser || (!showTitle && isDesktop) ? t(menuSettings?.name) : ''}
             icon={sectionIcon}
             contentWidth={contentWidth}
         >
