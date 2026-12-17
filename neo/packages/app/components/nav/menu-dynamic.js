@@ -7,6 +7,7 @@ import { useCurrentUser } from 'app/context/user';
 import { useIsDesktop } from 'app/context/measure';
 import { useBottomSheetData } from 'app/context/bottomsheet';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { visibleActionCount } from 'app/lib/action-fit';
 import { cn } from 'app/lib/util'
 
 const isWeb = Platform.OS == 'web'
@@ -23,7 +24,7 @@ function getFixedVisibleCount(persistent, allowZeroPersistant, isDesktop) {
  * trigger (the Pressable around `ButtonEx`): its accessible name, and the
  * `u-neo-btn-link hit-area-*` host classes for a passive NeoButton inside.
  */
-export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, ButtonEx, allowZeroPersistant = false, items, menuClasses, menuExClasses, isButtonOutside, offsetWidth = 50, persistent = 0, triggerClassName, triggerAccessibilityLabel }) {
+export default function DynamicMenu({ name, actionRowRef, isFixedCount, MenuItem, MenuItemEx, ButtonEx, allowZeroPersistant = false, items, menuClasses, menuExClasses, isButtonOutside, offsetWidth = 50, persistent = 0, triggerClassName, triggerAccessibilityLabel }) {
     const isDesktop = useIsDesktop();
     const { currentUser } = useCurrentUser();
     // Keep the inline copy measurable without leaving a second focusable
@@ -54,6 +55,9 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
 
     useEffect(() => {
         if (isFixedCount || !itemRefs.current.length) return;
+        // The inner menu shrinks whenever a button moves into More. Use the
+        // full action row, which can wrap its counters without losing actions.
+        const actionRow = guestWeb && persistent <= 0 ? actionRowRef?.current : null;
         const measure = () => {
             // The stats can wrap as actions move in and out of More. Read
             // both widths from the same layout, never a previous row size.
@@ -66,6 +70,14 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
             const gap = isWeb && row && typeof getComputedStyle === 'function'
                 ? Number.parseFloat(getComputedStyle(row).columnGap) || 0
                 : 0;
+            if (actionRow?.clientWidth) {
+                const widths = Array.from({ length: items.length }, (_, index) => {
+                    const item = itemRefs.current[index];
+                    return item && item.getClientRects().length ? item.offsetWidth : null;
+                });
+                setVisibleItemsCount(visibleActionCount(widths, actionRow.clientWidth, gap, visibleWidth));
+                return;
+            }
             let shown = 0;
             for (let i = 0; i < items.length; i++) {
                 const itemWidth = itemRefs.current[i] ? itemRefs.current[i].offsetWidth : 80;
@@ -93,12 +105,13 @@ export default function DynamicMenu({ name, isFixedCount, MenuItem, MenuItemEx, 
         // load or their labels change. Measure the rendered buttons again.
         if (!guestWeb || typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(measure);
-        if (menuRef.current) observer.observe(menuRef.current);
+        if (actionRow) observer.observe(actionRow);
+        else if (menuRef.current) observer.observe(menuRef.current);
         for (const item of itemRefs.current) {
             if (item) observer.observe(item);
         }
         return () => observer.disconnect();
-    }, [width, guestWeb, isFixedCount, items.length, name, offsetWidth, persistent]);
+    }, [width, guestWeb, actionRowRef, isFixedCount, items.length, name, offsetWidth, persistent]);
 
     const handleLayout = useCallback((event) => {
         if (isFixedCount)
