@@ -537,6 +537,12 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             return [];
         }
 
+        // The browser already accounts for pixel density when selecting a width
+        // from srcset. Keep this candidate at its advertised width without
+        // changing the shared transcoder used by other pictures.
+        $oAvatar = clone $oAvatar;
+        $oAvatar->forceDevicePixelRatio(1);
+
         // Defer the storage lookup to the signed image endpoint. Most desktop
         // cards never request the alternate image.
         $sAvatar = $oAvatar->getFileUrlNotReady($aData[$aConfig['FIELD_PICTURE']]);
