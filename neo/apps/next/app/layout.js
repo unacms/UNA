@@ -5,6 +5,7 @@ import { fontVars } from 'app/customization/design/fonts/fonts-web'
 import { getCornerSmoothingHtmlProps } from 'app/design/corner-smoothing'
 import { appSetting } from 'app/config'
 import { resources } from 'app/customization/translation'
+import { themePrepaint } from '../lib/theme-prepaint'
 import { SIDEBAR_PREPAINT } from 'app/ui/molecules/sidebar/app-sidebar-prepaint'
 import 'app/design/styles/global.css'
 import 'app/customization/design/styles/global.css'
@@ -30,6 +31,7 @@ export default async function RootLayout({ children }) {
             suppressHydrationWarning
         >
             <head>
+                <script dangerouslySetInnerHTML={{ __html: themePrepaint(appSetting('layout', 'defaults')?.theme) }} />
                 {/* The Application sidebar's stored state on <html> before the first paint (app-sidebar-prepaint). */}
                 <script dangerouslySetInnerHTML={{ __html: SIDEBAR_PREPAINT }} />
             </head>

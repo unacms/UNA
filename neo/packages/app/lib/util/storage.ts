@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isWeb } from './layout';
+import { PERSISTED_PREFIX } from './storage-keys';
 
 /**
  * Two storage primitives, both JSON, both namespaced so a schema change can
@@ -13,7 +14,6 @@ import { isWeb } from './layout';
  * always agree (hydration happens after mount).
  */
 
-const PERSISTED_PREFIX = 'neo:v1:';
 const SESSION_PREFIX = 'neo:session:v1:';
 
 const parse = (raw: string | null | undefined): any => {
