@@ -145,6 +145,20 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
     }
 
     /**
+     * A guest's first request can resolve a large mobile cover before the density cookie arrives.
+     * Both densities use the same file. Keep the shared transcoder unchanged for other images.
+     */
+    public function forCoverImage()
+    {
+        if(!$this->isDevicePixelRatioUnknown() || isLogged() || !$this->isMobileResizeLimited())
+            return $this;
+
+        $oCover = clone $this;
+        $oCover->forceDevicePixelRatio(1);
+        return $oCover;
+    }
+
+    /**
      * Whether this request can't tell the screen's pixel density: a browser's request without the
      * devicePixelRatio cookie, for a transcoder that makes 2x copies.
      */
