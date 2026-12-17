@@ -2,6 +2,7 @@ import type { ImageLoader } from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, PixelRatio, Platform, StyleSheet } from 'react-native';
 import { appSetting, LAYOUT_BREAKPOINTS } from 'app/lib/util';
+import { cardImageSizes } from 'app/lib/content-card';
 import { UNA_URL, APP_URL, MULTITENANT_IMAGES_PROXY } from 'app/config';
 
 import { deviceSizes, imageSizes, widths, optimizerWidth } from 'app/settings/image-sizes';
@@ -292,37 +293,12 @@ export function getNativeLayoutWidth({ width, style, className, isCover }: { wid
     return DEFAULT_NATIVE_THUMB_WIDTH;
 }
 
-/** Default `sizes` for browse grids: 2 / 3 / 4 columns, then a 320px desktop cap. */
-function getImageSizes() {
-    const perLine = [
-        { width: 1280, count: 4 },
-        { width: 1024, count: 4 },
-        { width: 768, count: 3 },
-        { width: 640, count: 2 },
-    ];
-
-    const sorted = perLine
-        .filter((x) => x?.width && x?.count > 0)
-        .sort((a, b) => a.width - b.width);
-
-    if (!sorted.length) return '100vw';
-
-    const parts = sorted.map(({ width, count }) => {
-        const vw = Math.floor(100 / count);
-        return `(max-width: ${width}px) ${vw}vw`;
-    });
-
-    const last = sorted[sorted.length - 1];
-    parts.push(`${Math.max(256, Math.floor(1280 / last!.count))}px`);
-    return parts.join(', ');
-}
-
 /**
  * next/image `sizes` string.
  * Accepts `'auto'`, a LAYOUT_BREAKPOINTS value, or a raw sizes attribute.
  */
 export function getSizesAttr(sizes: number | string = LAYOUT_BREAKPOINTS.lg): string {
-    const sizesValue = sizes === 'auto' ? getImageSizes() : sizes;
+    const sizesValue = sizes === 'auto' ? cardImageSizes() : sizes;
     // A width not in the map passes through as-is (React stringifies it in the attribute).
     return (SIZES_BY_BREAKPOINT[sizesValue] ?? sizesValue ?? DEFAULT_SIZES) as string;
 }

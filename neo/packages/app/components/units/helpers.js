@@ -18,7 +18,6 @@ import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonPara
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { getSizesAttr } from 'app/lib/image-helpers';
 import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
@@ -353,7 +352,7 @@ export function useUnitActions({ unitType, data, module, t = null }) {
 // Its corners there are 12px (rounded-xl): the card's 20px (rounded-card) less its 8px padding, so they run parallel.
 const ROW_AVATAR = appSetting('theme', 'profile_sizes', 'xl');
 const guestCardSizes = Platform.OS === 'web'
-    ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm, getSizesAttr('auto'))
+    ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
     : 'auto';
 
 function useCardImageSizes() {
