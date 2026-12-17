@@ -42,7 +42,7 @@ import {
 } from './shared-ui'
 import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
-import { LeadCardContext } from 'app/context/lead-card'
+import { LeadCardProvider } from 'app/context/lead-card'
 import { guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
@@ -350,7 +350,7 @@ export const TabScene = ({
     )
 
     const lead = guestGallery && guestGalleryLead(pageRoute)
-    if (lead) return <LeadCardContext.Provider value={{ item: lead }}>{scene}</LeadCardContext.Provider>
+    if (lead) return <LeadCardProvider item={lead} priority="all">{scene}</LeadCardProvider>
     if (!fillViewport) return scene
     return <View className="h-full min-h-0">{scene}</View>
 };

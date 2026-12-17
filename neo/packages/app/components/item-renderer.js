@@ -1,4 +1,4 @@
-import { LeadCardContext } from 'app/context/lead-card';
+import { LeadCardProvider } from 'app/context/lead-card';
 import { View } from 'app/design/view';
 import { memo } from 'react';
 import { mediaViewPhoto } from 'app/lib/browse-query/guest-page'
@@ -39,7 +39,7 @@ function ItemRenderer_({ route, routeIndex, initialGuestProfile, leadCard, item,
         );
         return (
             <View key={`${routeIndex ?? route?.index}-${item.id}`} className="sm:h-full">
-                {leadCard ? <LeadCardContext.Provider value={{ item, tabletOnly: leadCard === 'tablet' }}>{card}</LeadCardContext.Provider> : card}
+                {leadCard ? <LeadCardProvider item={item} priority={leadCard}>{card}</LeadCardProvider> : card}
             </View>
         );
     }

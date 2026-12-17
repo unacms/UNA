@@ -1,4 +1,4 @@
-import { LeadCardContext } from 'app/context/lead-card';
+import { useLeadCardPriority } from 'app/context/lead-card';
 import { Fragment, useMemo, useRef, useState, useCallback, createContext, use } from 'react';
 import { Platform } from 'react-native';
 import Image from 'app/ui/atoms/image';
@@ -377,9 +377,8 @@ export function UnitProfileImage({
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
     const sizes = useCardImageSizes();
-    const hint = use(LeadCardContext);
-    const lead = hint?.item === data && !hint?.tabletOnly;
-    const preloadMedia = hint?.item === data && hint?.tabletOnly
+    const priority = useLeadCardPriority(data);
+    const preloadMedia = priority === 'tablet'
         ? `(min-width: ${LAYOUT_BREAKPOINTS.sm}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`
         : undefined;
     const src = data?.image?.src || data?.cover?.src;
@@ -394,7 +393,7 @@ export function UnitProfileImage({
                         view="cover"
                         className="absolute u-cover rounded-full sm:rounded-xl"
                         sizes={sizes}
-                        priority={lead && src ? 'high' : undefined}
+                        priority={priority === 'all' && src ? 'high' : undefined}
                         preloadMedia={preloadMedia}
                     />
                     {src ? null : (
@@ -903,7 +902,7 @@ export function UnitContentByline({ data, skeleton }) {
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
     const sizes = useCardImageSizes();
-    const lead = use(LeadCardContext)?.item === data;
+    const lead = useLeadCardPriority(data) === 'all';
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
