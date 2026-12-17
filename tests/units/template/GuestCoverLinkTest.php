@@ -28,6 +28,23 @@ class GuestCoverLinkTest extends BxDolTestCase
         }
     }
 
+    public function testClosedProfilePictureCanDeferLoadingWithoutLosingThePopupSource(): void
+    {
+        $sTemplate = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/profile/template/image_popup.html');
+        $oTemplate = BxDolTemplate::getInstance();
+        foreach ([true, false] as $bLazy) {
+            $aVars = [
+                'image_url' => '/picture.png',
+                'title_attr' => 'Author',
+                'bx_if:lazy_picture' => ['condition' => $bLazy, 'content' => [true]],
+            ];
+            $this->assertNotFalse($oTemplate->_compileContent($sTemplate, '$aVars', 0, $aVars));
+            $sHtml = $oTemplate->parseHtmlByContent($sTemplate, $aVars);
+            $this->assertStringContainsString(' src="/picture.png" alt="Author"', $sHtml);
+            $this->assertSame($bLazy, str_contains($sHtml, ' loading="lazy" '));
+        }
+    }
+
     public function testCoverLinksOnlyNavigateToAvailableDestinations(): void
     {
         $sRoot = __DIR__ . '/../../../modules/boonex/artificer/data/template/';

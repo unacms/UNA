@@ -285,16 +285,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         $aImageParams = $this->_getHeaderImageParams();
         $mixedImage = $this->_getHeaderImage($aData);
 
-        $sImage = '';
-        if($mixedImage !== false) {
-            if(!empty($mixedImage['object']))
-                $o = BxDolStorage::getObjectInstance($mixedImage['object']);
-            else if(!empty($mixedImage['transcoder']))
-                $o = BxDolTranscoder::getObjectInstance($mixedImage['transcoder']);
-
-            if($o)
-                $sImage = $o->getFileUrlById($mixedImage['id']);
-        }
+        $sImage = $this->_getHeaderImageUrl($mixedImage, $aImageParams['transcoder_cover'] ?? false);
 
         if($this->_bIsApi) {
             if($sImage)
@@ -697,6 +688,19 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     protected function _getHeaderImage($aData)
     {
         return $this->getModule()->getEntryImageData($aData);
+    }
+
+    protected function _getHeaderImageUrl($mixedImage, $sCoverTranscoder)
+    {
+        if(!empty($mixedImage['object']))
+            $o = BxDolStorage::getObjectInstance($mixedImage['object']);
+        else if(!empty($mixedImage['transcoder'])) {
+            $o = BxDolTranscoder::getObjectInstance($mixedImage['transcoder']);
+            if($mixedImage['transcoder'] === $sCoverTranscoder && $o instanceof BxDolTranscoderImage)
+                $o = $o->forCoverImage();
+        }
+
+        return !empty($o) ? $o->getFileUrlById($mixedImage['id']) : '';
     }
 
     /**

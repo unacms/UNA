@@ -817,6 +817,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             if($bShowPicture) {
                 $sPicturePopup = BxTemplFunctions::getInstance()->transBox($sPicturePopupId, $this->parseHtmlByName('image_popup.html', [
                     'image_url' => $sUrlPicture,
+                    'bx_if:lazy_picture' => ['condition' => !isLogged(), 'content' => [true]],
                     'title_attr' => bx_html_attribute($sTitle),
                 ]), true, true);
             }
@@ -1095,16 +1096,6 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         return $sImageUrl;
     }
 
-    private function canResolveGuestCover($sField, $sTranscodeObject, $oTranscoder)
-    {
-        $CNF = &$this->_oConfig->CNF;
-        return $sField === ($CNF['FIELD_COVER'] ?? null)
-            && $sTranscodeObject === ($CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? null)
-            && $oTranscoder instanceof BxDolTranscoderImage
-            && $oTranscoder->isDevicePixelRatioUnknown() && !isLogged()
-            && $oTranscoder->isMobileResizeLimited();
-    }
-
     /**
      * Get profile picture icon url
      */
@@ -1114,11 +1105,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         if (isset($aData[$sField]) && $aData[$sField]) {
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sTranscodeObject);
             if ($oImagesTranscoder) {
-                // Resolve a ready cover before the first density cookie arrives. Leave the shared transcoder unchanged.
-                if ($this->canResolveGuestCover($sField, $sTranscodeObject, $oImagesTranscoder)) {
-                    $oImagesTranscoder = clone $oImagesTranscoder;
-                    $oImagesTranscoder->forceDevicePixelRatio(1);
-                }
+                $CNF = &$this->_oConfig->CNF;
+                if ($sField === ($CNF['FIELD_COVER'] ?? null) && $sTranscodeObject === ($CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? null)
+                    && $oImagesTranscoder instanceof BxDolTranscoderImage)
+                    $oImagesTranscoder = $oImagesTranscoder->forCoverImage();
+
                 $sImageUrl = $oImagesTranscoder->getFileUrl($aData[$sField]);
             }
         }
