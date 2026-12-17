@@ -56,9 +56,17 @@ class BxPostsGuestLayoutTest extends BxPostsTestCase
         $oPage = $this->page();
         $aPage = ['template' => 'layout_topbottom_area_bar_right.html', 'cover' => null];
         $this->assertTrue($oPage->supportsLayout($aPage));
+        $aExplicit = [
+            'cover' => '1', 'cover_image' => '0', 'cover_hidden_on' => '0',
+            'title_show' => BxDolCover::getInstance()->isEnabled() ? '1' : '0', 'title_hidden_on' => 0
+        ];
+        $this->assertTrue($oPage->supportsLayout($aExplicit + $aPage));
+        $this->assertTrue($oPage->supportsLayout($aPage, $aExplicit));
+        $this->assertTrue($oPage->supportsLayout(['cover' => 1] + $aPage, ['cover' => 2]));
         $this->assertFalse($oPage->supportsLayout($aPage, ['cover' => 2]));
         $this->assertFalse($oPage->supportsLayout($aPage, ['cover_image' => 4]));
-        foreach (['template' => 'custom.html', 'cover' => 1, 'cover_image' => 5,
+        foreach (['template' => 'custom.html', 'cover' => 0, 'cover_image' => 5,
+                  'title_show' => 2, 'title_hidden_on' => 1,
                   'cover_title' => 'Custom title', 'cover_hidden_on' => 2] as $sKey => $mixedValue)
             $this->assertFalse($oPage->supportsLayout([$sKey => $mixedValue] + $aPage));
     }

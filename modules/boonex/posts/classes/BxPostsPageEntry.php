@@ -25,12 +25,17 @@ class BxPostsPageEntry extends BxBaseModTextPageEntry
         if ($this->_aObject['template'] !== 'layout_topbottom_area_bar_right.html' || !empty($this->_aObject['cover_title']))
             return false;
 
-        // The resolved cover can be enabled even when the page inherits it.
-        foreach (self::SECTION_DEFAULTS as $sKey => $mixedDefault)
-            if (isset($this->_aObjectOwn[$sKey]) || (string)$this->_aObject[$sKey] !== (string)$mixedDefault)
-                return false;
+        // Compare the resolved settings. Older pages can store the default
+        // values explicitly instead of inheriting them from their section.
+        if ((int)$this->_aObject['cover'] !== self::SECTION_DEFAULTS['cover'] || !empty($this->_aObject['cover_image'])
+            || $this->getPageCoverHiddenOn() || $this->getPageTitleHiddenOn())
+            return false;
 
-        return true;
+        // An unset title follows the cover, including the site-wide switch.
+        if (!isset($this->_aObject['title_show']) || $this->_aObject['title_show'] === '')
+            return true;
+
+        return $this->getPageTitleMode() === (BxDolCover::getInstance()->isEnabled() ? self::SECTION_DEFAULTS['cover'] : 0);
     }
 
     // Only the shipped arrangement can fold. Use the blocks already selected by
