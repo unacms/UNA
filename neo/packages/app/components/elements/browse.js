@@ -167,6 +167,11 @@ export default function Browse(props) {
         [qKeyUri, qKeyRequestUrl, qKeyUserId, qKeyCachePrefix, paramsKey]
     )
 
+    // The initial guest entry remounts the sidebar below the comments on
+    // smaller screens. Use the embedded first page on both sides of that move.
+    const guestPage = isWeb && !currentUser && (props.initialGuestEntry || (props.sidebar && !hydrated))
+        ? guestFeaturedPage(data, props.block?.source, props.params)
+        : undefined;
     const {
         status,
         pagesData,
@@ -181,10 +186,7 @@ export default function Browse(props) {
         listReady,
     } = useUniListQuery({
         queryKey: qKey,
-        // A narrow post remounts the server sidebar below the comments after hydration.
-        guestPage: isWeb && !currentUser && (props.initialGuestEntry || (props.sidebar && !hydrated))
-            ? guestFeaturedPage(data, props.block?.source, props.params)
-            : undefined,
+        guestPage,
         requestUrl: data.request_url,
         defaultParams: defParams,
         enabled: !!data.request_url,
@@ -234,6 +236,7 @@ export default function Browse(props) {
     )
 
     const layout = layoutForList(data.module);
+    const stackedCards = props.stackFeatured && props.sidebar && !isOneLine;
     // The inside title lines up with the cards: its row takes the list items' spacing classes
     // (container-query paddings and margins from `layoutForList`), without their widths.
     const titleInset = useMemo(
@@ -353,6 +356,10 @@ export default function Browse(props) {
             const limitedItems = props.extraProps?.limit
                 ? uniqueItems.slice(0, props.extraProps?.limit)
                 : (isOneLine && !props.noContainer) ? uniqueItems.slice(0, numColumns) : uniqueItems
+            const multiColumn = isOneLine && numColumns > 1;
+            const margin = multiColumn ? appSetting('browse', 'margin') : '';
+            const itemWidth = multiColumn ? 'p-2 w-1/' + numColumns : 'w-full';
+            const itemClass = stackedCards ? `${layout} lg:contents` : `${margin} ${data.unit === 'feed' ? '' : itemWidth}`;
             contentElement = limitedItems.map((item, index) => {
                 if (props.noContainer) {
                     return (<Unit
@@ -368,9 +375,8 @@ export default function Browse(props) {
                         data={item}
                     />);
                 }
-                const margin = isOneLine && numColumns > 1 ? appSetting('browse', 'margin') : '';
                 return (
-                    <View key={`item${index}`} className={`${margin} ${data.unit !== 'feed' ? (isOneLine && numColumns > 1 ? ' p-2 w-1/' + numColumns : 'w-full') : ''}`}>
+                    <View key={`item${index}`} className={itemClass}>
                         <Unit
                             unit={data.unit ? data.unit : ''}
                             mode={unitMode}
@@ -460,6 +466,7 @@ export default function Browse(props) {
         isInPanel: props?.isInPanel,
         maxToRenderPerBatch: 10,
         initialNumToRender: 10,
+        ...(guestPage && props.stackFeatured && !props.sidebar ? { initialItemCount: guestPage.data.length } : {}),
         no_scroll: props.no_scroll,
         onRefresh: refetch,
         refreshing: isRefetching,
@@ -519,7 +526,7 @@ export default function Browse(props) {
                         </Row>
                     )}
                     {isDesktop && filterElement}
-                    <View className={`w-full ${!isOneLine || numColumns <= 1 ? 'gap-0.5' : ''}`}>
+                    <View className={stackedCards ? 'w-full sm:max-lg:flex-row sm:max-lg:flex-wrap lg:gap-0.5' : `w-full ${!isOneLine || numColumns <= 1 ? 'gap-0.5' : ''}`}>
                     {contentElement}
                     </View>
                 </View>
