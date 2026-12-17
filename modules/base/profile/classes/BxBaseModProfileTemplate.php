@@ -129,6 +129,13 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             bx_content_cache_set($sCacheKey, $aVars);
         }
 
+        // Loading depends on the placement, so keep it out of the shared profile cache.
+        if($sTemplate === 'unit_wo_info_links.html')
+            $aVars['bx_if:show_thumb_image']['content']['bx_if:lazy_image'] = [
+                'condition' => !empty($aParams['lazy_image']) && $this->_isCounterIcon($sTemplate, $sTemplateSize),
+                'content' => [true],
+            ];
+
         // get snippet menu
         $bCard = $this->_isUnitCard($sTemplate);
         $aTmplVarsMeta = array();
@@ -415,10 +422,15 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     public function getConnectionsPreview ($iProfileId, $aShow = [])
     {
         $aTmplVarsProfiles = [];
+        $aUnitParams = ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']];
+        if(!empty($aShow['lazy_images']))
+            $aUnitParams['lazy_image'] = true;
+        unset($aShow['lazy_images']);
+
         foreach($this->getModule()->getConnectionsPreviewIds($iProfileId, $aShow) as $iId) {
             if(($oProfile = BxDolProfile::getInstanceMagic($iId)) !== false) {
                 $aTmplVarsProfiles[] = [
-                    'unit' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']])
+                    'unit' => $oProfile->getUnit(0, $aUnitParams)
                 ];
             }
         }

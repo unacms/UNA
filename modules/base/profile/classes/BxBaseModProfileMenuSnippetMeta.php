@@ -81,7 +81,8 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         return $this->_oModule->_oTemplate->getConnectionsPreview($this->_oContentProfile->id(), [
             'friends' => $this->_isCountShown('friends'),
             'followers' => $this->_isCountShown('subscribers'),
-            'members' => $this->_isCountShown('members')
+            'members' => $this->_isCountShown('members'),
+            'lazy_images' => $this->_bCard && !isLogged()
         ]);
     }
 
