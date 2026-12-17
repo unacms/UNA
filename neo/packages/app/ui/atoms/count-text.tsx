@@ -48,7 +48,8 @@ export default function CountText({ text, value, owner }: Readonly<CountTextProp
         <Text key={change.tick} className="neo-count-flash">
             {before}
             <span className="neo-count-num">
-                <span aria-hidden="true" className={up ? 'neo-count-out-up' : 'neo-count-out-down'}>{change.from}</span>
+                {/* The outgoing number is decoration. Keep only the current count in the label's text. */}
+                <span aria-hidden="true" data-previous-count={change.from} className={up ? 'neo-count-out-up' : 'neo-count-out-down'} />
                 <span className={up ? 'neo-count-in-up' : 'neo-count-in-down'}>{number}</span>
             </span>
             {after}
