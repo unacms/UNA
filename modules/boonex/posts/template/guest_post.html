@@ -29,6 +29,11 @@
         }
     }
     layout();
-    new ResizeObserver(layout).observe(page);
+    // Studio can cap the page width below the viewport breakpoint.
+    const observer = new ResizeObserver(() => {
+        if (page.isConnected) layout();
+        else observer.disconnect();
+    });
+    observer.observe(document.documentElement);
 })();
 </script>
