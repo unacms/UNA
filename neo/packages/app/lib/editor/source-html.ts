@@ -48,7 +48,9 @@ const CODE_LINES_RE = new RegExp(String.raw`${CODE_LINE}(?:(?:<br\b[^<>]*>)*${CO
 /** Paragraphs (and `<br>` blank lines) as one `<pre><code>`, a line each. */
 function linesToPre(html: string) {
     const lines = Array.from(html.matchAll(CODE_BLOCK_LINE_RE), (m) => (
-        fragmentText(m[1] ?? '').replaceAll('\n', '').replace(/&nbsp;|&#160;|\u00a0/g, ' ').trimEnd()
+        // The last line break is how an empty line is written (`<p><br></p>`); others are the author's.
+        fragmentText(m[1] ?? '').replace(/\n$/, '').replace(/&nbsp;|&#160;|\u00a0/g, ' ')
+            .split('\n').map((line) => line.trimEnd()).join('\n')
     ))
     return '<pre><code>' + lines.join('\n') + '</code></pre>'
 }

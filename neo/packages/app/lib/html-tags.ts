@@ -25,43 +25,56 @@ function tagEnd(html: string, start: number) {
     }
 }
 
+type Change = (part: string) => string
+
 /**
- * `html` with `change` applied to its tags only. It is used to strip scripts, so when tags
- * can't be told from text for certain, the rest of the string goes to `change` as a whole.
+ * `html` with its tags and the text between them changed apart. What can't be told from a
+ * tag for certain goes to `unsure` as a whole: everything, or the rest after an open tag.
  */
-export function replaceInTags(html: string, change: (markup: string) => string) {
-    if (OTHER_MARKUP.test(html)) return change(html)
+function changeParts(html: string, tag: Change, text: Change, unsure: Change) {
+    if (OTHER_MARKUP.test(html)) return unsure(html)
     let out = ''
     let last = 0
     for (let open = html.indexOf('<'); open !== -1; open = html.indexOf('<', last)) {
-        out += html.slice(last, open)
+        out += text(html.slice(last, open))
         if (!/^<\/?[a-z]/i.test(html.slice(open, open + 3))) {
             out += '<'
             last = open + 1
             continue
         }
         const end = tagEnd(html, open)
-        if (end === -1) return out + change(html.slice(open))
-        out += change(html.slice(open, end))
+        if (end === -1) return out + unsure(html.slice(open))
+        out += tag(html.slice(open, end))
         last = end
     }
-    return out + html.slice(last)
+    return out + text(html.slice(last))
 }
 
-const TAG_OR_TEXT = /<[^<>]*>|[^<]+/g
+/**
+ * `html` with `change` applied to its tags only. It is used to strip scripts, so what may
+ * be a tag is changed too.
+ */
+export function replaceInTags(html: string, change: Change) {
+    return changeParts(html, change, (text) => text, change)
+}
+
 // &lt; &gt; &amp; (also as numbers) are text that would become markup once decoded.
 const MARKUP_ENTITY = /(&(?:lt|gt|amp|#0*(?:38|60|62)(?!\d)|#[xX]0*(?:26|3[cCeE])(?![\da-fA-F]));?)/
 // In a tag "&amp;" is part of a link and is decoded; a quote would end the attribute.
 const ATTRIBUTE_ENTITY = /(&(?:lt|gt|quot|apos|#0*(?:34|39|60|62)(?!\d)|#[xX]0*(?:22|27|3[cCeE])(?![\da-fA-F]));?)/
 
-/** Decode the entities of `html`, except those that would turn its text into markup. */
-export function decodeHtmlEntities(html: string, decode: (text: string) => string) {
-    if (!html.includes('&')) return html
+/** `decode` for everything but the entities `kept` finds. */
+const decodeExcept = (kept: RegExp, decode: Change): Change => (part) => (
     // split() with a capturing group puts the kept entities at odd indexes.
-    return html.replace(TAG_OR_TEXT, (part) => part
-        .split(part.startsWith('<') ? ATTRIBUTE_ENTITY : MARKUP_ENTITY)
-        .map((piece, i) => (i % 2 ? piece : decode(piece)))
-        .join(''))
+    part.split(kept).map((piece, i) => (i % 2 ? piece : decode(piece))).join('')
+)
+
+/** Decode the entities of `html`, except those that would turn its text into markup. */
+export function decodeHtmlEntities(html: string, decode: Change) {
+    if (!html.includes('&')) return html
+    const tag = decodeExcept(ATTRIBUTE_ENTITY, decode)
+    const text = decodeExcept(MARKUP_ENTITY, decode)
+    return changeParts(html, tag, text, decodeExcept(MARKUP_ENTITY, tag))
 }
 
 /** Line breaks in the HTML source are not content, except in a `<pre>`. */

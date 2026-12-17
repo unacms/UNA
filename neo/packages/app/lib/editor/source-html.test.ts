@@ -70,6 +70,11 @@ test('a code block is saved as a standard pre, with its blank lines and indents'
     assert.equal(codeBlocksToPre('<codeblock>one</codeblock>'), '<pre><code>one</code></pre>');
 });
 
+test('line breaks inside a code line are kept', () => {
+    assert.equal(codeBlocksToPre('<codeblock><p>foo<br>bar</p><p><br></p><p>baz</p></codeblock>'), '<pre><code>foo\nbar\n\nbaz</code></pre>');
+    assert.equal(codeBlocksToPre('<codeblock>line1\nline2</codeblock>'), '<pre><code>line1\nline2</code></pre>');
+});
+
 test('lines written with the Code button are one block; inline code stays inline', () => {
     assert.equal(
         codeBlocksToPre('<p><code>for (;;) {</code></p><p><code>  i++;</code></p><br><p><code>}</code></p><p>text</p>'),

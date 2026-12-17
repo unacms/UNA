@@ -20,6 +20,18 @@ test('a link keeps its query, and a quote can not end an attribute', () => {
     assert.equal(decodeHtmlEntities(quoted, decode), quoted);
 });
 
+test('a tag ends where the browser ends it, not at the first ">"', () => {
+    const attribute = '<a title="a > b" data-x="&quot; target=&quot;_blank">x</a>';
+    assert.equal(decodeHtmlEntities(attribute, decode), attribute);
+    const text = '<p>if (a < b &amp;lt; c > d)</p>';
+    assert.equal(decodeHtmlEntities(text, decode), text);
+});
+
+test('next to markup that is read in its own way, nothing that could be markup is decoded', () => {
+    const embed = '<iframe src="/x?a=1&amp;b=2"></iframe><p>&lt;b&gt; &amp;lt; &quot;</p>';
+    assert.equal(decodeHtmlEntities(embed + '&mdash;', decode), embed + '\u2014');
+});
+
 test('only a pre keeps its line breaks', () => {
     assert.equal(dropSourceLineBreaks('<p>a</p>\r\n<pre>x\n  y\n</pre>\n<p>b</p>'), '<p>a</p><pre>x\n  y\n</pre><p>b</p>');
 });
