@@ -18,7 +18,7 @@ import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonPara
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
+import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
 import { useRouter, useCurrentTabPath, useFocusEffect } from 'app/lib/hooks/router';
@@ -355,9 +355,9 @@ const guestCardSizes = Platform.OS === 'web'
     ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
     : 'auto';
 
-function useCardImageSizes() {
+function useGuestWebCard() {
     const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
-    return signedIn ? 'auto' : guestCardSizes;
+    return Platform.OS === 'web' && !signedIn;
 }
 
 // Profile row name and count line: the feed author / Messages title type, then
@@ -376,7 +376,7 @@ export function UnitProfileImage({
 }) {
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
-    const sizes = useCardImageSizes();
+    const sizes = useGuestWebCard() ? guestCardSizes : 'auto';
     const priority = useLeadCardPriority(data);
     const preloadMedia = priority === 'tablet'
         ? `(min-width: ${LAYOUT_BREAKPOINTS.sm}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`
@@ -854,13 +854,17 @@ const CONTENT_CARD_TEXT = 'text-sm leading-5 font-normal text-secondary-foregrou
  * A content card's last line (20px): the author's 20px avatar, "Name · 3 days ago", and the price at the end where the
  * item has one. The avatar is no link: the card is one.
  */
-export function UnitContentByline({ data, skeleton }) {
-    const author = data?.author_data;
-    const ts = getContentCardTime(data);
+export function UnitContentByline({ data, skeleton, respectMenu = false }) {
+    const { author, ts, dateFirst } = getContentCardByline(data, respectMenu);
     const price = getContentCardPrice(data);
+    if (!skeleton && !author?.display_name && !ts && !price) return null;
+    const date = ts ? <Time ts={ts} stylesName={cn(CONTENT_CARD_TEXT, 'flex-none')} /> : null;
+    const separator = ts && author?.display_name ? <Text className={cn(CONTENT_CARD_TEXT, 'flex-none')}>·</Text> : null;
     return (
-        <Skeleton preset="author" className="h-5 w-32" visible={skeleton}>
-            <Row className="items-center gap-1 h-5 min-w-0">
+        <Skeleton preset="author" className="h-5 w-32 sm:mt-auto" visible={skeleton}>
+            <Row className="items-center gap-1 h-5 min-w-0 sm:mt-auto">
+                {dateFirst && date}
+                {dateFirst && separator}
                 {author?.display_name ? (
                     <>
                         <View className="flex-none pointer-events-none">
@@ -876,12 +880,8 @@ export function UnitContentByline({ data, skeleton }) {
                         <Text numberOfLines={1} className={cn(CONTENT_CARD_TEXT, 'flex-shrink min-w-0')}>{author.display_name}</Text>
                     </>
                 ) : null}
-                {ts ? (
-                    <>
-                        {author?.display_name ? <Text className={cn(CONTENT_CARD_TEXT, 'flex-none')}>·</Text> : null}
-                        <Time ts={ts} stylesName={cn(CONTENT_CARD_TEXT, 'flex-none')} />
-                    </>
-                ) : null}
+                {!dateFirst && separator}
+                {!dateFirst && date}
                 {price ? (
                     <Text numberOfLines={1} className="ml-auto pl-2 flex-none text-sm leading-5 font-semibold text-foreground">{price}</Text>
                 ) : null}
@@ -901,7 +901,8 @@ export function UnitContentByline({ data, skeleton }) {
  */
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
-    const sizes = useCardImageSizes();
+    const guestWeb = useGuestWebCard();
+    const sizes = guestWeb ? guestCardSizes : 'auto';
     const lead = useLeadCardPriority(data) === 'all';
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
@@ -940,9 +941,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             </View>
                         ) : null}
                     </View>
-                    <View className="sm:mt-auto">
-                        <UnitContentByline data={data} skeleton={isSkeleton} />
-                    </View>
+                    <UnitContentByline data={data} skeleton={isSkeleton} respectMenu={guestWeb} />
                 </View>
             </View>
         </UnitWrapper>

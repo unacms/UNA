@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
+import { cardImageSizes, getContentCardByline, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
 
 test('the picture is the image, else the cover, else none', () => {
     const image = { storage: 'bx_posts_photos', src: 'https://site/s/a.jpg' };
@@ -50,4 +50,27 @@ test('Next offers small phone thumbnails as well as grid candidates', async () =
     assert.match(props.srcSet ?? '', / 64w,/);
     assert.match(props.srcSet ?? '', / 128w,/);
     assert.match(props.srcSet ?? '', / 640w,/);
+});
+
+test('guest cards respect the selected author and date, including their order and visibility', () => {
+    const raw = { author_data: { display_name: 'Raw' }, added: 200 };
+    const profile = { display_name: 'Public', id: 1, url: '/profile' };
+    const author = { name: 'author', content_type: 'profile', data: profile };
+    const date = { name: 'date', content_type: 'time', title: '100' };
+    const card = (items: unknown[]) => getContentCardByline({ ...raw, meta: { items } }, true);
+    assert.deepEqual(card([author, date]), { author: profile, ts: 100, dateFirst: false });
+    assert.deepEqual(card([date, author]), { author: profile, ts: 100, dateFirst: true });
+    assert.equal(card([date]).author, undefined);
+    assert.equal(card([author]).ts, 0);
+    assert.equal(card([{ ...author, data: null }]).author, undefined);
+    assert.equal(card([]).author, undefined);
+    assert.equal(card([]).ts, 0);
+    assert.equal(card([{ name: 'comments' }]).author, undefined);
+});
+
+test('cards without a snippet menu and existing member and native cards keep their data', () => {
+    const raw = { author_data: { display_name: 'Original' }, added: 200 };
+    const fallback = { author: raw.author_data, ts: 200, dateFirst: false };
+    assert.deepEqual(getContentCardByline(raw, true), fallback);
+    assert.deepEqual(getContentCardByline({ ...raw, meta: { items: [] } }, false), fallback);
 });

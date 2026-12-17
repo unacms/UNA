@@ -51,6 +51,27 @@ export function getContentCardTime(data: ContentCardData): number {
     return 0;
 }
 
+/**
+ * A snippet menu is already filtered for this reader. An empty menu hides the byline.
+ * Older payloads and cards without a menu still supply the original flat fields.
+ */
+export function getContentCardByline(data: ContentCardData, respectMenu: boolean) {
+    const menu = data?.meta;
+    const items = respectMenu && menu && typeof menu === 'object' && 'items' in menu ? menu.items : null;
+    if (!Array.isArray(items)) {
+        return { author: data?.author_data, ts: getContentCardTime(data), dateFirst: false };
+    }
+
+    const authorIndex = items.findIndex(item => item?.name === 'author' && item.content_type === 'profile');
+    const dateIndex = items.findIndex(item => item?.name === 'date' && item.content_type === 'time');
+    const author = items[authorIndex]?.data;
+    return {
+        author: typeof author?.display_name === 'string' && author.display_name ? author : undefined,
+        ts: getContentCardTime({ date: items[dateIndex]?.title }),
+        dateFirst: dateIndex >= 0 && dateIndex < authorIndex,
+    };
+}
+
 /** Default `sizes` for browse grids: 2 / 3 / 4 columns, then a 320px desktop cap. */
 export function cardImageSizes(rowWidth = 0, gridFrom = 0): string {
     const hasRow = Number.isFinite(rowWidth) && rowWidth > 0 && Number.isFinite(gridFrom) && gridFrom > 0;
