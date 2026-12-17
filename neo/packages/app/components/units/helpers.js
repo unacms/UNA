@@ -355,9 +355,12 @@ const guestCardSizes = Platform.OS === 'web'
     ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
     : 'auto';
 
-function useCardImageSizes() {
+function useCardImageSizes(priority) {
     const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
-    return signedIn ? 'auto' : guestCardSizes;
+    if (signedIn || Platform.OS !== 'web') return 'auto';
+    // Lazy images can use the actual card width, including when a Studio sidebar changes the grid.
+    // Eager images and browsers without automatic sizing still need the viewport estimate.
+    return priority ? guestCardSizes : `auto, ${guestCardSizes}`;
 }
 
 // Profile row name and count line: the feed author / Messages title type, then
@@ -376,9 +379,10 @@ export function UnitProfileImage({
 }) {
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
-    const sizes = useCardImageSizes();
     const lead = use(LeadCardContext) === data;
     const src = data?.image?.src || data?.cover?.src;
+    const priority = lead && src ? 'high' : undefined;
+    const sizes = useCardImageSizes(priority);
     const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
         <Skeleton className={skeletonClassName} rounded={rounded} visible={skeleton}>
@@ -390,7 +394,7 @@ export function UnitProfileImage({
                         view="cover"
                         className="absolute u-cover rounded-full sm:rounded-xl"
                         sizes={sizes}
-                        priority={lead && src ? 'high' : undefined}
+                        priority={priority}
                     />
                     {src ? null : (
                         <Letter
@@ -897,8 +901,9 @@ export function UnitContentByline({ data, skeleton }) {
  */
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
-    const sizes = useCardImageSizes();
     const lead = use(LeadCardContext) === data;
+    const priority = lead ? 'high' : listIndex === 0;
+    const sizes = useCardImageSizes(priority);
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -917,7 +922,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
                             sizes={sizes}
-                            priority={lead ? 'high' : listIndex === 0}
+                            priority={priority}
                         />
                     </View>
                 ) : null}
