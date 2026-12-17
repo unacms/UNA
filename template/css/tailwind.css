@@ -5594,7 +5594,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
 
 /* A guest post folds only the original Artificer blocks. The author, article
    and metadata share a single inset. Custom blocks keep their design boxes. */
-@media (width < theme('screens.md')) {
+@media (width < theme('screens.lg')) {
     .bx-layout-topbottom-area-bar-right:has(.bx-post-article) {
         --bx-post-phone: 1;
     }
@@ -5611,6 +5611,13 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
     --bx-post-inset: var(--bx-layout-gap, theme('spacing.4'));
     --bx-post-space: calc(2.5 * var(--bx-density-unit, theme('spacing.1')));
 
+    /* Keep the sidebar below the comments until the desktop breakpoint. */
+    > .bx-layout-row:has(> .bx-layout-bar-right-content) {
+        @apply flex-col;
+        > .bx-layout-col {
+            @apply w-full;
+        }
+    }
     .bx-layout-cell > :is(.bx-post-article, .sys-author-profile, .bx-post-trail) {
         margin-block-start: calc(-1 * var(--bx-post-inset));
     }

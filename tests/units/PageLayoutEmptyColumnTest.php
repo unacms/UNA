@@ -65,6 +65,29 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString(':not(:has(>.bx-layout-gap .bx-layout-cell>*))>.bx-layout-col{flex-grow:1}', $sMax);
     }
 
+    public function testGuestPostKeepsItsSidebarBelowTheArticleThroughTabletWidths(): void
+    {
+        // The layout template switches to fractional widths at md. Only a
+        // folded guest post keeps a single column until the desktop breakpoint.
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString(
+            "@media (width < theme('screens.lg')) {\n"
+            . "    .bx-layout-topbottom-area-bar-right:has(.bx-post-article) {\n"
+            . "        --bx-post-phone: 1;", $sCss
+        );
+
+        $sMax = self::read('scripts/tailwind.max.css');
+        $this->assertTrue(str_contains($sMax,
+            '@media (width < 1024px){.bx-layout-topbottom-area-bar-right:has(.bx-post-article){--bx-post-phone:1}}'
+        ), 'The shipped guest layout must fold below lg.');
+        $this->assertTrue(str_contains($sMax,
+            '>.bx-layout-row:has(>.bx-layout-bar-right-content){flex-direction:column}'
+        ), 'The sidebar must follow the article.');
+        $this->assertTrue(str_contains($sMax,
+            '>.bx-layout-row:has(>.bx-layout-bar-right-content){>.bx-layout-col{width:100%}}'
+        ), 'Both folded columns must span the row.');
+    }
+
     public function testHalfColumnRowHasOneColumn(): void
     {
         // Requiring a second child above is what keeps this half centred.
