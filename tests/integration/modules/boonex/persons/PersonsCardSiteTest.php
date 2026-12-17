@@ -102,7 +102,28 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
             $oTemplate = (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oTemplate);
 
         $sGallery = BX_DOL_URL_ROOT . 'gallery.jpg';
-        $aSources = (new ReflectionMethod($oTemplate, '_getCardImageSources'))->invoke($oTemplate, ['picture' => 1], $sGallery);
+        $oSources = new ReflectionMethod($oTemplate, '_getCardImageSources');
+        $oAvatar = BxDolTranscoderImage::getObjectInstance($oModule->_oConfig->CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
+        $aCookies = $_COOKIE;
+        $sAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        try {
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+            unset($_COOKIE['devicePixelRatio']);
+            $aSources = $oSources->invoke($oTemplate, ['picture' => 1], $sGallery);
+            $this->assertStringContainsString('&dpx=1&', html_entity_decode($aSources['avatar_src']));
+            $this->assertTrue($oAvatar->isDevicePixelRatioUnknown());
+
+            $_COOKIE['devicePixelRatio'] = '2';
+            $aSources = $oSources->invoke($oTemplate, ['picture' => 1], $sGallery);
+            $this->assertStringContainsString('&dpx=1&', html_entity_decode($aSources['avatar_src']));
+            $this->assertSame(2, $oAvatar->getDevicePixelRatio());
+        } finally {
+            $_COOKIE = $aCookies;
+            if ($sAgent === null)
+                unset($_SERVER['HTTP_USER_AGENT']);
+            else
+                $_SERVER['HTTP_USER_AGENT'] = $sAgent;
+        }
         $this->assertSame($sGallery, $aSources['gallery_src']);
         $this->assertGreaterThan(0, $aSources['avatar_width']);
         $this->assertGreaterThan($aSources['avatar_width'], $aSources['gallery_width']);
