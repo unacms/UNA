@@ -71,7 +71,7 @@ class BxBaseMenuSwitchLanguage extends BxTemplMenu
                 'id' => $sName,
                 'name' => 'lang-' . $sName,
                 'class' => '',
-                'title' => $this->$sMethod($sName, $bSystem ? bx_html_attribute($sLang) : $sLang),
+                'title' => $this->$sMethod($sName, $sLang),
                 'target' => '_self',
                 'icon' => $this->_sType == 'popup' ? ($sName === 'auto' ? 'languages' : $this->getLanguageGlyph($sName)) : '',
                 'link' => bx_html_attribute($oPermalink->permalink(bx_append_url_params($sPageLink, $aPageParams))),
@@ -97,7 +97,7 @@ class BxBaseMenuSwitchLanguage extends BxTemplMenu
         // A language with a glyph shows it as the row's icon (above), as NEO's switcher does; others keep the flag.
         return $this->_oTemplate->parseHtmlByName('menu_switch_language_title.html', [
             'icon' => $sName === 'auto' || $this->getLanguageGlyph($sName) ? '' : genFlag($sName),
-            'title' => $sTitle
+            'title' => htmlspecialchars($sTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
         ]);
     }
 

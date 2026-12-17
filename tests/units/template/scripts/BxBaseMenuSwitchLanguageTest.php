@@ -82,14 +82,14 @@ class BxBaseMenuSwitchLanguageTest extends BxDolTestCase
             $this->assertStringContainsString('lang=auto', $aItems['lang-auto']['link']);
             $this->assertStringContainsString('section=example', $aItems['lang-auto']['link']);
             $sName = $aLanguages[$sSecond]['native_title'] ?: $aLanguages[$sSecond]['Title'];
-            $this->assertStringContainsString(bx_html_attribute($sName), $aItems['lang-' . $sSecond]['title']);
+            $this->assertStringContainsString(htmlspecialchars($sName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $aItems['lang-' . $sSecond]['title']);
 
             $_COOKIE['lang'] = $sSecond;
-            setParam($sOption, 'Custom & Local');
+            setParam($sOption, 'Custom & <Local>');
             $aItems = array_column($oMenu->getMenuItems(), null, 'name');
             $this->assertStringContainsString('aria-current="true"', $aItems['lang-' . $sSecond]['attrs']);
             $this->assertStringNotContainsString('aria-current', $aItems['lang-auto']['attrs']);
-            $this->assertStringContainsString(bx_html_attribute('Custom & Local'), $aItems['lang-' . $sSecond]['title']);
+            $this->assertStringContainsString('Custom &amp; &lt;Local&gt;', $aItems['lang-' . $sSecond]['title']);
         }
         finally {
             setParam($sOption, $sOriginal);
