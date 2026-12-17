@@ -71,6 +71,7 @@ class BxPostsPageEntry extends BxBaseModTextPageEntry
             ['entity_breadcrumb', [1, 1, 13]] => 'trail',
             ['entity_author', [2, 1, 13]] => 'byline',
             ['entity_text_block', [2, 2, 13]] => 'article',
+            ['entity_context', [3, 1, 13]] => 'context',
             ['entity_info', [3, 2, 11]] => 'details',
             default => ''
         };
