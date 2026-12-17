@@ -720,7 +720,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         );
     }
 
-    return (
+    const panels = (
         <PanelGroup
             ref={groupRef}
             key={`${data?.uri || 'default'}-pnl2-${cellsCustomConfig.sizable ? 'sizable' : 'static'
@@ -892,5 +892,13 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                 </>
             )}
         </PanelGroup>
+    );
+
+    // Stacked tablets use the panels too. PageHeaderOptions handles the desktop cutoff.
+    return (
+        <>
+            {headerOptions}
+            {panels}
+        </>
     );
 }
