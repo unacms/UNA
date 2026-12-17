@@ -45,7 +45,8 @@ import { setListScrollOffset } from 'app/lib/cache/list-scroll-cache'
 import { resolveBrowseEmptyState, shouldShowEmptyState, showsNextPageSkeleton, socketChannelForList, useUniListQuery } from 'app/lib/browse-query'
 import { components } from 'app/components/registry';
 import { BrowseItem } from 'app/lib/common-helpers'
-import { useIsDesktop } from 'app/context/measure';
+import { guestFeaturedPage } from 'app/lib/browse-query/guest-page'
+import { useHydrated, useIsDesktop } from 'app/context/measure';
 import { BlockTitle } from 'app/ui/molecules/page/page-block'
 const blockTheme = appSetting('theme', 'blocks');
 const AT_TOP_SCROLL_THRESHOLD = 50;
@@ -61,6 +62,7 @@ export default function Browse(props) {
     const { currentUser } = useCurrentUser();
     const Form = components['element']['form'];
     const isDesktop = useIsDesktop();
+    const hydrated = useHydrated();
     const uniRef = useRef()
     const isFocused = useIsFocused();
     const isFocusedRef = useRef(isFocused);
@@ -179,6 +181,10 @@ export default function Browse(props) {
         listReady,
     } = useUniListQuery({
         queryKey: qKey,
+        // A narrow post remounts the server sidebar below the comments after hydration.
+        guestPage: isWeb && !currentUser && (props.initialGuestEntry || (props.sidebar && !hydrated))
+            ? guestFeaturedPage(data, props.block?.source, props.params)
+            : undefined,
         requestUrl: data.request_url,
         defaultParams: defParams,
         enabled: !!data.request_url,

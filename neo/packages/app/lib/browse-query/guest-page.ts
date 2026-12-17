@@ -20,6 +20,14 @@ export function matchingGuestPage(endpoint?: Endpoint, pageUrl?: string): GuestP
     return matchesPagerLink(page.params, pageUrl) ? page : undefined
 }
 
+// Only the original, unfiltered Featured block can reuse its embedded rows.
+// Keep the endpoint's own paging parameters for all subsequent requests.
+export function guestFeaturedPage(page?: GuestPage & { filter_form?: unknown }, source?: string, overrides?: unknown): GuestPage | undefined {
+    if (!page?.guest_first_page || !page.module || !page.unit || page.filter_form || overrides) return
+    if (source !== page.module + ':browse_featured' || page.params?.type !== 'featured') return
+    return matchingGuestPage({ ...page, guestPage: page })
+}
+
 /** A guest can open a pager link directly. Check the offset and any explicit
  * page size before using that slice as the initial rows of the infinite list. */
 function matchesPagerLink(params: GuestPage['params'], pageUrl?: string): boolean {
