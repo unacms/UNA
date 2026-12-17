@@ -125,13 +125,20 @@ class BxPollsModule extends BxBaseModTextModule
      */
     public function serviceGetBlockSubentries($iContentId = 0, $bForceDisplay = false)
     {
-        if (!$iContentId)
-            $iContentId = bx_process_input(bx_get('id'), BX_DATA_INT);
-        if (!$iContentId)
-            return false;
+        $mixedContent = $this->_getContent($iContentId);
+        if($mixedContent === false)
+            return $this->_bIsApi ? [] : '';
+
+        list($iContentId, $aContentInfo) = $mixedContent;
 
         if(!$bForceDisplay && $this->isPerformed($iContentId))
             return $this->serviceGetBlockResults($iContentId);
+
+        if(!$this->isEntryActive($aContentInfo))
+            return $this->_bIsApi ? [] : '';
+
+        if(($mixedCheck = $this->checkAllowedView($aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : $mixedCheck;
 
         return $this->_serviceTemplateFunc('entrySubentries', $iContentId);
     }
@@ -156,6 +163,18 @@ class BxPollsModule extends BxBaseModTextModule
      */
     public function serviceGetBlockResults($iContentId = 0)
     {
+        $mixedContent = $this->_getContent($iContentId);
+        if($mixedContent === false)
+            return $this->_bIsApi ? [] : '';
+
+        list($iContentId, $aContentInfo) = $mixedContent;
+
+        if(!$this->isEntryActive($aContentInfo))
+            return $this->_bIsApi ? [] : '';
+
+        if(($mixedCheck = $this->checkAllowedView($aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : $mixedCheck;
+
         return $this->_serviceTemplateFunc('entryResults', $iContentId);
     }
 
