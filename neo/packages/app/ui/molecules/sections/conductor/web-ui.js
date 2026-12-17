@@ -279,13 +279,15 @@ export const TabScene = ({
     // Static sections have no query. A browse section needs its matching first
     // page, otherwise its blocks still belong to the loading state.
     const guestGallery = !currentUser && !fillViewport && layoutName !== 'profile' && isStaticGallery(pageRoute)
-    const renderGuestRows = !currentUser && !hydrated && !fillViewport && !guestGallery
-        && (!!guestPage || !pageRoute?.endpoint?.request_url)
     // Phone cards can wrap onto a second line. Measure each row rather than
     // extrapolating the first card's height all the way to the sidebar.
     const phone = useBreakpoint() < LAYOUT_BREAKPOINTS.sm
     const guestGrid = !currentUser && !fillViewport && !guestGallery && layout !== 'w-full'
     const gridMode = guestGrid && phone ? 'stacked' : ''
+    // Phone hydration replaces VirtuosoGrid with Virtuoso. Seed the replacement
+    // too, or the blocks below the grid take its place until it measures a row.
+    const renderGuestRows = !currentUser && !fillViewport && !guestGallery
+        && (!hydrated || gridMode === 'stacked') && (!!seededPage || !pageRoute?.endpoint?.request_url)
     const uniListProps = useMemo(() => ({
         listState: pageRoute?.state,
         mode: layout === 'w-full' ? 'simple' : gridMode,
@@ -297,8 +299,8 @@ export const TabScene = ({
         no_scroll: fillViewport || guestGallery,
         flowLayout: guestGallery,
         // Virtuoso otherwise renders zero rows on the server, even with initial query data.
-        ...(renderGuestRows ? { initialItemCount: guestListInitialCount(guestPage, skeletonSlotsForLayout(layout)) } : null),
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, guestPage, guestGallery, gridMode])
+        ...(renderGuestRows ? { initialItemCount: guestListInitialCount(seededPage, skeletonSlotsForLayout(layout)) } : null),
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, seededPage, guestGallery, gridMode])
 
     const sceneRoute = useMemo(() => {
         if (guestGallery) return { ...pageRoute, guestGallery }
