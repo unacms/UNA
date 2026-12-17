@@ -6,7 +6,8 @@
 
     const trail = page.querySelector('.bx-layout-cell > .bx-post-trail:only-child');
     const author = article.previousElementSibling;
-    const info = page.querySelector('.bx-layout-cell > .bx-post-details:first-child');
+    // A post in a group can have the default context block before its details.
+    const info = page.querySelector('.bx-layout-cell > .bx-post-details:first-child, .bx-layout-cell > .bx-post-context:first-child + .bx-post-details');
     const title = article.querySelector('.bx-base-text-title-bages');
     if (!trail || !title || !info) return;
 
