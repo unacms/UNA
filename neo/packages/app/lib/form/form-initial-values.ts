@@ -31,7 +31,8 @@ type InitialValues = Record<string, any>;
 function locationInitialValues(input: Input, syncName: boolean) {
     const { name, value } = input;
     const base = { [name]: ownInitialValue(value) };
-    if (!locationStringOf(value)) return base;
+    // An empty place is an empty string: the object would be sent as "[object Object]".
+    if (!locationStringOf(value)) return syncName && value && typeof value === 'object' ? { [name]: '' } : base;
     return { ...base, ...locationFormValues(name, value, syncName) };
 }
 

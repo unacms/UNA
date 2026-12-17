@@ -1,5 +1,6 @@
-// HTML typed or pasted into the editor's HTML source view, turned into what the editor
-// can hold. No imports, so `node --test packages/app/lib/editor/source-html.test.ts` runs it.
+// Saved HTML, or HTML typed into the editor's source view, turned into what the editor can
+// hold, and its code blocks turned back for saving. No imports, so
+// `node --test packages/app/lib/editor/source-html.test.ts` runs it.
 //
 // The editor has a code block of paragraphs (`<codeblock><p>…</p></codeblock>`) and no
 // table node: tables are placeholder images that carry GFM Markdown (markdown-table.ts).
@@ -36,6 +37,32 @@ export function preToCodeBlock(html: string) {
         const paragraphs = lines.map((line) => '<p>' + (line === '' ? '&nbsp;' : line) + '</p>')
         return '<codeblock>' + paragraphs.join('') + '</codeblock>'
     })
+}
+
+const CODE_BLOCK_RE = /<codeblock\b[^>]*>([\s\S]*?)<\/codeblock\s*>/gi
+const CODE_BLOCK_LINE_RE = /<p\b[^>]*>([\s\S]*?)<\/p\s*>|<br\b[^>]*>/gi
+// A paragraph that is one `<code>` from start to end.
+const CODE_LINE = String.raw`<p\b[^<>]*><code\b[^<>]*>(?:(?!</code|<p\b)[\s\S])*</code\s*></p>`
+const CODE_LINES_RE = new RegExp(String.raw`${CODE_LINE}(?:(?:<br\b[^<>]*>)*${CODE_LINE})+`, 'gi')
+
+/** Paragraphs (and `<br>` blank lines) as one `<pre><code>`, a line each. */
+function linesToPre(html: string) {
+    const lines = Array.from(html.matchAll(CODE_BLOCK_LINE_RE), (m) => (
+        fragmentText(m[1] ?? '').replaceAll('\n', '').replace(/&nbsp;|&#160;|\u00a0/g, ' ').trimEnd()
+    ))
+    return '<pre><code>' + lines.join('\n') + '</code></pre>'
+}
+
+/**
+ * The editor's code as it is saved: a standard `<pre><code>` with its lines and indents,
+ * which UNA shows, edits and keeps (its purifier drops `<codeblock>`). Paragraphs written
+ * line by line with the "Code" button are one block of code too.
+ */
+export function codeBlocksToPre(html: string) {
+    if (!html || typeof html !== 'string') return html || ''
+    return html
+        .replace(CODE_BLOCK_RE, (_, inner: string) => linesToPre(/<p\b/i.test(inner) ? inner : `<p>${inner}</p>`))
+        .replace(CODE_LINES_RE, linesToPre)
 }
 
 /** Plain text in a Markdown table cell: characters Markdown would read as syntax are escaped. */

@@ -446,8 +446,8 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    /* The editor's code block in the post view: html.web.tsx draws each <codeblock> as
-     * div.u-codeblock (also inside a quote or list); each paragraph is one line. The
+    /* A code block in the post view: html.web.tsx gives each <pre> this class and draws an
+     * older <codeblock> as div.u-codeblock, where each paragraph is one line. The
      * editor itself styles its code block through the library's CSS. */
     .u-vanilla-html .u-codeblock,
     .u-vanilla-html-small .u-codeblock {
