@@ -92,6 +92,20 @@ class Wave4WrappersAndCardsTest extends BxDolTestCase
         $this->assertDoesNotMatchRegularExpression('/border-radius:\s*(?:1\.25|0\.75)rem;/', $sProfileCard);
     }
 
+    public function testGuestGalleryDefersOnlyTheSizedMediaWithAnImage(): void
+    {
+        $sCss = self::read('modules/base/general/template/css/unit_content_card.css');
+        $sSelector = '.bx-user-unauthorized .bx-base-content-card .bx-base-content-card-media:has(> .bx-base-content-card-img)';
+        $this->assertMatchesRegularExpression(
+            '~@media screen\s*\{\s*' . preg_quote($sSelector, '~') . '\s*\{\s*content-visibility:\s*auto;~',
+            $sCss
+        );
+
+        // The media link reserves space even when its children are skipped.
+        $this->assertMatchesRegularExpression('~\.bx-base-content-card-media\s*\{[^}]*width:\s*[0-9.]+rem;[^}]*height:\s*[0-9.]+rem;~', $sCss);
+        $this->assertMatchesRegularExpression('~\.bx-base-content-card-media\s*\{[^}]*height:\s*auto;[^}]*aspect-ratio:~', $sCss);
+    }
+
     public function testDesignboxOneAndThreePreserveHeaderPadding(): void
     {
         $sCommon = self::read('modules/boonex/artificer/data/template/system/css/common.css');
