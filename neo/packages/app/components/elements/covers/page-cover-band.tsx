@@ -1,7 +1,12 @@
 import { Platform } from 'react-native';
 import { View } from 'app/design/view';
 import Image from 'app/ui/atoms/image';
-import { isPageCoverHiddenOn } from 'app/lib/page-cover';
+import { useHydrated } from 'app/context/measure';
+import { useCurrentUser } from 'app/context/user';
+import { useLayoutSettingsStore } from 'app/context/layout-settings';
+import { LAYOUT_BREAKPOINTS } from 'app/lib/util';
+import { getImageProps, isSvgImageSrc } from 'app/lib/image-helpers';
+import { isPageCoverHiddenOn, pageCoverArtHints } from 'app/lib/page-cover';
 import { CoverArt } from './home-cover';
 
 /**
@@ -17,8 +22,24 @@ export type PageCoverBandData = {
 };
 
 type PageCoverBandProps = {
-    data?: { cover_band?: PageCoverBandData | null; cover_hidden_on?: unknown; page_status?: unknown } | null;
+    data?: { user?: unknown; cover_band?: PageCoverBandData | null; cover_hidden_on?: unknown; page_status?: unknown } | null;
 };
+
+// CoverArt is lazy so phones skip the hidden band. Only hint original SVGs.
+// Raster pictures go through Next's responsive loader and can use a different URL.
+function GuestArtHints({ art }: Readonly<{ art: NonNullable<PageCoverBandData['image_default']> }>) {
+    const hydrated = useHydrated();
+    const { currentUser } = useCurrentUser();
+    const theme = useLayoutSettingsStore(state => state.layoutSettings?.theme);
+    if (hydrated || currentUser || theme !== 'auto') return null;
+
+    return pageCoverArtHints(art.light, art.dark, LAYOUT_BREAKPOINTS.lg).map(({ src, media }) => {
+        const href = getImageProps({ src }).normalizedSrc;
+        return isSvgImageSrc(href)
+            ? <link key={media} rel="preload" as="image" fetchPriority="high" media={media} href={href} />
+            : null;
+    });
+}
 
 /**
  * The page's cover band at the top of the page, above its title and tabs, as on the site (cover.html): the picture or
@@ -35,6 +56,7 @@ export function PageCoverBand({ data }: Readonly<PageCoverBandProps>) {
     const art = band.image ? null : band.image_default;
     return (
         <View aria-hidden className="page-cover-band hidden lg:flex relative h-44 w-full shrink-0 overflow-hidden bg-muted">
+            {art && !data?.user ? <GuestArtHints art={art} /> : null}
             {band.image ? (
                 <Image src={band.image} alt="" view="cover" sizes="100vw" priority className="absolute inset-0 h-full w-full" />
             ) : (
