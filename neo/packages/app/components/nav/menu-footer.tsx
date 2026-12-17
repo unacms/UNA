@@ -452,8 +452,8 @@ function FooterLanguageSwitcher({ item, langs, visualProps }: Readonly<FooterCon
                 tooltipSide: 'top',
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
-                contentInsets: showImage ? undefined : visualProps.contentInsets,
-                className: cn(visualProps.iconClassName, !showImage && 'aspect-square web:min-w-max'),
+                // A locale code can be wider than an icon. Let the label set the width without enlarging the row.
+                className: cn(visualProps.iconClassName, !showImage && 'min-w-control-mini web:max-w-none px-1'),
                 hitSlop: visualProps.iconHitSlop,
                 textClassName: visualProps.textClassName,
             }}
