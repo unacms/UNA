@@ -8,6 +8,7 @@ import {
     appSetting,
     LAYOUT_BREAKPOINTS,
     decodeTextNode,
+    getBreakpoint,
     getMenuSettings,
     getMenuSectionNav,
     menuItemsFilter,
@@ -67,7 +68,7 @@ import {
     PanelHandler,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
-import { useHydrated, useIsDesktop, useBreakpoint, useBreakpointName } from 'app/context/measure'
+import { useHydrated, useIsDesktop, useBreakpoint, useBreakpointName, useMeasureStore } from 'app/context/measure'
 import Snackbar from 'app/ui/atoms/snackbar'
 import { useHeaderHeight } from 'app/context/jotai/layout'
 import { ItemRenderer } from 'app/components/item-renderer'
@@ -479,20 +480,23 @@ export const TabSceneColumns = ({
     const panelSizesKey = asId + '-' + currentBreakpointName
     const onLayout = useCallback((sizes) => {
         if (
-            JSON.stringify(sizes) != JSON.stringify(defaultLayouts) &&
-            asId &&
-            defaultLayouts
+            asId && defaultLayouts &&
+            // When constraints change, the panels may report a clamped size to
+            // the previous breakpoint's callback before the new layout applies.
+            currentBreakpointName === getBreakpoint(useMeasureStore.getState().currentBreakpoint) &&
+            JSON.stringify(sizes) !== JSON.stringify(defaultLayouts)
         ) {
             // Read the latest map from the store (not the render closure) to avoid clobbering other keys.
             setPref('panelSizes', { ...usePrefsStore.getState().persisted.panelSizes, [panelSizesKey]: sizes })
         }
         setTimeout(() => window.dispatchEvent(new Event('resize_panel')), 100)
-    }, [asId, panelSizesKey, defaultLayouts])
+    }, [asId, panelSizesKey, defaultLayouts, currentBreakpointName])
 
-    // Apply stored sizes (or the defaults) whenever the arrangement changes or
-    // the stored preference hydrates.
+    // Apply the current breakpoint's sizes before the server layout gives
+    // way to the resizable panels, including when saved sizes arrive later.
     const storedSizes = panelSizes[panelSizesKey]
-    useEffect(() => {
+    useLayoutEffect(() => {
+        if (typeof window === 'undefined') return
         const next = storedSizes || defaultLayouts
         if (next) groupRef.current?.setLayout(next)
     }, [storedSizes, defaultLayouts, pageRoute])
@@ -532,6 +536,7 @@ export const TabSceneColumns = ({
                 <>
                     <Panel
                         className={`hidden ${leftBreakpoint}:block`}
+                        sizes={{ base: leftBase, responsive: leftResponsive }}
                         {...leftPanelProps}
                     >
                         {leftColumn}
@@ -543,7 +548,11 @@ export const TabSceneColumns = ({
                     />
                 </>
             )}
-            <Panel {...centerPanelProps} className={fillViewport ? 'h-full min-h-0' : undefined}>
+            <Panel
+                sizes={{ base: centerBase, responsive: centerResponsive }}
+                {...centerPanelProps}
+                className={fillViewport ? 'h-full min-h-0' : undefined}
+            >
                 <View
                     className={`${isRightColumn ? 'flex-auto' : 'w-full mx-auto'
                         } ${layoutName !== 'navigator' || !pageRoute?.endpoint?.request_url
@@ -568,6 +577,7 @@ export const TabSceneColumns = ({
                     />
                     <Panel
                         className={`hidden ${rightBreakpoint}:block `}
+                        sizes={{ base: rightBase, responsive: rightResponsive }}
                         {...rightPanelProps}
                     >
                         {rightColumn}

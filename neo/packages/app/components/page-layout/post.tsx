@@ -323,7 +323,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const inlineInfo = previewInfo ? allInfoBlocks : infoBlocks;
     const showFoldedInfo = hasTextBlock && inlineInfo.length > 0;
     const infoPadding = previewInfo ? 'py-3 lg:hidden' : 'py-3';
-    const centerPadding = responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4';
+    const centerPadding = (responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4')
+        + (stackFeatured ? ' sm:max-lg:h-auto!' : '');
     const afterTitle = showFoldedInfo || primaryFields
         ? (
             <View className={primaryFields ? 'pt-2 pb-3 gap-2' : infoPadding}>
@@ -774,7 +775,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                 </>
             )}
             {/* Embedded (a task in its list) sits in a section that pads it already: no second 16px here. */}
-            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : centerPadding + (stackFeatured ? ' sm:max-lg:h-auto!' : '')}>
+            <Panel {...centerPanelProps} sizes={{ base: centerBase, responsive: centerResponsive }} className={embedded ? '' : centerPadding}>
                 {embedded ? (
                     // A card like the side blocks next to it: on a bare background the entry read as part of the page.
                     <Block isBg className="w-full mx-auto">
