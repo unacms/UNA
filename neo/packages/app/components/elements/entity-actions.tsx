@@ -19,6 +19,7 @@ type Props = {
     blockWrapperProps?: Record<string, unknown>;
     /** A task: the actions are secondary to the entry's own controls, so their buttons have no fill. */
     compact?: boolean;
+    initialGuestEntry?: boolean;
     extraProps?: { guestGallery?: boolean };
 };
 
@@ -30,7 +31,7 @@ const HIDDEN_PREFIXES = ['edit-', 'add-images-to-album', 'delete-', 'move-image'
  * shows them (`menu_actions_stats.html`). What the stats keep follows the menu's Counters (`isStatShown`):
  * every count beside labels, the reactions summary beside counts, nothing beside button groups.
  */
-export default function ElementEntityActions({ data, blockWrapperProps, extraProps, compact = false }: Props) {
+export default function ElementEntityActions({ data, blockWrapperProps, extraProps, initialGuestEntry, compact = false }: Props) {
     const mode = menuCountersMode(data) || 'group'
 
     const items = (data.items || []).filter(
@@ -46,7 +47,7 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
     const counters = (appSetting('feed', 'counters_menu') || {}) as Record<string, unknown>
 
     return (
-        <GuestActions.Provider value={!!extraProps?.guestGallery}>
+        <GuestActions.Provider value={!!extraProps?.guestGallery || !!initialGuestEntry}>
             <BlockWrapper {...blockWrapperProps}>
                 <Row className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
                     <View className={extraProps?.guestGallery ? "min-w-0 grow" : "min-w-0"}>
