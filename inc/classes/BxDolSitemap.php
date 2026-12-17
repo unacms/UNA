@@ -63,6 +63,11 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
         if(BX_DOL_STUDIO_FOLDER == 'studio')
             $aLines[] = 'Disallow: ' . $sPath . '/studio/';
 
+        // Only the public form itself. The trailing anchor excludes every
+        // query string and suffix, which still match the broader rule below.
+        if($this->isDiscoveryAvailable())
+            $aLines[] = 'Allow: ' . $sPath . '/searchKeyword.php$';
+
         $aLines = array_merge($aLines, [
             'Disallow: ' . $sPath . '/searchKeyword.php',
             'Disallow: ' . $sPath . '/searchKeywordContent.php',

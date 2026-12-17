@@ -88,20 +88,31 @@ class SitemapTest extends BxDolIntegrationTestCase
         $oSitemap = BxDolSitemap::getInstance();
         $sLock = getParam('sys_lock_from_unauthenticated');
         $aEnv = ['RAILWAY_ENVIRONMENT_NAME' => getenv('RAILWAY_ENVIRONMENT_NAME'), 'UNA_NOINDEX' => getenv('UNA_NOINDEX')];
+        $sPath = rtrim((string)parse_url(BX_DOL_URL_ROOT, PHP_URL_PATH), '/');
+        $sAllowForm = 'Allow: ' . $sPath . '/searchKeyword.php$';
         try {
             putenv('RAILWAY_ENVIRONMENT_NAME=preview');
             putenv('UNA_NOINDEX=0');
             $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
             putenv('RAILWAY_ENVIRONMENT_NAME=production');
             putenv('UNA_NOINDEX');
             $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
             putenv('UNA_NOINDEX=1');
             $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
             putenv('UNA_NOINDEX=0');
             setParam('sys_lock_from_unauthenticated', 'on');
             $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
             setParam('sys_lock_from_unauthenticated', '');
             $this->assertTrue($oSitemap->isDiscoveryAvailable());
+            $aRules = explode("\n", $oSitemap->getRobotsTxt());
+            $this->assertContains($sAllowForm, $aRules);
+            $this->assertNotContains('Allow: ' . $sPath . '/searchKeyword.php', $aRules);
+            foreach(['searchKeyword.php', 'searchKeywordContent.php', 'searchExtended.php'] as $sFile)
+                $this->assertContains('Disallow: ' . $sPath . '/' . $sFile, $aRules);
         } finally {
             setParam('sys_lock_from_unauthenticated', $sLock);
             foreach ($aEnv as $sName => $sValue)
