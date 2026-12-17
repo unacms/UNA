@@ -1,0 +1,71 @@
+<?php
+
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
+#[Group('integration')]
+class EventsCalendarDataTest extends BxDolIntegrationTestCase
+{
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testGuestCalendarBlockOnlyReturnsItsOwnEvent(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_events'))
+            $this->markTestSkipped('Events module is not installed.');
+
+        $iAccount = BxDolAccountQuery::getInstance()->getIdByEmail($this->bxTestEmail());
+        $oAuthor = $iAccount ? BxDolProfile::getInstanceByAccount($iAccount) : false;
+        if (!$oAuthor)
+            $this->markTestSkipped('Test author is not installed.');
+
+        $this->bxBecomeGuest();
+        if (!defined('BX_API'))
+            define('BX_API', true);
+        $oModule = BxDolModule::getInstance('bx_events');
+        $iStart = strtotime('tomorrow noon');
+        $aIds = [];
+        try {
+            foreach ([BX_DOL_PG_ALL, BX_DOL_PG_ALL, BX_DOL_PG_HIDDEN] as $sVisibility) {
+                $aAdded = $oModule->serviceEntityAddForcedly($oAuthor->id(), [
+                    'event_name' => 'Public event ' . bin2hex(random_bytes(5)),
+                    'event_desc' => 'Guest calendar test',
+                    'event_cat' => 1,
+                    'date_start' => date('Y-m-d H:i:s', $iStart),
+                    'date_end' => date('Y-m-d H:i:s', $iStart + 3600),
+                    'timezone' => 'UTC',
+                    'join_confirmation' => 0,
+                    'allow_view_to' => $sVisibility,
+                    'allow_post_to' => 'p',
+                ]);
+                $iId = (int)($aAdded['content']['id'] ?? 0);
+                $this->assertGreaterThan(0, $iId);
+                $aIds[] = $iId;
+            }
+
+            $aBlock = $oModule->serviceCalendar(['event' => (string)$aIds[0]])[0];
+            $this->assertSame('calendar', $aBlock['type']);
+            parse_str($aBlock['data']['request_url'], $aRequest);
+            $aParams = json_decode($aRequest['params'][0], true)['params'];
+            $aParams['start'] = $iStart;
+            $aParams['end'] = $iStart + 86400;
+            $aResult = $oModule->serviceCalendarData(json_encode(['params' => $aParams]));
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aResult['data'], 'id')));
+
+            $aParams['event_id'] = $aIds[1];
+            $aResult = $oModule->serviceCalendarData($aParams);
+            $this->assertSame([$aIds[1]], array_map('intval', array_column($aResult['data'], 'id')));
+
+            $aParams['event_id'] = $aIds[2];
+            $this->assertSame([], $oModule->serviceCalendarData($aParams)['data']);
+
+            foreach ([0, -1, [$aIds[0]], $aIds[0] . 'bad'] as $mixedInvalidId) {
+                $aParams['event_id'] = $mixedInvalidId;
+                $this->assertSame([], $oModule->serviceCalendarData($aParams)['data']);
+            }
+        } finally {
+            foreach ($aIds as $iId)
+                $oModule->serviceDeleteEntity($iId);
+        }
+    }
+}

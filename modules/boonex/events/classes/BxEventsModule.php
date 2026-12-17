@@ -187,10 +187,14 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $aSQLPart = [];
         switch($aParams['type']) {
             case 'event':
-                $iContentId = !empty($aParams['event_id']) ? (int)$aParams['event_id'] : 0;
-                $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-                if(CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aContentInfo))
-                    $this->_oTemplate->displayAccessDenied();
+                // Calendar blocks send event. The web action already maps it to event_id.
+                $iContentId = filter_var($aParams['event_id'] ?? $aParams['event'] ?? 0, FILTER_VALIDATE_INT);
+                $aContentInfo = $iContentId > 0 ? $this->_oDb->getContentInfoById($iContentId) : false;
+                if(!$aContentInfo || CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aContentInfo)) {
+                    if(!$this->_bIsApi)
+                        $this->_oTemplate->displayAccessDenied();
+                    return ['params' => ['start' => strtotime($sStart), 'end' => strtotime($sEnd)], 'data' => []];
+                }
                 break;
 
             case 'author':
