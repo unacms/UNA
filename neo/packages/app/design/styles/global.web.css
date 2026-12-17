@@ -1333,7 +1333,7 @@ webview {
     display: inline-block;
     position: relative;
 }
-.neo-count-num > span {
+.neo-count-num > :where(span) {
     display: inline-block;
 }
 .neo-count-out-up,
@@ -1341,6 +1341,9 @@ webview {
     position: absolute;
     inset-inline-start: 0;
     top: 0;
+}
+.neo-count-num > [data-previous-count]::before {
+    content: attr(data-previous-count);
 }
 .neo-count-in-up {
     animation: neo-count-in-up 350ms cubic-bezier(0.2, 0, 0, 1) both;
