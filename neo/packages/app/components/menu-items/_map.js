@@ -8,6 +8,8 @@ import { DynamicFallback } from 'app/lib/dynamic-fallback';
 import DropdownItem from './dropdown-item';
 // The header's tabs. As a chunk the bar stood empty between its placeholders and its tabs while the chunk loaded.
 import TopMenu from './topmenu';
+// Keep the server-rendered section tabs visible while the page hydrates.
+import Submenu from './submenu';
 
 // The other menu item types are each their own chunk (see lib/dynamic-fallback.js).
 const Link = dynamic(() => import('./link'), { loading: DynamicFallback });
@@ -15,7 +17,6 @@ const Button = dynamic(() => import('./button'), { loading: DynamicFallback });
 const Element = dynamic(() => import('./element'));
 const Callback = dynamic(() => import('./callback'));
 const Modal = dynamic(() => import('./modal'), { loading: DynamicFallback });
-const Submenu = dynamic(() => import('./submenu'), { loading: DynamicFallback });
 const Blockmenu = dynamic(() => import('./blockmenu'), { loading: DynamicFallback });
 const Sidebar = dynamic(() => import('./sidebar'), { loading: DynamicFallback });
 const Unit = dynamic(() => import('./unit'));
