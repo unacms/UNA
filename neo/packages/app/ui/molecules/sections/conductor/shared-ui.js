@@ -1,4 +1,4 @@
-import { isGuestLeadCard, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
+import { guestCardPriority, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
 import { useCurrentUserStore } from 'app/context/user'
 import { conductorTabHref } from 'app/lib/conductor-route-match'
@@ -667,7 +667,7 @@ export function useListScene({
                     unitMode={unitMode}
                     routeIndex={routeIndex}
                     initialGuestProfile={route?.initialGuestProfile}
-                    leadCard={isGridList && isGuestLeadCard(guestLeadPage, item, index)}
+                    leadCard={isGridList ? guestCardPriority(guestLeadPage, item, index) : undefined}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}

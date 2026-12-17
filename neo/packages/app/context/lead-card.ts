@@ -1,4 +1,4 @@
 import { createContext } from 'react'
 
-// Only the first card in the guest grid should compete with the page for bandwidth.
-export const LeadCardContext = createContext<unknown>(null)
+// Limit priority to one visible card, including in nested galleries.
+export const LeadCardContext = createContext<{ item: unknown; tabletOnly?: boolean } | null>(null)

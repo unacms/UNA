@@ -350,7 +350,7 @@ export const TabScene = ({
     )
 
     const lead = guestGallery && guestGalleryLead(pageRoute)
-    if (lead) return <LeadCardContext.Provider value={lead}>{scene}</LeadCardContext.Provider>
+    if (lead) return <LeadCardContext.Provider value={{ item: lead }}>{scene}</LeadCardContext.Provider>
     if (!fillViewport) return scene
     return <View className="h-full min-h-0">{scene}</View>
 };

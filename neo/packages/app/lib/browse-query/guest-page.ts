@@ -165,19 +165,20 @@ type GuestCard = {
     cover?: { src?: string }
 }
 
-/** A profile grid starts with at least two columns above phone widths.
- * If the first card shows initials, its neighbour can be the first photo.
- * Keep the hint on the original result and position through list updates. */
-export function isGuestLeadCard(page: GuestPage | undefined, item: GuestCard | undefined, index: number): boolean {
-    if (!page || (index !== 0 && index !== 1) || item?.id == null || item.skeleton) return false
+/** Tablets can paint the adjacent profile photo as their largest element
+ * when the first card shows initials. Phones show small avatars and desktops
+ * have a larger banner. Only hint the original result in its original slot. */
+export function guestCardPriority(page: GuestPage | undefined, item: GuestCard | undefined, index: number): 'all' | 'tablet' | undefined {
+    if (!page || (index !== 0 && index !== 1) || item?.id == null || item.skeleton) return
     const row = page.data[index] as GuestCard | undefined
-    if (row?.id !== item.id || row.skeleton) return false
-    if (page.unit !== 'general-profile-card') return index === 0
+    if (row?.id !== item.id || row.skeleton) return
+    if (index === 0) return 'all'
 
+    if (page.unit !== 'general-profile-card' || (row.unit && row.unit !== page.unit)) return
     const first = page.data[0] as GuestCard | undefined
-    if (first?.id == null || first.skeleton || (first.unit && first.unit !== page.unit)) return index === 0
-    if (index === 1 && (first.image?.src || first.cover?.src || (row.unit && row.unit !== page.unit))) return false
-    return !!(row.image?.src || row.cover?.src)
+    if (first?.id == null || first.skeleton || (first.unit && first.unit !== page.unit)) return
+    if (first.image?.src || first.cover?.src) return
+    if (row.image?.src || row.cover?.src) return 'tablet'
 }
 
 /** VirtuosoGrid measures one card for every cell. Let trailing Studio blocks
