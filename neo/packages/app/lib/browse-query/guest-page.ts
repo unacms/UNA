@@ -98,14 +98,15 @@ export function guestProfileScene<T extends { link?: string; data?: SectionRow[]
     }
 }
 
-/** On a narrow profile the sidebar joins the list after hydration. An empty
- * feed with no leading blocks belongs before those new rows, as on UNA. */
+/** With no feed entries, keep the empty state after Studio's leading blocks
+ * and before the sidebar and after-list blocks that follow the feed. */
 export function emptyProfileFeedFirst(route?: {
     initialGuestProfile?: boolean
     endpoint?: { unit?: string }
     data?: readonly unknown[]
-}): boolean {
-    return route?.initialGuestProfile === true && route.endpoint?.unit === 'feed' && route.data?.length === 0
+}, entries: readonly unknown[] = []): boolean {
+    return route?.initialGuestProfile === true && route.endpoint?.unit === 'feed'
+        && Array.isArray(route.data) && entries.length === 0
 }
 
 /** A media view uses the same text element as posts. Only the media

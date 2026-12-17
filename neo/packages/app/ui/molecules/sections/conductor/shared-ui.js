@@ -608,7 +608,9 @@ export function useListScene({
     // blocks (such as mobile horizontal categories) outside the rounded card surface.
     const isGridList = skeletonSlotsForLayout(layout) > 1
     const isUnifiedCardList = isUnifiedCardListEndpoint(route?.endpoint, unitMode)
-    const hoistPreListBlocks = isGridList || isUnifiedCardList
+    // Keep Members above the empty feed when the right column stacks beneath it.
+    const emptyGuestFeed = listReady && emptyProfileFeedFirst(route, listItems)
+    const hoistPreListBlocks = isGridList || isUnifiedCardList || emptyGuestFeed
     const blocksAboveGrid = useMemo(
         () => (hoistPreListBlocks ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
         [hoistPreListBlocks, route?.data]
@@ -719,25 +721,28 @@ export function useListScene({
     } = resolveChromeInsetClasses({
         blockClassName,
         blockTopClassName,
-        hasBlocksAboveGrid: blocksAboveGrid.length > 0,
+        hasBlocksAboveGrid: !emptyGuestFeed && blocksAboveGrid.length > 0,
         hasForm,
         leftColumnClassName,
     })
     const chrome = useMemo(() => {
         if (!hasChrome) return null
+        // Leading feed blocks keep their position below the form and stacked left column.
+        const afterControls = emptyGuestFeed && (hasForm || hasLeftColumnItems)
+        const pageBlocks = blocksAboveGrid.map((item, idx) => (
+            // Outside the list's margin: the blocks take the section's inset themselves,
+            // and the first keeps the column's 16px top inset on web.
+            <View key={item.id} className="w-full">
+                <ItemRenderer
+                    route={route}
+                    item={item}
+                    blockClassName={idx === 0 && !afterControls ? firstBlockAboveGrid : blockAboveGrid}
+                />
+            </View>
+        ))
         return (
             <>
-                {blocksAboveGrid.map((item, idx) => (
-                    // Outside the list's margin: the blocks take the section's inset themselves,
-                    // and the first keeps the column's 16px top inset on web.
-                    <View key={item.id} className="w-full">
-                        <ItemRenderer
-                            route={route}
-                            item={item}
-                            blockClassName={idx === 0 ? firstBlockAboveGrid : blockAboveGrid}
-                        />
-                    </View>
-                ))}
+                {afterControls ? null : pageBlocks}
                 {hasForm ? (
                     <ListForm
                         route={route}
@@ -753,10 +758,12 @@ export function useListScene({
                         className={chromeLeftColumnClassName}
                     />
                 ) : null}
+                {afterControls ? pageBlocks : null}
             </>
         )
     }, [
         hasChrome,
+        emptyGuestFeed,
         hasForm,
         hasLeftColumnItems,
         blocksAboveGrid,
@@ -804,6 +811,7 @@ export function useListScene({
         skeletonPreview,
         rows,
         chrome,
+        emptyGuestFeed,
         showPreload,
         showNoContent,
         isEmpty,
@@ -850,7 +858,7 @@ function ListBody({
     const noContent = NoContent
         ? <NoContent endpoint={route?.endpoint} preview={scene.skeletonPreview} state={emptyState} fromSkeletons={sawSkeletons} fill={!inShell} />
         : null
-    const emptyFirst = !headerInList && scene.showNoContent && emptyProfileFeedFirst(route)
+    const emptyFirst = !headerInList && scene.showNoContent && scene.emptyGuestFeed
     const emptyFooter =
         headerInList && scene.showNoContent && noContent
             ? noContent
