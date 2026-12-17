@@ -118,11 +118,30 @@ test('only populated static galleries use document flow, regardless of block ord
 })
 
 test('only a real first row matching the guest page gets the lead image hint', () => {
-    assert.equal(isGuestLeadCard(2, { id: 2 }, 0), true)
-    assert.equal(isGuestLeadCard(2, { id: 2 }, 1), false)
-    assert.equal(isGuestLeadCard(2, { id: 3 }, 0), false)
-    assert.equal(isGuestLeadCard(2, { id: 2, skeleton: true }, 0), false)
+    const seed = { ...page, data: [{ id: 2 }] }
+    assert.equal(isGuestLeadCard(seed, { id: 2 }, 0), true)
+    assert.equal(isGuestLeadCard(seed, { id: 2 }, 1), false)
+    assert.equal(isGuestLeadCard(seed, { id: 3 }, 0), false)
+    assert.equal(isGuestLeadCard(seed, { id: 2, skeleton: true }, 0), false)
     assert.equal(isGuestLeadCard(undefined, {}, 0), false)
+})
+
+test('a letter avatar yields priority to the adjacent profile photo or cover only', () => {
+    const initials = { id: 1 }
+    const photo = { id: 2, image: { src: '/avatar.jpg' } }
+    const cover = { id: 3, cover: { src: '/cover.jpg' } }
+    const profiles = { ...page, unit: 'general-profile-card', data: [initials, photo, cover] }
+    assert.equal(isGuestLeadCard(profiles, initials, 0), false)
+    assert.equal(isGuestLeadCard(profiles, photo, 1), true)
+    assert.equal(isGuestLeadCard(profiles, cover, 2), false)
+    assert.equal(isGuestLeadCard(profiles, photo, 0), false)
+    assert.equal(isGuestLeadCard(profiles, cover, 1), false)
+    assert.equal(isGuestLeadCard(profiles, { ...photo, skeleton: true }, 1), false)
+    assert.equal(isGuestLeadCard({ ...profiles, data: [initials, cover] }, cover, 1), true)
+    assert.equal(isGuestLeadCard({ ...profiles, data: [cover, photo] }, photo, 1), false)
+    assert.equal(isGuestLeadCard({ ...profiles, data: [photo, cover] }, photo, 0), true)
+    assert.equal(isGuestLeadCard({ ...profiles, data: [initials, initials, photo] }, photo, 2), false)
+    assert.equal(isGuestLeadCard({ ...page, data: [initials, photo] }, photo, 1), false)
 })
 
 test('guest grids keep cards together and stack sidebar and after-list blocks in Studio order', () => {

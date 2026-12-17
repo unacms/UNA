@@ -157,9 +157,27 @@ export function isStaticGallery(route?: StaticSection): boolean {
     return route.data.some(mediaViewPhoto) || !!firstGalleryItems(route.data) || isShowcasePage(route.data)
 }
 
-/** Keep the hint tied to the server's first result, even after sorting or pagination. */
-export function isGuestLeadCard(leadId: unknown, item: { id?: unknown; skeleton?: unknown } | undefined, index: number): boolean {
-    return index === 0 && leadId != null && item?.id === leadId && !item.skeleton
+type GuestCard = {
+    id?: unknown
+    skeleton?: unknown
+    unit?: string
+    image?: { src?: string }
+    cover?: { src?: string }
+}
+
+/** A profile grid starts with at least two columns above phone widths.
+ * If the first card shows initials, its neighbour can be the first photo.
+ * Keep the hint on the original result and position through list updates. */
+export function isGuestLeadCard(page: GuestPage | undefined, item: GuestCard | undefined, index: number): boolean {
+    if (!page || (index !== 0 && index !== 1) || item?.id == null || item.skeleton) return false
+    const row = page.data[index] as GuestCard | undefined
+    if (row?.id !== item.id || row.skeleton) return false
+    if (page.unit !== 'general-profile-card') return index === 0
+
+    const first = page.data[0] as GuestCard | undefined
+    if (first?.id == null || first.skeleton || (first.unit && first.unit !== page.unit)) return index === 0
+    if (index === 1 && (first.image?.src || first.cover?.src || (row.unit && row.unit !== page.unit))) return false
+    return !!(row.image?.src || row.cover?.src)
 }
 
 /** VirtuosoGrid measures one card for every cell. Let trailing Studio blocks

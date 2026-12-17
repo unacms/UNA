@@ -558,7 +558,7 @@ const BLANK_PRELOAD = <View />
  */
 export function useListScene({
     route,
-    guestLeadId,
+    guestLeadPage,
     skeleton,
     unitMode,
     skeletonCount = 1,
@@ -667,7 +667,7 @@ export function useListScene({
                     unitMode={unitMode}
                     routeIndex={routeIndex}
                     initialGuestProfile={route?.initialGuestProfile}
-                    leadCard={isGridList && isGuestLeadCard(guestLeadId, item, index)}
+                    leadCard={isGridList && isGuestLeadCard(guestLeadPage, item, index)}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
@@ -686,7 +686,7 @@ export function useListScene({
             unitMode,
             isUnifiedCardList,
             isGridList,
-            guestLeadId,
+            guestLeadPage,
             unifiedRowCount,
             useUnifiedCardSurface,
             firstRowBlockClassName,
