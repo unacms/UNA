@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { useCallback, useEffect } from 'react';
+import { LAYOUT_SETTINGS_KEY as STORAGE_KEY } from 'app/lib/util/storage-keys';
 import { persistedGet, persistedSet } from 'app/lib/util/storage';
 import { appSetting } from 'app/lib/util'
 import { Appearance, Platform } from 'react-native'
@@ -10,8 +11,6 @@ import { changeI18nLanguage } from 'app/lib/i18n-resources'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { clearAllPageCache } from 'app/lib/cache/clear-page-cache';
 import type { SoundLevel } from 'app/lib/sound/config';
-
-const STORAGE_KEY = 'layout-settings';
 
 /** Accessibility preferences, per device like the theme: `auto` follows the system (lib/hooks/use-a11y). */
 export type ContrastPref = 'auto' | 'more' | 'standard';
