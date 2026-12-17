@@ -1497,6 +1497,10 @@ export function TopSidebar({
             style={styles}
             className={`${!omitDefaultBackground ? conductorTheme.menu : ''} ${isHideOnDesktop ? conductorTheme.hide_top_menu_from + ':hidden' : ''}`}
         >
+            {/* A section's desktop heading lives in the sidebar, which this bar replaces on narrow screens. */}
+            {layoutName === 'navigator' && !!srTitle && (
+                <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+            )}
             <View
                 className={`${isHideOnDesktop ? '' : 'mx-auto'} ${widthClass} mx-auto`}
             >
