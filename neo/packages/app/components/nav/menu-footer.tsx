@@ -1,4 +1,4 @@
-import { canRenderInitialFooter, footerLanguage, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
+import { canRenderInitialFooter, footerLanguage, footerLanguageTrigger, footerThemeOptions, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
 import { View } from 'app/design/view'
 import { Platform } from 'react-native'
 import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
@@ -42,6 +42,8 @@ type FooterMenuItem = {
     text_short?: string;
     /** `switch_language`: the site's languages (UNA sends the item while it has two or more). */
     languages?: string[];
+    language_labels?: Record<string, string>;
+    color_schemes?: { name: string; title: string; icon: string }[];
     /** The item's children (Navigation: items whose parent it is). With any, the item is a menu of them, not a link. */
     subitems?: FooterMenuItem[];
 };
@@ -204,18 +206,22 @@ function FooterThemeSwitcher({ item, visualProps }: Readonly<FooterControlProps 
     const { themeName, setThemeName } = useLayoutSettings();
     const currentThemeName = themeName || 'auto';
 
-    const items = useMemo((): DropdownMenuItemData[] => (
-        FOOTER_THEME_ITEMS.map((theme) => ({
+    const items = useMemo((): DropdownMenuItemData[] => {
+        const options = footerThemeOptions(item.color_schemes);
+        const choices = options.length ? options : FOOTER_THEME_ITEMS.map(theme => ({
+            id: theme.id, title: t(theme.titleKey), icon: theme.icon,
+        }));
+        return choices.map((theme) => ({
             key: theme.id,
             id: theme.id,
             name: theme.id,
-            title: t(theme.titleKey),
+            title: theme.title,
             icon: theme.icon,
             selected: currentThemeName === theme.id,
-        }))
-    ), [currentThemeName, t]);
+        }));
+    }, [item.color_schemes, currentThemeName, t]);
     const currentThemeItem = FOOTER_THEME_ITEMS.find((theme) => theme.id === currentThemeName) ?? FOOTER_THEME_ITEMS[0]!;
-    const themeLabel = item.title || t(currentThemeItem.labelKey);
+    const themeLabel = item.title || item.title_attr || t(currentThemeItem.labelKey);
 
     return (
         <DropdownMenu
@@ -433,22 +439,21 @@ function FooterLanguageSwitcher({ item, langs, visualProps }: Readonly<FooterCon
 
     if (langs.length <= 1 || !currentLang) return null;
 
-    const langLabel = t('lang_' + activeLang);
+    const caption = item.language_labels?.[activeLang];
+    const { showImage, ...trigger } = footerLanguageTrigger(item, activeLang, caption, t('lang_' + activeLang));
 
     return (
         <DropdownMenu
             items={items}
             onSelect={(item) => setLang(item.id)}
             buttonProps={{
-                // Icon-only, like the theme and sounds triggers: the glyph (EN) is the label, the name is for screen readers and the tooltip.
-                image: footerImage(item) || item.icon || localeIconName(activeLang) || 'Languages',
-                label: (item.icon || item.image) && !Number(item.icon_only) ? activeLang.toUpperCase() : undefined,
-                accessibilityLabel: langLabel,
-                tooltip: langLabel,
+                image: showImage ? footerImage(item) || item.icon || localeIconName(activeLang) || 'Languages' : undefined,
+                ...trigger,
                 tooltipSide: 'top',
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
-                className: visualProps.iconClassName,
+                contentInsets: showImage ? undefined : visualProps.contentInsets,
+                className: cn(visualProps.iconClassName, !showImage && 'aspect-square web:min-w-max'),
                 hitSlop: visualProps.iconHitSlop,
                 textClassName: visualProps.textClassName,
             }}
