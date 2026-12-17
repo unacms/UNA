@@ -22,6 +22,8 @@ function entryRow(Component) {
         // A sidebar row moved into the list after hydration is a new mount.
         // Only the original server rows should suspend with the page.
         const [serverRow] = useState(() => !hydrated && (
+            // Keep the server's "Posted in" card in place while its chunk loads.
+            (props.sidebar && props.type === 'profiles_list' && !!props.data?.guest_context) ||
             props.extraProps?.guestGallery || (props.extraProps?.initialGuestProfile
                 && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type))
         ));
