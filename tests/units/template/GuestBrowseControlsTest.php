@@ -48,6 +48,26 @@ class GuestBrowseControlsTest extends BxDolTestCase
         $this->assertStringContainsString('<bx_if:retina>srcset="__thumb_2x__ 2x"</bx_if:retina>', $sProfile);
     }
 
+    public function testConnectionImagesCanWaitForTheCardToShowThem(): void
+    {
+        $sProfile = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/base/profile/template/unit_wo_info_links.html');
+        $this->assertSame(1, preg_match('~<bx_if:show_thumb_image>(.*?)</bx_if:show_thumb_image>~s', $sProfile, $aMatch));
+        $oTemplate = BxDolTemplate::getInstance();
+        foreach ([false, true] as $bLazy) {
+            $aVars = [
+                'size' => 'icon',
+                'class_size' => '',
+                'thumb_url' => '/icon.png',
+                'bx_if:lazy_image' => ['condition' => $bLazy, 'content' => [true]],
+                'bx_if:retina' => ['condition' => true, 'content' => ['thumb_2x' => '/thumb.png']],
+            ];
+            $this->assertNotFalse($oTemplate->_compileContent($aMatch[1], '$aVars', 0, $aVars));
+            $sImg = $oTemplate->parseHtmlByContent($aMatch[1], $aVars);
+            $this->assertSame($bLazy, str_contains($sImg, ' loading="lazy" '));
+            $this->assertStringContainsString('src="/icon.png" srcset="/thumb.png 2x"', $sImg);
+        }
+    }
+
     public function testWebCounterIconsUseTheNextProfileSize(): void
     {
         $oTemplate = new class extends BxBaseModProfileTemplate {
