@@ -33,12 +33,12 @@ class BxDolSitemapQuery extends BxDolDb
     }
 
     /**
-     * Links of the pages that ask search engines not to index them (`meta_robots`).
+     * Exclude pages that request no indexing or deny guest access, even when a menu advertises them.
      * @return array of `url` values (page.php?i=...)
      */
     public function getNoindexPageUrls()
     {
-        return $this->getColumn("SELECT `url` FROM `sys_objects_page` WHERE `meta_robots` LIKE '%noindex%' AND `url` <> ''");
+        return $this->getColumn("SELECT `url` FROM `sys_objects_page` WHERE `url` <> '' AND (`meta_robots` LIKE '%noindex%' OR (`visible_for_levels` & 1) = 0)");
     }
 
     /**
@@ -79,6 +79,19 @@ class BxDolSitemapQuery extends BxDolDb
         if(!empty($aParams['profile_type'])) {
             $sJoin = " INNER JOIN `sys_profiles` AS `p` ON `p`.`content_id` = `c`." . $sFieldId . " AND `p`.`type` = :profile_type AND `p`.`status` = 'active'";
             $aBind['profile_type'] = $aParams['profile_type'];
+
+            // Match the built-in profile visibility policy before LIMIT, without loading each account.
+            if (getParam('sys_account_hide_unconfirmed_accounts')) {
+                $sJoin .= " INNER JOIN `sys_accounts` AS `a` ON `a`.`id` = `p`.`account_id`";
+                $sWhere .= match (getParam('sys_account_confirmation_type')) {
+                    BX_ACCOUNT_CONFIRMATION_NONE => '',
+                    BX_ACCOUNT_CONFIRMATION_EMAIL => ' AND a.email_confirmed = 1',
+                    BX_ACCOUNT_CONFIRMATION_PHONE => ' AND a.phone_confirmed = 1',
+                    BX_ACCOUNT_CONFIRMATION_EMAIL_PHONE => ' AND a.email_confirmed = 1 AND a.phone_confirmed = 1',
+                    BX_ACCOUNT_CONFIRMATION_EMAIL_OR_PHONE => ' AND (a.email_confirmed = 1 OR a.phone_confirmed = 1)',
+                    default => ' AND 1 = 0',
+                };
+            }
         }
 
         return $this->getAll("SELECT `c`." . $sFieldId . " AS `id`, " . $sDate . " AS `date` FROM " . $sTable . " AS `c`" . $sJoin . " WHERE 1" . $sWhere . " ORDER BY `c`." . $sFieldId . " DESC LIMIT " . (int)$aParams['limit'], $aBind);
