@@ -9,6 +9,7 @@
  * @{
  */
 
+use Spatie\CalendarLinks\Generators\Ics;
 use Spatie\CalendarLinks\Link;
 
 /**
@@ -85,16 +86,11 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         if ($sLocation)
             $oICalLink->address($sLocation);
 
-        $s = $oICalLink->ics();
+        $sCalendar = $oICalLink->ics([], ['format' => Ics::FORMAT_FILE]);
 
-        if (!preg_match('/^data:([a-zA-Z0-9\/]+);charset=[a-zA-Z0-9]+;base64,(.*)$/', $s, $m)) {
-            $this->_oTemplate->displayErrorOccured();
-            exit;
-        }
-
-        header('Content-type: ' . $m[1] . '; charset=utf-8');
+        header('Content-Type: text/calendar; charset=utf-8');
         header('Content-Disposition: inline; filename="event.ics"');
-        echo base64_decode($m[2]);
+        echo $sCalendar;
     }
 
     public function actionCalendarData()
