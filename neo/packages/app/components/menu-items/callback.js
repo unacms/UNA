@@ -29,6 +29,14 @@ const SUBMENU_MAP = {
     'bx_timeline_menu_item_share': SubmenuShare,
 };
 
+// Show a new membership level or badges without a manual refresh: drop cached lists, refetch the current page
+// and ask the lists on it (search results, browse blocks) to reload.
+const refreshPage = () => {
+    storageClear();
+    emitter.emit(EVENTS.connections, { action: 'changed', reload: true });
+    emitter.emit(EVENTS.page, { action: 'reload' });
+};
+
 const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal) => {
 
     const setMembership = async (val) => {
@@ -36,6 +44,7 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         const request_url = '/api.php?r=system/set_membership/TemplServiceProfiles&params[]=' + oProps.data.profile_id + '&params[]=' + val;
         await fetcher(request_url);
         setBottomSheetData(false);
+        refreshPage();
     };
 
     const setBadges = async (val) => {
@@ -43,11 +52,7 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         const request_url = '/api.php?r=system/set_badges/TemplServices&params[]=' + oProps.data.content_id + '&params[]=' + val + '&params[]=' + oProps.data.module;
         await fetcher(request_url);
         setBottomSheetData(false);
-        // Show the new badges without a manual refresh: drop cached lists, refetch the current page
-        // and ask the lists on it (search results, browse blocks) to reload.
-        storageClear();
-        emitter.emit(EVENTS.connections, { action: 'changed', reload: true });
-        emitter.emit(EVENTS.page, { action: 'reload' });
+        refreshPage();
     };
 
     if (oProps.content_type == 'memberships') {
