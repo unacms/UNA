@@ -152,7 +152,7 @@ html[data-density="compact"] body:not(.bx-std) {
 
 /* Empty Explore starts as one row. The filter moves beside the field on
    setup, leaving its dropdown panels here. A search fills the results. */
-.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-chips-wrap:has(.bx-search-window-chip-add),
+.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-chips-wrap:has(.bx-search-window-chips > .bx-search-window-chip-wrap:only-child .bx-search-window-chip-add),
 .bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-results:empty + .bx-search-window-footer {
     display: none;
 }

@@ -33,7 +33,7 @@ class SearchWindowFooterTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('#bx-search-window-results.*?>__results__</div>\s*<bx_if:footer>#', $s);
         $sCss = self::read('template/css/page_layouts.css');
         $sScope = '.bx-user-unauthorized .bx-search-window[data-mode="explore"] ';
-        $this->assertStringContainsString($sScope . '.bx-search-window-chips-wrap:has(.bx-search-window-chip-add)', $sCss);
+        $this->assertStringContainsString($sScope . '.bx-search-window-chips-wrap:has(.bx-search-window-chips > .bx-search-window-chip-wrap:only-child .bx-search-window-chip-add)', $sCss);
         $this->assertStringContainsString($sScope . '.bx-search-window-results:empty + .bx-search-window-footer', $sCss);
     }
 
