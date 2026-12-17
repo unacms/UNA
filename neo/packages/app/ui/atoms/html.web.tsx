@@ -25,11 +25,11 @@ function openAnchorsInNewTab(html: string) {
 }
 
 /**
- * The editor's code block (`<codeblock>` of paragraphs, one per line) as a `div` the
- * post styles can target (`.u-codeblock` in utilities.css); browsers know no such element.
+ * Code blocks in the post styles' one look (`.u-codeblock` in utilities.css): a `<pre>`,
+ * and the `<codeblock>` of paragraphs older NEO builds saved, which browsers don't know.
  */
-function codeBlocksToDivs(html: string) {
-    return html.replace(/<codeblock\b/gi, '<div class="u-codeblock"').replace(/<\/codeblock\s*>/gi, '</div>')
+function styleCodeBlocks(html: string) {
+    return html.replace(/<pre\b[^>]*>/gi, '<pre class="u-codeblock">').replace(/<codeblock\b/gi, '<div class="u-codeblock"').replace(/<\/codeblock\s*>/gi, '</div>')
 }
 
 export default function ElementHtml({ customClassName, data, className = '', innerRef, linksInNewTab = false, preprocess = true }: HtmlProps) {
@@ -37,7 +37,7 @@ export default function ElementHtml({ customClassName, data, className = '', inn
 
     const html = useMemo(() => {
         if (!data) return ''
-        const clean = wrapTablesForScroll(codeBlocksToDivs(sanitizeHtml(flattenNestedAnchors(preprocess ? preprocessHtml(data) : data))))
+        const clean = wrapTablesForScroll(styleCodeBlocks(sanitizeHtml(flattenNestedAnchors(preprocess ? preprocessHtml(data) : data))))
         return linksInNewTab ? openAnchorsInNewTab(clean) : clean
     }, [data, linksInNewTab, preprocess])
 

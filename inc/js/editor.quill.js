@@ -21,7 +21,8 @@ function bx_editor_init(oParams) {
         container: bEmptyToolbar ? [] : oParams.toolbar,
             handlers: {
             'show-html': function() {
-                 bx_alert('<textarea class="bx-def-font-inputs bx-form-input-textarea bx-form-input-html-quill-code" id="' + oParams.name + '_code">' + oEditor.container.firstChild.innerHTML + '</textarea>',function() {
+                 //--- the HTML is escaped, or the browser shows its entities as characters and "&lt;b&gt;" comes back as a tag
+                 bx_alert('<textarea class="bx-def-font-inputs bx-form-input-textarea bx-form-input-html-quill-code" id="' + oParams.name + '_code">' + $('<div>').text(oEditor.container.firstChild.innerHTML).html() + '</textarea>',function() {
                      oEditor.container.firstChild.innerHTML = $('#'+oParams.name+'_code').val();
                  });
             },  
@@ -131,15 +132,15 @@ function bx_editor_init(oParams) {
                     node.setAttribute('dchar', value.denotationChar);
                     node.setAttribute('data-profile-id', value.dataProfileId);
                 }
-                if (value.url && value.title && value.dataProfileId){
-                    node.setAttribute('href', value.url);
-                    node.innerHTML = value.text;
+                //--- a saved mention or hashtag: a hashtag has no profile, and it can come without a link
+                else if (value.text){
+                    node.textContent = value.text;
                     node.setAttribute('title', value.title);
-                    if (value.dchar)
-                        node.setAttribute('dchar', value.dchar);
-                    else
-                        node.setAttribute('dchar', '@');
-                    node.setAttribute('data-profile-id', value.dataProfileId);
+                    node.setAttribute('dchar', value.dchar);
+                    if (value.url)
+                        node.setAttribute('href', value.url);
+                    if (value.dataProfileId)
+                        node.setAttribute('data-profile-id', value.dataProfileId);
                 }
 
                 const sDenotationChar = node.getAttribute('dchar');
@@ -172,8 +173,18 @@ function bx_editor_init(oParams) {
                 }
             };
             
+            //--- NEO saves a mention without "title" and "dchar": they are in its text and its class
             static value(node) {
-                return { url: node.getAttribute('href') ,title: node.getAttribute('title'), dchar: node.getAttribute('dchar'), dataProfileId: node.getAttribute('data-profile-id'), text: node.innerText }
+                const sText = node.textContent.replace(/\uFEFF/g, '');
+                const sDchar = node.getAttribute('dchar') || (node.classList.contains('bx-tag-link') ? '#' : '@');
+
+                return {
+                    url: node.getAttribute('href'),
+                    title: node.getAttribute('title') || (sText.startsWith(sDchar) ? sText.substring(sDchar.length) : sText),
+                    dchar: sDchar,
+                    dataProfileId: node.getAttribute('data-profile-id'),
+                    text: sText
+                };
             }
                 
             static formats(node) {

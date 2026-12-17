@@ -35,7 +35,7 @@ import { trackFormUploadStart, trackFormUploadEnd } from 'app/lib/form/form-help
 import { useFormInstanceId } from 'app/context/form-instance'
 import { useEnrichedHtmlStyle } from 'app/lib/editor/enriched-html-style'
 import { useMarkdownPaste } from 'app/lib/editor/markdown-paste'
-import { sourceToEditorHtml } from 'app/lib/editor/source-html'
+import { codeBlocksToPre, preToCodeBlock, sourceToEditorHtml } from 'app/lib/editor/source-html'
 import { tableImageHtml } from 'app/lib/editor/markdown-table'
 
 const isWeb = Platform.OS === 'web'
@@ -56,6 +56,9 @@ const MARKDOWN_SHORTCUTS = [
 /** One block per line in the source view; a newline between blocks is not content. */
 const formatSourceHtml = (html) => html
     .replace(/(<\/(?:p|h[1-6]|ul|ol|li|blockquote|div)>)(?!\n)(?=.)/gi, '$1\n')
+
+/** Saved UNA HTML as the editor holds it. */
+const toEditorHtml = (html) => alignClassesToStyles(unaLinksToMentions(preToCodeBlock(html || '')))
 
 /** Call an imperative method on the library handle, tolerating a not-ready editor. */
 function callEditor(editorRef, method, ...args) {
@@ -155,7 +158,7 @@ export default function RftTextEnriched(props) {
     // changing defaultValue destroys/recreates TipTap. After destroy, schema is
     // null and getHTML() throws ("Cannot read properties of null (reading 'cached')").
     // Keep defaultValue fixed for the component lifetime; push later updates via setValue.
-    const [initialDefaultValue] = useState(() => alignClassesToStyles(unaLinksToMentions(value || '')))
+    const [initialDefaultValue] = useState(() => toEditorHtml(value))
     const lastSetValue = useRef(value)
     // HTML source view text, null while the editor is shown (see toggleSource). The ref
     // mirrors 'open' for effects: external content (a reset after submit, set_content)
@@ -165,7 +168,7 @@ export default function RftTextEnriched(props) {
     useEffect(() => {
         if (editorRef.current && value !== lastSetValue.current) {
             lastSetValue.current = value
-            callEditor(editorRef, 'setValue', alignClassesToStyles(unaLinksToMentions(value || '')))
+            callEditor(editorRef, 'setValue', toEditorHtml(value))
             if (sourceOpenRef.current) setSourceHtml(formatSourceHtml(value || ''))
         }
     }, [value])
@@ -198,7 +201,7 @@ export default function RftTextEnriched(props) {
                     break
                 case 'set_content':
                     lastSetValue.current = data.value
-                    callEditor(editorRef, 'setValue', alignClassesToStyles(unaLinksToMentions(data.value || '')))
+                    callEditor(editorRef, 'setValue', toEditorHtml(data.value))
                     if (sourceOpenRef.current) setSourceHtml(formatSourceHtml(data.value || ''))
                     break
                 case 'insert_inline_image': {
@@ -267,7 +270,9 @@ export default function RftTextEnriched(props) {
         // editor didn't catch itself (web has the library's autolink disabled), so
         // saved content has real <a> links on every platform. Links the editor made
         // from a bare domain get https://, or they would be relative paths.
-        const html = schemeBareLinks(linkifyHtml(mentionsToUnaLinks(raw)))
+        const linked = schemeBareLinks(linkifyHtml(mentionsToUnaLinks(raw)))
+        // A field without a toolbar keeps no <pre>: its lines stay paragraphs.
+        const html = isLimitedHtml ? linked : codeBlocksToPre(linked)
         if (onFocus && html) onFocus()
         const next = normalizeEditorHtml(html, { isLimitedHtml })
         commitEditorHtml({
@@ -439,7 +444,7 @@ export default function RftTextEnriched(props) {
         setSourceHtml(text)
         // Code blocks keep their lines and tables become table placeholders, as the
         // editor will hold them once the source view is left.
-        const next = normalizeEditorHtml(schemeBareLinks(sourceToEditorHtml(text, tableImageHtml)), { isLimitedHtml })
+        const next = normalizeEditorHtml(codeBlocksToPre(schemeBareLinks(sourceToEditorHtml(text, tableImageHtml))), { isLimitedHtml })
         field.onChange(next)
         lastSetValue.current = next
     }, [field, isLimitedHtml])
