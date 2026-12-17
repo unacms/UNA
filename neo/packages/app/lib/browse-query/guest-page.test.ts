@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { splitGuestGridRows, isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { guestFeaturedPage, splitGuestGridRows, isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -132,4 +132,19 @@ test('guest grids keep cards together and stack sidebar and after-list blocks in
     assert.deepEqual(splitGuestGridRows(blocks), { listRows: [], rowsAfter: blocks })
     assert.equal(splitGuestGridRows(cards).listRows, cards)
     assert.deepEqual(splitGuestGridRows([]), { listRows: [], rowsAfter: [] })
+})
+
+test('Featured reuses only its own original guest rows, including an empty first page', () => {
+    const featured = { ...page, params: { start: 0, per_page: 12, type: 'featured' } }
+    const source = 'test:browse_featured'
+    assert.equal(guestFeaturedPage(featured, source), featured)
+    assert.deepEqual(guestFeaturedPage({ ...featured, data: [] }, source)?.data, [])
+    assert.equal(guestFeaturedPage(featured, 'other:browse_featured'), undefined)
+    assert.equal(guestFeaturedPage(featured, 'test:browse_latest'), undefined)
+    assert.equal(guestFeaturedPage(featured, source, { start: 12 }), undefined)
+    assert.equal(guestFeaturedPage({ ...featured, filter_form: {} }, source), undefined)
+    assert.equal(guestFeaturedPage({ ...featured, params: { ...featured.params, start: 12 } }, source), undefined)
+    assert.equal(guestFeaturedPage({ ...featured, request_url: '' }, source), undefined)
+    assert.equal(guestFeaturedPage(page, source), undefined)
+    assert.equal(guestFeaturedPage(undefined, source), undefined)
 })
