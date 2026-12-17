@@ -247,8 +247,11 @@ class MetricsEndpointTest extends BxDolIntegrationTestCase
 
     public function testInstallDefaults()
     {
-        // The options hold the live values, so the defaults are read from the install SQL.
-        $sSql = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql');
+        // The options hold the live values, and install/ is not on every site (CI removes it after the install),
+        // so the defaults are read from the migration, which has the same rows as install/sql/system.sql.
+        $sFile = BX_DIRECTORY_PATH_ROOT . 'migrations/2026121702_install_site_metrics.sql';
+        $this->assertFileExists($sFile);
+        $sSql = file_get_contents($sFile);
         $this->assertStringContainsString("'sys_metrics_active', '_adm_stg_cpt_option_sys_metrics_active', '', 'una_users,una_users_new_today,una_users_online,una_cron_last_success_timestamp_seconds,una_ssl_cert_expiry_timestamp_seconds', 'list'", $sSql);
         $this->assertStringContainsString("'sys_metrics_enabled', '_adm_stg_cpt_option_sys_metrics_enabled', '_adm_stg_inf_option_sys_metrics_enabled', '', 'checkbox'", $sSql);
         $this->assertStringContainsString("'sys_metrics_token', '_adm_stg_cpt_option_sys_metrics_token', '_adm_stg_inf_option_sys_metrics_token', '', 'digit'", $sSql);
