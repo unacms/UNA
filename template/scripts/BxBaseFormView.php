@@ -2666,7 +2666,8 @@ BLAH;
 
     function _isSelected ($sValue, $sCurValue)
     {
-        return ((string)$sValue === (string)$sCurValue);
+        // a 'Set' field shown as a single select or radio (Extended Search) gets its value as an array
+        return !is_array($sCurValue) && (string)$sValue === (string)$sCurValue;
     }
 
     function _isSelectedMultiple ($sValue, $aCurValues)
