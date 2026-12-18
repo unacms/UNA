@@ -44,9 +44,21 @@ class EmbedPageAndLayoutIconsTest extends BxDolTestCase
         $this->assertStringContainsString('window.bx_iconset_init_lucide = function()', $oIconset->getCode());
     }
 
-    public function testLocationStatusIconStaysInItsLine(): void
+    /**
+     * Artificer's forms.css does not import the base one, so both carry the rule.
+     */
+    public static function formStylesheets(): array
     {
-        $s = self::read('template/css/forms.css');
+        return [
+            'base' => ['template/css/forms.css'],
+            'artificer' => ['modules/boonex/artificer/data/template/system/css/forms.css'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('formStylesheets')]
+    public function testLocationStatusIconStaysInItsLine(string $sPath): void
+    {
+        $s = self::read($sPath);
 
         $this->assertSame(1, preg_match('/\.bx-form-input-location-status svg\.sys-icon \{([^}]*)\}/', $s, $aMatch));
         $this->assertStringContainsString('display: inline-block;', $aMatch[1]);

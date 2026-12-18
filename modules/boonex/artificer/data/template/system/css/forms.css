@@ -329,6 +329,11 @@ import url(../../../../../../../template/css/forms.css);
 .bx-form-element .bx-form-input-location-status {
     float:left;
 }
+/* the drawn icon stays in the line of its text: Tailwind's base styles make every svg a block */
+.bx-form-element .bx-form-input-location-status svg.sys-icon {
+    display: inline-block;
+    vertical-align: middle;
+}
 .bx-form-element .bx-form-input-location-copyright {
     float:right;
 }
