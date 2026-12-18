@@ -346,6 +346,11 @@ class BxForumGrid extends BxBaseModGeneralGrid
     	$sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_STATUS'] . "`='active'";
     	$sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_STATUS_ADMIN'] . "`='active'";
 
+        //--- Discussions in categories the viewer may not see
+        $aRestrictedCategories = $this->_oModule->getRestrictedCategoryIds();
+        if(!empty($aRestrictedCategories))
+            $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_CATEGORY'] . "` NOT IN (" . implode(',', $aRestrictedCategories) . ")";
+
     	//--- Check privacy
         $bIncludeContexts = isset($this->_aBrowseParams['include_contexts']) && $this->_aBrowseParams['include_contexts'];
 
