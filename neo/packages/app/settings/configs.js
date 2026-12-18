@@ -121,6 +121,11 @@ export const settingsConfigs = {
     // still follows the server's `show_history`).
     ai: {
         operator_agent: { enabled: true, show_history: true },
+        // A tapped quick reply: 'chips' = the highlighted button is the answer (no user bubble);
+        // 'bubble' = the answer is also posted as the user's bubble.
+        quick_reply_display: 'chips',
+        // The time of each message next to its author's name (the bubble look; the chat look always shows it).
+        show_message_time: false,
     },
     // Web smart app banner (iOS Safari meta + Android custom bar). Empty apple_app_id = no iOS meta.
     smart_app_banner: {

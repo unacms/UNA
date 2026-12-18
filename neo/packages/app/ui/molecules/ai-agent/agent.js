@@ -7,7 +7,7 @@ import { View, Row, ScrollView } from 'app/design/view';
 import { TextInputClear } from 'app/design/controls';
 import { useCurrentUser } from 'app/context/user';
 import emitter, { EVENTS } from 'app/context/emitter';
-import { cn, isWeb } from 'app/lib/util';
+import { appSetting, cn, isWeb } from 'app/lib/util';
 import { subscribe } from 'app/ui/atoms/socket';
 import { createAgentChat, fetchAgentChatHints, fetchAgentChatThread, hydrateAgentChat } from './helper';
 import { isHiddenEventMessageText, isHiddenFirstMessageText } from './hidden-first-message';
@@ -1050,7 +1050,8 @@ function AiAgentChat({
         <View className={cn(height, 'relative')}>
             <ScrollView
                 ref={listRef}
-                className="min-h-0 flex-1"
+                // Not flex-1: its zero basis would stop a `min-h-* max-h-*` widget growing with the transcript.
+                className="min-h-0 grow shrink"
                 contentContainerClassName={cn('grow-0', isChat ? '' : 'gap-1', gutter ? 'px-4' : '')}
                 contentContainerStyle={{ paddingTop: headerInset + headerBoxHeight, paddingBottom: readOnly ? 0 : composerBoxHeight }}
                 onScroll={onScroll}
@@ -1067,10 +1068,11 @@ function AiAgentChat({
                         ? clipAgentText(messageText(next).trim(), maxChars)
                         : '';
                     // A tapped quick reply already reads as the highlighted button above —
-                    // don't echo it again as a user bubble.
+                    // don't echo it again as a user bubble (`ai.quick_reply_display` 'chips').
                     const prev = visibleMessages[index - 1];
                     if (
-                        message.role === 'user'
+                        appSetting('ai', 'quick_reply_display') !== 'bubble'
+                        && message.role === 'user'
                         && prev?.role === 'assistant'
                         && !messageImages(message).length
                     ) {
