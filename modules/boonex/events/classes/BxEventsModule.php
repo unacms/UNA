@@ -191,8 +191,9 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 $iContentId = filter_var($aParams['event_id'] ?? $aParams['event'] ?? 0, FILTER_VALIDATE_INT);
                 $aContentInfo = $iContentId > 0 ? $this->_oDb->getContentInfoById($iContentId) : false;
                 if(!$aContentInfo || CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aContentInfo)) {
-                    if(!$this->_bIsApi)
+                    if(!$this->_bIsApi) {
                         $this->_oTemplate->displayAccessDenied();
+                    }
                     return ['params' => ['start' => strtotime($sStart), 'end' => strtotime($sEnd)], 'data' => []];
                 }
                 break;
@@ -258,8 +259,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 $aSQLPart = $oPrivacy->getContentPublicAsSQLPart(0, $oPrivacy->getPartiallyVisiblePrivacyGroups());
         }
 
-        // get entries
-        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, $aSQLPart);
+        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, ['include_ongoing' => true] + $aSQLPart);
         
         foreach($aEntries as &$aEntry) {
             $aEntry['cover'] = $this->serviceGetCover($aEntry['id']);
@@ -337,7 +337,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             array_push($aData2, $oProfile->getContentId());
         }
         $aSQLPart['where'] = " AND `bx_events_data`.`id` IN(" . implode(',', $aData2) . ")";
-        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, $aSQLPart);
+        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, ['include_ongoing' => true] + $aSQLPart);
 	}
 
     public function serviceGetSafeServices()

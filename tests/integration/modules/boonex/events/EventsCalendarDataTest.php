@@ -9,7 +9,7 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
 {
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testGuestCalendarBlockOnlyReturnsItsOwnEvent(): void
+    public function testCalendarBlockOnlyReturnsItsOwnEvent(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_events'))
             $this->markTestSkipped('Events module is not installed.');
@@ -32,7 +32,7 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
                     'event_desc' => 'Guest calendar test',
                     'event_cat' => 1,
                     'date_start' => date('Y-m-d H:i:s', $iStart),
-                    'date_end' => date('Y-m-d H:i:s', $iStart + 3600),
+                    'date_end' => date('Y-m-d H:i:s', $iStart + 2 * 86400),
                     'timezone' => 'UTC',
                     'join_confirmation' => 0,
                     'allow_view_to' => $sVisibility,
@@ -52,6 +52,25 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
             $aResult = $oModule->serviceCalendarData(json_encode(['params' => $aParams]));
             $this->assertSame([$aIds[0]], array_map('intval', array_column($aResult['data'], 'id')));
 
+            // The final day of a 48-hour event is beyond the timezone buffer.
+            $aLastDay = [
+                'start' => gmdate('Y-m-d', $iStart + 2 * 86400),
+                'end' => gmdate('Y-m-d', $iStart + 3 * 86400),
+            ];
+            $aCalendar = $oModule->serviceCalendarData($aLastDay + $aParams);
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aCalendar['data'], 'id')));
+            // Reminder lookups must not pick up a start outside their window.
+            $this->assertSame([], $oModule->_oDb->getEntriesByDate($aLastDay['start'], $aLastDay['end'], $aIds[0]));
+            $aBrowse = $oModule->serviceCalendarData($aLastDay + ['type' => 'browse']);
+            $aVisible = array_intersect(array_map('intval', array_column($aBrowse['data'], 'id')), $aIds);
+            $this->assertEqualsCanonicalizing([$aIds[0], $aIds[1]], $aVisible);
+
+            $aLater = $oModule->serviceCalendarData([
+                'start' => gmdate('Y-m-d', $iStart + 4 * 86400),
+                'end' => gmdate('Y-m-d', $iStart + 5 * 86400),
+            ] + $aParams);
+            $this->assertSame([], $aLater['data']);
+
             $aParams['event_id'] = $aIds[1];
             $aResult = $oModule->serviceCalendarData($aParams);
             $this->assertSame([$aIds[1]], array_map('intval', array_column($aResult['data'], 'id')));
@@ -63,6 +82,12 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
                 $aParams['event_id'] = $mixedInvalidId;
                 $this->assertSame([], $oModule->serviceCalendarData($aParams)['data']);
             }
+
+            $this->bxLoginAsAdmin();
+            $this->assertTrue((bool)isLogged());
+            unset($aParams['event_id']);
+            $aMember = $oModule->serviceCalendarData(json_encode(['params' => $aLastDay + $aParams]));
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aMember['data'], 'id')));
         } finally {
             foreach ($aIds as $iId)
                 $oModule->serviceDeleteEntity($iId);
