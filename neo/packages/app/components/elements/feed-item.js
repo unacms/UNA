@@ -1,7 +1,5 @@
-import { Platform } from 'react-native'
 import { UNA_URL } from 'app/config'
 import { unaAppPath } from 'app/lib/navigation/una-app-path'
-import { useCurrentUser } from 'app/context/user'
 import { headingProps, Text } from 'app/design/typography'
 import Link from 'app/ui/atoms/link'
 import Time from 'app/ui/atoms/time'
@@ -42,9 +40,8 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
         })
     }, [eventId])
 
-    const { currentUser } = useCurrentUser()
     // The standalone item does not have the linked event card from the feed.
-    const showEvent = Platform.OS === 'web' && !currentUser && !isModal && data.event.type === 'bx_events'
+    const showEvent = !isModal && data.event.type === 'bx_events'
     const eventUrl = showEvent && content?.url ? unaAppPath(content.url, UNA_URL) : null
     const tlContent = content?.text
 
