@@ -92,6 +92,7 @@ export const EVENTS = {
         /* Feed list.
          *     new_content — data
          *     remove_content — id
+         *     edited_content — data (the post reloaded after an edit)
          */
 
     commentThread: (module: string, objectId: string | number) => `comment_${module}_${objectId}`,

@@ -43,6 +43,30 @@ import { countersModeParams, isStatShown, menuCountersMode } from 'app/lib/count
 import emitter, { EVENTS } from 'app/context/emitter';
 
 
+/**
+ * Load the fresh copy of an edited post and tell every list and card about it
+ * (EVENTS.feed edited_content). Used after a local edit and after the socket
+ * `edited` event, so lists update also where sockets are off.
+ */
+export async function reloadEditedFeedItem(id) {
+    if (id == null) return null
+    const generation = objectStateGeneration()
+    const result = await fetcher(
+        '/api.php?r=' +
+        appSetting('urls', 'feed_item') +
+        '{"params":{"browse":"id","value":' +
+        id +
+        '}}'
+    )
+    if (!result?.data) return null
+    // Counters, reactions and comments of the post for every widget,
+    // unless the viewer logged out or switched profiles meanwhile.
+    if (generation !== objectStateGeneration()) return null
+    storeObjectsFrom(result.data)
+    emitter.emit(EVENTS.feed, { action: 'edited_content', data: result.data })
+    return result.data
+}
+
 export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     const { t } = useTranslation()
     const [postData, setPostData] = useState(null)
@@ -56,9 +80,10 @@ export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     }
 
     useEffect(() => {
-        if (dynamicData?.data?.item) setViewState({ view: '' })
-    }),
-        [dynamicData]
+        if (!dynamicData?.data?.item) return
+        setViewState({ view: '' })
+        reloadEditedFeedItem(id)
+    }, [dynamicData])
 
     return (
         <Modal
@@ -681,22 +706,17 @@ export const UnitFeed = ({ data, mode, DefaultUnit, SmallUnit, feed_type }) => {
     // the initial one: without `mainImage` the card dropped its picture.
     useEffect(() => {
         if (itemId == null) return undefined
-        return subscribeTimelineEdit(itemId, async () => {
-            const generation = objectStateGeneration()
-            const result = await fetcher(
-                '/api.php?r=' +
-                appSetting('urls', 'feed_item') +
-                '{"params":{"browse":"id","value":' +
-                itemId +
-                '}}'
-            )
-            if (result.data) {
-                // Counters, reactions and comments of the post for every widget,
-                // unless the viewer logged out or switched profiles meanwhile.
-                if (generation === objectStateGeneration()) storeObjectsFrom(result.data)
-                setDatas(enrichFeedItem(result.data))
-            }
+        return subscribeTimelineEdit(itemId, () => reloadEditedFeedItem(itemId))
+    }, [itemId])
+
+    // Any edit of this post (here, in another tab, by the socket) arrives as EVENTS.feed edited_content
+    useEffect(() => {
+        if (itemId == null) return undefined
+        const subscription = emitter.addListener(EVENTS.feed, (event) => {
+            if (event?.action == 'edited_content' && event.data?.id == itemId)
+                setDatas(enrichFeedItem(event.data))
         })
+        return () => subscription.remove()
     }, [itemId])
 
     return mode == 'small' ? (

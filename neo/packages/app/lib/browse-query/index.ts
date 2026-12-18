@@ -14,6 +14,7 @@ import {
     listPageFromPayload,
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
+    replaceItemInUniListQueryCache,
     mergeFirstPageIntoUniListQueryCache,
     firstPageLeavesAGap,
     replaceUniListQueryWithFirstPage,
@@ -38,6 +39,7 @@ export {
     startPerPageNextPageParam,
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
+    replaceItemInUniListQueryCache,
     mergeFirstPageIntoUniListQueryCache,
     firstPageLeavesAGap,
     replaceUniListQueryWithFirstPage,
@@ -201,6 +203,16 @@ export function useUniListQuery({
                 setRequested(true)
                 removeItemFromUniListQueryCache(queryClient, cacheKey, data.id)
                 setFrozen((f) => f && { ...f, items: f.items.filter((it: any) => it.id != data.id) })
+            }
+
+            // A post was edited: lists kept in memory (other tabs, the way back) show the new copy
+            if (data.action == 'edited_content') {
+                const item = data.data
+                if (item?.id == null) return
+                replaceItemInUniListQueryCache(queryClient, cacheKey, item)
+                setFrozen((f) => f && f.items.some((it: any) => it.id == item.id)
+                    ? { ...f, items: f.items.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)) }
+                    : f)
             }
 
             if (data.action == 'new_content') {
