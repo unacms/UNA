@@ -440,14 +440,14 @@ class BxDolAiTriggerChat extends BxDolAiTrigger
          * - $object_id - AI agent ID
          * - $sender_id - profile ID of the current user, 0 for a guest
          * - $extra_params - array of additional params with the following array keys:
-         *      - `context_pid` - [int] context profile ID from the request, 0 when the chat is site-wide
+         *      - `context_pid` - [int] context profile ID from the request, 0 when the chat is site-wide (no or a non-positive `?context=`)
          *      - `agent` - [array] the AI agent
          *      - `allowed` - [boolean] by ref, set to false to deny the chat (403), can be overridden in hook processing
          *      - `require_post` - [boolean] by ref, when true the user must be able to post in the context, set to false when the module authorizes the chat itself, can be overridden in hook processing
          * @hook @ref hook-system-ai_chat_context_check
          */
         bx_alert('system', 'ai_chat_context_check', (int)$aAgent['id'], (int)bx_get_logged_profile_id(), [
-            'context_pid' => (int)bx_get('context'),
+            'context_pid' => max(0, (int)bx_get('context')),
             'agent' => $aAgent,
             'allowed' => &$bAllowed,
             'require_post' => &$bRequirePost,
