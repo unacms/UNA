@@ -363,6 +363,17 @@ export const ItemInfo = memo(({ data, t }) => {
     )
 })
 
+/**
+ * The post's "…" menu as shown, given or loaded on tap. A project may wrap it: a molecule named
+ * `feed_manage_menu` in `customization/molecules/_map.js` gets `{ id, menu, setViewState,
+ * defaultOpen, Menu }` and renders `<Menu {...props} menu={...} />` with the items it keeps (it may
+ * use hooks). Without one, the menu shows as UNA sends it.
+ */
+const ManageMenuShown = (props) => {
+    const Wrapper = components.molecule?.feed_manage_menu
+    return Wrapper ? <Wrapper {...props} Menu={MenuManage_} /> : <MenuManage_ {...props} />
+}
+
 export const MenuManage = ({ id, menu, setViewState, data }) => {
     const { t } = useTranslation()
     const [menuData, setMenuData] = useState(false)
@@ -379,7 +390,7 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
     if (!menu?.object) return null
 
     if (menu.items)
-        return <MenuManage_ id={id} menu={menu} setViewState={setViewState} />
+        return <ManageMenuShown id={id} menu={menu} setViewState={setViewState} />
 
     if (!menuData)
         return (
@@ -406,7 +417,7 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
         )
 
     return (
-        <MenuManage_
+        <ManageMenuShown
             id={id}
             menu={menuData}
             defaultOpen={true}
