@@ -29,6 +29,7 @@ class BxDolStudioToolsAudit extends BxDol
     protected $aOptimizationSettings;
 
     protected $aRequiredApacheModules;
+    protected $_sAuditStaticAsset;
 
     function __construct()
     {
@@ -926,26 +927,161 @@ class BxDolStudioToolsAudit extends BxDol
 
         } else {
 
-            $sApachectlPath = trim(shell_exec("which apachectl"));
+            $sApachectlPath = trim((string)shell_exec("which apachectl"));
             if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which apache2ctl"));
+                $sApachectlPath = trim((string)shell_exec("which apache2ctl"));
             if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which /usr/local/apache/bin/apachectl"));
+                $sApachectlPath = trim((string)shell_exec("which /usr/local/apache/bin/apachectl"));
             if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which /usr/local/apache/bin/apache2ctl"));
-            if (!$sApachectlPath) {
-                return array('type' => BX_DOL_AUDIT_UNDEF);
+                $sApachectlPath = trim((string)shell_exec("which /usr/local/apache/bin/apache2ctl"));
+            // No control binary: leave $ret unset and let the HTTP probe below answer.
+            $sOutputM = (string)shell_exec("$sApachectlPath -M 2>&1");
+            $sOutputL = (string)shell_exec("$sApachectlPath -l 2>&1");
+
+            // -M prints "name_module (shared)" and -l prints "mod_name.c". An unsupported option, a
+            // wrapper's error line or empty output is not an answer, so $ret stays unset and the
+            // status is reported as undetermined instead of as a failure that was never tested.
+            $bListing = preg_match('/\b\w+_module\b/', $sOutputM) || preg_match('/\bmod_\w+\.c\b/', $sOutputL);
+            if ($bListing) {
+                $ret = ($sModule !== '' && stripos($sOutputM, $sModule) !== false)
+                    || ($sNameCompiledName !== '' && stripos($sOutputM, $sNameCompiledName) !== false)
+                    || ($sNameCompiledName !== '' && stripos($sOutputL, $sNameCompiledName) !== false);
             }
-            $ret = (bool)shell_exec("$sApachectlPath -M 2>&1 | grep $sModule");
-            if (!$ret)
-                $ret = (bool)shell_exec("$sApachectlPath -l 2>&1 | grep $sNameCompiledName");
         }
 
-        $aMessage = array('type' => BX_DOL_AUDIT_OK);
-        if (!$ret)
-            $aMessage = array('type' => BX_DOL_AUDIT_FAIL, 'msg' => _t('_sys_audit_msg_apache_module_fail', $sModule));
-        
-        return $aMessage;
+        if (isset($ret)) {
+            $aMessage = array('type' => BX_DOL_AUDIT_OK);
+            if (!$ret)
+                $aMessage = array('type' => BX_DOL_AUDIT_FAIL, 'msg' => _t('_sys_audit_msg_apache_module_fail', $sModule));
+            
+            return $aMessage;
+        }
+
+        return $this->_probeApacheModule($sModule);
+    }
+
+    /**
+     * Ask the site itself when the server's module list cannot be read, which is the normal case when
+     * PHP runs as php-fpm and there is no mod_php. Every path here may answer "undetermined", never a
+     * verdict it did not measure, so on a host that blocks requests to its own address the audit
+     * reports what it did before instead of inventing a failure.
+     */
+    protected function _probeApacheModule ($sModule)
+    {
+        if (!defined('BX_DOL_URL_ROOT')) {
+            return array('type' => BX_DOL_AUDIT_UNDEF);
+        }
+
+        if ('rewrite_module' == $sModule) {
+            $aResponse = $this->_auditRequest(BX_DOL_URL_ROOT . 'audit-probe-' . random_int(100000, 999999) . '.css');
+            if (false === $aResponse) {
+                return array('type' => BX_DOL_AUDIT_UNDEF);
+            }
+
+            // An unhandled path answered by the application carries its markup. Apache's own 404 does
+            // not, which is how the two are told apart without relying on expose_php being on.
+            if (preg_match('/bx-|sys-|BxDol|bx_/i', $aResponse['body'])) {
+                return array('type' => BX_DOL_AUDIT_OK);
+            }
+
+            return 404 == $aResponse['code']
+                ? array('type' => BX_DOL_AUDIT_FAIL, 'msg' => _t('_sys_audit_msg_apache_module_fail', $sModule))
+                : array('type' => BX_DOL_AUDIT_UNDEF);
+        }
+
+        if ('deflate_module' == $sModule || 'expires_module' == $sModule) {
+            $sAsset = $this->_getAuditStaticAsset();
+            if (!$sAsset) {
+                return array('type' => BX_DOL_AUDIT_UNDEF);
+            }
+
+            $aResponse = 'deflate_module' == $sModule
+                ? $this->_auditRequest($sAsset, array('Accept-Encoding: gzip, deflate'))
+                : $this->_auditRequest($sAsset);
+            if (false === $aResponse) {
+                return array('type' => BX_DOL_AUDIT_UNDEF);
+            }
+
+            $bPresent = 'deflate_module' == $sModule
+                ? (false !== stripos($aResponse['head'], 'content-encoding: gzip') || false !== stripos($aResponse['head'], 'content-encoding: deflate'))
+                : (false !== stripos($aResponse['head'], 'expires:') || false !== stripos($aResponse['head'], 'cache-control:'));
+
+            return $bPresent
+                ? array('type' => BX_DOL_AUDIT_OK)
+                : array('type' => BX_DOL_AUDIT_FAIL, 'msg' => _t('_sys_audit_msg_apache_module_fail', $sModule));
+        }
+
+        return array('type' => BX_DOL_AUDIT_UNDEF);
+    }
+
+    /**
+     * A stylesheet the site itself references and serves, discovered rather than assumed: a fixed path
+     * does not exist on another theme and would make the checks below report a failure of their own.
+     */
+    protected function _getAuditStaticAsset ()
+    {
+        if (isset($this->_sAuditStaticAsset)) {
+            return $this->_sAuditStaticAsset;
+        }
+
+        $this->_sAuditStaticAsset = false;
+
+        $aResponse = $this->_auditRequest(BX_DOL_URL_ROOT);
+        if (false === $aResponse) {
+            return false;
+        }
+
+        if (!preg_match_all('/<link[^>]+href=["\']([^"\']+\.css[^"\']*)["\']/i', $aResponse['body'], $aMatches)) {
+            return false;
+        }
+
+        foreach (array_slice($aMatches[1], 0, 5) as $sHref) {
+            $sUrl = 0 === strpos($sHref, 'http') ? $sHref : BX_DOL_URL_ROOT . ltrim($sHref, '/');
+            $aAsset = $this->_auditRequest($sUrl);
+            if (false !== $aAsset && 200 == $aAsset['code']) {
+                $this->_sAuditStaticAsset = $sUrl;
+                break;
+            }
+        }
+
+        return $this->_sAuditStaticAsset;
+    }
+
+    /**
+     * A single request, split into headers and body. False means the request did not happen at all,
+     * which is the only thing the callers treat differently from a response they did not like.
+     */
+    protected function _auditRequest ($sUrl, $aHeaders = array())
+    {
+        if (!function_exists('curl_init')) {
+            return false;
+        }
+
+        $rConnect = curl_init($sUrl);
+        curl_setopt_array($rConnect, array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_HTTPHEADER => $aHeaders,
+            CURLOPT_USERAGENT => 'UNA ' . (defined('BX_DOL_VERSION') ? constant('BX_DOL_VERSION') : ''),
+        ));
+        $sResponse = curl_exec($rConnect);
+        $iErrno = curl_errno($rConnect);
+        $iCode = (int)curl_getinfo($rConnect, CURLINFO_HTTP_CODE);
+        $iHeaderSize = (int)curl_getinfo($rConnect, CURLINFO_HEADER_SIZE);
+        curl_close($rConnect);
+
+        if (false === $sResponse || $iErrno) {
+            return false;
+        }
+
+        return array(
+            'code' => $iCode,
+            'head' => substr($sResponse, 0, $iHeaderSize),
+            'body' => substr($sResponse, $iHeaderSize),
+        );
     }
 
     protected function getPhpAccelerator ()
