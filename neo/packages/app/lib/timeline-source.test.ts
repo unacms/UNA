@@ -26,3 +26,16 @@ test('leaves untitled and unlinked previews alone', () => {
         assert.equal(timelineSource({ title: 'Garden', url }, page, base), null)
     }
 })
+
+test('distinguishes source pages and item IDs without SEO permalinks', () => {
+    const current = 'page.php?i=item&id=12'
+    const post = { title: 'Garden', url: base + 'page.php?i=view-post&id=5' }
+    assert.equal(timelineSource(post, current, base)?.href, '/page.php?i=view-post&id=5')
+    assert.equal(timelineSource({ ...post, url: '/item?id=10' }, 'item?id=42', base)?.href, '/item?id=10')
+})
+
+test('recognizes the same item across UNA route formats', () => {
+    for (const url of ['/item?id=12', '/page.php?id=12&i=item', 'page/item?id=12#comments']) {
+        assert.equal(timelineSource({ title: 'Garden', url }, 'page/item?id=12', base), null)
+    }
+})
