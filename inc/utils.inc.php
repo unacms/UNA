@@ -3246,12 +3246,12 @@ function bx_linkify_embeded($sText)
 {
     $sText = bx_linkify_embeded_strip_plain($sText);
 
+    // Drop the text of <a> tags and keep the opening tag: the link is taken from href, the text may show another URL
+    $sText = preg_replace('/(<a\b[^>]*>).*?<\/a>/is', '$1', $sText);
+
     $sRegex = '/\b((https?:\/\/)|(www\.))((([0-9a-zA-Z_!~*\'().&=+$%-]+:)?[0-9a-zA-Z_!~*\'().&=+$%-]+@)?(([0-9]{1,3}\.){3}[0-9]{1,3}|([0-9a-zA-Z_!~*\'()-]+\.)*([0-9a-zA-Z][0-9a-zA-Z-]{0,61})?[0-9a-zA-Z]\.[a-zA-Z]{2,16})(:[0-9]{1,4})?((\/[0-9a-zA-Z_!~*\'().;?:@&=+$,%#-]*)*))/';
     $aMatches = [];
     preg_match_all($sRegex, $sText, $aMatches, PREG_SET_ORDER);
-
-    // Reverse the matches to mimic JavaScript's reverse order processing
-    $aMatches = array_reverse($aMatches);
 
     $sUrlRoot = BX_DOL_URL_ROOT;
     $sUrlRootApi = bx_api_get_base_url();
@@ -3259,7 +3259,7 @@ function bx_linkify_embeded($sText)
     $sLink = '';
     foreach($aMatches as $aMatch) {
         if(!strstr($aMatch[0], $sUrlRoot) && ($sUrlRootApi === false || !strstr($aMatch[0], $sUrlRootApi))) {
-            $sLink = $aMatch[0]; // Returns the first URL that doesn't include the restricted domains
+            $sLink = $aMatch[0]; // Ends with the last URL that doesn't include the restricted domains, as the editor's preview takes
         }
     }
 
