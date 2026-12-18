@@ -79,14 +79,14 @@ export function decodeText(str: string, options?: { scope?: 'strict' }): string 
     if (str.indexOf('&') === -1) return str;
     if (options?.scope === 'strict') {
         return str.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec, hex, name) => {
-            if (dec) return decodeCodePoint(parseInt(dec, 10));
-            if (hex) return decodeCodePoint(parseInt(hex, 16));
+            if (dec) return decodeCodePoint(Number.parseInt(dec, 10));
+            if (hex) return decodeCodePoint(Number.parseInt(hex, 16));
             return getNamedEntities()[name] ?? match;
         });
     }
     return str.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g, (match, dec, hex, name) => {
-        if (dec) return decodeCodePoint(parseInt(dec, 10));
-        if (hex) return decodeCodePoint(parseInt(hex, 16));
+        if (dec) return decodeCodePoint(Number.parseInt(dec, 10));
+        if (hex) return decodeCodePoint(Number.parseInt(hex, 16));
         return decodeNamed(match, name);
     });
 }

@@ -78,39 +78,8 @@ const getFeedModalUrlFromHash = () => {
     }
 };
 
-export default function FormModal({ pageData, setPageData, modalView, url, historyUrl, closeUrl }) {
-    const { t } = useTranslation()
-    const router = useRouter();
-    const previousUrlRef = useRef(null);
-    // The address the modal put in the address bar, until it is taken back.
-    const pushedUrlRef = useRef(null);
-    // A link pressed inside the modal closes it while the router navigates.
-    const navigatingRef = useRef(false);
-
-    const handleModalClose = useCallback(() => {
-        Keyboard.dismiss()
-    }, [])
-
-    const handleClose = useCallback(() => {
-        if (isWeb && closeUrl && !navigatingRef.current) {
-            // A post opened by a direct link: there is no page under the popup to go back to.
-            pushedUrlRef.current = null;
-            setPageData(false);
-            router.replace(closeUrl);
-            return;
-        }
-        // Restoring the URL under a navigation in progress makes Next keep the
-        // restored page and drop the navigation, so only restore it otherwise.
-        if (isWeb && previousUrlRef.current && !navigatingRef.current) {
-            window.history.replaceState(null, '', previousUrlRef.current);
-        }
-        pushedUrlRef.current = null;
-        setPageData(false);
-    }, [setPageData, closeUrl, router]);
-
-    const isOpen = !!pageData;
-    // A post opened in the modal counts a view, as its page does.
-    useRecordPageView(pageData && pageData !== 'loading' ? pageData.views : null);
+/** Web: what happens to the address bar around the modal's open state. */
+function useModalOpenTracking({ isOpen, previousUrlRef, pushedUrlRef, navigatingRef }) {
     // A page that fails to load closes the modal without `handleClose`: take the page's address
     // back out of the address bar, or the feed would stay under a post's URL.
     useEffect(() => {
@@ -133,12 +102,13 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         });
         return () => subscription.remove();
     }, [isOpen]);
+}
 
-    const handleRequestClose = useCallback(() => {
-        handleModalClose();
-        handleClose();
-    }, [handleModalClose, handleClose]);
-
+/**
+ * Web: the modal's page in the address bar while it is open (pushed once per open, replaced when
+ * the url changes while open), and the browser's Back closes it (after the unsaved-changes check).
+ */
+function useModalUrlHistory({ pageData, url, historyUrl, setPageData, previousUrlRef, pushedUrlRef }) {
     useEffect(() => {
         if (!pageData) {
             previousUrlRef.current = null;
@@ -179,55 +149,102 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
             window.removeEventListener('popstate', handlePopState);
         };
     }, [!!pageData, url, historyUrl]);
+}
+
+/** A post (`content_page`) in the modal: its page layout, or a note when it is gone or closed. */
+function renderContentPageModal({ pageData, url, handleClose, t }) {
+    // The post was deleted or hidden after the feed loaded: its page comes with no blocks.
+    const pageStatus = Number(pageData?.page_status);
+    if (pageStatus === 404 || pageStatus === 403) {
+        return (
+            <Modal onClose={handleClose} onVisible={true} padding="" outerClickClose={isWeb} usePadding={true}>
+                <View className="items-center justify-center py-12 px-4">
+                    <Text className="text-base text-muted-foreground text-center">
+                        {pageStatus === 404 ? t('This post is no longer available') : t("You can't view this post")}
+                    </Text>
+                </View>
+            </Modal>
+        );
+    }
+
+    const authorData = BlockDataByType(pageData, 'entity_author');
+    const Component = components['layout']['post'];
+    const layout = getLayoutName(pageData, 'item');
+    const { layoutBlocks } = layout;
+
+    const layoutBlocks1 = pageData == 'loading' ? layoutBlocks : (layoutBlocks || appSetting('layouts', pageData?.uri)?.blocks);
+
+    const modalTitle = resolveContentPageModalTitle(
+        getModalPostTitle(authorData, t),
+        pageData,
+        decodeTextNode
+    );
+
+    return (
+        <Modal
+            onClose={handleClose}
+            onVisible={!!pageData}
+            title={modalTitle}
+            // Named while the title is still empty (loading), and by the page's title.
+            accessibilityLabel={pageData?.title || (modalTitle.trim() || undefined)}
+            padding=""
+            outerClickClose={isWeb}
+            usePadding={true}
+            // The page layout measures the room it gets and gives it to its list.
+            fillHeight
+        >
+            <Component url={url} isModal={true} layoutName={'post'} data={pageData} blocks={layoutBlocks1} />
+        </Modal>
+    );
+}
+
+export default function FormModal({ pageData, setPageData, modalView, url, historyUrl, closeUrl }) {
+    const { t } = useTranslation()
+    const router = useRouter();
+    const previousUrlRef = useRef(null);
+    // The address the modal put in the address bar, until it is taken back.
+    const pushedUrlRef = useRef(null);
+    // A link pressed inside the modal closes it while the router navigates.
+    const navigatingRef = useRef(false);
+
+    const handleModalClose = useCallback(() => {
+        Keyboard.dismiss()
+    }, [])
+
+    const handleClose = useCallback(() => {
+        if (isWeb && closeUrl && !navigatingRef.current) {
+            // A post opened by a direct link: there is no page under the popup to go back to.
+            pushedUrlRef.current = null;
+            setPageData(false);
+            router.replace(closeUrl);
+            return;
+        }
+        // Restoring the URL under a navigation in progress makes Next keep the
+        // restored page and drop the navigation, so only restore it otherwise.
+        if (isWeb && previousUrlRef.current && !navigatingRef.current) {
+            window.history.replaceState(null, '', previousUrlRef.current);
+        }
+        pushedUrlRef.current = null;
+        setPageData(false);
+    }, [setPageData, closeUrl, router]);
+
+    const isOpen = !!pageData;
+    // A post opened in the modal counts a view, as its page does.
+    useRecordPageView(pageData && pageData !== 'loading' ? pageData.views : null);
+    useModalOpenTracking({ isOpen, previousUrlRef, pushedUrlRef, navigatingRef });
+
+    const handleRequestClose = useCallback(() => {
+        handleModalClose();
+        handleClose();
+    }, [handleModalClose, handleClose]);
+
+    useModalUrlHistory({ pageData, url, historyUrl, setPageData, previousUrlRef, pushedUrlRef });
 
     if (!pageData)
         return null;
 
-    if (modalView == 'content_page') {
-        // The post was deleted or hidden after the feed loaded: its page comes with no blocks.
-        const pageStatus = Number(pageData?.page_status);
-        if (pageStatus === 404 || pageStatus === 403) {
-            return (
-                <Modal onClose={handleClose} onVisible={true} padding="" outerClickClose={isWeb} usePadding={true}>
-                    <View className="items-center justify-center py-12 px-4">
-                        <Text className="text-base text-muted-foreground text-center">
-                            {pageStatus === 404 ? t('This post is no longer available') : t("You can't view this post")}
-                        </Text>
-                    </View>
-                </Modal>
-            );
-        }
-
-        const authorData = BlockDataByType(pageData, 'entity_author');
-        const Component = components['layout']['post'];
-        const layout = getLayoutName(pageData, 'item');
-        const { layoutBlocks } = layout;
-
-        const layoutBlocks1 = pageData == 'loading' ? layoutBlocks : (layoutBlocks || appSetting('layouts', pageData?.uri)?.blocks);
-
-        const modalTitle = resolveContentPageModalTitle(
-            getModalPostTitle(authorData, t),
-            pageData,
-            decodeTextNode
-        );
-
-        return (
-            <Modal
-                onClose={handleClose}
-                onVisible={!!pageData}
-                title={modalTitle}
-                // Named while the title is still empty (loading), and by the page's title.
-                accessibilityLabel={pageData?.title || (modalTitle.trim() || undefined)}
-                padding=""
-                outerClickClose={isWeb}
-                usePadding={true}
-                // The page layout measures the room it gets and gives it to its list.
-                fillHeight
-            >
-                <Component url={url} isModal={true} layoutName={'post'} data={pageData} blocks={layoutBlocks1} />
-            </Modal>
-        );
-    }
+    if (modalView == 'content_page')
+        return renderContentPageModal({ pageData, url, handleClose, t });
 
     const isLoading = pageData === 'loading';
     const hasBlocks = !isLoading && hasRenderableModalBlocks(pageData);

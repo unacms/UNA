@@ -140,7 +140,7 @@ export function shouldResetTabOnReturn(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
     const stack = key ? tabHistoryState.byTab[key] : undefined;
     if (!stack || stack.length <= 1) return false;
-    return matchesUrlRules(stack[stack.length - 1]!, appSetting('native', 'tab_reset_on_return'));
+    return matchesUrlRules(stack.at(-1)!, appSetting('native', 'tab_reset_on_return'));
 }
 
 /** The bottom tab whose root is the home feed. */

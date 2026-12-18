@@ -194,8 +194,9 @@ export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
         } as CurrentUser;
 
         if (appSetting('messenger', 'clear_badge_on_visit') && updatedUser.id) {
-            let seen = currentUser && currentUser.id == updatedUser.id && currentUser.messengerSeen != null
-                ? currentUser.messengerSeen
+            const previous = currentUser || undefined;
+            let seen = previous?.id == updatedUser.id && previous?.messengerSeen != null
+                ? previous.messengerSeen
                 : readMessengerSeen(updatedUser.id);
             // Talks were read since the visit: lower the mark so new ones show again.
             const raw = getMessengerRaw(updatedUser);

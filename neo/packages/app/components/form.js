@@ -43,13 +43,13 @@ async function ensureLoggedInUser() {
     for (const delay of LOGIN_USER_RETRY_DELAYS_MS) {
         if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
         const { currentUser, setCurrentUser } = useCurrentUserStore.getState();
-        if (currentUser && currentUser.id) return;
+        if (currentUser?.id) return;
         try {
             const page = await getPageData('home', false, { maxAttempts: 1, silent: true });
             const user = page?.data?.user;
             if (user?.id) {
                 const now = useCurrentUserStore.getState().currentUser;
-                if (!now || !now.id) {
+                if (!now?.id) {
                     // The same cleanup as root.js does on login.
                     clearClientSessionState();
                     setCurrentUser(user);
@@ -627,7 +627,7 @@ function FormContent({
         const sub = watchForm((values, { name: changed, type }) => {
             if (type !== 'change' || !changed) return;
             // Only a non-empty edit counts (clearing a field shouldn't turn anything on).
-            const text = stripTags(String(values[changed] ?? '')).replace(/&nbsp;/g, ' ').trim();
+            const text = stripTags(String(values[changed] ?? '')).replaceAll('&nbsp;', ' ').trim();
             if (!text) return;
             links.forEach(({ on, set }) => {
                 if (!on?.includes(changed) || !set) return;

@@ -165,7 +165,7 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
     };
 
     const saveOnReturn = () => {
-        if (state.selectedUsers.length > 0) onSaveInt();
+        if (state.selectedUsers.length > 0) void onSaveInt();
     };
     // Web: act on keyup and stop it there, or the parent Form's window keyup listener submits the
     // whole form (on keydown the modal would close before the keyup).

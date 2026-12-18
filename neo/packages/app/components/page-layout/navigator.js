@@ -45,7 +45,6 @@ function getMenuAndData(props) {
 }
 
 export default function PageLayout(props) {
-    const { currentUser, setCurrentUser } = useCurrentUser();
     const { menu: menuData, data: pageData } = useMemo(
         () => getMenuAndData(props),
         [props.data, props.blocks]
