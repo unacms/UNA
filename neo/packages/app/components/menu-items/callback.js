@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal } from 'app/design/controls';
 import { ScrollView } from 'app/design/view';
 import { fetcher } from 'app/lib/fetcher';
@@ -9,7 +9,7 @@ import { useBottomSheetData } from 'app/context/bottomsheet';
 import { Platform } from 'react-native';
 import RbList from 'app/ui/molecules/form-controls/radio-list';
 import ChkList from 'app/ui/molecules/form-controls/checkbox-list';
-import { storageClear } from 'app/lib/util';
+import { appSetting, storageClear } from 'app/lib/util';
 import Badge from 'app/ui/molecules/profile/badge';
 import Msg from 'app/ui/molecules/dialogs/msg';
 import Stripe from 'app/ui/molecules/integrations/stripe';
@@ -37,7 +37,7 @@ const refreshPage = () => {
     emitter.emit(EVENTS.page, { action: 'reload' });
 };
 
-const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal) => {
+const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle) => {
 
     const setMembership = async (val) => {
         oProps.data.value = val;
@@ -83,8 +83,26 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         return;
     }
 
+    // The native bottom sheet shows a snapshot of the menu: the real title never reaches it after the
+    // page reloads, and the pending one would stay. Close it, as connections do. 'redirect' and 'object'
+    // keep it open: they still need this item mounted.
+    if (Platform.OS !== 'web' && oProps.mode == 'dropdown-menu' && ['alert', 'alert,hide'].includes(oProps.data?.on_callback))
+        setBottomSheetData(false);
+
+    // `menu_items.callback_pending_titles`: the request may be slow, so show the expected state at once.
+    const sPendingTitle = oProps.data?.title_pending || appSetting('menu_items', 'callback_pending_titles')?.[oProps.name];
+    if (sPendingTitle)
+        setPendingTitle(sPendingTitle);
+
     let request_url = '/api.php?r=' + buttonProps.request_url;
-    const sResponse = await fetcher(request_url);
+    let sResponse;
+    try {
+        sResponse = await fetcher(request_url);
+    }
+    catch (error) {
+        setPendingTitle(false);
+        throw error;
+    }
     if (oProps.data.on_callback == 'hide') {
         setButtonProps({ ...buttonProps, visible: false });
         // Wiki delete-block: refresh the page shell so the block disappears.
@@ -134,6 +152,12 @@ export default function MenuItemCallback(oProps) {
     const [showMsg, setShowMsg] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const { showVertical } = getMenuItemFlags(oProps);
+    const [pendingTitle, setPendingTitle] = useState(false);
+
+    // The real title arrived (the page reloaded after the action): drop the pending one.
+    useEffect(() => {
+        setPendingTitle(false);
+    }, [oProps.title]);
 
     if (!buttonProps.isVisible)
         return <></>;
@@ -160,14 +184,18 @@ export default function MenuItemCallback(oProps) {
 
     const sButtonIcon = resolveMenuItemIcon(oProps, { aliases: ICON_ALIASES, preferAliases: true });
 
-    const onPress = (event) => handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal);
+    const onPress = (event) => {
+        if (pendingTitle) return undefined;
+        return handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
+    };
 
     return (
         <MenuItemActionBase
             item={oProps}
-            title={buttonProps.title}
+            title={pendingTitle || buttonProps.title}
             icon={sButtonIcon}
             onPress={onPress}
+            actionButtonProps={pendingTitle ? { disabled: true } : undefined}
             extra={
                 <>
                     <Redirect ref={redirectdRef} />
