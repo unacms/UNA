@@ -98,9 +98,12 @@ export function CoverMorphBody({
     // Web keeps an empty flow-sized box so sticky collapse can still expand.
     const hasImageBlock = coverAllowed && !collapsed
     const keepCoverFlow = coverAllowed && collapsed && Platform.OS === 'web'
+    // `more_menu_in_navbar`: only the web conductor has that navbar; on a native iPad (desktop width)
+    // the actions stay in the cover.
     const menusInNavbar =
         (isNone && isDesktop) ||
         (isDesktop &&
+            Platform.OS === 'web' &&
             !!appSetting('cover', 'more_menu_in_navbar', profileData?.module))
     // `none`: desktop skips the identity strip; narrow keeps a compact bar
     // (back, avatar, menus). Compact also applies after morph collapse.
