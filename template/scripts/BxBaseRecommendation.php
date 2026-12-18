@@ -78,8 +78,9 @@ class BxBaseRecommendation extends BxDolRecommendation
         // A compact block can also use the default page size (Who to follow).
         $aBlock = BxDolPage::getBlockProcessing();
         $aConfig = $aBlock['config_api'] ?? [];
-        if (is_string($aConfig))
+        if (is_string($aConfig)) {
             $aConfig = json_decode($aConfig, true);
+        }
         $bPreview = $bShowcaseView || !empty($aParams['rotate_preview']) || ($aConfig['content_type'] ?? '') === 'browse_simple';
         $aItems = $this->getDisplayItems($iProfileId, array_merge($aParams, [
             'start' => $iStart, 'per_page' => $iPerPage

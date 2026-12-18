@@ -1311,7 +1311,7 @@ class BxBaseServiceProfiles extends BxDol
 
         // Compact blocks declare a page size. Full suggestion directories use
         // the site default and their pager must retain its score order.
-        $aParams['rotate_preview'] = !$this->_bIsApi && !empty($aParams['per_page']);
+        $aParams['rotate_preview'] = !empty($aParams['per_page']);
 
         if(($iStartGet = bx_get('start')) !== false)
             $aParams['start'] = (int)$iStartGet;
