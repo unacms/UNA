@@ -97,6 +97,25 @@ class BxBaseServiceConnections extends BxDol
             $aResult['counts'] = $aCounts;
         }
 
+        /**
+         * @hooks
+         * @hookdef hook-system-connection_do_api 'system', 'connection_do_api' - hook to override the reply to a successful connection action (add, remove, etc) performed from the apps, e.g. to add a `redirect`
+         * - $unit_name - equals `system`
+         * - $action - equals `connection_do_api`
+         * - $object_id - not used
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `params` - [array] the request: `o` connection object, `a` action, `iid` initiator ID, `cid` content ID and others
+         *      - `connection` - [object] an instance of connection class, @see BxDolConnection
+         *      - `result` - [array] by ref, the reply with `a` (the next action), `title` and optional `counts`, can be overridden in hook processing
+         * @hook @ref hook-system-connection_do_api
+         */
+        bx_alert('system', 'connection_do_api', 0, (int)bx_get_logged_profile_id(), [
+            'params' => $aParams,
+            'connection' => $oConnection,
+            'result' => &$aResult,
+        ]);
+
         return $aResult;
     }
 
