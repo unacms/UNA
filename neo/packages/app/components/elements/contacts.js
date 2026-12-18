@@ -1,14 +1,14 @@
 import { View } from 'app/design/view';
 import Link from 'app/ui/atoms/link';
 import Profile from 'app/ui/molecules/profile/profile';
-import { UnitProfileRow, UnitRecommendation } from 'app/components/units/helpers'
+import { recommendationAction, UnitProfileRow, UnitRecommendation } from 'app/components/units/helpers'
 import { BlockWrapper } from 'app/components/block-wrapper'
 
 export default function ElementContacts({ data, blockWrapperProps }) {
     return <BlockWrapper {...blockWrapperProps}>
         <View className="px-4 overflow-y-scroll overflow-hidden">
             <View className="space-y-2">
-                {data?.length && data.map((item) => item.meta?.items?.some(action => action?.data?.type === 'recommendation') ? (
+                {data?.length && data.map((item) => recommendationAction(item) ? (
                     <UnitProfileRow key={item.id}
                         data={{ ...item, title: item.title ?? item.display_name, image: item.image ?? { src: item.url_avatar } }}
                         displaySize="sm"

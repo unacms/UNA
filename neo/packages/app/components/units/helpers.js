@@ -702,15 +702,20 @@ function recommendationControlSize(size) {
     return 'small';
 }
 
-export function UnitRecommendation({ data, params, primary = false }) {
-    const items = data?.meta?.items ?? [];
-    const itemData = items.find(item => item?.data?.type === 'recommendation' && item.data.a === 'add')?.data
+export function recommendationAction(data) {
+    const items = data?.meta?.items;
+    if (!Array.isArray(items)) return undefined;
+    return items.find(item => item?.data?.type === 'recommendation' && item.data.a === 'add')?.data
         ?? items.find(item => item?.data?.type === 'recommendation')?.data;
+}
+
+export function UnitRecommendation({ data, params, primary = false }) {
+    const itemData = recommendationAction(data);
     if (!itemData) return null;
 
     const isIgnore = itemData.a === 'ignore';
     const Recommendation = components['molecule']['recommendation'];
-    // The button is the first item of the unit's meta menu, so its look is that menu's in UNA (Studio >
+    // The action uses the unit’s meta menu style in UNA (Studio >
     // Navigation > the snippet meta menu > "Button style" / "Button size"). Borderless and small are the
     // defaults for a menu UNA leaves on Automatic.
     const buttonParams = withMenuButtonParams(
