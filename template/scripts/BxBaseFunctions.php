@@ -1502,6 +1502,12 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         return false;
     }
 
+    /** Ordered choices a template can share with the guest footer in the apps. */
+    public function getColorSchemeOptions()
+    {
+        return [];
+    }
+
     /**
      * The colour scheme menu, hidden until a trigger opens it with bx_menu_popup_inline('#' + $sId, ...).
      */

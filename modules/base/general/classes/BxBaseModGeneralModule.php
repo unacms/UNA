@@ -4922,7 +4922,7 @@ class BxBaseModGeneralModule extends BxDolModule
             $sAbstract = isset($CNF['FIELD_ABSTRACT']) && isset($aContentInfo[$CNF['FIELD_ABSTRACT']]) ? $aContentInfo[$CNF['FIELD_ABSTRACT']] : '';
 
             $sText = isset($CNF['FIELD_TEXT']) && isset($aContentInfo[$CNF['FIELD_TEXT']]) ? $aContentInfo[$CNF['FIELD_TEXT']] : '';
-            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(strip_tags($sText), 240);
+            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(bx_strip_tags_with_spaces($sText), 240);
 
             $aResults = [
                 'url' => $sUrl,

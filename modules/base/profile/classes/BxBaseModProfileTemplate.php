@@ -37,6 +37,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected $_sUnitCard;
     protected $_aUnitCardTemplates;
     protected $_sUnitCardViewIcon;
+    protected $_bCardImageChecked = false;
     
     function __construct(&$oConfig, &$oDb)
     {
@@ -149,6 +150,10 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
 
         // a card with no button to offer (a guest's, the viewer's own) opens the profile; the viewer's own says so
         if($bCard) {
+            // Resolve at most one lead image per gallery template, outside the shared unit cache.
+            if ($sTemplateSize === 'card')
+                $this->_resolveCardImage($aVars, $aData, $aParams);
+
             $aVars = array_merge($aVars, $this->_getUnitCardVars($aVars, $iProfile, !empty($aTmplVarsMeta['buttons'])));
             $sTemplate = $this->_sUnitCard;
             $this->addCss('unit_card.css');
@@ -525,6 +530,35 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 ]
             ],
         ];
+    }
+
+    protected function _resolveCardImage(&$aVars, $aData, $aParams)
+    {
+        $aConfig = &$this->_oConfig->CNF;
+        if ($this->_bCardImageChecked || empty($aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['condition']))
+            return;
+
+        $this->_bCardImageChecked = true;
+        if (empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']) || bx_is_api() || !bx_is_mobile())
+            return;
+
+        $aImage = &$aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content'];
+        $bCover = $aImage['thumb_url'] === $aVars['cover_url'];
+        $sField = $aConfig[$bCover ? 'FIELD_COVER' : 'FIELD_PICTURE'] ?? '';
+        if (empty($aParams[$bCover ? 'is_allowed_view_cover_img' : 'is_allowed_view_profile_img']) || empty($aData[$sField]))
+            return;
+
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        if (!($oGallery instanceof BxDolTranscoderImage))
+            return;
+
+        $sUrl = $oGallery->getReadyMobileImageUrl($aData[$sField], $aImage['thumb_url']);
+        if (!$sUrl)
+            return;
+
+        $aImage['thumb_url'] = $sUrl;
+        if (!empty($aImage['bx_if:card_sources']['condition']))
+            $aImage['bx_if:card_sources']['content']['gallery_src'] = bx_html_attribute($sUrl);
     }
 
     /**

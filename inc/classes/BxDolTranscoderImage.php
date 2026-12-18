@@ -202,7 +202,29 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         // Without a known density image_transcoder.php takes it from the request's cookie.
         $sDpx = $this->isDevicePixelRatioUnknown() ? '' : '&dpx=' . $this->getDevicePixelRatio();
 
-        return BX_DOL_URL_ROOT . 'image_transcoder.php?o=' . $this->_aObject['object'] . '&h=' . $mixedHandler . $sDpx . '&t=' . time() . '&s=' . $this->getHandlerSignature($mixedHandler);
+        return $this->getImageUrlPrefix($mixedHandler) . $sDpx . '&t=' . time() . '&s=' . $this->getHandlerSignature($mixedHandler);
+    }
+
+    protected function getImageUrlPrefix($mixedHandler)
+    {
+        return BX_DOL_URL_ROOT . 'image_transcoder.php?o=' . $this->_aObject['object'] . '&h=' . $mixedHandler;
+    }
+
+    /**
+     * Resolve only the deferred image the template already selected. The mobile resize
+     * limit makes both densities identical. Leave missing and private copies deferred.
+     */
+    public function getReadyMobileImageUrl($mixedHandler, $sSelectedUrl)
+    {
+        if (!str_starts_with($sSelectedUrl, $this->getImageUrlPrefix($mixedHandler) . '&t='))
+            return false;
+
+        $oMobile = $this->forCoverImage();
+        if ($oMobile === $this || !$oMobile->isFileReady($mixedHandler))
+            return false;
+
+        $iFileId = $oMobile->getPublicImageCopyId($mixedHandler);
+        return $iFileId ? $oMobile->_oStorage->getFileUrlById($iFileId) : false;
     }
 
     public function isFileReady ($mixedHandlerOrig, $isCheckOutdated = true)

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canRenderInitialFooter, footerLanguage, footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
+import { canRenderInitialFooter, footerLanguage, footerLanguageTrigger, footerThemeOptions, footerControl, footerLabel, footerSections, preferenceIcon } from './footer-menu.ts';
 
 test('Navigation can omit every footer control, including Theme', () => {
     const links = [{ name: 'about' }, { name: 'copyright' }];
@@ -50,4 +50,29 @@ test('the initial language trigger follows the request until preferences hydrate
     assert.deepEqual(footerLanguage(langs, 'en', 'en', false, 'ru'), initial);
     assert.deepEqual(footerLanguage(langs, 'auto', 'en', true, 'ru'), { currentLang: 'auto', activeLang: 'en' });
     assert.deepEqual(footerLanguage(langs, 'ru', 'ru', true, 'en'), initial);
+});
+
+test('guest theme options keep the template order and use the existing automatic preference', () => {
+    const choices = [
+        { name: 'dark', title: 'Night', icon: 'Moon' },
+        { name: 'system', title: 'Device', icon: 'Monitor' },
+        { name: 'light', title: 'Day', icon: 'Sun' },
+    ];
+    assert.deepEqual(footerThemeOptions(choices), [
+        { id: 'dark', title: 'Night', icon: 'Moon' },
+        { id: 'auto', title: 'Device', icon: 'Monitor' },
+        { id: 'light', title: 'Day', icon: 'Sun' },
+    ]);
+    assert.deepEqual(footerThemeOptions(), []);
+    assert.deepEqual(footerThemeOptions([{ name: 'other', title: 'Other', icon: 'Moon' }]), []);
+});
+
+test('guest language trigger honours icon-only, code and older glyph preferences', () => {
+    const code = { label: 'EN', accessibilityLabel: 'EN, Language: English', tooltip: 'Language: English', showImage: false };
+    assert.deepEqual(footerLanguageTrigger({}, 'en', code.tooltip, 'English'), code);
+    assert.deepEqual(footerLanguageTrigger({ icon: 'Languages', icon_only: '0' }, 'en', code.tooltip, 'English'), { ...code, showImage: true });
+    assert.deepEqual(footerLanguageTrigger({ image: '/icon', icon_only: 1 }, 'en', code.tooltip, 'English'),
+        { label: undefined, accessibilityLabel: code.tooltip, tooltip: code.tooltip, showImage: true });
+    assert.deepEqual(footerLanguageTrigger({}, 'en', undefined, 'English'),
+        { label: undefined, accessibilityLabel: 'English', tooltip: 'English', showImage: true });
 });

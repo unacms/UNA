@@ -154,6 +154,10 @@ function linkifyText(text) {
         }
         let token = match
         let trailing = ''
+        // An escaped "<", ">" or quote ends the URL, as the character itself does.
+        const entity = token.search(/&(?:lt|gt|quot);/i)
+        const rest = entity === -1 ? '' : token.slice(entity)
+        if (rest) token = token.slice(0, entity)
         const tm = token.match(TRAILING_PUNCT_RE)
         if (tm) {
             trailing = tm[0]
@@ -167,7 +171,7 @@ function linkifyText(text) {
         }
         if (!token) return match
         const href = /^https?:\/\//i.test(token) ? token : 'https://' + token
-        return `<a href="${href}">${token}</a>${trailing}`
+        return `<a href="${href}">${token}</a>${trailing}${rest}`
     })
 }
 

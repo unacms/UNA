@@ -329,17 +329,36 @@ class BxTemplFunctions extends BxBaseFunctions
         return BxDolModule::getInstance($this->_sModule)->_oConfig->getColorScheme() == 'auto';
     }
 
+    public function getColorSchemeOptions()
+    {
+        if(!$this->isColorSchemeSwitchable())
+            return [];
+
+        $aOptions = [];
+        foreach([1 => ['sun', 'light'], 2 => ['moon', 'dark'], 0 => ['monitor', 'system']] as $iCode => list($sIcon, $sName))
+            $aOptions[$iCode] = [
+                'name' => $sName,
+                'icon' => $sIcon,
+                'title' => _t('_bx_artificer_txt_color_scheme_' . $sName),
+            ];
+
+        return $aOptions;
+    }
+
     /**
      * Light, Dark and System. Each option carries its code (data-bx-color-scheme) so the visitor's choice can be
      * marked (oBxArtificerUtils.setColorSchemeIcon); several menus can be on one page, each with its own id.
      */
     public function getColorSchemeMenu($sId)
     {
-        if(!$this->isColorSchemeSwitchable())
+        $aOptions = $this->getColorSchemeOptions();
+        if(!$aOptions)
             return '';
 
         $aMenu = [];
-        foreach([1 => ['sun', 'light'], 2 => ['moon', 'dark'], 0 => ['desktop', 'system']] as $iCode => list($sIcon, $sTitle))
+        foreach($aOptions as $iCode => $aOption) {
+            // Preserve the existing DOM id and CSS class for the System item.
+            $sIcon = $aOption['name'] == 'system' ? 'desktop' : $aOption['icon'];
             $aMenu[] = [
                 'id' => $sId . '-' . $sIcon,
                 'name' => $this->_sModule . '-css-' . $sIcon,
@@ -347,10 +366,11 @@ class BxTemplFunctions extends BxBaseFunctions
                 'link' => 'javascript:void(0)',
                 'onclick' => "javascript:oBxArtificerUtils.setColorScheme(" . $iCode . "); $('#" . $sId . "').dolPopupHide();",
                 'target' => '_self',
-                'icon' => $sIcon == 'desktop' ? 'monitor' : $sIcon,
-                'title' => _t('_bx_artificer_txt_color_scheme_' . $sTitle),
+                'icon' => $aOption['icon'],
+                'title' => $aOption['title'],
                 'attrs_add' => 'data-bx-color-scheme="' . $iCode . '"',
             ];
+        }
 
         $oMenu = new BxTemplMenu(['template' => 'menu_vertical.html', 'menu_id'=> $sId . '-items', 'menu_items' => $aMenu]);
 

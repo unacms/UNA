@@ -2093,9 +2093,10 @@ BLAH;
         $bTagsAllowed = $bHtml || $bCode || ($aInput['html_tags'] ?? false);
         $sValue = '';
         if(isset($aInput['value'])) {
-            // Code keeps its entities: an "&copy;" or "&lt;" left as it is would be shown by the browser as its
-            // character, and the save would store the character in place of the entity.
-            if($bCode) {
+            // Code and HTML keep their entities: an "&copy;" or "&lt;" left as it is would be shown by the browser as
+            // its character. The save would store the character in place of the entity, and in HTML a "&lt;b&gt;"
+            // written as text would become a tag.
+            if($bCode || $bHtml) {
                 $sValue = htmlspecialchars((string)$aInput['value'], ENT_COMPAT, 'UTF-8');
             }
             else {

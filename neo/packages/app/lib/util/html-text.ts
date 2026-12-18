@@ -271,7 +271,7 @@ function escapeRegExp(string: string): string {
 export function clearLinks<T extends string | null | undefined>(text: T): T {
     if (!text)
         return text;
-    const regex = new RegExp(`(\\bsrc\\s*=\\s*["']\\s*)?${escapeRegExp(UNA_URL)}`, 'gi');
+    const regex = new RegExp(`(\\bsrc\\s*=\\s*["']\\s*)?${escapeRegExp(UNA_URL)}/?`, 'gi');
     return text!.replace(regex, (match, src) => (src ? match : '/')) as T;
 }
 

@@ -17,6 +17,7 @@ function BxDonationsMain(oOptions) {
     this._iAnimationSpeed = oOptions.iAnimationSpeed == undefined ? 'slow' : oOptions.iAnimationSpeed;
     this._aHtmlIds = oOptions.aHtmlIds == undefined ? {} : oOptions.aHtmlIds;
     this._oRequestParams = oOptions.oRequestParams == undefined ? {} : oOptions.oRequestParams;
+    this._sCsrfToken = oOptions.csrf_token == undefined ? '' : oOptions.csrf_token;
 }
 
 BxDonationsMain.prototype.changeType = function(oLink, sType) {
@@ -36,7 +37,8 @@ BxDonationsMain.prototype.other = function(oLink, sBillingType) {
     var fOnOk = function(oPopup) {
         var oParams = jQuery.extend({}, $this._getDefaultParams(), {
             btype: sBillingType,
-            amount: $(oPopup).find("input[type = 'text']").val()
+            amount: $(oPopup).find("input[type = 'text']").val(),
+            csrf_token: $this._sCsrfToken
         });
 
         $.get(

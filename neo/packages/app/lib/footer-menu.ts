@@ -60,3 +60,29 @@ export function footerLanguage(langs: string[], lang: string | null | undefined,
     const currentLang = resolveFooterLang(langs, hydrated ? lang : undefined, code);
     return { currentLang, activeLang: currentLang === 'auto' ? code : currentLang };
 }
+
+type FooterScheme = { name: string; title: string; icon: string };
+
+/** Only map known preferences. Web links and callbacks are never app actions. */
+export function footerThemeOptions(schemes?: FooterScheme[]) {
+    if (!Array.isArray(schemes)) return [];
+    return schemes.flatMap(scheme => {
+        const id = scheme?.name === 'system' ? 'auto' : scheme?.name;
+        if (id !== 'auto' && id !== 'light' && id !== 'dark') return [];
+        if (typeof scheme?.title !== 'string' || !scheme.title || typeof scheme.icon !== 'string') return [];
+        return [{ id, title: scheme.title, icon: scheme.icon }];
+    });
+}
+
+/** The spoken name starts with the visible language code, just as on UNA. */
+export function footerLanguageTrigger(item: FooterItem, code: string, caption: string | undefined, fallback: string) {
+    const hasImage = !!(item.icon || item.image);
+    const showCode = hasImage ? Number(item.icon_only) !== 1 : !!caption;
+    const label = showCode ? code.toUpperCase() : undefined;
+    return {
+        label,
+        showImage: hasImage || !showCode,
+        accessibilityLabel: caption && label ? `${label}, ${caption}` : caption || fallback,
+        tooltip: caption || fallback,
+    };
+}

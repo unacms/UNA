@@ -202,6 +202,20 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
         $this->addCustomConditions($CNF, $oProfileAuthor, $sMode, $aParams);
     }
 
+    protected function addCustomConditions($CNF, $oProfile, $sMode, $aParams)
+    {
+        parent::addCustomConditions($CNF, $oProfile, $sMode, $aParams);
+
+        //--- Discussions in categories the viewer may not see
+        $aRestrictedCategories = $this->oModule->getRestrictedCategoryIds();
+        if(!empty($aRestrictedCategories))
+            $this->aCurrent['restriction']['categoryLevels'] = [
+                'value' => $aRestrictedCategories,
+                'field' => $CNF['FIELD_CATEGORY'],
+                'operator' => 'not in',
+            ];
+    }
+
     function getAlterOrder()
     {
         $aSql = array();
