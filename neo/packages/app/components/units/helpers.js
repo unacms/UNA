@@ -703,7 +703,9 @@ function recommendationControlSize(size) {
 }
 
 export function UnitRecommendation({ data, params, primary = false }) {
-    const itemData = data?.meta?.items?.[0]?.data;
+    const items = data?.meta?.items ?? [];
+    const itemData = items.find(item => item?.data?.type === 'recommendation' && item.data.a === 'add')?.data
+        ?? items.find(item => item?.data?.type === 'recommendation')?.data;
     if (!itemData) return null;
 
     const isIgnore = itemData.a === 'ignore';
@@ -725,6 +727,7 @@ export function UnitRecommendation({ data, params, primary = false }) {
                 button_size: recommendationControlSize(buttonParams.button_size),
                 button_full_width: false,
                 only_icon: params?.only_icon ?? isIgnore,
+                profile_row: true,
                 button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : buttonParams.button_border_shape),
             }}
         />
@@ -984,7 +987,7 @@ export function UnitProfileRow({
     delete neoLinkProps.classNames;
 
     return (
-        <Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
+        <Row className={cn('@container/profile-row w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
             {/* Wrap the action before it squeezes the profile down to just the avatar. */}
             <View className="min-w-0 max-w-full grow shrink basis-32 flex-row">
                 <NeoButtonLink

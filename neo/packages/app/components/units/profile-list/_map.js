@@ -9,6 +9,7 @@ const UnitDefault = dynamic(() => import('./default'), { loading: DynamicFallbac
 
 export const componentsMapDefault = {
     'bx_persons': UnitPerson,
+    'bx_organizations': UnitPerson,
     'bx_groups': UnitGroups,
     'bx_spaces': UnitSpaces,
     'default': UnitDefault,
