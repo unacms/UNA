@@ -510,8 +510,9 @@ export const PageHeaderBody = memo(({
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
     // builds (facebook/react-native#52349).
     const { width: windowWidth } = useWindowDimensions();
+    const isLogoMarkBelowLg = appSetting('layout', 'header')?.logo_mark_below_lg !== false;
     let logoSize = null;
-    if (!isWeb) logoSize = screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
+    if (!isWeb) logoSize = !isLogoMarkBelowLg || screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
     const ContextSelector = components['molecule']['context_selector'];
     const HeaderElement = components['molecule']['header_element'];
     const pathname = usePathname();
@@ -554,7 +555,7 @@ export const PageHeaderBody = memo(({
     const Logo = (
         <>
             {/* Below lg, keep the mark centred in a regular button at either density. */}
-            {(isWeb || logoSize === 'compact') && <View className="lg:hidden">
+            {isLogoMarkBelowLg && (isWeb || logoSize === 'compact') && <View className="lg:hidden">
                 <NeoButtonLink
                     href="/home"
                     alt={t('Home')}
@@ -568,7 +569,7 @@ export const PageHeaderBody = memo(({
                 </NeoButtonLink>
             </View>}
             {/* Preserve the full logo's link target when the artwork shrinks. */}
-            {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
+            {(isWeb || logoSize === 'desktop') && <View className={isLogoMarkBelowLg ? 'hidden lg:flex neo-header-logo' : 'flex neo-header-logo'}>
                 <Link href="/home" alt={t('Home')} className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1">
                     {appStatic('logo', { ...logoProps, mode: 'full' })}
                 </Link>
