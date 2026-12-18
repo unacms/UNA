@@ -2,7 +2,7 @@ import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { fetcher } from 'app/lib/fetcher';
 import { useState, useEffect, useRef, useCallback, useMemo, type ComponentType, type ReactNode } from 'react';
-import { appSetting, isNativeTabsEnabled } from 'app/lib/util'
+import { appSetting, isNativeTabsEnabled, decodeText, stripTags } from 'app/lib/util'
 import { Platform, type ViewStyle } from 'react-native'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { playCue } from 'app/lib/sound'
@@ -86,6 +86,10 @@ type MessengerProps = {
  * Composer (small screens: stacked list ↔ chat; web desktop: resizable
  * two-column split inside the UNA block).
  */
+// UNA creates a talk as soon as it is opened (Message button, "+"), before any message.
+// Search results carry no total_messages: only a known zero counts as empty.
+const isEmptyConvo = (convo?: Convo) => convo?.total_messages != null && Number(convo.total_messages) === 0;
+
 export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchConvos, data, pageData, onSave, addButtons, menuItems, menuIndex, onMenuChange }: MessengerProps) {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
@@ -128,6 +132,12 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const [convosData, setConvosData] = useState<Convo[]>((convos && convos.data) || []);
     const selectedConvoIndex = convosData && convoId ? convosData.findIndex(item => item.id === convoId) : -1;
     const selectedConvo: Convo | undefined = selectedConvoIndex >= 0 ? convosData[selectedConvoIndex] : undefined;
+    // An empty talk stays out of the list until its first message, unless it is the one open now.
+    const visibleConvos = useMemo(
+        () => convosData.filter((convo) => !isEmptyConvo(convo) || (convo.id === convoId && panelsVisible.jots)),
+        [convosData, convoId, panelsVisible.jots]
+    );
+    const visibleConvoIndex = convoId ? visibleConvos.findIndex((item) => item.id === convoId) : -1;
     const { currentUser } = useCurrentUser();
     const currentUserId = currentUser ? currentUser.id : undefined;
 
@@ -408,7 +418,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     useEffect(() => {
         if (isSmallScreen) return;
         if (convos && convos.menu && convos.menu !== selectedMenu) return;
-        const first = convosData[0];
+        const first = convosData.find((convo) => !isEmptyConvo(convo));
         if (convoId == '' && first) {
             setConvoId(first.id);
             syncConvoUrl(first.id);
@@ -505,8 +515,13 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
                         nextConvos[targetIndex] = {
                             ...targetConvo,
-                            message: latestJot.message ?? targetConvo.message,
+                            // The jot is HTML; the list preview is plain text, as in get_convos_list.
+                            message: latestJot.message != null
+                                ? decodeText(stripTags(String(latestJot.message).replace(/<br\s*\/?>/gi, ' ')))
+                                : targetConvo.message,
                             date: latestJot.created ?? targetConvo.date,
+                            // Not an empty talk any more: it stays in the list.
+                            total_messages: Math.max(1, Number(targetConvo.total_messages) || 0),
                         };
                         return nextConvos;
                     });
@@ -631,13 +646,19 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         return () => subscription.remove();
     }, [isSmallScreen, showConvo]);
 
-    // After delete / leave: the list is refetched, the first talk of the current one is opened.
+    // After delete / leave: the list is refetched and the next talk opens (never the one just left,
+    // which the old list still holds). Small screens go back to the list.
     const openFirstConvo = useCallback(() => {
         fetchConvos();
-        const first = convos && convos.data ? convos.data[0] : undefined;
-        setConvoId(first ? first.id : '');
-        syncConvoUrl(first?.id);
-    }, [convos, fetchConvos, syncConvoUrl]);
+        const next = convos?.data?.find((item) => item.id !== selectedConvo?.id && !isEmptyConvo(item));
+        if (isSmallScreen || !next) {
+            setConvoId('');
+            showConvo();
+            return;
+        }
+        setConvoId(next.id);
+        syncConvoUrl(next.id);
+    }, [convos, fetchConvos, syncConvoUrl, selectedConvo?.id, isSmallScreen, showConvo]);
 
     const deleteConvo = useCallback(async () => {
         let request_url = '/api.php?r=bx_messenger/delete_convo/Services&params=' + JSON.stringify({ lot: selectedConvo?.id2 });
@@ -907,7 +928,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         // Small screens show the list or the chat, never both, so a "current" row
         // would only linger after Back. Desktop keeps it highlighted next to the open chat.
         renderItem: ({ item, index }: { item: Convo; index: number }) => (
-            <ItemConvo selectedIndex={isSmallScreen ? -1 : selectedConvoIndex} item={item} index={index} changeConvo={changeConvo} />
+            <ItemConvo selectedIndex={isSmallScreen ? -1 : visibleConvoIndex} item={item} index={index} changeConvo={changeConvo} />
         ),
     };
 
@@ -932,7 +953,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                 {panelsVisible.convos && <View className='w-full'>
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         onSearch={handleSearch}
                         addButtons={addButtons}
                         isSmallScreen={true}
@@ -1023,7 +1044,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             left={
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         panelHeight={contentHeight}
                         listHeight={contentHeight}
                         onSearch={handleSearch}
