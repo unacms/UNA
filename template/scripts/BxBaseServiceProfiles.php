@@ -1257,10 +1257,35 @@ class BxBaseServiceProfiles extends BxDol
         ]);
     }
 
+    /**
+     * Pages supplies a native array. Direct app requests supply a JSON envelope.
+     * Only share presentation settings with a preview, never the recommendation
+     * object, target profile or eligibility filters.
+     */
+    protected function _getRecommendationBrowseParams($aParams)
+    {
+        if (!$this->_bIsApi) {
+            return $aParams;
+        }
+        if (!is_array($aParams)) {
+            return bx_api_get_browse_params($aParams, true);
+        }
+
+        $aBlock = BxDolPage::getBlockProcessing();
+        $aConfig = $aBlock['config_api'] ?? [];
+        if (($aConfig['content_type'] ?? '') !== 'browse_simple') {
+            return [];
+        }
+
+        return [
+            'per_page' => bx_api_get_per_page($aParams['per_page'] ?? 0, 0),
+            'empty_state' => !empty($aParams['empty_state']),
+        ];
+    }
+
     public function serviceBrowseRecommendationsFriends ($iProfileId = 0, $aParams = [])
     {
-        if($this->_bIsApi)
-            $aParams = bx_api_get_browse_params($aParams, true);
+        $aParams = $this->_getRecommendationBrowseParams($aParams);
 
         return $this->_serviceBrowseRecommendations($iProfileId, array_merge([
             'object' => 'sys_friends',
@@ -1270,8 +1295,7 @@ class BxBaseServiceProfiles extends BxDol
 
     public function serviceBrowseRecommendationsSubscriptions ($iProfileId = 0, $aParams = [])
     {
-        if($this->_bIsApi)
-            $aParams = bx_api_get_browse_params($aParams, true);
+        $aParams = $this->_getRecommendationBrowseParams($aParams);
 
         $aModules = bx_srv('system', 'get_modules_by_type', ['profile', ['name_as_key' => true]]);
         
@@ -1342,8 +1366,9 @@ class BxBaseServiceProfiles extends BxDol
             // A preview ('browse_simple') with nothing to suggest says why, as the site does, where its block asks for
             // it, and is left out otherwise: the bare data isn't a block the apps draw.
             if($bBrowseSimple && empty($aData['data'])) {
-                if(!$aPreview['empty_state'])
+                if (!($aBlock['config_api']['empty_state'] ?? $aParams['empty_state'])) {
                     return [];
+                }
 
                 $sUrl = $this->_getRecommendationsEmptyStateUrl();
                 return [bx_api_get_msg('', ['ext' => ['empty_state' => BxDolEmptyState::forApi([
@@ -2031,7 +2056,7 @@ class BxBaseServiceProfiles extends BxDol
      * A list block's preview in the apps, from the App config of the block being drawn (Studio > Pages > block):
      * `content_type` 'browse_simple' (the items come with the block, none means no block), `per_page` (how many, from
      * 1 to 50; the services' own number otherwise) and `empty_state` (say why it's empty instead of leaving it out).
-     * The block's own service params don't reach a service in the apps (bx_api_get_browse_params takes the client's).
+     * Recommendation previews also accept the shared block settings when the app has no override.
      */
     protected function _getApiBlockPreview()
     {
