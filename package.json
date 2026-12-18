@@ -169,7 +169,7 @@
     "@tanstack/ai-react": "^0.24.1",
     "@tanstack/ai-utils": "^1.0.0",
     "@tanstack/devtools-event-client": "^0.5.1",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.7",
     "bower": "^1.8.14",
     "lucide": "^1.91.0",
