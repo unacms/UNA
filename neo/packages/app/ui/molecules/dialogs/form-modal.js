@@ -184,6 +184,20 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         return null;
 
     if (modalView == 'content_page') {
+        // The post was deleted or hidden after the feed loaded: its page comes with no blocks.
+        const pageStatus = Number(pageData?.page_status);
+        if (pageStatus === 404 || pageStatus === 403) {
+            return (
+                <Modal onClose={handleClose} onVisible={true} padding="" outerClickClose={isWeb} usePadding={true}>
+                    <View className="items-center justify-center py-12 px-4">
+                        <Text className="text-base text-muted-foreground text-center">
+                            {pageStatus === 404 ? t('This post is no longer available') : t("You can't view this post")}
+                        </Text>
+                    </View>
+                </Modal>
+            );
+        }
+
         const authorData = BlockDataByType(pageData, 'entity_author');
         const Component = components['layout']['post'];
         const layout = getLayoutName(pageData, 'item');
