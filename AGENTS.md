@@ -131,6 +131,16 @@ Everything that can be installed from this repository is maintained: a site may 
 
 `$aHiddenModules` in `install/classes/BxDolInstallSiteConfig.php` is separate: it only hides a module from the install wizard, with no notice, for modules that new sites shouldn't get but that aren't deprecated.
 
+## Site metrics
+
+`GET /observability/metrics` serves Prometheus text for monitoring (`BxDolMetrics`, `TemplServicesObservability`). It is off until an admin checks "Enable metrics endpoint" in Studio > Settings > Metrics and a token exists; the token goes in an `Authorization: Bearer` header only. The metrics come from `sys_objects_metrics`, the admin picks which are served in `sys_metrics_active`, and the text is cached for `sys_metrics_cache_time` seconds.
+
+- **Adding a metric.** A module inserts a row into `sys_objects_metrics` from its `enable.sql` and deletes it in `disable.sql`. The row names a class extending `BxDolMetric` (`class_name`, and `class_file` relative to the site root, loaded only while the module is enabled). `object` is the Prometheus name: lowercase, prefixed `una_`, `_total` only for a counter, a unit suffix such as `_seconds` or `_timestamp_seconds` where it applies. `title` is a language key; `help` is plain English. A metric is never selected by default on a site, except the five system ones. A new row in `enable.sql` needs an `enable` migration (`migrations/README.md`).
+- **Cheap by design.** A collector uses an indexed count or a cheap read, never a full table scan or a join over a large table, and does not run per request: the result is cached. Return `null` as a value when it cannot be computed (it is written as `NaN`) and no samples when there is nothing to report.
+- **No personal data.** Samples carry no usernames, emails, IPs or other identifiers, and label values come from a small, bounded set. A label value that grows with the content is a cardinality problem for the monitoring system.
+- **The token is a secret.** Never log it, never put it in a URL, an error message, an export or a test fixture committed to git. It is excluded from Studio's settings export (`BxDolStudioOptions::download`); a new place that copies or prints settings must skip `sys_metrics_token` too. Compare it with `hash_equals`.
+- **Cron health.** `sys_cron_success_time` is set only by a run of `periodic/cron.php` in which every job finished without an exception. A new cron job must throw on failure rather than swallow the error, or the metric reports a healthy cron that is not.
+
 ## NEO (`neo/`)
 
 `neo/` is NEO, the Next.js and Expo client for UNA, kept here as a git subtree. Before changing anything under `neo/`, read [`neo/AGENTS.md`](neo/AGENTS.md). Claude Code loads it through `neo/CLAUDE.md` when it opens a file there.
