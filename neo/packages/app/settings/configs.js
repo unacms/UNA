@@ -27,6 +27,11 @@ export const settingsConfigs = {
         // the app. false: Back at a tab root closes the app.
         back_to_home_tab: false,
         allow_font_scaling: true,
+        // With allow_font_scaling on: the largest system font scale native text follows (e.g. 1.35, about
+        // the top of the regular iOS Text Size slider). null or 0 = no cap.
+        max_font_scale: null,
+        // The font scale profile badge texts follow at most (1 = never larger). null = as other text.
+        badge_max_font_scale: null,
         // Expo UI NeoButton (iOS SwiftUI / Android Material).
         expo_ui_buttons: true,
         // System tab bar (expo-router NativeTabs). Requires expo_ui_buttons.

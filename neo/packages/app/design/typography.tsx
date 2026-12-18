@@ -7,7 +7,18 @@ const isWeb = Platform.OS === 'web'
 // Use DOM element on web so Tailwind classes apply without NativeWind babel
 const Text_: any = isWeb ? 'span' : NativeText
 
-const noScale = isWeb  || appSetting('native', 'allow_font_scaling')? {} : { allowFontScaling: false }
+/**
+ * The system font size (iOS Dynamic Type, Android font scale) on native: `allow_font_scaling` off
+ * ignores it; on, text follows it up to `max_font_scale` (null or 0: no cap).
+ */
+function fontScaleProps() {
+    if (isWeb) return {}
+    if (!appSetting('native', 'allow_font_scaling')) return { allowFontScaling: false }
+    const maxScale = Number(appSetting('native', 'max_font_scale')) || 0
+    return maxScale > 0 ? { maxFontSizeMultiplier: maxScale } : {}
+}
+
+const noScale = fontScaleProps()
 
 /** Web-only DOM props callers pass through Text/headings (ignored on native). */
 type WebTextExtras = {
