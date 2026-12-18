@@ -86,8 +86,11 @@ export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     }, [dynamicData])
 
     return (
+        // An outside click would lose the edited text: only the popup's own close closes it.
         <Modal
             onVisible={true}
+            onClose={() => { setViewState({ view: '' }) }}
+            outerClickClose={false}
             transparent={true}
             headerBorder={true}
             padding=" "

@@ -1,7 +1,8 @@
 import { Text } from 'app/design/typography'
 import { View } from 'app/design/view'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { useModal } from 'app/context/jotai/modal'
 import { appSetting, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util'
 import { useCurrentUser, clearNotifications } from 'app/context/user'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
@@ -16,6 +17,12 @@ export default function ({ buttonProps, children, tooltip, fullWidth, uri }) {
     const [ntfsOpen, setNtfsOpen] = useState(false)
     const notifCount = currentUser.notifications
     const { t } = useTranslation()
+    const modalVisible = useModal().visible
+
+    // A post notification opens the post in the popup (no link event): close the dropdown under it.
+    useEffect(() => {
+        if (modalVisible) setNtfsOpen(false)
+    }, [modalVisible])
 
     let data = {
         request_url: '/api.php?r=bx_notifications/get_data/&params[]=',

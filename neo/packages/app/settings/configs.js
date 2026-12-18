@@ -108,6 +108,8 @@ export const settingsConfigs = {
     },
     messenger: {
         url: '/messenger', 
+        // Desktop: Enter sends the message (Shift+Enter is a new line). false: Enter is a new line.
+        submit_on_enter_desktop: true,
         back_button: false, 
         // UNA counts every talk with unread messages, also ones the inbox doesn't list, so the bubble
         // may never reach 0. true: opening the messenger clears the bubble (like notifications), and it

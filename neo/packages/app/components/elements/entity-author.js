@@ -131,6 +131,9 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
                 <Redirect ref={redirectdRef} />
                 {viewState.view == 'edited' && (<Modal
                     onVisible={true}
+                    // An outside click would lose the edited text: only the popup's own close closes it.
+                    onClose={() => { setViewState({ view: '' }) }}
+                    outerClickClose={false}
                     transparent={true}
                     headerBorder={true}
                     padding=' '

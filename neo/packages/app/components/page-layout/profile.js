@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, memo, useCallback, useRef } from 'react';
 import { appSetting, getBlocksFromData, getPageData, isWeb } from 'app/lib/util';
 import { useScreenTier } from 'app/context/measure';
 import { isPageCoverHiddenOn } from 'app/lib/page-cover';
-import { useFocusEffect, useIsFocused } from 'app/lib/hooks/router'
+import { useFocusEffect, useIsFocused, useRouter } from 'app/lib/hooks/router'
 import { useCurrentUser } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { patchCachedPageDataByUrl } from 'app/lib/cache/native-tab-page-cache';
@@ -30,8 +30,11 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     const [pageData, setPageData] = useState(data);
     const { currentUser, setCurrentUser } = useCurrentUser();
 
+    // A refetched page may come back under another url (the conductor then selects that tab, e.g. Posts).
+    const adoptedRef = useRef(false);
     const adoptPageData = useCallback((next) => {
         if (!next) return;
+        adoptedRef.current = true;
         const stamped = {
             ...next,
             timestamp: Date.now(),
@@ -50,6 +53,24 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     // page is the one on screen: the apps keep a profile mounted in a tab the viewer left.
     const refreshedInformer = pageData?.user?.informer;
     const isFocused = useIsFocused();
+
+    // Native: keep the screen's url on the page a refetch came back with, or it still names the tab
+    // that was clicked. Only for refetched pages (not the shell's own), and only on screen.
+    const router = useRouter();
+    const shownUrlRef = useRef(pageData?.url);
+    useEffect(() => {
+        const trim = (url) => String(url || '').replace(/^\/+/, '');
+        const previous = shownUrlRef.current;
+        shownUrlRef.current = pageData?.url;
+        const adopted = adoptedRef.current;
+        adoptedRef.current = false;
+        if (!adopted || !isFocused || !pageData?.url || !previous || trim(pageData.url) === trim(previous)) return;
+        try {
+            router?.setParams?.({ url: '/' + trim(pageData.url) });
+        } catch {
+            // No router outside a screen.
+        }
+    }, [pageData?.url]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         if (!isFocused || !currentUser || !Array.isArray(refreshedInformer)) return;
         if (JSON.stringify(refreshedInformer) !== JSON.stringify(currentUser.informer || []))

@@ -3,6 +3,8 @@
 export const settingsForms = {
     forms: {
         single_editor: true,
+        // How the date field shows the chosen month: '2-digit' (05), 'short' (May), 'long' (May, in full).
+        date_display_month: '2-digit',
         optional_text: '', // OLD appSetting('layout', 'form_fields_optional_text')
         mandatory_icon: 'Asterisk', // OLD appSetting('layout', 'form_fields_mandatory_icon')
         auto_ghosts_in_files: true,
