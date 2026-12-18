@@ -42,6 +42,13 @@ export const settingsForms = {
             'bx_timeline_post_add_profile',
         ],
 
+        /*
+         * Per form display: when the person edits a field listed in `on` (a non-empty value), set the
+         * fields in `set`. Server prefill, reset and setValue never trigger it. Example:
+         * { bx_group_edit: [{ on: ['writing_prompt'], set: { show_prompt: 1 } }] }
+         */
+        field_links: {},
+
         password_eye_button: {
             image: {
                 visible: 'Eye',

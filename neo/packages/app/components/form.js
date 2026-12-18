@@ -10,7 +10,7 @@ import { selectorInitialValue } from 'app/lib/form/field-initial-values'
 import { isFileFieldKey } from 'app/lib/form/file-fields'
 import { View, Row } from 'app/design/view'
 import { components } from 'app/components/registry';
-import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual, decodeText } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual, decodeText, stripTags } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import { sessionCacheGet, sessionCacheSet } from 'app/lib/util/storage';
 import { Platform } from 'react-native';
@@ -573,6 +573,28 @@ function FormContent({
             _handleSubmit();
         }
     }, [isSubmit, _handleSubmit]);
+
+    // Field links (`forms.field_links`): a person's edit of a trigger field sets dependent fields.
+    // Only `type === 'change'` (their input), so server prefill / reset / setValue never trigger it.
+    const formDisplay = formBundle.form?.params?.display;
+    const { watch: watchForm, setValue: setFormValue } = methods;
+    useEffect(() => {
+        const links = appSetting('forms', 'field_links')?.[formDisplay];
+        if (!Array.isArray(links) || !links.length) return undefined;
+        const sub = watchForm((values, { name: changed, type }) => {
+            if (type !== 'change' || !changed) return;
+            // Only a non-empty edit counts (clearing a field shouldn't turn anything on).
+            const text = stripTags(String(values[changed] ?? '')).replace(/&nbsp;/g, ' ').trim();
+            if (!text) return;
+            links.forEach(({ on, set }) => {
+                if (!on?.includes(changed) || !set) return;
+                Object.keys(set).forEach((target) => {
+                    if (values[target] != set[target]) setFormValue(target, set[target], { shouldDirty: true });
+                });
+            });
+        });
+        return () => sub.unsubscribe();
+    }, [formDisplay, watchForm, setFormValue]);
 
     // watch() subscribes the whole Form to every field write. Only filter
     // (onChange) forms need that; kitchen-sink / regular submit forms do not.
