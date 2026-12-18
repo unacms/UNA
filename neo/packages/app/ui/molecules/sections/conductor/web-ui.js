@@ -497,9 +497,14 @@ export const TabSceneColumns = ({
     const storedSizes = panelSizes[panelSizesKey]
     useLayoutEffect(() => {
         if (typeof window === 'undefined') return
-        const next = storedSizes || defaultLayouts
-        if (next) groupRef.current?.setLayout(next)
-    }, [storedSizes, defaultLayouts, pageRoute])
+        // Sizes fit only the same panels: a page whose cell came back empty (or a size saved for
+        // another set of panels) would throw "Invalid N panel layout", so the panels keep their own sizes.
+        const panelCount = 1 + (isLeftColumn ? 1 : 0) + (isRightColumn ? 1 : 0)
+        const fits = (sizes) => Array.isArray(sizes) && sizes.length === panelCount &&
+            Math.abs(sizes.reduce((sum, size) => sum + Number(size), 0) - 100) < 1
+        if (fits(storedSizes)) groupRef.current?.setLayout(storedSizes)
+        else if (fits(defaultLayouts)) groupRef.current?.setLayout(defaultLayouts)
+    }, [storedSizes, defaultLayouts, pageRoute, isLeftColumn, isRightColumn])
 
     // Scroll the new tab into view. Runs twice — synchronously and on the next
     // frame — because the list height is not final until it has painted.
