@@ -137,6 +137,7 @@ export default function ElementRecommendations(props) {
     if (props.params?.button_style) {
         // Size this label against the row, including sidebars on wide screens.
         // Text-only actions must stay visible even when the row is narrow.
+        const iconLabel = buttonProps.onlyIcon ? (props.title || t('Remove')) : undefined;
         const responsive = props.params.profile_row && !!icon && !!title && !buttonProps.onlyIcon;
         return (
             <NeoButton
@@ -146,7 +147,7 @@ export default function ElementRecommendations(props) {
                 controlSize={props.params?.button_size}
                 borderShape={props.params?.button_border_shape}
                 width={props.params?.button_full_width ? 'fill' : 'auto'}
-                accessibilityLabel={responsive ? title : (buttonProps.onlyIcon ? (props.title || t('Remove')) : undefined)}
+                accessibilityLabel={responsive ? title : iconLabel}
                 classNames={responsive && Platform.OS === 'web' ? { text: 'hidden @xs/profile-row:block' } : undefined}
                 onPress={(event) => doRecommendation(actionName, event)}
                 disabled={disabled}
