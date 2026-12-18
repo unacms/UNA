@@ -378,6 +378,47 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testRecommendationBlocksUseStudioLimitsInTheApps(): void
+    {
+        $aPeople = [$this->createMember('Preview One'), $this->createMember('Preview Two')];
+        $this->bxLoginAsAdmin();
+        $iViewer = (int)bx_get_logged_profile_id();
+        $this->assertGreaterThan(0, $iViewer);
+        foreach ($aPeople as $iPerson) {
+            foreach (['sys_friends', 'sys_subscriptions'] as $sObject) {
+                $this->seedRecommendation($sObject, $iViewer, $iPerson, 50);
+            }
+        }
+
+        $aGet = $_GET;
+        $aBlock = BxDolPage::getBlockProcessing();
+        try {
+            $_GET['api'] = 1;
+            unset($_GET['per_page'], $_GET['start']);
+            // The profile creation request used HTML renderers. Start a fresh API request.
+            unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends'], $GLOBALS['bxDolClasses']['BxDolRecommendation!sys_subscriptions']);
+            $oService = new BxTemplServiceProfiles();
+            foreach (['serviceBrowseRecommendationsFriends', 'serviceBrowseRecommendationsSubscriptions'] as $sMethod) {
+                $aConfig = ['content_type' => 'browse_simple'];
+                BxDolPage::setBlockProcessing(['config_api' => $aConfig]);
+                $aData = $oService->$sMethod(0, ['per_page' => 1])[0]['data'];
+                $this->assertSame(1, $aData['params']['per_page'], $sMethod);
+                $this->assertCount(1, $aData['data']);
+                $this->assertSame(5, $oService->$sMethod(0, ['per_page' => 5])[0]['data']['params']['per_page']);
+                $this->assertSame((int)getParam('sys_per_page_recommendations'), $oService->$sMethod()[0]['data']['params']['per_page']);
+
+                BxDolPage::setBlockProcessing(['config_api' => $aConfig + ['per_page' => 2]]);
+                $aData = $oService->$sMethod(0, ['per_page' => 1])[0]['data'];
+                $this->assertSame(2, $aData['params']['per_page']);
+                $this->assertCount(2, $aData['data']);
+            }
+        } finally {
+            $_GET = $aGet;
+            BxDolPage::setBlockProcessing($aBlock);
+            unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends'], $GLOBALS['bxDolClasses']['BxDolRecommendation!sys_subscriptions']);
+        }
+    }
+
     public function testPreviewRotatesWithoutMovingItemsAcrossThePager(): void
     {
         $iViewer = $this->createMember('Rotation Viewer');
