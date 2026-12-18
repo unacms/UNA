@@ -447,6 +447,7 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
     else
         this.loadingIn(oLink, true);
 
+    oData.feed_switcher = 1;
     jQuery.get (
         this._sActionsUrl + 'get_view',
         oData,

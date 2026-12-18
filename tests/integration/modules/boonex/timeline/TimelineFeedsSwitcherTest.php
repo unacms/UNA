@@ -153,6 +153,31 @@ class TimelineFeedsSwitcherTest extends BxDolIntegrationTestCase
         $this->assertSame(['items' => [['name' => 'hot', 'title' => _t('_bx_timeline_menu_item_title_hot')]], 'default' => 'hot'], $a['content'][0]['data']['feeds']);
     }
 
+    public function testCombinedFeedKeepsItsBrowseContractAndRechecksViews(): void
+    {
+        $this->setApi(true);
+        $this->onlyFeeds(['feed', 'hot']);
+        $aBlock = $this->template()->getViewsBlock($this->viewsParams(BX_TIMELINE_TYPE_FEED));
+        $aData = $aBlock['content'][0]['data'];
+        $this->assertSame('/api.php?r=bx_timeline/get_posts/&params[]=', $aData['request_url']);
+        $this->assertTrue($aData['params']['feed_switcher']);
+        $this->assertSame('feed', $aData['params']['type']);
+        $this->assertSame(['feed', 'hot'], array_keys($aData['feeds']['page_sizes']));
+        $aParams = array_merge($aData['params'], ['type' => 'hot', 'start' => 10]);
+        $aNext = $this->_oModule->serviceGetPosts($aParams);
+        $this->assertSame('hot', $aNext[0]['data']['params']['type']);
+        $this->assertSame(10, $aNext[0]['data']['params']['start']);
+        $this->onlyFeeds(['feed']);
+        $this->assertSame([], $this->_oModule->serviceGetPosts($aParams));
+        $this->assertNotEmpty($this->_oModule->serviceGetBlockViewHot());
+    }
+
+    public function testNoVisibleViewsLeavesNoBlock(): void
+    {
+        $this->onlyFeeds([]);
+        $this->assertSame('', $this->template()->getViewsBlock($this->viewsParams(BX_TIMELINE_TYPE_FEED)));
+    }
+
     public function testApiFeedBlocksSendTheFeedsOnTheirFirstPageOnly(): void
     {
         $this->setApi(true);
