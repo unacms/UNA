@@ -58,4 +58,40 @@ class NewAccountsEmailTest extends BxDolIntegrationTestCase
         // a picture or the letter avatar, never the SVG no-picture image
         $this->assertMatchesRegularExpression('#<img src="[^"]+" width="48" height="48"|bgcolor="\#[0-9a-f]{6}"#', $sOutput);
     }
+
+    public function testUnconfirmedAccountsAreLeftOut(): void
+    {
+        $oAccount = $this->bxAccount('admin');
+        $iId = (int)$oAccount->id();
+        $oDb = BxDolDb::getInstance();
+
+        // email confirmation is what decides, whatever the site has
+        $oParams = new ReflectionProperty(BxDolDb::class, '_aParams');
+        $aParamsBackup = $oParams->getValue();
+        $aParams = $aParamsBackup;
+        $aParams['sys_account_confirmation_type'] = 'email';
+        $oParams->setValue(null, $aParams);
+
+        $iConfirmed = (int)$oDb->getOne("SELECT `email_confirmed` FROM `sys_accounts` WHERE `id` = :id", ['id' => $iId]);
+        $this->_aAdded[$iId] = (int)$oDb->getOne("SELECT `added` FROM `sys_accounts` WHERE `id` = :id", ['id' => $iId]);
+
+        try {
+            $oDb->query("UPDATE `sys_accounts` SET `added` = :added, `email_confirmed` = 0 WHERE `id` = :id", ['added' => time() - 60, 'id' => $iId]);
+            $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iId, true); // the account object keeps the info it read before
+
+            $oCron = new BxDolCronAccount();
+            (new ReflectionMethod($oCron, 'processNewlyJoined'))->invoke($oCron);
+            $aOut = (new ReflectionProperty($oCron, '_aParseParams'))->getValue($oCron);
+
+            // only the other new accounts are listed, if any; with none the email has nothing to send
+            $this->assertStringNotContainsString('mailto:' . $this->bxTestEmail('admin') . '"', $aOut['account_output'] ?? '');
+        }
+        finally {
+            $oDb->query("UPDATE `sys_accounts` SET `email_confirmed` = :c WHERE `id` = :id", ['c' => $iConfirmed, 'id' => $iId]);
+            $oParams->setValue(null, $aParamsBackup);
+            $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iId, true);
+        }
+    }
 }

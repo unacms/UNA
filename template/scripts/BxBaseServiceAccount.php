@@ -888,8 +888,7 @@ class BxBaseServiceAccount extends BxDol
             exit;
         }
 
-        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
-            $oSockets->sendEvent('sys_account', $mixedAccountId, 'confirmed', '');
+        // the `sys_account` / `confirmed` socket event is sent by BxDolAccount::updateEmailConfirmed
 
         // redirect with success message
         $sUrl = getParam('sys_redirect_after_email_confirmation');
@@ -931,9 +930,9 @@ class BxBaseServiceAccount extends BxDol
             return $bApi ? [bx_api_get_msg($mixedAccountId)] : MsgBox($mixedAccountId);
         }
             
-        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()){
-			$oSockets->sendEvent('sys_account', $mixedAccountId, 'confirmed', '');
-		}
+        // a confirmed email is announced by BxDolAccount::updateEmailConfirmed, a changed email is not confirmed there
+        if($this->_bEmailChangeConfirmed && ($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+            $oSockets->sendEvent('sys_account', $mixedAccountId, 'confirmed', '');
         
         bx_alert('account', 'after_email_confirmation', $mixedAccountId, false, ['override_result' => &$sUrl]);
 		
