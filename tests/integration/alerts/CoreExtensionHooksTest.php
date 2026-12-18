@@ -256,6 +256,7 @@ class CoreExtensionHooksTest extends BxDolIntegrationTestCase
         finally {
             $oDb->query("UPDATE `sys_accounts` SET `email_confirmed` = :c WHERE `id` = :id", ['c' => $iConfirmed, 'id' => $iId]);
             $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iId, true);
         }
     }
 }

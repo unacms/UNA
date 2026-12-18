@@ -78,6 +78,7 @@ class NewAccountsEmailTest extends BxDolIntegrationTestCase
         try {
             $oDb->query("UPDATE `sys_accounts` SET `added` = :added, `email_confirmed` = 0 WHERE `id` = :id", ['added' => time() - 60, 'id' => $iId]);
             $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iId, true); // the account object keeps the info it read before
 
             $oCron = new BxDolCronAccount();
             (new ReflectionMethod($oCron, 'processNewlyJoined'))->invoke($oCron);
@@ -90,6 +91,7 @@ class NewAccountsEmailTest extends BxDolIntegrationTestCase
             $oDb->query("UPDATE `sys_accounts` SET `email_confirmed` = :c WHERE `id` = :id", ['c' => $iConfirmed, 'id' => $iId]);
             $oParams->setValue(null, $aParamsBackup);
             $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iId, true);
         }
     }
 }
