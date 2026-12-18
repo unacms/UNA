@@ -79,6 +79,9 @@ export const settingsConfigs = {
         url: '/notifications-view', 
         count_in_title: true, 
         show_plain_text: true,
+        // Notification url paths that only UNA shows (e.g. ['/site-admin'] for reported content):
+        // such a notification opens on UNA in a new window instead of inside NEO.
+        backend_paths: [],
         // Push notifications (app/lib/push). The provider is a key of `pushProviders`; '' turns push off.
         // OneSignal reads its app id from `config.api_keys.onesignal` (ONE_SIGNAL_API_KEY).
         push_provider: 'onesignal',

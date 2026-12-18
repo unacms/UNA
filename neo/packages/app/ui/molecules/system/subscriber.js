@@ -30,11 +30,12 @@ export default function Subscriber() {
     // isActive() turns false once the subscription for userId is cleaned up (the viewer
     // switched profile or signed out), so a late reply can't write the old profile back.
     const reloadCurrentUser = useCallback(async (userId, isActive) => {
+        const requestedAt = Date.now();
         const data = (await fetcher(PROFILE_URL))?.data;
         if (!isActive()) return;
         // A reply for another profile means the viewer switched while it was on its way.
         if (data?.id != null && data.id == userId) {
-            setCurrentUser(data);
+            setCurrentUser(data, { requestedAt });
         }
     }, [setCurrentUser]);
 

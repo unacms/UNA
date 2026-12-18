@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
-import { appSetting, FeedbackHaptics, clearNotif } from 'app/lib/util';
+import { appSetting, FeedbackHaptics } from 'app/lib/util';
+import { clearNotifications } from 'app/context/user';
 import { playTabFeedback } from 'app/components/nav/tab-feedback';
 import { isExternalTabUrl, resolveTabUrl } from './tab-menu';
 import {
@@ -23,16 +24,8 @@ function scheduleTabFeedback(defer) {
 }
 
 /** Marks notifications read: on UNA and in the session's counters. */
-export function clearNotifCounter(currentUser, setCurrentUser) {
-    clearNotif();
-    setCurrentUser({
-        notifications: 0,
-        notificationsTs: Date.now(),
-        counters: {
-            ...(currentUser?.counters || {}),
-            bx_notifications: 0,
-        },
-    });
+export function clearNotifCounter() {
+    clearNotifications();
 }
 
 /**
@@ -43,7 +36,6 @@ export function clearNotifCounter(currentUser, setCurrentUser) {
 export async function selectOverflowTab({
     item,
     currentUser,
-    setCurrentUser,
     setBottomSheetData,
     router,
     moreTabIndex,
@@ -61,7 +53,7 @@ export async function selectOverflowTab({
     }
 
     if (tabUrl === appSetting('notifications', 'url')) {
-        clearNotifCounter(currentUser, setCurrentUser);
+        clearNotifCounter();
     }
 
     playTabFeedback();
@@ -83,7 +75,6 @@ export async function handleTabPress({
     tab,
     tabIndex,
     currentUser,
-    setCurrentUser,
     setBottomSheetData,
     router,
     variant,
@@ -108,7 +99,7 @@ export async function handleTabPress({
     const tabKey = `/tab${tabIndex}`;
     const shouldClearNotif = isJs ? e.type === 'tabPress' : true;
     if (shouldClearNotif && tabUrl === notificationUrl) {
-        clearNotifCounter(currentUser, setCurrentUser);
+        clearNotifCounter();
     }
 
     // Use last-selected tab, not pathname. NativeTabs may focus the target

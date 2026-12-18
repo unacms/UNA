@@ -2,9 +2,9 @@ import { DataByName } from 'app/components/block'
 import { Conductor } from 'app/ui/molecules/sections/conductor';
 import { useMemo } from 'react';
 import { useEffect } from 'react';
-import { appSetting, clearNotif, cloneObject } from 'app/lib/util';
+import { appSetting, cloneObject } from 'app/lib/util';
 import { resolveNavigatorMenu } from 'app/lib/navigator-menu';
-import { useCurrentUser } from 'app/context/user'
+import { clearNotifications } from 'app/context/user'
 
 
 function removeBlockFromData(dataOrig, blockName) {
@@ -65,15 +65,7 @@ export default function PageLayout(props) {
 
     useEffect(() => {
         if (appSetting('notifications', 'url') === '/' + props?.data?.url) {
-            clearNotif();
-            setCurrentUser({
-                notifications: 0,
-                notificationsTs: Date.now(),
-                counters: {
-                    ...(currentUser?.counters || {}),
-                    bx_notifications: 0,
-                },
-            });
+            clearNotifications();
         }
 
     }, [])

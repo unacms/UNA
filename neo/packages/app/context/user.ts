@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Platform } from 'react-native';
-import { isObjectsEqual, appSetting } from 'app/lib/util'
+import { isObjectsEqual, appSetting, clearNotif } from 'app/lib/util'
 import { useShallow } from 'zustand/react/shallow';
 
 /**
@@ -61,8 +61,11 @@ export type CurrentUserState = CurrentUser | false | null;
 
 type CurrentUserStore = {
     currentUser: CurrentUserState;
-    /** Merge a partial user into the current one (skipped when deep-equal); falsy sets guest/unknown. */
-    setCurrentUser: (userUpdate: Partial<CurrentUser> | false | null) => void;
+    /**
+     * Merge a partial user into the current one (skipped when deep-equal); falsy sets guest/unknown.
+     * `requestedAt`: when the server request behind this update was sent (profile_info).
+     */
+    setCurrentUser: (userUpdate: Partial<CurrentUser> | false | null, options?: { requestedAt?: number | null }) => void;
     /** The messenger is open: the messages counted so far no longer show in the bubble. */
     markMessengerSeen: () => void;
 };
@@ -125,16 +128,58 @@ export function seedCurrentUserFromPageData(pageData: { user?: CurrentUser | nul
     useCurrentUserStore.getState().setCurrentUser(pageData.user ? pageData.user : false);
 }
 
+/*
+ * Notifications bubble. Clearing it sets 0 at once and sends mark_as_read. A profile_info request
+ * sent before the server stored that mark still returns the old count, so while mark_as_read is in
+ * flight, and for requests sent before it finished, the count in the response is ignored.
+ */
+let notifClearsPending = 0;
+let notifClearedAt = 0;
+
+function isNotifCountStale(requestedAt?: number | null): boolean {
+    return requestedAt != null && (notifClearsPending > 0 || requestedAt < notifClearedAt);
+}
+
+/** Notifications visited: the bubble goes to 0 here and on the server. */
+export function clearNotifications() {
+    const { currentUser, setCurrentUser } = useCurrentUserStore.getState();
+
+    notifClearsPending++;
+    setCurrentUser({
+        notifications: 0,
+        notificationsTs: Date.now(),
+        counters: {
+            ...(currentUser ? currentUser.counters : undefined),
+            bx_notifications: 0,
+        },
+    });
+
+    Promise.resolve(clearNotif())
+        .catch(console.error)
+        .finally(() => {
+            notifClearsPending--;
+            notifClearedAt = Date.now();
+        });
+}
+
 export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
     currentUser: null, // Initial state
 
     // Setter function with deep comparison check using lodash's isEqual
-    setCurrentUser: (userUpdate) => {
+    setCurrentUser: (userUpdate, options) => {
         const currentUser = get().currentUser;
 
         if (!userUpdate) {
             set({ currentUser: userUpdate as false | null });
             return;
+        }
+
+        if (isNotifCountStale(options?.requestedAt)) {
+            const kept = (currentUser || undefined)?.notifications ?? 0;
+            userUpdate = { ...userUpdate, notifications: kept };
+            if (userUpdate.counters != null) {
+                userUpdate.counters = { ...userUpdate.counters, bx_notifications: kept };
+            }
         }
 
         const hasCounters = userUpdate.counters != null;
