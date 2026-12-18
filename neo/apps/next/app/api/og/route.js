@@ -34,10 +34,10 @@ const metas = createSharedCache({
 });
 
 const escapeHtml = (s = '') => String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 /** `x-og-path` as UNA's page request (path without the leading slash) and its query. */
 function parseOgPath(value) {
@@ -119,7 +119,8 @@ function renderHtml({ title = SITE_TITLE, description = '', image = '', imageSiz
             );
         }
     }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"/>${tags.filter(Boolean).join('')}</head><body><h1>${t}</h1>${d ? `<p>${d}</p>` : ''}</body></html>`;
+    const paragraph = d ? '<p>' + d + '</p>' : '';
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"/>${tags.filter(Boolean).join('')}</head><body><h1>${t}</h1>${paragraph}</body></html>`;
 }
 
 export async function GET(request) {

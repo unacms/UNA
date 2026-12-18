@@ -198,6 +198,53 @@ function renderContentPageModal({ pageData, url, handleClose, t }) {
     );
 }
 
+/** What a form modal shows above its body: loading, the feed's composer (no header), its title. */
+function getFormModalState(pageData, t) {
+    const isLoading = pageData === 'loading';
+    const hasBlocks = !isLoading && hasRenderableModalBlocks(pageData);
+    const isTimelineComposer = !isLoading && hasTimelineFeedForm(pageData);
+    const isShowHeader = !isTimelineComposer;
+    let modalTitle = null;
+    if (isShowHeader)
+        modalTitle = pageData.title || (!isLoading && !hasBlocks ? t('We ran into a problem') : null);
+    return { isLoading, hasBlocks, isTimelineComposer, isShowHeader, modalTitle };
+}
+
+/** A form modal's body: a spinner while loading, an error when the page has no blocks, else its blocks. */
+function renderFormModalBody({ pageData, setPageData, t }) {
+    if (pageData === 'loading') {
+        return (
+            <View className="flex-1 items-center justify-center">
+                <Loading />
+            </View>
+        );
+    }
+    if (!hasRenderableModalBlocks(pageData)) {
+        return (
+            <View className="p-4 items-center justify-center">
+                <Text className="text-center text-base text-muted-foreground">
+                    {getFormModalErrorMessage(pageData) || t('Something didn’t go as planned. Please try again or reload the page.')}
+                </Text>
+            </View>
+        );
+    }
+    return Object.keys(pageData?.elements || {}).map(key =>
+        Object.keys(pageData.elements[key] || {}).map(key2 => (
+            <BlockByData
+                key={`${key}-${key2}`}
+                onFormEmpty={() => { setPageData(false) }}
+                block={pageData.elements[key][key2]}
+                exProps={{
+                    onClose: () => { setPageData(false); },
+                    resetOnSubmit: true,
+                    formOnly: true,
+                    classes: 'p-3 sm:p-4'
+                }}
+            />
+        ))
+    );
+}
+
 export default function FormModal({ pageData, setPageData, modalView, url, historyUrl, closeUrl }) {
     const { t } = useTranslation()
     const router = useRouter();
@@ -246,16 +293,7 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
     if (modalView == 'content_page')
         return renderContentPageModal({ pageData, url, handleClose, t });
 
-    const isLoading = pageData === 'loading';
-    const hasBlocks = !isLoading && hasRenderableModalBlocks(pageData);
-    const isTimelineComposer = !isLoading && hasTimelineFeedForm(pageData);
-    const isShowHeader = !isTimelineComposer;
-    const modalTitle = isShowHeader
-        ? (pageData.title || (!isLoading && !hasBlocks ? t('We ran into a problem') : null))
-        : null;
-    const fallbackErrorMessage = !isLoading && !hasBlocks
-        ? (getFormModalErrorMessage(pageData) || t('Something didn’t go as planned. Please try again or reload the page.'))
-        : null;
+    const { isLoading, isTimelineComposer, isShowHeader, modalTitle } = getFormModalState(pageData, t);
     // Form fields must sit directly inside the aware-scroll modal (no nested ScrollView),
     // otherwise the keyboard shifts layout incorrectly and won't scroll to the input.
     const Container = View;
@@ -288,32 +326,7 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         >
             <View className='flex-auto'>{/*p-3*/}
                 <Container key={isLoading ? 'loading' : `${pageData.module || ''}-${pageData.ts || ''}`} className={`flex-1 ${isShowHeader ? '' : 'overflow-visible'}`}>{/*px-3 sm:px-0*/}
-                    {
-                        isLoading ? <View className="flex-1 items-center justify-center">
-                            <Loading />
-                        </View> : !hasBlocks ? (
-                            <View className="p-4 items-center justify-center">
-                                <Text className="text-center text-base text-muted-foreground">
-                                    {fallbackErrorMessage}
-                                </Text>
-                            </View>
-                        ) :
-                            Object.keys(pageData?.elements || {}).map(key =>
-                                Object.keys(pageData.elements[key] || {}).map(key2 => (
-                                    <BlockByData
-                                        key={`${key}-${key2}`}
-                                        onFormEmpty={() => { setPageData(false) }}
-                                        block={pageData.elements[key][key2]}
-                                        exProps={{
-                                            onClose: () => { setPageData(false); },
-                                            resetOnSubmit: true,
-                                            formOnly: true,
-                                            classes: 'p-3 sm:p-4'
-                                        }}
-                                    />
-                                ))
-                            )
-                    }
+                    {renderFormModalBody({ pageData, setPageData, t })}
                 </Container>
             </View>
         </Modal>
