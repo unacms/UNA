@@ -67,13 +67,13 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
                     {eventUrl && content.title ? (
                         <View {...headingProps(1)}>
                             <Link href={eventUrl} alt={content.title}>
-                                <Text className="font-title text-xl font-semibold text-card-foreground">{content.title}</Text>
+                                <Text fontFamily="font-title" className="text-xl font-semibold text-card-foreground">{content.title}</Text>
                             </Link>
                         </View>
                     ) : null}
                     <Html key={tlContent || 'empty'} data={tlContent} customClassName="u-vanilla-html-small" />
                     {showEvent && Number(content?.date_start) > 0 ? (
-                        <Time ts={Number(content.date_start)} format="datetime" />
+                        <Time ts={Number(content.date_start)} format="datetime" addClassName="text-sm text-secondary-foreground" />
                     ) : null}
                     {!!content?.embed && <Embed data={content.embed} />}
                     {content?.polls_attach?.length > 0 && (
