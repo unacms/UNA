@@ -12,7 +12,10 @@ import { View, Row } from 'app/design/view'
 import { components } from 'app/components/registry';
 import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual, decodeText, stripTags } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
-import { sessionCacheGet, sessionCacheSet } from 'app/lib/util/storage';
+import { sessionCacheGet, sessionCacheSet, storageClear } from 'app/lib/util/storage';
+import { getPageData } from 'app/lib/util/page-data';
+import { useCurrentUserStore } from 'app/context/user';
+import { clearClientSessionState } from 'app/lib/platform/session-cleanup';
 import { Platform } from 'react-native';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { FormInstanceProvider } from 'app/context/form-instance';
@@ -27,6 +30,38 @@ import { getTabKeyFromPathname } from 'app/lib/navigation/tab-history'
 import { inplaceField, useInplaceFormDisplay } from 'app/components/elements/inplace-edit/inplace-form';
 
 const isWeb = Platform.OS === 'web';
+
+const LOGIN_FORM = 'sys_login';
+const LOGIN_USER_RETRY_DELAYS_MS = [0, 700, 1500];
+
+/**
+ * Native: after a successful login, make sure the app switches to the signed-in user even if the
+ * redirected page renders before (or without) the new session. Resolves once the user is set or
+ * the retries are over; does nothing when a user is already set.
+ */
+async function ensureLoggedInUser() {
+    for (const delay of LOGIN_USER_RETRY_DELAYS_MS) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        const { currentUser, setCurrentUser } = useCurrentUserStore.getState();
+        if (currentUser && currentUser.id) return;
+        try {
+            const page = await getPageData('home', false, { maxAttempts: 1, silent: true });
+            const user = page?.data?.user;
+            if (user?.id) {
+                const now = useCurrentUserStore.getState().currentUser;
+                if (!now || !now.id) {
+                    // The same cleanup as root.js does on login.
+                    clearClientSessionState();
+                    setCurrentUser(user);
+                    storageClear();
+                }
+                return;
+            }
+        } catch {
+            // try again after the next delay
+        }
+    }
+}
 const EMPTY_WATCH = {};
 
 function FormProviders({ instanceId, methods, children }) {
@@ -227,11 +262,18 @@ function FormContent({
         }
 
         const rawData = dynamicData.data;
+        // Login succeeded (native): the form reports its response once the user is switched,
+        // so the button stays busy until then.
+        let pendingLogin = null;
 
         finishFormResponseEffect({
             rawData,
             formInstanceId,
-            emit: (payload) => emitter.emit(EVENTS.form(name), payload),
+            emit: (payload) => {
+                const send = () => emitter.emit(EVENTS.form(name), payload);
+                if (pendingLogin) pendingLogin.finally(send);
+                else send();
+            },
             run: () => {
                 if (isFormResponseComplete(rawData)) {
                     setFormBundle(prev => ({
@@ -262,12 +304,13 @@ function FormContent({
                     const uri = formRedirectPath(
                         redirectItem.data?.uri,
                         name,
-                        isWeb && name === 'sys_login' ? window.location.search : '',
+                        isWeb && name === LOGIN_FORM ? window.location.search : '',
                         appSetting('messenger', 'url')
                     );
                     if (redirectedUriRef.current !== uri) {
                         redirectedUriRef.current = uri;
                         redirectTo(router, uri, getTabKeyFromPathname(pathname));
+                        if (!isWeb && name === LOGIN_FORM) pendingLogin = ensureLoggedInUser();
                     }
                 }
 
