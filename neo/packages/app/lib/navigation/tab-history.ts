@@ -55,14 +55,22 @@ export function nativeTabPageHref(url: string | null | undefined, tabPath = '/ta
 
 /** Pages pushed onto each tab's stack and still mounted (page.tsx screens). */
 const pushedScreensByTab = new Map<string, number>();
+/** Their urls, for `native.tab_reset_on_return`. */
+const pushedUrlsByTab = new Map<string, string[]>();
 
 /** Called by a pushed page while mounted; returns its cleanup. */
-export function registerPushedScreen(tabKey: string | null | undefined) {
+export function registerPushedScreen(tabKey: string | null | undefined, url?: string | null) {
     const key = parseTabKey(tabKey);
     if (!key) return () => {};
     pushedScreensByTab.set(key, (pushedScreensByTab.get(key) ?? 0) + 1);
+    if (url) pushedUrlsByTab.set(key, [...(pushedUrlsByTab.get(key) ?? []), url]);
     return () => {
         pushedScreensByTab.set(key, Math.max(0, (pushedScreensByTab.get(key) ?? 1) - 1));
+        if (!url) return;
+        const urls = [...(pushedUrlsByTab.get(key) ?? [])];
+        const at = urls.lastIndexOf(url);
+        if (at !== -1) urls.splice(at, 1);
+        pushedUrlsByTab.set(key, urls);
     };
 }
 
@@ -138,9 +146,11 @@ export function isTabResetOnReturnOn() {
 /** The tab shows a page from `native.tab_reset_on_return` above its root. */
 export function shouldResetTabOnReturn(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
-    const stack = key ? tabHistoryState.byTab[key] : undefined;
-    if (!stack || stack.length <= 1) return false;
-    return matchesUrlRules(stack.at(-1)!, appSetting('native', 'tab_reset_on_return'));
+    if (!key) return false;
+    // Any page above the root counts: in-tab history and pages pushed onto the tab's stack.
+    const urls = [...(tabHistoryState.byTab[key] ?? []).slice(1), ...(pushedUrlsByTab.get(key) ?? [])];
+    const rules = appSetting('native', 'tab_reset_on_return');
+    return urls.some((url) => matchesUrlRules(url, rules));
 }
 
 /** The bottom tab whose root is the home feed. */

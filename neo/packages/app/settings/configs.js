@@ -2,6 +2,10 @@
 
 export const settingsConfigs = {
     native: {
+        // A link to the bare site address (config.app_url, with or without '/') opens in the in-app
+        // browser instead of the app's home page; on Android in the Custom Tabs browser, so an App
+        // Link site doesn't ask "Chrome or this app". false: it is the in-app path '/'.
+        bare_site_url_external: false,
         app_version_pages: ['about'], // page uris that show the native app version + build at the bottom
         enable_screens: true, //OLD appSetting('layout', 'native_enable_screens')
         lazy_tabs_preload_delay: 1000, // ms after the first page shows before tabs not opened yet render in the background (0 = at once)

@@ -11,6 +11,7 @@ import { joinUnaUrl } from 'app/config'
 import { isReviewNotification, trackReviewEvent } from 'app/lib/store-review'
 import { appSetting, stripTags, decodeText } from 'app/lib/util'
 import { Text } from 'app/design/typography';
+import { getItemDirectModal, isItemUrl } from 'app/ui/molecules/dialogs/form-modal';
 
 // UNA wraps the people in `content_parsed` in <b class="bx-ntfs-content-profile">.
 // Splitting on it leaves text at even indexes and names at odd ones; entry titles
@@ -90,8 +91,15 @@ function Unit({ data }) {
         );
     }
 
+    // `feed.item_direct_modal`: only a post opens in the popup; other notifications of the same type
+    // (a report leading to the group's moderation) open as pages.
+    const itemDirectModal = getItemDirectModal();
+    const showInModal = data.type
+        ? appSetting('browse', 'show_in_modal', data.type) && (!itemDirectModal || (!!url && isItemUrl(url, itemDirectModal)))
+        : false;
+
     return (
-        <LinkOrModal href={url} showInModal={data.type ? appSetting('browse', 'show_in_modal', data.type) : false} {...pressProps}
+        <LinkOrModal href={url} showInModal={showInModal} {...pressProps}
             onPress={isReviewNotification(data) ? () => trackReviewEvent('notification') : undefined}>
             {content}
         </LinkOrModal>

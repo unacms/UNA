@@ -150,6 +150,23 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         pageDataRef.current = pageData;
     }, [pageData]);
     const focusCountRef = useRef(0);
+
+    // Pull-to-refresh reloads the list; membership and the actions live in the page's blocks, so
+    // reload the page JSON too. Stable: the memoized Conductor keeps the first one it got.
+    const adoptPageDataRef = useRef(adoptPageData);
+    useEffect(() => {
+        adoptPageDataRef.current = adoptPageData;
+    }, [adoptPageData]);
+    const refreshPage = useCallback(async () => {
+        const url = pageDataRef.current?.url;
+        if (!url) return;
+        try {
+            const sResponse = await getPageData(url);
+            if (sResponse?.data) adoptPageDataRef.current(sResponse.data);
+        } catch {
+            // Keep showing the last good page.
+        }
+    }, []);
     const viewerContext = currentUser?.current_context;
     const viewerId = currentUser?.id;
 
@@ -224,6 +241,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
             menu={menu}
             data={pageData}
             blocks={blocks || getBlocksFromData(pageData)}
+            onRefreshPage={refreshPage}
         />
     )
 }

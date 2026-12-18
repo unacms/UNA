@@ -257,7 +257,10 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     }, [currentUserId, fetchConvos]);
 
     useEffect(() => {
-        setConvosData((convos && convos.data) || []);
+        // The open talk is being read (its messages are marked read on UNA as they load): no unread badge.
+        const openId = panelsVisibleRef.current.jots ? convoIdRef.current : '';
+        const list = (convos && convos.data) || [];
+        setConvosData(openId ? list.map((convo) => (convo.id == openId && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)) : list);
     }, [convos]);
 
     // Read by `fetchItems`, which is stable and runs after a request.
@@ -451,12 +454,19 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         if (event.id == convoId) {
             // Someone else's message in the open conversation: one subtle ready per update.
             const incoming: Jot[] = event.action == 'added' && Array.isArray(event.data?.jots) ? event.data.jots : [];
-            const fromOthers = incoming.some((jot) => {
+            const isFromOthers = (jot: Jot) => {
                 const author = jot?.author_data?.id ?? jot?.author;
                 return author != null && author != currentUserId;
-            });
-            if (fromOthers) playCue('ready', { emphasis: 'subtle' });
+            };
+            const lastFromOthers = [...incoming].reverse().find(isFromOthers);
+            if (lastFromOthers) playCue('ready', { emphasis: 'subtle' });
             setJotUpdated(event);
+            // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
+            // the list and the header bubble.
+            if (lastFromOthers?.id) {
+                const params = JSON.stringify({ lot: event.id, jot: lastFromOthers.id, load: 'ids' });
+                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
+            }
         }
     }
 

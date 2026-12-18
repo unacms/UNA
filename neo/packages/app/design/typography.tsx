@@ -20,6 +20,13 @@ function fontScaleProps() {
 
 const noScale = fontScaleProps()
 
+/** Text inputs: only the `max_font_scale` cap (they keep scaling as before; null or 0: no change). */
+export function inputFontScaleProps(): { maxFontSizeMultiplier?: number } {
+    if (isWeb || !appSetting('native', 'allow_font_scaling')) return {}
+    const maxScale = Number(appSetting('native', 'max_font_scale')) || 0
+    return maxScale > 0 ? { maxFontSizeMultiplier: maxScale } : {}
+}
+
 /** Web-only DOM props callers pass through Text/headings (ignored on native). */
 type WebTextExtras = {
     onClick?: (event: any) => void

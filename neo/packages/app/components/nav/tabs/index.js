@@ -103,7 +103,11 @@ function processUrl(path, router, currentUser, TabList) {
             // The tab's root page: show it (pops pages pushed over it).
             router.navigate({ pathname: tabKey });
         } else if (isMoreTab) {
-            router.navigate({ pathname: tabKey, params: { url: path } });
+            // The messenger switches talks inside its page, so the tab's url may name a talk no
+            // longer on screen: `refresh` reopens it even when the url is the same.
+            const messengerUrl = appSetting('messenger', 'url');
+            const isConvoUrl = !!messengerUrl && String(path || '').startsWith(`${messengerUrl}/`);
+            router.navigate({ pathname: tabKey, params: isConvoUrl ? { url: path, refresh: Date.now() } : { url: path } });
         } else {
             // Any other page opens over its tab's root, so back returns there.
             router.push(nativeTabPageHref(path, tabKey));

@@ -6,6 +6,7 @@ import { Icon } from 'app/ui/atoms/icon'
 import { iosContinuousCurveStyle } from 'app/design/corner-smoothing'
 import { appSetting, cn } from 'app/lib/util'
 import { InputLabelInsideContext } from './input-label-context'
+import { inputFontScaleProps } from 'app/design/typography'
 import { Picker as PickerDef, type PickerProps } from '@react-native-picker/picker';
 
 const inputSettings = appSetting('theme', 'inputs');
@@ -95,6 +96,7 @@ export const Input = forwardRef<TextInputInstance, CustomInputProps>(
                     className,
                 )}
                 {...getInputStyleProps(style, props.multiline)}
+                {...inputFontScaleProps()}
                 {...props}
                 onFocus={(e) => { setFocused(true); onFocus?.(e); }}
                 onBlur={(e) => { setFocused(false); onBlur?.(e); }}

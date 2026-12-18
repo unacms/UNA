@@ -8,7 +8,7 @@ import { useLocalSearchParams, useIsFocused } from 'app/lib/hooks/router'
 import { ensureTabHistory, applyTabHistory, registerPushedScreen } from 'app/lib/navigation/tab-history';
 import { resolveTabPageUrl } from 'app/components/nav/tab-page-url';
 import { getCachedPageData, setCachedPageData } from 'app/lib/cache/native-tab-page-cache';
-import { clearAllPageCache } from 'app/lib/cache/clear-page-cache';
+import { clearAllPageCache, clearCachedPageGroup } from 'app/lib/cache/clear-page-cache';
 import { readGuestSplash, updateGuestSplashCache, forgetGuestSplash } from 'app/lib/cache/guest-splash-cache';
 import emitter, { EVENTS } from 'app/context/emitter'
 import * as SplashScreen from 'expo-splash-screen';
@@ -169,13 +169,13 @@ function ScreenInner(params) {
     const pushed = !!params.pushed;
     const screenId = useId();
     const chromeKey = pushed ? `${pathname}/page#${screenId}` : pathname;
-    useEffect(() => (pushed ? registerPushedScreen(pathname) : undefined), [pushed, pathname]);
     const { currentUser } = useCurrentUser();
     const userKey = viewerKey(currentUser);
     const activated = useLazyTabActivation(pathname, userKey);
     // The More tab's last page after a params-dropping JUMP_TO, a stale URL from the
     // other user context and the tab-root fallback: see resolveTabPageUrl.
     const _path = resolveTabPageUrl(pathname, routeParam(local.url), currentUser, pushed);
+    useEffect(() => (pushed ? registerPushedScreen(pathname, _path) : undefined), [pushed, pathname, _path]);
 
     // Same rule as the tab bar itself (tabs/index.js `isShowTabs`).
     const isShowTabs = !!((currentUser && currentUser.confirmed) || appSetting('native', 'show_tabs_non_logged'));
@@ -249,6 +249,8 @@ const Content = memo(({ pagePath, currentUser, tabKey, chromeKey, pushed, refres
     const splashHiddenRef = useRef(false);
     // The path the server's page came for: the saved guest splash never replaces it.
     const loadedPathRef = useRef(null);
+    // The refresh token a form redirect brought, once its page group's caches were dropped.
+    const clearedRefreshTokenRef = useRef(null);
     pagePathRef.current = pagePath;
     tabKeyRef.current = tabKey;
     currentUserRef.current = currentUser;
@@ -312,6 +314,12 @@ const Content = memo(({ pagePath, currentUser, tabKey, chromeKey, pushed, refres
                 const data = await fetchPageProps(pagePath);
                 if (cancelled || pagePathRef.current !== pathAtStart) return;
                 if (data?.props) {
+                    // After a form save the sibling tabs' saved copies predate it. Once per redirect:
+                    // the token stays in the params while the viewer switches tabs.
+                    if (forceShellRefresh && clearedRefreshTokenRef.current !== refreshToken) {
+                        clearedRefreshTokenRef.current = refreshToken;
+                        clearCachedPageGroup(data.props.data);
+                    }
                     // Bump timestamp on force refresh or after serving cache so profile/layout
                     // adopt fresh menu/actions (Trust, connections, etc.).
                     data.props.data.timestamp = resolvePageTimestamp(

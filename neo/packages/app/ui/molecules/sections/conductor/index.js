@@ -90,6 +90,7 @@ export function Conductor({
     keyword,
     prepareData,
     ts,
+    onRefreshPage,
 }) {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
@@ -502,6 +503,13 @@ export function Conductor({
 
     useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh, refetchList, isFocused })
 
+    // The gesture only: `onStartRefresh` also serves notifications and in-page reloads, which must
+    // not refetch the whole page. `onRefreshPage` (profile) reloads the page JSON too.
+    const onPullRefresh = useCallback(() => {
+        onRefreshPage?.()
+        onStartRefresh()
+    }, [onRefreshPage, onStartRefresh])
+
     // ==================================================================
     // Render
     // ==================================================================
@@ -524,7 +532,7 @@ export function Conductor({
                 <TabScene
                     skeleton={skeleton}
                     numColumns={1}
-                    onRefresh={onStartRefresh}
+                    onRefresh={onPullRefresh}
                     refreshing={isRefreshing}
                     route={activeRoute ?? tabRoute}
                     unitMode={unitMode}

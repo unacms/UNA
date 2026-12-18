@@ -205,6 +205,10 @@ function FormContent({
     }, [name, formInstanceId]);
 
     const { data: dynamicData, error: submitError, outcome: submitOutcome } = useFetchForm(request?.url, postData);
+    // A new submit may redirect to the same uri again (a form that stays mounted, e.g. login retried).
+    useEffect(() => {
+        redirectedUriRef.current = null;
+    }, [postData]);
     // A submit whose result makes no sound: the `isSubmit` auto-submit.
     const quietResultRef = useRef(false);
 
