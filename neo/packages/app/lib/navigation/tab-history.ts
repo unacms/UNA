@@ -55,15 +55,38 @@ export function nativeTabPageHref(url: string | null | undefined, tabPath = '/ta
 
 /** Pages pushed onto each tab's stack and still mounted (page.tsx screens). */
 const pushedScreensByTab = new Map<string, number>();
+/** Their urls, for `native.tab_reset_on_return`. */
+const pushedUrlsByTab = new Map<string, string[]>();
 
 /** Called by a pushed page while mounted; returns its cleanup. */
-export function registerPushedScreen(tabKey: string | null | undefined) {
+export function registerPushedScreen(tabKey: string | null | undefined, url?: string | null) {
     const key = parseTabKey(tabKey);
     if (!key) return () => {};
     pushedScreensByTab.set(key, (pushedScreensByTab.get(key) ?? 0) + 1);
+    if (url) pushedUrlsByTab.set(key, [...(pushedUrlsByTab.get(key) ?? []), url]);
     return () => {
         pushedScreensByTab.set(key, Math.max(0, (pushedScreensByTab.get(key) ?? 1) - 1));
+        if (!url) return;
+        const urls = [...(pushedUrlsByTab.get(key) ?? [])];
+        const at = urls.lastIndexOf(url);
+        if (at !== -1) urls.splice(at, 1);
+        pushedUrlsByTab.set(key, urls);
     };
+}
+
+/** Tabs to bring back to their root when their stack is focused next (`native.tab_reset_on_return`). */
+const resetOnFocusTabs = new Set<string>();
+
+/** Marks the tab: its top pushed page pops the stack once it is focused (see expo-screen). */
+export function markTabResetOnFocus(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    if (key) resetOnFocusTabs.add(key);
+}
+
+/** True once per mark: the caller is the tab's focused page and resets the tab. */
+export function consumeTabResetOnFocus(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    return !!key && resetOnFocusTabs.delete(key);
 }
 
 /** True while the tab has pages pushed over its root. */
@@ -112,16 +135,43 @@ function tabHistoryPath(url: string | null | undefined) {
     return (path === '/' || path === '') ? '/home' : path;
 }
 
-export function isTabHistoryExcluded(url: string | null | undefined) {
-    if (!url) return true;
+type UrlRule = string | { prefix?: string; regex?: string };
+
+function matchesUrlRules(url: string, rules: UrlRule[] | null | undefined) {
     const path = tabHistoryPath(url);
-    const rules = appSetting('native', 'tab_history_exclude') || [];
-    return rules.some((rule: string | { prefix?: string; regex?: string }) => {
+    return (Array.isArray(rules) ? rules : []).some((rule) => {
         if (typeof rule === 'string') return url === rule || path === rule || url.startsWith(rule) || path.startsWith(rule);
         if (rule?.prefix) return url.startsWith(rule.prefix) || path.startsWith(rule.prefix);
         if (rule?.regex) { try { return new RegExp(rule.regex).test(path); } catch { return false; } }
         return false;
     });
+}
+
+export function isTabHistoryExcluded(url: string | null | undefined) {
+    if (!url) return true;
+    return matchesUrlRules(url, appSetting('native', 'tab_history_exclude'));
+}
+
+/** `native.tab_reset_on_return` has rules (the switch is on). */
+export function isTabResetOnReturnOn() {
+    const rules = appSetting('native', 'tab_reset_on_return');
+    return Array.isArray(rules) && rules.length > 0;
+}
+
+/** The tab shows a page from `native.tab_reset_on_return` above its root. */
+export function shouldResetTabOnReturn(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    if (!key) return false;
+    // Any page above the root counts: in-tab history and pages pushed onto the tab's stack.
+    const urls = [...(tabHistoryState.byTab[key] ?? []).slice(1), ...(pushedUrlsByTab.get(key) ?? [])];
+    const rules = appSetting('native', 'tab_reset_on_return');
+    return urls.some((url) => matchesUrlRules(url, rules));
+}
+
+/** The bottom tab whose root is the home feed. */
+export function isHomeFeedTab(tabKey: string | null | undefined, currentUser: unknown) {
+    const key = parseTabKey(tabKey);
+    return !!key && tabHistoryPath(getTabRootUrl(key, currentUser)) === '/home';
 }
 
 export function ensureTabHistory(tabKey: string | null | undefined, currentUser: unknown, initialUrl?: string) {
@@ -344,6 +394,27 @@ export function navigateToTabRoot(router: any, tabKey: string | null | undefined
 
     resetTabHistory(normalizedTabKey, currentUser);
     replaceInTab(router, normalizedTabKey, targetUrl, 'reset');
+}
+
+/**
+ * `native.back_to_home_tab`: open the Home (feed) tab on the page it was left on. False when there is
+ * no such tab or `tabKey` already is it (Back then closes the app).
+ */
+export function navigateToHomeTab(router: any, tabKey: string | null | undefined, currentUser: unknown) {
+    if (!router) return false;
+    const tabList = getTabListForUser(currentUser) || [];
+    const homeIndex = tabList.findIndex((_: unknown, index: number) => isHomeFeedTab(`/tab${index}`, currentUser));
+    const homeKey = `/tab${homeIndex}`;
+    if (homeIndex === -1 || homeKey === parseTabKey(tabKey)) return false;
+
+    rememberSelectedTab(homeKey);
+    if (shouldResetTabOnReturn(homeKey)) {
+        navigateToTabRoot(router, homeKey, currentUser);
+        return true;
+    }
+    const stack = tabHistoryState.byTab[homeKey];
+    replaceInTab(router, homeKey, stack?.[stack.length - 1] || getTabRoot(homeKey, currentUser), 'replace');
+    return true;
 }
 
 export function resetAllTabHistory() {

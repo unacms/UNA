@@ -1,7 +1,7 @@
 import Menu from 'app/components/menu'
 import { toControlSize } from 'app/design/controls/neo-button/control-scale'
 import { useResolvedNeoButton } from 'app/design/controls/neo-button/neo-button-resolver'
-import { cn } from 'app/lib/util'
+import { cn, withConfigDisplayType } from 'app/lib/util'
 import { useState } from 'react'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
 import { useIsDesktop } from 'app/context/measure';
@@ -179,7 +179,8 @@ export function CoverMenuMore(props) {
 
     
     propsCopy.items = propsCopy.items.map((aItem) => {
-        if (!aItem.display_type && aItem.link) {
+        // An item whose UNA config names its display type is not a plain link.
+        if (!withConfigDisplayType(aItem).display_type && aItem.link) {
             return { ...aItem, noAction: true };
         }
         return aItem;

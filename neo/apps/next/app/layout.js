@@ -12,6 +12,8 @@ import 'app/customization/design/styles/global.css'
 import 'app/design/styles/global.web.css'
 import 'app/customization/design/styles/global.web.css'
 
+const RELOAD_AT_TOP = "try{var n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload'&&'scrollRestoration' in history){history.scrollRestoration='manual'}}catch(e){}"
+
 export default async function RootLayout({ children }) {
     const langCode = await resolveServerLangCode()
     const cornerSmooth = getCornerSmoothingHtmlProps()
@@ -34,6 +36,12 @@ export default async function RootLayout({ children }) {
                 <script dangerouslySetInnerHTML={{ __html: themePrepaint(appSetting('layout', 'defaults')?.theme) }} />
                 {/* The Application sidebar's stored state on <html> before the first paint (app-sidebar-prepaint). */}
                 <script dangerouslySetInnerHTML={{ __html: SIDEBAR_PREPAINT }} />
+                {/*
+                  * On reload the browser restores the old scroll offset, but feeds load on the client
+                  * with another height, so the page lands on a random post. A reload starts at the top;
+                  * back and forward keep the browser's own restoration.
+                  */}
+                <script dangerouslySetInnerHTML={{ __html: RELOAD_AT_TOP }} />
             </head>
             <body className={appSetting('layout', 'body')}>
                 <Providers initialLang={langCode} initialResources={initialResources} initialMenus={initialMenus} trackerConfig={trackerConfig} onVercel={!!process.env.VERCEL}>{children}</Providers>

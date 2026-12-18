@@ -356,6 +356,13 @@ export function useGuestTabHref(item) {
     return isWeb && isGuest ? conductorTabHref(item) : undefined
 }
 
+// `lg:hidden` tabs (About, Profile) give way to the web sidebar on wide screens. The apps have no
+// sidebar, so on an iPad (lg width) they stay.
+const tabClass = (item) => {
+    const cls = item?.menu_settings?.class || ''
+    return isWeb ? cls : cls.replace(/(^|\s)lg:hidden(?=\s|$)/g, ' ')
+}
+
 /**
  * One top-tab pill. Click policy stays outside (`onPress(item, event)`).
  */
@@ -378,7 +385,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 
     if (item.icon === '*') {
         return (
-            <View className={`${item?.menu_settings?.class || ''}`}>
+            <View className={tabClass(item)}>
                 <Pressable
                     href={tabHref}
                     accessibilityRole="link"
@@ -398,7 +405,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
+        <View className={tabClass(item)} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}

@@ -1,7 +1,6 @@
 import {BlockByName} from 'app/components/block';
-import { clearNotif } from 'app/lib/util'
 import { useEffect, useState } from "react";
-import { useCurrentUser } from 'app/context/user'
+import { useCurrentUser, clearNotifications } from 'app/context/user'
 import { View } from 'app/design/view'
 import Snackbar from 'app/ui/atoms/snackbar';
 import { useTranslation } from 'react-i18next';
@@ -9,20 +8,12 @@ import { useTranslation } from 'react-i18next';
 
 export default function PageLayout(props) {
     const { t } = useTranslation();
-    const { currentUser, setCurrentUser } = useCurrentUser();
+    const { currentUser } = useCurrentUser();
     const [timeStamp, setTimeStamp] = useState({ts:Date.now(), nts: currentUser?.notificationsTs});
     const [snackbarVisible, setSnackbarVisible] = useState(false);
    
     useEffect(() => {
-        clearNotif();
-        setCurrentUser({
-            notifications: 0,
-            notificationsTs: Date.now(),
-            counters: {
-                ...(currentUser?.counters || {}),
-                bx_notifications: 0,
-            },
-        });
+        clearNotifications();
     }, [])
 
     useEffect(() => {
@@ -39,15 +30,7 @@ export default function PageLayout(props) {
 
     const handleShowNewContent = async () => {
         setTimeStamp({ts:Date.now(), nts: currentUser.notificationsTs});   
-        clearNotif();
-        setCurrentUser({
-            notifications: 0,
-            notificationsTs: Date.now(),
-            counters: {
-                ...(currentUser?.counters || {}),
-                bx_notifications: 0,
-            },
-        });
+        clearNotifications();
         setSnackbarVisible(false);
     }
 //exProps={{ scrollProps: { pageData: props.data, headerHeight: 64 } }}

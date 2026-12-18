@@ -139,6 +139,7 @@ export function CoverImage({
     priority = false,
     animated = false,
     defaultArt = null,
+    onUploaded,
 }) {
     const { imageUrl, isUploading, pick, modal } = useProfileImageUpload({
         kind: mode,
@@ -147,6 +148,7 @@ export function CoverImage({
         storage: coverData?.storage || '',
         initialUrl: mode == 'cover' ? coverData?.src : profileData?.url_avatar,
         isProfile: true,
+        onUploaded,
     })
 
     const handleSwitch = async (id) => {

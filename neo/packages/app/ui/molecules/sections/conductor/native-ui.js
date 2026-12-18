@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from "react";
+import { Platform } from 'react-native';
 import { View, ScrollView, Row } from 'app/design/view';
 import { appSetting, isNativeTabsEnabled } from 'app/lib/util';
 import { hasConductorSubitems } from './helpers';
@@ -236,6 +237,9 @@ export const TabScene = React.memo(function TabScene({
         coverOverlayPad,
         coverScrollY,
         tabBarInset,
+        // iOS: lift the list above the keyboard and scroll the focused input into view
+        // (inputs inside tab blocks, e.g. group Moderation → Violation types).
+        automaticallyAdjustKeyboardInsets: Platform.OS === 'ios' && !!appSetting('native', 'tab_list_keyboard_insets'),
     }), [
         route?.index,
         route?.endpoint?.request_url,

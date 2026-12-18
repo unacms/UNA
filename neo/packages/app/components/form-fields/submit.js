@@ -77,8 +77,14 @@ export default function FormFieldSubmit(props) {
     const handlePress = useCallback(() => {
         if (formState.isSubmitting || disabled || readOnly || isUploading || isSubmitting || pressLockRef.current) return;
         pressLockRef.current = true;
-        if (isNative) Keyboard.dismiss();
-        handleSubmit();
+        if (isNative && Keyboard.isVisible()) {
+            // Let the focused field's onEndEditing put autofilled text into the form first.
+            Keyboard.dismiss();
+            setTimeout(handleSubmit, 100);
+        } else {
+            if (isNative) Keyboard.dismiss();
+            handleSubmit();
+        }
         // Unlock after the gesture settles so a failed validation can be retried,
         // but not so fast that the matching onPress double-fires.
         setTimeout(() => {

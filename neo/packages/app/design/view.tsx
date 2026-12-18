@@ -5,6 +5,7 @@ import {
 } from 'react-native'
 import { forwardRef, type ComponentType, type ForwardRefRenderFunction } from 'react'
 import { withUniwind } from 'uniwind'
+import { normalizeHitSlop } from 'app/design/hit-slop'
 import { cn } from 'app/lib/util'
 import { Motion } from '@legendapp/motion'
 import { createBackdropBlurView } from 'app/design/backdrop-blur-view'
@@ -31,8 +32,8 @@ export const View: ComponentType<DesignViewProps> = createBackdropBlurView(RNVie
 // Strip web-only anchor props (see view.web.tsx: href renders a real <a>).
 export const Pressable: ComponentType<DesignPressableProps> = interopRender(
     'Pressable',
-    ({ href: _href, target: _target, rel: _rel, ...props }: DesignPressableProps, ref: any) => (
-        <RNPressable ref={ref} {...props} />
+    ({ href: _href, target: _target, rel: _rel, hitSlop, ...props }: DesignPressableProps, ref: any) => (
+        <RNPressable ref={ref} hitSlop={normalizeHitSlop(hitSlop)} {...props} />
     )
 )
 export const ScrollView: ComponentType<DesignScrollViewProps> = interopComponent(RNScrollView, 'ScrollView')

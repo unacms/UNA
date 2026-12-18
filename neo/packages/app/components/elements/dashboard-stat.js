@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
-import { useCurrentUser } from 'app/context/user'
+import { useCurrentUser, getMessengerUnread } from 'app/context/user'
 import Profile from 'app/ui/molecules/profile/profile'
 import ProfileSwitcher from 'app/components/elements/profile-switcher'
 import { appSetting, cn } from 'app/lib/util'
@@ -233,7 +233,7 @@ function DashboardStatModules({ modules, showWiki }) {
 
                 const count = isGrowth ? item.current : item.count
                 const actionValue = item.action ? item[item.action] : null
-                const unreadMessages = currentUser?.counters?.bx_messenger_new_messages
+                const unreadMessages = getMessengerUnread(currentUser)
                 const unreadNotifs = currentUser?.notifications
                 const icon = item.icon || DASHBOARD_FALLBACK_ICONS[item.key]
 

@@ -5,6 +5,7 @@ import {
 } from 'react-native'
 import { forwardRef, type ComponentType } from 'react'
 import { withUniwind } from 'uniwind'
+import { normalizeHitSlop } from 'app/design/hit-slop'
 import { Motion } from '@legendapp/motion'
 import { iosContinuousCurveStyle } from 'app/design/corner-smoothing'
 import type {
@@ -25,8 +26,8 @@ ViewBase.displayName = 'View'
 export const View: ComponentType<DesignViewProps> = ViewBase
 
 // Pressable
-const PressableBase: any = forwardRef(({ style, ...props }: any, ref: any) => (
-  <RNPressable ref={ref} style={withIOSCurve(style)} {...props} />
+const PressableBase: any = forwardRef(({ style, hitSlop, ...props }: any, ref: any) => (
+  <RNPressable ref={ref} style={withIOSCurve(style)} hitSlop={normalizeHitSlop(hitSlop)} {...props} />
 ))
 PressableBase.displayName = 'Pressable'
 export const Pressable: ComponentType<DesignPressableProps> = PressableBase

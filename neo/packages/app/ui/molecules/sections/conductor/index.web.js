@@ -40,6 +40,7 @@ import {
 } from './web-ui'
 import { useLeftColumn, useConductorFilters } from './use-conductor'
 import { useConductorRoutes } from './use-conductor-routes'
+import { useConductorResetRoutes } from './use-conductor-reset-routes'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { useBottomSheetStore } from 'app/context/bottomsheet'
@@ -274,6 +275,8 @@ export function Conductor({
     useEffect(() => {
         void ensureRouteInited(routes, index, setRoutes, prepareData)
     }, [index])
+    // `reset_routes`: the named tabs load again when opened.
+    useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
 
     /**
      * Route the *columns* render from. While a newly selected tab is still

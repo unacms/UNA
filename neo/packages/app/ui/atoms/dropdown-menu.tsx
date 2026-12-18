@@ -38,6 +38,8 @@ export type DropdownMenuItemData = DropdownGridMenuItem & {
     rows?: DropdownMenuItemData[];
     /** The current page's row of a navigation menu: the selected look and `aria-current`, not a radio option. */
     current?: boolean;
+    /** Client-side action instead of a link (e.g. "Rate the app"); the menu closes first. */
+    onPress?: (event?: unknown) => void;
     /** Destructive action (Sign out, Delete): red text, soft red hover wash and icon chip. */
     destructive?: boolean;
     /** Data attributes on the row: the operator's edit mode marks a menu's item for its overlay (inplace-marks). */
@@ -129,6 +131,7 @@ export { DropdownMenuOpenContext };
 function isNavigableDropdownItem(item: DropdownMenuItemData | undefined, onSelect: DropdownMenuProps['onSelect']) {
     if (typeof onSelect === 'function') return false;
     if (!item || typeof item.link !== 'string' || !item.link) return false;
+    if (typeof item.onPress === 'function') return false;
     if (item.target === 'modal') return false;
     if (item.type === 'group_header' || item.type === 'separator') return false;
     return true;
@@ -302,6 +305,10 @@ function DropdownMenuPopup({
     const handleSelect = useCallback(
         (event: unknown, item: DropdownMenuItemData) => {
             setIsOpen(false);
+            if (typeof item?.onPress === 'function') {
+                item.onPress(event);
+                return;
+            }
             onSelect
                 ? onSelect(item)
                 : item.target == 'modal' ? (item.content ? openModalWithContent({
@@ -515,6 +522,11 @@ function useMenuSheetPress({ onSelect, resolveContent, setBottomSheetData, redir
         (item: DropdownMenuItemData, event?: unknown) => {
             FeedbackHaptics('Medium');
             setBottomSheetData(false);
+            // A row with its own action and no link (account menu "Rate the app"), as in the popup.
+            if (typeof item?.onPress === 'function') {
+                item.onPress(event);
+                return;
+            }
             if (onSelect) {
                 onSelect(item, event);
                 return;

@@ -30,11 +30,12 @@ export default function Subscriber() {
     // isActive() turns false once the subscription for userId is cleaned up (the viewer
     // switched profile or signed out), so a late reply can't write the old profile back.
     const reloadCurrentUser = useCallback(async (userId, isActive) => {
+        const requestedAt = Date.now();
         const data = (await fetcher(PROFILE_URL))?.data;
         if (!isActive()) return;
         // A reply for another profile means the viewer switched while it was on its way.
         if (data?.id != null && data.id == userId) {
-            setCurrentUser(data);
+            setCurrentUser(data, { requestedAt });
         }
     }, [setCurrentUser]);
 
@@ -70,6 +71,35 @@ export default function Subscriber() {
             }
         }, 400);
     }, [reloadCurrentUser]);
+
+    // Messages bubble: UNA sends 'profile_<id>' on bx_messenger to every participant of a new
+    // message, so the counters come at once instead of with the next poll. A burst costs one request.
+    useEffect(() => {
+        if (!currentUser?.id || currentUser.membership === 2) return
+
+        const userId = currentUser.id;
+        let active = true;
+        let timer = null;
+        const unsubscribe = subscribe('bx_messenger', 'profile_' + userId, (raw) => {
+            let event = raw;
+            try {
+                event = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            } catch {
+                // Not JSON: still a new message.
+            }
+            if (event?.user_id == userId) return;
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                reloadCurrentUser(userId, () => active).catch(console.error);
+            }, 500);
+        });
+
+        return () => {
+            active = false;
+            clearTimeout(timer);
+            unsubscribe();
+        };
+    }, [currentUser?.id, currentUser?.membership, reloadCurrentUser]);
 
     useEffect(() => {
         if (!currentUser?.id) return

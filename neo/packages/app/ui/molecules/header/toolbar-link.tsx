@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'app/design/view'
 import Image from 'app/ui/atoms/image'
 import { NeoButton, NeoButtonLink, legacyToNeoButtonProps } from 'app/design/controls'
-import { useCurrentUser } from 'app/context/user'
+import { useCurrentUser, getMessengerUnread } from 'app/context/user'
 import { useIsDesktop } from 'app/context/measure'
 import { useRouter } from 'app/lib/hooks/router'
 import { appSetting, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util'
@@ -65,7 +65,7 @@ function useMessenger(uri?: string | null) {
         // The count of unread messages on the button.
         addon: {
             variant: 'primary',
-            text: currentUser ? currentUser.counters?.bx_messenger_new_messages : undefined,
+            text: currentUser ? getMessengerUnread(currentUser) : undefined,
             hideZero: true,
         },
     }

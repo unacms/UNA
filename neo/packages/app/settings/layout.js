@@ -109,6 +109,8 @@ export const settingsLayout = {
         show_tabbar_on_mobile_non_logged: false,
 
         header: {
+            // Below lg the header shows the logo's mark in a glass button; false: the full logo link at every width.
+            logo_mark_below_lg: true,
             // The mark and its two insets fill the regular button at each density.
             logo: {
                 regular: { height: 36, inset: 4 },
