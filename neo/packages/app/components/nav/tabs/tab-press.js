@@ -4,8 +4,12 @@ import { clearNotifications } from 'app/context/user';
 import { playTabFeedback } from 'app/components/nav/tab-feedback';
 import { isExternalTabUrl, resolveTabUrl } from './tab-menu';
 import {
+    canGoBackInTab,
     hasPushedScreens,
     isAtTabRoot,
+    isHomeFeedTab,
+    isTabResetOnReturnOn,
+    shouldResetTabOnReturn,
     isSelectedTab,
     nativeTabHref,
     navigateToTabRoot,
@@ -124,6 +128,20 @@ export async function handleTabPress({
         rememberSelectedTab(tabKey);
         scheduleTabFeedback(isJs);
         return;
+    }
+
+    // `native.tab_reset_on_return`: a tab entered from another one drops the listed pages and opens its
+    // root in one tap; the Home tab always opens the feed. Pages pushed onto the tab's stack stay.
+    if (
+        isTabResetOnReturnOn()
+        && !hasPushedScreens(tabKey)
+        && (shouldResetTabOnReturn(tabKey) || (isHomeFeedTab(tabKey, currentUser) && canGoBackInTab(tabKey)))
+    ) {
+        e.preventDefault?.();
+        if (isJs) {
+            e.stopPropagation?.();
+        }
+        navigateToTabRoot(router, tabKey, currentUser);
     }
 
     rememberSelectedTab(tabKey);

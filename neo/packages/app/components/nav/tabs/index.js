@@ -28,6 +28,7 @@ import {
     getSelectedTab,
     getTabKeyFromPathname,
     navigateBackInTab,
+    navigateToHomeTab,
     rememberSelectedTab,
     resetAllTabHistory,
 } from 'app/lib/navigation/tab-history';
@@ -180,6 +181,12 @@ export default function Tabs() {
             if (canGoBackInTab(tabKey)) {
                 navigateBackInTab(router, tabKey, currentUser);
                 return true;
+            }
+
+            // `native.back_to_home_tab`: the root of another tab goes to Home; only Back on the Home root
+            // closes the app.
+            if (appSetting('native', 'back_to_home_tab')) {
+                return navigateToHomeTab(router, tabKey, currentUser);
             }
 
             return false;

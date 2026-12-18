@@ -19,6 +19,13 @@ export const settingsConfigs = {
         backbutton_in_header_path: ['item'],
          // Paths not stored in tab back-stack (repeat tab tap / header back). String prefix or { prefix }, { regex } on path without query.
         tab_history_exclude: [],
+        // Pages a tab drops when it is entered again from another tab: its button opens the tab's root in
+        // one tap, and the Home (feed) tab always opens the feed. Same rule format as tab_history_exclude.
+        // [] = off: a tab opens on the page it was left on.
+        tab_reset_on_return: [],
+        // Android Back at the root of a tab goes to the Home (feed) tab; only Back on the Home root closes
+        // the app. false: Back at a tab root closes the app.
+        back_to_home_tab: false,
         allow_font_scaling: true,
         // Expo UI NeoButton (iOS SwiftUI / Android Material).
         expo_ui_buttons: true,

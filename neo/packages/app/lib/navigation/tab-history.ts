@@ -112,16 +112,41 @@ function tabHistoryPath(url: string | null | undefined) {
     return (path === '/' || path === '') ? '/home' : path;
 }
 
-export function isTabHistoryExcluded(url: string | null | undefined) {
-    if (!url) return true;
+type UrlRule = string | { prefix?: string; regex?: string };
+
+function matchesUrlRules(url: string, rules: UrlRule[] | null | undefined) {
     const path = tabHistoryPath(url);
-    const rules = appSetting('native', 'tab_history_exclude') || [];
-    return rules.some((rule: string | { prefix?: string; regex?: string }) => {
+    return (Array.isArray(rules) ? rules : []).some((rule) => {
         if (typeof rule === 'string') return url === rule || path === rule || url.startsWith(rule) || path.startsWith(rule);
         if (rule?.prefix) return url.startsWith(rule.prefix) || path.startsWith(rule.prefix);
         if (rule?.regex) { try { return new RegExp(rule.regex).test(path); } catch { return false; } }
         return false;
     });
+}
+
+export function isTabHistoryExcluded(url: string | null | undefined) {
+    if (!url) return true;
+    return matchesUrlRules(url, appSetting('native', 'tab_history_exclude'));
+}
+
+/** `native.tab_reset_on_return` has rules (the switch is on). */
+export function isTabResetOnReturnOn() {
+    const rules = appSetting('native', 'tab_reset_on_return');
+    return Array.isArray(rules) && rules.length > 0;
+}
+
+/** The tab shows a page from `native.tab_reset_on_return` above its root. */
+export function shouldResetTabOnReturn(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    const stack = key ? tabHistoryState.byTab[key] : undefined;
+    if (!stack || stack.length <= 1) return false;
+    return matchesUrlRules(stack[stack.length - 1]!, appSetting('native', 'tab_reset_on_return'));
+}
+
+/** The bottom tab whose root is the home feed. */
+export function isHomeFeedTab(tabKey: string | null | undefined, currentUser: unknown) {
+    const key = parseTabKey(tabKey);
+    return !!key && tabHistoryPath(getTabRootUrl(key, currentUser)) === '/home';
 }
 
 export function ensureTabHistory(tabKey: string | null | undefined, currentUser: unknown, initialUrl?: string) {
@@ -344,6 +369,27 @@ export function navigateToTabRoot(router: any, tabKey: string | null | undefined
 
     resetTabHistory(normalizedTabKey, currentUser);
     replaceInTab(router, normalizedTabKey, targetUrl, 'reset');
+}
+
+/**
+ * `native.back_to_home_tab`: open the Home (feed) tab on the page it was left on. False when there is
+ * no such tab or `tabKey` already is it (Back then closes the app).
+ */
+export function navigateToHomeTab(router: any, tabKey: string | null | undefined, currentUser: unknown) {
+    if (!router) return false;
+    const tabList = getTabListForUser(currentUser) || [];
+    const homeIndex = tabList.findIndex((_: unknown, index: number) => isHomeFeedTab(`/tab${index}`, currentUser));
+    const homeKey = `/tab${homeIndex}`;
+    if (homeIndex === -1 || homeKey === parseTabKey(tabKey)) return false;
+
+    rememberSelectedTab(homeKey);
+    if (shouldResetTabOnReturn(homeKey)) {
+        navigateToTabRoot(router, homeKey, currentUser);
+        return true;
+    }
+    const stack = tabHistoryState.byTab[homeKey];
+    replaceInTab(router, homeKey, stack?.[stack.length - 1] || getTabRoot(homeKey, currentUser), 'replace');
+    return true;
 }
 
 export function resetAllTabHistory() {
