@@ -1262,7 +1262,7 @@ class BxBaseServiceProfiles extends BxDol
      * Only share presentation settings with a preview, never the recommendation
      * object, target profile or eligibility filters.
      */
-    protected function _getRecommendationBrowseParams($aParams)
+    private function getRecommendationBrowseParams($aParams)
     {
         if (!$this->_bIsApi) {
             return $aParams;
@@ -1271,21 +1271,15 @@ class BxBaseServiceProfiles extends BxDol
             return bx_api_get_browse_params($aParams, true);
         }
 
-        $aBlock = BxDolPage::getBlockProcessing();
-        $aConfig = $aBlock['config_api'] ?? [];
-        if (($aConfig['content_type'] ?? '') !== 'browse_simple') {
-            return [];
-        }
-
-        return [
+        return $this->_getApiBlockPreview()['simple'] ? [
             'per_page' => bx_api_get_per_page($aParams['per_page'] ?? 0, 0),
             'empty_state' => !empty($aParams['empty_state']),
-        ];
+        ] : [];
     }
 
     public function serviceBrowseRecommendationsFriends ($iProfileId = 0, $aParams = [])
     {
-        $aParams = $this->_getRecommendationBrowseParams($aParams);
+        $aParams = $this->getRecommendationBrowseParams($aParams);
 
         return $this->_serviceBrowseRecommendations($iProfileId, array_merge([
             'object' => 'sys_friends',
@@ -1295,7 +1289,7 @@ class BxBaseServiceProfiles extends BxDol
 
     public function serviceBrowseRecommendationsSubscriptions ($iProfileId = 0, $aParams = [])
     {
-        $aParams = $this->_getRecommendationBrowseParams($aParams);
+        $aParams = $this->getRecommendationBrowseParams($aParams);
 
         $aModules = bx_srv('system', 'get_modules_by_type', ['profile', ['name_as_key' => true]]);
         
