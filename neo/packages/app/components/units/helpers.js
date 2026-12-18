@@ -702,13 +702,20 @@ function recommendationControlSize(size) {
     return 'small';
 }
 
+export function recommendationAction(data) {
+    const items = data?.meta?.items;
+    if (!Array.isArray(items)) return undefined;
+    return items.find(item => item?.data?.type === 'recommendation' && item.data.a === 'add')?.data
+        ?? items.find(item => item?.data?.type === 'recommendation')?.data;
+}
+
 export function UnitRecommendation({ data, params, primary = false }) {
-    const itemData = data?.meta?.items?.[0]?.data;
+    const itemData = recommendationAction(data);
     if (!itemData) return null;
 
     const isIgnore = itemData.a === 'ignore';
     const Recommendation = components['molecule']['recommendation'];
-    // The button is the first item of the unit's meta menu, so its look is that menu's in UNA (Studio >
+    // The action uses the unit’s meta menu style in UNA (Studio >
     // Navigation > the snippet meta menu > "Button style" / "Button size"). Borderless and small are the
     // defaults for a menu UNA leaves on Automatic.
     const buttonParams = withMenuButtonParams(
@@ -725,6 +732,7 @@ export function UnitRecommendation({ data, params, primary = false }) {
                 button_size: recommendationControlSize(buttonParams.button_size),
                 button_full_width: false,
                 only_icon: params?.only_icon ?? isIgnore,
+                profile_row: true,
                 button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : buttonParams.button_border_shape),
             }}
         />
@@ -984,7 +992,7 @@ export function UnitProfileRow({
     delete neoLinkProps.classNames;
 
     return (
-        <Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
+        <Row className={cn('@container/profile-row w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
             {/* Wrap the action before it squeezes the profile down to just the avatar. */}
             <View className="min-w-0 max-w-full grow shrink basis-32 flex-row">
                 <NeoButtonLink
