@@ -2,23 +2,8 @@
 
 -- PAGES: Home
 -- Share the site's combined Home block on new installs. Leave legacy or custom app layouts alone.
-SET @bx_timeline_home_count = (SELECT COUNT(*) FROM `sys_pages_blocks` WHERE `object`='sys_home' AND `module`='bx_timeline'
-    AND (`active_api`=1 OR `title_system`='_bx_timeline_page_block_title_system_views_timeline'
-        OR `title_system` IN ('_bx_timeline_page_block_title_system_view_home', '_bx_timeline_page_block_title_system_view_account',
-            '_bx_timeline_page_block_title_system_view_hot', '_bx_timeline_page_block_title_system_view_feed_and_hot',
-            '_bx_timeline_page_block_title_system_view_channels')));
-UPDATE `sys_pages_blocks` SET `active_api`=1
-WHERE @bx_timeline_home_count=1 AND `object`='sys_home' AND `module`='bx_timeline' AND `cell_id`=3
-    AND `type`='service' AND `visible_for_levels`=2147483644 AND `copyable`=0
-    AND `config_api`='' AND `class`='' AND `submenu`='' AND `async`=0
-    AND `description`='' AND `icon`='' AND `header_icon`='' AND `help`=''
-    AND `title_hidden_on`='' AND `bg_hidden_on`='' AND `padding_hidden_on`=''
-    AND `padding_size`='' AND `title_size`='' AND `cache_lifetime`=0
-    AND `text`='' AND `content_empty`='' AND `text_updated`=0
-    AND `title_system`='_bx_timeline_page_block_title_system_views_timeline'
-    AND `title`='_bx_timeline_page_block_title_views_timeline'
-    AND `designbox_id`=4 AND `tabs`=1 AND `active`=1 AND `active_api`=0
-    AND `deletable`=0 AND `hidden_on`='' AND `content`='a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:24:"get_block_views_timeline";s:6:"params";a:1:{i:0;s:4:"feed";}}';
+SET @bx_timeline_home_count = (SELECT COUNT(*) FROM `sys_pages_blocks` WHERE `object`='sys_home' AND `module`='bx_timeline' AND (`active_api`=1 OR `title_system`='_bx_timeline_page_block_title_system_views_timeline' OR `title_system` IN ('_bx_timeline_page_block_title_system_view_home', '_bx_timeline_page_block_title_system_view_account', '_bx_timeline_page_block_title_system_view_hot', '_bx_timeline_page_block_title_system_view_feed_and_hot', '_bx_timeline_page_block_title_system_view_channels')));
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE @bx_timeline_home_count=1 AND `object`='sys_home' AND `module`='bx_timeline' AND `cell_id`=3 AND `type`='service' AND `visible_for_levels`=2147483644 AND `copyable`=0 AND `config_api`='' AND `class`='' AND `submenu`='' AND `async`=0 AND `description`='' AND `icon`='' AND `header_icon`='' AND `help`='' AND `title_hidden_on`='' AND `bg_hidden_on`='' AND `padding_hidden_on`='' AND `padding_size`='' AND `title_size`='' AND `cache_lifetime`=0 AND `text`='' AND `content_empty`='' AND `text_updated`=0 AND `title_system`='_bx_timeline_page_block_title_system_views_timeline' AND `title`='_bx_timeline_page_block_title_views_timeline' AND `designbox_id`=4 AND `tabs`=1 AND `active`=1 AND `active_api`=0 AND `deletable`=0 AND `hidden_on`='' AND `content`='a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:24:"get_block_views_timeline";s:6:"params";a:1:{i:0;s:4:"feed";}}';
 
 -- PAGES: View person profile
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`) SELECT 'bx_persons_view_profile', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_view_profile', '', 0, '', '', 0, 0, 2147483647, '0', 'service', 'a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:22:"get_block_view_profile";s:6:"params";a:1:{i:0;s:6:"{type}";}}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0 FROM DUAL WHERE NOT EXISTS ( SELECT 1 FROM `sys_pages_blocks` WHERE `object`='bx_persons_view_profile' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_view_profile' AND `title`='' );
