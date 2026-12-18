@@ -259,7 +259,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         }
 
         // get entries
-        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, $aSQLPart);
+        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, $aSQLPart, !isLogged());
         
         foreach($aEntries as &$aEntry) {
             $aEntry['cover'] = $this->serviceGetCover($aEntry['id']);
