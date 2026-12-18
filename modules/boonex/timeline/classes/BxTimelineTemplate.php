@@ -267,6 +267,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ));
     }
 
+    private function getFeedPageSizes($aItems)
+    {
+        $aSizes = [];
+        foreach ($aItems as $aItem) {
+            $aSizes[$aItem['name']] = $this->_oConfig->getPerPage($aItem['name']);
+        }
+        return $aSizes;
+    }
+
     public function getViewsBlock($aParams)
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
@@ -300,9 +309,18 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $sTitle = _t('_bx_timeline_page_block_title_views_' . $aParams['view']);
 
         if ($this->_bIsApi) {
+            if ($bSwitcher) {
+                $aFeeds['page_sizes'] = $this->getFeedPageSizes($aFeeds['items']);
+            }
             $aData = $this->getViewBlock($aParams);
             return [
-                'content' => [bx_api_get_block('browse', array_merge(['unit' => 'feed', 'data' => $aData, 'feeds' => $aFeeds], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
+                'content' => [bx_api_get_block('browse', array_merge([
+                    'unit' => 'feed',
+                    'data' => $aData,
+                    'feeds' => $aFeeds,
+                    'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
+                    'params' => array_merge($aParams, ['feed_switcher' => true]),
+                ], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
                 'menu' => $bSwitcher ? $oMenu->getCodeAPI() : ''
             ];
         }
@@ -351,10 +369,14 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(empty($aItem['name']))
                 continue;
 
-            $aItems[] = [
+            $aFeed = [
                 'name' => $aItem['name'],
                 'title' => isset($aItem['title']) ? strip_tags((string)$aItem['title']) : ''
             ];
+            if (!empty($aItem['icon']) && is_string($aItem['icon'])) {
+                $aFeed['icon'] = $aItem['icon'];
+            }
+            $aItems[] = $aFeed;
         }
 
         $aNames = array_column($aItems, 'name');
