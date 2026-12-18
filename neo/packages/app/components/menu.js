@@ -1,6 +1,6 @@
 import { isInlineGuestAction } from 'app/lib/action-fit';
 import { View, Pressable } from 'app/design/view'
-import { appSetting, menuItemsByName, withMenuButtonParams } from 'app/lib/util';
+import { appSetting, menuItemsByName, withConfigDisplayType, withMenuButtonParams } from 'app/lib/util';
 import { components } from 'app/components/registry';
 import { useCurrentUser } from 'app/context/user'
 import { useMemo, memo, useContext } from "react";
@@ -126,7 +126,8 @@ export default function ElementMenu(oProps) {
     const bShowContent = oParams.showContent === 'true';
 
 
-    const sortedItems = [...(oProps.items || [])].sort((a, b) => {
+    // An item without `display_type` may name one in its UNA config (`withConfigDisplayType`).
+    const sortedItems = (oProps.items || []).map(withConfigDisplayType).sort((a, b) => {
         
         const pa = (a.primary === true || a.primary === 1) ? 1 : 0;
         const pb = (b.primary === true || b.primary === 1) ? 1 : 0;
