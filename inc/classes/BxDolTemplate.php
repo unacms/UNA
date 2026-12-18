@@ -2368,6 +2368,10 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             case 'system_injection_footer':
                 $sRet = $this->_oTemplateFunctions->getInjectionFooter();
                 break;
+            case 'iconset_code': // the icon set's code alone, for a page without the footer injections (page_22.html, embeds)
+                $oIconset = BxDolIconset::getObjectInstance();
+                $sRet = $oIconset && ($sCode = $oIconset->getCode()) !== false ? $sCode : '';
+                break;
             case 'lang':
                 $sRet = bx_lang_code();
                 break;
