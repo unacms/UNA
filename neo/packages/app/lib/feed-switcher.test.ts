@@ -89,6 +89,8 @@ test('switching resets the cursor and uses the new page size without changing an
         ...initial, start: 0, type: 'public', per_page: 24, per_page_default: 24,
     });
     assert.equal(switchedParams(initial, feeds, 'account'), initial);
+    assert.equal(switchedParams(initial, undefined, 'hot'), initial);
+    assert.equal(switchedParams(initial, null, 'hot'), initial);
     assert.equal(initial.start, 12);
 });
 

@@ -1,3 +1,6 @@
+import type { ComponentType } from 'react'
+import type { ElementProps } from 'app/components/block'
+import type { FeedListItem, UnaFeeds } from 'app/lib/feed-switcher'
 import { Platform } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { BlockWrapper } from 'app/components/block-wrapper'
@@ -11,16 +14,23 @@ import { blockFeeds, pickFeedType, switchedParams, unaDefaultFeed } from 'app/li
 import { isHiddenOn } from 'app/lib/hidden-on'
 import { appSetting } from 'app/lib/util'
 
-export function FeedSegments({ items, selected, onSelect, label }) {
+type SegmentProps = {
+    items: FeedListItem[]
+    selected: string
+    onSelect: (name: string) => void
+    label?: string
+}
+
+export function FeedSegments({ items, selected, onSelect, label }: SegmentProps) {
     const { t } = useTranslation()
     if (items.length < 2) return null
     return (
         <View className="max-w-full">
-            <ScrollView horizontal className="scrollbar-hide">
+            <ScrollView horizontal className="scrollbar-hide -m-1" contentContainerClassName="p-1">
                 <NeoButtonGroup controlSize="small" accessibilityLabel={label}>
                     {items.map(item => (
-                        <NeoButton key={item.name} label={item.showTitle ? t(item.title) : undefined}
-                            accessibilityLabel={t(item.title)} image={item.icon} selected={selected === item.name}
+                        <NeoButton key={item.name} label={item.showTitle ? t(item.title ?? item.name) : undefined}
+                            accessibilityLabel={t(item.title ?? item.name)} image={item.icon} selected={selected === item.name}
                             onPress={() => onSelect(item.name)} />
                     ))}
                 </NeoButtonGroup>
@@ -29,7 +39,11 @@ export function FeedSegments({ items, selected, onSelect, label }) {
     )
 }
 
-function FeedDensity({ units, feedUnit, update }) {
+function FeedDensity({ units, feedUnit, update }: {
+    units: string[]
+    feedUnit: string
+    update: (next: { feed_unit: string }) => void
+}) {
     const { t } = useTranslation()
     return (
         <NeoButtonGroup controlSize="small" accessibilityLabel={units.map(unit => t('feed_unit_' + unit)).join(' / ')}>
@@ -42,15 +56,22 @@ function FeedDensity({ units, feedUnit, update }) {
     )
 }
 
-export function SwitchableFeed({ List, ...props }) {
+type FeedData = { params: Record<string, unknown>; feeds?: UnaFeeds | null }
+type FeedProps = Omit<ElementProps, 'data'> & {
+    List: ComponentType<ElementProps>
+    legacyFeeds?: Record<string, ElementProps['block'] & { content: [{ data: FeedData }] }>
+    data: FeedData
+}
+
+export function SwitchableFeed({ List, ...props }: FeedProps) {
     const { block, data, legacyFeeds, exProps, blockWrapperProps } = props
     const { currentUser } = useCurrentUser()
     const { feedUnit, updateLayoutSettings } = useLayoutSettings()
     const tier = useScreenTier()
     const saved = usePref('feedByBlock')
-    const key = [currentUser?.id ?? 0, props.uri, block.id].join('/')
+    const key = [currentUser ? currentUser.id : 0, props.uri, block.id].join('/')
     const follow = appSetting('feed', 'follow_una') !== false
-    const feeds = data.feeds
+    const feeds: FeedData['feeds'] = data.feeds
     const items = blockFeeds(feeds, appSetting('feed', 'list'), follow)
         .filter(item => !legacyFeeds || legacyFeeds[item.name])
     if (!items.length || isHiddenOn(block.hidden_on, tier, Platform.OS !== 'web')) return exProps?.headerBlocks ?? null
@@ -68,21 +89,21 @@ export function SwitchableFeed({ List, ...props }) {
     const header = (
         <>
             {exProps?.headerBlocks}
-            <View className="py-3 px-4 sm:px-0">
-                <BlockWrapper {...blockWrapperProps} listShell contentOnly={false} standaloneActions={actions} />
-            </View>
+            <BlockWrapper {...blockWrapperProps} listShell contentOnly={false} standaloneActions={actions} />
         </>
     )
     const source = legacyFeeds?.[selected]
     const browse = source?.content[0].data ?? data
     const params = source ? browse.params : switchedParams(data.params, feeds, selected)
-    const web = Platform.OS === 'web'
+    // Only a primary native list owns the scroll surface. Nested lists must
+    // keep Browse's inline card path, including a second feed on the same page.
+    const listOwnsHeader = Platform.OS !== 'web' && !!exProps?.headerBlocks
     return (
         <>
-            {web && header}
+            {!listOwnsHeader && header}
             <List {...props} key={key + '/' + selected} data={browse} params={params} unitMode={feedUnit}
                 block={source ?? block} blockWrapperProps={{ ...blockWrapperProps, block: source ?? block }}
-                exProps={{ ...exProps, headerBlocks: web ? undefined : header }} />
+                exProps={{ ...exProps, headerBlocks: listOwnsHeader ? header : undefined }} />
         </>
     )
 }

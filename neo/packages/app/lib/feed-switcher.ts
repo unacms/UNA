@@ -108,7 +108,7 @@ export function hasHomeFeed(list: FeedListItem[], timelineBlocks: unknown[], blo
 }
 
 /** Resolve each combined block separately. An explicitly empty menu disables it. */
-export function blockFeeds(feeds: UnaFeeds | undefined, list: FeedListItem[], follow: boolean) {
+export function blockFeeds(feeds: UnaFeeds | null | undefined, list: FeedListItem[], follow: boolean) {
     if (!Array.isArray(feeds?.items)) return list;
     const allowed = new Map(feeds.items.map(item => [UNA_FEED_NAMES[item.name ?? ''], item]));
     return resolveFeedList(feeds, list, follow)
@@ -116,10 +116,10 @@ export function blockFeeds(feeds: UnaFeeds | undefined, list: FeedListItem[], fo
         .map(item => follow ? { ...item, icon: allowed.get(item.name)?.icon, showTitle: true } : item);
 }
 
-export function switchedParams(params: Record<string, unknown>, feeds: UnaFeeds, name: string) {
-    const type = feeds.items?.find(item => UNA_FEED_NAMES[item.name ?? ''] === name)?.name;
+export function switchedParams(params: Record<string, unknown>, feeds: UnaFeeds | null | undefined, name: string) {
+    const type = feeds?.items?.find(item => UNA_FEED_NAMES[item.name ?? ''] === name)?.name;
     if (!type || type === params.type) return params;
-    const size = feeds.page_sizes?.[type];
+    const size = feeds?.page_sizes?.[type];
     return { ...params, type, start: 0, ...(size ? { per_page: size, per_page_default: size } : {}) };
 }
 
