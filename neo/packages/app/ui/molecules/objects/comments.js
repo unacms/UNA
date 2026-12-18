@@ -97,6 +97,9 @@ export default function ElementComments(props) {
     }
 
     const isDisabled = action?.is_disabled === true;
+    // The detailed post already shows its comments: the counter is not a link there.
+    const noLink = settings?.comments_no_link === true;
+    const onPress = !isDisabled && !noLink ? handlePress : undefined;
     const remoteIcon = props.icon || action?.icon;
     const iconName = isTextMode ? '' : (remoteIcon ? findIconFromRemote(remoteIcon) : '') || 'MessageCircle';
 
@@ -140,7 +143,7 @@ export default function ElementComments(props) {
                     controlSize={props.params?.button_size}
                     borderShape={props.params?.button_border_shape}
                     width={props.params?.button_full_width ? 'fill' : 'auto'}
-                    onPress={!isDisabled ? handlePress : undefined}
+                    onPress={onPress}
                     disabled={isDisabled}
                     accessibilityLabel={asCount
                         ? (count > 0 ? counterName(count) : title)
@@ -156,7 +159,7 @@ export default function ElementComments(props) {
                     startDecorator={iconName}
                     title={count}
                     accessibilityLabel={counterName(count)}
-                    onPress={!isDisabled ? handlePress : undefined}
+                    onPress={onPress}
                     disabled={isDisabled}
                     {...buttonProps}
                 />
@@ -170,7 +173,7 @@ export default function ElementComments(props) {
                     startDecorator={iconName}
                     title={asCount ? countLabel(count) : showLabel ? title : false}
                     accessibilityLabel={asCount ? (count > 0 ? counterName(count) : title) : undefined}
-                    onPress={!isDisabled ? handlePress : undefined}
+                    onPress={onPress}
                     disabled={isDisabled}
                     {...buttonProps}
                 />
@@ -183,7 +186,7 @@ export default function ElementComments(props) {
                 startDecorator={iconName}
                 title={showLabel ? (count > 0 ? count : title) : false}
                 accessibilityLabel={count > 0 ? counterName(count) : undefined}
-                onPress={!isDisabled ? handlePress : undefined}
+                onPress={onPress}
                 disabled={isDisabled}
                 {...buttonProps}
             />
@@ -194,7 +197,7 @@ export default function ElementComments(props) {
         showLabel,
         isDisabled,
         showCounter,
-        handlePress,
+        onPress,
         count,
         neoButtonStyle,
         buttonProps,
@@ -207,12 +210,19 @@ export default function ElementComments(props) {
 
     if (actionButton == null) return null;
 
+    // No link: no hover, cursor or press, so the counter doesn't look clickable.
+    const shownButton = noLink ? (
+        <View key="action" style={{ pointerEvents: 'none' }}>
+            {actionButton}
+        </View>
+    ) : actionButton;
+
     // NeoButton path skips ButtonsGroupMenu
     if (neoButtonStyle) {
         return (
             <View>
                 <Redirect ref={redirectRef} />
-                {actionButton}
+                {shownButton}
             </View>
         );
     }
@@ -224,7 +234,7 @@ export default function ElementComments(props) {
                 <ActionMenuLayout
                     combined={true}
                     buttonProps={buttonProps}
-                    combinedGroup={[actionButton]}
+                    combinedGroup={[shownButton]}
                 />
             </>
         );
@@ -247,7 +257,7 @@ export default function ElementComments(props) {
         <View className={(isCounterOnly ? 'flex-none' : 'flex-auto') + ' flex-row items-center'}>
             <Redirect ref={redirectRef} />
             <View key={key + '-action'} className={wrapperClass}>
-                {actionButton}
+                {shownButton}
             </View>
         </View>
     );

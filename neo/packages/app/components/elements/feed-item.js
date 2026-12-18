@@ -91,7 +91,7 @@ export default function ElementFeedItem({ data, url, isModal, blockWrapperProps 
                     data.event.menu_actions.items.length > 0 && (<View className=" flex-row items-center ">
                         <View className="flex-auto  gap-2 mt-2 ">
                             
-                            <ActionsAndStats actions={menu_actions2} counters={appSetting('feed', 'counters_menu') ? data.event.menu_counters : null} />
+                            <ActionsAndStats actions={menu_actions2} counters={appSetting('feed', 'counters_menu') ? data.event.menu_counters : null} noCommentsLink />
                         </View>
                     </View>)
                 }
