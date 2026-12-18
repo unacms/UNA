@@ -7,7 +7,7 @@ import emitter, { EVENTS } from 'app/context/emitter'
 import { subscribe } from 'app/ui/atoms/socket'
 import { refreshHeldRows } from 'app/lib/browse-query/held-rows'
 import {
-    isSameItemsForUniList,
+    hasNewItemsForUniList,
     flattenPagesForUniList,
     dedupeUniListItems,
     fetchUniListData,
@@ -46,6 +46,7 @@ export {
     dedupeUniListItems,
     matchesFeedOwnerFilter,
     isSameItemsForUniList,
+    hasNewItemsForUniList,
 } from './helpers'
 export { shouldShowEmptyState, resolveBrowseEmptyState } from './empty-state'
 
@@ -378,14 +379,15 @@ export function useUniListQuery({
         if (requested) setRequested(false)
     } else if (seen.items !== cacheItems) {
         // Rows on screen are kept while new ones wait behind "Show New"; an empty list has
-        // nothing to keep, so whatever arrives shows at once.
+        // nothing to keep, so whatever arrives shows at once. Only rows not on screen yet count:
+        // a reorder or a removal shows at once.
         const defer =
             deferNewItems &&
             seen.hadData &&
             seen.items.length > 0 &&
             !frozen &&
             !requested &&
-            !isSameItemsForUniList(seen.items, cacheItems)
+            hasNewItemsForUniList(seen.items, cacheItems)
         if (defer) setFrozen({ key: qKeyId, items: seen.items })
         setSeen({ key: qKeyId, items: cacheItems, hadData: !!pagesData })
         if (requested) setRequested(false)

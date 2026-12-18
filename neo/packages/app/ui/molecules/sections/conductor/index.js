@@ -497,7 +497,7 @@ export function Conductor({
         [headerMode, coverBlock, pageUri, pageContext, sceneHeader, filter, ts, coverScrollY, onOverlayHeight, onCollapseRange, onCoverProgress]
     )
 
-    useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh })
+    useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh, refetchList, isFocused })
 
     // ==================================================================
     // Render

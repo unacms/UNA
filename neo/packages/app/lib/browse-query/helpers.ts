@@ -290,6 +290,12 @@ export const matchesFeedOwnerFilter = (pageRoute: any, item: any) => {
     )
 }
 
+/** True only when `next` has rows that were not in `prev`: reorders and removals are not new content. */
+export const hasNewItemsForUniList = (prev: any[], next: any[]) => {
+    const prevIds = new Set((prev ?? []).map((item) => String(item?.id)))
+    return (next ?? []).some((item) => !prevIds.has(String(item?.id)))
+}
+
 export const isSameItemsForUniList = (a: any, b: any) => {
     if (a.length !== b.length) return false
     for (let i = 0; i < a.length; i++) {
