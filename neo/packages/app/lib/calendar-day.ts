@@ -24,7 +24,12 @@ type CalendarLink = { title: string; url: string };
 
 /** The service includes neighbouring days for timezone offsets. Use each occurrence's
  * start/end (not the original series timestamps) and exclude the end at midnight. */
-export function calendarDayLinks(rows: unknown, day: string): CalendarLink[] | null {
+export function calendarDayLinks(response: unknown, day: string): CalendarLink[] | null {
+    if (!response || typeof response !== 'object' || !('status' in response) || response.status !== 200
+        || 'error' in response || !('data' in response)) return null;
+    // Joined, followed and context calendars can return [] without the range wrapper.
+    const result = response.data;
+    const rows = result && typeof result === 'object' && 'data' in result ? result.data : result;
     if (!Array.isArray(rows)) return null;
     const from = new Date(day + 'T00:00:00');
     if (!Number.isFinite(from.getTime())) return null;

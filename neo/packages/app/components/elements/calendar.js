@@ -62,7 +62,7 @@ function CalendarDay({ endpoint, day }) {
     const request = calendarDayRequest(endpoint, day);
     const { data, isLoading, error } = useFetch(request);
     if (request && isLoading) return <Loading />;
-    const links = calendarDayLinks(data?.data?.data, day);
+    const links = calendarDayLinks(data, day);
     if (error || !links || links.length === 0)
         return <EmptyState fallbackTitle={error || !links ? t('Something went wrong') : t('Nothing here yet')} fill={false} />;
 
@@ -97,14 +97,14 @@ function CalendarControl({ value = '', type, onChange, blockWrapperProps, endpoi
     const [loadError, setLoadError] = useState(false);
     const loadPicker = !endpoint || showModal;
     useEffect(() => {
-        if (!loadPicker || DynamicCalendar) return;
+        if (!loadPicker || DynamicCalendar || loadError) return;
         let active = true;
         import('react-native-calendars').then(
             ({ Calendar }) => { if (active) setDynamicCalendar(() => Calendar); },
             () => { if (active) setLoadError(true); },
         );
         return () => { active = false; };
-    }, [loadPicker, DynamicCalendar]);
+    }, [loadPicker, DynamicCalendar, loadError]);
 
     const setFieldValue = (val, hide = true) => {
         setcValue(val)

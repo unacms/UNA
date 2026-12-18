@@ -18,13 +18,20 @@ test('a calendar request preserves the supplied scope and advances the civil dat
 
 test('the calendar excludes neighbouring days, includes ongoing events and only links within this site', () => {
     const item = { title: 'Concert', url: '/view-event-profile/concert', start: '2026-12-15T13:00:00' };
-    const links = calendarDayLinks([
+    const data = [
         item, { ...item, url: '//other.org' }, { ...item, url: '/\\other.org' },
         { ...item, start: '2026-12-16T00:00:00' },
         { ...item, start: '2026-12-14T18:00:00', end: '2026-12-15T00:00:00' },
         { ...item, title: 'Show', url: '/show', start: '2026-12-14T18:00:00', end: '2026-12-15T00:01:00' },
-    ], '2026-12-15');
+    ];
+    const links = calendarDayLinks({ status: 200, data: { data } }, '2026-12-15');
     assert.deepEqual(links, [{ title: item.title, url: item.url }, { title: 'Show', url: '/show' }]);
-    assert.deepEqual(calendarDayLinks([], '2026-12-15'), []);
-    assert.equal(calendarDayLinks(undefined, '2026-12-15'), null);
+});
+
+test('an empty schedule is distinct from a failed request with either response shape', () => {
+    for (const data of [[], { data: [] }])
+        assert.deepEqual(calendarDayLinks({ status: 200, data }, '2026-12-15'), []);
+    for (const response of [undefined, { status: 403, data: [] }, { status: 200, error: 'denied', data: [] },
+        { status: 500, error: 'failed', data: '' }, { status: 200, data: {} }])
+        assert.equal(calendarDayLinks(response, '2026-12-15'), null);
 });
