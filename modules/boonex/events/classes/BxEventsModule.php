@@ -150,6 +150,31 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         return true;
     }
 
+    /**
+     * Check if the context of the events (a group or a space profile) is visible to the current member:
+     * a secret context is for its members only.
+     */
+    protected function _isContextVisible($iContextId)
+    {
+        $iContextId = (int)$iContextId;
+        if(!$iContextId)
+            return false;
+
+        $oProfile = BxDolProfile::getInstance($iContextId);
+        if(!$oProfile)
+            return false;
+
+        $sModule = $oProfile->getModule();
+        if(!$sModule || !($oModule = BxDolModule::getInstance($sModule)))
+            return false;
+
+        $aContentInfo = $oModule->_oDb->getContentInfoById((int)$oProfile->getContentId());
+        if(empty($aContentInfo) || !is_array($aContentInfo))
+            return false;
+
+        return CHECK_ACTION_RESULT_ALLOWED === $oModule->checkAllowedViewForProfile($aContentInfo, (int)bx_get_logged_profile_id());
+    }
+
     public function serviceCalendarData($aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
@@ -249,7 +274,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
 
             case 'context':
                 $iContextId = !empty($aParams['context_id']) ? (int)$aParams['context_id'] : 0;
-                if(!$this->serviceIsEnableForContext($iContextId))
+                if(!$this->serviceIsEnableForContext($iContextId) || !$this->_isContextVisible($iContextId))
                     return [];
 
                 $aSQLPart = $oPrivacy->getContentByGroupAsSQLPart(-$iContextId);
@@ -567,8 +592,8 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             $aData['type'] = 'joined';
 
         if(isset($aData['context_id'])) {
-            if(!$this->serviceIsEnableForContext($aData['context_id']))
-                return '';
+            if(!$this->serviceIsEnableForContext($aData['context_id']) || !$this->_isContextVisible($aData['context_id']))
+                return $this->_bIsApi ? [] : '';
 
             $aData['type'] = 'context';
         }
