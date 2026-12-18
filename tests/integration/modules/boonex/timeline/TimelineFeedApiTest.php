@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Work the API feed does for every item: no database writes while nothing changed,
@@ -329,9 +330,14 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         $this->assertNotSame([], $oFallback->queries('`bx_forum_cmts`'), 'The comment element is built again.');
     }
 
-    public function testGuestShortTimelinePreviewKeepsBlockBoundaries(): void
+    #[TestWith([true], 'guest')]
+    #[TestWith([false], 'signed in')]
+    public function testShortTimelinePreviewKeepsBlockBoundaries(bool $bGuest): void
     {
-        $this->bxBecomeGuest();
+        if ($bGuest)
+            $this->bxBecomeGuest();
+
+        $this->assertSame(!$bGuest, (bool)isLogged());
         $oForum = BxDolModule::getInstance('bx_forum');
         $this->setApi($oForum, BxBaseModGeneralModule::class, true);
         $this->_sExtendedUnitsBackup = getParam('sys_api_extended_units');
