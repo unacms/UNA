@@ -329,6 +329,20 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         $this->assertNotSame([], $oFallback->queries('`bx_forum_cmts`'), 'The comment element is built again.');
     }
 
+    public function testGuestShortTimelinePreviewKeepsBlockBoundaries(): void
+    {
+        $this->bxBecomeGuest();
+        $oForum = BxDolModule::getInstance('bx_forum');
+        $this->setApi($oForum, BxBaseModGeneralModule::class, true);
+        $this->_sExtendedUnitsBackup = getParam('sys_api_extended_units');
+        setParam('sys_api_extended_units', '');
+
+        $aContent = $oForum->_oDb->getContentInfoById($this->_iContentId);
+        $aContent['text'] = '<p>Friday at 18:00.</p><p>We have the h<em>all</em>.<br>Bring headphones.</p>';
+        $aResult = $this->bxCallProtected($oForum, '_getContentForTimelinePost', $this->event(), $aContent, []);
+        $this->assertSame('Friday at 18:00. We have the hall. Bring headphones.', $aResult['text']);
+    }
+
     public function testApiTimelinePostSkipsAttachments(): void
     {
         $oForum = BxDolModule::getInstance('bx_forum');
