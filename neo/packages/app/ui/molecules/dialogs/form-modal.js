@@ -22,6 +22,7 @@ import emitter, { EVENTS } from 'app/context/emitter';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { confirmDiscardUnsavedFormChanges } from 'app/lib/form/form-helpers';
 import { useTranslation } from 'react-i18next'
+import { useRouter } from 'app/lib/hooks/router';
 
 const isWeb = Platform.OS === 'web';
 
@@ -30,6 +31,38 @@ const isWeb = Platform.OS === 'web';
 const FEED_MODAL_HASH = '#fi=';
 
 export const isFeedModalHash = () => isWeb && !!appSetting('feed', 'modal_hash');
+
+// feed.item_direct_modal: a post has one URL; a direct load draws the ?bg= page under the popup (see Layouts).
+const ITEM_BG_PARAM = 'bg';
+export const getItemDirectModal = () => (isWeb && appSetting('feed', 'item_direct_modal')) || false;
+
+export const isItemUrl = (url, options) => ('/' + String(url || '').replace(/^\/+/, '')).startsWith('/' + options.uri + '/');
+
+// Post URL for the address bar, plus ?bg=<page under the popup> unless that page is the feed.
+const getItemHistoryUrl = (url, options) => {
+    // Already on a post URL (direct load, or this history entry was pushed before): keep its page, not the post.
+    const bg = isItemUrl(window.location.pathname, options)
+        ? (new URLSearchParams(window.location.search).get(ITEM_BG_PARAM) || '')
+        : (window.location.pathname + window.location.search).replace(/^\/+/, '');
+    const [path, hash] = ('/' + url.replace(/^\/+/, '')).split('#');
+    const hashPart = hash ? '#' + hash : '';
+    // The feed is the default page under the popup: no ?bg=; show_bg off: never.
+    if (!options.show_bg || !bg || '/' + bg === options.feed_url || '/' + bg.split('?')[0] === options.feed_url)
+        return path + hashPart;
+    return path + (path.includes('?') ? '&' : '?') + ITEM_BG_PARAM + '=' + encodeURIComponent(bg) + hashPart;
+};
+
+// Direct load: the post URL without ?bg=, and the page to draw under the popup (the feed by default).
+export const parseItemDirectUrl = (options) => {
+    const params = new URLSearchParams(window.location.search);
+    const bg = params.get(ITEM_BG_PARAM);
+    params.delete(ITEM_BG_PARAM);
+    const query = params.toString();
+    return {
+        itemUrl: window.location.pathname.replace(/^\/+/, '') + (query ? '?' + query : ''),
+        bgUrl: bg ? '/' + bg.replace(/^\/+/, '') : (options.feed_url || '/'),
+    };
+};
 
 export const getFeedModalHistoryUrl = (url) =>
     window.location.pathname + window.location.search + FEED_MODAL_HASH + encodeURIComponent(url);
@@ -45,8 +78,9 @@ const getFeedModalUrlFromHash = () => {
     }
 };
 
-export default function FormModal({ pageData, setPageData, modalView, url, historyUrl }) {
+export default function FormModal({ pageData, setPageData, modalView, url, historyUrl, closeUrl }) {
     const { t } = useTranslation()
+    const router = useRouter();
     const previousUrlRef = useRef(null);
     // The address the modal put in the address bar, until it is taken back.
     const pushedUrlRef = useRef(null);
@@ -58,6 +92,13 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
     }, [])
 
     const handleClose = useCallback(() => {
+        if (isWeb && closeUrl && !navigatingRef.current) {
+            // A post opened by a direct link: there is no page under the popup to go back to.
+            pushedUrlRef.current = null;
+            setPageData(false);
+            router.replace(closeUrl);
+            return;
+        }
         // Restoring the URL under a navigation in progress makes Next keep the
         // restored page and drop the navigation, so only restore it otherwise.
         if (isWeb && previousUrlRef.current && !navigatingRef.current) {
@@ -65,7 +106,7 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         }
         pushedUrlRef.current = null;
         setPageData(false);
-    }, [setPageData]);
+    }, [setPageData, closeUrl, router]);
 
     const isOpen = !!pageData;
     // A post opened in the modal counts a view, as its page does.
@@ -99,15 +140,28 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
     }, [handleModalClose, handleClose]);
 
     useEffect(() => {
-        if (!isWeb || !pageData || !url)
+        if (!pageData) {
+            previousUrlRef.current = null;
+            return;
+        }
+        if (!isWeb || !url)
             return;
 
-        const normalizedUrl = historyUrl || '/' + url.replace(/^\/+/, '');
-        previousUrlRef.current = window.location.pathname + window.location.search;
+        const itemDirectModal = getItemDirectModal();
+        const itemHistoryUrl = itemDirectModal && isItemUrl(url, itemDirectModal) ? getItemHistoryUrl(url, itemDirectModal) : '';
+        const normalizedUrl = historyUrl || itemHistoryUrl || '/' + url.replace(/^\/+/, '');
+        // Once per open: the url may change while open (the feed adds #cmt), the page under the popup doesn't.
+        const isUpdate = !!previousUrlRef.current;
+        if (!isUpdate)
+            previousUrlRef.current = window.location.pathname + window.location.search;
 
-        // reopened after reload (or url updated while open): the history entry is already there
-        if (window.location.pathname + window.location.search + window.location.hash !== normalizedUrl)
-            window.history.pushState({ modal: true }, '', normalizedUrl);
+        // Reopened after reload: the history entry is already there; url updated while open: replace our entry.
+        if (window.location.pathname + window.location.search + window.location.hash !== normalizedUrl) {
+            if (isUpdate)
+                window.history.replaceState({ modal: true }, '', normalizedUrl);
+            else
+                window.history.pushState({ modal: true }, '', normalizedUrl);
+        }
         pushedUrlRef.current = normalizedUrl;
 
         const handlePopState = async () => {
@@ -280,6 +334,7 @@ export const FormModalHost = () => {
                 setPageData={(v) => { if (!v) closeModal(); }}
                 url={modal.url}
                 historyUrl={modal.historyUrl}
+                closeUrl={modal.closeUrl}
             />
         );
     }

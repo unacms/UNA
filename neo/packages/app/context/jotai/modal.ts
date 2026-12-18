@@ -10,6 +10,8 @@ export type ModalState = {
     url: string;
     /** Web address-bar URL while the modal is open; empty → `url`. */
     historyUrl: string;
+    /** Web: navigate here on close instead of restoring the previous URL (a post opened by a direct link). */
+    closeUrl: string;
     /** Loaded page data; `'loading'` while fetching, `false` when none. */
     pageData: any;
     mode: 'url' | 'content';
@@ -23,6 +25,7 @@ export const defaultModalState: ModalState = {
     loading: false,
     url: '',
     historyUrl: '',
+    closeUrl: '',
     pageData: false,
     mode: 'url',
     content: null,
@@ -34,14 +37,16 @@ export const modalAtom = atom<ModalState>(defaultModalState);
 
 export const openModalByUrlAtom = atom(
     null,
-    async (_get, set, url: string | undefined, historyUrl: string = '') => {
+    async (_get, set, url: string | undefined, historyUrl: string = '', options: { closeUrl?: string } = {}) => {
         if (!url) return;
+        const closeUrl = options?.closeUrl || '';
 
         set(modalAtom, {
             visible: true,
             loading: true,
             url,
             historyUrl,
+            closeUrl,
             pageData: 'loading',
             mode: 'url',
             content: null,
@@ -55,6 +60,7 @@ export const openModalByUrlAtom = atom(
                 loading: false,
                 url,
                 historyUrl,
+                closeUrl,
                 pageData: sResponse?.data || false,
                 mode: 'url',
                 content: null,
