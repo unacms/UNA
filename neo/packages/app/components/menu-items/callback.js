@@ -37,6 +37,10 @@ const refreshPage = () => {
     emitter.emit(EVENTS.page, { action: 'reload' });
 };
 
+// 'alert' modes reload the page, which brings the real title; if it never comes (a refused action),
+// the pending title goes after this long, so the button can't stay disabled.
+const PENDING_TITLE_RELEASE_MS = 10000;
+
 const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle) => {
 
     const setMembership = async (val) => {
@@ -103,6 +107,12 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         setPendingTitle(false);
         throw error;
     }
+    if (sPendingTitle) {
+        if (['alert', 'alert,hide'].includes(oProps.data?.on_callback))
+            setPendingTitle(sPendingTitle, PENDING_TITLE_RELEASE_MS);
+        else
+            setPendingTitle(false);
+    }
     if (oProps.data.on_callback == 'hide') {
         setButtonProps({ ...buttonProps, visible: false });
         // Wiki delete-block: refresh the page shell so the block disappears.
@@ -155,7 +165,13 @@ export default function MenuItemCallback(oProps) {
     // The pending title is kept with the title it replaced: once the real title arrives (the page
     // reloaded after the action), it no longer shows.
     const [pending, setPending] = useState(null);
-    const setPendingTitle = (text) => setPending(text ? { text, forTitle: oProps.title } : null);
+    const pendingTimerRef = useRef(null);
+    const setPendingTitle = (text, releaseAfterMs) => {
+        clearTimeout(pendingTimerRef.current);
+        setPending(text ? { text, forTitle: oProps.title } : null);
+        if (text && releaseAfterMs)
+            pendingTimerRef.current = setTimeout(() => setPending(null), releaseAfterMs);
+    };
     const pendingTitle = pending && pending.forTitle === oProps.title ? pending.text : false;
 
     if (!buttonProps.isVisible)

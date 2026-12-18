@@ -659,5 +659,6 @@
     "Thread": "Fil",
     "View thread": "Voir le fil",
     "thread_replies": "{{count}} réponse",
-    "thread_replies_plural": "{{count}} réponses"
+    "thread_replies_plural": "{{count}} réponses",
+    "Rate the app": "Noter l'application"
 }

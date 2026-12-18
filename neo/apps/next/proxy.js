@@ -26,7 +26,7 @@ export const config = {
 const EDGE = resolveEdge(process.env);
 
 // Link-preview crawlers of messengers and social sites (not search engines: they get the full page).
-const PREVIEW_BOT_RE = /facebookexternalhit|facebot|meta-externalagent|twitterbot|slackbot|telegrambot|whatsapp|linkedinbot|discordbot|skypeuripreview|vkshare|pinterest|redditbot|embedly|iframely/i;
+const PREVIEW_BOT_RE = /facebookexternalhit|facebot|meta-externalagent|twitterbot|slackbot|telegrambot|whatsapp|linkedinbot|discordbot|skypeuripreview|vkshare|pinterest\/0\.|pinterestbot|redditbot|embedly|iframely/i;
 
 /** A preview crawler asking for a page (not an API call, not a file such as robots.txt or an image). */
 function isPreviewBotPage(request) {

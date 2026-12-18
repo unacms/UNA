@@ -684,5 +684,6 @@
     "View thread": "Открыть тред",
     "thread_replies_0": "{{count}} ответ",
     "thread_replies_1": "{{count}} ответа",
-    "thread_replies_2": "{{count}} ответов"
+    "thread_replies_2": "{{count}} ответов",
+    "Rate the app": "Оценить приложение"
 }

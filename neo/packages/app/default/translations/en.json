@@ -264,5 +264,6 @@
     "Thread": "Thread",
     "View thread": "View thread",
     "thread_replies": "{{count}} reply",
-    "thread_replies_plural": "{{count}} replies"
+    "thread_replies_plural": "{{count}} replies",
+    "Rate the app": "Rate the app"
 }

@@ -659,5 +659,6 @@
     "Thread": "Thread",
     "View thread": "Thread öffnen",
     "thread_replies": "{{count}} Antwort",
-    "thread_replies_plural": "{{count}} Antworten"
+    "thread_replies_plural": "{{count}} Antworten",
+    "Rate the app": "App bewerten"
 }

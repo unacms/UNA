@@ -60,9 +60,18 @@ async function imageSize(url) {
     }
 }
 
+/** The path as one query value: its own `&`, `=` or `+` must not add keys to the UNA call. */
+function decodePathSafe(path) {
+    try {
+        return decodeURIComponent(path);
+    } catch {
+        return path;
+    }
+}
+
 async function loadMeta(unaBase, unaKey, path, search, langCode) {
     let url = unaBase + '/api.php?r=system/get_page_by_request/TemplServicePages'
-        + '&params[]=' + path + '&params[]=' + NO_BLOCKS;
+        + '&params[]=' + encodeURIComponent(decodePathSafe(path)) + '&params[]=' + NO_BLOCKS;
     if (Object.keys(search).length > 0) url += '&params[]=' + encodeURIComponent(JSON.stringify(search));
     if (langCode) url += '&lang=' + encodeURIComponent(langCode);
     const res = await fetch(url, {

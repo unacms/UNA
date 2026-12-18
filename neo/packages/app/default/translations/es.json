@@ -659,5 +659,6 @@
     "Thread": "Hilo",
     "View thread": "Ver el hilo",
     "thread_replies": "{{count}} respuesta",
-    "thread_replies_plural": "{{count}} respuestas"
+    "thread_replies_plural": "{{count}} respuestas",
+    "Rate the app": "Valorar la app"
 }
