@@ -1,5 +1,5 @@
 import { UNA_URL } from 'app/config'
-import { unaAppPath } from 'app/lib/navigation/una-app-path'
+import { timelineSource } from 'app/lib/timeline-source'
 import { headingProps, Text } from 'app/design/typography'
 import Link from 'app/ui/atoms/link'
 import Time from 'app/ui/atoms/time'
@@ -16,7 +16,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { fetcher } from 'app/lib/fetcher'
 import { objectStateGeneration, storeObjectsFrom } from 'app/lib/object-state'
 
-export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
+export default function ElementFeedItem({ data, url, isModal, blockWrapperProps }) {
     const eventId = data?.event?.id
     const [content, setContent] = useState(data.event.content)
 
@@ -40,9 +40,8 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
         })
     }, [eventId])
 
-    // The standalone item does not have the linked event card from the feed.
+    const source = isModal ? null : timelineSource(content, url, UNA_URL)
     const showEvent = !isModal && data.event.type === 'bx_events'
-    const eventUrl = showEvent && content?.url ? unaAppPath(content.url, UNA_URL) : null
     const tlContent = content?.text
 
     let content_attach = [];
@@ -64,14 +63,16 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
         <BlockWrapper {...blockWrapperProps}>
                 {/* Same stack and gap as the feed card (DefaultView in units/feed-views.js). */}
                 <View className="w-full gap-y-3">
-                    {eventUrl && content.title ? (
+                    {source ? (
                         <View {...headingProps(1)}>
-                            <Link href={eventUrl} alt={content.title}>
-                                <Text fontFamily="font-title" className="text-xl font-semibold text-card-foreground">{content.title}</Text>
+                            <Link href={source.href} alt={source.title}>
+                                <Text fontFamily="font-title" className="text-xl font-semibold text-card-foreground">{source.title}</Text>
                             </Link>
                         </View>
                     ) : null}
-                    <Html key={tlContent || 'empty'} data={tlContent} customClassName="u-vanilla-html-small" />
+                    {!source?.repeatsText && (
+                        <Html key={tlContent || 'empty'} data={tlContent} customClassName="u-vanilla-html-small" />
+                    )}
                     {showEvent && Number(content?.date_start) > 0 ? (
                         <Time ts={Number(content.date_start)} format="datetime" addClassName="text-sm text-secondary-foreground" />
                     ) : null}
