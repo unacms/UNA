@@ -63,14 +63,18 @@ test('guest cards respect the selected author and date, including their order an
     assert.equal(card([date]).author, undefined);
     assert.equal(card([author]).ts, 0);
     assert.equal(card([{ ...author, data: null }]).author, undefined);
-    assert.equal(card([]).author, undefined);
-    assert.equal(card([]).ts, 0);
-    assert.equal(card([{ name: 'comments' }]).author, undefined);
+    assert.equal(card([{ ...date, title: '' }]).author, undefined);
+    assert.equal(card([{ ...author, content_type: 'unknown' }]).author, undefined);
+    assert.equal(card([{ ...author, data: null }]).ts, 0);
 });
 
-test('cards without a snippet menu and existing member and native cards keep their data', () => {
+test('cards without byline items and existing member and native cards keep their data', () => {
     const raw = { author_data: { display_name: 'Original' }, added: 200 };
     const fallback = { author: raw.author_data, ts: 200, dateFirst: false };
     assert.deepEqual(getContentCardByline(raw, true), fallback);
-    assert.deepEqual(getContentCardByline({ ...raw, meta: { items: [] } }, false), fallback);
+    for (const items of [[], [{ name: 'comments' }], [null, { name: 'status' }]]) {
+        assert.deepEqual(getContentCardByline({ ...raw, meta: { items } }, true), fallback);
+    }
+    const date = { name: 'date', content_type: 'time', title: '100' };
+    assert.deepEqual(getContentCardByline({ ...raw, meta: { items: [date] } }, false), fallback);
 });

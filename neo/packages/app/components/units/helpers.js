@@ -857,36 +857,41 @@ const CONTENT_CARD_TEXT = 'text-sm leading-5 font-normal text-secondary-foregrou
 export function UnitContentByline({ data, skeleton, respectMenu = false }) {
     const { author, ts, dateFirst } = getContentCardByline(data, respectMenu);
     const price = getContentCardPrice(data);
-    if (!skeleton && !author?.display_name && !ts && !price) return null;
+    if (skeleton) {
+        return (
+            <View className="sm:mt-auto">
+                <Skeleton preset="author" visible />
+            </View>
+        );
+    }
+    if (!author?.display_name && !ts && !price) return null;
     const date = ts ? <Time ts={ts} stylesName={cn(CONTENT_CARD_TEXT, 'flex-none')} /> : null;
     const separator = ts && author?.display_name ? <Text className={cn(CONTENT_CARD_TEXT, 'flex-none')}>·</Text> : null;
     return (
-        <Skeleton preset="author" className="h-5 w-32 sm:mt-auto" visible={skeleton}>
-            <Row className="items-center gap-1 h-5 min-w-0 sm:mt-auto">
-                {dateFirst && date}
-                {dateFirst && separator}
-                {author?.display_name ? (
-                    <>
-                        <View className="flex-none pointer-events-none">
-                            <Profile
-                                url_avatar={author.url_avatar}
-                                display_name={author.display_name}
-                                id={author.id}
-                                displayType="unit_wo_info"
-                                displaySize="2xs"
-                                showLinks={false}
-                            />
-                        </View>
-                        <Text numberOfLines={1} className={cn(CONTENT_CARD_TEXT, 'flex-shrink min-w-0')}>{author.display_name}</Text>
-                    </>
-                ) : null}
-                {!dateFirst && separator}
-                {!dateFirst && date}
-                {price ? (
-                    <Text numberOfLines={1} className="ml-auto pl-2 flex-none text-sm leading-5 font-semibold text-foreground">{price}</Text>
-                ) : null}
-            </Row>
-        </Skeleton>
+        <Row className="items-center gap-1 h-5 min-w-0 sm:mt-auto">
+            {dateFirst && date}
+            {dateFirst && separator}
+            {author?.display_name ? (
+                <>
+                    <View className="flex-none pointer-events-none">
+                        <Profile
+                            url_avatar={author.url_avatar}
+                            display_name={author.display_name}
+                            id={author.id}
+                            displayType="unit_wo_info"
+                            displaySize="2xs"
+                            showLinks={false}
+                        />
+                    </View>
+                    <Text numberOfLines={1} className={cn(CONTENT_CARD_TEXT, 'flex-shrink min-w-0')}>{author.display_name}</Text>
+                </>
+            ) : null}
+            {!dateFirst && separator}
+            {!dateFirst && date}
+            {price ? (
+                <Text numberOfLines={1} className="ml-auto pl-2 flex-none text-sm leading-5 font-semibold text-foreground">{price}</Text>
+            ) : null}
+        </Row>
     );
 }
 

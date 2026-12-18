@@ -52,13 +52,14 @@ export function getContentCardTime(data: ContentCardData): number {
 }
 
 /**
- * A snippet menu is already filtered for this reader. An empty menu hides the byline.
- * Older payloads and cards without a menu still supply the original flat fields.
+ * Some modules send a snippet menu with no API byline support. Preserve the flat
+ * fields unless the menu supplies author or date. Once either is present, honor
+ * the filtered menu alone, including missing or unavailable profile data.
  */
 export function getContentCardByline(data: ContentCardData, respectMenu: boolean) {
     const menu = data?.meta;
     const items = respectMenu && menu && typeof menu === 'object' && 'items' in menu ? menu.items : null;
-    if (!Array.isArray(items)) {
+    if (!Array.isArray(items) || !items.some(item => item?.name === 'author' || item?.name === 'date')) {
         return { author: data?.author_data, ts: getContentCardTime(data), dateFirst: false };
     }
 
