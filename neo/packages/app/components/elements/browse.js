@@ -55,7 +55,15 @@ const SKELETON_DELAY_MS = 250;
 /** Holds the list hidden, drawing nothing, until the skeletons are due. */
 const BLANK_PRELOAD = <View />;
 
+import { SwitchableFeed } from './feed-controls'
+
 export default function Browse(props) {
+    if (props.legacyFeeds || props.data?.params?.feed_switcher)
+        return <SwitchableFeed {...props} List={BrowseList} />
+    return <BrowseList {...props} />
+}
+
+function BrowseList(props) {
 
     const isWeb = Platform.OS === 'web'
     const { t } = useTranslation()
