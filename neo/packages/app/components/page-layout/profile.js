@@ -146,8 +146,12 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     // there is and revalidate on every return; adopt the response only when it differs, so the
     // Conductor doesn't re-render for nothing. useFocusEffect does nothing on web.
     const pageDataRef = useRef(pageData);
-    pageDataRef.current = pageData;
+    useEffect(() => {
+        pageDataRef.current = pageData;
+    }, [pageData]);
     const focusCountRef = useRef(0);
+    const viewerContext = currentUser?.current_context;
+    const viewerId = currentUser?.id;
 
     useFocusEffect(
         useCallback(() => {
@@ -158,8 +162,8 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
                 const current = pageDataRef.current;
                 if (!current?.url) return;
 
-                const contextChanged = !!currentUser?.current_context
-                    && currentUser.current_context != current?.user?.current_context;
+                const contextChanged = !!viewerContext
+                    && viewerContext != current?.user?.current_context;
 
                 // First focus is the mount: expo-screen already revalidates the page, so only a
                 // context switch needs handling here.
@@ -168,7 +172,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
                 // The viewer's own profile url carries the old group (u/name/<group>), and opening it
                 // makes that group current again on the server. After a switch ask for /profile,
                 // which the server binds to the new group.
-                const isOwnProfile = !!currentUser?.id && current?.cover_block?.profile?.id == currentUser.id;
+                const isOwnProfile = !!viewerId && current?.cover_block?.profile?.id == viewerId;
                 const url = contextChanged && isOwnProfile ? '/profile' : current.url;
 
                 try {
@@ -185,7 +189,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
             return () => {
                 cancelled = true;
             };
-        }, [currentUser?.current_context, currentUser?.id, adoptPageData])
+        }, [viewerContext, viewerId, adoptPageData])
     );
 
     if (!pageData.menu.items) {

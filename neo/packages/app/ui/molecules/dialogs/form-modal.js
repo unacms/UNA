@@ -152,7 +152,7 @@ function useModalUrlHistory({ pageData, url, historyUrl, setPageData, previousUr
 }
 
 /** A post (`content_page`) in the modal: its page layout, or a note when it is gone or closed. */
-function renderContentPageModal({ pageData, url, handleClose, t }) {
+function ContentPageModal({ pageData, url, handleClose, t }) {
     // The post was deleted or hidden after the feed loaded: its page comes with no blocks.
     const pageStatus = Number(pageData?.page_status);
     if (pageStatus === 404 || pageStatus === 403) {
@@ -291,7 +291,7 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
         return null;
 
     if (modalView == 'content_page')
-        return renderContentPageModal({ pageData, url, handleClose, t });
+        return <ContentPageModal pageData={pageData} url={url} handleClose={handleClose} t={t} />;
 
     const { isLoading, isTimelineComposer, isShowHeader, modalTitle } = getFormModalState(pageData, t);
     // Form fields must sit directly inside the aware-scroll modal (no nested ScrollView),

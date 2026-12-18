@@ -21,7 +21,9 @@ function isRefreshOnFocusList(route) {
  */
 export function useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh, refetchList, isFocused }) {
     const refetchListRef = useRef(refetchList)
-    refetchListRef.current = refetchList
+    useEffect(() => {
+        refetchListRef.current = refetchList
+    }, [refetchList])
 
     const refreshListOnReturn = useCallback(() => {
         const route = routesRef.current?.[indexRef.current]

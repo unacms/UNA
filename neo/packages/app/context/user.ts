@@ -214,13 +214,14 @@ export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
 
     markMessengerSeen: () => {
         const currentUser = get().currentUser;
-        if (!currentUser?.id || !appSetting('messenger', 'clear_badge_on_visit')) return;
+        if (!currentUser || !currentUser.id || !appSetting('messenger', 'clear_badge_on_visit')) return;
 
         const raw = getMessengerRaw(currentUser);
         if (currentUser.messengerSeen === raw) return;
 
         writeMessengerSeen(currentUser.id, raw);
-        set(() => ({ currentUser: { ...currentUser, messengerSeen: raw } }));
+        const seenUser: CurrentUser = { ...currentUser, messengerSeen: raw };
+        set(() => ({ currentUser: seenUser }));
     },
 }));
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal } from 'app/design/controls';
 import { ScrollView } from 'app/design/view';
 import { fetcher } from 'app/lib/fetcher';
@@ -152,12 +152,11 @@ export default function MenuItemCallback(oProps) {
     const [showMsg, setShowMsg] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const { showVertical } = getMenuItemFlags(oProps);
-    const [pendingTitle, setPendingTitle] = useState(false);
-
-    // The real title arrived (the page reloaded after the action): drop the pending one.
-    useEffect(() => {
-        setPendingTitle(false);
-    }, [oProps.title]);
+    // The pending title is kept with the title it replaced: once the real title arrives (the page
+    // reloaded after the action), it no longer shows.
+    const [pending, setPending] = useState(null);
+    const setPendingTitle = (text) => setPending(text ? { text, forTitle: oProps.title } : null);
+    const pendingTitle = pending && pending.forTitle === oProps.title ? pending.text : false;
 
     if (!buttonProps.isVisible)
         return <></>;

@@ -31,7 +31,9 @@ export function resetConductorRoutes(routes, names, activeIndex) {
 export function useConductorResetRoutes({ routes, index, setRoutes, isFocusedRef }) {
     const queryClient = useQueryClient()
     const stateRef = useRef({ routes, index })
-    stateRef.current = { routes, index }
+    useEffect(() => {
+        stateRef.current = { routes, index }
+    }, [routes, index])
 
     useEffect(() => {
         const subscription = emitter.addListener(EVENTS.conductor, (payload) => {

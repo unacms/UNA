@@ -142,7 +142,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const currentUserId = currentUser ? currentUser.id : undefined;
 
     // `messenger.clear_badge_on_visit`: while the messenger is the visible screen, its bubble stays cleared.
-    const messengerRaw = currentUser?.counters?.bx_messenger_new_messages;
+    const messengerRaw = currentUser ? currentUser.counters?.bx_messenger_new_messages : undefined;
     useEffect(() => {
         if (isFocused) useCurrentUserStore.getState().markMessengerSeen();
     }, [messengerRaw, currentUserId, isFocused]);
@@ -650,7 +650,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // which the old list still holds). Small screens go back to the list.
     const openFirstConvo = useCallback(() => {
         fetchConvos();
-        const next = convos?.data?.find((item) => item.id !== selectedConvo?.id && !isEmptyConvo(item));
+        const next = (convos ? convos.data : undefined)?.find((item: Convo) => item.id !== selectedConvo?.id && !isEmptyConvo(item));
         if (isSmallScreen || !next) {
             setConvoId('');
             showConvo();
