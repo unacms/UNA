@@ -1,3 +1,8 @@
+import { UNA_URL } from 'app/config'
+import { unaAppPath } from 'app/lib/navigation/una-app-path'
+import { headingProps, Text } from 'app/design/typography'
+import Link from 'app/ui/atoms/link'
+import Time from 'app/ui/atoms/time'
 import { View } from 'app/design/view';
 import Html from 'app/ui/atoms/html';
 import { useState, useEffect } from 'react'
@@ -35,6 +40,9 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
         })
     }, [eventId])
 
+    // The standalone item does not have the linked event card from the feed.
+    const showEvent = !isModal && data.event.type === 'bx_events'
+    const eventUrl = showEvent && content?.url ? unaAppPath(content.url, UNA_URL) : null
     const tlContent = content?.text
 
     let content_attach = [];
@@ -56,7 +64,17 @@ export default function ElementFeedItem({ data, isModal, blockWrapperProps }) {
         <BlockWrapper {...blockWrapperProps}>
                 {/* Same stack and gap as the feed card (DefaultView in units/feed-views.js). */}
                 <View className="w-full gap-y-3">
+                    {eventUrl && content.title ? (
+                        <View {...headingProps(1)}>
+                            <Link href={eventUrl} alt={content.title}>
+                                <Text fontFamily="font-title" className="text-xl font-semibold text-card-foreground">{content.title}</Text>
+                            </Link>
+                        </View>
+                    ) : null}
                     <Html key={tlContent || 'empty'} data={tlContent} customClassName="u-vanilla-html-small" />
+                    {showEvent && Number(content?.date_start) > 0 ? (
+                        <Time ts={Number(content.date_start)} format="datetime" addClassName="text-sm text-secondary-foreground" />
+                    ) : null}
                     {!!content?.embed && <Embed data={content.embed} />}
                     {content?.polls_attach?.length > 0 && (
                         <View className='w-full'>
