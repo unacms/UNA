@@ -10,6 +10,7 @@ import { Modal } from 'app/design/controls'
 import { NeoButton } from 'app/design/controls';
 import { Text } from 'app/design/typography';
 import { Icon } from 'app/ui/atoms/icon';
+import { useHydrated } from 'app/context/measure';
 import { useTheme } from 'app/design/theme';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import i18n from 'i18next'
@@ -83,6 +84,7 @@ export default function Calendar(props) {
 function CalendarControl({ value = '', type, onChange, blockWrapperProps, endpoint }) {
     const { t } = useTranslation();
     const { colors } = useTheme();
+    const hydrated = useHydrated();
     const bIsTime = type === 'datetime';
     const [showModal, setShowModal] = useState(false);
     const [DynamicCalendar, setDynamicCalendar] = useState(null);
@@ -193,7 +195,8 @@ function CalendarControl({ value = '', type, onChange, blockWrapperProps, endpoi
                 </View>
             </Modal>
             <Row>
-                <NeoButton label={formatValue(cValue, bIsTime)} image="Calendar" imagePlacement="trailing" onPress={() => {
+                {/* The streamed block can move into the desktop sidebar during hydration. */}
+                <NeoButton disabled={!!endpoint && !hydrated} label={formatValue(cValue, bIsTime)} image="Calendar" imagePlacement="trailing" onPress={() => {
                     if (endpoint) {
                         const now = new Date();
                         const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
