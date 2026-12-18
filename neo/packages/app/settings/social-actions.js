@@ -68,6 +68,10 @@ export const settingsSocialActions = {
             haptics_type: 'Medium',
         },
         comment: {
+            // The counter follows the comments socket channel (cmts_<system>_<id>) live: one channel
+            // subscription per mounted counter, so one per post in a feed. false: it changes when the
+            // post is reloaded.
+            live_counter: false,
             show_action: true,
             show_action_as_button: true,
             show_action_label: true,

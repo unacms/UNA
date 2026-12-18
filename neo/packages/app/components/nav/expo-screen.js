@@ -4,8 +4,15 @@ import { useCurrentUser } from 'app/context/user';
 import { appSetting, parseUrl, parseQueryString, isNativeTabsEnabled } from 'app/lib/util'
 import { useBottomSheetData } from 'app/context/bottomsheet';
 import { fetcher } from 'app/lib/fetcher';
-import { useLocalSearchParams, useIsFocused } from 'app/lib/hooks/router'
-import { ensureTabHistory, applyTabHistory, registerPushedScreen } from 'app/lib/navigation/tab-history';
+import { useLocalSearchParams, useIsFocused, useRouter } from 'app/lib/hooks/router'
+import {
+    ensureTabHistory,
+    applyTabHistory,
+    registerPushedScreen,
+    consumeTabResetOnFocus,
+    isAtTabRoot,
+    navigateToTabRoot,
+} from 'app/lib/navigation/tab-history';
 import { resolveTabPageUrl } from 'app/components/nav/tab-page-url';
 import { getCachedPageData, setCachedPageData } from 'app/lib/cache/native-tab-page-cache';
 import { clearAllPageCache, clearCachedPageGroup } from 'app/lib/cache/clear-page-cache';
@@ -176,6 +183,7 @@ function ScreenInner(params) {
     // other user context and the tab-root fallback: see resolveTabPageUrl.
     const _path = resolveTabPageUrl(pathname, routeParam(local.url), currentUser, pushed);
     useEffect(() => (pushed ? registerPushedScreen(pathname, _path) : undefined), [pushed, pathname, _path]);
+    usePushedTabReset(pushed, pathname, currentUser);
 
     // Same rule as the tab bar itself (tabs/index.js `isShowTabs`).
     const isShowTabs = !!((currentUser && currentUser.confirmed) || appSetting('native', 'show_tabs_non_logged'));
@@ -212,6 +220,26 @@ const PageBody = memo(function PageBody({ path, data }) {
 });
 
 /** Cache read, tagged with the path it belongs to. */
+/**
+ * `native.tab_reset_on_return` with pages pushed onto the tab (tab-press marks it): the tab's top page
+ * pops the stack once it is focused. Focused means the switch is done and this tab's stack is the one
+ * `dismissAll` acts on, not the stack of the tab being left.
+ */
+function usePushedTabReset(pushed, tabKey, currentUser) {
+    const router = useRouter();
+    const isFocused = useIsFocused();
+    const currentUserRef = useRef(currentUser);
+    useEffect(() => {
+        currentUserRef.current = currentUser;
+    }, [currentUser]);
+    useEffect(() => {
+        if (!pushed || !isFocused || !consumeTabResetOnFocus(tabKey)) return;
+        if (router?.canDismiss?.()) router.dismissAll();
+        // dismissAll lands on the tab's first screen; a listed page there goes too.
+        if (!isAtTabRoot(tabKey, currentUserRef.current)) navigateToTabRoot(router, tabKey, currentUserRef.current);
+    }, [pushed, isFocused, tabKey, router]);
+}
+
 function readCachedPage(tabKey, pagePath, currentUser, refreshToken) {
     if (!tabKey || !pagePath || refreshToken) return null;
     const cached = getCachedPageData(tabKey, pagePath, currentUser?.id, currentUser?.confirmed);

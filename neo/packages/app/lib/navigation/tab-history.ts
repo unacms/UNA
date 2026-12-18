@@ -74,6 +74,21 @@ export function registerPushedScreen(tabKey: string | null | undefined, url?: st
     };
 }
 
+/** Tabs to bring back to their root when their stack is focused next (`native.tab_reset_on_return`). */
+const resetOnFocusTabs = new Set<string>();
+
+/** Marks the tab: its top pushed page pops the stack once it is focused (see expo-screen). */
+export function markTabResetOnFocus(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    if (key) resetOnFocusTabs.add(key);
+}
+
+/** True once per mark: the caller is the tab's focused page and resets the tab. */
+export function consumeTabResetOnFocus(tabKey: string | null | undefined) {
+    const key = parseTabKey(tabKey);
+    return !!key && resetOnFocusTabs.delete(key);
+}
+
 /** True while the tab has pages pushed over its root. */
 export function hasPushedScreens(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);

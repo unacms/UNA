@@ -239,7 +239,7 @@ export const TabScene = React.memo(function TabScene({
         tabBarInset,
         // iOS: lift the list above the keyboard and scroll the focused input into view
         // (inputs inside tab blocks, e.g. group Moderation → Violation types).
-        automaticallyAdjustKeyboardInsets: Platform.OS === 'ios',
+        automaticallyAdjustKeyboardInsets: Platform.OS === 'ios' && !!appSetting('native', 'tab_list_keyboard_insets'),
     }), [
         route?.index,
         route?.endpoint?.request_url,

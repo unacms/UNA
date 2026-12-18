@@ -27,6 +27,9 @@ export const settingsConfigs = {
         // one tap, and the Home (feed) tab always opens the feed. Same rule format as tab_history_exclude.
         // [] = off: a tab opens on the page it was left on.
         tab_reset_on_return: [],
+        // iOS: conductor tab lists lift their content above the keyboard (ScrollView
+        // automaticallyAdjustKeyboardInsets). false: the list leaves it to the page's own keyboard handling.
+        tab_list_keyboard_insets: false,
         // Android Back at the root of a tab goes to the Home (feed) tab; only Back on the Home root closes
         // the app. false: Back at a tab root closes the app.
         back_to_home_tab: false,

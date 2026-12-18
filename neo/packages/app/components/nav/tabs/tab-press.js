@@ -9,6 +9,7 @@ import {
     isAtTabRoot,
     isHomeFeedTab,
     isTabResetOnReturnOn,
+    markTabResetOnFocus,
     shouldResetTabOnReturn,
     isSelectedTab,
     nativeTabHref,
@@ -132,14 +133,10 @@ export async function handleTabPress({
 
     // `native.tab_reset_on_return`: a tab entered from another one drops the listed pages and opens its
     // root in one tap; the Home tab always opens the feed. A listed page pushed onto the tab's stack
-    // (Settings → Change Password) goes too: the tab switches as usual, then its stack is popped.
+    // (Settings → Change Password) goes too: the tab switches as usual, and the tab's top page pops its
+    // stack once it is focused (expo-screen), so `dismissAll` never reaches the tab being left.
     if (isTabResetOnReturnOn() && hasPushedScreens(tabKey) && shouldResetTabOnReturn(tabKey)) {
-        setTimeout(() => {
-            if (router?.canDismiss?.()) router.dismissAll();
-            setTimeout(() => {
-                if (!isAtTabRoot(tabKey, currentUser)) navigateToTabRoot(router, tabKey, currentUser);
-            }, 0);
-        }, 0);
+        markTabResetOnFocus(tabKey);
     } else if (
         isTabResetOnReturnOn()
         && !hasPushedScreens(tabKey)

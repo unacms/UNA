@@ -76,12 +76,13 @@ export default function ElementComments(props) {
         [actionsDataState, showBoth, key]
     );
 
-    // The count changes when the post is reloaded after a socket edit, and at once from the
-    // comments channel: UNA sends the new total in `count` when anyone adds or deletes a comment.
-    // Shared with every copy of this object (lists mounted from a cache too).
+    // The count changes when the post is reloaded after a socket edit, and with `live_counter` at once
+    // from the comments channel: UNA sends the new total in `count` when anyone adds or deletes a
+    // comment. Shared with every copy of this object (lists mounted from a cache too).
     const [{ action, counter }, setCommentsState] = useObjectState(key, props, commentsStateFromProps);
+    const liveCounter = !!settings.live_counter;
     useEffect(() => {
-        if (!props.system || props.object_id == null) return undefined;
+        if (!liveCounter || !props.system || props.object_id == null) return undefined;
         const channel = 'cmts_' + props.system + '_' + props.object_id;
         const onCount = (raw) => {
             let count;
@@ -99,7 +100,7 @@ export default function ElementComments(props) {
             offAdded();
             offDeleted();
         };
-    }, [props.system, props.object_id, setCommentsState]);
+    }, [liveCounter, props.system, props.object_id, setCommentsState]);
 
     const handlePress = useCallback(
         (event) =>

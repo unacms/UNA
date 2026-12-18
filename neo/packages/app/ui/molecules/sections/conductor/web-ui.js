@@ -1602,19 +1602,21 @@ export const TabBar = ({
         isDesktop &&
         (coverMode === 'none' ||
             !!appSetting('cover', 'more_menu_in_navbar', profileModule))
-    // Tabs hidden on desktop by their menu class (`flex lg:hidden`: About, Profile, which the sidebar
-    // shows) and an actions menu that stays on the cover don't keep an empty row.
-    const visibleRoutes = routes.filter((route) => (
-        route.hideInTop != true &&
-        route?.item?.id !== 'hidden' &&
-        !(isDesktop && /(^|\s)lg:hidden(\s|$)/.test(route?.menu_settings?.class || ''))
-    ))
-    const isActionsMenuInRow = !!pageData.cover_block?.actions_menu && (!isDesktop || showActionsInTabBar)
+    // On desktop, when every tab is hidden by its menu class (`flex lg:hidden`: About, Profile, which the
+    // sidebar shows) and the row has nothing else (the actions menu stays on the cover, no filters, no
+    // Search), the row would be an empty band: it is left out.
+    const topRoutes = routes.filter((route) => route.hideInTop != true)
+    const isRowEmptyOnDesktop = isDesktop
+        && topRoutes.length > 0
+        && topRoutes.every((route) => /(^|\s)lg:hidden(\s|$)/.test(route?.menu_settings?.class || ''))
+        && !hasRowEnd
+        && !(menu?.search?.context || menu?.search?.author)
+        && !(pageData.cover_block?.actions_menu && showActionsInTabBar)
     const isShowSecondLine = (
-        visibleRoutes.length > 1 ||
-        isActionsMenuInRow ||
+        routes.length > 1 ||
+        !!pageData.cover_block?.actions_menu ||
         hasRowEnd
-    )
+    ) && !isRowEmptyOnDesktop
     return (
         <TopSidebar
             layoutName={layoutName}
