@@ -8,8 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
  * gives each as a `connections_ext` element for a member looking at someone else, and gives no item, not an empty one,
  * on the member's own card and to a guest, as the site draws no button there.
  *
- * In Friend Suggestions the site shows Add friend and Remove instead, and so do the apps: both items are on for them
- * too, and the list answers when it is asked for on its own (the apps' request, with no page block being processed).
+ * Suggestions show the primary action by default. Operators can enable Remove in Navigation.
  *
  * The other person is any active one that isn't the test admin's (one the admin has no friend connection with, where
  * there is one); a site without one skips those cases.
@@ -72,12 +71,22 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
     }
 
     /** The card's meta items by name, as the API sends them for the person with that content id, in a list's context. */
-    protected function cardItems(int $iContentId, string $sContext = ''): array
+    protected function cardItems(int $iContentId, string $sContext = '', bool $bAllowDismiss = false): array
     {
         unset($GLOBALS['bxDolClasses']['BxDolMenu!' . self::MENU]);
 
         $oMenu = BxDolMenu::getObjectInstance(self::MENU);
         $this->assertInstanceOf(BxBaseModProfileMenuSnippetMeta::class, $oMenu);
+
+        if ($bAllowDismiss) {
+            // Simulate the operator changing this instance without writing to the site.
+            $aObject = $this->bxGetProtected($oMenu, '_aObject', BxDolMenu::class);
+            $oQuery = $this->bxGetProtected($oMenu, '_oQuery', BxDolMenu::class);
+            $aObject['menu_items'] = $oQuery->getMenuItems();
+            $aObject['menu_items']['ignore-befriend']['active_api'] = 1;
+            $aObject['menu_items']['ignore-befriend']['active'] = 1;
+            $this->bxSetProtected($oMenu, '_aObject', $aObject, BxDolMenu::class);
+        }
 
         $oMenu->setContentId($iContentId);
         $oMenu->setContentPublic(true);
@@ -115,13 +124,21 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
         if(BxDolModuleQuery::getInstance()->isEnabledByName('bx_organizations'))
             $aModules[] = 'bx_organizations';
 
-        foreach($aModules as $sModule)
-            foreach(array_merge(array_keys(self::TOGGLES), self::SUGGESTIONS) as $sName)
-                $this->assertSame(1, (int)$oDb->getOne("SELECT `active_api` FROM `sys_menu_items` WHERE `set_name` = :set AND `module` = :module AND `name` = :name", [
+        foreach ($aModules as $sModule) {
+            foreach (array_merge(array_keys(self::TOGGLES), self::SUGGESTIONS) as $sName) {
+                $aItem = $oDb->getRow("SELECT `active`, `active_api` FROM `sys_menu_items` WHERE `set_name` = :set AND `module` = :module AND `name` = :name", [
                     'set' => $sModule . '_snippet_meta',
                     'module' => $sModule,
                     'name' => $sName,
-                ]), $sModule . ': ' . $sName);
+                ]);
+                $this->assertNotEmpty($aItem, $sModule . ': ' . $sName);
+                $bDismiss = str_starts_with($sName, 'ignore-');
+                $this->assertSame($bDismiss ? 0 : 1, (int)$aItem['active_api'], $sModule . ': ' . $sName);
+                if ($bDismiss) {
+                    $this->assertSame(0, (int)$aItem['active']);
+                }
+            }
+        }
     }
 
     public function testMemberGetsTheTogglesOnAnotherCard(): void
@@ -179,7 +196,7 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
             $this->assertArrayNotHasKey($sName, $aItems);
     }
 
-    public function testFriendSuggestionGetsAddAndRemove(): void
+    public function testFriendSuggestionGetsAddAndOptionalRemove(): void
     {
         $this->assertGreaterThan(0, $this->_iProfileId, 'The test admin has no profile.');
 
@@ -195,6 +212,11 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
         $this->viewAs($this->_iProfileId);
 
         $aItems = $this->cardItems($iOtherContentId, 'recom_friends');
+        $this->assertArrayHasKey('befriend', $aItems);
+        $this->assertArrayNotHasKey('ignore-befriend', $aItems);
+        $this->assertSame('add', $aItems['befriend']['data']['a']);
+
+        $aItems = $this->cardItems($iOtherContentId, 'recom_friends', true);
         foreach(['befriend' => 'add', 'ignore-befriend' => 'ignore'] as $sName => $sAction) {
             $this->assertArrayHasKey($sName, $aItems);
 

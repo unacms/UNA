@@ -378,6 +378,33 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testPreviewRotatesWithoutMovingItemsAcrossThePager(): void
+    {
+        $iViewer = $this->createMember('Rotation Viewer');
+        $oSuggestions = BxDolRecommendation::getObjectInstance('sys_friends');
+        $aIds = [];
+        foreach (['One', 'Two', 'Three', 'Four', 'Five'] as $i => $sName) {
+            $aIds[] = $iId = $this->createMember('Rotation ' . $sName);
+            $this->seedRecommendation('sys_friends', $iViewer, $iId, 50 - $i);
+        }
+        $oRead = new ReflectionMethod($oSuggestions, 'getDisplayItems');
+        $fPage = function ($iStart, $bPreview = true) use ($oSuggestions, $iViewer, $oRead) {
+            return array_keys($oRead->invoke($oSuggestions, $iViewer, [
+                'start' => $iStart, 'per_page' => 2
+            ], $bPreview, true));
+        };
+        $aFirst = $fPage(0);
+        $aNext = $fPage(2);
+        $this->assertCount(3, $aFirst);
+        $this->assertSame($aFirst[2], $aNext[0]);
+        $this->assertSame($aIds[4], $aNext[2]);
+        $this->assertEqualsCanonicalizing($aIds, array_merge(array_slice($aFirst, 0, 2), $aNext));
+        $this->assertNotSame($aFirst[0], $fPage(0)[0]);
+        $this->assertSame(array_slice($aIds, 0, 3), $fPage(0, false));
+        $this->assertSame($fPage(4, false), $fPage(4));
+        $this->assertSame($aIds[4], $fPage(4)[0]);
+    }
+
     public function testFollowRecommendationsExcludeOutgoingButAllowIncomingFollowers(): void
     {
         $iViewer = $this->createMember('Sub Viewer');

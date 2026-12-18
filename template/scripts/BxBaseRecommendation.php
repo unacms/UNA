@@ -29,6 +29,40 @@ class BxBaseRecommendation extends BxDolRecommendation
         $this->_sClassWrapper = '';
     }
 
+    /**
+     * Rotate the first two pages of a preview after eligibility filtering. Keep
+     * their order together when paging. A third page and full directories keep
+     * their original ranking. Read one extra row only for the site's pager.
+     */
+    protected function getDisplayItems($iProfileId, $aParams, $bPreview, $bPager)
+    {
+        $iStart = max(0, (int)$aParams['start']);
+        $iSize = max(1, (int)$aParams['per_page']);
+        $iLimit = $iSize + (int)$bPager;
+        if (!$bPreview || $iStart >= 2 * $iSize || !bx_api_get_per_page($iSize, 0)) {
+            return $this->getList($iProfileId, array_merge($aParams, ['per_page' => $iLimit]));
+        }
+
+        $aItems = $this->getList($iProfileId, array_merge($aParams, [
+            'start' => 0, 'per_page' => 2 * $iSize + (int)$bPager
+        ]));
+        $aPool = array_slice($aItems, 0, 2 * $iSize, true);
+        $iCount = count($aPool);
+        if ($iCount > 1) {
+            $aBlock = BxDolPage::getBlockProcessing();
+            $sKey = 'recom_rotation_' . $this->_aObject['id'] . '_' . $iProfileId . '_' . (int)($aBlock['id'] ?? 0);
+            $oSession = BxDolSession::getInstance();
+            $iOffset = $oSession->getValue($sKey);
+            if (!$iStart && bx_get('start') === false) {
+                $iOffset = is_numeric($iOffset) ? ((int)$iOffset + 1) % $iCount : random_int(0, $iCount - 1);
+                $oSession->setValue($sKey, $iOffset);
+            }
+            $aItems = array_slice($aPool, (int)$iOffset, null, true)
+                + array_slice($aPool, 0, (int)$iOffset, true) + $aItems;
+        }
+        return array_slice($aItems, $iStart, $iLimit, true);
+    }
+
     public function getCode($iProfileId = 0, $aParams = [])
     {
         $sResult = '';
@@ -41,7 +75,16 @@ class BxBaseRecommendation extends BxDolRecommendation
         $iStart = !empty($aParams['start']) ? (int)$aParams['start'] : 0;
         $iPerPage = !empty($aParams['per_page']) ? (int)$aParams['per_page'] : $this->{'_iPerPageDefault' . ($bShowcaseView ? 'Showcase' : '')};
 
-        $aItems = $this->_oDb->get($iProfileId, $this->_aObject['id'], array_merge($aParams, ['start' => $iStart, 'per_page' => $iPerPage + ($bShowcaseView ? 0 : 1)]));
+        // A compact block can also use the default page size (Who to follow).
+        $aBlock = BxDolPage::getBlockProcessing();
+        $aConfig = $aBlock['config_api'] ?? [];
+        if (is_string($aConfig)) {
+            $aConfig = json_decode($aConfig, true);
+        }
+        $bPreview = $bShowcaseView || !empty($aParams['rotate_preview']) || ($aConfig['content_type'] ?? '') === 'browse_simple';
+        $aItems = $this->getDisplayItems($iProfileId, array_merge($aParams, [
+            'start' => $iStart, 'per_page' => $iPerPage
+        ]), $bPreview, !$bShowcaseView);
         if(empty($aItems) || !is_array($aItems))
             return $sResult;
 
@@ -107,8 +150,9 @@ class BxBaseRecommendation extends BxDolRecommendation
         }
 
         $aItems = [];
-        if(!defined('BX_API_PAGE') || $bForceGetData)
-            $aItems = $this->_oDb->get($iProfileId, $this->_aObject['id'], $aParams);
+        if (!defined('BX_API_PAGE') || $bForceGetData) {
+            $aItems = $this->getDisplayItems($iProfileId, $aParams, $bForceGetData, false);
+        }
 
         $aData = [];
         foreach($aItems as $iId => $iCount) {
