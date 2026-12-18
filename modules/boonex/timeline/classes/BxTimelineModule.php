@@ -4847,6 +4847,28 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(isAdmin())
             return true;
 
+        /**
+         * @hooks
+         * @hookdef hook-bx_timeline-is_allowed_edit 'bx_timeline', 'is_allowed_edit' - hook to deny 'edit' action for an event, its author included. Is called for everyone except admins, before the author and ACL checks.
+         * - $unit_name - equals `bx_timeline`
+         * - $action - equals `is_allowed_edit`
+         * - $object_id - event ID
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `event` - [array] event info array as key&value pairs
+         *      - `perform` - [boolean] whether the action is being performed (not only checked)
+         *      - `result` - [null|boolean|string] by ref, null by default (no opinion, the usual checks follow), can be overridden in hook processing. Set false or a string with an error message to deny the action
+         * @hook @ref hook-bx_timeline-is_allowed_edit
+         */
+        $mixedResult = null;
+        bx_alert($this->getName(), 'is_allowed_edit', (int)$aEvent['id'], (int)$this->getUserId(), [
+            'event' => $aEvent,
+            'perform' => $bPerform,
+            'result' => &$mixedResult,
+        ]);
+        if($mixedResult !== null)
+            return $mixedResult;
+
         $iUserId = (int)$this->getUserId();
         $iOwnerId = (int)$aEvent['owner_id'];
         $iObjectId = abs((int)$aEvent['object_id']);
@@ -4879,6 +4901,28 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         if(isAdmin())
             return true;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_timeline-is_allowed_delete 'bx_timeline', 'is_allowed_delete' - hook to deny 'delete' action for an event, its author included. Is called for everyone except admins, before the author and ACL checks.
+         * - $unit_name - equals `bx_timeline`
+         * - $action - equals `is_allowed_delete`
+         * - $object_id - event ID
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `event` - [array] event info array as key&value pairs
+         *      - `perform` - [boolean] whether the action is being performed (not only checked)
+         *      - `result` - [null|boolean|string] by ref, null by default (no opinion, the usual checks follow), can be overridden in hook processing. Set false or a string with an error message to deny the action
+         * @hook @ref hook-bx_timeline-is_allowed_delete
+         */
+        $mixedResult = null;
+        bx_alert($this->getName(), 'is_allowed_delete', (int)$aEvent['id'], (int)$this->getUserId(), [
+            'event' => $aEvent,
+            'perform' => $bPerform,
+            'result' => &$mixedResult,
+        ]);
+        if($mixedResult !== null)
+            return $mixedResult;
 
         $iUserId = (int)$this->getUserId();
         $iOwnerId = (int)$aEvent['owner_id'];
