@@ -430,8 +430,33 @@ class BxDolAiTriggerChat extends BxDolAiTrigger
      */
     protected function historyParams($aAgent)
     {
+        $bAllowed = true;
+        $bRequirePost = true;
+        /**
+         * @hooks
+         * @hookdef hook-system-ai_chat_context_check 'system', 'ai_chat_context_check' - hook to let a module decide who may chat with an AI agent in a context (`?context=`, group/organization profile id). Is called before every direct chat request: chat turn, history load, image upload and hints.
+         * - $unit_name - equals `system`
+         * - $action - equals `ai_chat_context_check`
+         * - $object_id - AI agent ID
+         * - $sender_id - profile ID of the current user, 0 for a guest
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `context_pid` - [int] context profile ID from the request, 0 when the chat is site-wide
+         *      - `agent` - [array] the AI agent
+         *      - `allowed` - [boolean] by ref, set to false to deny the chat (403), can be overridden in hook processing
+         *      - `require_post` - [boolean] by ref, when true the user must be able to post in the context, set to false when the module authorizes the chat itself, can be overridden in hook processing
+         * @hook @ref hook-system-ai_chat_context_check
+         */
+        bx_alert('system', 'ai_chat_context_check', (int)$aAgent['id'], (int)bx_get_logged_profile_id(), [
+            'context_pid' => (int)bx_get('context'),
+            'agent' => $aAgent,
+            'allowed' => &$bAllowed,
+            'require_post' => &$bRequirePost,
+        ]);
+        if (!$bAllowed)
+            return false;
+
         $oChat = BxDolAiChat::getInstance();
-        $mixedContext = $oChat->resolveChatHistoryContextPid();
+        $mixedContext = $oChat->resolveChatHistoryContextPid($bRequirePost);
         if ($mixedContext === false)
             return false;
 
