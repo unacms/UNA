@@ -259,7 +259,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 $aSQLPart = $oPrivacy->getContentPublicAsSQLPart(0, $oPrivacy->getPartiallyVisiblePrivacyGroups());
         }
 
-        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, ['include_ongoing' => !isLogged()] + $aSQLPart);
+        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, ['include_ongoing' => true] + $aSQLPart);
         
         foreach($aEntries as &$aEntry) {
             $aEntry['cover'] = $this->serviceGetCover($aEntry['id']);
@@ -337,7 +337,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             array_push($aData2, $oProfile->getContentId());
         }
         $aSQLPart['where'] = " AND `bx_events_data`.`id` IN(" . implode(',', $aData2) . ")";
-        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, $aSQLPart);
+        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, ['include_ongoing' => true] + $aSQLPart);
 	}
 
     public function serviceGetSafeServices()

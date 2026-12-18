@@ -9,7 +9,7 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
 {
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testGuestCalendarBlockOnlyReturnsItsOwnEvent(): void
+    public function testCalendarBlockOnlyReturnsItsOwnEvent(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_events'))
             $this->markTestSkipped('Events module is not installed.');
@@ -82,6 +82,12 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
                 $aParams['event_id'] = $mixedInvalidId;
                 $this->assertSame([], $oModule->serviceCalendarData($aParams)['data']);
             }
+
+            $this->bxLoginAsAdmin();
+            $this->assertTrue((bool)isLogged());
+            unset($aParams['event_id']);
+            $aMember = $oModule->serviceCalendarData(json_encode(['params' => $aLastDay + $aParams]));
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aMember['data'], 'id')));
         } finally {
             foreach ($aIds as $iId)
                 $oModule->serviceDeleteEntity($iId);
