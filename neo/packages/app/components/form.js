@@ -10,7 +10,7 @@ import { selectorInitialValue } from 'app/lib/form/field-initial-values'
 import { isFileFieldKey } from 'app/lib/form/file-fields'
 import { View, Row } from 'app/design/view'
 import { components } from 'app/components/registry';
-import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual, decodeText } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
 import { sessionCacheGet, sessionCacheSet } from 'app/lib/util/storage';
 import { Platform } from 'react-native';
@@ -385,6 +385,16 @@ function FormContent({
                     input.type = type;
                 }
             });
+
+            // Plain textareas are stored with HTML entities (&quot; etc.): show them as characters.
+            // Strict scope: only `&name;`, so `?a=1&copy=2` stays as is.
+            if (
+                input.type === 'textarea' &&
+                ![1, 2, 3].includes(Number(input.html)) &&
+                typeof input.value === 'string'
+            ) {
+                input.value = decodeText(input.value, { scope: 'strict' });
+            }
 
             // defaultValues — price comes as `{ value, currency }` from UNA API
             if (input.type === 'price') {

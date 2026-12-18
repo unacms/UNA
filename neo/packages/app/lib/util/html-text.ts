@@ -70,10 +70,20 @@ function decodeCodePoint(code: number): string {
     return String.fromCodePoint(code);
 }
 
-/** Decode HTML entities (`&amp;`, `&#8212;`, `&#x2014;`, `&laquo;`) into characters. */
-export function decodeText(str: string): string {
+/**
+ * Decode HTML entities (`&amp;`, `&#8212;`, `&#x2014;`, `&laquo;`) into characters.
+ * `scope: 'strict'`: only complete entities ending in `;`, so text a person typed (`?a=1&copy=2`) stays as is.
+ */
+export function decodeText(str: string, options?: { scope?: 'strict' }): string {
     if (!str) return '';
     if (str.indexOf('&') === -1) return str;
+    if (options?.scope === 'strict') {
+        return str.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (match, dec, hex, name) => {
+            if (dec) return decodeCodePoint(parseInt(dec, 10));
+            if (hex) return decodeCodePoint(parseInt(hex, 16));
+            return getNamedEntities()[name] ?? match;
+        });
+    }
     return str.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));?/g, (match, dec, hex, name) => {
         if (dec) return decodeCodePoint(parseInt(dec, 10));
         if (hex) return decodeCodePoint(parseInt(hex, 16));
