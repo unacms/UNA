@@ -267,6 +267,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ));
     }
 
+    private function getFeedPageSizes($aItems)
+    {
+        $aSizes = [];
+        foreach ($aItems as $aItem) {
+            $aSizes[$aItem['name']] = $this->_oConfig->getPerPage($aItem['name']);
+        }
+        return $aSizes;
+    }
+
     public function getViewsBlock($aParams)
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
@@ -300,10 +309,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $sTitle = _t('_bx_timeline_page_block_title_views_' . $aParams['view']);
 
         if ($this->_bIsApi) {
-            // Supply the page size of each view so switching never inherits another view's cursor.
-            if ($bSwitcher)
-                foreach ($aFeeds['items'] as $aFeed)
-                    $aFeeds['page_sizes'][$aFeed['name']] = $this->_oConfig->getPerPage($aFeed['name']);
+            if ($bSwitcher) {
+                $aFeeds['page_sizes'] = $this->getFeedPageSizes($aFeeds['items']);
+            }
             $aData = $this->getViewBlock($aParams);
             return [
                 'content' => [bx_api_get_block('browse', array_merge([
@@ -365,8 +373,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'name' => $aItem['name'],
                 'title' => isset($aItem['title']) ? strip_tags((string)$aItem['title']) : ''
             ];
-            if (!empty($aItem['icon']) && is_string($aItem['icon']))
+            if (!empty($aItem['icon']) && is_string($aItem['icon'])) {
                 $aFeed['icon'] = $aItem['icon'];
+            }
             $aItems[] = $aFeed;
         }
 
