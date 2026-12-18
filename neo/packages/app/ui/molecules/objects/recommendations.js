@@ -114,8 +114,9 @@ export default function ElementRecommendations(props) {
 
     const ActionButton = pickActionButton(false, showAsButton);
 
-    const connection = props.o === 'sys_friends' ? 'sys_profiles_friends'
-        : props.o === 'sys_subscriptions' ? 'sys_profiles_subscriptions' : props.o;
+    let connection = props.o;
+    if (props.o === 'sys_friends') connection = 'sys_profiles_friends';
+    if (props.o === 'sys_subscriptions') connection = 'sys_profiles_subscriptions';
     const icons = connectionIconSet(appSetting('social_actions', 'connection_ext'), connection);
     let icon;
     switch (actionName) {
