@@ -129,7 +129,7 @@ html[data-density="compact"] body:not(.bx-std) {
     flex-basis: max-content;
 }
 :is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
-    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header {
+    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header:has(> .bx-db-menu) {
     display: flex;
 }
 :is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
