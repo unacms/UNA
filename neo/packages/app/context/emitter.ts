@@ -103,7 +103,10 @@ export const EVENTS = {
          */
 
     comment: 'comment',
-        /* send */
+        /* Any comment thread.
+         *     send
+         *     added — { module, objectId, data: UNA's response to the posted comment, item: the new comment }
+         */
 
     connections: 'connections',
         /* changed — reload?, object? */

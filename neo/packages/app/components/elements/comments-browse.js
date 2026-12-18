@@ -1006,7 +1006,10 @@ function CommentsFormInner ({ form: initialForm, requestUrl, module, objectId, i
         if (dynamicData?.data?.browse && dynamicData?.data?.browse?.new?.[0]) {
             // UNA sends the object's comments counter with the new count: every copy of it on screen shows it.
             if (dynamicData.data.browse.element) storeObjectsFrom(dynamicData.data.browse.element);
-            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]] });
+            const item = dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]];
+            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: item });
+            // For any listener, whatever the thread: UNA's whole response (its `response` flags) and the new comment.
+            emitter.emit(EVENTS.comment, { action: 'added', module, objectId, data: dynamicData.data, item });
             handleCancel() 
         }
     }, [dynamicData]);
