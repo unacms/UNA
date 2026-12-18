@@ -19,6 +19,7 @@ export const dynamic = 'force-dynamic';
 
 const SITE_TITLE = appSetting('config', 'title');
 const ICON_PNG = UNA_URL != 'https://api.neo.so' ? '/static/logo192.png' : '/logo192.png';
+const APPLE_ICON = UNA_URL != 'https://api.neo.so' ? '/static/apple-touch-icon.png' : '/apple-touch-icon.png';
 const DESCRIPTION_MAX = 200;
 const FETCH_TIMEOUT_MS = 8000;
 const IMAGE_TIMEOUT_MS = 2500;
@@ -93,15 +94,16 @@ async function loadMeta(unaBase, unaKey, path, search, langCode) {
     return {
         status: 200,
         title: decodeTextNode(page.title || SITE_TITLE),
+        // Previews without a description look broken (Slack, Telegram): the site's title stands in.
         description: typeof page.description === 'string' && page.description.trim()
             ? truncateWords(decodeTextNode(page.description), DESCRIPTION_MAX)
-            : '',
+            : SITE_TITLE,
         image,
         imageSize: knownSize || (image ? await imageSize(image) : null),
     };
 }
 
-function renderHtml({ title = SITE_TITLE, description = '', image = '', imageSize = null }, pageUrl) {
+function renderHtml({ title = SITE_TITLE, description = SITE_TITLE, image = '', imageSize = null }, pageUrl) {
     const t = escapeHtml(title);
     const d = escapeHtml(description);
     const tags = [
@@ -109,17 +111,21 @@ function renderHtml({ title = SITE_TITLE, description = '', image = '', imageSiz
         d && `<meta name="description" content="${d}"/>`,
         `<link rel="canonical" href="${escapeHtml(pageUrl)}"/>`,
         `<link rel="icon" type="image/png" sizes="192x192" href="${ICON_PNG}"/>`,
+        `<link rel="apple-touch-icon" href="${APPLE_ICON}"/>`,
         `<meta property="og:type" content="website"/>`,
         `<meta property="og:url" content="${escapeHtml(pageUrl)}"/>`,
         `<meta property="og:site_name" content="${escapeHtml(SITE_TITLE)}"/>`,
         `<meta property="og:title" content="${t}"/>`,
         d && `<meta property="og:description" content="${d}"/>`,
         `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}"/>`,
+        `<meta name="twitter:title" content="${t}"/>`,
+        d && `<meta name="twitter:description" content="${d}"/>`,
     ];
     if (image) {
         tags.push(
             `<meta property="og:image" content="${escapeHtml(image)}"/>`,
             `<meta property="og:image:alt" content="${t}"/>`,
+            `<meta name="twitter:image" content="${escapeHtml(image)}"/>`,
         );
         if (imageSize) {
             tags.push(

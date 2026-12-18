@@ -832,6 +832,9 @@ const TabMenu = function TabMenu({
     onChangeRoute,
 }) {
     const { t } = useTranslation()
+    const isDesktop = useIsDesktop()
+    const isDynamicMenu = !!conductorTheme.menu_is_dynamic
+        && (isDesktop || !conductorTheme.menu_dynamic_desktop_only)
     const name = 'cnd-main-menu'
     const useCompactNav = hasConductorSubitems(routes)
     const filteredItems = routes.filter((aItem) => aItem.hideInTop != true)
@@ -870,7 +873,7 @@ const TabMenu = function TabMenu({
 
     return (
         <TabMenuContext.Provider value={menuContext}>
-            {!conductorTheme.menu_is_dynamic ? (
+            {!isDynamicMenu ? (
                 <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
                     <View className={menuClasses} {...menuMarks}>
                         <TabList
@@ -1599,9 +1602,17 @@ export const TabBar = ({
         isDesktop &&
         (coverMode === 'none' ||
             !!appSetting('cover', 'more_menu_in_navbar', profileModule))
+    // Tabs hidden on desktop by their menu class (`flex lg:hidden`: About, Profile, which the sidebar
+    // shows) and an actions menu that stays on the cover don't keep an empty row.
+    const visibleRoutes = routes.filter((route) => (
+        route.hideInTop != true &&
+        route?.item?.id !== 'hidden' &&
+        !(isDesktop && /(^|\s)lg:hidden(\s|$)/.test(route?.menu_settings?.class || ''))
+    ))
+    const isActionsMenuInRow = !!pageData.cover_block?.actions_menu && (!isDesktop || showActionsInTabBar)
     const isShowSecondLine = (
-        routes.length > 1 ||
-        !!pageData.cover_block?.actions_menu ||
+        visibleRoutes.length > 1 ||
+        isActionsMenuInRow ||
         hasRowEnd
     )
     return (

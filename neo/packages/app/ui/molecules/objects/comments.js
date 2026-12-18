@@ -1,5 +1,6 @@
 import { countLabel } from 'app/lib/counters-mode'
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { subscribe } from 'app/ui/atoms/socket';
 import { appSetting, findIconFromRemote } from 'app/lib/util';
 import { useActionsData } from 'app/context/actions';
 import { useObjectState } from 'app/lib/object-state';
@@ -75,8 +76,30 @@ export default function ElementComments(props) {
         [actionsDataState, showBoth, key]
     );
 
-    // The count changes when the post is reloaded after a socket edit.
-    const [{ action, counter }] = useObjectState(key, props, commentsStateFromProps);
+    // The count changes when the post is reloaded after a socket edit, and at once from the
+    // comments channel: UNA sends the new total in `count` when anyone adds or deletes a comment.
+    // Shared with every copy of this object (lists mounted from a cache too).
+    const [{ action, counter }, setCommentsState] = useObjectState(key, props, commentsStateFromProps);
+    useEffect(() => {
+        if (!props.system || props.object_id == null) return undefined;
+        const channel = 'cmts_' + props.system + '_' + props.object_id;
+        const onCount = (raw) => {
+            let count;
+            try {
+                count = Number((typeof raw === 'string' ? JSON.parse(raw) : raw)?.count);
+            } catch {
+                return;
+            }
+            if (!Number.isFinite(count)) return;
+            setCommentsState((prev) => ({ ...prev, counter: { ...prev.counter, count } }));
+        };
+        const offAdded = subscribe(channel, 'comment_added', onCount);
+        const offDeleted = subscribe(channel, 'comment_deleted', onCount);
+        return () => {
+            offAdded();
+            offDeleted();
+        };
+    }, [props.system, props.object_id, setCommentsState]);
 
     const handlePress = useCallback(
         (event) =>

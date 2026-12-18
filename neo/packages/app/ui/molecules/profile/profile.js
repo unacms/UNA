@@ -4,6 +4,7 @@ import Image from 'app/ui/atoms/image'
 import Link from 'app/ui/atoms/link'
 import { getRandomColor, appSetting, cn, decodeText } from 'app/lib/util';
 import { memo } from 'react';
+import { useCurrentUserStore } from 'app/context/user';
 import { components } from 'app/components/registry';
 import { useTranslation } from 'react-i18next';
 /**
@@ -80,7 +81,13 @@ const ONLINE_DOT_SIZES = {
     '4xl': 'w-4 h-4',
 };
 
-function UnitWoInfo({ oProps, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
+function UnitWoInfo({ oProps: oPropsIn, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
+    // The viewer's own item loaded before a new photo (just posted): it takes `currentUser.avatar`.
+    const ownAvatar = useCurrentUserStore((state) => {
+        const user = state.currentUser || undefined;
+        return !oPropsIn.url_avatar && oPropsIn.id > 0 && user?.id == oPropsIn.id ? user.avatar : null;
+    })
+    const oProps = ownAvatar ? { ...oPropsIn, url_avatar: ownAvatar } : oPropsIn
     let name = oProps.display_name ? decodeText(oProps.display_name).substr(0, 1) : ''
     const isLinked = !!(oProps.url && bShowLinks && !hoverCardWrapper)
     const showOnlineDot = Boolean(oProps.showOnline && Number(oProps.online))

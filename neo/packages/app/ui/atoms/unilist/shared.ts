@@ -139,7 +139,7 @@ export const NATIVE_ONLY_PROPS = [
     'keyboardBottomOffset', 'estimatedItemSize', 'refreshControl', 'progressViewOffset', 'scrollProps',
     'contentContainerStyle', 'contentContainerClassName',
     'maxToRenderPerBatch', 'initialNumToRender', 'initialScrollIndex', 'numColumns',
-    'keyExtractor', 'extraData', 'keyboardShouldPersistTaps', 'keyboardDismissMode',
+    'keyExtractor', 'extraData', 'keyboardShouldPersistTaps', 'keyboardDismissMode', 'automaticallyAdjustKeyboardInsets',
     'onScrollBeginDrag', 'onScrollEndDrag', 'onMomentumScrollBegin', 'onMomentumScrollEnd',
 ]
 

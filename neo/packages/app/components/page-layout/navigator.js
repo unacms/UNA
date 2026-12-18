@@ -1,7 +1,8 @@
 import { DataByName } from 'app/components/block'
 import { Conductor } from 'app/ui/molecules/sections/conductor';
 import { useMemo } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useIsFocused } from 'app/lib/hooks/router';
 import { appSetting, cloneObject } from 'app/lib/util';
 import { resolveNavigatorMenu } from 'app/lib/navigator-menu';
 import { clearNotifications } from 'app/context/user'
@@ -62,12 +63,23 @@ export default function PageLayout(props) {
         [menuData, props.data.uri, props.data.url, props.data.title, props.data.name]
     );
 
+    const isNotificationsPage = appSetting('notifications', 'url') === '/' + props?.data?.url;
     useEffect(() => {
-        if (appSetting('notifications', 'url') === '/' + props?.data?.url) {
+        if (isNotificationsPage) {
             clearNotifications();
         }
 
     }, [])
+
+    // Leaving the notifications page (the apps keep it mounted) clears the badge too: what
+    // arrived while the viewer was reading it is not counted as new.
+    const isFocused = useIsFocused();
+    const wasFocusedRef = useRef(isFocused);
+    useEffect(() => {
+        const wasFocused = wasFocusedRef.current;
+        wasFocusedRef.current = isFocused;
+        if (wasFocused && !isFocused && isNotificationsPage) clearNotifications();
+    }, [isFocused, isNotificationsPage]);
 
     return (
         <Conductor

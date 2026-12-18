@@ -522,6 +522,11 @@ function useMenuSheetPress({ onSelect, resolveContent, setBottomSheetData, redir
         (item: DropdownMenuItemData, event?: unknown) => {
             FeedbackHaptics('Medium');
             setBottomSheetData(false);
+            // A row with its own action and no link (account menu "Rate the app"), as in the popup.
+            if (typeof item?.onPress === 'function') {
+                item.onPress(event);
+                return;
+            }
             if (onSelect) {
                 onSelect(item, event);
                 return;

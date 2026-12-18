@@ -111,6 +111,8 @@ const NO_HINTS = [];
  * @param {import('react').ReactNode} [props.header] Floated over the top of the
  *   transcript on the fade (a block's title, see BlockWrapper `overlayHeader`);
  *   messages scroll under it.
+ * @param {'start'|'end'} [props.anchor] Where a short transcript sits: from the top (default) or
+ *   pinned to the composer.
  * @param {boolean} [props.gutter] The chat runs to its host's edges (a block without
  *   padding): it keeps its margins inside — around the messages, the header and the
  *   composer — so nothing that scrolls or casts a shadow is cut at the frame.
@@ -173,6 +175,7 @@ export function useAiAgent({
     header = null,
     gutter = false,
     headerInset = 0,
+    anchor = 'start',
 }) {
     const { currentUser } = useCurrentUser();
     const agentId = data?.agent_id;
@@ -350,6 +353,7 @@ export function useAiAgent({
                 fadeSurface={fadeSurface}
                 header={header}
                 gutter={gutter}
+                anchor={anchor}
                 headerInset={headerInset}
             />
         ) : null;
@@ -379,6 +383,7 @@ export function useAiAgent({
                 fadeSurface={fadeSurface}
                 header={header}
                 gutter={gutter}
+                anchor={anchor}
                 headerInset={headerInset}
             />
         );
@@ -427,6 +432,7 @@ function AiAgentChat({
     header = null,
     gutter = false,
     headerInset = 0,
+    anchor = 'start',
 }) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
@@ -1052,7 +1058,14 @@ function AiAgentChat({
                 ref={listRef}
                 // Not flex-1: its zero basis would stop a `min-h-* max-h-*` widget growing with the transcript.
                 className="min-h-0 grow shrink"
-                contentContainerClassName={cn('grow-0', isChat ? '' : 'gap-1', gutter ? 'px-4' : '')}
+                contentContainerClassName={cn(
+                    // `end`: the auto margin takes the spare space, so a short transcript sits on the composer
+                    // (justify-end would overflow upward and hide a long one's top); shrink-0 keeps the box as tall
+                    // as its messages, so the list still scrolls. `start`: from the top.
+                    anchor === 'end' ? 'mt-auto shrink-0' : 'grow-0',
+                    isChat ? '' : 'gap-1',
+                    gutter ? 'px-4' : ''
+                )}
                 contentContainerStyle={{ paddingTop: headerInset + headerBoxHeight, paddingBottom: readOnly ? 0 : composerBoxHeight }}
                 onScroll={onScroll}
                 scrollEventThrottle={100}

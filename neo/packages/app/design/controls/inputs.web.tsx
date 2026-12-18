@@ -131,7 +131,8 @@ const sanitizeInputProps = ({
     if (onSubmitEditing) {
         domProps.onKeyDown = (event: any) => {
             props.onKeyDown?.(event);
-            if (event.key === 'Enter') onSubmitEditing(event);
+            // A held Enter must not resubmit; an Enter that commits IME text is not a submit.
+            if (event.key === 'Enter' && !event.repeat && !event.nativeEvent?.isComposing) onSubmitEditing(event);
         };
     }
     return domProps;
