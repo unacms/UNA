@@ -1,5 +1,3 @@
-import { Platform } from 'react-native'
-import { useCurrentUser } from 'app/context/user'
 import { useFetch } from 'app/lib/hooks/use-fetch'
 import { calendarDayLinks, calendarDayRequest } from 'app/lib/calendar-day'
 import Loading from 'app/ui/atoms/loading'
@@ -78,8 +76,7 @@ function CalendarDay({ endpoint, day }) {
 }
 
 export default function Calendar(props) {
-    const { currentUser } = useCurrentUser();
-    const endpoint = Platform.OS === 'web' && !currentUser && !props.onChange ? props.data?.request_url : undefined;
+    const endpoint = !props.onChange ? props.data?.request_url : undefined;
     return <CalendarControl key={endpoint} {...props} endpoint={endpoint} />;
 }
 
