@@ -19,7 +19,7 @@ export default function StoreReviewWorker() {
 
         if (!countedRef.current) {
             countedRef.current = true;
-            trackReviewEvent('session');
+            void trackReviewEvent('session');
         }
 
         let backgroundAt = 0;
@@ -29,12 +29,12 @@ export default function StoreReviewWorker() {
             }
             else if (next === 'active' && backgroundAt && Date.now() - backgroundAt > storeReviewSessionGapMs()) {
                 backgroundAt = 0;
-                trackReviewEvent('session');
+                void trackReviewEvent('session');
             }
         });
 
         const feedSub = emitter.addListener(EVENTS.feed, (data) => {
-            if (data?.action == 'new_content') trackReviewEvent('post');
+            if (data?.action == 'new_content') void trackReviewEvent('post');
         });
 
         return () => {

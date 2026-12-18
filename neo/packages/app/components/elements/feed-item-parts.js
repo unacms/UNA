@@ -82,7 +82,7 @@ export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     useEffect(() => {
         if (!dynamicData?.data?.item) return
         setViewState({ view: '' })
-        reloadEditedFeedItem(id)
+        void reloadEditedFeedItem(id)
     }, [dynamicData])
 
     return (

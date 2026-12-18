@@ -23,7 +23,9 @@ const settings = (): Record<string, any> =>
 /** The store ids for this platform are set. */
 export function isStoreReviewEnabled(): boolean {
     const s = settings();
-    return Platform.OS === 'ios' ? !!s.ios_app_id : Platform.OS === 'android' ? !!s.android_package : false;
+    if (Platform.OS === 'ios') return !!s.ios_app_id;
+    if (Platform.OS === 'android') return !!s.android_package;
+    return false;
 }
 
 /** Background longer than this counts as a new session when the app returns. */

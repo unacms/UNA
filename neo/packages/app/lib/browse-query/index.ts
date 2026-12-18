@@ -210,7 +210,7 @@ export function useUniListQuery({
                 const item = data.data
                 if (item?.id == null) return
                 replaceItemInUniListQueryCache(queryClient, cacheKey, item)
-                setFrozen((f) => f && f.items.some((it: any) => it.id == item.id)
+                setFrozen((f) => f?.items.some((it: any) => it.id == item.id)
                     ? { ...f, items: f.items.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)) }
                     : f)
             }

@@ -13,7 +13,9 @@ export function trackReviewEvent(_type: StoreReviewEvent): Promise<unknown> {
     return Promise.resolve();
 }
 
-export async function openStoreReviewPage(): Promise<void> { }
+export function openStoreReviewPage(): Promise<void> {
+    return Promise.resolve();
+}
 
 export function isReviewNotification(_data: any): boolean {
     return false;
