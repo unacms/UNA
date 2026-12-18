@@ -21,6 +21,10 @@ export const settingsElements = {
         profile_aspect_ratio: 'aspect-video lg:aspect-3/1',
         allow_edit: true, 
         allow_switch: true, 
+        // The viewer's own person profile without a photo: the camera on the avatar (web and apps, even
+        // with allow_edit off) and `add_own_photo_hint` under the name ('' = no hint).
+        add_own_photo: false,
+        add_own_photo_hint: '',
         // Skip CoverMorph collapse (expanded cover stays in flow). Do not
         // fork back to the old Cover component.
         fixed: false, 

@@ -3,6 +3,7 @@
 import { View, Row } from 'app/design/view';
 import { Text, headingProps } from 'app/design/typography'
 import { appSetting, formatDateInterval, cloneObject, cn, useDateLocaleTag } from 'app/lib/util';
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { withMergedItemLists } from 'app/lib/profile-connections'
@@ -55,7 +56,7 @@ export function CoverMorphBody({
     onSlotLayout,
 }) {
     const { t } = useTranslation()
-    const { currentUser } = useCurrentUser()
+    const { currentUser, setCurrentUser } = useCurrentUser()
     const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     const isDesktop = useIsDesktop()
@@ -65,6 +66,8 @@ export function CoverMorphBody({
     const profileData = data?.profile
     const canShowBack = useShowCoverBackButton()
     const showCoverBack = !suppressCoverBackButton && canShowBack
+    // The own avatar: feed avatars and the `cover.add_own_photo` camera follow the new photo at once.
+    const onOwnAvatarUploaded = useCallback((url) => setCurrentUser({ avatar: url }), [setCurrentUser])
 
     if (!profileData?.module) return null
 
@@ -78,6 +81,15 @@ export function CoverMorphBody({
         profileData?.module == 'bx_persons' ||
         appSetting('cover', 'show_pic_by_module', profileData?.module)
     const bAllowEdit = data?.allow_edit && appSetting('cover', 'allow_edit')
+    const isOwnProfile = !!currentUser?.id && currentUser.id == profileData?.id
+    // `cover.add_own_photo`: the viewer's own person profile without a photo gets the camera on the
+    // avatar, and the hint under the name.
+    const bAddOwnPhoto =
+        !!appSetting('cover', 'add_own_photo') &&
+        profileData?.module == 'bx_persons' &&
+        isOwnProfile &&
+        !(currentUser.avatar || profileData?.url_avatar)
+    const ownPhotoHint = bAddOwnPhoto ? appSetting('cover', 'add_own_photo_hint') : ''
 
     const foundItem = currentUser?.informer?.find(
         (item) => item.id == 'sys-switch-profile-context',
@@ -322,8 +334,9 @@ export function CoverMorphBody({
                                     coverData={data?.cover}
                                     defaultArt={data?.cover_default}
                                     profileData={profileData}
-                                    allowEdit={bAllowEdit && !compactBar}
+                                    allowEdit={(bAllowEdit || bAddOwnPhoto) && !compactBar}
                                     allowSwitch={isAllowSwitch}
+                                    onUploaded={isOwnProfile ? onOwnAvatarUploaded : undefined}
                                     animated
                                     priority
                                 />
@@ -378,6 +391,9 @@ export function CoverMorphBody({
                                 <CoverMenuMeta {...data.meta_menu} items={metaMenuItems} />
                                 {metaDate}
                             </Row>
+                            {ownPhotoHint && !compactBar ? (
+                                <Text className="text-muted-foreground text-sm">{ownPhotoHint}</Text>
+                            ) : null}
                             <Row
                                 className={cn(
                                     'items-center gap-2 flex-wrap min-w-0 min-h-5',
