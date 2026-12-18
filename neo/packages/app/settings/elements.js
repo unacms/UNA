@@ -111,7 +111,8 @@ export const settingsElements = {
         estimate_seconds_per_point: 3600,
     },
     async_workers: {
-        list: ['CounterChecker'], 
+        // StoreReview does nothing until `store_review` store ids are set
+        list: ['CounterChecker', 'StoreReview'], 
         interval: 10,
     },
     suggestion: {

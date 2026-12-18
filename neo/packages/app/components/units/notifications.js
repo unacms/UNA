@@ -6,6 +6,7 @@ import Profile from 'app/ui/molecules/profile/profile';
 import Html from 'app/ui/atoms/html';
 import { Skeleton } from 'app/ui/atoms/skeleton';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal'
+import { isReviewNotification, trackReviewEvent } from 'app/lib/store-review'
 import { appSetting, stripTags, decodeText } from 'app/lib/util'
 import { Text } from 'app/design/typography';
 
@@ -50,7 +51,8 @@ function Unit({ data }) {
     const [pressed, setPressed] = useState(false);
     const pressProps = Platform.OS === 'web' ? null : { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
     return (
-        <LinkOrModal href={url} showInModal={data.type ? appSetting('browse', 'show_in_modal', data.type) : false} {...pressProps}>
+        <LinkOrModal href={url} showInModal={data.type ? appSetting('browse', 'show_in_modal', data.type) : false} {...pressProps}
+            onPress={isReviewNotification(data) ? () => trackReviewEvent('notification') : undefined}>
             {/* Phones: an edge-to-edge row on the card surface, 1px apart (feed
                 cards are 2px); from sm an 8px-inset rounded highlight. */}
             <View className="group w-full max-w-4xl mx-auto mt-px bg-card sm:mt-0 sm:bg-transparent sm:px-2 sm:py-0.5 web:cursor-pointer">

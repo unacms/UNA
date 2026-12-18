@@ -110,4 +110,25 @@ export const settingsConfigs = {
         play_store_url: '',
         app_icon_url: '',
     },
+    // Native app: ask for a store rating (iOS SKStoreReviewController / Google Play In-App Review).
+    // Off until the store ids are set. The OS decides whether the dialog shows (iOS: 3 times a year)
+    // and never reports the rating. The prompt is requested when any threshold is reached, then not
+    // again before `cooldown_days`.
+    store_review: {
+        ios_app_id: '',          // App Store id, e.g. '6499588007'
+        android_package: '',     // Play Store package, e.g. 'com.example.app'
+        thresholds: {
+            session: 10,         // app starts, or returns after `session_gap_min` in background
+            post: 1,             // posts published
+            notification: 0,     // opened notifications that match `notifications`; 0 = not counted
+        },
+        cooldown_days: 90,
+        session_gap_min: 30,
+        // Notifications that count, each { type, url_contains } (both optional, all given must match),
+        // e.g. { type: 'bx_timeline', url_contains: '/view-post/' }.
+        notifications: [],
+        // Add "Rate the app" ({rate_app}) to the account menu, above Sign out.
+        // A {rate_app} item from UNA's menu works the same way.
+        account_menu: true,
+    },
 }

@@ -23,6 +23,22 @@ import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { appStatic } from 'app/lib/app-static';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
+import { isStoreReviewEnabled, openStoreReviewPage } from 'app/lib/store-review';
+
+/**
+ * "Rate the app" ({rate_app}): opens the store's review form. Native only and only when the
+ * `store_review` store ids are set; otherwise a {rate_app} item from UNA's menu is dropped.
+ * With `store_review.account_menu` it is added above Sign out when UNA's menu has none.
+ */
+function withRateAppItem(items) {
+    if (!Array.isArray(items)) return items
+    if (!isStoreReviewEnabled()) return items.filter((item) => item?.link !== '{rate_app}')
+    if (!items.length || !appSetting('store_review', 'account_menu') || items.some((item) => item?.link === '{rate_app}'))
+        return items
+    const logoutIndex = items.findIndex((item) => typeof item?.link === 'string' && item.link.includes('logout'))
+    const index = logoutIndex >= 0 ? logoutIndex : items.length
+    return [...items.slice(0, index), { link: '{rate_app}', title: 'Rate the app', icon: 'Star' }, ...items.slice(index)]
+}
 
 export default function MenuAccount({ buttonProps, children }) {
     const redirectdRef = useRef()
@@ -39,9 +55,9 @@ export default function MenuAccount({ buttonProps, children }) {
 
     const { t } = useTranslation()
 
-    const menu_account_items = useStaticAccount
+    const menu_account_items = withRateAppItem(useStaticAccount
         ? menuItemsByName('', staticAccount, currentUser)
-        : menuItemsByNameNew('menu_post', accountMenuData, currentUser)
+        : menuItemsByNameNew('menu_post', accountMenuData, currentUser))
 
     // Profiles are listed only where the menu has a `{switch_profile}` row.
     const hasProfileSwitcher = menu_account_items.some((item) => item.link === '{switch_profile}')
@@ -281,6 +297,15 @@ export default function MenuAccount({ buttonProps, children }) {
                             </Row>
                         )
                         sType = 'separator'
+                    }
+                    if (item.link == '{rate_app}') {
+                        return {
+                            id: 'menu-' + index,
+                            title: t(item.title || 'Rate the app'),
+                            icon: item.icon || 'Star',
+                            className: item.className,
+                            onPress: () => { openStoreReviewPage().catch(() => { }) },
+                        }
                     }
                     const resolvedLink = resolveLink(item.link)
                     const destructive = !sType && typeof sTitle === 'string' && isDestructiveItem(item, resolvedLink)
