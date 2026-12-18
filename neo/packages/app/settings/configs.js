@@ -94,6 +94,10 @@ export const settingsConfigs = {
     messenger: {
         url: '/messenger', 
         back_button: false, 
+        // UNA counts every talk with unread messages, also ones the inbox doesn't list, so the bubble
+        // may never reach 0. true: opening the messenger clears the bubble (like notifications), and it
+        // then shows only talks that got unread messages after that visit.
+        clear_badge_on_visit: false,
     },
     // Floating Agent for UNA operators (`user.operator`). Which agent, and the rest of
     // the block flags, come from the server (`get_block_ai_agent_operator`). These

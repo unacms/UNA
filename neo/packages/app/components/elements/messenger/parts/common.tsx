@@ -6,7 +6,7 @@ import { appSetting, isNativeTabsEnabled } from 'app/lib/util'
 import { Platform, type ViewStyle } from 'react-native'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { playCue } from 'app/lib/sound'
-import { useCurrentUser } from 'app/context/user';
+import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { KbStickyView } from 'app/ui/atoms/kb-avoiding-view';
 import CreateConvo, { CreateConvoButton as CreateConvoButtonJs } from 'app/components/elements/messenger/parts/new-convo';
@@ -130,6 +130,12 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const selectedConvo: Convo | undefined = selectedConvoIndex >= 0 ? convosData[selectedConvoIndex] : undefined;
     const { currentUser } = useCurrentUser();
     const currentUserId = currentUser ? currentUser.id : undefined;
+
+    // `messenger.clear_badge_on_visit`: while the messenger is the visible screen, its bubble stays cleared.
+    const messengerRaw = currentUser?.counters?.bx_messenger_new_messages;
+    useEffect(() => {
+        if (isFocused) useCurrentUserStore.getState().markMessengerSeen();
+    }, [messengerRaw, currentUserId, isFocused]);
     // NativeTabs screens run under the tab bar (iOS floats it, Android draws
     // it over the page), so lists pad and the composer rests this far up.
     // Window insets, not `insets`: NativeTabs can report the keyboard height

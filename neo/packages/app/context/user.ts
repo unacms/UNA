@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Platform } from 'react-native';
-import { isObjectsEqual } from 'app/lib/util'
+import { isObjectsEqual, appSetting } from 'app/lib/util'
 import { useShallow } from 'zustand/react/shallow';
 
 /**
@@ -17,6 +17,8 @@ export type CurrentUser = {
     /** Unread notifications; kept in sync with `counters.bx_notifications`. */
     notifications?: number;
     notificationsTs?: number | string;
+    /** Messenger count already seen in the messenger (`messenger.clear_badge_on_visit`). */
+    messengerSeen?: number;
     counters?: { bx_notifications?: number; [module: string]: number | undefined };
     /** Account settings (module-specific; mutated in place by some screens). */
     settings?: Record<string, any>;
@@ -61,7 +63,39 @@ type CurrentUserStore = {
     currentUser: CurrentUserState;
     /** Merge a partial user into the current one (skipped when deep-equal); falsy sets guest/unknown. */
     setCurrentUser: (userUpdate: Partial<CurrentUser> | false | null) => void;
+    /** The messenger is open: the messages counted so far no longer show in the bubble. */
+    markMessengerSeen: () => void;
 };
+
+const MESSENGER_SEEN_KEY = 'messenger:seen:';
+
+function readMessengerSeen(userId: unknown): number {
+    try {
+        return Number(globalThis.localStorage?.getItem(MESSENGER_SEEN_KEY + userId)) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function writeMessengerSeen(userId: unknown, value: number) {
+    try {
+        globalThis.localStorage?.setItem(MESSENGER_SEEN_KEY + userId, String(value));
+    } catch {
+        // Storage off: the mark lives for this run only.
+    }
+}
+
+const getMessengerRaw = (user: any): number => Number(user?.counters?.bx_messenger_new_messages) || 0;
+
+/**
+ * The messenger bubble: UNA's count of talks with unread messages, or with
+ * `messenger.clear_badge_on_visit` only those that got unread messages after the last messenger visit.
+ */
+export function getMessengerUnread(user: any): number {
+    const raw = getMessengerRaw(user);
+    if (!appSetting('messenger', 'clear_badge_on_visit')) return raw;
+    return Math.max(0, raw - (Number(user?.messengerSeen) || 0));
+}
 
 /**
  * Web: page JSON from the server is enough to render guest UI before Zustand is seeded.
@@ -112,11 +146,35 @@ export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
             ...currentUser, // Copy the current user object
             ...userUpdate,  // Merge the updates (e.g., notifications)
             notifications: nextNotifications,
-        };
+        } as CurrentUser;
+
+        if (appSetting('messenger', 'clear_badge_on_visit') && updatedUser.id) {
+            let seen = currentUser && currentUser.id == updatedUser.id && currentUser.messengerSeen != null
+                ? currentUser.messengerSeen
+                : readMessengerSeen(updatedUser.id);
+            // Talks were read since the visit: lower the mark so new ones show again.
+            const raw = getMessengerRaw(updatedUser);
+            if (raw < seen) {
+                seen = raw;
+                writeMessengerSeen(updatedUser.id, seen);
+            }
+            updatedUser.messengerSeen = seen;
+        }
         // Only update if the objects are not deeply equal
         if (!isObjectsEqual(currentUser, updatedUser)) {
             set(() => ({ currentUser: updatedUser as CurrentUser }));
         }
+    },
+
+    markMessengerSeen: () => {
+        const currentUser = get().currentUser;
+        if (!currentUser?.id || !appSetting('messenger', 'clear_badge_on_visit')) return;
+
+        const raw = getMessengerRaw(currentUser);
+        if (currentUser.messengerSeen === raw) return;
+
+        writeMessengerSeen(currentUser.id, raw);
+        set(() => ({ currentUser: { ...currentUser, messengerSeen: raw } }));
     },
 }));
 
@@ -132,7 +190,7 @@ export const useCurrentUserNoCounters = () => {
         useShallow((state) => {
             const u = state.currentUser;
             if (!u) return u; 
-            const { counters, notifications, ...brief } = u;
+            const { counters, notifications, messengerSeen, ...brief } = u;
             return brief;
         })
     );
