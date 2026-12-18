@@ -1,5 +1,5 @@
 import { Conductor } from 'app/ui/molecules/sections/conductor';
-import { useState, useEffect, useMemo, memo, useCallback } from 'react';
+import { useState, useEffect, useMemo, memo, useCallback, useRef } from 'react';
 import { appSetting, getBlocksFromData, getPageData, isWeb } from 'app/lib/util';
 import { useScreenTier } from 'app/context/measure';
 import { isPageCoverHiddenOn } from 'app/lib/page-cover';
@@ -14,6 +14,17 @@ const ConductorMemo = memo(Conductor, (prev, next) => (
     prev.ts === next.ts && prev.data?.timestamp === next.data?.timestamp
     && prev.isCoverDisabled === next.isCoverDisabled
 ));
+
+/** The same page, apart from the client's own `timestamp`. */
+function isSamePageContent(a, b) {
+    try {
+        // `timestamp: undefined` drops the key from the JSON.
+        const strip = (page) => JSON.stringify({ ...page, timestamp: undefined });
+        return strip(a) === strip(b);
+    } catch {
+        return false;
+    }
+}
 
 export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     const [pageData, setPageData] = useState(data);
@@ -109,17 +120,51 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         }
     }, [data?.ts, data?.timestamp]);
 
+    // Native: the screen can stay mounted in the stack (or come from the tab page cache), so
+    // state-dependent actions (friend, membership) go stale while the viewer is elsewhere. Show what
+    // there is and revalidate on every return; adopt the response only when it differs, so the
+    // Conductor doesn't re-render for nothing. useFocusEffect does nothing on web.
+    const pageDataRef = useRef(pageData);
+    pageDataRef.current = pageData;
+    const focusCountRef = useRef(0);
+
     useFocusEffect(
         useCallback(() => {
+            let cancelled = false;
+            const isFirstFocus = focusCountRef.current++ === 0;
+
             (async () => {
-                if (currentUser?.current_context && currentUser?.current_context != pageData?.user?.current_context) {
-                    const sResponse = await getPageData(pageData.url);
-                    if (sResponse.data != pageData) {
+                const current = pageDataRef.current;
+                if (!current?.url) return;
+
+                const contextChanged = !!currentUser?.current_context
+                    && currentUser.current_context != current?.user?.current_context;
+
+                // First focus is the mount: expo-screen already revalidates the page, so only a
+                // context switch needs handling here.
+                if (isFirstFocus && !contextChanged) return;
+
+                // The viewer's own profile url carries the old group (u/name/<group>), and opening it
+                // makes that group current again on the server. After a switch ask for /profile,
+                // which the server binds to the new group.
+                const isOwnProfile = !!currentUser?.id && current?.cover_block?.profile?.id == currentUser.id;
+                const url = contextChanged && isOwnProfile ? '/profile' : current.url;
+
+                try {
+                    const sResponse = await getPageData(url);
+                    if (cancelled || !sResponse?.data) return;
+                    if (contextChanged || !isSamePageContent(sResponse.data, pageDataRef.current)) {
                         adoptPageData(sResponse.data);
                     }
+                } catch {
+                    // Keep showing the last good page.
                 }
             })();
-        }, [currentUser?.current_context, adoptPageData])
+
+            return () => {
+                cancelled = true;
+            };
+        }, [currentUser?.current_context, currentUser?.id, adoptPageData])
     );
 
     if (!pageData.menu.items) {
