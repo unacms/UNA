@@ -442,7 +442,12 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
         return;
     }
 
-    var oData = Object.assign(this._getDefaultData(oLink), oNext, oRequestParams, {feed_switcher: 1});
+    // Omit both sizes so the server resolves the selected view's defaults.
+    // Empty query values would be parsed as zero.
+    var oData = Object.assign(this._getDefaultData(oLink), oNext, {feed_switcher: 1});
+    delete oData.per_page;
+    delete oData.per_page_default;
+    jQuery.extend(oData, oRequestParams || {});
 
     if(bViewPlaceholder) {
         oViewBefore.hide();
