@@ -6,10 +6,12 @@
     max-width: 100%;
 }
 .bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
+    --bx-suggestion-unit: var(--bx-density-unit, 0.25rem);
+    --bx-suggestion-mutual-size: calc(5 * var(--bx-suggestion-unit));
     display: flex;
     align-items: center;
-    gap: calc(3 * var(--bx-density-unit, 0.25rem));
-    padding: calc(2 * var(--bx-density-unit, 0.25rem));
+    gap: calc(3 * var(--bx-suggestion-unit));
+    padding: calc(2 * var(--bx-suggestion-unit));
     overflow: visible;
     container: suggestion / inline-size;
 }
@@ -18,6 +20,19 @@
     width: var(--bx-control-small);
     height: var(--bx-control-small);
 }
+/* Match NEO's 2xs profile group, including the fallback initials. */
+.bx-suggestion-row .bx-base-pofile-connections-preview {
+    flex: none;
+}
+.bx-suggestion-row .bx-base-pofile-connections-preview .bx-def-icon-size {
+    width: var(--bx-suggestion-mutual-size);
+    height: var(--bx-suggestion-mutual-size);
+}
+.bx-suggestion-row .bx-base-pofile-connections-preview p.bx-base-pofile-unit-thumb {
+    font-size: calc(var(--bx-suggestion-mutual-size) / 2);
+    line-height: var(--bx-suggestion-mutual-size);
+}
+.bx-suggestion-row .bx-base-pofile-connections-preview .bx-base-pofile-unit-online,
 .bx-suggestion-row .bx-menu-item-nl {
     display: none;
 }
