@@ -2764,18 +2764,21 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
     public function getSuggestionMutuals($iProfileId)
     {
         $iViewer = bx_get_logged_profile_id();
-        if (!$iViewer || getParam('sys_api_conn_in_prof_units') !== 'on')
+        if (!$iViewer || getParam('sys_api_conn_in_prof_units') !== 'on') {
             return [];
+        }
 
         $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
-        if (!$oFriends)
+        if (!$oFriends) {
             return [];
+        }
 
         $aProfiles = [];
         foreach ($oFriends->getCommonContent($iProfileId, $iViewer, true, 0, 2) as $iId) {
             $oProfile = BxDolProfile::getInstance($iId);
-            if ($oProfile && $oProfile->isActive() && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED)
+            if ($oProfile && $oProfile->isActive() && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED) {
                 $aProfiles[] = $oProfile;
+            }
         }
         return $aProfiles;
     }
@@ -2825,8 +2828,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         if($oProfile !== false) {
             $bIncludeConnLists = getParam('sys_api_conn_in_prof_units') == 'on';
             // A suggestion needs only its permitted mutuals, once the menu has resolved.
-            if (!empty($aParams['suggestion_row']))
+            if (!empty($aParams['suggestion_row'])) {
                 $bIncludeConnLists = false;
+            }
             $iProfileId = $oProfile->id();
             $aResult['title'] = $oProfile->getDisplayName();
             if(($oConnection = BxDolConnection::getObjectInstance('sys_profiles_friends')) !== false && isset($CNF['URI_VIEW_FRIENDS'])) {
@@ -2862,8 +2866,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             if (!empty($aParams['suggestion_row']) && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta) {
                 $aResult['suggestion_count'] = $bAllowedView ? $oMetaMenu->getSuggestionCountKey() : '';
                 if ($aResult['suggestion_count'] === 'mutual_friends' && !empty($aResult['mutual_friends_count'])) {
-                    foreach ($this->getSuggestionMutuals($iProfileId) as $oMutual)
+                    foreach ($this->getSuggestionMutuals($iProfileId) as $oMutual) {
                         $aResult['mutual_friends_list'][] = BxDolProfile::getData($oMutual);
+                    }
                 }
             }
             if(!isLogged() && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta)

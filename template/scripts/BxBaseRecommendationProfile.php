@@ -22,8 +22,9 @@ class BxBaseRecommendationProfile extends BxDolRecommendationProfile
 
     public function getPreviewItem($iId, $iCount)
     {
-        if (!in_array($this->_sObject, ['sys_friends', 'sys_subscriptions'], true))
+        if (!in_array($this->_sObject, ['sys_friends', 'sys_subscriptions'], true)) {
             return $this->getCodeItem($iId, $iCount);
+        }
 
         return $this->getProfileItem($iId, true);
     }

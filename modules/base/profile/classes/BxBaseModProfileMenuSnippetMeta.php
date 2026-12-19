@@ -23,7 +23,7 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
      * (BxBaseModProfileTemplate::getConnectionsPreview); whether it is drawn for the current profile.
      */
     protected $_bConnectionsPreview;
-    protected $_bSuggestionRow = false;
+    private bool $suggestionRow = false;
 
     public function __construct($aObject, $oTemplate = false)
     {
@@ -45,7 +45,7 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
     public function setContentId($iContentId)
     {
         parent::setContentId($iContentId);
-        $this->_bSuggestionRow = false;
+        $this->suggestionRow = false;
 
         $this->_bConnectionsPreview = false;
 
@@ -124,15 +124,16 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         };
         $aItem = $this->_aObject['menu_items'][$sItem] ?? [];
         if (!$this->_bContentPublic || !$this->_oContentProfile || empty($aItem['active'])
-            || !$this->_isVisible($aItem) || !$this->_isVisibleInContext($aItem))
+            || !$this->_isVisible($aItem) || !$this->_isVisibleInContext($aItem)) {
             return '';
+        }
 
         return $sItem === 'friends-mutual' ? 'mutual_friends' : 'followers';
     }
 
     public function setSuggestionRow()
     {
-        $this->_bSuggestionRow = true;
+        $this->suggestionRow = true;
     }
 
     protected function _isCountShown($sName)
@@ -314,8 +315,9 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
     protected function _getMenuItemFriendsMutual($aItem)
     {
         // The row renders its count under the name, outside the action menu.
-        if($this->_bSuggestionRow || !$this->_isVisibleInContext($aItem))
+        if($this->suggestionRow || !$this->_isVisibleInContext($aItem)) {
             return false;
+        }
 
         if(!$this->_bContentPublic || !$this->_oContentProfile)
             return false;
@@ -353,8 +355,9 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if($this->_bSuggestionRow || !$this->_isVisibleInContext($aItem))
+        if($this->suggestionRow || !$this->_isVisibleInContext($aItem)) {
             return false;
+        }
 
         if(!$this->_bContentPublic || !$this->_oContentProfile)
             return false;
@@ -538,9 +541,10 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
 
         $bFirst = $this->_isCardFirstButton();
         $sIcon = $sAction == 'ignore' ? 'times' : $this->_getConnectionIcon($sConnection, $sAction);
-        if ($this->_bSuggestionRow) {
-            if (!$this->_buttonsCounterCheck())
+        if ($this->suggestionRow) {
+            if (!$this->_buttonsCounterCheck()) {
                 return false;
+            }
             $this->_buttonsCounterIncrement();
             return [$this->_oTemplate->parseHtmlByName('unit_suggestion_button.html', [
                 'title' => bx_html_attribute($sTitle),

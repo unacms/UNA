@@ -154,7 +154,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         if ($bRow) {
             $sTemplate = 'unit_suggestion.html';
             $this->addCss('unit_suggestion.css');
-            $aSummary = $bAllowedView ? $this->getSuggestionSummary($iProfile, $aTmplVarsMeta['count_key'] ?? '') : [];
+            $aSummary = $bAllowedView && !empty($aTmplVarsMeta['count_key'])
+                ? $this->getSuggestionSummary($iProfile, $aTmplVarsMeta['count_key']) : [];
             $aVars['bx_if:summary'] = ['condition' => !empty($aSummary), 'content' => $aSummary];
         }
         elseif ($bCard) {
@@ -460,24 +461,24 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     // Resolve viewer-specific metadata outside the shared profile unit cache.
     protected function getSuggestionSummary($iProfileId, $sKey)
     {
-        if (!$sKey)
-            return [];
-
         $bMutual = $sKey === 'mutual_friends';
         $oConnection = BxDolConnection::getObjectInstance($bMutual ? 'sys_profiles_friends' : 'sys_profiles_subscriptions');
-        if (!$oConnection)
+        if (!$oConnection) {
             return [];
+        }
 
         $iViewer = bx_get_logged_profile_id();
         $iCount = $bMutual ? $oConnection->getCommonContentCount($iProfileId, $iViewer, true)
             : $oConnection->getConnectedInitiatorsCount($iProfileId);
-        if (!$iCount)
+        if (!$iCount) {
             return [];
+        }
 
         $aProfiles = [];
         if ($bMutual) {
-            foreach ($this->getModule()->getSuggestionMutuals($iProfileId) as $oProfile)
+            foreach ($this->getModule()->getSuggestionMutuals($iProfileId) as $oProfile) {
                 $aProfiles[] = ['unit' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon'], 'lazy_image' => true])];
+            }
         }
         return [
             'count' => _tn($bMutual ? '_sys_menu_item_title_sm_friends_mutual' : '_sys_menu_item_title_sm_subscribers', $iCount),
@@ -513,12 +514,14 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         }
 
         $bRow = !empty($aParams['suggestion_row']) && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta;
-        if ($bRow)
+        if ($bRow) {
             $oMetaMenu->setSuggestionRow();
+        }
 
         $aResult = ['meta' => $oMetaMenu->getCode()];
-        if ($bRow)
+        if ($bRow) {
             $aResult['count_key'] = $oMetaMenu->getSuggestionCountKey();
+        }
         if($bCard) {
             $aResult['buttons'] = $oMetaMenu->getButtonsCount();
         }

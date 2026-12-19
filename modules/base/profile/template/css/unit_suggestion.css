@@ -20,6 +20,9 @@
     width: var(--bx-control-small);
     height: var(--bx-control-small);
 }
+.bx-suggestion-photo > span {
+    background-color: rgba(var(--bx-card-letter));
+}
 /* Match NEO's 2xs profile group, including the fallback initials. */
 .bx-suggestion-row .bx-base-pofile-connections-preview {
     flex: none;
