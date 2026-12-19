@@ -63,6 +63,17 @@ class BxBaseRecommendation extends BxDolRecommendation
         return array_slice($aItems, $iStart, $iLimit, true);
     }
 
+    // Preserve the two-argument getCodeItem contract for module renderers.
+    public function getPreviewItem($iId, $iCount)
+    {
+        return $this->getCodeItem($iId, $iCount);
+    }
+
+    protected function renderItem($iId, $iCount, $bPreview, $bShowcaseView)
+    {
+        return $bPreview && !$bShowcaseView ? $this->getPreviewItem($iId, $iCount) : $this->getCodeItem($iId, $iCount);
+    }
+
     public function getCode($iProfileId = 0, $aParams = [])
     {
         $sResult = '';
@@ -111,8 +122,9 @@ class BxBaseRecommendation extends BxDolRecommendation
             $this->_oTemplate->addJs(['flickity/flickity.pkgd.min.js', 'modules/base/general/js/|showcase.js']);
         }
 
-        foreach($aItems as $iId => $iCount)
-            $sResult .= $this->getCodeItem($iId, $iCount);
+        foreach ($aItems as $iId => $iCount) {
+            $sResult .= $this->renderItem($iId, $iCount, $bPreview, $bShowcaseView);
+        }
 
         return $this->_oTemplate->parseHtmlByName('recommendation_block.html', [
             'class' => $sClassWrapper,
@@ -155,8 +167,8 @@ class BxBaseRecommendation extends BxDolRecommendation
         }
 
         $aData = [];
-        foreach($aItems as $iId => $iCount) {
-            $aItem = $this->getCodeItem($iId, $iCount);
+        foreach ($aItems as $iId => $iCount) {
+            $aItem = $this->renderItem($iId, $iCount, $bForceGetData, $bShowcaseView);
             $aItem['id'] = $iId;
 
             $aData[] = $aItem;

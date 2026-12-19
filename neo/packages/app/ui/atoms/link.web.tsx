@@ -158,6 +158,8 @@ export default function ElementLink({
                 rel={rel}
                 href={href}
                 className={className}
+                tabIndex={domProps.tabIndex as number | undefined}
+                aria-hidden={domProps['aria-hidden'] as boolean | undefined}
                 // Inline style (NeoButtonLink: `--neo-hit-*` hit-area insets).
                 style={domProps.style as CSSProperties | undefined}
                 prefetch={isPrefetch}
