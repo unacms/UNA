@@ -2774,10 +2774,14 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         }
 
         $aProfiles = [];
-        foreach ($oFriends->getCommonContent($iProfileId, $iViewer, true, 0, 2) as $iId) {
+        // Read one standard preview batch so hidden profiles need not consume a slot.
+        foreach ($oFriends->getCommonContent($iProfileId, $iViewer, true, 0, BX_CONNECTIONS_LIST_COUNTER) as $iId) {
             $oProfile = BxDolProfile::getInstance($iId);
             if ($oProfile && $oProfile->isActive() && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED) {
                 $aProfiles[] = $oProfile;
+                if (count($aProfiles) === 2) {
+                    break;
+                }
             }
         }
         return $aProfiles;

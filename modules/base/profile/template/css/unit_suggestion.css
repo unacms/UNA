@@ -1,7 +1,7 @@
 /* A preview stays a row even in a narrow column of a wide page. */
 .bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content:has(> .bx-suggestion-row),
-.bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
-    flex: 1 1 100%;
+.bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
+    flex: 0 0 100%;
     min-width: 0;
     max-width: 100%;
 }
@@ -38,6 +38,13 @@
 .bx-suggestion-row .bx-base-pofile-connections-preview .bx-base-pofile-unit-online,
 .bx-suggestion-row .bx-menu-item-nl {
     display: none;
+}
+.bx-suggestion-row .bx-menu-custom-hor {
+    align-items: center;
+    gap: var(--bx-suggestion-unit);
+}
+.bx-suggestion-row .bx-btn {
+    white-space: nowrap;
 }
 .bx-suggestion-row .bx-menu-item-button-dismiss .bx-btn:has(.sys-icon) u {
     display: none;

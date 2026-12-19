@@ -967,7 +967,15 @@ function SuggestionRow({ data, displaySize, meta }) {
     const linkMode = Platform.OS === 'web' ? 'plain' : undefined;
     return (
         <Row className="@container/profile-row w-full items-center gap-3 py-2">
-            <Link href={data.url} accessibilityLabel={data.title} className="flex-none" mode={linkMode}>
+            {/* The adjacent name is the accessible link to the same destination. */}
+            <Link
+                href={data.url}
+                className="flex-none"
+                mode={linkMode}
+                {...(Platform.OS === 'web'
+                    ? { tabIndex: -1, 'aria-hidden': true }
+                    : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' })}
+            >
                 <Profile
                     color={data?.author_data?.color}
                     url_avatar={data?.image?.src}
