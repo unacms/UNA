@@ -17,7 +17,7 @@ import { fetcher } from 'app/lib/fetcher';
 import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
-import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
+import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, getSuggestionSummary, mergeConnectionProfiles } from 'app/lib/profile-connections';
 import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
@@ -28,6 +28,7 @@ import i18n from 'i18next';
 import { Card, CardList } from 'app/ui/molecules/page/card';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal';
 import { NeoButtonLink } from 'app/design/controls'
+import Link from 'app/ui/atoms/link'
 import { FLUSH_LIST_MODULES } from 'app/components/units/flush-list';
 
 const UNIT_SURFACES = { card: Card, list: CardList };
@@ -715,11 +716,9 @@ export function UnitRecommendation({ data, params, primary = false }) {
 
     const isIgnore = itemData.a === 'ignore';
     const Recommendation = components['molecule']['recommendation'];
-    // The action uses the unit’s meta menu style in UNA (Studio >
-    // Navigation > the snippet meta menu > "Button style" / "Button size"). Borderless and small are the
-    // defaults for a menu UNA leaves on Automatic.
+    // On Automatic only the suggestion row uses the regular bordered style.
     const buttonParams = withMenuButtonParams(
-        { button_style_default: 'borderless', button_size_default: 'small', ...params },
+        { button_style_default: data.suggestion_count !== undefined ? 'bordered' : 'borderless', button_size_default: 'small', ...params },
         data.meta
     );
     return (
@@ -961,6 +960,45 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
     );
 }
 
+function SuggestionRow({ data, displaySize, meta }) {
+    const { currentUser } = useCurrentUser();
+    const summary = getSuggestionSummary(data, currentUser?.id);
+    // On native let Link supply the Pressable for the router's asChild slot.
+    const linkMode = Platform.OS === 'web' ? 'plain' : undefined;
+    return (
+        <Row className="@container/profile-row w-full items-center gap-3 py-2">
+            <Link href={data.url} accessibilityLabel={data.title} className="flex-none" mode={linkMode}>
+                <Profile
+                    color={data?.author_data?.color}
+                    url_avatar={data?.image?.src}
+                    displayType="unit_wo_info"
+                    displaySize={displaySize}
+                    display_name={data.title}
+                    online={data?.online ?? data?.author_data?.online}
+                    showOnline
+                    showLinks={false}
+                />
+            </Link>
+            <View className="flex-1 min-w-0 items-start">
+                <Link href={data.url} mode={linkMode} accessibilityLabel={data.title} className="max-w-full web:hover:underline">
+                    <Text numberOfLines={1} className="text-sm font-semibold leading-5 text-card-foreground">{data.title}</Text>
+                </Link>
+                {summary ? (
+                    <Row className="items-center gap-1 max-w-full">
+                        {summary.profiles.length > 0 ? (
+                            <ProfilesList data={summary.profiles} displaySize="2xs" maxCount={2} showLinks={false} />
+                        ) : null}
+                        <Text numberOfLines={1} className="shrink text-xs text-secondary-foreground">
+                            {tp(summary.key, summary.count)}
+                        </Text>
+                    </Row>
+                ) : null}
+            </View>
+            {meta ? <View className="flex-none max-w-full">{meta}</View> : null}
+        </Row>
+    );
+}
+
 export function UnitProfileRow({
     data,
     displaySize = 'md',
@@ -976,6 +1014,10 @@ export function UnitProfileRow({
                 <Skeleton visible preset="author" className="w-full" />
             </Row>
         );
+    }
+
+    if (data?.suggestion_count !== undefined) {
+        return <SuggestionRow data={data} displaySize={displaySize} meta={meta} />;
     }
 
     const neoLinkProps = { ...(linkProps || {}) };

@@ -27,6 +27,7 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
             $this->markTestSkipped('bx_persons is not enabled.');
 
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_persons_snippet_meta']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_subscriptions']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!bx_groups_fans']);
@@ -56,6 +57,7 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
                 $oAccount->delete(true);
         }
 
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_persons_snippet_meta']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_subscriptions']);
         unset($GLOBALS['bxDolClasses']['BxDolRecommendation!bx_groups_fans']);
@@ -378,6 +380,79 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testSuggestionRowsKeepTheActionOutsideBothLinksAndHideEmptyCounts(): void
+    {
+        $iPerson = $this->createMember('Preview Profile');
+        $iMutual = $this->createMember('Preview Mutual');
+        $iEmpty = $this->createMember('Preview Empty');
+        $this->bxLoginAsAdmin();
+        $iViewer = (int)bx_get_logged_profile_id();
+        $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        foreach ([$iViewer, $iPerson] as $iId) {
+            $oFriends->addConnection($iId, $iMutual);
+            $oFriends->addConnection($iMutual, $iId);
+        }
+        BxDolConnection::getObjectInstance('sys_profiles_subscriptions')->addConnection($iMutual, $iPerson);
+
+        foreach (['sys_friends' => '_sys_menu_item_title_sm_friends_mutual', 'sys_subscriptions' => '_sys_menu_item_title_sm_subscribers'] as $sObject => $sCaption) {
+            $oSuggestions = BxDolRecommendation::getObjectInstance($sObject);
+            $sRow = $oSuggestions->getPreviewItem($iPerson, 1);
+            $this->assertStringContainsString(_tn($sCaption, 1), $sRow);
+            $this->assertStringNotContainsString('bx-suggestion-row', $oSuggestions->getCodeItem($iPerson, 1));
+            $this->assertStringNotContainsString(_tn($sCaption, 0), $oSuggestions->getPreviewItem($iEmpty, 1));
+
+            $oDom = new DOMDocument();
+            $oDom->loadHTML($sRow, LIBXML_NOERROR | LIBXML_NOWARNING);
+            $oXpath = new DOMXPath($oDom);
+            $aLinks = $oXpath->query('//a[@href]');
+            $this->assertSame(2, $aLinks->length);
+            $this->assertSame($aLinks->item(0)->getAttribute('href'), $aLinks->item(1)->getAttribute('href'));
+            $this->assertSame(0, $oXpath->query('//a//button')->length);
+            $this->assertSame(1, $oXpath->query('//button[@type="button" and @aria-label and contains(@onclick, "bx_recommendation_action")]')->length);
+        }
+    }
+
+    public function testSuggestionMutualAvatarsRequireStudioPermissionAndStopAtTwo(): void
+    {
+        $iPerson = $this->createMember('Suggested Person');
+        $aMutuals = [$this->createMember('First Mutual'), $this->createMember('Second Mutual'), $this->createMember('Third Mutual')];
+        $this->bxLoginAsAdmin();
+        $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        foreach ($aMutuals as $iMutual) {
+            foreach ([bx_get_logged_profile_id(), $iPerson] as $iId) {
+                $oFriends->addConnection($iId, $iMutual);
+                $oFriends->addConnection($iMutual, $iId);
+            }
+        }
+
+        $sOriginal = getParam('sys_api_conn_in_prof_units');
+        $aGet = $_GET;
+        try {
+            $oSite = BxDolRecommendation::getObjectInstance('sys_friends');
+            $_GET['api'] = 1;
+            unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends']);
+            $oApi = BxDolRecommendation::getObjectInstance('sys_friends');
+            foreach (['' => 0, 'on' => 2] as $sSetting => $iExpected) {
+                setParam('sys_api_conn_in_prof_units', $sSetting);
+                BxDolService::cleanMemoryCache();
+                unset($_GET['api']);
+                unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_persons_snippet_meta']);
+                $sRow = $oSite->getPreviewItem($iPerson, 1);
+                $this->assertSame($iExpected, substr_count($sRow, 'sys-action-counter-profile '));
+                $_GET['api'] = 1;
+                unset($GLOBALS['bxDolClasses']['BxDolMenu!bx_persons_snippet_meta']);
+                $aRow = $oApi->getPreviewItem($iPerson, 1);
+                $this->assertSame(3, (int)$aRow['mutual_friends_count']);
+                $this->assertCount($iExpected, $aRow['mutual_friends_list'] ?? []);
+                $this->assertSame([], array_diff(array_column($aRow['mutual_friends_list'] ?? [], 'id'), $aMutuals));
+            }
+        } finally {
+            $_GET = $aGet;
+            setParam('sys_api_conn_in_prof_units', $sOriginal);
+            unset($GLOBALS['bxDolClasses']['BxDolRecommendation!sys_friends']);
+        }
+    }
+
     public function testRecommendationBlocksUseStudioLimitsInTheApps(): void
     {
         $aPeople = [$this->createMember('Preview One'), $this->createMember('Preview Two')];
@@ -404,6 +479,7 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
                 $aData = $oService->$sMethod(0, ['per_page' => 1])[0]['data'];
                 $this->assertSame(1, $aData['params']['per_page'], $sMethod);
                 $this->assertCount(1, $aData['data']);
+                $this->assertSame($sMethod === 'serviceBrowseRecommendationsFriends' ? 'mutual_friends' : 'followers', $aData['data'][0]['suggestion_count']);
                 $this->assertSame(5, $oService->$sMethod(0, ['per_page' => 5])[0]['data']['params']['per_page']);
                 $this->assertSame((int)getParam('sys_per_page_recommendations'), $oService->$sMethod()[0]['data']['params']['per_page']);
 

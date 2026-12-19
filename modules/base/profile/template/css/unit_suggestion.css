@@ -1,0 +1,32 @@
+/* A preview stays a row even in a narrow column of a wide page. */
+.bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content:has(> .bx-suggestion-row),
+.bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+.bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
+    display: flex;
+    align-items: center;
+    gap: calc(3 * var(--bx-density-unit, 0.25rem));
+    padding: calc(2 * var(--bx-density-unit, 0.25rem));
+    overflow: visible;
+    container: suggestion / inline-size;
+}
+.bx-suggestion-photo {
+    flex: none;
+    width: var(--bx-control-small);
+    height: var(--bx-control-small);
+}
+.bx-suggestion-row .bx-menu-item-nl {
+    display: none;
+}
+.bx-suggestion-row .bx-menu-item-button-dismiss .bx-btn:has(.sys-icon) u {
+    display: none;
+}
+/* Match the @xs/profile-row breakpoint used by NEO. Keep text-only actions. */
+@container suggestion (width < 20rem) {
+    .bx-suggestion-row .bx-btn:has(.sys-icon) u {
+        display: none;
+    }
+}
