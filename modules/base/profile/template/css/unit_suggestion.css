@@ -1,7 +1,12 @@
-/* The block owns both inline insets. Gallery gutters only balance padded cards. */
+/* The block owns the outer padding. Space only adjacent suggestion rows. */
 .bx-recommendation.bx-base-pofile-units-wrapper:has(> .bx-recommendation-content > .bx-suggestion-row),
 .bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content:has(> .bx-suggestion-row) {
-    margin-inline: 0;
+    margin: 0;
+}
+
+.bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content:has(> .bx-suggestion-row) {
+    --bx-suggestion-unit: var(--bx-density-unit, 0.25rem);
+    row-gap: calc(4 * var(--bx-suggestion-unit));
 }
 
 /* A preview stays a row even in a narrow column of a wide page. */
@@ -12,13 +17,11 @@
     max-width: 100%;
 }
 .bx-recommendation-content > .bx-base-pofile-unit-with-cover.bx-suggestion-row {
-    --bx-suggestion-unit: var(--bx-density-unit, 0.25rem);
     --bx-suggestion-mutual-size: calc(5 * var(--bx-suggestion-unit));
     display: flex;
     align-items: center;
     gap: calc(3 * var(--bx-suggestion-unit));
-    padding-block: calc(2 * var(--bx-suggestion-unit));
-    padding-inline: 0;
+    padding: 0;
     overflow: visible;
     container: suggestion / inline-size;
 }
