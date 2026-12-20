@@ -1,7 +1,7 @@
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { NeoButtonAddon } from './neo-button/neo-button.types'
 import type { DesignPressableProps } from 'app/design/view.types'
-import { Platform, type ViewInstance } from 'react-native'
+import { Platform } from 'react-native'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import { Pressable, Row, View } from 'app/design/view'
 import { Text } from 'app/design/typography'
@@ -10,7 +10,7 @@ import { appSetting, cn, FeedbackHaptics } from 'app/lib/util'
 import { cueAttributes } from 'app/lib/sound'
 import { MIN_TARGET } from './neo-button/control-scale'
 import { parseNeoButtonAddon, useResolvedNeoButton } from './neo-button/neo-button-resolver'
-import { SelectionGroup, SelectionSlide } from './selection-slide'
+import { SelectionGroup, SelectionFace } from './selection-slide'
 
 function useSelectionScale() {
     const theme = appSetting('theme', 'selection')
@@ -33,7 +33,7 @@ export function SegmentTrack({ children, label }: { children: ReactNode; label?:
 }
 
 /** Section links own the whole touch cell. The smaller pill inside is purely visual. */
-export function SelectionItem({ section, label, icon, selected, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
+export function SelectionItem({ section, label, icon, selected, open, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
     section?: boolean
     /** The menu already owns the press and the accessibility role. */
     dropdown?: boolean
@@ -41,6 +41,7 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     label?: string
     icon?: string
     selected: boolean
+    open?: boolean
     onPress?: DesignPressableProps['onPress']
     href?: string
     disabled?: boolean
@@ -50,28 +51,24 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     const { theme, height, scale } = useSelectionScale()
     const badge = parseNeoButtonAddon(addon)
     const variant = section ? theme.section : theme.segment
-    const ink = selected ? variant.selectedInk : variant.ink
+    const highlighted = selected || open
+    const ink = highlighted ? variant.selectedInk : variant.ink
     const link = Platform.OS === 'web' && !disabled ? href : undefined
     const state = Platform.OS === 'web'
         ? link ? { 'aria-current': selected ? 'page' as const : undefined } : { 'aria-pressed': !!selected, accessibilityRole: 'button' as const, accessibilityState: { disabled } }
         : { accessibilityRole: section ? 'tab' as const : 'button' as const, accessibilityState: { selected, disabled } }
     const size = section ? height : height - 2 * theme.inset
     const target = { minHeight: Math.max(MIN_TARGET, height), minWidth: section ? MIN_TARGET : undefined }
-    const cell = useRef<ViewInstance>(null)
     const shape = section ? theme.pill : scale.plate
     const plate = (
-        <View ref={cell} collapsable={false} className={theme.content}
+        <View className={theme.content}
             style={{
                 minHeight: size,
                 paddingLeft: label ? scale.padding : 0,
                 paddingRight: label ? scale.padding : 0,
                 minWidth: section ? MIN_TARGET : height - theme.gap,
             }}>
-            {selected ? (
-                <SelectionSlide cell={cell} className={cn(shape, variant.selected, 'web:z-[1]')} />
-            ) : (
-                <View pointerEvents="none" className={cn('absolute inset-0 web:transition-colors', shape, variant.rest)} />
-            )}
+            <SelectionFace selected={selected} className={cn(shape, highlighted ? variant.selected : variant.rest)} />
             <Row className={theme.foreground}>
                 {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
                 {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}

@@ -1,72 +1,86 @@
-import { createContext, useContext, useLayoutEffect, useCallback, useRef, type ReactNode, type RefObject } from 'react'
-import { Animated, Easing, Platform, StyleSheet, type ViewInstance } from 'react-native'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { I18nManager, StyleSheet, type ViewInstance } from 'react-native'
+import Animated, { Easing, LinearTransition, ReduceMotion } from 'react-native-reanimated'
 import { View } from 'app/design/view'
-import { useAnimatedValue } from 'app/lib/hooks/use-animated-value'
 import { useReduceMotionSetting } from 'app/lib/hooks/use-reduce-motion'
-import { TABS_SELECTION_DURATION_MS, TABS_SELECTION_WEB_EASING } from 'app/ui/molecules/tabs/tabs-selection-constants'
+import { TABS_SELECTION_DURATION_MS } from 'app/ui/molecules/tabs/tabs-selection-constants'
 
-type Cell = RefObject<ViewInstance | null>
-const SelectionContext = createContext<((cell: Cell) => ViewInstance | null) | null>(null)
+type Face = { selected: boolean; className: string }
+type Slot = Face & { key: number; style: { start: number; top: number; width: number; height: number } }
+type Group = {
+    register: (node: ViewInstance, face: Face) => () => void
+    measure: () => void
+}
+const SelectionContext = createContext<Group | null>(null)
+const transition = LinearTransition.duration(TABS_SELECTION_DURATION_MS).easing(Easing.out(Easing.ease))
+    .reduceMotion(ReduceMotion.Never) // The group resolves the app preference and system setting together.
 
-/** A distinct origin per strip, even when Feed and display mode share a header. */
+/** Native sibling views cannot interleave their children. Draw all backgrounds in
+ * one layer under the touch cells, and move a single highlight above the rest. */
 export function SelectionGroup({ children }: { children: ReactNode }) {
-    const previous = useRef<Cell | null>(null)
+    const layer = useRef<ViewInstance>(null)
+    const cells = useRef(new Map<ViewInstance, Face>())
+    const frame = useRef<number | null>(null)
+    const [slots, setSlots] = useState<Slot[]>([])
     const reduced = useReduceMotionSetting()
-    const select = useCallback((cell: Cell) => {
-        // The parent ref attaches after its child's first layout effect. Store the ref
-        // itself so the first switch works and removed cells cannot become origins.
-        const last = previous.current?.current
-        previous.current = cell
-        return reduced === false && last ? last : null
-    }, [reduced])
-    return <SelectionContext.Provider value={select}>{children}</SelectionContext.Provider>
+
+    const measure = useCallback(() => {
+        if (frame.current !== null) return
+        frame.current = requestAnimationFrame(() => {
+            frame.current = null
+            const root = layer.current?.getBoundingClientRect()
+            if (!root) return
+            const next: Slot[] = []
+            cells.current.forEach((face, node) => {
+                const rect = node.getBoundingClientRect()
+                if (!rect.width || !rect.height) return
+                const style = { start: I18nManager.isRTL ? root.right - rect.right : rect.left - root.left, top: rect.top - root.top, width: rect.width, height: rect.height }
+                next.push({ ...face, key: next.length, style })
+            })
+            setSlots(next)
+        })
+    }, [])
+    const register = useCallback((node: ViewInstance, face: Face) => {
+        cells.current.set(node, face)
+        measure()
+        return () => {
+            cells.current.delete(node)
+            measure()
+        }
+    }, [measure])
+    useLayoutEffect(() => () => {
+        if (frame.current !== null) cancelAnimationFrame(frame.current)
+        frame.current = null
+    }, [])
+    const group = useMemo(() => ({ register, measure }), [register, measure])
+    const active = slots.find(slot => slot.selected)
+    return (
+        <SelectionContext.Provider value={group}>
+            <View ref={layer} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure} collapsable={false}>
+                {slots.map(slot => !slot.selected && (
+                    <View key={slot.key} className={slot.className} style={[styles.face, slot.style]} />
+                ))}
+                {active && (
+                    <Animated.View layout={reduced === false ? transition : undefined} style={[styles.face, active.style]}>
+                        <View className={active.className} style={StyleSheet.absoluteFill} />
+                    </Animated.View>
+                )}
+            </View>
+            {children}
+        </SelectionContext.Provider>
+    )
 }
 
-/** Only the fill travels. Measure both stationary cells after layout so scrolling,
- * density, RTL and variable labels never need a cached offset or a resize listener. */
-export function SelectionSlide({ cell, className }: { cell: Cell; className: string }) {
-    const select = useContext(SelectionContext)
-    const surface = useRef<ViewInstance | null>(null)
-    const x = useAnimatedValue(0)
-    const scale = useAnimatedValue(1)
+const styles = StyleSheet.create({ face: { position: 'absolute' } })
 
+export function SelectionFace({ selected, className }: Face) {
+    const group = useContext(SelectionContext)
+    const ref = useRef<ViewInstance>(null)
     useLayoutEffect(() => {
-        const last = select?.(cell)
-        const next = cell.current
-        if (!next || !last || last === next) return
-        const from = last.getBoundingClientRect()
-        const to = next.getBoundingClientRect()
-        if (!from.width || !to.width) return
-        const dx = from.left - to.left + (from.width - to.width) / 2
-        const ratio = from.width / to.width
-        if (Platform.OS === 'web') {
-            const element = surface.current as unknown as HTMLElement | null
-            const slide = element?.animate?.([
-                { transform: `translateX(${dx}px) scaleX(${ratio})` },
-                { transform: 'none' },
-            ], { duration: TABS_SELECTION_DURATION_MS, easing: TABS_SELECTION_WEB_EASING })
-            return () => slide?.cancel()
-        }
-        x.setValue(dx)
-        scale.setValue(ratio)
-        const timing = { duration: TABS_SELECTION_DURATION_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }
-        const slide = Animated.parallel([
-            Animated.timing(x, { ...timing, toValue: 0 }),
-            Animated.timing(scale, { ...timing, toValue: 1 }),
-        ])
-        slide.start()
-        return () => {
-            slide.stop()
-            x.setValue(0)
-            scale.setValue(1)
-        }
-    }, [cell, select, scale, x])
-
-    const fill = <View ref={surface} pointerEvents="none" className={className} style={StyleSheet.absoluteFill} />
-    if (Platform.OS === 'web') return fill
+        if (ref.current && group) return group.register(ref.current, { selected, className })
+    }, [group, selected, className])
     return (
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: x }, { scaleX: scale }] }]}>
-            {fill}
-        </Animated.View>
+        <View ref={ref} pointerEvents="none" collapsable={false} onLayout={group?.measure}
+            className={group ? undefined : className} style={StyleSheet.absoluteFill} />
     )
 }

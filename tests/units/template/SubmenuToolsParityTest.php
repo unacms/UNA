@@ -40,16 +40,19 @@ class SubmenuToolsParityTest extends BxDolTestCase
         $sControl = self::read('neo/packages/app/design/controls/selection-control.tsx');
         $this->assertStringContainsString('minHeight: Math.max(MIN_TARGET, height)', $sControl);
         $this->assertStringContainsString('minWidth: section ? MIN_TARGET', $sControl);
-        $this->assertMatchesRegularExpression('/selected \? \(\s*<SelectionSlide [^>]+variant\.selected[^>]+>\s*\) : \(\s*<View [^>]+variant\.rest/', $sControl);
+        $this->assertStringContainsString('<SelectionFace selected={selected}', $sControl);
+        $this->assertStringContainsString('highlighted ? variant.selected : variant.rest', $sControl);
         $this->assertStringContainsString('<SelectionGroup>{children}</SelectionGroup>', $sControl);
         $sSlide = self::read('neo/packages/app/design/controls/selection-slide.tsx');
         $this->assertStringContainsString('useReduceMotionSetting()', $sSlide);
-        $this->assertStringContainsString('reduced === false && last', $sSlide);
+        $this->assertStringContainsString('reduced === false ? transition : undefined', $sSlide);
+        $this->assertStringContainsString('documentPrefersReducedMotion()', self::read('neo/packages/app/design/controls/selection-slide.web.tsx'));
+        $this->assertStringContainsString('selected={isActive} open={isOpen}', self::read('neo/packages/app/ui/molecules/sections/conductor/shared-ui.js'));
         foreach (['web', 'native'] as $sPlatform) {
             $sConductor = self::read('neo/packages/app/ui/molecules/sections/conductor/' . $sPlatform . '-ui.js');
             $this->assertStringContainsString('<SelectionGroup>', $sConductor);
         }
-        $this->assertStringContainsString('selected ? variant.selectedInk : variant.ink', $sControl);
+        $this->assertStringContainsString('highlighted ? variant.selectedInk : variant.ink', $sControl);
 
         $sTheme = self::read('neo/packages/app/settings/theme/tabs.js');
         $this->assertStringContainsString("size: 'small'", $sTheme);

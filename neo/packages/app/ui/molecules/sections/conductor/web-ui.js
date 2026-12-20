@@ -738,12 +738,12 @@ const AddMenu = ({ menu, filter, only, style = 'glass', actionStyle = style, con
 const TabMenuContext = createContext(null)
 
 /** Inline pill inside DynamicMenu. */
-function TabMenuItem({ item }) {
+function TabMenuItem({ item, visibleItemsCount }) {
     const { selectedIndex, onSelect } = useContext(TabMenuContext)
     return (
         <TabItem
             item={item}
-            selectedIndex={selectedIndex}
+            selectedIndex={selectedIndex < visibleItemsCount ? selectedIndex : -1}
             onPress={onSelect}
         />
     )
@@ -803,7 +803,7 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
 const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
     const { selectedIndex } = useContext(TabMenuContext)
     return (
-        <View className="pr-3">
+        <View className="pr-3 web:z-auto">
             <SelectionItem section dropdown icon="ChevronDown" selected={visibleItemsCount <= selectedIndex} />
         </View>
     )
@@ -882,7 +882,8 @@ const TabMenu = function TabMenu({
                         containerClasses="w-full justify-between "
                         items={filteredItems}
                         isButtonOutside={false}
-                        menuClasses={menuClasses}
+                        menuClasses={`${menuClasses} web:z-auto`}
+                        itemWrapperClassName="web:z-auto"
                         menuExClasses="mr-auto ml-4 items-end"
                         triggerAccessibilityLabel={t('More options')}
                         triggerClassName={appSetting('theme', 'selection').target}

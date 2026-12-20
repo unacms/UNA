@@ -227,7 +227,7 @@ export function FiltersButton({
 function MenuTrigger({ title, icon, isActive = false }) {
     const isOpen = useContext(DropdownMenuOpenContext) ?? false
     return (
-        <SelectionItem section dropdown label={title} icon={icon} selected={isOpen || isActive}
+        <SelectionItem section dropdown label={title} icon={icon} selected={isActive} open={isOpen}
             trailingIcon={isOpen ? 'ChevronUp' : 'ChevronDown'} />
     )
 }
@@ -313,6 +313,7 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
             items={items}
             title={t(route.title)}
             triggerAccessibilityLabel={t(route.title)}
+            triggerClassName="web:z-auto"
             onSelect={(item) => {
                 const next = item?.route || routes[item?.routeIndex]
                 if (next) onSelect(next)
