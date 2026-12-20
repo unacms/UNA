@@ -1,11 +1,6 @@
 <?php
 
-/**
- * A section's tab row (sys_site_submenu) starts at the left, under the page title, as NEO's: its bar has 12px sides and each tab
- * draws its hover pill 4px in from its cell, so the first pill is at the title row's 16px (cover_title, px-4), and nothing centres the tabs, the plain row (menu_main_submenu.html, inline-flex in a text-left
- * wrapper) or the one with More (menu_main_submenu_more_auto.html, a flex row). Read from the templates and CSS, so a
- * change that centres them again fails here.
- */
+/** Section links stay left aligned, with the active pill inside the clickable cell. */
 class SubmenuAlignmentTest extends BxDolTestCase
 {
     private static function read(string $sPath): string
@@ -40,7 +35,7 @@ class SubmenuAlignmentTest extends BxDolTestCase
     {
         foreach (['template/_page_submenu.html', 'modules/boonex/artificer/data/template/system/pt_application.html'] as $sFile) {
             $s = self::read($sFile);
-            $this->assertMatchesRegularExpression('/<div id="bx-menu-main-bar" class="bx-menu-main-bar __site_submenu_class__ [^"]*\bmx-auto px-3 box-border">/', $s, $sFile . ': 12px sides and the pill\'s 4px: the first pill at the title row\'s 16px.');
+            $this->assertMatchesRegularExpression('/<div id="bx-menu-main-bar" class="bx-menu-main-bar __site_submenu_class__ [^"]*\bmx-auto px-3 box-border">/', $s, $sFile . ': Keep the outer gutter around the section links.');
             $this->assertStringNotContainsString('lg:px-8', $s, $sFile);
             $this->assertStringContainsString('<div class="flex items-center h-full text-left">', $s, $sFile . ': the page wrapper centres text, the tab row does not.');
         }
@@ -56,18 +51,22 @@ class SubmenuAlignmentTest extends BxDolTestCase
         $this->assertStringNotContainsString('justify-center', self::read('modules/boonex/artificer/data/template/system/menu_main_submenu_more_auto.html'));
     }
 
-    /**
-     * A tab's hover, press and keyboard focus are drawn on a pill around its label, as NEO's small tab buttons (36px, capsule,
-     * 12px sides), not on the row's full height: the menu item states (PR #6216), gray-200/50 (gray-700/50 in dark) hovered and
-     * gray-200 (gray-700) pressed in 150ms on ease-out, and the site's focus outline. The cell stays the hit area.
-     */
+    public function testPillsKeepTheirTargetAndOnlyInactiveTabsChangeOnHover(): void
+    {
+        $s = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString("--bx-tab-target: theme('spacing.11');", $s);
+        $this->assertMatchesRegularExpression('/a:has\(> \.bx-mi-pill\) \{[^}]*min-width: var\(--bx-tab-target\);\s*min-height: var\(--bx-tab-target\);/', $s);
+        $this->assertStringContainsString(':not(.bx-menu-tab-active, .bx-mma-has-active) > a:hover > .bx-mi-pill', $s);
+        $this->assertStringContainsString(':is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill', $s);
+    }
+
     public function testTabStatesAreOnAPillAroundTheLabel(): void
     {
-        $sPill = '<span class="bx-mi-pill absolute inset-x-1 inset-y-2 rounded-full transition-colors duration-150 ease-out group-hover:bg-gray-200/50 dark:group-hover:bg-gray-700/50 group-active:bg-gray-200 dark:group-active:bg-gray-700 group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-600 dark:group-focus-visible:outline-blue-400" aria-hidden="true"></span>';
+        $sPill = '<span class="bx-mi-pill absolute inset-x-1 inset-y-2 rounded-full transition-colors duration-150 ease-out group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-600 dark:group-focus-visible:outline-blue-400" aria-hidden="true"></span>';
         foreach (['menu_main_submenu.html', 'menu_main_submenu_more_auto.html'] as $sName) {
             $s = self::read('modules/boonex/artificer/data/template/system/' . $sName);
             $this->assertStringContainsString($sPill, $s, $sName);
-            $this->assertStringContainsString('group block relative py-4 px-4 text-gray-600 dark:text-gray-400 hover:text-gray-950 dark:hover:text-gray-50 transition-colors duration-150 ease-out ', $s, $sName . ': the cell is the hit area, with no fill of its own.');
+            $this->assertStringContainsString('group block relative py-4 px-4 text-gray-600 dark:text-gray-400 transition-colors duration-150 ease-out ', $s, $sName . ': the cell is the hit area, with no fill of its own.');
             $this->assertDoesNotMatchRegularExpression('/<a [^>]*hover:bg-/', $s, $sName);
             $this->assertStringContainsString('<span class="bx-mi-underline absolute inset-x-1 bottom-0 h-0.5 rounded-md"></span>', $s, $sName . ': the current tab\'s underline is as wide as the pill.');
         }
