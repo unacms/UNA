@@ -883,7 +883,7 @@ const TabMenu = function TabMenu({
                     menuClasses={menuClasses}
                     menuExClasses="mr-auto ml-4 items-end"
                     triggerAccessibilityLabel={t('More options')}
-                    triggerClassName="u-neo-btn-link hit-area-4"
+                    triggerClassName={appSetting('theme', 'selection').target}
                 />
             )}
         </TabMenuContext.Provider>

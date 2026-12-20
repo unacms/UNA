@@ -52,7 +52,7 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     const ink = selected ? variant.selectedInk : variant.ink
     const link = Platform.OS === 'web' && !disabled ? href : undefined
     const state = Platform.OS === 'web'
-        ? link ? { 'aria-current': selected ? 'page' as const : undefined } : { 'aria-pressed': !!selected }
+        ? link ? { 'aria-current': selected ? 'page' as const : undefined } : { 'aria-pressed': !!selected, accessibilityRole: 'button' as const, accessibilityState: { disabled } }
         : { accessibilityRole: section ? 'tab' as const : 'button' as const, accessibilityState: { selected, disabled } }
     const size = section ? height : height - 2 * theme.inset
     const target = { minHeight: Math.max(MIN_TARGET, height), minWidth: section ? MIN_TARGET : undefined }
@@ -79,15 +79,14 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     return (
         <Pressable
             {...state}
-            {...cueAttributes('select')}
+            {...(!disabled ? cueAttributes('select') : null)}
             href={link}
             disabled={disabled}
             accessibilityLabel={accessibilityLabel || (badge ? undefined : label)}
-            onPress={event => {
-                if (disabled) return
+            onPress={onPress && !disabled ? event => {
                 FeedbackHaptics('Medium')
-                onPress?.(event)
-            }}
+                onPress(event)
+            } : undefined}
             className={cn(theme.target, disabled && theme.disabled)}
             style={target}
         >
