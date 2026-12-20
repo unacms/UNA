@@ -10,7 +10,7 @@ export const settingsTabs = {
         regular: { padding: 12, track: 'rounded-control-sm', plate: 'rounded-md', type: 'text-sm leading-5' },
         compact: { padding: 10, track: 'rounded-[9px]', plate: 'rounded-[5px]', type: 'text-[13px] leading-[18px]' },
         track: 'bg-neutral-950/5 dark:bg-neutral-50/5',
-        target: 'group/choice shrink-0 items-center justify-center web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-ring web:focus-visible:-outline-offset-2',
+        target: 'group/choice shrink-0 items-center justify-center web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-ring web:focus-visible:-outline-offset-2!',
         disabled: 'opacity-50 web:cursor-default',
         content: 'flex-row gap-1 items-center justify-center web:transition-colors',
         label: 'font-medium whitespace-nowrap web:transition-colors',
