@@ -14,7 +14,7 @@ import { getTiptapEditorFromContainer } from 'app/lib/editor/comment-editor-keyb
 import { useTranslation } from 'react-i18next'
 import { toEmbedImageSrc, tableMarkdownFromImageSrc } from 'app/lib/editor/inline-video'
 import { UNA_URL } from 'app/config'
-import DropdownMenu, { type DropdownMenuProps } from 'app/ui/atoms/dropdown-menu'
+import DropdownMenu from 'app/ui/atoms/dropdown-menu'
 import {
     resolveToolbarOpen,
     getToolbarScrollEdges,
@@ -131,6 +131,7 @@ type ToolbarItem = {
     label?: string
     icon?: string
     menu?: ToolbarMenuItem[]
+    focusAfterSelect?: () => void
     onSelect?: (id: string) => void
 }
 
@@ -176,7 +177,6 @@ const keepEditorSelectionMouseDown =
 
 export type EditorToolbarProps = {
     items?: ToolbarItem[]
-    editorRef?: DropdownMenuProps['focusAfterSelectRef']
     linkBar?: any
     className?: string
     /** Controlled open state (when host renders `FormattingToggleButton` in its own bar). */
@@ -242,12 +242,10 @@ export function FormattingToggleButton({
  */
 function ScrollableToolbarRow({
     items,
-    editorRef,
     className,
     contentClassName,
 }: {
     items: ToolbarItem[]
-    editorRef?: EditorToolbarProps['editorRef']
     className?: string
     contentClassName?: string
 }) {
@@ -312,7 +310,7 @@ function ScrollableToolbarRow({
             {items.map((item) => (
                 <View key={item.id} className="flex-none">
                     {item.menu ? (
-                        <ToolbarMenu item={item} editorRef={editorRef} />
+                        <ToolbarMenu item={item} />
                     ) : (
                         <ToolbarButton
                             label={item.label ?? COMMAND_LABELS[item.id] ?? item.id}
@@ -335,7 +333,6 @@ function ScrollableToolbarRow({
  */
 export function EditorToolbar({
     items = [],
-    editorRef,
     linkBar,
     className,
     open,
@@ -382,7 +379,7 @@ export function EditorToolbar({
                 onMouseDown={keepEditorSelectionMouseDown}
                 className={cn('mt-2 pt-1.5 border-t border-border/50 -mx-1', className)}
             >
-                <ScrollableToolbarRow items={items} editorRef={editorRef} contentClassName="px-1" />
+                <ScrollableToolbarRow items={items} contentClassName="px-1" />
             </View>
         )
     }
@@ -421,7 +418,7 @@ export function EditorToolbar({
                 {showScrollableBar ? (
                     <>
                         <View className="w-px h-4 bg-border/60 flex-none" />
-                        <ScrollableToolbarRow items={items} editorRef={editorRef} />
+                        <ScrollableToolbarRow items={items} />
                     </>
                 ) : trailing ? (
                     <View className="flex-1" />
@@ -435,7 +432,7 @@ export function EditorToolbar({
 /** Compact toolbar menus: short labels, no need for the default 256px popup. */
 const MENU_MIN_WIDTH = 160
 
-function ToolbarMenu({ item, editorRef }: { item: ToolbarItem; editorRef?: EditorToolbarProps['editorRef'] }) {
+function ToolbarMenu({ item }: { item: ToolbarItem }) {
     const label = item.label ?? COMMAND_LABELS[item.id] ?? item.id
     const icon = item.icon ?? COMMAND_ICONS[item.id]
     return (
@@ -446,7 +443,7 @@ function ToolbarMenu({ item, editorRef }: { item: ToolbarItem; editorRef?: Edito
             variant="tabs-overflow"
             // Restoring trigger focus after dismissal must not reopen the menu.
             openOnFocus={false}
-            focusAfterSelectRef={editorRef}
+            focusAfterSelect={item.focusAfterSelect}
             tabsOverflowSize="sm"
             minPopupWidth={MENU_MIN_WIDTH}
             buttonProps={{
@@ -608,6 +605,12 @@ export function useEnrichedToolbar({
         }
 
         const tip = tipTap
+        // On touch devices TipTap's focus command restores selection a frame after
+        // DOM focus, which can undo a caret movement. Focus the view in one step.
+        const focusAfterSelect = () => {
+            if (tip && !tip.isDestroyed) tip.view.focus()
+            else ed()?.focus?.()
+        }
         const canUndo = !!(tip?.can?.()?.undo?.())
         const canRedo = !!(tip?.can?.()?.redo?.())
         const canSink = !!(tip?.can?.()?.sinkListItem?.('listItem'))
@@ -622,11 +625,12 @@ export function useEnrichedToolbar({
                 icon: HEADINGS.find((h) => h.id === heading)?.icon,
                 active: heading !== 'paragraph',
                 disabled: !!(s.h1?.isBlocking && s.h2?.isBlocking && s.h3?.isBlocking),
+                focusAfterSelect,
                 menu: HEADINGS.map((h) => ({ id: h.id, title: t(h.title), selected: h.id === heading })),
                 onSelect: (id) => {
                     const toggle = HEADING_TOGGLES[id === 'paragraph' ? heading : id]
                     if (toggle && id !== heading) ed()?.[toggle]?.()
-                    ed()?.focus?.()
+                    if (!isWeb) ed()?.focus?.()
                 },
             },
             {
@@ -696,10 +700,11 @@ export function useEnrichedToolbar({
             label: t('Alignment'),
             icon: ALIGNMENTS.find((a) => a.id === align)?.icon,
             active: align !== 'left',
+            focusAfterSelect,
             menu: ALIGNMENTS.map((a) => ({ id: a.id, title: t(a.title), selected: a.id === align })),
             onSelect: (id) => {
                 ed()?.setTextAlignment?.(id === 'left' ? 'auto' : id)
-                ed()?.focus?.()
+                if (!isWeb) ed()?.focus?.()
             },
         })
 
@@ -737,6 +742,7 @@ export function useEnrichedToolbar({
                 id: 'size',
                 label: current?.label,
                 icon: current ? undefined : 'Scaling',
+                focusAfterSelect,
                 menu: MEDIA_SIZES.map((size) => ({ id: size.id, title: `${size.label} · ${size.width}px`, selected: size.width === width })),
                 onSelect: (id) => {
                     const size = MEDIA_SIZES.find((item) => item.id === id)
@@ -763,6 +769,7 @@ export function useEnrichedToolbar({
                     id: 'indent',
                     label: t('Indentation'),
                     disabled: !canSink && !canLift,
+                    focusAfterSelect,
                     menu: [
                         ...(canSink ? [{ id: 'indent', title: t('Indent') }] : []),
                         ...(canLift ? [{ id: 'outdent', title: t('Outdent') }] : []),

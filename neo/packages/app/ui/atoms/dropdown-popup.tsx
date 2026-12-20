@@ -148,8 +148,8 @@ export type DropdownPopupProps = {
     hoverMode?: boolean;
     /** When true (e.g. tabs "More"), open the menu when the trigger subtree receives focus (Tab or roving arrows). */
     openOnFocus?: boolean;
-    /** Web: focus this target after the popup closes, falling back to the trigger. */
-    returnFocusRef?: RefObject<{ focus(): void } | null>;
+    /** Web: restore focus after the popup closes, falling back to the trigger. */
+    returnFocusRef?: RefObject<(() => void) | null>;
     /** Merged after `contentClasses` (e.g. `overflow-visible` so focus rings are not clipped). */
     contentClassName?: string;
     /** 8px around the content (theme `dropdown.inset`), inside the scroller. false for content that runs to the edges. */
@@ -384,7 +384,7 @@ export default function DropdownPopup({
         if (!node) return;
         const restoreFocus = () => {
             if (returnFocusRef?.current) {
-                returnFocusRef.current.focus();
+                returnFocusRef.current();
                 return;
             }
             if (typeof node.focus === 'function') {
