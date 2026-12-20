@@ -36,12 +36,14 @@
 .bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-item-more-auto) > div > a {
     gap: var(--bx-segment-inset);
 }
-.bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-item-more-auto) > div > a > .bx-mi-icon {
+.bx-db-menu ul.bx-menu-custom-hor.bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon {
     display: inline-flex;
     margin: 0;
+}
+.bx-db-menu .bx-menu-object-sys_create_post a > .bx-mi-icon {
     color: inherit;
 }
-.bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-item-more-auto) > div > a > .bx-mi-icon > * {
+.bx-db-menu .bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon > * {
     width: var(--bx-segment-icon);
     height: var(--bx-segment-icon);
     margin-inline: 0;

@@ -2765,35 +2765,35 @@
         padding-inline: var(--bx-tab-padding);
         border-radius: var(--bx-segment-inner);
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active) > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active) > div > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm:not(.bx-menu-tab-active) > a {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm:not(.bx-menu-tab-active, .bx-mma-has-active) > a {
         @apply hover:text-gray-950 dark:hover:text-gray-50 hover:bg-black/5 dark:hover:bg-white/5;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > a.bx-stl-mil-sm,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > div > a.bx-stl-mil-sm {
         @apply px-2;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm > a,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm > a,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
         @apply text-gray-900 dark:text-white ring-0;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
         @apply bg-white dark:bg-gray-700;
         box-shadow: var(--bx-segment-shadow);
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
         background-color: transparent;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm:not(:focus-visible),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm:not(:focus-visible),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm:not(:focus-visible) {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm:not(:focus-visible) {
         box-shadow: none;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm > a:focus-visible,
