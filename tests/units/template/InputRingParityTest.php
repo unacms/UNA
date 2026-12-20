@@ -126,7 +126,7 @@ class InputRingParityTest extends TestCase
         // is focused while its input is, not while a button in it is (Show password), as UI SDK's input group.
         $this->assertSame(6, preg_match_all('/html(?:\.dark)?\[data-contrast="more"\] :is\(([^{()]*(?:\([^()]*\)[^{()]*)*)\):not\(:(?:focus-visible|focus-within|has\(input:focus-visible\))\)/', $s, $aMatches));
         $aListed = array_map('trim', explode(',', implode(',', $aMatches[1])));
-        foreach (['.bx-switch-track', '.bx-artificer .bx-form-input-text', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
+        foreach (['.bx-switch-track', '.bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single)', '.bx-artificer .bx-form-input-autotoken-single', '.bx-artificer .bx-form-input-select', '.bx-artificer .bx-form-input-textarea:not(.bx-form-input-html)', '.bx-artificer .bx-form-input-wrapper-password', '.bx-artificer .bx-search-window-page .bx-search-window-field', '.bx-artificer .bx-form-input-html-editor', '.bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)'] as $sField)
             $this->assertContains($sField, $aListed, $sField);
     }
 }

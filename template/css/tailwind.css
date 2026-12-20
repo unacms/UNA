@@ -1948,6 +1948,7 @@
     .bx-artificer .bx-form-input-datepicker:focus-visible,
     .bx-artificer .bx-form-input-datetime:focus-visible,
     .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html):focus-visible,
+    .bx-artificer .bx-form-input-autotoken-single:focus-within,
     .bx-artificer .bx-form-input-text:focus-visible,
     .bx-artificer .bx-form-input-price:focus-visible {
         @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
@@ -1991,38 +1992,38 @@
     html[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
     html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500/80;
     }
     html.dark[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
     html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500;
     }
     @media (prefers-contrast: more) {
         html:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
         html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500/80;
         }
         html.dark:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
         html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500;
         }
     }
@@ -2345,7 +2346,20 @@
     }
 
     /* Common elements: Forms: Autosuggestion Input */
-    .bx-artificer .bx-form-input-text.bx-form-input-autotoken {
+    /* Single selection uses the standard input surface. The search field replaces the chip inside it. */
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single {
+        @apply flex items-center py-1;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single > b.val {
+        @apply m-0 min-w-0 whitespace-normal;
+        overflow-wrap: anywhere;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single > input.bx-form-input-text {
+        @apply min-h-0 min-w-0 p-0 bg-transparent dark:bg-transparent border-0 outline-none;
+        @apply focus:bg-transparent dark:focus:bg-transparent focus-visible:outline-none;
+        box-shadow: none;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken:where(:not(.bx-form-input-autotoken-single)) {
         @apply flex flex-wrap items-stretch w-full py-2 px-3 ;
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
