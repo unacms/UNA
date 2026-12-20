@@ -1,6 +1,39 @@
 
 
 export const settingsTabs = {
+    // Same scale as UNA's block switches and section links. Only the plate shrinks in compact mode.
+    selection: {
+        size: 'small',
+        inset: 4,
+        gap: 2,
+        icon: 16,
+        regular: { padding: 12, track: 'rounded-control-sm', plate: 'rounded-md', type: 'text-sm leading-5' },
+        compact: { padding: 10, track: 'rounded-[9px]', plate: 'rounded-[5px]', type: 'text-[13px] leading-[18px]' },
+        track: 'bg-neutral-950/5 dark:bg-neutral-50/5',
+        target: 'group/choice shrink-0 items-center justify-center web:cursor-pointer web:focus-visible:outline-2 web:focus-visible:outline-ring web:focus-visible:-outline-offset-2',
+        disabled: 'opacity-50 web:cursor-default',
+        content: 'flex-row gap-1 items-center justify-center web:transition-colors',
+        label: 'font-medium whitespace-nowrap web:transition-colors',
+        dropdownLabel: 'max-w-40',
+        nestedRow: 'items-center gap-[6px] shrink-0',
+        pill: 'rounded-full border',
+        section: {
+            selected: 'bg-accent-100 dark:bg-accent-900/60 border-accent-500/20',
+            selectedInk: 'text-accent-700 dark:text-accent-300',
+            rest: 'bg-white dark:bg-neutral-900 border-foreground/10 web:group-hover/choice:bg-neutral-100 web:dark:group-hover/choice:bg-neutral-800',
+            ink: 'text-secondary-foreground web:group-hover/choice:text-foreground',
+        },
+        segment: {
+            selected: 'bg-white dark:bg-neutral-700 shadow-sm',
+            selectedInk: 'text-foreground',
+            rest: 'web:group-hover/choice:bg-bubble',
+            ink: 'text-secondary-foreground web:group-hover/choice:text-foreground',
+        },
+        count: 'rounded-full px-1.5 text-xs leading-4 font-semibold tabular-nums',
+        normalCount: 'bg-accent text-accent-foreground',
+        primaryCount: 'bg-destructive text-destructive-foreground',
+    },
+
     tabs: {
         // Container
         'u-controls-tabs-container': 'w-full flex-col ',
