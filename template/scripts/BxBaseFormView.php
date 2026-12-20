@@ -2502,6 +2502,8 @@ BLAH;
         $aAttrs = ['id' => $aInput['name'] . time() . mt_rand(0, 100)];
 
         $aAttrs['class'] = 'bx-form-input-autotoken bx-form-input-text bx-def-font-inputs';
+        if(!empty($aInput['custom']['only_once']))
+            $aAttrs['class'] .= ' bx-form-input-autotoken-single';
         if($bDisabled)
             $aAttrs['class'] .= ' bx-form-input-disabled';
         if(!empty($aInput['attrs']['class']))
