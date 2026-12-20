@@ -1,3 +1,4 @@
+import { SelectionItem } from 'app/design/controls/selection-control'
 import { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo, memo, createContext, useContext } from 'react'
 import { Text, headingProps } from 'app/design/typography'
 import { View, Row, Pressable } from 'app/design/view'
@@ -802,14 +803,7 @@ const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
     const { selectedIndex } = useContext(TabMenuContext)
     return (
         <View className="pr-3">
-            <NeoButton
-                style="borderless"
-                controlSize="small"
-                borderShape="circle"
-                image="ChevronDown"
-                interactive
-                selected={visibleItemsCount <= selectedIndex}
-            />
+            <SelectionItem section dropdown icon="ChevronDown" selected={visibleItemsCount <= selectedIndex} />
         </View>
     )
 })

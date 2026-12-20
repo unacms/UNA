@@ -8,7 +8,7 @@ import { useLayoutSettings } from 'app/context/layout-settings'
 import { useScreenTier } from 'app/context/measure'
 import { usePref, setPref } from 'app/context/prefs'
 import { useCurrentUser } from 'app/context/user'
-import { NeoButton, NeoButtonGroup } from 'app/design/controls'
+import { SegmentTrack, SelectionItem } from 'app/design/controls/selection-control'
 import { View, ScrollView } from 'app/design/view'
 import { blockFeeds, pickFeedType, switchedParams, unaDefaultFeed } from 'app/lib/feed-switcher'
 import { isHiddenOn } from 'app/lib/hidden-on'
@@ -27,13 +27,13 @@ export function FeedSegments({ items, selected, onSelect, label }: SegmentProps)
     return (
         <View className="max-w-full">
             <ScrollView horizontal className="scrollbar-hide -m-1" contentContainerClassName="p-1">
-                <NeoButtonGroup controlSize="small" accessibilityLabel={label}>
+                <SegmentTrack label={label}>
                     {items.map(item => (
-                        <NeoButton key={item.name} label={item.showTitle ? t(item.title ?? item.name) : undefined}
-                            accessibilityLabel={t(item.title ?? item.name)} image={item.icon} selected={selected === item.name}
+                        <SelectionItem key={item.name} label={item.showTitle ? t(item.title ?? item.name) : undefined}
+                            accessibilityLabel={t(item.title ?? item.name)} icon={item.icon} selected={selected === item.name}
                             onPress={() => onSelect(item.name)} />
                     ))}
-                </NeoButtonGroup>
+                </SegmentTrack>
             </ScrollView>
         </View>
     )
@@ -46,13 +46,13 @@ function FeedDensity({ units, feedUnit, update }: {
 }) {
     const { t } = useTranslation()
     return (
-        <NeoButtonGroup controlSize="small" accessibilityLabel={units.map(unit => t('feed_unit_' + unit)).join(' / ')}>
+        <SegmentTrack label={units.map(unit => t('feed_unit_' + unit)).join(' / ')}>
             {units.map(unit => (
-                <NeoButton key={unit} image={unit === 'small' ? 'Rows2' : 'List'}
+                <SelectionItem key={unit} icon={unit === 'small' ? 'Rows2' : 'LayoutList'}
                     accessibilityLabel={t('feed_unit_' + unit)} selected={feedUnit === unit}
                     onPress={() => update({ feed_unit: unit })} />
             ))}
-        </NeoButtonGroup>
+        </SegmentTrack>
     )
 }
 
