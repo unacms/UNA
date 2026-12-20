@@ -972,7 +972,7 @@ function SuggestionProfile({ data, displaySize, meta }) {
     return (
         <View className={card
             ? cn(appSetting('theme', 'cards', 'u-card-list'), 'p-2 gap-2')
-            : '@container/profile-row w-full flex-row items-center gap-3 py-2'}>
+            : cn('@container/profile-row w-full flex-row items-center gap-3', card === null && 'py-2')}>
             {/* The adjacent name is the accessible link to the same destination. */}
             <Link
                 href={data.url}
