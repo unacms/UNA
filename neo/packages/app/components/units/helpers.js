@@ -20,6 +20,7 @@ import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, getSuggestionSummary, mergeConnectionProfiles } from 'app/lib/profile-connections';
 import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
+import { SuggestionCardContext } from 'app/components/units/suggestion-preview';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
 import { useRouter, useCurrentTabPath, useFocusEffect } from 'app/lib/hooks/router';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
@@ -711,27 +712,29 @@ export function recommendationAction(data) {
 }
 
 export function UnitRecommendation({ data, params, primary = false }) {
+    const card = use(SuggestionCardContext);
     const itemData = recommendationAction(data);
     if (!itemData) return null;
 
     const isIgnore = itemData.a === 'ignore';
     const Recommendation = components['molecule']['recommendation'];
-    // On Automatic only the suggestion row uses the regular bordered style.
+    // Preview cards use the menu's primary style. Compact rows keep its regular style.
     const buttonParams = withMenuButtonParams(
         { button_style_default: data.suggestion_count !== undefined ? 'bordered' : 'borderless', button_size_default: 'small', ...params },
         data.meta
     );
+    const primaryCard = card && !isIgnore;
     return (
         <Recommendation
             {...itemData}
             primary={primary}
             params={{
                 ...buttonParams,
-                button_style: buttonParams.button_style ?? 'borderless',
+                button_style: (primaryCard ? buttonParams.button_primary_style : undefined) ?? buttonParams.button_style ?? 'borderless',
                 button_size: recommendationControlSize(buttonParams.button_size),
-                button_full_width: false,
+                button_full_width: primaryCard,
                 only_icon: params?.only_icon ?? isIgnore,
-                profile_row: true,
+                profile_row: !card,
                 button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : buttonParams.button_border_shape),
             }}
         />
@@ -960,50 +963,55 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
     );
 }
 
-function SuggestionRow({ data, displaySize, meta }) {
+function SuggestionProfile({ data, displaySize, meta }) {
+    const card = use(SuggestionCardContext);
     const { currentUser } = useCurrentUser();
     const summary = getSuggestionSummary(data, currentUser?.id);
     // On native let Link supply the Pressable for the router's asChild slot.
     const linkMode = Platform.OS === 'web' ? 'plain' : undefined;
     return (
-        <Row className="@container/profile-row w-full items-center gap-3 py-2">
+        <View className={card
+            ? cn(appSetting('theme', 'cards', 'u-card-list'), 'p-2 gap-2')
+            : '@container/profile-row w-full flex-row items-center gap-3 py-2'}>
             {/* The adjacent name is the accessible link to the same destination. */}
             <Link
                 href={data.url}
-                className="flex-none"
+                className={card ? 'w-full' : 'flex-none'}
                 mode={linkMode}
                 {...(Platform.OS === 'web'
                     ? { tabIndex: -1, 'aria-hidden': true }
                     : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' })}
             >
-                <Profile
-                    color={data?.author_data?.color}
-                    url_avatar={data?.image?.src}
-                    displayType="unit_wo_info"
-                    displaySize={displaySize}
-                    display_name={data.title}
-                    online={data?.online ?? data?.author_data?.online}
-                    showOnline
-                    showLinks={false}
-                />
+                {card ? <UnitProfileImage data={data} /> : (
+                    <Profile
+                        color={data?.author_data?.color}
+                        url_avatar={data?.image?.src}
+                        displayType="unit_wo_info"
+                        displaySize={displaySize}
+                        display_name={data.title}
+                        online={data?.online ?? data?.author_data?.online}
+                        showOnline
+                        showLinks={false}
+                    />
+                )}
             </Link>
-            <View className="flex-1 min-w-0 items-start">
+            <View className={card ? 'h-13 gap-2 px-1 min-w-0 items-start' : 'flex-1 min-w-0 items-start'}>
                 <Link href={data.url} mode={linkMode} accessibilityLabel={data.title} className="max-w-full web:hover:underline">
-                    <Text numberOfLines={1} className="text-sm font-semibold leading-5 text-card-foreground">{data.title}</Text>
+                    <Text numberOfLines={1} className={card ? PROFILE_ROW_NAME : 'text-sm font-semibold leading-5 text-card-foreground'}>{data.title}</Text>
                 </Link>
                 {summary ? (
                     <Row className="items-center gap-1 max-w-full">
                         {summary.profiles.length > 0 ? (
                             <ProfilesList data={summary.profiles} displaySize="2xs" maxCount={2} showLinks={false} />
                         ) : null}
-                        <Text numberOfLines={1} className="shrink text-xs text-secondary-foreground">
+                        <Text numberOfLines={1} className={card ? PROFILE_ROW_COUNT : 'shrink text-xs text-secondary-foreground'}>
                             {tp(summary.key, summary.count)}
                         </Text>
                     </Row>
                 ) : null}
             </View>
-            {meta ? <View className="flex-none max-w-full">{meta}</View> : null}
-        </Row>
+            {meta ? <View className={card ? 'p-1' : 'flex-none max-w-full'}>{meta}</View> : null}
+        </View>
     );
 }
 
@@ -1025,7 +1033,7 @@ export function UnitProfileRow({
     }
 
     if (data?.suggestion_count !== undefined) {
-        return <SuggestionRow data={data} displaySize={displaySize} meta={meta} />;
+        return <SuggestionProfile data={data} displaySize={displaySize} meta={meta} />;
     }
 
     const neoLinkProps = { ...(linkProps || {}) };
