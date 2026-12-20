@@ -1,3 +1,4 @@
+import { SelectionGroup } from 'app/design/controls/selection-slide'
 import { SelectionItem } from 'app/design/controls/selection-control'
 import { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo, memo, createContext, useContext } from 'react'
 import { Text, headingProps } from 'app/design/typography'
@@ -859,33 +860,35 @@ const TabMenu = function TabMenu({
 
     return (
         <TabMenuContext.Provider value={menuContext}>
-            {!conductorTheme.menu_is_dynamic ? (
-                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
-                    <View className={menuClasses} {...menuMarks}>
-                        <TabList
-                            routes={routes}
-                            index={selectedIndex}
-                            onSelect={onSelect}
-                            itemWrapperClassName=""
-                        />
+            <SelectionGroup>
+                {!conductorTheme.menu_is_dynamic ? (
+                    <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                        <View className={menuClasses} {...menuMarks}>
+                            <TabList
+                                routes={routes}
+                                index={selectedIndex}
+                                onSelect={onSelect}
+                                itemWrapperClassName=""
+                            />
+                        </View>
                     </View>
-                </View>
-            ) : (
-                <DynamicMenu
-                    name={name}
-                    offsetWidth={80}
-                    ButtonEx={TabMenuButtonEx}
-                    MenuItemEx={TabMenuItemEx}
-                    MenuItem={TabMenuItem}
-                    containerClasses="w-full justify-between "
-                    items={filteredItems}
-                    isButtonOutside={false}
-                    menuClasses={menuClasses}
-                    menuExClasses="mr-auto ml-4 items-end"
-                    triggerAccessibilityLabel={t('More options')}
-                    triggerClassName={appSetting('theme', 'selection').target}
-                />
-            )}
+                ) : (
+                    <DynamicMenu
+                        name={name}
+                        offsetWidth={80}
+                        ButtonEx={TabMenuButtonEx}
+                        MenuItemEx={TabMenuItemEx}
+                        MenuItem={TabMenuItem}
+                        containerClasses="w-full justify-between "
+                        items={filteredItems}
+                        isButtonOutside={false}
+                        menuClasses={menuClasses}
+                        menuExClasses="mr-auto ml-4 items-end"
+                        triggerAccessibilityLabel={t('More options')}
+                        triggerClassName={appSetting('theme', 'selection').target}
+                    />
+                )}
+            </SelectionGroup>
         </TabMenuContext.Provider>
     )
 }

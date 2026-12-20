@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { NeoButtonAddon } from './neo-button/neo-button.types'
 import type { DesignPressableProps } from 'app/design/view.types'
-import { Platform } from 'react-native'
+import { Platform, type ViewInstance } from 'react-native'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import { Pressable, Row, View } from 'app/design/view'
 import { Text } from 'app/design/typography'
@@ -10,6 +10,7 @@ import { appSetting, cn, FeedbackHaptics } from 'app/lib/util'
 import { cueAttributes } from 'app/lib/sound'
 import { MIN_TARGET } from './neo-button/control-scale'
 import { parseNeoButtonAddon, useResolvedNeoButton } from './neo-button/neo-button-resolver'
+import { SelectionGroup, SelectionSlide } from './selection-slide'
 
 function useSelectionScale() {
     const theme = appSetting('theme', 'selection')
@@ -26,7 +27,7 @@ export function SegmentTrack({ children, label }: { children: ReactNode; label?:
             style={{ paddingLeft: theme.inset, paddingRight: theme.inset, gap: theme.gap }}>
             <View pointerEvents="none" className={cn('absolute inset-x-0', theme.track, scale.track)}
                 style={{ height, top: (Math.max(MIN_TARGET, height) - height) / 2 }} />
-            {children}
+            <SelectionGroup>{children}</SelectionGroup>
         </Row>
     )
 }
@@ -56,23 +57,31 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
         : { accessibilityRole: section ? 'tab' as const : 'button' as const, accessibilityState: { selected, disabled } }
     const size = section ? height : height - 2 * theme.inset
     const target = { minHeight: Math.max(MIN_TARGET, height), minWidth: section ? MIN_TARGET : undefined }
+    const cell = useRef<ViewInstance>(null)
+    const shape = section ? theme.pill : scale.plate
     const plate = (
-        <View className={cn(theme.content, section ? theme.pill : scale.plate,
-            selected ? variant.selected : variant.rest)}
+        <View ref={cell} collapsable={false} className={theme.content}
             style={{
                 minHeight: size,
                 paddingLeft: label ? scale.padding : 0,
                 paddingRight: label ? scale.padding : 0,
                 minWidth: section ? MIN_TARGET : height - theme.gap,
             }}>
-            {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
-            {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}
-            {badge ? (
-                <Text className={cn(theme.count, badge.variant === 'primary' ? theme.primaryCount : theme.normalCount)}>
-                    {badge.text}
-                </Text>
-            ) : null}
-            {trailingIcon ? <Icon icon={trailingIcon} size={theme.icon} className={ink} /> : null}
+            {selected ? (
+                <SelectionSlide cell={cell} className={cn(shape, variant.selected, 'web:z-[1]')} />
+            ) : (
+                <View pointerEvents="none" className={cn('absolute inset-0 web:transition-colors', shape, variant.rest)} />
+            )}
+            <Row className={theme.foreground}>
+                {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
+                {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}
+                {badge ? (
+                    <Text className={cn(theme.count, badge.variant === 'primary' ? theme.primaryCount : theme.normalCount)}>
+                        {badge.text}
+                    </Text>
+                ) : null}
+                {trailingIcon ? <Icon icon={trailingIcon} size={theme.icon} className={ink} /> : null}
+            </Row>
         </View>
     )
     if (dropdown) return <View className={theme.target} style={target}>{plate}</View>

@@ -356,7 +356,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
+        <View className={`web:z-auto ${item?.menu_settings?.class || ''}`} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}
@@ -376,7 +376,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 /** `TabItem` in a wrapper View; the wrapper class differs per platform. */
 function TabPill({ item, selectedIndex, onPress, className }) {
     return (
-        <View className={className || undefined}>
+        <View className={`web:z-auto ${className || ''}`}>
             <TabItem
                 item={item}
                 selectedIndex={selectedIndex}
