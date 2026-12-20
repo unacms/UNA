@@ -2766,6 +2766,7 @@
         border-radius: var(--bx-segment-inner);
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active) > div > a.bx-stl-mil-sm,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm:not(.bx-menu-tab-active) > a {
         @apply hover:text-gray-950 dark:hover:text-gray-50 hover:bg-black/5 dark:hover:bg-white/5;
     }
@@ -3119,17 +3120,21 @@
     .bx-artificer .bx-menu-main-submenu > .bx-menu-item > a:has(> .bx-mi-pill) > .bx-mi-underline {
         display: none;
     }
-    .bx-artificer .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a {
+    .bx-artificer .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a,
+    .bx-artificer .bx-menu-main-submenu .bx-popup .bx-menu-submenu-more-auto > li.bx-menu-tab-active > a {
         @apply text-blue-700 dark:text-blue-300;
     }
     .bx-artificer .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
         @apply bg-blue-100 dark:bg-blue-900/60 ring-blue-500/20;
     }
-    .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a {
+    .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a,
+    .bx-artificer .bx-menu-main-submenu .bx-popup .bx-menu-submenu-more-auto > li:not(.bx-menu-tab-active) > a {
         @apply hover:text-gray-950 dark:hover:text-gray-50;
     }
-    .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a:hover > .bx-mi-pill {
-        @apply bg-gray-100 dark:bg-gray-800;
+    @media (hover: hover) and (pointer: fine) {
+        .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a:hover > .bx-mi-pill {
+            @apply bg-gray-100 dark:bg-gray-800;
+        }
     }
     /* The buttons at the end of the subtab row (the manage menu, BxBaseMenuManage: a profile's or a context's cog) are drawn
        as its tabs (menu_main_submenu.html): the row's full height, the tab's 16px sides, its label colours and hover, and the
