@@ -51,6 +51,17 @@ class SubmenuAlignmentTest extends BxDolTestCase
         $this->assertStringNotContainsString('justify-center', self::read('modules/boonex/artificer/data/template/system/menu_main_submenu_more_auto.html'));
     }
 
+    public function testComposerKeepsLabelsAndSharesTheActiveIconBetweenTabs(): void
+    {
+        $s = self::read('template/css/create_post.css');
+        // The More menu's measuring copy has the object class but no id.
+        $this->assertStringNotContainsString('#sys-create-post', $s);
+        $this->assertMatchesRegularExpression('/\.bx-menu-object-sys_create_post > li:not\(\.bx-menu-tab-active, \.bx-menu-item-more-auto\) > div > a:has\(> \.bx-mi-title\) > \.bx-mi-icon \{\s*display: none;/', $s);
+        $this->assertDoesNotMatchRegularExpression('/> \.bx-mi-title \{[^}]*display: none/', $s);
+        $this->assertMatchesRegularExpression('/> \.bx-mi-icon > \* \{[^}]*color: inherit;/', $s);
+        $this->assertStringNotContainsString('group-hover:text-', self::read('modules/boonex/artificer/data/template/system/menu_custom_item_sys_create_post.html'));
+    }
+
     public function testPillsKeepTheirTargetAndOnlyInactiveTabsChangeOnHover(): void
     {
         $s = self::read('template/css/tailwind.css');
@@ -59,7 +70,7 @@ class SubmenuAlignmentTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/@media \(hover: hover\) and \(pointer: fine\) \{\s*[^{}]*> a:hover > \.bx-mi-pill/', $s);
         $this->assertStringContainsString('.bx-menu-submenu-more-auto > li.bx-menu-tab-active > a', $s);
         $this->assertStringContainsString('.bx-menu-submenu-more-auto > li:not(.bx-menu-tab-active) > a', $s);
-        $this->assertStringContainsString('li:not(.bx-menu-tab-active) > div > a.bx-stl-mil-sm', $s);
+        $this->assertStringContainsString('li:not(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm', $s);
         $this->assertStringContainsString(':not(.bx-menu-tab-active, .bx-mma-has-active) > a:hover > .bx-mi-pill', $s);
         $this->assertStringContainsString(':is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill', $s);
     }

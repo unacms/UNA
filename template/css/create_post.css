@@ -8,17 +8,51 @@
 .sys-cpf-author .bx-base-pofile-unit-online {
     display: none;
 }
-#sys-create-post.bx-menu-object-sys_create_post > li > div > a:has(.bx-mi-icon) > .bx-mi-icon {
+/* The More menu measures a copy without an id. Keep the same labels and
+   one shared icon allowance on the measurement row and the visible row. */
+.bx-db-header:has(.bx-menu-object-sys_create_post) {
+    flex-wrap: wrap;
+    row-gap: var(--bx-tab-gap);
+}
+.bx-db-header > .bx-db-menu:has(.bx-menu-object-sys_create_post) {
+    flex: 1 0 auto;
+    max-width: 100%;
+}
+.bx-media-phone .bx-db-header > .bx-db-menu:has(.bx-menu-object-sys_create_post) {
+    flex-basis: 100%;
+}
+.bx-media-phone .bx-db-menu-tab:has(.bx-menu-object-sys_create_post) {
+    margin-inline: 0;
+    text-align: start;
+}
+/* An active item under More has no icon in the row. Share the remaining
+   width among the visible labels so the track keeps its edges. */
+.bx-db-menu .bx-menu-object-sys_create_post.bx-mma-more {
+    width: 100%;
+}
+.bx-db-menu ul.bx-menu-custom-hor.bx-menu-object-sys_create_post.bx-mma-more > li:not(.bx-menu-item-more-auto) {
+    flex-grow: 1;
+}
+.bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-item-more-auto) > div > a {
+    gap: var(--bx-segment-inset);
+}
+.bx-db-menu ul.bx-menu-custom-hor.bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon {
     display: inline-flex;
     margin: 0;
 }
-#sys-create-post.bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon > * {
-    margin-inline: 0;
+.bx-db-menu .bx-menu-object-sys_create_post a > .bx-mi-icon {
+    color: inherit;
 }
-#sys-create-post.bx-menu-object-sys_create_post > li > div > a:has(.bx-mi-icon) > .bx-mi-title {
+.bx-db-menu .bx-menu-object-sys_create_post > li > div > a > .bx-mi-icon > * {
+    width: var(--bx-segment-icon);
+    height: var(--bx-segment-icon);
+    margin-inline: 0;
+    color: inherit;
+}
+.bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-tab-active, .bx-menu-item-more-auto) > div > a:has(> .bx-mi-title) > .bx-mi-icon {
     display: none;
 }
-#sys-create-post.bx-menu-object-sys_create_post > li > div > a:focus-visible::after {
+.bx-db-menu .bx-menu-object-sys_create_post > li:not(.bx-menu-item-more-auto) > div > a:not(:has(> .bx-mi-title)):focus-visible::after {
     content: attr(aria-label);
     position: absolute;
     inset-block-start: 100%;
@@ -29,11 +63,4 @@
     background: CanvasText;
     color: Canvas;
     font-size: .875rem;
-}
-
-@media (min-width: 768px) {
-    #sys-create-post.bx-menu-object-sys_create_post > li.bx-menu-tab-active > div > a:has(.bx-mi-icon) > .bx-mi-title {
-        display: inline;
-        margin-inline-start: .25rem;
-    }
 }

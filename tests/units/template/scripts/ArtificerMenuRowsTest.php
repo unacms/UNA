@@ -76,7 +76,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
 
         $sJs = self::read('inc/js/functions.js');
         $this->assertStringContainsString("var sTrackSel = '.bx-db-menu ul.bx-menu-hor:not(.bx-menu-submenu-more-auto), .bx-db-menu ul.bx-menu-custom-hor:not(.bx-menu-submenu-more-auto)';", $sJs);
-        $this->assertStringContainsString("var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');", $sJs);
+        $this->assertStringContainsString("var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active, :scope > li.bx-mma-has-active');", $sJs);
     }
 
     public function testMenuIconsFollowDensityInPopupsAndAccessibility(): void
