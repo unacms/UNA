@@ -10,6 +10,7 @@ import { appSetting, cn, FeedbackHaptics } from 'app/lib/util'
 import { cueAttributes } from 'app/lib/sound'
 import { MIN_TARGET } from './neo-button/control-scale'
 import { parseNeoButtonAddon, useResolvedNeoButton } from './neo-button/neo-button-resolver'
+import { SelectionGroup, SelectionFace } from './selection-slide'
 
 function useSelectionScale() {
     const theme = appSetting('theme', 'selection')
@@ -26,13 +27,13 @@ export function SegmentTrack({ children, label }: { children: ReactNode; label?:
             style={{ paddingLeft: theme.inset, paddingRight: theme.inset, gap: theme.gap }}>
             <View pointerEvents="none" className={cn('absolute inset-x-0', theme.track, scale.track)}
                 style={{ height, top: (Math.max(MIN_TARGET, height) - height) / 2 }} />
-            {children}
+            <SelectionGroup>{children}</SelectionGroup>
         </Row>
     )
 }
 
 /** Section links own the whole touch cell. The smaller pill inside is purely visual. */
-export function SelectionItem({ section, label, icon, selected, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
+export function SelectionItem({ section, label, icon, selected, open, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
     section?: boolean
     /** The menu already owns the press and the accessibility role. */
     dropdown?: boolean
@@ -40,6 +41,7 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     label?: string
     icon?: string
     selected: boolean
+    open?: boolean
     onPress?: DesignPressableProps['onPress']
     href?: string
     disabled?: boolean
@@ -49,30 +51,34 @@ export function SelectionItem({ section, label, icon, selected, onPress, href, d
     const { theme, height, scale } = useSelectionScale()
     const badge = parseNeoButtonAddon(addon)
     const variant = section ? theme.section : theme.segment
-    const ink = selected ? variant.selectedInk : variant.ink
+    const highlighted = selected || open
+    const ink = highlighted ? variant.selectedInk : variant.ink
     const link = Platform.OS === 'web' && !disabled ? href : undefined
     const state = Platform.OS === 'web'
         ? link ? { 'aria-current': selected ? 'page' as const : undefined } : { 'aria-pressed': !!selected, accessibilityRole: 'button' as const, accessibilityState: { disabled } }
         : { accessibilityRole: section ? 'tab' as const : 'button' as const, accessibilityState: { selected, disabled } }
     const size = section ? height : height - 2 * theme.inset
     const target = { minHeight: Math.max(MIN_TARGET, height), minWidth: section ? MIN_TARGET : undefined }
+    const shape = section ? theme.pill : scale.plate
     const plate = (
-        <View className={cn(theme.content, section ? theme.pill : scale.plate,
-            selected ? variant.selected : variant.rest)}
+        <View className={theme.content}
             style={{
                 minHeight: size,
                 paddingLeft: label ? scale.padding : 0,
                 paddingRight: label ? scale.padding : 0,
                 minWidth: section ? MIN_TARGET : height - theme.gap,
             }}>
-            {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
-            {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}
-            {badge ? (
-                <Text className={cn(theme.count, badge.variant === 'primary' ? theme.primaryCount : theme.normalCount)}>
-                    {badge.text}
-                </Text>
-            ) : null}
-            {trailingIcon ? <Icon icon={trailingIcon} size={theme.icon} className={ink} /> : null}
+            <SelectionFace selected={selected} className={cn(shape, highlighted ? variant.selected : variant.rest)} />
+            <Row className={theme.foreground}>
+                {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
+                {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}
+                {badge ? (
+                    <Text className={cn(theme.count, badge.variant === 'primary' ? theme.primaryCount : theme.normalCount)}>
+                        {badge.text}
+                    </Text>
+                ) : null}
+                {trailingIcon ? <Icon icon={trailingIcon} size={theme.icon} className={ink} /> : null}
+            </Row>
         </View>
     )
     if (dropdown) return <View className={theme.target} style={target}>{plate}</View>

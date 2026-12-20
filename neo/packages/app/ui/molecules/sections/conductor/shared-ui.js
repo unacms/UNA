@@ -227,7 +227,7 @@ export function FiltersButton({
 function MenuTrigger({ title, icon, isActive = false }) {
     const isOpen = useContext(DropdownMenuOpenContext) ?? false
     return (
-        <SelectionItem section dropdown label={title} icon={icon} selected={isOpen || isActive}
+        <SelectionItem section dropdown label={title} icon={icon} selected={isActive} open={isOpen}
             trailingIcon={isOpen ? 'ChevronUp' : 'ChevronDown'} />
     )
 }
@@ -313,6 +313,7 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
             items={items}
             title={t(route.title)}
             triggerAccessibilityLabel={t(route.title)}
+            triggerClassName="web:z-auto"
             onSelect={(item) => {
                 const next = item?.route || routes[item?.routeIndex]
                 if (next) onSelect(next)
@@ -356,7 +357,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
+        <View className={`web:z-auto ${item?.menu_settings?.class || ''}`} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}
@@ -376,7 +377,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 /** `TabItem` in a wrapper View; the wrapper class differs per platform. */
 function TabPill({ item, selectedIndex, onPress, className }) {
     return (
-        <View className={className || undefined}>
+        <View className={`web:z-auto ${className || ''}`}>
             <TabItem
                 item={item}
                 selectedIndex={selectedIndex}
