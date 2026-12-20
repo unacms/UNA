@@ -66,6 +66,7 @@ class SubmenuAlignmentTest extends BxDolTestCase
         foreach (['menu_main_submenu.html', 'menu_main_submenu_more_auto.html'] as $sName) {
             $s = self::read('modules/boonex/artificer/data/template/system/' . $sName);
             $this->assertStringContainsString($sPill, $s, $sName);
+            $this->assertStringContainsString('<bx_if:current_page> aria-current="page"</bx_if:current_page>', $s, $sName);
             $this->assertStringContainsString('group block relative py-4 px-4 text-gray-600 dark:text-gray-400 transition-colors duration-150 ease-out ', $s, $sName . ': the cell is the hit area, with no fill of its own.');
             $this->assertDoesNotMatchRegularExpression('/<a [^>]*hover:bg-/', $s, $sName);
             $this->assertStringContainsString('<span class="bx-mi-underline absolute inset-x-1 bottom-0 h-0.5 rounded-md"></span>', $s, $sName . ': the current tab\'s underline is as wide as the pill.');
