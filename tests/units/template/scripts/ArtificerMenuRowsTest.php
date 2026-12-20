@@ -53,7 +53,7 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression('/\.bx-profile-stats \.bx-profile-avatar-cnt,[^{]*\{\s*margin: -0\.5rem;/', self::read('modules/boonex/artificer/data/template/system/css/menu.css'), 'The stats card\'s rows, the profile one included, sit 8px from its edges (16px block padding less 8px).');
     }
 
-    public function testBlockTabsUseStudioSegmentedSwitcher(): void
+    public function testBlockTabsUseInsetSegmentedSwitcher(): void
     {
         $sCommon = self::read('modules/boonex/artificer/data/template/system/css/common.css');
         $this->assertMatchesRegularExpression('/\.bx-db-menu ul\.bx-menu-custom\.bx-menu-custom-hor > li:not\(\.bx-stl-mil-sm\) \{[^}]*padding: 0;/', $sCommon, 'Tabs have no side padding, so the track lines up with the block content.');
@@ -62,9 +62,16 @@ class ArtificerMenuRowsTest extends \PHPUnit\Framework\TestCase
 
         $sCss = self::read('template/css/tailwind.css');
         $this->assertStringContainsString('body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) {', $sCss);
-        $this->assertStringContainsString('@apply relative inline-flex items-center gap-0 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-black/5 dark:bg-white/5;', $sCss, 'Block tab track matches Studio\'s segmented switcher with 10px small-control corners.');
-        $this->assertStringContainsString('@apply flex items-center justify-center h-9 py-0 px-3 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-transparent hover:bg-transparent active:bg-transparent ring-0 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-150;', $sCss, 'Block tabs are 36px full-height segments with 10px small-control corners.');
-        $this->assertStringContainsString('border-radius: calc(10px * var(--bx-radius-scale));', $sCss, 'The sliding active plate shares the 10px small-control corner radius.');
+        $this->assertStringContainsString('padding: var(--bx-segment-inset);', $sCss);
+        $this->assertStringContainsString('gap: var(--bx-segment-gap);', $sCss);
+        $this->assertStringContainsString('height: calc(var(--bx-control-small) - 2 * var(--bx-segment-inset));', $sCss);
+        $this->assertStringContainsString('inset-block: var(--bx-segment-inset);', $sCss);
+        $this->assertStringContainsString('border-radius: var(--bx-segment-inner);', $sCss);
+        foreach (['timeline/template', 'artificer/data/template/bx_timeline'] as $sPath) {
+            $sView = self::read('modules/boonex/' . $sPath . '/css/view.css');
+            $this->assertStringContainsString('width: calc(var(--bx-control-small) - var(--bx-segment-gap));', $sView);
+            $this->assertStringContainsString('width: var(--bx-segment-icon);', $sView);
+        }
         $this->assertStringContainsString('body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {', $sCss, 'The active plate slides between tabs.');
 
         $sJs = self::read('inc/js/functions.js');

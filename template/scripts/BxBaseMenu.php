@@ -890,6 +890,8 @@ class BxBaseMenu extends BxDolMenu
             $a['class_add'] .= ' bx-menu-item-icon-only';
         if($bIsSelected)
             $a['class_add'] .= ' bx-menu-tab-active';
+        if(!$this->_bIsApi)
+            $a['bx_if:current_page'] = ['condition' => $bIsSelected, 'content' => []];
         if(!$a['icon_only'] && $this->_isInplaceEdit())
             $a['class_add'] .= $this->_getInplaceEditClasses($a, $aKeys);
         $a['class_add'] .= $this->_getVisibilityClass($a);
