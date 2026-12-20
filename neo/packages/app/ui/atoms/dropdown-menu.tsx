@@ -11,7 +11,7 @@ import Redirect, { type RedirectHandle } from 'app/ui/atoms/redirect';
 import { appSetting } from 'app/lib/util';
 import { SafeMenuTrigger } from 'app/ui/atoms/safe-menu-trigger';
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
-import DropdownPopup, { DropdownMenuOpenContext, type DropdownButtonProps, type DropdownPopupAlign } from 'app/ui/atoms/dropdown-popup'
+import DropdownPopup, { DropdownMenuOpenContext, type DropdownButtonProps, type DropdownPopupAlign, type DropdownPopupProps } from 'app/ui/atoms/dropdown-popup'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { components } from 'app/components/registry'
 import { useOpenModalByUrl, useOpenModalWithContent } from 'app/context/jotai/modal';
@@ -71,6 +71,8 @@ export type DropdownMenuProps = {
     cancelable?: boolean;
     tabsOverflowSize?: 'sm' | 'md' | 'lg';
     openOnFocus?: boolean;
+    /** Web: return focus here on selection. Cancel still returns to the trigger. */
+    focusAfterSelectRef?: DropdownPopupProps['returnFocusRef'];
     /** Controlled open state (popup only). */
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -171,6 +173,7 @@ function DropdownMenuPopup({
     footer,
     tabsOverflowSize,
     openOnFocus,
+    focusAfterSelectRef,
     open: openProp,
     onOpenChange: onOpenChangeProp,
     contentClassName: contentClassNameProp,
@@ -197,8 +200,10 @@ function DropdownMenuPopup({
     const openModalWithContent = useOpenModalWithContent();
     const isGridLayout = variant === 'grid';
 
+    const returnFocusRef = useRef<{ focus(): void } | null>(null);
     const setIsOpen = useCallback(
         (next: boolean) => {
+            if (next) returnFocusRef.current = null;
             if (!isControlled) {
                 setUncontrolledOpen(next);
             }
@@ -301,6 +306,7 @@ function DropdownMenuPopup({
 
     const handleSelect = useCallback(
         (event: unknown, item: DropdownMenuItemData) => {
+            returnFocusRef.current = focusAfterSelectRef?.current ?? null;
             setIsOpen(false);
             onSelect
                 ? onSelect(item)
@@ -309,7 +315,7 @@ function DropdownMenuPopup({
                     content: resolveContent ? resolveContent(item.content, item) : item.content as ReactNode,
                 }) : openModalByUrl(item.link)) : redirectdRef.current?.redirect('' + item.link);
         },
-        [onSelect, setIsOpen, resolveContent, openModalWithContent, openModalByUrl]
+        [onSelect, focusAfterSelectRef, setIsOpen, resolveContent, openModalWithContent, openModalByUrl]
     );
 
     useEffect(() => {
@@ -333,6 +339,7 @@ function DropdownMenuPopup({
                 align={align}
                 minPopupWidth={popupMinWidth}
                 maxPopupWidth={popupMaxWidth}
+                returnFocusRef={returnFocusRef}
                 openOnFocus={
                     openOnFocus ?? variant === 'tabs-overflow'
                 }
@@ -703,6 +710,7 @@ export default function DropdownMenu({
     cancelable = true,
     tabsOverflowSize,
     openOnFocus,
+    focusAfterSelectRef,
     open,
     buttonProps,
     onOpenChange,
@@ -736,6 +744,7 @@ export default function DropdownMenu({
                 variant={variant}
                 tabsOverflowSize={tabsOverflowSize}
                 openOnFocus={openOnFocus}
+                focusAfterSelectRef={focusAfterSelectRef}
                 open={open}
                 onOpenChange={onOpenChange}
                 contentClassName={contentClassName}

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, useCallback, createContext, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback, createContext, type ReactNode, type RefObject } from 'react';
 import { cn } from 'app/lib/util';
 import {
     Modal as ModalBase,
@@ -148,6 +148,8 @@ export type DropdownPopupProps = {
     hoverMode?: boolean;
     /** When true (e.g. tabs "More"), open the menu when the trigger subtree receives focus (Tab or roving arrows). */
     openOnFocus?: boolean;
+    /** Web: focus this target after the popup closes, falling back to the trigger. */
+    returnFocusRef?: RefObject<{ focus(): void } | null>;
     /** Merged after `contentClasses` (e.g. `overflow-visible` so focus rings are not clipped). */
     contentClassName?: string;
     /** 8px around the content (theme `dropdown.inset`), inside the scroller. false for content that runs to the edges. */
@@ -174,6 +176,7 @@ export default function DropdownPopup({
     contentClasses = dropdownTheme?.cnt,
     hoverMode = false,
     openOnFocus = false,
+    returnFocusRef,
     contentClassName = '',
     inset = true,
     triggerAccessibilityLabel,
@@ -355,21 +358,23 @@ export default function DropdownPopup({
         return () => window.removeEventListener('scroll', onScroll, true);
     }, [isWeb, isRealOpen, updateButtonPosition]);
 
-    // Escape closes (web)
+    // Consume Escape before the enclosing modal's window listener can request a close.
     useEffect(() => {
         if (!isWeb || !isRealOpen) return;
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
+            if (e.key === 'Escape' && !e.defaultPrevented) {
+                const root = getBodyChild(contentRef.current);
+                if (root && isAboveMenu(document.activeElement, root)) return;
                 e.preventDefault();
                 playCue('close', { emphasis: 'subtle' });
                 handleToggle(false);
             }
         };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
     }, [isWeb, isRealOpen, handleToggle]);
 
-    // Focus goes back to the trigger once the menu has faded out (isModalVisible): until then the page is inert, and
+    // Restore focus once the menu has faded out (isModalVisible): until then the page is inert, and
     // react-native-web's Modal pulls focus that leaves it back inside.
     useEffect(() => {
         if (!isWeb) return;
@@ -377,7 +382,11 @@ export default function DropdownPopup({
         const node = restoreFocusRef.current;
         restoreFocusRef.current = null;
         if (!node) return;
-        const focusTrigger = () => {
+        const restoreFocus = () => {
+            if (returnFocusRef?.current) {
+                returnFocusRef.current.focus();
+                return;
+            }
             if (typeof node.focus === 'function') {
                 node.focus();
                 if (document.activeElement === node || node.contains?.(document.activeElement)) {
@@ -387,9 +396,9 @@ export default function DropdownPopup({
             const inner = node.querySelector?.('[tabindex="0"], [role="button"], button, a');
             inner?.focus?.();
         };
-        const id = requestAnimationFrame(focusTrigger);
+        const id = requestAnimationFrame(restoreFocus);
         return () => cancelAnimationFrame(id);
-    }, [isWeb, isRealOpen, isModalVisible]);
+    }, [isWeb, isRealOpen, isModalVisible, returnFocusRef]);
 
     const handleBackdropPress = (event: any) => {
         event.stopPropagation();

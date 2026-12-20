@@ -14,7 +14,7 @@ import { getTiptapEditorFromContainer } from 'app/lib/editor/comment-editor-keyb
 import { useTranslation } from 'react-i18next'
 import { toEmbedImageSrc, tableMarkdownFromImageSrc } from 'app/lib/editor/inline-video'
 import { UNA_URL } from 'app/config'
-import DropdownMenu from 'app/ui/atoms/dropdown-menu'
+import DropdownMenu, { type DropdownMenuProps } from 'app/ui/atoms/dropdown-menu'
 import {
     resolveToolbarOpen,
     getToolbarScrollEdges,
@@ -176,6 +176,7 @@ const keepEditorSelectionMouseDown =
 
 export type EditorToolbarProps = {
     items?: ToolbarItem[]
+    editorRef?: DropdownMenuProps['focusAfterSelectRef']
     linkBar?: any
     className?: string
     /** Controlled open state (when host renders `FormattingToggleButton` in its own bar). */
@@ -241,10 +242,12 @@ export function FormattingToggleButton({
  */
 function ScrollableToolbarRow({
     items,
+    editorRef,
     className,
     contentClassName,
 }: {
     items: ToolbarItem[]
+    editorRef?: EditorToolbarProps['editorRef']
     className?: string
     contentClassName?: string
 }) {
@@ -309,7 +312,7 @@ function ScrollableToolbarRow({
             {items.map((item) => (
                 <View key={item.id} className="flex-none">
                     {item.menu ? (
-                        <ToolbarMenu item={item} />
+                        <ToolbarMenu item={item} editorRef={editorRef} />
                     ) : (
                         <ToolbarButton
                             label={item.label ?? COMMAND_LABELS[item.id] ?? item.id}
@@ -332,6 +335,7 @@ function ScrollableToolbarRow({
  */
 export function EditorToolbar({
     items = [],
+    editorRef,
     linkBar,
     className,
     open,
@@ -378,7 +382,7 @@ export function EditorToolbar({
                 onMouseDown={keepEditorSelectionMouseDown}
                 className={cn('mt-2 pt-1.5 border-t border-border/50 -mx-1', className)}
             >
-                <ScrollableToolbarRow items={items} contentClassName="px-1" />
+                <ScrollableToolbarRow items={items} editorRef={editorRef} contentClassName="px-1" />
             </View>
         )
     }
@@ -417,7 +421,7 @@ export function EditorToolbar({
                 {showScrollableBar ? (
                     <>
                         <View className="w-px h-4 bg-border/60 flex-none" />
-                        <ScrollableToolbarRow items={items} />
+                        <ScrollableToolbarRow items={items} editorRef={editorRef} />
                     </>
                 ) : trailing ? (
                     <View className="flex-1" />
@@ -431,7 +435,7 @@ export function EditorToolbar({
 /** Compact toolbar menus: short labels, no need for the default 256px popup. */
 const MENU_MIN_WIDTH = 160
 
-function ToolbarMenu({ item }: { item: ToolbarItem }) {
+function ToolbarMenu({ item, editorRef }: { item: ToolbarItem; editorRef?: EditorToolbarProps['editorRef'] }) {
     const label = item.label ?? COMMAND_LABELS[item.id] ?? item.id
     const icon = item.icon ?? COMMAND_ICONS[item.id]
     return (
@@ -440,6 +444,9 @@ function ToolbarMenu({ item }: { item: ToolbarItem }) {
             onSelect={(choice) => item.onSelect?.(String(choice.id))}
             mode="popup"
             variant="tabs-overflow"
+            // Restoring trigger focus after dismissal must not reopen the menu.
+            openOnFocus={false}
+            focusAfterSelectRef={editorRef}
             tabsOverflowSize="sm"
             minPopupWidth={MENU_MIN_WIDTH}
             buttonProps={{

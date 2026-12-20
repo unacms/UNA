@@ -564,6 +564,7 @@ export default function RftTextEnriched(props) {
                 {isToolBar ? (
                     <EditorToolbar
                         items={toolbarItems}
+                        editorRef={editorRef}
                         linkBar={linkBar}
                         open={toolbarOpen}
                         defaultOpen={toolbarDefaultOpen}
