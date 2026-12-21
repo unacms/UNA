@@ -4047,6 +4047,10 @@ class BxBaseModGeneralModule extends BxDolModule
                 if($bEmbed && isset($a['data']) && is_array($a['data']))
                     $a['guest_first_page'] = true;
 
+                if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
+                    && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
+                    $a['guest_pagination'] = $aLinks;
+
                 $a['hide_empty_msg'] = !(bool)$bDisplayEmptyMsg;
                 // Sent back with the next request (serviceBrowse), which has no block to ask.
                 if(isset($a['params']) && is_array($a['params'])) {

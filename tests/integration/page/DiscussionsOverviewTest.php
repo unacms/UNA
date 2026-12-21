@@ -367,6 +367,55 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testGuestOverviewHasTheSamePageLinksAsTheWebBlock(): void
+    {
+        $aCreated = [];
+        $sHeader = $_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? null;
+        [$iAccount, $iProfile] = $this->member('Paging author');
+        try {
+            for($i = 0; $i < 7; $i++)
+                $aCreated[] = $this->insertDiscussion($iProfile, 'Guest paging ' . $i, time() + $i);
+            $this->bxBecomeGuest();
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+            foreach([[0, []], [6, []], [0, ['keyword' => 'paging']], [0, ['profile_id' => $iProfile]]] as [$iStart, $aFilter]) {
+                $_GET = $aFilter + ['api' => 1, 'i' => 'discussions', 'params' => ['discussions', '', json_encode(['start' => $iStart] + $aFilter)]];
+                $this->resetForumModule();
+                BxDolService::cleanMemoryCache();
+                unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_overview']);
+                $aPage = BxDolPage::getObjectInstance('bx_forum_overview')->getPageAPI();
+                $aBrowse = [];
+                foreach($aPage['elements'] as $aCell)
+                    foreach($aCell as $aBlock) {
+                        $aData = $aBlock['content'][0]['data'] ?? [];
+                        if(isset($aData['params']['type']))
+                            $aBrowse[$aData['params']['type']] = $aData;
+                    }
+
+                if(!$iStart && !$aFilter) {
+                    $this->assertNotEmpty($aBrowse['featured']['data'] ?? []);
+                    $this->assertArrayNotHasKey('guest_pagination', $aBrowse['featured']);
+                }
+                $aLinks = $aBrowse['updated']['guest_pagination'] ?? [];
+                if ($aFilter) {
+                    $this->assertSame([], $aLinks, 'Never drop a search or profile filter when changing pages.');
+                    continue;
+                }
+                $sDirection = $iStart ? 'prev' : 'next';
+                $this->assertSame(_t('_sys_paginate_' . $sDirection), $aLinks[$sDirection]['label'] ?? null);
+                $this->assertSame('/discussions?start=' . (6 - $iStart) . '&per_page=6', $aLinks[$sDirection]['url']);
+                if(!$iStart)
+                    $this->assertArrayNotHasKey('prev', $aLinks);
+            }
+        } finally {
+            if($sHeader === null)
+                unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            else
+                $_SERVER['HTTP_X_NEO_GUEST_LIST'] = $sHeader;
+            BxDolService::cleanMemoryCache();
+            $this->cleanupFixtures($aCreated, [], [$iAccount]);
+        }
+    }
+
     public function testGuestVisitingOverviewGetsValidApiPageWithoutMyDiscussions(): void
     {
         $this->page();

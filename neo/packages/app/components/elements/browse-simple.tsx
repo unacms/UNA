@@ -1,7 +1,7 @@
 /**
  * Static browse renderer (`browse_simple` in elements/_map).
  *
- * Does not fetch or paginate: maps already-loaded `data.data` items to Unit
+ * Renders UNA paging links when supplied and maps already-loaded `data.data` items to Unit
  * cards. Views: list (default), row, gallery (`BrowseSimpleView`). Optional
  * `limit_by`.
  *
@@ -16,6 +16,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Unit from 'app/components/unit'
+import GuestPaging from './guest-paging'
 import { SuggestionPreview } from 'app/components/units/suggestion-preview'
 import Galery from 'app/ui/molecules/content/gallery'
 import EmptyState from 'app/ui/molecules/misc/empty-state'
@@ -153,5 +154,12 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
     } else {
         content = <View className="w-full gap-0.5">{items}</View>;
     }
-    return <BlockWrapper {...wrapperProps}>{content}</BlockWrapper>;
+    return (
+        <BlockWrapper {...wrapperProps}>
+            {content}
+            {!hasTabs && !normalizedLimit && normalizedData.guest_pagination
+                ? <GuestPaging links={normalizedData.guest_pagination} />
+                : null}
+        </BlockWrapper>
+    );
 }
