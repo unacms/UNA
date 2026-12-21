@@ -33,7 +33,7 @@ import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderM
 import { navbarSkeletonFromOutline } from 'app/lib/navbar-size';
 import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
+import { resolveHeaderLayout, resolveHeaderMenu, shouldMountNavbar } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
 import { guestHeaderTitleClass, isPageTitleOn } from 'app/lib/page-cover';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
@@ -426,6 +426,9 @@ export function usePageHeaderBase(pageData) {
         isShowTitle,
         initialTitleClass,
         isWeb,
+        // Both layers of a collapsible header share the same screen tier.
+        // Keep the server's desktop markup until hydration resolves it.
+        mountNavbar: isWeb && shouldMountNavbar(!currentUser && !pageData?.user, screenTier, appSetting('layout', 'header', 'content_center')),
         onHeaderLayout,
         sectionIcon,
         onMainHeaderLayout,
@@ -452,6 +455,7 @@ export const PageHeaderBody = memo(({
     isShowTitle,
     initialTitleClass,
     isWeb,
+    mountNavbar,
     onMainHeaderLayout,
     onSubHeaderLayout,
     pageData,
@@ -650,7 +654,7 @@ export const PageHeaderBody = memo(({
                     </Row>
                 </View>
                 {/* A 404 borrows the home page's data for its chrome: no tab is the current page there. */}
-                {isWeb && !lockUnconfirmed && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
+                {mountNavbar && !lockUnconfirmed && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
                 <View className={`${appSetting('layout', 'header', 'content_right')} ${appSetting('layout', 'header', 'content_right_align')?.[headerLayout.align] ?? ''}`}>
                     {/* Native: a guest's Menu ends the header, after Log In, on every page, as the mobile web's menu does. */}
                     {isWeb ? headerActions : (
