@@ -326,6 +326,58 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('canonical_path', $aHidden['meta'] ?? []);
     }
 
+    public function testProfileImageEventsLinkToTheProfileInsteadOfTheFileId(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons') || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Persons and Timeline must be installed.');
+
+        $iAuthor = $this->getAuthor();
+        $iPerson = (int)BxDolProfile::getInstance($iAuthor)->getContentId();
+        $oPersons = BxDolModule::getInstance('bx_persons');
+        $sSource = bx_api_get_relative_url($oPersons->serviceGetLink($iPerson));
+        $oDb = BxDolDb::getInstance();
+        foreach (['profile_picture_changed', 'profile_cover_changed'] as $sAction) {
+            $iImage = $this->addImage('bx_persons_pictures', 800, 600, false);
+            if ($iImage === $iPerson)
+                $iImage = $this->addImage('bx_persons_pictures', 800, 600, false);
+            $aEvent = [
+                'owner_id' => $iAuthor, 'system' => 1, 'type' => 'bx_persons', 'action' => $sAction,
+                'object_id' => $iImage, 'object_owner_id' => $iAuthor, 'object_privacy_view' => BX_DOL_PG_ALL,
+                'content' => serialize(['content' => $iPerson]), 'title' => '', 'description' => '', 'labels' => '',
+                'location' => '', 'date' => time(), 'status' => 'active', 'status_admin' => 'active',
+            ];
+            $oDb->query("INSERT INTO `bx_timeline_events` SET " . $oDb->arrayToSQL($aEvent));
+            $iEvent = (int)$oDb->lastId();
+            $this->_aEvents[] = $iEvent;
+            $oDb->cleanMemoryAll();
+            $aData = $this->getPageApi('item', $iEvent);
+            $this->assertSame($sSource, $aData['meta']['canonical_path'] ?? null, $sAction);
+
+            // A repost has the file ID only, not the prepared profile entry.
+            $sPrefix = BxDolModule::getInstance('bx_timeline')->_oConfig->getPrefix('common_post');
+            $aRepost = array_merge($aEvent, [
+                'system' => 0, 'type' => $sPrefix . 'repost', 'action' => '', 'object_id' => $iAuthor,
+                'content' => serialize(['type' => 'bx_persons', 'action' => $sAction, 'object_id' => $iImage]),
+            ]);
+            $oDb->query("INSERT INTO `bx_timeline_events` SET " . $oDb->arrayToSQL($aRepost));
+            $iRepost = (int)$oDb->lastId();
+            $this->_aEvents[] = $iRepost;
+            $oDb->cleanMemoryAll();
+            $aData = $this->getPageApi('item', $iRepost);
+            $this->assertSame(200, $aData['page_status'] ?? 200);
+            $this->assertArrayNotHasKey('canonical_path', $aData['meta'] ?? [], $sAction);
+
+            // Keep the prepared repost and simulate a stored file ID matching a public person.
+            $oPage = BxDolPage::getObjectInstanceByURI('item');
+            $oDb->query("UPDATE `bx_timeline_events` SET `content` = :content WHERE `id` = :id", [
+                'content' => serialize(['type' => 'bx_persons', 'action' => $sAction, 'object_id' => $iPerson]),
+                'id' => $iRepost,
+            ]);
+            $oDb->cleanMemoryAll();
+            $this->assertSame('', $this->bxCallProtected($oPage, '_getGuestCanonicalPath'), $sAction);
+        }
+    }
+
     public function testFeedPostAndItsRepost(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
