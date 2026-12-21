@@ -193,6 +193,26 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
         return $this->getMetaImageDefault();
     }
 
+    public function getPageAPI ($aBlocks = [])
+    {
+        $aPage = parent::getPageAPI($aBlocks);
+
+        // A locked page stays a generic 403. Never send the profile or its moderation status.
+        if (($aPage['page_status'] ?? 0) === 404 && !isLogged() && $this->_oProfile && !$this->_oProfile->isActive()
+            && (string)($this->_aContentInfo['allow_view_to'] ?? '') === BX_DOL_PG_ALL)
+            $aPage['guest_not_found'] = $this->_getProfileUnavailableMessage();
+
+        return $aPage;
+    }
+
+    protected function _getProfileUnavailableMessage()
+    {
+        return [
+            'title' => _t('_sys_txt_profile_not_available_title'),
+            'text' => _t('_sys_txt_profile_not_available_text'),
+        ];
+    }
+
     /**
      * A profile that exists but isn't active (waiting for review, suspended, or its account unconfirmed) says so,
      * where a page that doesn't exist says "Page not found".
@@ -202,10 +222,11 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
         if(!$this->_oProfile || bx_is_api())
             return parent::_getPageNotFoundMsg($mixedMsg);
 
+        $aMessage = $this->_getProfileUnavailableMessage();
         $this->_oTemplate->displayPageNotFound([
-            'title' => _t('_sys_txt_profile_not_available_title'),
-            'content' => _t('_sys_txt_profile_not_available_text'),
-            'state' => ['icon' => 'user-x', 'title' => '', 'text' => _t('_sys_txt_profile_not_available_text')],
+            'title' => $aMessage['title'],
+            'content' => $aMessage['text'],
+            'state' => ['icon' => 'user-x', 'title' => '', 'text' => $aMessage['text']],
         ]);
         exit;
     }
@@ -221,6 +242,9 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
 
     protected function _isVisiblePage ($a)
     {
+        if (!$this->_aContentInfo)
+            return false;
+
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         bx_import('BxDolPrivacy');
