@@ -18,7 +18,7 @@ import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonPara
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, getSuggestionSummary, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
+import { cardImageSizes, resolveCardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { SuggestionCardContext } from 'app/components/units/suggestion-preview';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
@@ -357,13 +357,6 @@ const guestCardSizes = Platform.OS === 'web'
     ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
     : 'auto';
 
-// Let lazy guest images use their rendered width. A preload needs the
-// same viewport estimate as its image, including tablet-only hints.
-function cardSizes(guestWeb, priority) {
-    if (!guestWeb) return 'auto';
-    return priority ? guestCardSizes : `auto, ${guestCardSizes}`;
-}
-
 function useGuestWebCard() {
     const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
     return Platform.OS === 'web' && !signedIn;
@@ -386,7 +379,7 @@ export function UnitProfileImage({
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
     const priority = useLeadCardPriority(data);
-    const sizes = cardSizes(useGuestWebCard(), priority);
+    const sizes = resolveCardImageSizes(guestCardSizes, useGuestWebCard(), priority);
     const preloadMedia = priority === 'tablet'
         ? `(min-width: ${LAYOUT_BREAKPOINTS.sm}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`
         : undefined;
@@ -925,7 +918,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
     const guestWeb = useGuestWebCard();
     const priority = useLeadCardPriority(data) === 'all' ? 'high' : listIndex === 0;
-    const sizes = cardSizes(guestWeb, priority);
+    const sizes = resolveCardImageSizes(guestCardSizes, guestWeb, priority);
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';

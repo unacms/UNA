@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardImageSizes, getContentCardByline, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
+import { cardImageSizes, resolveCardImageSizes, getContentCardByline, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from './content-card.ts';
 
 test('the picture is the image, else the cover, else none', () => {
     const image = { storage: 'bx_posts_photos', src: 'https://site/s/a.jpg' };
@@ -41,6 +41,24 @@ test('phone card thumbnails follow the profile width until the grid starts', () 
     assert.equal(cardImageSizes(NaN, 640), grid);
     assert.equal(cardImageSizes(0, 640), grid);
     assert.equal(cardImageSizes(56, -1), grid);
+});
+
+test('lazy guest images use the rendered width with the configured grid as fallback', () => {
+    const fallback = cardImageSizes(48, 720);
+    assert.equal(resolveCardImageSizes(fallback, true), `auto, ${fallback}`);
+    assert.equal(resolveCardImageSizes(fallback, true, false), `auto, ${fallback}`);
+});
+
+test('eager content images and profile preloads retain the viewport estimate', () => {
+    const fallback = cardImageSizes(56, 640);
+    for (const priority of [true, 'high', 'all', 'tablet'] as const)
+        assert.equal(resolveCardImageSizes(fallback, true, priority), fallback);
+});
+
+test('signed-in and native cards keep the default image sizing regardless of priority', () => {
+    const fallback = cardImageSizes(56, 640);
+    for (const priority of [undefined, false, true, 'high', 'all', 'tablet'] as const)
+        assert.equal(resolveCardImageSizes(fallback, false, priority), 'auto');
 });
 
 test('Next offers small phone thumbnails as well as grid candidates', async () => {
