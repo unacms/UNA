@@ -14,6 +14,11 @@ export function legacySearchTarget({ method, headers, nextUrl }: SearchRequest):
     if (accept && accept !== '*/*' && !accept.includes('text/html') && !accept.includes('application/xhtml+xml')) return null;
 
     const target = new URL(nextUrl.href);
+    // Mirror BxBaseServicesSearch::_isSearchWindowPage. Even type=keyword means a hashtag search.
+    for (const key of ['type', 'cat', 'live_search']) {
+        if (target.searchParams.getAll(key).some(value => value !== '' && value !== '0')) return null;
+    }
+
     target.pathname = '/search-keyword';
     return target;
 }

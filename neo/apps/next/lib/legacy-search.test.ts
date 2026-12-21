@@ -32,3 +32,14 @@ test('form submissions, background fetches and non-HTML clients keep the PHP end
     ] as const)
         assert.equal(visit('GET', { [key]: value }), null, value);
 });
+
+test('specialized UNA searches keep their PHP filters on GET and HEAD', () => {
+    for (const query of [
+        'type=mention&keyword=42', 'type=location_country_city&keyword=AU&city=Sydney',
+        'type=keyword&keyword=tag', 'cat=groups&keyword=4', 'live_search=1', 'type=&type=mention',
+    ]) {
+        for (const method of ['GET', 'HEAD'])
+            assert.equal(visit(method, {}, '/searchKeyword.php?' + query), null, query);
+    }
+    assert.equal(visit('GET', {}, '/searchKeyword.php?type=&keyword=hello')?.search, '?type=&keyword=hello');
+});
