@@ -11,6 +11,8 @@ import {
     pushedUrlsOf,
     markResetOnFocusKey,
     consumeResetOnFocusKey,
+    takeResetOnFocus,
+    clearResetOnFocusKeys,
     homeReturnAction,
 } from 'app/lib/navigation/tab-pushed';
 
@@ -77,6 +79,11 @@ export function markTabResetOnFocus(tabKey: string | null | undefined) {
 export function consumeTabResetOnFocus(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
     return !!key && consumeResetOnFocusKey(key);
+}
+
+/** A screen of the tab is focused (pushed or not): true once per mark, see tab-pushed `takeResetOnFocus`. */
+export function takeTabResetOnFocus(tabKey: string | null | undefined, isFocused: boolean) {
+    return takeResetOnFocus(parseTabKey(tabKey), isFocused);
 }
 
 /** True while the tab has pages pushed over its root. */
@@ -402,13 +409,17 @@ export function navigateToHomeTab(router: any, tabKey: string | null | undefined
         resetOnReturn: isTabResetOnReturnOn(),
         hasPushed: hasPushedScreens(homeKey),
         shouldReset: shouldResetTabOnReturn(homeKey),
+        canGoBack: canGoBackInTab(homeKey),
     });
-    // Pages pushed over Home: its top page pops the stack once Home is focused (expo-screen), as on a tab press.
-    if (action === 'mark-and-root') markTabResetOnFocus(homeKey);
-    if (action !== 'last') {
+    if (action === 'root') {
         navigateToTabRoot(router, homeKey, currentUser);
         return true;
     }
+    // Pages pushed over Home: switch to it as it is. A switch by URL puts Home's first screen on top of its
+    // stack (expo-router NAVIGATE without `pop`), so the pushed pages never get focus: whichever screen of Home
+    // does takes the mark, pops the stack and opens the feed (expo-screen). History is not reset first, so
+    // that check still sees where Home's first screen is.
+    if (action === 'mark-and-root') markTabResetOnFocus(homeKey);
     const stack = tabHistoryState.byTab[homeKey];
     replaceInTab(router, homeKey, stack?.[stack.length - 1] || getTabRoot(homeKey, currentUser), 'replace');
     return true;
@@ -420,6 +431,7 @@ export function resetAllTabHistory() {
     tabHistoryState.lastUrlByTab = {};
     tabHistoryState.skipTabInfer = false;
     tabHistoryState.skipTabInferPath = null;
+    clearResetOnFocusKeys();
 }
 
 export function resetTabHistory(tabKey: string | null | undefined, currentUser: unknown, initialUrl?: string) {

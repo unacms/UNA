@@ -9,7 +9,7 @@ import {
     ensureTabHistory,
     applyTabHistory,
     registerPushedScreen,
-    consumeTabResetOnFocus,
+    takeTabResetOnFocus,
     isAtTabRoot,
     navigateToTabRoot,
 } from 'app/lib/navigation/tab-history';
@@ -183,7 +183,7 @@ function ScreenInner(params) {
     // other user context and the tab-root fallback: see resolveTabPageUrl.
     const _path = resolveTabPageUrl(pathname, routeParam(local.url), currentUser, pushed);
     useEffect(() => (pushed ? registerPushedScreen(pathname, _path) : undefined), [pushed, pathname, _path]);
-    usePushedTabReset(pushed, pathname, currentUser);
+    usePushedTabReset(pathname, currentUser);
 
     // Same rule as the tab bar itself (tabs/index.js `isShowTabs`).
     const isShowTabs = !!((currentUser && currentUser.confirmed) || appSetting('native', 'show_tabs_non_logged'));
@@ -221,11 +221,12 @@ const PageBody = memo(function PageBody({ path, data }) {
 
 /** Cache read, tagged with the path it belongs to. */
 /**
- * `native.tab_reset_on_return` with pages pushed onto the tab (tab-press marks it): the tab's top page
- * pops the stack once it is focused. Focused means the switch is done and this tab's stack is the one
- * `dismissAll` acts on, not the stack of the tab being left.
+ * `native.tab_reset_on_return` with pages pushed onto the tab (tab press or Back to Home marks it): the screen
+ * of that tab that gets focus, pushed or not, pops the stack. Focused means the switch is done and this tab's
+ * stack is the one `dismissAll` acts on, not the stack of the tab being left; any screen takes the mark, so it
+ * never outlives one focus of the tab (a later post opened there stays open).
  */
-function usePushedTabReset(pushed, tabKey, currentUser) {
+function usePushedTabReset(tabKey, currentUser) {
     const router = useRouter();
     const isFocused = useIsFocused();
     const currentUserRef = useRef(currentUser);
@@ -233,11 +234,11 @@ function usePushedTabReset(pushed, tabKey, currentUser) {
         currentUserRef.current = currentUser;
     }, [currentUser]);
     useEffect(() => {
-        if (!pushed || !isFocused || !consumeTabResetOnFocus(tabKey)) return;
+        if (!takeTabResetOnFocus(tabKey, isFocused)) return;
         if (router?.canDismiss?.()) router.dismissAll();
         // dismissAll lands on the tab's first screen; a listed page there goes too.
         if (!isAtTabRoot(tabKey, currentUserRef.current)) navigateToTabRoot(router, tabKey, currentUserRef.current);
-    }, [pushed, isFocused, tabKey, router]);
+    }, [isFocused, tabKey, router]);
 }
 
 function readCachedPage(tabKey, pagePath, currentUser, refreshToken) {

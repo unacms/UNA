@@ -6,6 +6,8 @@ import {
     pushedUrlsOf,
     markResetOnFocusKey,
     consumeResetOnFocusKey,
+    takeResetOnFocus,
+    clearResetOnFocusKeys,
     homeReturnAction,
 } from './tab-pushed.ts'
 
@@ -33,4 +35,32 @@ test('without reset on return, Back to Home keeps its pages', () => {
     assert.equal(homeReturnAction({ resetOnReturn: false, hasPushed: true, shouldReset: false }), 'last')
     assert.equal(homeReturnAction({ resetOnReturn: true, hasPushed: false, shouldReset: false }), 'last')
     assert.equal(homeReturnAction({ resetOnReturn: true, hasPushed: false, shouldReset: true }), 'root')
+})
+
+test('with reset on return, Home that can go back opens its root, as a tab press does', () => {
+    assert.equal(homeReturnAction({ resetOnReturn: true, hasPushed: false, shouldReset: false, canGoBack: true }), 'root')
+    assert.equal(homeReturnAction({ resetOnReturn: false, hasPushed: false, shouldReset: false, canGoBack: true }), 'last')
+})
+
+test('a mark is taken by the first focused screen of its tab, pushed or root, and only once', () => {
+    // A pushed page gets focus.
+    markResetOnFocusKey('/tab0')
+    assert.equal(takeResetOnFocus('/tab0', false), false)
+    assert.equal(takeResetOnFocus('/tab0', true), true)
+    // Home's first screen put on top by a switch by URL gets focus instead.
+    markResetOnFocusKey('/tab0')
+    assert.equal(takeResetOnFocus('/tab1', true), false)
+    assert.equal(takeResetOnFocus('/tab0', true), true)
+    // A post opened later in the same tab sees no leftover mark.
+    const cleanup = registerPushedKey('/tab0', '/item/2')
+    assert.equal(takeResetOnFocus('/tab0', true), false)
+    cleanup()
+})
+
+test('a viewer change drops every mark', () => {
+    markResetOnFocusKey('/tab0')
+    markResetOnFocusKey('/tab2')
+    clearResetOnFocusKeys()
+    assert.equal(takeResetOnFocus('/tab0', true), false)
+    assert.equal(takeResetOnFocus('/tab2', true), false)
 })
