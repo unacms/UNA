@@ -8,6 +8,14 @@ export type HeaderWidth = 'page' | 'full';
 export type HeaderAlign = 'start' | 'center' | 'end';
 export type HeaderLayout = { width: HeaderWidth; align: HeaderAlign };
 
+// The standard center bar is hidden below lg. A fork can change its display
+// classes, in which case CSS alone decides whether it is visible.
+export const HEADER_CENTER_DEFAULT = ' hidden flex-initial min-w-0 h-11 lg:flex gap-2 items-center ';
+
+export function shouldMountNavbar(guest: boolean, tier: string, centerClass: unknown): boolean {
+    return !guest || tier === 'desktop' || centerClass !== HEADER_CENTER_DEFAULT;
+}
+
 const WIDTHS: readonly HeaderWidth[] = ['page', 'full'];
 const ALIGNS: readonly HeaderAlign[] = ['start', 'center', 'end'];
 
