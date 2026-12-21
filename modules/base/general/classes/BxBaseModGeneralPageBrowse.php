@@ -50,6 +50,32 @@ class BxBaseModGeneralPageBrowse extends BxTemplPage
         $this->addMarkers($aMarkers);
     }
 
+    /** A first-page pager link names the same listing. Other pages need the offset and page size.
+     * Return null for search or custom destinations, and an empty query for the first page. */
+    public function getGuestBrowseCanonicalQuery()
+    {
+        if($this->_aObject['url'] !== 'page.php?i=' . $this->_aObject['uri'] || isset($_GET['search']) || !empty($_GET['type']))
+            return null;
+
+        if(!isset($_GET['category']) && !isset($_GET['start']))
+            return null;
+
+        $aQuery = [];
+        foreach(['category', 'start', 'per_page'] as $sKey) {
+            if(!isset($_GET[$sKey]))
+                continue;
+
+            $iValue = filter_var($_GET[$sKey], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if($iValue === false)
+                return null;
+
+            if($iValue && ($sKey !== 'per_page' || isset($aQuery['start'])))
+                $aQuery[$sKey] = $iValue;
+        }
+
+        return http_build_query($aQuery);
+    }
+
 }
 
 /** @} */

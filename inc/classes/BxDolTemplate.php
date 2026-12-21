@@ -1758,8 +1758,12 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             if($sUri != '')
                 $sEmbedHref = BX_DOL_URL_ROOT . 'em.php?url=' . urlencode($sUri === bx_get('i') ? $sUrl : bx_get_self_url()) . '&format=json';
 
+            $sCanonical = $sUrl;
+            if($bPage && $sUri === bx_get('i') && !isLogged() && ($sQuery = $oPage->getGuestBrowseCanonicalQuery()))
+                $sCanonical = bx_append_url_params($sUrl, $sQuery);
+
             $sRet .= $this->parseHtmlByName('meta_links.html', [
-                'url' => $this->_escapeTemplateKeys(bx_html_attribute($sUrl)),
+                'url' => $this->_escapeTemplateKeys(bx_html_attribute($sCanonical)),
                 'bx_if:oembed' => [
                     'condition' => $sEmbedHref != '',
                     'content' => [

@@ -2553,6 +2553,10 @@ class BxBasePage extends BxDolPage
             if($sDocumentTitle === '')
                 $sDocumentTitle = strip_tags((string)$sName);
             $a['meta']['document_title'] = bx_process_output(BxDolTemplate::getInstance()->getPageTitleWithSite($sDocumentTitle));
+            if($sCanonicalPath = $this->_getGuestCanonicalPath())
+                $a['meta']['canonical_path'] = $sCanonicalPath;
+            elseif(($sBrowseQuery = $this->getGuestBrowseCanonicalQuery()) !== null)
+                $a['meta']['browse_canonical_query'] = $sBrowseQuery;
         }
 
         // What the operator's edit mode may do on the page, in the apps as on the site.
@@ -3604,6 +3608,12 @@ class BxBasePage extends BxDolPage
     protected function _getPageTitle()
     {
         return $this->_replaceMarkers(_t($this->_aObject['title']));
+    }
+
+    /** A guest-visible canonical target different from this page, relative to the site root. */
+    protected function _getGuestCanonicalPath()
+    {
+        return '';
     }
 
     /**

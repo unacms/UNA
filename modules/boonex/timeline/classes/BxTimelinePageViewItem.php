@@ -151,6 +151,33 @@ class BxTimelinePageViewItem extends BxTemplPage
         return !empty($aEvent['content']['text']) ? $aEvent['content']['text'] : parent::_getPageMetaDesc();
     }
 
+    /** Only promote a public source entry. Never use a link supplied in the post body. */
+    protected function _getGuestCanonicalPath()
+    {
+        if(($aContent = $this->_getMetaContent()) === false)
+            return '';
+
+        list($oModule, $aEntry) = $aContent;
+        $aFields = $oModule->_oConfig->CNF;
+        $sPrivacy = $aFields['FIELD_ALLOW_VIEW_TO'] ?? '';
+        if(!$sPrivacy || (string)($aEntry[$sPrivacy] ?? '') !== BX_DOL_PG_ALL)
+            return '';
+
+        $sUri = $oModule->_oConfig->getEntryUri('view');
+        if(!$sUri || self::isLockedFromUnauthenticated($sUri))
+            return '';
+
+        $aPage = BxDolPageQuery::getPageObject(BxDolPageQuery::getPageObjectNameByURI($sUri));
+        if(!$aPage || !BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels']) || preg_match('/\bnoindex\b/i', $aPage['meta_robots']))
+            return '';
+
+        $sLink = $oModule->serviceGetLink($aEntry[$aFields['FIELD_ID']]);
+        if(!is_string($sLink) || !str_starts_with($sLink, BX_DOL_URL_ROOT))
+            return '';
+
+        return bx_api_get_relative_url($sLink);
+    }
+
     protected function _getPageMetaType()
     {
         return 'article';
