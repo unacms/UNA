@@ -2749,8 +2749,12 @@ class BxBasePage extends BxDolPage
             $a['page_status'] = 404;
         else if($bIsVisible !== true) {
             $a['page_status'] = 403;
-            if(!$bLogged && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1')
-                $a['guest_access'] = self::getGuestPageAccessAPI();
+            if(!$bLogged && (($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' || ($_SERVER['HTTP_X_NEO_PLATFORM'] ?? '') === 'web')) {
+                // Use the Studio page definition. A module can replace the instance title with private content.
+                $aDefinition = BxDolPageQuery::getPageObject($this->_sObject);
+                $sKey = $aDefinition['title'] ?? '';
+                $a['guest_access'] = self::getGuestPageAccessAPI($sKey === ($this->_aObject['title'] ?? '') ? $sKey : '');
+            }
         }
 
         return array_merge($a, [
@@ -2762,13 +2766,19 @@ class BxBasePage extends BxDolPage
     }
 
     /** Same guest prompt as the web page. Never include a title or reason from the closed content. */
-    public static function getGuestPageAccessAPI()
+    public static function getGuestPageAccessAPI($sTitleKey = '')
     {
         $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, _t('_sys_txt_access_denied_guest_page'));
         foreach($aState['buttons'] as $i => $aButton)
             $aState['buttons'][$i]['link'] = bx_api_get_relative_url($aButton['link'], 'page.php?i=');
 
-        return array_intersect_key($aState, array_flip(['icon', 'title', 'text', 'buttons']));
+        $aPrompt = array_intersect_key($aState, array_flip(['icon', 'title', 'text', 'buttons']));
+        if (preg_match('/^_[a-zA-Z0-9_-]+$/D', $sTitleKey)) {
+            $sTitle = _t($sTitleKey);
+            if ($sTitle !== $sTitleKey && trim($sTitle) !== '' && !str_contains($sTitle, '{') && strip_tags($sTitle) === $sTitle)
+                $aPrompt['page_heading'] = $sTitle;
+        }
+        return $aPrompt;
     }
 
     /**
