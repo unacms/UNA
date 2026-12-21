@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guestFeaturedPage, splitGuestGridRows, guestCardPriority, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { guestTabUpdatedAt, guestFeaturedPage, splitGuestGridRows, guestCardPriority, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -169,4 +169,16 @@ test('Featured reuses only its own original guest rows, including an empty first
     assert.equal(guestFeaturedPage({ ...featured, request_url: '' }, source), undefined)
     assert.equal(guestFeaturedPage(page, source), undefined)
     assert.equal(guestFeaturedPage(undefined, source), undefined)
+})
+
+test('a guest profile tab keeps its original age only for the loaded page revision', () => {
+    const route = { guestTab: { ts: 4, updatedAt: 123 }, pageData: {}, inited: true }
+    assert.equal(guestTabUpdatedAt(route, 'profile', '', 4), 123)
+    assert.equal(guestTabUpdatedAt(route, 'profile', '', 5), undefined)
+    assert.equal(guestTabUpdatedAt(route, 'profile', 'search', 4), undefined)
+    assert.equal(guestTabUpdatedAt(route, 'navigator', '', 4), undefined)
+    for (const changed of [{ inited: false }, { guestTab: undefined }, { pageData: undefined },
+        { pageData: { user: { id: 1 } } }, { pageData: { page_status: 403 } }]) {
+        assert.equal(guestTabUpdatedAt({ ...route, ...changed }, 'profile', '', 4), undefined)
+    }
 })

@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useMemo } from 'react'
+import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
 import { isPageTitleOn } from 'app/lib/page-cover';
@@ -272,8 +272,15 @@ export function Conductor({
 
     // Only the URL tab is hydrated up front; the rest load their page JSON the
     // first time they are selected.
+    const loadTab = useEffectEvent((selectedIndex) => {
+        // The same-origin proxy can ask UNA for the first rows with the tab.
+        // Direct cross-origin API hosts may not allow the extra header.
+        const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
+            && appSetting('config', 'use_proxy_web') ? { ts } : undefined
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+    })
     useEffect(() => {
-        void ensureRouteInited(routes, index, setRoutes, prepareData)
+        loadTab(index)
     }, [index])
     // `reset_routes`: the named tabs load again when opened.
     useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
