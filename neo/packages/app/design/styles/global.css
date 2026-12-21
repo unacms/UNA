@@ -717,12 +717,6 @@
     }
 }
 
-/* Narrow guest covers mount the action row after hydration. Studio can supply a
- * menu whose items all filter out, leaving only empty menu containers. */
-.guest-cover-actions:not(:has(> :not(:empty))) {
-    margin-bottom: 0;
-}
-
 /* Give a short profile the same scroll room as the cover driver before its
  * first measurement. The driver's measured inline height then takes over. */
 .guest-profile-content {
