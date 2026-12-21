@@ -39,7 +39,7 @@ export const LinkContent = memo(({ url, data }) => (
     </LinkOrModal>
 ))
 
-export const UnitImages = memo(({ images }) => {
+export const UnitImages = memo(({ images, eagerFirstRow = false }) => {
     const aImg = useMemo(() => {
         if (!images?.length) return []
 
@@ -62,7 +62,7 @@ export const UnitImages = memo(({ images }) => {
 
     return (
         <View className="w-full">
-            <Carousel data={aImg} />
+            <Carousel data={aImg} eagerFirstRow={eagerFirstRow} />
         </View>
     )
 })

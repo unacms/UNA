@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { timelineSource } from './timeline-source.ts'
+import { startsWithPhotos, timelineSource } from './timeline-source.ts'
 
 const base = 'https://example.org/community/'
 const page = 'item/garden'
@@ -38,4 +38,13 @@ test('recognizes the same item across UNA route formats', () => {
     for (const url of ['/item?id=12', '/page.php?id=12&i=item', 'page/item?id=12#comments']) {
         assert.equal(timelineSource({ title: 'Garden', url }, 'page/item?id=12', base), null)
     }
+})
+
+test('only an opening photo gallery can receive the entry image priority', () => {
+    const gallery = { images_attach: [{}, {}] }
+    assert.equal(startsWithPhotos(gallery), true)
+    assert.equal(startsWithPhotos({ ...gallery, text: '', polls_attach: [] }), true)
+    for (const content of [undefined, null, {}, { images_attach: [] }, { ...gallery, text: 'Body' },
+        { ...gallery, embed: {} }, { ...gallery, polls_attach: [{}] }])
+        assert.equal(startsWithPhotos(content), false)
 })

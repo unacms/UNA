@@ -32,6 +32,9 @@ const Image2 = memo((item) => {
     const handlePress = useCallback(() => item.handleShowImage(item), [item]);
     const sizes = tileSizes(item.maxWidth || LAYOUT_BREAKPOINTS.lg, item.len > 1);
     const media = item.data[item.index];
+    // Only preload the lead photo. Its visible neighbor can load at normal priority.
+    const loading = item.eagerFirstRow ? 'eager' : undefined;
+    const priority = item.eagerFirstRow && item.index === 0 ? 'high' : undefined;
     const action = item.type === 'video' ? t('Play video') : media?.alt || t('item_bx_photos');
     const position = item.data.length > 1 ? ` ${item.index + 1}/${item.data.length}` : '';
     const more = item.row === 1 && item.index2 === 1 && item.data.length > 3 ? `+${item.data.length - 3}` : '';
@@ -45,8 +48,8 @@ const Image2 = memo((item) => {
             >
                 {/* Video tiles show the poster only; playback starts in the lightbox (or a hover preview on web). */}
                 {item.type == 'image' ? ((item.width && item.height) ?
-                    <Image sizes={sizes} src={item.src} alt='' height={item.height} width={item.width} className=" u-cover   gap-x-1 " /> :
-                    <Image sizes={sizes} src={item.src} alt='' view="cover" className=" u-cover   gap-x-1 " />
+                    <Image loading={loading} priority={priority} sizes={sizes} src={item.src} alt='' height={item.height} width={item.width} className=" u-cover   gap-x-1 " /> :
+                    <Image loading={loading} priority={priority} sizes={sizes} src={item.src} alt='' view="cover" className=" u-cover   gap-x-1 " />
                 ) : <VideoThumb src={item.src} poster={item.poster} sizes={sizes} />}
 
                 {!!more && <View className='absolute z-50 w-full h-full text-center items-center justify-center'><Text className='text-5xl lg:text-7xl text-white'>{more}</Text></View>}
@@ -56,7 +59,7 @@ const Image2 = memo((item) => {
 });
 
 
-const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWidth, maxWidth }) => {
+const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWidth, maxWidth, eagerFirstRow }) => {
     const data2 = useMemo(() => data.slice(0, 3), [data]);
     const len = data2.length;
     const dataR1 = useMemo(() => (len === 3 ? data2.slice(0, 1) : data2.slice(0, 2)), [data2, len]);
@@ -73,7 +76,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
         if (!data[0].height || !data[0].width) {
             return (
                 <View className={`${max_image_width} mx-auto ${max_image_aspect} w-full rounded-lg overflow-hidden 005`}>
-                    <Image2 handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} src={data[0].src} poster={data[0].poster} type={data[0].type} />
+                    <Image2 eagerFirstRow={eagerFirstRow} handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} src={data[0].src} poster={data[0].poster} type={data[0].type} />
                 </View>
             )
         }
@@ -89,7 +92,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
                 /*bg-secondary  */
                 return (<View className={`${max_image_width} ${aspect} w-full items-start justify-center  rounded-lg  overflow-hidden 003-` + w + '-' + h + '-' + (w > h)}>
                     <View style={{ aspectRatio: aspectStyle }} className='h-full'>
-                        <Image2 handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} width={w} height={h} src={data[0].src} poster={data[0].poster} type={data[0].type} />
+                        <Image2 eagerFirstRow={eagerFirstRow} handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} width={w} height={h} src={data[0].src} poster={data[0].poster} type={data[0].type} />
                     </View>
                 </View>)
             }
@@ -103,7 +106,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
                 /*bg-secondary  */
                 <View className={`${max_image_width}  ${aspect} w-full items-start justify-center rounded-lg overflow-hidden 002`}>
                     <View className='rounded-lg overflow-hidden max-w-full' style={{ aspectRatio: aspectStyle, width: w }} >
-                        <Image2 handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} src={data[0].src} poster={data[0].poster} type={data[0].type} />
+                        <Image2 eagerFirstRow={eagerFirstRow} handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} src={data[0].src} poster={data[0].poster} type={data[0].type} />
                     </View>
                 </View>
             );
@@ -116,7 +119,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
                 /*bg-secondary  */
                 <View className={`${max_image_width}  ${aspect} w-full items-center justify-center bg-muted/50 rounded-lg overflow-hidden`}>
                     <View style={{ aspectRatio: aspectStyle }} className='h-full max-w-full'>
-                        <Image2 handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} width={w} height={h} src={data[0].src} poster={data[0].poster} type={data[0].type} />
+                        <Image2 eagerFirstRow={eagerFirstRow} handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} row={0} index={0} key={0} width={w} height={h} src={data[0].src} poster={data[0].poster} type={data[0].type} />
                     </View>
                 </View>
             );
@@ -128,7 +131,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
         <View className={(data.length == 2 ? "aspect-video" : "aspect-square") + " w-full " + max_image_width + " gap-y-0.5 rounded sm:rounded-lg overflow-hidden mx-auto "}>
             <Row className={(len > 2 ? 'h-1/2' : 'h-full') + ' gap-x-0.5 w-full '}>
                 {dataR1?.map((item, index) => (
-                    <Image2 handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} len={dataR1.length} row={0} index={index} key={index} src={item.src} poster={item.poster} type={item.type} />
+                    <Image2 eagerFirstRow={eagerFirstRow} handleShowImage={handleShowImage} data={data} maxWidth={maxWidth} len={dataR1.length} row={0} index={index} key={index} src={item.src} poster={item.poster} type={item.type} />
                 ))}
             </Row>
             <Row className={(len > 2 ? 'h-1/2 gap-y-0.5 ' : 'h-full') + ' gap-x-0.5 w-full '}>
@@ -146,7 +149,7 @@ const Gallery = React.memo(({ data, handleShowImage, windowWidthOr, containerWid
  * @param data     items `{ src, type: 'image'|'video', width?, height?, poster? }`
  * @param maxWidth widest the gallery is laid out (px); sizes the tile images. Default: lg.
  */
-function CarouselContent({ data, maxWidth }) {
+function CarouselContent({ data, maxWidth, eagerFirstRow }) {
     const { t } = useTranslation();
     const [currentImageIndex, setCurrentImageIndex] = useState(false);
     const [imageSize2, setImageSize2] = useState([0, 0]);
@@ -338,15 +341,15 @@ function CarouselContent({ data, maxWidth }) {
             </Modal>
         )}
         <View className="w-full mx-auto overflow-hidden" onLayout={handleLayout}>
-            <Gallery windowWidthOr={windowWidthOr} containerWidth={containerWidth} maxWidth={maxWidth} data={data} handleShowImage={handleShowImage} />
+            <Gallery eagerFirstRow={eagerFirstRow} windowWidthOr={windowWidthOr} containerWidth={containerWidth} maxWidth={maxWidth} data={data} handleShowImage={handleShowImage} />
         </View>
     </>
 }
 
-const Carousel = memo(({ data = [], maxWidth }) => {
+const Carousel = memo(({ data = [], maxWidth, eagerFirstRow = false }) => {
     if (!data.length) return null;
 
-    return <CarouselContent data={data} maxWidth={maxWidth} />;
+    return <CarouselContent eagerFirstRow={eagerFirstRow} data={data} maxWidth={maxWidth} />;
 });
 
 export default Carousel;
