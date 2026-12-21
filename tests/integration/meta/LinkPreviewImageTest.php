@@ -287,6 +287,14 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $this->assertSame([], BxDolPage::getEmbedData('page.php?i=item&id=' . $iEventPending));
 
         // The source may have changed since Timeline copied its visibility.
+        $oDb->query("UPDATE `bx_posts_posts` SET `status_admin` = 'hidden' WHERE `id` = :id", ['id' => $iPost]);
+        $oDb->cleanMemoryAll();
+        $this->assertArrayNotHasKey('canonical_path', $this->getPageApi('item', $iEvent)['meta'] ?? []);
+        $oDb->query("UPDATE `bx_posts_posts` SET `status_admin` = 'active' WHERE `id` = :id", ['id' => $iPost]);
+        $oDb->cleanMemoryAll();
+        $this->assertSame($sSource, $this->getPageApi('item', $iEvent)['meta']['canonical_path'] ?? null);
+
+
         $sUri = BxDolModule::getInstance('bx_posts')->_oConfig->getEntryUri('view');
         $sPage = BxDolPageQuery::getPageObjectNameByURI($sUri);
         $sRobots = BxDolPageQuery::getPageObject($sPage)['meta_robots'];

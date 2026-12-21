@@ -54,10 +54,10 @@ class BxBaseModGeneralPageBrowse extends BxTemplPage
      * Return null for search or custom destinations, and an empty query for the first page. */
     public function getGuestBrowseCanonicalQuery()
     {
-        if($this->_aObject['url'] !== 'page.php?i=' . $this->_aObject['uri'] || isset($_GET['search']) || !empty($_GET['type']))
+        if($this->_aObject['url'] !== 'page.php?i=' . $this->_aObject['uri'] || isset($_GET['search']) || ($_GET['type'] ?? '') !== '')
             return null;
 
-        if(!isset($_GET['category']) && !isset($_GET['start']))
+        if(!isset($_GET['category']) && !isset($_GET['start']) && !isset($_GET['per_page']) && !isset($_GET['type']))
             return null;
 
         $aQuery = [];

@@ -159,16 +159,8 @@ class BxTimelinePageViewItem extends BxTemplPage
 
         list($oModule, $aEntry) = $aContent;
         $aFields = $oModule->_oConfig->CNF;
-        $sPrivacy = $aFields['FIELD_ALLOW_VIEW_TO'] ?? '';
-        if(!$sPrivacy || (string)($aEntry[$sPrivacy] ?? '') !== BX_DOL_PG_ALL)
+        if(!$this->_isPublicSource($oModule, $aEntry, $aFields))
             return '';
-
-        if(!empty($aFields['FIELD_CF'])) {
-            $oFilter = BxDolContentFilter::getInstance();
-            $sField = $aFields['FIELD_CF'];
-            if($oFilter->isEnabled() && (!isset($aEntry[$sField]) || !$oFilter->isAllowed($aEntry[$sField])))
-                return '';
-        }
 
         $sUri = $oModule->_oConfig->getEntryUri('view');
         if(!$sUri || self::isLockedFromUnauthenticated($sUri))
@@ -183,6 +175,32 @@ class BxTimelinePageViewItem extends BxTemplPage
             return '';
 
         return bx_api_get_relative_url($sLink);
+    }
+
+    /** Timeline stores a snapshot. The entry and its profile may have changed since then. */
+    protected function _isPublicSource($oModule, $aEntry, $aFields)
+    {
+        $sPrivacy = $aFields['FIELD_ALLOW_VIEW_TO'] ?? '';
+        if(!$sPrivacy || (string)($aEntry[$sPrivacy] ?? '') !== BX_DOL_PG_ALL)
+            return false;
+
+        if(!$oModule->isEntryActive($aEntry))
+            return false;
+
+        if($oModule instanceof BxBaseModProfileModule) {
+            $oProfile = BxDolProfile::getInstanceByContentAndType($aEntry[$aFields['FIELD_ID']], $oModule->getName());
+            if(!$oProfile || !$oProfile->isActive())
+                return false;
+        }
+
+        if(!empty($aFields['FIELD_CF'])) {
+            $oFilter = BxDolContentFilter::getInstance();
+            $sField = $aFields['FIELD_CF'];
+            if($oFilter->isEnabled() && (!isset($aEntry[$sField]) || !$oFilter->isAllowed($aEntry[$sField])))
+                return false;
+        }
+
+        return true;
     }
 
     protected function _getPageMetaType()

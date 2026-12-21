@@ -164,6 +164,10 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         try {
             $oTemplate->setPageUrl('page.php?i=discussions');
             foreach([
+                [[], null],
+                [['type' => ''], ''],
+                [['per_page' => '6'], ''],
+                [['type' => '0', 'start' => '6'], null],
                 [['type' => '', 'start' => '0', 'per_page' => '6'], ''],
                 [['start' => '6', 'per_page' => '6', 'utm_source' => 'test'], 'start=6&per_page=6'],
                 [['category' => '3', 'start' => '0'], 'category=3'],
