@@ -48,7 +48,7 @@ Rules for forks:
 | `icons-svg.js` | Custom icons for web and native (inline SVG by name). They win over Lucide and over animated icons. |
 | `icons.js` | Native-only icon components. Web draws Lucide icons by name from `/lucide/<stroke>/<Name>.svg`. |
 | `animated-icons.js` | Spread the default registry and add keys; see [animated-icons.md](animated-icons.md). |
-| `static.js` | Static components. A `components_<uri>` key also replaces that page. |
+| `static.js` | Static components. A `components_<uri>` key also replaces that page. `components_guest_footer` replaces the site footer under a post or Timeline entry a guest opens on web (default: `PageFooter`). |
 | `functions.js` | Re-exports `app/default/functions`. Declare a local export with the same name to replace one function. |
 | `loading.js`, `sounds.js`, `covers/`, `splash-mockups/`, `nav/footer.web.js` | Replace the export. |
 | `push.js` | Add your push provider to `pushProvidersDefault` (`app/lib/push/providers`) and name it in `notifications.push_provider`; see [Push notifications](#push-notifications). |

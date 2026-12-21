@@ -436,6 +436,9 @@ export { BootstrapOffline }
 // Every `components_*` key is also a page override slot: the default page layout renders
 // `components_<uri>` on top of the page with that URI, so don't name a non-page component
 // after a real page (a UNA page at /footer would render components_footer on top).
+// Optional keys core reads when a project registers them:
+// - `components_guest_footer`: the footer under a post or Timeline entry a guest opens on web
+//   (page-layout/post.tsx; without it, PageFooter).
 export const staticDefault = {
     logo: Logo,
     page_not_found: PageNotFound,
