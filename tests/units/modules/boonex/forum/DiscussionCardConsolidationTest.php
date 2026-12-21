@@ -41,6 +41,13 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString(".closest('.unaca').addClass('unaca-ready')", $sJs);
     }
 
+    public function testCarouselAlignsCardsOnlyForKeyboardFocus(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+
+        $this->assertMatchesRegularExpression('/\.unaca-t:has\(:focus-visible\) > div\s*\{[^}]*scroll-snap-align:\s*start;/', $sCss);
+    }
+
     public function testStaleArtificerForumGalleryOverrideIsRemoved(): void
     {
         $this->assertFileDoesNotExist(
