@@ -240,6 +240,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     private $_aHtmlMemo = [];
     private $_aHtmlMemoLocations = null;
 
+    // Raw stylesheet locations only. Each registration still runs the add_files hook.
+    private $_aCssLocations = [];
+
     /**
      * Cache related fields
      */
@@ -3580,10 +3583,21 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         }
         //--- Process Common CSS/JS file(check in default locations) ---//
         else {
+            // Modules temporarily add and remove locations while rendering each list item.
+            // Their order determines which template override wins.
+            if($sType === 'css' && !bx_is_api() && !isLogged()) {
+                $sKey = serialize([$this->getPath(), $this->_sFolderCss, $this->_aLocations]);
+                if(isset($this->_aCssLocations[$sKey][$sFile]))
+                    return $this->_aCssLocations[$sKey][$sFile];
+            }
+
             $sMethodLocate = '_getAbsoluteLocation' . ucfirst($sType);
 
             $sUrl = $this->$sMethodLocate('url', $sFile);
             $sPath = $this->$sMethodLocate('path', $sFile);
+
+            if(isset($sKey) && !empty($sUrl) && !empty($sPath))
+                $this->_aCssLocations[$sKey][$sFile] = [$sUrl, $sPath];
         }
 
         return !empty($sUrl) && !empty($sPath) ? [$sUrl, $sPath] : false;
