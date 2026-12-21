@@ -460,7 +460,8 @@ export function CoverMorphBody({
                 {!menusInNavbar && !!menu && !compactBar && !isDesktop ? (
                     <Row
                         className={cn(
-                            'w-full  mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            'w-full mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            Platform.OS === 'web' && !currentUser && 'guest-cover-actions',
                             contentWidth,
                         )}
                     >
