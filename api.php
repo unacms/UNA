@@ -125,9 +125,16 @@ $mixedRet = BxDolService::callExternal($sModule, $sMethod, $aParams, $sClass);
 
 // check output and return JSON
 
-if (is_array($mixedRet) && isset($mixedRet['error'])) { 
-    header('HTTP/1.0 500 Internal Server Error');
-    header('Status: 500 Internal Server Error');
+if (is_array($mixedRet) && isset($mixedRet['error'])) {
+    if ($sModule === 'system' && $sClass === 'TemplServicePages'
+        && bx_api_is_missing_guest_page($sMethod, $_SERVER['REQUEST_METHOD'] ?? '', isLogged(), $mixedRet)) {
+        header('HTTP/1.0 404 Not Found');
+        header('Status: 404 Not Found');
+        header('Cache-Control: private, no-store');
+    } else {
+        header('HTTP/1.0 500 Internal Server Error');
+        header('Status: 500 Internal Server Error');
+    }
     $a = [
         'status' => isset($mixedRet['code']) ? $mixedRet['code'] : 500,
         'error' => isset($mixedRet['desc']) ? $mixedRet['desc'] : $mixedRet['error'],
