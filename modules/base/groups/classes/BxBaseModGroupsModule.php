@@ -2926,6 +2926,8 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         // when rendering the standalone item, never for every row in a feed.
         if(!$this->_bIsApi && $sStorage !== '') {
             $aImage['cover_storage'] = $sStorage;
+            if(!empty($CNF['OBJECT_IMAGES_TRANSCODER_COVER']))
+                $aImage['cover_transcoder'] = $CNF['OBJECT_IMAGES_TRANSCODER_COVER'];
         }
 
         if(!empty($sImageMd))
