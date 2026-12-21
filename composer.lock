@@ -673,16 +673,16 @@
         },
         {
             "name": "elasticsearch/elasticsearch",
-            "version": "v9.6.0",
+            "version": "v9.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/elastic/elasticsearch-php.git",
-                "reference": "1bef626b419d0a9b287697ef4fbeb0f194283df7"
+                "reference": "98c5781ddc9114bb7d3a3e91184791dd20bb4e69"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/elastic/elasticsearch-php/zipball/1bef626b419d0a9b287697ef4fbeb0f194283df7",
-                "reference": "1bef626b419d0a9b287697ef4fbeb0f194283df7",
+                "url": "https://api.github.com/repos/elastic/elasticsearch-php/zipball/98c5781ddc9114bb7d3a3e91184791dd20bb4e69",
+                "reference": "98c5781ddc9114bb7d3a3e91184791dd20bb4e69",
                 "shasum": ""
             },
             "require": {
@@ -725,9 +725,9 @@
             ],
             "support": {
                 "issues": "https://github.com/elastic/elasticsearch-php/issues",
-                "source": "https://github.com/elastic/elasticsearch-php/tree/v9.6.0"
+                "source": "https://github.com/elastic/elasticsearch-php/tree/v9.6.1"
             },
-            "time": "2026-12-07T20:13:57+00:00"
+            "time": "2026-12-17T16:08:37+00:00"
         },
         {
             "name": "enshrined/svg-sanitize",
@@ -2348,16 +2348,16 @@
         },
         {
             "name": "open-telemetry/api",
-            "version": "1.13.0",
+            "version": "1.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/opentelemetry-php/api.git",
-                "reference": "2dace793114f43ce879c15cbbd34411add11272d"
+                "reference": "e42f595438fee20ab1a8db97982d399093a5bd21"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opentelemetry-php/api/zipball/2dace793114f43ce879c15cbbd34411add11272d",
-                "reference": "2dace793114f43ce879c15cbbd34411add11272d",
+                "url": "https://api.github.com/repos/opentelemetry-php/api/zipball/e42f595438fee20ab1a8db97982d399093a5bd21",
+                "reference": "e42f595438fee20ab1a8db97982d399093a5bd21",
                 "shasum": ""
             },
             "require": {
@@ -2384,7 +2384,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "1.13.x-dev"
+                    "dev-main": "1.14.x-dev"
                 }
             },
             "autoload": {
@@ -2421,7 +2421,7 @@
                 "issues": "https://github.com/open-telemetry/opentelemetry-php/issues",
                 "source": "https://github.com/open-telemetry/opentelemetry-php"
             },
-            "time": "2026-11-26T01:07:02+00:00"
+            "time": "2026-12-17T22:27:21+00:00"
         },
         {
             "name": "open-telemetry/context",
