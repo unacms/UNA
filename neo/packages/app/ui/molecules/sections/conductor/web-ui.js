@@ -1,3 +1,5 @@
+import { SelectionGroup } from 'app/design/controls/selection-slide'
+import { SelectionItem } from 'app/design/controls/selection-control'
 import { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo, memo, createContext, useContext } from 'react'
 import { Text, headingProps } from 'app/design/typography'
 import { View, Row, Pressable } from 'app/design/view'
@@ -741,12 +743,12 @@ const AddMenu = ({ menu, filter, only, style = 'glass', actionStyle = style, con
 const TabMenuContext = createContext(null)
 
 /** Inline pill inside DynamicMenu. */
-function TabMenuItem({ item }) {
+function TabMenuItem({ item, visibleItemsCount }) {
     const { selectedIndex, onSelect } = useContext(TabMenuContext)
     return (
         <TabItem
             item={item}
-            selectedIndex={selectedIndex}
+            selectedIndex={selectedIndex < visibleItemsCount ? selectedIndex : -1}
             onPress={onSelect}
         />
     )
@@ -806,15 +808,8 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
 const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
     const { selectedIndex } = useContext(TabMenuContext)
     return (
-        <View className="pr-3">
-            <NeoButton
-                style="borderless"
-                controlSize="small"
-                borderShape="circle"
-                image="ChevronDown"
-                interactive
-                selected={visibleItemsCount <= selectedIndex}
-            />
+        <View className="pr-3 web:z-auto">
+            <SelectionItem section dropdown icon="ChevronDown" selected={visibleItemsCount <= selectedIndex} />
         </View>
     )
 })
@@ -873,33 +868,36 @@ const TabMenu = function TabMenu({
 
     return (
         <TabMenuContext.Provider value={menuContext}>
-            {!isDynamicMenu ? (
-                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
-                    <View className={menuClasses} {...menuMarks}>
-                        <TabList
-                            routes={routes}
-                            index={selectedIndex}
-                            onSelect={onSelect}
-                            itemWrapperClassName=""
-                        />
+            <SelectionGroup>
+                {!isDynamicMenu ? (
+                    <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                        <View className={menuClasses} {...menuMarks}>
+                            <TabList
+                                routes={routes}
+                                index={selectedIndex}
+                                onSelect={onSelect}
+                                itemWrapperClassName=""
+                            />
+                        </View>
                     </View>
-                </View>
-            ) : (
-                <DynamicMenu
-                    name={name}
-                    offsetWidth={80}
-                    ButtonEx={TabMenuButtonEx}
-                    MenuItemEx={TabMenuItemEx}
-                    MenuItem={TabMenuItem}
-                    containerClasses="w-full justify-between "
-                    items={filteredItems}
-                    isButtonOutside={false}
-                    menuClasses={menuClasses}
-                    menuExClasses="mr-auto ml-4 items-end"
-                    triggerAccessibilityLabel={t('More options')}
-                    triggerClassName="u-neo-btn-link hit-area-4"
-                />
-            )}
+                ) : (
+                    <DynamicMenu
+                        name={name}
+                        offsetWidth={80}
+                        ButtonEx={TabMenuButtonEx}
+                        MenuItemEx={TabMenuItemEx}
+                        MenuItem={TabMenuItem}
+                        containerClasses="w-full justify-between "
+                        items={filteredItems}
+                        isButtonOutside={false}
+                        menuClasses={`${menuClasses} web:z-auto`}
+                        itemWrapperClassName="web:z-auto"
+                        menuExClasses="mr-auto ml-4 items-end"
+                        triggerAccessibilityLabel={t('More options')}
+                        triggerClassName={appSetting('theme', 'selection').target}
+                    />
+                )}
+            </SelectionGroup>
         </TabMenuContext.Provider>
     )
 }

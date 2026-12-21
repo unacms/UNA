@@ -9,9 +9,11 @@
  */
 
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { appSetting, storageClear } from 'app/lib/util';
+import { connectionIconSet } from 'app/lib/connection-icons';
 import { fetcher } from 'app/lib/fetcher';
 import {
     mergeState,
@@ -72,11 +74,12 @@ export default function ElementRecommendations(props) {
                 return;
             }
 
+            if (!data || Number(data.code) > 0) return;
             let next = data;
 
             if (!data.a) {
                 if (!params?.on_done || params.on_done != 'hide') {
-                    let sentTitle = '';
+                    let sentTitle = t('Done');
                     switch (props.o) {
                         case 'sys_friends':
                             sentTitle = t('Request Sent');
@@ -111,6 +114,10 @@ export default function ElementRecommendations(props) {
 
     const ActionButton = pickActionButton(false, showAsButton);
 
+    let connection = props.o;
+    if (props.o === 'sys_friends') connection = 'sys_profiles_friends';
+    if (props.o === 'sys_subscriptions') connection = 'sys_profiles_subscriptions';
+    const icons = connectionIconSet(appSetting('social_actions', 'connection_ext'), connection);
     let icon;
     switch (actionName) {
         case 'ignore':
@@ -119,20 +126,20 @@ export default function ElementRecommendations(props) {
                 icon = 'X';
             }
             break;
-        // The connection toggles' icons (settings/social-actions.js), so a suggestion's button reads as the same
-        // action, and shows its icon alone where a card row hides labels.
         case 'add':
-            if (props.o == 'sys_friends') icon = 'UserRoundPlus';
-            if (props.o == 'sys_subscriptions') icon = 'CirclePlus';
-            if (buttonProps.onlyIcon) title = '';
+            icon = icons.add;
+            if (buttonProps.onlyIcon && icon) title = '';
             break;
         case 'sent':
-            if (props.o == 'sys_friends') icon = 'UserRoundCheck';
-            if (props.o == 'sys_subscriptions') icon = 'CircleCheck';
+            icon = icons.default;
             break;
     }
 
     if (props.params?.button_style) {
+        // Size this label against the row, including sidebars on wide screens.
+        // Text-only actions must stay visible even when the row is narrow.
+        const iconLabel = buttonProps.onlyIcon ? (props.title || t('Remove')) : undefined;
+        const responsive = props.params.profile_row && !!icon && !!title && !buttonProps.onlyIcon;
         return (
             <NeoButton
                 label={title}
@@ -141,7 +148,8 @@ export default function ElementRecommendations(props) {
                 controlSize={props.params?.button_size}
                 borderShape={props.params?.button_border_shape}
                 width={props.params?.button_full_width ? 'fill' : 'auto'}
-                accessibilityLabel={buttonProps.onlyIcon ? (props.title || t('Remove')) : undefined}
+                accessibilityLabel={responsive ? title : iconLabel}
+                classNames={responsive && Platform.OS === 'web' ? { text: 'hidden @xs/profile-row:block' } : undefined}
                 onPress={(event) => doRecommendation(actionName, event)}
                 disabled={disabled}
             />

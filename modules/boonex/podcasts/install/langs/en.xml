@@ -323,6 +323,7 @@
     <string name="_bx_podcasts_txt_err_cannot_perform_action"><![CDATA[The action could not be completed. Please try again.]]></string>
     <string name="_bx_podcasts_type_episodic"><![CDATA[Episodic]]></string>
     <string name="_bx_podcasts_type_serial"><![CDATA[Serial]]></string>
+    <string name="_bx_podcasts_uploader_html5_default_message"><![CDATA[Drop video or audio files here to upload or click here to select files]]></string>
 
     <string name="_bx_podcasts_alert_action_medias_added"><![CDATA[add episodes]]></string>
     <string name="_bx_podcasts_alert_action_medias_added_follow_member"><![CDATA[New episodes]]></string>

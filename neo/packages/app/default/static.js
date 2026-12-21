@@ -1,5 +1,5 @@
 import { View, ScrollView, Row } from 'app/design/view'
-import { Text, H1 } from 'app/design/typography'
+import { Text, H1, H2 } from 'app/design/typography'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
 import { Icon } from 'app/ui/atoms/icon'
@@ -129,7 +129,7 @@ const ComponentsContentEmpty = () => {
     )
 }
 
-const PageNotFound = () => {
+const PageNotFound = ({ guestNotFound }) => {
     const { t } = useTranslation()
     return (
         <>
@@ -140,10 +140,10 @@ const PageNotFound = () => {
                     </View>
                     {/* The same words as UNA's 404 (_sys_request_page_not_found_cpt / _text). */}
                     <H1 isfirst islast className="text-center text-lg lg:text-xl font-semibold">
-                        {t('Page not found')}
+                        {guestNotFound?.title || t('Page not found')}
                     </H1>
                     <Text className="text-center text-base text-muted-foreground ">
-                        {t('The page may have moved, or the link is wrong.')}
+                        {guestNotFound?.text || t('The page may have moved, or the link is wrong.')}
                     </Text>
                     <NeoButtonLink href="/" style="bordered" controlSize="regular" label={t('Go to the home page')} classNames={{ root: 'self-center mt-2' }} />
                 </View>
@@ -202,16 +202,22 @@ const PageNotAllowed = ({ guestAccess }) => {
     const { currentUser } = useCurrentUser()
     const access = isWeb && !currentUser ? guestPageAccess(guestAccess) : undefined
     const actions = access?.actions ?? getNotAllowedActions(!currentUser)
+    const PromptHeading = access?.heading ? H2 : H1
     return (
         <>
+            {access?.heading ? (
+                <View className="px-8 pt-8">
+                    <H1 isfirst islast className="text-center">{access.heading}</H1>
+                </View>
+            ) : null}
             <View className="p-8 mx-auto">
                 <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
                     <View className="mx-auto m-4 text-secondary-foreground">
                         <Icon icon={access?.icon || 'Binoculars'} width={32} height={32} />
                     </View>
-                    <H1 isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
+                    <PromptHeading isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
                         {access?.title || t('403 - not allowed')}
-                    </H1>
+                    </PromptHeading>
                     <Text className="text-center text-base text-muted-foreground">
                         {access?.text || t('Page not allowed, sorry.')}
                     </Text>

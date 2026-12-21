@@ -134,7 +134,7 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
     {
         $sHelpers = self::read('neo/packages/app/components/units/helpers.js');
         $this->assertSame(1, preg_match('/export function UnitProfileRow\(.*?\n\}$/ms', $sHelpers, $aRow));
-        $this->assertStringContainsString("<Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>", $aRow[0]);
+        $this->assertStringContainsString("<Row className={cn('@container/profile-row w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>", $aRow[0]);
         $this->assertStringContainsString('<View className="min-w-0 max-w-full grow shrink basis-32 flex-row">', $aRow[0]);
         $this->assertStringContainsString('label={data.title}', $aRow[0]);
         $this->assertStringContainsString('<View className="max-w-full flex-none">{meta}</View>', $aRow[0]);
@@ -150,7 +150,15 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $this->assertDoesNotMatchRegularExpression('/<Profile\b/', $sSpacesContent);
 
         $sSpacesProfile = self::read('neo/packages/app/components/units/profile-list/bx-spaces.js');
-        $this->assertStringContainsString('<UnitProfileRow', $sSpacesProfile);
+        $this->assertStringContainsString("export { default } from './bx-groups'", $sSpacesProfile);
+        $sMembershipRow = self::read('neo/packages/app/components/units/profile-list/bx-groups.js');
+        $this->assertStringContainsString('<UnitProfileRow', $sMembershipRow);
+        $this->assertStringContainsString('<UnitInvitationActions', $sMembershipRow);
+        $this->assertStringContainsString('<UnitRecommendation', $sMembershipRow);
+
+        $sActions = self::read('neo/packages/app/ui/molecules/objects/recommendations.js');
+        $this->assertStringContainsString('hidden @xs/profile-row:block', $sActions);
+        $this->assertStringContainsString('accessibilityLabel={responsive ? title : iconLabel}', $sActions);
     }
 
     public function testLiveSearchRowsStandardizeThumbnailsTypographyAndHoverAcrossUnaAndNeo(): void

@@ -1,3 +1,4 @@
+import BlockNotice from 'app/ui/molecules/page/block-notice';
 import { hasEmptyCommentPage } from 'app/lib/browse-query/empty-state';
 import { appSetting, stripTags } from 'app/lib/util';
 import { Pressable, View, Row } from 'app/design/view';
@@ -558,12 +559,16 @@ export function CommentsBrowse({
         return () => clearTimeout(timer);
     }, [marginBottom]);
 
+    // UNA supplies its translated sign-in links only for a visible guest thread with a composer.
+    const guestNotice = Platform.OS === 'web' && !currentUser && !canPost && !formMsg && !embedded && !isModal
+        && typeof browse?.guest_notice === 'string' && browse.guest_notice;
+
     const renderListFooter = useCallback(() => (
         <TouchableWithoutFeedback onPress={dismissComposerIfIdle}>
             <View>
                 {(browseParams.object_id && hasNextPage && isFetchingNextPage) ? (
                     <View className=''><Loading /></View>
-                ) : (browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty', { canPost, formMsg }) : null)}
+                ) : (!guestNotice && browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty', { canPost, formMsg }) : null)}
                 {/* Spacer so last comments clear sticky composer (+ keyboard on native). */}
                 {marginBottom > 0 ? <View style={{ height: marginBottom }} collapsable={false} /> : null}
             </View>
@@ -574,6 +579,7 @@ export function CommentsBrowse({
         isFetchingNextPage,
         refetchState.visibleItems.length,
         isLoaded,
+        guestNotice,
         canPost,
         formMsg,
         marginBottom,
@@ -643,7 +649,11 @@ export function CommentsBrowse({
                 onMomentumScrollEnd={clearListDragging}
             />
             </View>
-            {/*!refetchState.visibleItems.length && appStatic('components_comments_empty')*/}
+            {guestNotice ? (
+                <View className="py-3 items-center">
+                    <BlockNotice html={guestNotice} />
+                </View>
+            ) : null}
             <Snackbar
                 visible={refetchState.hasNewData}
                 position="top"

@@ -24,7 +24,7 @@ function getFixedVisibleCount(persistent, allowZeroPersistant, isDesktop) {
  * trigger (the Pressable around `ButtonEx`): its accessible name, and the
  * `u-neo-btn-link hit-area-*` host classes for a passive NeoButton inside.
  */
-export default function DynamicMenu({ name, actionRowRef, isFixedCount, MenuItem, MenuItemEx, ButtonEx, allowZeroPersistant = false, items, menuClasses, menuExClasses, isButtonOutside, offsetWidth = 50, persistent = 0, triggerClassName, triggerAccessibilityLabel }) {
+export default function DynamicMenu({ name, actionRowRef, isFixedCount, MenuItem, MenuItemEx, ButtonEx, allowZeroPersistant = false, items, menuClasses, menuExClasses, itemWrapperClassName, isButtonOutside, offsetWidth = 50, persistent = 0, triggerClassName, triggerAccessibilityLabel }) {
     const isDesktop = useIsDesktop();
     const { currentUser } = useCurrentUser();
     // Keep the inline copy measurable without leaving a second focusable
@@ -197,6 +197,7 @@ export default function DynamicMenu({ name, actionRowRef, isFixedCount, MenuItem
                             return <View
                                 key={name + 'menu' + iKey}
                                 className={cn(
+                                    itemWrapperClassName,
                                     aItem?.item?.settings?.class,
                                     iKey >= visibleItemsCount && overflowClass
                                 )}

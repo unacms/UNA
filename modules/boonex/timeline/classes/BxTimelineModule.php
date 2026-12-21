@@ -510,6 +510,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     function actionGetView()
     {
         $aParams = $this->_prepareParamsGet();
+        if (bx_get('feed_switcher') && !$this->isFeedOffered($aParams['type'])) {
+            echoJson(['code' => 1]);
+            return;
+        }
 
         $this->_iOwnerId = $aParams['owner_id'];
         $oProfileOwner = BxDolProfile::getInstance($this->_iOwnerId);
@@ -6287,6 +6291,12 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $this->_getBlockView($aBrowseParams);
     }
 
+    private function isFeedOffered($sType)
+    {
+        $aMenu = $this->_oTemplate->getFeedsSwitcher();
+        return in_array($sType, array_column($aMenu['items'], 'name'), true);
+    }
+
     protected function _serviceGetBlockViews($aBrowseParams = [])
     {
         $aParams = $this->_prepareParams($aBrowseParams);
@@ -6338,6 +6348,12 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     {
         $aParams = $this->_prepareParams($aBrowseParams);
         $this->_iOwnerId = $aParams['owner_id'];
+
+        // A stale tab can survive a Studio change. Recheck the viewer's menu on every
+        // switched request, including later pages. Fixed feeds have their own visibility.
+        if (!empty($aParams['feed_switcher']) && !$this->isFeedOffered($aParams['type'])) {
+            return [];
+        }
 
         $aResult = $this->_oTemplate->getViewBlock($aParams);
 
@@ -6927,6 +6943,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $mParams = [];
 
         $aParams = $this->_prepareParamsClient($mParams);
+        if (!$bItem && !empty($mParams['feed_switcher'])) {
+            $aParams['feed_switcher'] = true;
+        }
         $aParams['dynamic_mode'] = !empty($mParams['dynamic_mode']);
 
         if($bItem && isset($mParams['browse']) && $mParams['browse'] === 'id') {

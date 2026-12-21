@@ -33,11 +33,9 @@ export const settingsElements = {
         menu_dynamic_desktop_only: false,
         // Padding lives on the scroll *content* (w-max), not the overflow parent —
         // otherwise tabs clip at the inset instead of scrolling edge-to-edge.
-        // Below lg: a 52px row (8px above and below the pills) plus mb-0.5,
-        // 10px from the pills to the end of the header band.
-        // The pills' row, inside the tab row's horizontal scroller, which clips both axes: the 10px above and below the
-        // 36px pills (a 56px row) are inside it, so the pills' shadows (glass spreads) have room and aren't cut.
-        menu_cnt: ' flex-row flex-none w-max gap-2 items-center px-4 py-2.5 ',
+        // Keep focus inside the scroller and the 44px touch cells clear of adjacent actions.
+        menu_cnt: 'flex-row flex-none w-max gap-[6px] items-center px-4 py-1.5',
+        native_menu_cnt: 'px-4 gap-[6px] items-center min-h-14',
         menu_categ_indent: ' pl-8 ',
         topmenu_cnt:
             'w-full px-8 pt-6 items-stretch justify-stretch sticky z-50 t-8 gap-x-8 hidden lg:flex p',

@@ -3889,7 +3889,7 @@ function bx_menu_highlight_list(eList)
     };
 
     var place = function(oTrack) {
-        var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');
+        var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active, :scope > li.bx-mma-has-active');
         if(!oTab || !oTab.offsetWidth) {
             oTrack.style.setProperty('--bx-seg-w', '0px');
             oTrack.dataset.bxSeg = 'empty';

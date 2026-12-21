@@ -19,6 +19,13 @@ export type ListLayoutEndpoint =
 export const PROFILE_CARD_LIST_LAYOUT =
     'w-full @list-sm/list:w-1/2 @list-md/list:w-1/3 @list-lg/list:w-1/4 @list-xl/list:w-1/4 @list-sm/list:p-2';
 
+/** Match the profile grid tiers for a measured preview, irrespective of screen width. */
+export function suggestionColumns(width: number, tiers: { sm: number; md: number; lg: number }): number {
+    if (width >= tiers.lg) return 4;
+    if (width >= tiers.md) return 3;
+    return width >= tiers.sm ? 2 : 1;
+}
+
 /**
  * Content card grid (posts, videos, photos, albums, ads, market, files, polls, snipcart):
  * 12px mobile inset, 2/3/4/4 responsive columns from @list-sm with 8px gutter.

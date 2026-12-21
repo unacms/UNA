@@ -129,3 +129,16 @@ export function getCardPreviewLists<T = ConnectionProfile>(data: CardCountsData)
     }
     return [data?.members_list, data?.mutual_friends_list, data?.friends_list, data?.followers_list] as Array<T[] | null | undefined>;
 }
+
+/** A suggestion shows only the count authorized by its snippet menu. Older servers omit the key. */
+export function getSuggestionSummary(data: CardCountsData, viewer?: unknown) {
+    const key = data?.suggestion_count;
+    if (key !== 'mutual_friends' && key !== 'followers') return null;
+    const count = countOf(key === 'mutual_friends' ? data?.mutual_friends_count : data?.followers_count);
+    if (!count) return null;
+    const list = data?.mutual_friends_list;
+    const profiles = key === 'mutual_friends' && Array.isArray(list)
+        ? mergeConnectionProfiles([list.filter(p => p?.module !== 'sys_private' && p?.id)], { max: Math.min(count, 2), exclude: viewer })
+        : [];
+    return { key, count, profiles };
+}

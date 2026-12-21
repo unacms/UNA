@@ -352,7 +352,7 @@ import url(../../../../../../../template/css/forms.css);
 
 
 /*--- Form field: Auto-siggestion ---*/
-.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels) {
+.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels, .bx-form-input-autotoken-single) {
     float: left;
     padding: 0.125rem 0;
     height: auto;
@@ -398,7 +398,7 @@ import url(../../../../../../../template/css/forms.css);
 .bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels).bx-form-input-disabled b .sys-icon {
     display: none;
 }
-.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels) input {
+.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels, .bx-form-input-autotoken-single) input {
     float: left;
     width: auto;
     margin: 0;

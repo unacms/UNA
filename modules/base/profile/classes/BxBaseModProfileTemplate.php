@@ -93,7 +93,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
          * Example: "unit_private.html" for "unit.html" or "unit_wo_links_private.html" for "unit_wo_links.html"
          */ 
         $oModule = $this->getModule();
-        if ($oModule->serviceCheckAllowedViewForProfile($aData) !== 0){
+        $bAllowedView = $oModule->serviceCheckAllowedViewForProfile($aData) === CHECK_ACTION_RESULT_ALLOWED;
+        if (!$bAllowedView){
             $sTemplatePrivate = str_replace('.html', '_private.html' , $sTemplate);
             if($this->parseHtmlByName($sTemplatePrivate, array())){
                 $sTemplate = $sTemplatePrivate;
@@ -139,17 +140,25 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
 
         // get snippet menu
         $bCard = $this->_isUnitCard($sTemplate);
+        $bRow = !empty($aParams['suggestion_row']) && $sTemplate === 'unit_with_cover.html';
+        $aParams['suggestion_row'] = $bRow;
         $aTmplVarsMeta = array();
         if($this->_isTemplateWithMeta($sTemplate)) {
-            $aTmplVarsMeta = $this->getSnippetMenuVars ($iProfile, $bPublic, array_merge($aParams, ['card' => $bCard]));
+            $aTmplVarsMeta = $this->getSnippetMenuVars ($iProfile, $bPublic, array_merge($aParams, ['card' => $bCard || $bRow]));
         }
 
         // snippet meta menu is never cached
         $aVars['bx_if:meta']['condition'] = !empty($aTmplVarsMeta);
         $aVars['bx_if:meta']['content'] = $aTmplVarsMeta;
 
-        // a card with no button to offer (a guest's, the viewer's own) opens the profile; the viewer's own says so
-        if($bCard) {
+        if ($bRow) {
+            $sTemplate = 'unit_suggestion.html';
+            $this->addCss('unit_suggestion.css');
+            $aSummary = $bAllowedView && !empty($aTmplVarsMeta['count_key'])
+                ? $this->getSuggestionSummary($iProfile, $aTmplVarsMeta['count_key']) : [];
+            $aVars['bx_if:summary'] = ['condition' => !empty($aSummary), 'content' => $aSummary];
+        }
+        elseif ($bCard) {
             // Resolve at most one lead image per gallery template, outside the shared unit cache.
             if ($sTemplateSize === 'card')
                 $this->_resolveCardImage($aVars, $aData, $aParams);
@@ -449,6 +458,34 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         ]);
     }
 
+    // Resolve viewer-specific metadata outside the shared profile unit cache.
+    protected function getSuggestionSummary($iProfileId, $sKey)
+    {
+        $bMutual = $sKey === 'mutual_friends';
+        $oConnection = BxDolConnection::getObjectInstance($bMutual ? 'sys_profiles_friends' : 'sys_profiles_subscriptions');
+        if (!$oConnection) {
+            return [];
+        }
+
+        $iViewer = bx_get_logged_profile_id();
+        $iCount = $bMutual ? $oConnection->getCommonContentCount($iProfileId, $iViewer, true)
+            : $oConnection->getConnectedInitiatorsCount($iProfileId);
+        if (!$iCount) {
+            return [];
+        }
+
+        $aProfiles = [];
+        if ($bMutual) {
+            foreach ($this->getModule()->getSuggestionMutuals($iProfileId) as $oProfile) {
+                $aProfiles[] = ['unit' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon'], 'lazy_image' => true])];
+            }
+        }
+        return [
+            'count' => _tn($bMutual ? '_sys_menu_item_title_sm_friends_mutual' : '_sys_menu_item_title_sm_subscribers', $iCount),
+            'avatars' => $aProfiles ? $this->parseHtmlByName('connections_preview.html', ['bx_repeat:profiles' => $aProfiles]) : '',
+        ];
+    }
+
     function getSnippetMenuVars ($iProfileId, $bPublic = null, $aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
@@ -476,9 +513,15 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $oMetaMenu->setCard($bCard);
         }
 
-        $aResult = [
-            'meta' => $oMetaMenu->getCode()
-        ];
+        $bRow = !empty($aParams['suggestion_row']) && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta;
+        if ($bRow) {
+            $oMetaMenu->setSuggestionRow();
+        }
+
+        $aResult = ['meta' => $oMetaMenu->getCode()];
+        if ($bRow) {
+            $aResult['count_key'] = $oMetaMenu->getSuggestionCountKey();
+        }
         if($bCard) {
             $aResult['buttons'] = $oMetaMenu->getButtonsCount();
         }

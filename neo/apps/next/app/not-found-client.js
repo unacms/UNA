@@ -1,5 +1,7 @@
 'use client'
 
+import { usePathname, useSearchParams } from 'next/navigation'
+import { guestNotFound, missingPageRequest } from '../lib/guest-not-found'
 import Root from 'app/root-client'
 import { Loading } from 'app/customization/loading'
 import { appSetting } from 'app/config'
@@ -30,6 +32,10 @@ const FALLBACK_DATA = {
  */
 export default function NotFoundClient() {
     const { data: response, isLoading } = useFetch(HOME_PAGE_URL)
+    const pathname = usePathname()
+    const search = useSearchParams()
+    const url = missingPageRequest(pathname, search.toString())
+    const { data: missing } = useFetch(url, { fetchOptions: { silent: true, maxAttempts: 1 }, gcTime: 0 })
     const { t } = useTranslation()
 
     if (isLoading) {
@@ -37,7 +43,13 @@ export default function NotFoundClient() {
     }
 
     // The home page's chrome, but not its title: the layout writes `title` into the tab.
-    const data = { ...(response?.data ?? FALLBACK_DATA), page_status: 404, title: t('Page not found') }
+    const message = response?.data?.user ? undefined : guestNotFound(missing?.data)
+    const data = {
+        ...(response?.data ?? FALLBACK_DATA),
+        page_status: 404,
+        guest_not_found: message,
+        title: message?.title || t('Page not found'),
+    }
 
     return <Root path={'home'} data={data} uri={data.uri} url={data.url} code={404} />
 }

@@ -1,5 +1,5 @@
 import { UNA_URL } from 'app/config'
-import { timelineSource } from 'app/lib/timeline-source'
+import { startsWithPhotos, timelineSource } from 'app/lib/timeline-source'
 import { headingProps, Text } from 'app/design/typography'
 import Link from 'app/ui/atoms/link'
 import Time from 'app/ui/atoms/time'
@@ -16,7 +16,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { fetcher } from 'app/lib/fetcher'
 import { objectStateGeneration, storeObjectsFrom } from 'app/lib/object-state'
 
-export default function ElementFeedItem({ data, url, isModal, blockWrapperProps }) {
+export default function ElementFeedItem({ data, url, isModal, blockWrapperProps, priorityCover }) {
     const eventId = data?.event?.id
     const [content, setContent] = useState(data.event.content)
 
@@ -85,7 +85,7 @@ export default function ElementFeedItem({ data, url, isModal, blockWrapperProps 
                         </View>
                         )
                     }
-                    {content_attach.length > 0 && <UnitImages images={content_attach} />}
+                    {content_attach.length > 0 && <UnitImages images={content_attach} eagerFirstRow={priorityCover && !source && startsWithPhotos(content)} />}
                 </View>
                 {
                     data.event.menu_actions.items.length > 0 && (<View className=" flex-row items-center ">

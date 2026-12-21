@@ -1,6 +1,7 @@
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
+import { guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
 import Root, { UnavailablePage } from 'app/root-client'
 import { pageResponse } from '../../lib/page-response'
@@ -42,6 +43,8 @@ type UnaPage = {
     url?: string;
     uri?: string;
     page_status?: number | string;
+    guest_access?: GuestAccess;
+    user?: unknown;
     redirect?: string;
     meta?: UnaPageMeta;
     // The favicons uploaded in UNA's Designer; only newer UNA versions send them.
@@ -260,7 +263,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
     const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
-    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE) : SITE_TITLE;
+    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE)
+        : decodeTextNode(guestDenialTitle(page, SITE_TITLE) ?? SITE_TITLE);
     const description = isOpen ? previewDescription(page.description) : '';
     const image = isOpen && typeof page.image === 'string' ? page.image : '';
     // `meta` comes from newer UNA versions only.

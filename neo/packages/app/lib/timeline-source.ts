@@ -1,6 +1,18 @@
 import { normalizeMenuUrl } from './conductor-route-match.ts'
 import { unaAppPath } from './navigation/una-app-path.ts'
 
+type TimelineMedia = {
+    text?: string;
+    images_attach?: unknown[];
+    polls_attach?: unknown[];
+    embed?: unknown;
+};
+
+/** Only a gallery opening the standalone item can be the lead photo. */
+export function startsWithPhotos(content?: TimelineMedia | null) {
+    return !!content?.images_attach?.length && !content.text && !content.embed && !content.polls_attach?.length
+}
+
 type Preview = { title?: string; url?: string; text?: string }
 
 // UNA can use a slug, page/<uri> or page.php?i=<uri>. A repost can share
