@@ -163,12 +163,19 @@ class BxTimelinePageViewItem extends BxTemplPage
         if(!$sPrivacy || (string)($aEntry[$sPrivacy] ?? '') !== BX_DOL_PG_ALL)
             return '';
 
+        if(!empty($aFields['FIELD_CF'])) {
+            $oFilter = BxDolContentFilter::getInstance();
+            $sField = $aFields['FIELD_CF'];
+            if($oFilter->isEnabled() && (!isset($aEntry[$sField]) || !$oFilter->isAllowed($aEntry[$sField])))
+                return '';
+        }
+
         $sUri = $oModule->_oConfig->getEntryUri('view');
         if(!$sUri || self::isLockedFromUnauthenticated($sUri))
             return '';
 
         $aPage = BxDolPageQuery::getPageObject(BxDolPageQuery::getPageObjectNameByURI($sUri));
-        if(!$aPage || !BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels']) || preg_match('/\bnoindex\b/i', $aPage['meta_robots']))
+        if(!$aPage || !BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels']) || preg_match('/\b(?:none|noindex)\b/i', _t($aPage['meta_robots'])))
             return '';
 
         $sLink = $oModule->serviceGetLink($aEntry[$aFields['FIELD_ID']]);

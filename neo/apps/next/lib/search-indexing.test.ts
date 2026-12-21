@@ -58,6 +58,17 @@ test('only guest source paths can replace the web canonical', () => {
     }
 });
 
+test('legacy local source links keep only the page and entry ID', () => {
+    const page = '/page/view-post?id=35';
+    assert.equal(guestCanonicalPath('/page.php?i=view-post&id=35', null), page);
+    assert.equal(guestCanonicalPath(page, null), page);
+    assert.equal(guestCanonicalPath('/view-post?id=35', null), '/view-post?id=35');
+    for (const path of ['/page.php?i=//external&id=35', '/page.php?i=view-post&id=35&token=1',
+        '/view-post?id=0', '/view-post?id=2&id=3', '/view-post?id=35#reply']) {
+        assert.equal(guestCanonicalPath(path, null), undefined);
+    }
+});
+
 test('browse metadata preserves distinct results and folds only first-page defaults', () => {
     const url = '/browse?type=&start=0&per_page=12';
     assert.equal(browseCanonical(url, '', null), '/browse');

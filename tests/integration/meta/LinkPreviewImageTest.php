@@ -286,6 +286,32 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('LinkPreviewImageTest', json_encode($aData), 'Not in the blocks either.');
         $this->assertSame([], BxDolPage::getEmbedData('page.php?i=item&id=' . $iEventPending));
 
+        // The source may have changed since Timeline copied its visibility.
+        $sUri = BxDolModule::getInstance('bx_posts')->_oConfig->getEntryUri('view');
+        $sPage = BxDolPageQuery::getPageObjectNameByURI($sUri);
+        $sRobots = BxDolPageQuery::getPageObject($sPage)['meta_robots'];
+        try {
+            $oDb->query("UPDATE `sys_objects_page` SET `meta_robots` = 'none' WHERE `object` = :page", ['page' => $sPage]);
+            $oDb->cleanCache('sys_pages_objects_data');
+            $this->assertArrayNotHasKey('canonical_path', $this->getPageApi('item', $iEvent)['meta'] ?? []);
+        } finally {
+            $oDb->query("UPDATE `sys_objects_page` SET `meta_robots` = :robots WHERE `object` = :page", ['robots' => $sRobots, 'page' => $sPage]);
+            $oDb->cleanCache('sys_pages_objects_data');
+        }
+
+        $sFilter = getParam('sys_cf_enable');
+        $sProhibited = getParam('sys_cf_prohibited');
+        try {
+            setParam('sys_cf_enable', 'on');
+            setParam('sys_cf_prohibited', '2');
+            $oDb->query("UPDATE `bx_posts_posts` SET `cf` = 2 WHERE `id` = :id", ['id' => $iPost]);
+            $oDb->cleanMemoryAll();
+            $this->assertArrayNotHasKey('canonical_path', $this->getPageApi('item', $iEvent)['meta'] ?? []);
+        } finally {
+            setParam('sys_cf_enable', $sFilter);
+            setParam('sys_cf_prohibited', $sProhibited);
+        }
+
         $oDb->query("UPDATE `bx_posts_posts` SET `allow_view_to` = :privacy WHERE `id` = :id", ['privacy' => BX_DOL_PG_MEONLY, 'id' => $iPost]);
         $oDb->cleanMemoryAll();
         $aHidden = $this->getPageApi('item', $iEvent);

@@ -56,7 +56,13 @@ export function pageRobots(metaRobots: unknown, siteNoindex = false): string | n
 /** UNA only sends a canonical source for a guest-visible, public entry.
  * Keep the current web origin even when the backing site lives elsewhere. */
 export function guestCanonicalPath(value: unknown, user: unknown): string | undefined {
-    if (user || typeof value !== 'string' || !/^\/[^/?#\\\s][^?#\\\s]*$/u.test(value)) return;
+    if (user || typeof value !== 'string') return;
+    // A legacy page request carries its entry ID outside the path. Only
+    // retain that exact shape, never arbitrary query or fragment data.
+    const legacy = /^\/page\.php\?i=([\w-]+)&id=([1-9]\d*)$/.exec(value);
+    if (legacy) return `/page/${legacy[1]}?id=${legacy[2]}`;
+    if (/^\/(?:page\/)?[\w-]+\?id=[1-9]\d*$/.test(value)) return value;
+    if (!/^\/[^/?#\\\s][^?#\\\s]*$/u.test(value)) return;
     try {
         const path = decodeURIComponent(value);
         if (/[\\?#\p{Cc}]/u.test(path) || path.includes('//') || path.split('/').some(part => part === '.' || part === '..')) return;
