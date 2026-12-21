@@ -1,12 +1,13 @@
+import { TRACKING_PARAM } from '../../lib/tracking-param';
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
-import { guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
+import { guestDenialAccess, guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
 import Root, { UnavailablePage } from 'app/root-client'
 import { pageResponse } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { forbidden, notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
 import { resolveLangCode } from '../../lib/resolve-lang'
 import { cachedUnaPageJson, unaPageCacheKey } from '../../lib/una-page-cache'
@@ -59,8 +60,6 @@ type UnaPageResponse = {
 
 const SITE_TITLE: string = appSetting('config', 'title');
 
-// Query parameters that never change the page: left out of og:url and canonical.
-const TRACKING_PARAM = /^(utm_.*|fbclid|gclid|igshid|mc_cid|mc_eid|_rsc)$/i;
 const OG_TYPES = ['website', 'article', 'profile'] as const;
 const TWITTER_CARDS = ['summary', 'summary_large_image'] as const;
 // Older UNA versions send up to ~700 chars of stripped HTML as the description.
@@ -292,7 +291,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         ...(origin && { metadataBase: new URL(origin) }),
         title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
-        ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
+        // The dedicated forbidden boundary emits its own noindex in the HTTP response.
+        ...(!guestDenialAccess(page) && (isNoIndex ? { robots: { index: false } } : robots && { robots })),
         alternates: { canonical: url },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {
@@ -365,6 +365,9 @@ export default async function Page(props: PageProps) {
     }
     if (!data?.data) return <UnavailablePage />;
 
+    if (guestDenialAccess(data.data)) {
+        forbidden()
+    }
     if (data.data.page_status == 404) {
         notFound()
     }

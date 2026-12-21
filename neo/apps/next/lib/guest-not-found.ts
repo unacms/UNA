@@ -1,4 +1,15 @@
-/** Next's notFound() carries no page props. Only look up plain page paths,
+import { TRACKING_PARAM } from './tracking-param.ts';
+
+/** A guest denial may carry analytics parameters. Never forward their values or
+ * look up a different page by dropping query parameters that affect its identity. */
+export function deniedPageRequest(pathname: string, search: string) {
+    for (const key of new URLSearchParams(search).keys()) {
+        if (!TRACKING_PARAM.test(key)) return null;
+    }
+    return missingPageRequest(pathname, '');
+}
+
+/** Next's error boundaries carry no page props. Only look up plain page paths,
  * never replay form/query inputs or turn an asset miss into a page request. */
 export function missingPageRequest(pathname: string, search: string) {
     if (search || !pathname.startsWith('/') || pathname === '/' || pathname.startsWith('//')) return null;

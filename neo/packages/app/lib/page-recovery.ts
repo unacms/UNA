@@ -87,13 +87,25 @@ export function guestPageAccess(state?: GuestAccess | null) {
     return { heading, title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
 }
 
-/** A denied entry's regular title and metadata can contain private information on older servers. */
-export function guestDenialTitle(page: {
+type DeniedPage = {
     page_status?: number | string;
     guest_access?: GuestAccess;
     user?: unknown;
     redirect?: string;
-}, siteTitle: string) {
-    if (page.user || page.redirect || (page.page_status !== 403 && page.page_status !== '403')) return undefined;
+};
+
+/** Never replace a member denial, a redirect or a site lock with the public sign-in screen. */
+function isGuestDenial(page: DeniedPage) {
+    return !page.user && !page.redirect && (page.page_status === 403 || page.page_status === '403');
+}
+
+export function guestDenialAccess(page?: DeniedPage | null) {
+    if (!page || !isGuestDenial(page)) return undefined;
+    return guestPageAccess(page.guest_access) ? page.guest_access : undefined;
+}
+
+/** A denied entry's regular title and metadata can contain private information on older servers. */
+export function guestDenialTitle(page: DeniedPage, siteTitle: string) {
+    if (!isGuestDenial(page)) return undefined;
     return guestPageAccess(page.guest_access)?.heading || siteTitle;
 }

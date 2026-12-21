@@ -4,6 +4,7 @@ import {
     getNotAllowedActions,
     guestPageAccess,
     guestDenialTitle,
+    guestDenialAccess,
     hasPageBlocks,
     shouldRenderDefaultPageBody,
 } from './page-recovery.ts';
@@ -76,4 +77,16 @@ test('guest denial titles only use the public heading of an actionable invitatio
         assert.equal(guestDenialTitle({ ...page, guest_access: access }, 'Site'), 'Site');
     for (const other of [{ page_status: 200 }, { page_status: 404 }, { user: { id: 1 } }, { redirect: '/login' }])
         assert.equal(guestDenialTitle({ ...page, ...other }, 'Site'), undefined);
+});
+
+test('only a guest 403 with usable sign-in actions qualifies for the dedicated screen', () => {
+    const guest_access = { title: 'Sign in', text: 'Continue', buttons: [{ link: '/login', title: 'Sign in' }] };
+    const page = { page_status: 403, title: 'Private', guest_access };
+    assert.equal(guestDenialAccess(page), guest_access);
+    assert.equal(guestDenialAccess({ ...page, page_status: '403' }), guest_access);
+    for (const other of [
+        null, undefined, { page_status: 403 }, { ...page, user: { id: 1 } }, { ...page, redirect: '/login' },
+        { ...page, page_status: 404 }, { ...page, page_status: 200 }, { ...page, guest_access: {} },
+        { ...page, guest_access: { ...guest_access, buttons: [{ link: '//outside.test', title: 'Sign in' }] } },
+    ]) assert.equal(guestDenialAccess(other), undefined);
 });
