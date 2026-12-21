@@ -524,6 +524,7 @@ const BLANK_PRELOAD = <View />
  */
 export function useListScene({
     route,
+    flatListTitle,
     guestLeadPage,
     skeleton,
     unitMode,
@@ -576,7 +577,7 @@ export function useListScene({
     const isUnifiedCardList = isUnifiedCardListEndpoint(route?.endpoint, unitMode)
     // Keep Members above the empty feed when the right column stacks beneath it.
     const emptyGuestFeed = listReady && emptyProfileFeedFirst(route, listItems)
-    const hoistPreListBlocks = isGridList || isUnifiedCardList || emptyGuestFeed
+    const hoistPreListBlocks = isGridList || isUnifiedCardList || emptyGuestFeed || !!flatListTitle
     const blocksAboveGrid = useMemo(
         () => (hoistPreListBlocks ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
         [hoistPreListBlocks, route?.data]
@@ -778,6 +779,7 @@ export function useListScene({
         rows,
         chrome,
         emptyGuestFeed,
+        flatListTitle,
         showPreload,
         showNoContent,
         isEmpty,
@@ -864,6 +866,9 @@ function ListBody({
                 </ResultsShell>
             ) : (
                 <>
+                    {scene.flatListTitle && (!scene.isEmpty || scene.showNoContent) ? (
+                        <BlockWrapper block={scene.flatListTitle} config={scene.flatListTitle.config} listShell standaloneActions={null} />
+                    ) : null}
                     {emptyFirst ? noContent : null}
                     {list}
                     {renderPageBlocks(route, rowsAfter, scene.blockClassName)}
