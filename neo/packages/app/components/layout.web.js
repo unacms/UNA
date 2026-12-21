@@ -115,17 +115,19 @@ export default function Layout(props) {
     const { layoutName } = layout;
     const theme = useThemeName();
 
-    // Set theme attributes - must be in useEffect for SSR compatibility
+    const { hydrated, contrastPref, motionPref, densityPref } = useLayoutSettings();
+
+    // Keep the head script's theme until the saved preferences have loaded.
     useEffect(() => {
+        if (!hydrated) return;
         const root = document.documentElement;
         root.setAttribute('theme', theme);
         root.setAttribute('data-theme', theme);
-    }, [theme]);
+    }, [hydrated, theme]);
 
     // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Off, which wins over the system's
     // prefers-contrast) and `data-motion` (`reduce`, or `full` for Off, which wins over the system's); none until the
     // viewer turns one, where CSS follows the system (global.web.css).
-    const { contrastPref, motionPref, densityPref } = useLayoutSettings();
     useEffect(() => {
         const root = document.documentElement;
         if (contrastPref === 'more') root.dataset.contrast = 'more';

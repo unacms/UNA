@@ -23,6 +23,8 @@ export type ImageProps = {
     nobg?: boolean;
     /** Web: breakpoint width, `'auto'`, or a ready `sizes` attribute. */
     sizes?: number | string;
+    /** Web: request a responsive image early only when this media query matches. */
+    preloadMedia?: string;
     /** Web: max width requested from the optimizer. */
     optimizedWidthCap?: number;
     /** Web: skip the optimizer. */

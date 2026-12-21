@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionProfileId, mergeConnectionProfiles, withMergedItemLists, getCardCountParts, getCardPreviewLists } from './profile-connections.ts';
+import { connectionProfileId, mergeConnectionProfiles, withMergedItemLists, getCardCountParts, getCardPreviewLists, getSuggestionSummary } from './profile-connections.ts';
 
 const card = (profileId: number, contentId = profileId + 100) => ({ id: contentId, module: 'bx_persons', author_data: { id: profileId } });
 const lily = card(4), mila = card(8), eric = card(6), tom = card(10), viewer = card(116);
@@ -120,4 +120,20 @@ test('guest card counts and face previews follow the visible Studio items, inclu
     assert.deepEqual(getCardCountParts(visible([])), []);
     assert.deepEqual(getCardPreviewLists(visible([])), []);
     assert.deepEqual(getCardCountParts(row).map(p => p.count), [2, 5]);
+});
+
+test('suggestion counts fail closed and never substitute friends or followers', () => {
+    const data = { friends_count: 4, followers_count: 5, mutual_friends_count: 0, followers_list: [lily] };
+    assert.equal(getSuggestionSummary(data), null);
+    assert.equal(getSuggestionSummary({ ...data, suggestion_count: '' }), null);
+    assert.equal(getSuggestionSummary({ ...data, suggestion_count: 'mutual_friends' }), null);
+    assert.deepEqual(getSuggestionSummary({ ...data, suggestion_count: 'followers' }), { key: 'followers', count: 5, profiles: [] });
+});
+
+test('only use supplied visible mutual profiles, once each and at most two', () => {
+    const data = { suggestion_count: 'mutual_friends', mutual_friends_count: 5 };
+    assert.deepEqual(getSuggestionSummary(data), { key: 'mutual_friends', count: 5, profiles: [] });
+    const list = [viewer, { module: 'sys_private', id: 99 }, lily, lily, eric, mila];
+    assert.deepEqual(getSuggestionSummary({ ...data, mutual_friends_list: list }, 116)?.profiles, [lily, eric]);
+    assert.deepEqual(getSuggestionSummary({ ...data, suggestion_count: 'followers', followers_count: 2, mutual_friends_list: list })?.profiles, []);
 });

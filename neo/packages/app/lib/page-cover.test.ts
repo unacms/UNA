@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -85,4 +85,18 @@ test('a guest Home cover owns the initial heading unless explicitly overridden',
     assert.equal(guestHeaderTitleClass(home, null, {}), null);
     assert.equal(guestHeaderTitleClass(home, null, null), 'lg:hidden');
     assert.equal(guestHeaderTitleClass(home, true, {}), 'lg:hidden');
+});
+
+test('page cover art follows the supplied desktop breakpoint and colour scheme', () => {
+    assert.deepEqual(pageCoverArtHints('day', 'night', 960), [
+        { src: 'day', media: '(min-width: 960px) and (prefers-color-scheme: light)' },
+        { src: 'night', media: '(min-width: 960px) and (prefers-color-scheme: dark)' },
+    ]);
+});
+
+test('a shared or missing cover never needs duplicate requests', () => {
+    for (const [light, dark] of [['art', 'art'], ['art', ''], ['', 'art']]) {
+        assert.deepEqual(pageCoverArtHints(light, dark, 1200), [{ src: 'art', media: '(min-width: 1200px)' }]);
+    }
+    assert.deepEqual(pageCoverArtHints(undefined, undefined, 960), []);
 });

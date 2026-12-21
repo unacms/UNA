@@ -133,7 +133,7 @@ function bx_ex_editor_init(oEditor, oParams)
             if (iCurrent !== iSave)
                 return;
 
-            const edjsParser = edjsHTML({embedblock: bx_ex_editor_custom_parser_embedblock, bxframe: bx_ex_editor_custom_parser_bxframe, bximage: bx_ex_editor_custom_parser_bximage});
+            const edjsParser = edjsHTML({code: bx_ex_editor_custom_parser_code, embedblock: bx_ex_editor_custom_parser_embedblock, bxframe: bx_ex_editor_custom_parser_bxframe, bximage: bx_ex_editor_custom_parser_bximage});
             oData = edjsParser.parse(savedData);
             var s ='';
             oData.forEach(function(item){
@@ -244,6 +244,14 @@ function bx_ex_editor_custom_parser_embedblock(block)
 {
     if (block.data && block.data.source)
         return '<div class="bx-embed-link" source="' + block.data.source + '"></div>';
+}
+
+/**
+ * Code is text: the library's own parser saves it as it is, and "<b>" in it would become a tag.
+ */
+function bx_ex_editor_custom_parser_code(block)
+{
+    return '<pre><code>' + $('<div>').text(block.data.code).html() + '</code></pre>';
 }
 
 function bx_ex_editor_custom_parser_bxframe(block)

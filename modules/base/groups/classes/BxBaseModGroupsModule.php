@@ -1121,6 +1121,8 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'per_page' => 0
         ], $aParams);
 
+        $aParams['rotate_preview'] = !empty($aParams['per_page']);
+
         if (($iStartGet = bx_get('start')) !== false) {
             $aParams['start'] = (int)$iStartGet;
         }

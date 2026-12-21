@@ -115,7 +115,7 @@ export function BlockWrapper(props) {
     )
 }
 
-function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, listShell = false, children }) {
+function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, standaloneActions, listShell = false, children }) {
     const { t } = useTranslation()
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
@@ -133,22 +133,22 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     if (block?.designbox_id == null)
         return renderChildren();
 
-    block.designbox_id = Number(block.designbox_id);
+    const designboxId = Number(block.designbox_id);
     const aNoTitle = [0, 10, 13, 3];
     const aNoBg = [0, 10, 14, 4];
     const aNoPad = [0, 4, 1, 5, 3];
     let bIsShowTitle = true;
-    if (aNoTitle.indexOf(block.designbox_id) != -1) {
+    if (aNoTitle.indexOf(designboxId) != -1) {
         bIsShowTitle = false;
     }
 
     let bIsShowBg = true;
-    if (aNoBg.indexOf(block.designbox_id) != -1) {
+    if (aNoBg.indexOf(designboxId) != -1) {
         bIsShowBg = false;
     }
 
     let bIsShowPadding = true;
-    if (aNoPad.indexOf(block.designbox_id) != -1) {
+    if (aNoPad.indexOf(designboxId) != -1) {
         bIsShowPadding = false;
     }
 
@@ -200,7 +200,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
         bIsShowTitle = true;
     }
 
-    if (blockMenu) {
+    if (blockMenu && standaloneActions === undefined) {
         bIsShowTitle = true;
     }
     // Last: Studio's "Title hidden on" wins over the help and menu that bring the title back.
@@ -251,6 +251,21 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
             </Name>
         </>
     )
+    // A virtualized list owns its scroll surface. Reuse the block heading in its
+    // list header, keeping the action slot independent of the caption visibility.
+    if (standaloneActions !== undefined) {
+        if (!bIsShowTitle && !standaloneActions) return null
+        return (
+            <BlockHeader className="flex-wrap justify-end gap-2 py-3 px-4 sm:px-0">
+                {bIsShowTitle && (
+                    <View className={cn('flex-row flex-auto items-center min-w-0', titleTiersClass)}>
+                        {headerName}
+                    </View>
+                )}
+                {standaloneActions}
+            </BlockHeader>
+        )
+    }
     const headerActions = (
         <>
             {hasHeaderActions && (<BlockActions>

@@ -11,6 +11,8 @@ type TimeProps = {
     /** Unix timestamp, seconds. */
     ts: number
     format?: 'datetime' | string
+    /** `'UTC'` for a clock sent as UTC that is to be shown as it is (an event's start in its own zone). */
+    timeZone?: 'UTC'
     /** Replaces the default classes entirely. */
     stylesName?: string
     addClassName?: string
@@ -27,7 +29,7 @@ export default function ElementTime(props: TimeProps) {
     // Format in UTC during SSR and the initial client hydration pass so the rendered date/time
     // matches across server and browser timezones (preventing React hydration error #418),
     // then switch to the viewer's local timezone after hydration.
-    const timeZone = isWeb && !hydrated ? 'UTC' : undefined;
+    const timeZone = props.timeZone ?? (isWeb && !hydrated ? 'UTC' : undefined);
 
     const formattedTime = useMemo(() => {
         const d = new Date(props.ts * 1000);
@@ -37,7 +39,7 @@ export default function ElementTime(props: TimeProps) {
         return formatDate(d, t, { inPast: true, locale: localeTag, timeZone })
     }, [props.ts, t, props.format, localeTag, timeZone]);
 
-    const { stylesName, addClassName, title, accessibilityLabel, variant = 'default', ...otherProps } = props;
+    const { stylesName, addClassName, title, accessibilityLabel, variant = 'default', timeZone: _timeZone, ...otherProps } = props;
 
     const mergedProps = {
         ...(isWeb ? { title: title || '', suppressHydrationWarning: true } : {}),

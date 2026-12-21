@@ -1,19 +1,19 @@
-import { isGuestLeadCard, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
+import { guestCardPriority, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
 import { useCurrentUserStore } from 'app/context/user'
 import { conductorTabHref } from 'app/lib/conductor-route-match'
 import { opensInThisTab } from 'app/lib/navigation/same-tab-click'
-import { View, Row, Pressable } from 'app/design/view'
+import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
-import { Icon } from 'app/ui/atoms/icon'
+import { SelectionItem } from 'app/design/controls/selection-control'
 import DropdownMenu, { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu'
 import UniList from 'app/ui/atoms/unilist'
 import { BlockByName, BlockByData } from 'app/components/block'
 import { BlockWrapper } from 'app/components/block-wrapper'
-import { decodeTextNode, findElementById, hasNonEmptyContent, isWeb } from 'app/lib/util'
+import { appSetting, findElementById, hasNonEmptyContent, isWeb } from 'app/lib/util'
 import { ItemRenderer } from 'app/components/item-renderer'
 import { NeoButton } from 'app/design/controls'
-import { cueAttributes, PressCueContext } from 'app/lib/sound'
+import { PressCueContext } from 'app/lib/sound'
 import { useTranslation } from 'react-i18next'
 import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
@@ -223,35 +223,12 @@ export function FiltersButton({
 /**
  * Pill-shaped dropdown trigger. Highlights while the menu is open (via
  * DropdownMenuOpenContext) or when `isActive` says the selection is inside.
- * `compact` truncates the title.
  */
-function MenuTrigger({ title, icon, isActive = false, compact = false }) {
+function MenuTrigger({ title, icon, isActive = false }) {
     const isOpen = useContext(DropdownMenuOpenContext) ?? false
-    const showIcon = Boolean(icon)
-    const highlighted = isOpen || isActive
     return (
-        <Row
-            className={`items-center h-9 px-2 gap-1 rounded-full shrink-0 web:cursor-pointer ${
-                highlighted ? 'bg-muted' : 'web:hover:bg-muted/50'
-            }`}
-        >
-            {showIcon ? (
-                <Icon icon={icon} size={16} className="text-secondary-foreground shrink-0" />
-            ) : null}
-            <Text
-                numberOfLines={compact ? 1 : undefined}
-                className={`text-sm font-semibold text-card-foreground ${
-                    compact ? 'max-w-40' : 'whitespace-nowrap'
-                }`}
-            >
-                {title}
-            </Text>
-            <Icon
-                icon={isOpen ? 'ChevronUp' : 'ChevronDown'}
-                size={16}
-                className="text-muted-foreground shrink-0"
-            />
-        </Row>
+        <SelectionItem section dropdown label={title} icon={icon} selected={isActive} open={isOpen}
+            trailingIcon={isOpen ? 'ChevronUp' : 'ChevronDown'} />
     )
 }
 
@@ -336,6 +313,7 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
             items={items}
             title={t(route.title)}
             triggerAccessibilityLabel={t(route.title)}
+            triggerClassName="web:z-auto"
             onSelect={(item) => {
                 const next = item?.route || routes[item?.routeIndex]
                 if (next) onSelect(next)
@@ -345,7 +323,6 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
                 title={t(route.title)}
                 icon={route.icon}
                 isActive={isActive}
-                compact
             />
         </DropdownMenu>
     )
@@ -376,29 +353,11 @@ export function TabItem({ item, selectedIndex, onPress }) {
         onPress?.(item, event)
     }
 
-    if (item.icon === '*') {
-        return (
-            <View className={`${item?.menu_settings?.class || ''}`}>
-                <Pressable
-                    href={tabHref}
-                    accessibilityRole="link"
-                    accessibilityLabel={decodeTextNode(item.title)}
-                    onPress={handlePress}
-                    {...cueAttributes('select')}
-                >
-                    <Text className="text-base font-medium text-card-foreground">
-                        {item.title}
-                    </Text>
-                </Pressable>
-            </View>
-        )
-    }
-
     if (!MenuItemSubmenu) return null
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
+        <View className={`web:z-auto ${item?.menu_settings?.class || ''}`} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}
@@ -418,7 +377,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 /** `TabItem` in a wrapper View; the wrapper class differs per platform. */
 function TabPill({ item, selectedIndex, onPress, className }) {
     return (
-        <View className={className || undefined}>
+        <View className={`web:z-auto ${className || ''}`}>
             <TabItem
                 item={item}
                 selectedIndex={selectedIndex}
@@ -478,7 +437,7 @@ export function CompactNav({ routes, index, onSelect }) {
     if (!entries.length) return null
 
     return (
-        <Row className="items-center gap-2 shrink-0">
+        <Row className={appSetting('theme', 'selection', 'nestedRow')}>
             {entries.map((entry) => {
                 if (entry.type === 'dropdown') {
                     return (
@@ -558,7 +517,7 @@ const BLANK_PRELOAD = <View />
  */
 export function useListScene({
     route,
-    guestLeadId,
+    guestLeadPage,
     skeleton,
     unitMode,
     skeletonCount = 1,
@@ -667,7 +626,7 @@ export function useListScene({
                     unitMode={unitMode}
                     routeIndex={routeIndex}
                     initialGuestProfile={route?.initialGuestProfile}
-                    leadCard={isGridList && isGuestLeadCard(guestLeadId, item, index)}
+                    leadCard={isGridList ? guestCardPriority(guestLeadPage, item, index) : undefined}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
@@ -686,7 +645,7 @@ export function useListScene({
             unitMode,
             isUnifiedCardList,
             isGridList,
-            guestLeadId,
+            guestLeadPage,
             unifiedRowCount,
             useUnifiedCardSurface,
             firstRowBlockClassName,

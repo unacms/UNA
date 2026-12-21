@@ -150,6 +150,31 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         return true;
     }
 
+    /**
+     * Check if the context of the events (a group or a space profile) is visible to the current member:
+     * a secret context is for its members only.
+     */
+    protected function _isContextVisible($iContextId)
+    {
+        $iContextId = (int)$iContextId;
+        if(!$iContextId)
+            return false;
+
+        $oProfile = BxDolProfile::getInstance($iContextId);
+        if(!$oProfile)
+            return false;
+
+        $sModule = $oProfile->getModule();
+        if(!$sModule || !($oModule = BxDolModule::getInstance($sModule)))
+            return false;
+
+        $aContentInfo = $oModule->_oDb->getContentInfoById((int)$oProfile->getContentId());
+        if(empty($aContentInfo) || !is_array($aContentInfo))
+            return false;
+
+        return CHECK_ACTION_RESULT_ALLOWED === $oModule->checkAllowedViewForProfile($aContentInfo, (int)bx_get_logged_profile_id());
+    }
+
     public function serviceCalendarData($aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
@@ -187,10 +212,15 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $aSQLPart = [];
         switch($aParams['type']) {
             case 'event':
-                $iContentId = !empty($aParams['event_id']) ? (int)$aParams['event_id'] : 0;
-                $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-                if(CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aContentInfo))
-                    $this->_oTemplate->displayAccessDenied();
+                // Calendar blocks send event. The web action already maps it to event_id.
+                $iContentId = filter_var($aParams['event_id'] ?? $aParams['event'] ?? 0, FILTER_VALIDATE_INT);
+                $aContentInfo = $iContentId > 0 ? $this->_oDb->getContentInfoById($iContentId) : false;
+                if(!$aContentInfo || CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aContentInfo)) {
+                    if(!$this->_bIsApi) {
+                        $this->_oTemplate->displayAccessDenied();
+                    }
+                    return ['params' => ['start' => strtotime($sStart), 'end' => strtotime($sEnd)], 'data' => []];
+                }
                 break;
 
             case 'author':
@@ -244,7 +274,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
 
             case 'context':
                 $iContextId = !empty($aParams['context_id']) ? (int)$aParams['context_id'] : 0;
-                if(!$this->serviceIsEnableForContext($iContextId))
+                if(!$this->serviceIsEnableForContext($iContextId) || !$this->_isContextVisible($iContextId))
                     return [];
 
                 $aSQLPart = $oPrivacy->getContentByGroupAsSQLPart(-$iContextId);
@@ -254,8 +284,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 $aSQLPart = $oPrivacy->getContentPublicAsSQLPart(0, $oPrivacy->getPartiallyVisiblePrivacyGroups());
         }
 
-        // get entries
-        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, $aSQLPart);
+        $aEntries = $this->_oDb->getEntriesByDate($sStart, $sEnd, $iContentId, ['include_ongoing' => true] + $aSQLPart);
         
         foreach($aEntries as &$aEntry) {
             $aEntry['cover'] = $this->serviceGetCover($aEntry['id']);
@@ -333,7 +362,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             array_push($aData2, $oProfile->getContentId());
         }
         $aSQLPart['where'] = " AND `bx_events_data`.`id` IN(" . implode(',', $aData2) . ")";
-        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, $aSQLPart);
+        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, ['include_ongoing' => true] + $aSQLPart);
 	}
 
     public function serviceGetSafeServices()
@@ -563,8 +592,8 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             $aData['type'] = 'joined';
 
         if(isset($aData['context_id'])) {
-            if(!$this->serviceIsEnableForContext($aData['context_id']))
-                return '';
+            if(!$this->serviceIsEnableForContext($aData['context_id']) || !$this->_isContextVisible($aData['context_id']))
+                return $this->_bIsApi ? [] : '';
 
             $aData['type'] = 'context';
         }

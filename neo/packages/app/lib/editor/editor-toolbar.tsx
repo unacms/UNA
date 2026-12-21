@@ -131,6 +131,7 @@ type ToolbarItem = {
     label?: string
     icon?: string
     menu?: ToolbarMenuItem[]
+    focusAfterSelect?: () => void
     onSelect?: (id: string) => void
 }
 
@@ -440,6 +441,9 @@ function ToolbarMenu({ item }: { item: ToolbarItem }) {
             onSelect={(choice) => item.onSelect?.(String(choice.id))}
             mode="popup"
             variant="tabs-overflow"
+            // Restoring trigger focus after dismissal must not reopen the menu.
+            openOnFocus={false}
+            focusAfterSelect={item.focusAfterSelect}
             tabsOverflowSize="sm"
             minPopupWidth={MENU_MIN_WIDTH}
             buttonProps={{
@@ -601,6 +605,12 @@ export function useEnrichedToolbar({
         }
 
         const tip = tipTap
+        // On touch devices TipTap's focus command restores selection a frame after
+        // DOM focus, which can undo a caret movement. Focus the view in one step.
+        const focusAfterSelect = () => {
+            if (tip && !tip.isDestroyed) tip.view.focus()
+            else ed()?.focus?.()
+        }
         const canUndo = !!(tip?.can?.()?.undo?.())
         const canRedo = !!(tip?.can?.()?.redo?.())
         const canSink = !!(tip?.can?.()?.sinkListItem?.('listItem'))
@@ -615,11 +625,12 @@ export function useEnrichedToolbar({
                 icon: HEADINGS.find((h) => h.id === heading)?.icon,
                 active: heading !== 'paragraph',
                 disabled: !!(s.h1?.isBlocking && s.h2?.isBlocking && s.h3?.isBlocking),
+                focusAfterSelect,
                 menu: HEADINGS.map((h) => ({ id: h.id, title: t(h.title), selected: h.id === heading })),
                 onSelect: (id) => {
                     const toggle = HEADING_TOGGLES[id === 'paragraph' ? heading : id]
                     if (toggle && id !== heading) ed()?.[toggle]?.()
-                    ed()?.focus?.()
+                    if (!isWeb) ed()?.focus?.()
                 },
             },
             {
@@ -689,10 +700,11 @@ export function useEnrichedToolbar({
             label: t('Alignment'),
             icon: ALIGNMENTS.find((a) => a.id === align)?.icon,
             active: align !== 'left',
+            focusAfterSelect,
             menu: ALIGNMENTS.map((a) => ({ id: a.id, title: t(a.title), selected: a.id === align })),
             onSelect: (id) => {
                 ed()?.setTextAlignment?.(id === 'left' ? 'auto' : id)
-                ed()?.focus?.()
+                if (!isWeb) ed()?.focus?.()
             },
         })
 
@@ -730,6 +742,7 @@ export function useEnrichedToolbar({
                 id: 'size',
                 label: current?.label,
                 icon: current ? undefined : 'Scaling',
+                focusAfterSelect,
                 menu: MEDIA_SIZES.map((size) => ({ id: size.id, title: `${size.label} · ${size.width}px`, selected: size.width === width })),
                 onSelect: (id) => {
                     const size = MEDIA_SIZES.find((item) => item.id === id)
@@ -756,6 +769,7 @@ export function useEnrichedToolbar({
                     id: 'indent',
                     label: t('Indentation'),
                     disabled: !canSink && !canLift,
+                    focusAfterSelect,
                     menu: [
                         ...(canSink ? [{ id: 'indent', title: t('Indent') }] : []),
                         ...(canLift ? [{ id: 'outdent', title: t('Outdent') }] : []),

@@ -1,3 +1,4 @@
+import { SelectionGroup } from 'app/design/controls/selection-slide';
 import React, { useCallback, useMemo } from "react";
 import { View, ScrollView, Row } from 'app/design/view';
 import { appSetting, isNativeTabsEnabled } from 'app/lib/util';
@@ -162,13 +163,15 @@ export const TabBar = React.memo(function TabBar({
         >
             {/* Same box as the web tab row (TabBar), so pills sit 16px in like the
                 page title: 56px, the 36px pills with 10px above and below. */}
-            <Row className="px-4 gap-2 items-center min-h-14" >
+            <Row className={appSetting('theme', 'conductor', 'native_menu_cnt')}>
                 {hasTabs ? (
-                    <TabList
-                        routes={routes}
-                        index={index}
-                        onSelect={selectTab}
-                    />
+                    <SelectionGroup>
+                        <TabList
+                            routes={routes}
+                            index={index}
+                            onSelect={selectTab}
+                        />
+                    </SelectionGroup>
                 ) : null}
                 {hasLeftColumnMenus ? leftColumnMenus.map((blockItem) => (
                     <LeftColumnMenuDropdown

@@ -1948,6 +1948,7 @@
     .bx-artificer .bx-form-input-datepicker:focus-visible,
     .bx-artificer .bx-form-input-datetime:focus-visible,
     .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html):focus-visible,
+    .bx-artificer .bx-form-input-autotoken-single:focus-within,
     .bx-artificer .bx-form-input-text:focus-visible,
     .bx-artificer .bx-form-input-price:focus-visible {
         @apply ring-1 ring-inset ring-blue-600 dark:ring-blue-500;
@@ -1991,38 +1992,38 @@
     html[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
     html[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html[data-contrast="more"] :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500/80;
     }
     html.dark[data-contrast="more"] :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
             .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
             .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+            .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
             .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
     html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+    html.dark[data-contrast="more"] :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
         @apply ring-gray-500;
     }
     @media (prefers-contrast: more) {
         html:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
         html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500/80;
         }
         html.dark:not([data-contrast="less"]) :is(.bx-switch-track, .bx-artificer .bx-form-input-slider, .bx-artificer .bx-form-input-doublerange, .bx-artificer .bx-form-input-select_multiple,
                 .bx-artificer .bx-form-input-select, .bx-artificer .bx-form-input-number, .bx-artificer .bx-form-input-time,
                 .bx-artificer .bx-form-input-datepicker, .bx-artificer .bx-form-input-datetime,
-                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text,
+                .bx-artificer .bx-form-input-textarea:not(.bx-form-input-html), .bx-artificer .bx-form-input-text:not(.bx-form-input-autotoken-single),
                 .bx-artificer .bx-form-input-price, .bx-artificer .bx-form-input-wrapper-price span):not(:focus-visible),
         html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-wrapper-password, .bx-artificer .bx-search-window-page .bx-search-window-field):not(:has(input:focus-visible)),
-        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
+        html.dark:not([data-contrast="less"]) :is(.bx-artificer .bx-form-input-autotoken-single, .bx-artificer .bx-form-input-html-editor, .bx-artificer .bx-form-input-wrapper:has(> .bx-form-input-html-quill)):not(:focus-within) {
             @apply ring-gray-500;
         }
     }
@@ -2345,7 +2346,20 @@
     }
 
     /* Common elements: Forms: Autosuggestion Input */
-    .bx-artificer .bx-form-input-text.bx-form-input-autotoken {
+    /* Single selection uses the standard input surface. The search field replaces the chip inside it. */
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single {
+        @apply flex items-center py-1;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single > b.val {
+        @apply m-0 min-w-0 whitespace-normal;
+        overflow-wrap: anywhere;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken-single > input.bx-form-input-text {
+        @apply min-h-0 min-w-0 p-0 bg-transparent dark:bg-transparent border-0 outline-none;
+        @apply focus:bg-transparent dark:focus:bg-transparent focus-visible:outline-none;
+        box-shadow: none;
+    }
+    .bx-artificer .bx-form-input-text.bx-form-input-autotoken:where(:not(.bx-form-input-autotoken-single)) {
         @apply flex flex-wrap items-stretch w-full py-2 px-3 ;
         @apply bg-gray-50 dark:bg-gray-900/50 focus:bg-white dark:focus:bg-gray-900;
         @apply border border-gray-300 dark:border-gray-700 focus:border-blue-600 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-600 dark:focus:ring-blue-400 focus:outline-none;
@@ -2689,37 +2703,51 @@
         @apply text-gray-700 dark:text-gray-200 font-medium;
     }
 
-    /* Block header tabs (.bx-db-menu): Studio's segmented switcher (36px track, 10px small-control corners, full-height sliding active plate with 1px inset edge).
-       Uses ::before (instead of isolation + z-index:-1) so a nested More-auto popup inside a tab item is never trapped in a lower stacking context. */
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) {
-        @apply relative inline-flex items-center gap-0 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-black/5 dark:bg-white/5;
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05);
+    /* The public block switches and section links share the small control scale.
+       The link target stays independent of the visible pill at either density. */
+    body:not(.bx-std) {
+        --bx-tab-target: theme('spacing.11');
+        --bx-tab-padding: theme('spacing.3');
+        --bx-tab-font: theme('fontSize.sm');
+        --bx-tab-leading: theme('spacing.5');
+        --bx-tab-gap: theme('spacing[1.5]');
+        --bx-segment-inset: theme('spacing.1');
+        --bx-segment-gap: theme('spacing[0.5]');
+        --bx-segment-radius: calc(theme('spacing[2.5]') * var(--bx-radius-scale));
+        --bx-segment-icon: theme('spacing.4');
+        --bx-segment-shadow: theme('boxShadow.sm');
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm):is(.dark *) {
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    html[data-density="compact"] body:not(.bx-std) {
+        --bx-tab-padding: theme('spacing[2.5]');
+        --bx-tab-font: 0.8125rem;
+        --bx-tab-leading: 1.125rem;
+        --bx-segment-radius: calc(0.5625rem * var(--bx-radius-scale));
+    }
+    /* Keep the plate behind the items without isolating their More popups. */
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *):has(> li.bx-stl-mil-sm, > li > a.bx-stl-mil-sm, > li > div > a.bx-stl-mil-sm) {
+        @apply relative inline-flex items-center bg-black/5 dark:bg-white/5;
+        --bx-segment-inner: max(0px, calc(var(--bx-segment-radius) - var(--bx-segment-inset)));
+        padding: var(--bx-segment-inset);
+        gap: var(--bx-segment-gap);
+        border-radius: var(--bx-segment-radius);
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg]::before {
         content: '';
         position: absolute;
-        top: 0;
-        bottom: 0;
+        inset-block: var(--bx-segment-inset);
         left: 0;
         width: var(--bx-seg-w, 0);
         transform: translateX(var(--bx-seg-x, 0));
-        border-radius: calc(10px * var(--bx-radius-scale));
+        border-radius: var(--bx-segment-inner);
         pointer-events: none;
-        background-color: rgb(255 255 255);
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
-    }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg]:is(.dark *)::before {
-        background-color: rgb(255 255 255 / 0.1);
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+        @apply bg-white dark:bg-gray-700;
+        box-shadow: var(--bx-segment-shadow);
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="empty"]::before {
         opacity: 0;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
-        transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        transition: transform theme('transitionDuration.200') theme('transitionTimingFunction.out'), width theme('transitionDuration.200') theme('transitionTimingFunction.out');
     }
     @media (prefers-reduced-motion: reduce) {
         html:not([data-motion="full"]) body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg="on"]::before {
@@ -2739,58 +2767,53 @@
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm {
-        @apply flex items-center justify-center h-9 py-0 px-3 rounded-[calc(10px_*_var(--bx-radius-scale))] bg-transparent hover:bg-transparent active:bg-transparent ring-0 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-150;
+        @apply flex items-center justify-center py-0 bg-transparent ring-0 font-medium text-gray-600 dark:text-gray-300 transition-colors duration-150;
+        height: calc(var(--bx-control-small) - 2 * var(--bx-segment-inset));
+        padding-inline: var(--bx-tab-padding);
+        border-radius: var(--bx-segment-inner);
+        font-size: var(--bx-tab-font);
+        line-height: var(--bx-tab-leading);
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm > a {
-        @apply flex items-center justify-center h-full px-3 rounded-[calc(10px_*_var(--bx-radius-scale))] text-inherit no-underline;
+        @apply flex items-center justify-center h-full text-inherit no-underline;
+        padding-inline: var(--bx-tab-padding);
+        border-radius: var(--bx-segment-inner);
+    }
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:not(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm:not(.bx-menu-tab-active, .bx-mma-has-active) > a {
+        @apply hover:text-gray-950 dark:hover:text-gray-50 hover:bg-black/5 dark:hover:bg-white/5;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > a.bx-stl-mil-sm,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-item-more-auto > div > a.bx-stl-mil-sm {
         @apply px-2;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm > a,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm > a,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
         @apply text-gray-900 dark:text-white ring-0;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
-        background-color: rgb(255 255 255);
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
+        @apply bg-white dark:bg-gray-700;
+        box-shadow: var(--bx-segment-shadow);
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active.bx-stl-mil-sm:is(.dark *),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > a.bx-stl-mil-sm:is(.dark *),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-menu-tab-active > div > a.bx-stl-mil-sm:is(.dark *) {
-        background-color: rgb(255 255 255 / 0.1);
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
-    }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm,
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm,
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm {
         background-color: transparent;
     }
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active.bx-stl-mil-sm:not(:focus-visible),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > a.bx-stl-mil-sm:not(:focus-visible),
-    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li.bx-menu-tab-active > div > a.bx-stl-mil-sm:not(:focus-visible) {
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active).bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > a.bx-stl-mil-sm:not(:focus-visible),
+    body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *)[data-bx-seg] > li:is(.bx-menu-tab-active, .bx-mma-has-active) > div > a.bx-stl-mil-sm:not(:focus-visible) {
         box-shadow: none;
     }
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm > a:focus-visible,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm:focus-visible,
     body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm:focus-visible {
         @apply outline-none ring-2 ring-inset ring-blue-500;
-    }
-    @media (max-width: 767px) {
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm,
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm > a,
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > a.bx-stl-mil-sm,
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li > div > a.bx-stl-mil-sm {
-            @apply px-2 text-xs;
-        }
-        body:not(.bx-std) .bx-db-menu ul:is(.bx-menu-hor, .bx-menu-custom-hor):not(.bx-menu-submenu-more-auto):not(.bx-popup *) > li.bx-stl-mil-sm:has(> a) {
-            @apply px-0;
-        }
     }
 
     /* Common elements: Vertical menu */
@@ -3089,12 +3112,43 @@
     }
 
     /* Common elements: Page Submenu */
-    /* The current subtab's label in the current tab's colour, as the main menu's and NEO's subtabs. */
-    .bx-artificer .bx-menu-main-submenu .bx-menu-item.bx-menu-tab-active a {
+    /* The whole cell is clickable. Keep the pill centred inside it and
+       exclude the overflow popup, whose links use dropdown row styling. */
+    .bx-artificer .bx-menu-main-submenu > .bx-menu-item > a:has(> .bx-mi-pill) {
+        @apply flex items-center justify-center;
+        min-width: var(--bx-tab-target);
+        min-height: var(--bx-tab-target);
+        height: calc(var(--bx-tab-target) + theme('spacing.2'));
+        padding-block: 0;
+        padding-inline: calc(var(--bx-tab-padding) + var(--bx-tab-gap) / 2);
+        font-size: var(--bx-tab-font);
+        line-height: var(--bx-tab-leading);
+    }
+    .bx-artificer .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-pill {
+        @apply bg-white dark:bg-gray-900 ring-1 ring-inset ring-black/[0.12] dark:ring-white/[0.12];
+        height: var(--bx-control-small);
+        inset-block: 0;
+        inset-inline: calc(var(--bx-tab-gap) / 2);
+        margin-block: auto;
+    }
+    .bx-artificer .bx-menu-main-submenu > .bx-menu-item > a:has(> .bx-mi-pill) > .bx-mi-underline {
+        display: none;
+    }
+    .bx-artificer .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a,
+    .bx-artificer .bx-menu-main-submenu .bx-popup .bx-menu-submenu-more-auto > li.bx-menu-tab-active > a {
         @apply text-blue-700 dark:text-blue-300;
     }
-    .bx-artificer .bx-menu-main-submenu .bx-menu-item.bx-menu-tab-active .bx-mi-underline {
-        @apply bg-blue-500 group-hover:bg-blue-500;
+    .bx-artificer .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
+        @apply bg-blue-100 dark:bg-blue-900/60 ring-blue-500/20;
+    }
+    .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a,
+    .bx-artificer .bx-menu-main-submenu .bx-popup .bx-menu-submenu-more-auto > li:not(.bx-menu-tab-active) > a {
+        @apply hover:text-gray-950 dark:hover:text-gray-50;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .bx-artificer .bx-menu-main-submenu > .bx-menu-item:not(.bx-menu-tab-active, .bx-mma-has-active) > a:hover > .bx-mi-pill {
+            @apply bg-gray-100 dark:bg-gray-800;
+        }
     }
     /* The buttons at the end of the subtab row (the manage menu, BxBaseMenuManage: a profile's or a context's cog) are drawn
        as its tabs (menu_main_submenu.html): the row's full height, the tab's 16px sides, its label colours and hover, and the
@@ -5551,18 +5605,7 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
             padding-block: 0;
         }
     }
-    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-underline {
-        display: none;
-    }
-    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > .bx-menu-item > a > .bx-mi-pill {
-        @apply border border-gray-200 dark:border-gray-700 shadow-sm;
-        height: var(--bx-control-small);
-        inset-block: 0;
-        margin-block: auto;
-    }
-    .bx-artificer.bx-user-unauthorized .bx-main:not(.bx-pt-application) .bx-menu-main-submenu > :is(.bx-menu-tab-active, .bx-mma-has-active) > a > .bx-mi-pill {
-        @apply bg-blue-200/60 dark:bg-blue-900/60 border-transparent;
-    }
+
 }
 
 /* A single column of guest cards in a full-width, unframed results block.
@@ -5599,74 +5642,84 @@ html[data-density="compact"] body:not(.bx-std) .bx-grid-table tbody.bx-grid-tabl
         --bx-post-phone: 1;
     }
 }
-.bx-artificer.bx-user-unauthorized #bx-content-with-cover-wrapper:has(.bx-post-folded) {
-    .bx-cover-gap:has(> .bx-cover-empty:not([style])):not(:has(.bx-cover-actions > *)) {
-        display: none;
+/* While the server streams the rest of the post, the trail and counts
+   are still in their desktop slots. The layout script moves each once. */
+@media (width < theme('screens.lg')) {
+    .bx-artificer.bx-user-unauthorized .bx-post-preparing > .bx-layout-topbottom-area-bar-right {
+        > .bx-layout-row:first-child:has(.bx-post-trail:only-child),
+        .bx-post-byline .sys-author-profile {
+            display: none;
+        }
     }
-    .bx-content-main:has(> .bx-post-folded) {
-        @apply mt-0;
+    .bx-artificer.bx-user-unauthorized #bx-content-with-cover-wrapper:has(.bx-post-folded, .bx-post-preparing) {
+        .bx-cover-gap:has(> .bx-cover-empty:not([style])):not(:has(.bx-cover-actions > *)) {
+            display: none;
+        }
+        .bx-content-main:is(.bx-post-preparing, :has(> .bx-post-folded)) {
+            @apply mt-0;
+        }
     }
-}
-.bx-artificer.bx-user-unauthorized .bx-post-folded {
-    --bx-post-inset: var(--bx-layout-gap, theme('spacing.4'));
-    --bx-post-space: calc(2.5 * var(--bx-density-unit, theme('spacing.1')));
+    .bx-artificer.bx-user-unauthorized :is(.bx-post-folded, :where(.bx-post-preparing) > .bx-layout-topbottom-area-bar-right) {
+        --bx-post-inset: var(--bx-layout-gap, theme('spacing.4'));
+        --bx-post-space: calc(2.5 * var(--bx-density-unit, theme('spacing.1')));
 
-    /* Keep the sidebar below the comments until the desktop breakpoint. */
-    > .bx-layout-row:has(> .bx-layout-bar-right-content) {
-        @apply flex-col;
-        > .bx-layout-col {
-            @apply w-full;
+        /* Keep the sidebar below the comments until the desktop breakpoint. */
+        > .bx-layout-row:has(> .bx-layout-bar-right-content) {
+            @apply flex-col;
+            > .bx-layout-col {
+                @apply w-full;
+            }
         }
-    }
-    .bx-layout-cell > :is(.bx-post-article, .sys-author-profile, .bx-post-trail) {
-        margin-block-start: calc(-1 * var(--bx-post-inset));
-    }
-    .bx-post-byline .sys-author-profile:empty {
-        display: none;
-    }
-    :is(.bx-post-byline, .bx-post-article, .bx-post-details, .bx-post-trail) > .bx-db-container {
-        @apply shadow-none border-0 rounded-none;
-        > .bx-db-content {
-            padding: 0 var(--bx-post-inset);
+        .bx-layout-cell > :is(.bx-post-article, .sys-author-profile, .bx-post-trail) {
+            margin-block-start: calc(-1 * var(--bx-post-inset));
         }
-    }
-    .bx-layout-cell > :is(.bx-post-byline, .bx-post-article, .sys-author-profile, .bx-post-trail) {
-        margin-inline: calc(-1 * var(--bx-post-inset));
-    }
-    .bx-post-byline .sys-author-info {
-        padding-block: var(--bx-post-space);
-    }
-    .bx-post-article .bx-base-text-title-bages {
-        @apply mb-0;
-    }
-    .bx-post-article .bx-base-text-title-bages > h1 {
-        @apply text-2xl leading-tight font-bold mb-0;
-    }
-    .bx-post-details {
-        @apply my-0;
-    }
-    .bx-post-details > .bx-db-container {
-        @apply bg-transparent;
-        > .bx-db-header {
-            @apply sr-only;
+        .bx-post-byline .sys-author-profile:empty {
+            display: none;
         }
-        > .bx-db-content {
-            padding: var(--bx-post-space) 0;
+        :is(.bx-post-byline, .bx-post-article, .bx-post-details, .bx-post-trail) > .bx-db-container {
+            @apply shadow-none border-0 rounded-none;
+            > .bx-db-content {
+                padding: 0 var(--bx-post-inset);
+            }
         }
-    }
-    .bx-post-details .bx-form-row-view-wrapper {
-        @apply grid items-center gap-x-2 py-0 text-sm;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        min-height: var(--bx-control-regular);
-    }
-    .bx-post-details :is(.bx-form-row-view-value, .bx-form-row-view-caption) {
-        @apply min-w-0 break-words text-sm;
-    }
-    .bx-layout-cell > .sys-author-profile {
-        @apply bx-def-color-bg-block;
-        padding: var(--bx-post-space) var(--bx-post-inset);
-    }
-    .bx-post-trail .bx-base-general-breadcrumb {
-        padding-block: var(--bx-post-space);
+        .bx-layout-cell > :is(.bx-post-byline, .bx-post-article, .sys-author-profile, .bx-post-trail) {
+            margin-inline: calc(-1 * var(--bx-post-inset));
+        }
+        .bx-post-byline .sys-author-info {
+            padding-block: var(--bx-post-space);
+        }
+        .bx-post-article .bx-base-text-title-bages {
+            @apply mb-0;
+        }
+        .bx-post-article .bx-base-text-title-bages > h1 {
+            @apply text-2xl leading-tight font-bold mb-0;
+        }
+        .bx-post-details {
+            @apply my-0;
+        }
+        .bx-post-details > .bx-db-container {
+            @apply bg-transparent;
+            > .bx-db-header {
+                @apply sr-only;
+            }
+            > .bx-db-content {
+                padding: var(--bx-post-space) 0;
+            }
+        }
+        .bx-post-details .bx-form-row-view-wrapper {
+            @apply grid items-center gap-x-2 py-0 text-sm;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            min-height: var(--bx-control-regular);
+        }
+        .bx-post-details :is(.bx-form-row-view-value, .bx-form-row-view-caption) {
+            @apply min-w-0 break-words text-sm;
+        }
+        .bx-layout-cell > .sys-author-profile {
+            @apply bx-def-color-bg-block;
+            padding: var(--bx-post-space) var(--bx-post-inset);
+        }
+        .bx-post-trail .bx-base-general-breadcrumb {
+            padding-block: var(--bx-post-space);
+        }
     }
 }

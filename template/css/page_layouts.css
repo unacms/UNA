@@ -119,6 +119,23 @@ html[data-density="compact"] body:not(.bx-std) {
 .bx-media-desktop .bx-db-hide-title-desktop .bx-db-header {
     display: none;
 }
+/* Only blocks with independent actions retain a toolbar when Studio hides the caption. */
+.bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header {
+    flex-wrap: wrap;
+}
+.bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header > .bx-db-menu {
+    min-width: 0;
+    max-width: 100%;
+    flex-basis: max-content;
+}
+:is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
+    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header:has(> .bx-db-menu) {
+    display: flex;
+}
+:is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
+    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header > .bx-db-title {
+    display: none;
+}
 .bx-media-phone .bx-db-hide-bg-phone > .bx-db-container,
 .bx-media-tablet .bx-db-hide-bg-tablet > .bx-db-container,
 .bx-media-desktop .bx-db-hide-bg-desktop > .bx-db-container {

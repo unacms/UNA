@@ -363,8 +363,21 @@ class BxBaseMenuFooter extends BxTemplMenu
         }
 
         // The apps show their language switcher with the site's languages only (the item is sent while there are two or more, see _isVisible).
-        if($a['name'] == 'switch_language')
-            $aResult['languages'] = array_keys(BxDolLanguagesQuery::getInstance()->getLanguages(false, true));
+        if($a['name'] == 'switch_language') {
+            $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+            $aResult['languages'] = array_keys($aLanguages);
+            if(!isLogged())
+                foreach($aLanguages as $sCode => $sLanguage)
+                    $aResult['language_labels'][$sCode] = _t('_sys_menu_item_title_switch_language_current', $sLanguage);
+        }
+
+        if($a['name'] == 'color_scheme' && !isLogged()) {
+            $aResult['title_attr'] = $aResult['title'] ?: _t($a['title_system'] ?? '_sys_menu_item_title_system_color_scheme');
+            foreach(BxTemplFunctions::getInstance()->getColorSchemeOptions() as $aOption) {
+                $aOption['icon'] = BxDolIconset::getObjectInstance()->getIcon($aOption['icon']);
+                $aResult['color_schemes'][] = $aOption;
+            }
+        }
 
         if(!$this->_isTextItem($a))
             return $aResult;

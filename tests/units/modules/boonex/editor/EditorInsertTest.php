@@ -36,6 +36,13 @@ class EditorInsertTest extends BxDolTestCase
         $this->assertStringNotContainsString('static prepare', $s);
     }
 
+    public function testCodeIsSavedEscaped(): void
+    {
+        $s = self::script();
+        $this->assertStringContainsString('edjsHTML({code: bx_ex_editor_custom_parser_code,', $s);
+        $this->assertStringContainsString("'<pre><code>' + $('<div>').text(block.data.code).html() + '</code></pre>'", $s);
+    }
+
     public function testOnlyTheLastSaveReachesTheForm(): void
     {
         $this->assertStringContainsString("if (iCurrent !== iSave)\n                return;", self::script());

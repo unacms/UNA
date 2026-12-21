@@ -1,3 +1,5 @@
+import { SelectionGroup } from 'app/design/controls/selection-slide'
+import { SelectionItem } from 'app/design/controls/selection-control'
 import { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo, memo, createContext, useContext } from 'react'
 import { Text, headingProps } from 'app/design/typography'
 import { View, Row, Pressable } from 'app/design/view'
@@ -42,7 +44,7 @@ import {
 } from './shared-ui'
 import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
-import { LeadCardContext } from 'app/context/lead-card'
+import { LeadCardProvider } from 'app/context/lead-card'
 import { guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
@@ -320,7 +322,7 @@ export const TabScene = ({
         <ListScene
             route={sceneRoute}
             separateGridBlocks={guestGrid}
-            guestLeadId={layoutName === 'profile' ? undefined : seededPage?.data?.[0]?.id}
+            guestLeadPage={layoutName === 'profile' ? undefined : seededPage}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}
@@ -350,7 +352,7 @@ export const TabScene = ({
     )
 
     const lead = guestGallery && guestGalleryLead(pageRoute)
-    if (lead) return <LeadCardContext.Provider value={lead}>{scene}</LeadCardContext.Provider>
+    if (lead) return <LeadCardProvider item={lead} priority="all">{scene}</LeadCardProvider>
     if (!fillViewport) return scene
     return <View className="h-full min-h-0">{scene}</View>
 };
@@ -736,12 +738,12 @@ const AddMenu = ({ menu, filter, only, style = 'glass', actionStyle = style, con
 const TabMenuContext = createContext(null)
 
 /** Inline pill inside DynamicMenu. */
-function TabMenuItem({ item }) {
+function TabMenuItem({ item, visibleItemsCount }) {
     const { selectedIndex, onSelect } = useContext(TabMenuContext)
     return (
         <TabItem
             item={item}
-            selectedIndex={selectedIndex}
+            selectedIndex={selectedIndex < visibleItemsCount ? selectedIndex : -1}
             onPress={onSelect}
         />
     )
@@ -801,15 +803,8 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
 const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
     const { selectedIndex } = useContext(TabMenuContext)
     return (
-        <View className="pr-3">
-            <NeoButton
-                style="borderless"
-                controlSize="small"
-                borderShape="circle"
-                image="ChevronDown"
-                interactive
-                selected={visibleItemsCount <= selectedIndex}
-            />
+        <View className="pr-3 web:z-auto">
+            <SelectionItem section dropdown icon="ChevronDown" selected={visibleItemsCount <= selectedIndex} />
         </View>
     )
 })
@@ -865,33 +860,36 @@ const TabMenu = function TabMenu({
 
     return (
         <TabMenuContext.Provider value={menuContext}>
-            {!conductorTheme.menu_is_dynamic ? (
-                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
-                    <View className={menuClasses} {...menuMarks}>
-                        <TabList
-                            routes={routes}
-                            index={selectedIndex}
-                            onSelect={onSelect}
-                            itemWrapperClassName=""
-                        />
+            <SelectionGroup>
+                {!conductorTheme.menu_is_dynamic ? (
+                    <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                        <View className={menuClasses} {...menuMarks}>
+                            <TabList
+                                routes={routes}
+                                index={selectedIndex}
+                                onSelect={onSelect}
+                                itemWrapperClassName=""
+                            />
+                        </View>
                     </View>
-                </View>
-            ) : (
-                <DynamicMenu
-                    name={name}
-                    offsetWidth={80}
-                    ButtonEx={TabMenuButtonEx}
-                    MenuItemEx={TabMenuItemEx}
-                    MenuItem={TabMenuItem}
-                    containerClasses="w-full justify-between "
-                    items={filteredItems}
-                    isButtonOutside={false}
-                    menuClasses={menuClasses}
-                    menuExClasses="mr-auto ml-4 items-end"
-                    triggerAccessibilityLabel={t('More options')}
-                    triggerClassName="u-neo-btn-link hit-area-4"
-                />
-            )}
+                ) : (
+                    <DynamicMenu
+                        name={name}
+                        offsetWidth={80}
+                        ButtonEx={TabMenuButtonEx}
+                        MenuItemEx={TabMenuItemEx}
+                        MenuItem={TabMenuItem}
+                        containerClasses="w-full justify-between "
+                        items={filteredItems}
+                        isButtonOutside={false}
+                        menuClasses={`${menuClasses} web:z-auto`}
+                        itemWrapperClassName="web:z-auto"
+                        menuExClasses="mr-auto ml-4 items-end"
+                        triggerAccessibilityLabel={t('More options')}
+                        triggerClassName={appSetting('theme', 'selection').target}
+                    />
+                )}
+            </SelectionGroup>
         </TabMenuContext.Provider>
     )
 }
@@ -1446,9 +1444,11 @@ export function TopSidebar({
                 <View className={`${widthClass} mx-auto w-full`}>
                     {/* First line, from lg: below it the page header shows the title and the actions. A page whose title
                         is off (Studio → Pages → page → Title) has none: its Add goes to the end of the tab row. */}
-                    {/* Without the title row the page keeps its heading, for screen readers only. */}
-                    {!showTitle && !!srTitle && (
-                        <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+                    {/* The compact header's label is plain text. Supply the heading only while its desktop row is absent. */}
+                    {!!srTitle && (
+                        <Text {...headingProps(1)} className={showTitle ? `sr-only ${conductorTheme.hide_top_menu_from}:hidden` : 'sr-only'}>
+                            {srTitle}
+                        </Text>
                     )}
                     {showTitle && (
                         // 44px icon with 10px above and below: the 64px strip of a compact profile cover, the group centred in it.
@@ -1495,6 +1495,10 @@ export function TopSidebar({
             style={styles}
             className={`${!omitDefaultBackground ? conductorTheme.menu : ''} ${isHideOnDesktop ? conductorTheme.hide_top_menu_from + ':hidden' : ''}`}
         >
+            {/* A section's desktop heading lives in the sidebar, which this bar replaces on narrow screens. */}
+            {layoutName === 'navigator' && !!srTitle && (
+                <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+            )}
             <View
                 className={`${isHideOnDesktop ? '' : 'mx-auto'} ${widthClass} mx-auto`}
             >
@@ -1563,6 +1567,7 @@ export const TabBar = ({
     const { t } = useTranslation()
     const menuSettings = getMenuSettings(menu.object, menu.config, menu)
     const isDesktop = useIsDesktop()
+    const { currentUser } = useCurrentUser()
     // Left-column menus and the Filters trigger sit at the end of the tab row while the left
     // panel is off screen (below its breakpoint, which can be wider than `isDesktop`).
     const hasLeftColumnMenus = (showLeftColumnMenus ?? !isDesktop) && leftColumnMenus.length > 0
@@ -1605,8 +1610,8 @@ export const TabBar = ({
             actionButtons={<AddMenu menu={menu} filter="hideInTopBar" actionStyle="glassProminent" labelled />}
             // No section name where the page's title is off on desktop: the Add button moves to the tab row's end.
             title={showTitle ? t(menuSettings?.name) : ''}
-            // On desktop the page's heading stays for screen readers (below it the page header names the page).
-            srTitle={!showTitle && isDesktop ? t(menuSettings?.name) : ''}
+            // Guest sections retain a level-one heading at narrow widths even when the visible title is off.
+            srTitle={!currentUser || (!showTitle && isDesktop) ? t(menuSettings?.name) : ''}
             icon={sectionIcon}
             contentWidth={contentWidth}
         >

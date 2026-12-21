@@ -14,6 +14,8 @@
  */
 class BxPostsPageEntry extends BxBaseModTextPageEntry
 {
+    protected $_aGuestPostCells = null;
+
     public function __construct($aObject, $oTemplate = false)
     {
         $this->MODULE = 'bx_posts';
@@ -47,8 +49,10 @@ class BxPostsPageEntry extends BxBaseModTextPageEntry
             return;
 
         $sRole = $this->_getGuestPostRole($aBlock);
-        if ($sRole)
+        if ($sRole) {
             $aBlock['class'] = 'bx-post-' . $sRole;
+            $aBlock['guest_post_role'] = $sRole;
+        }
     }
 
     protected function _getGuestPostRole($aBlock)
@@ -77,12 +81,39 @@ class BxPostsPageEntry extends BxBaseModTextPageEntry
         };
     }
 
+    // Record only blocks the viewer actually gets, including cache hits.
+    protected function _getBlockCodeWithCache(&$aBlock, $iAsync = 0)
+    {
+        $sCode = parent::_getBlockCodeWithCache($aBlock, $iAsync);
+        if ($this->_aGuestPostCells !== null && $sCode) {
+            $sRole = $aBlock['guest_post_role'] ?? '';
+            if ($sRole === 'article' && bx_mb_strpos($sCode, 'bx-base-text-title-bages') === false)
+                $sRole = '';
+            $this->_aGuestPostCells[(int)$aBlock['cell_id']][] = $sRole;
+        }
+
+        return $sCode;
+    }
+
+    protected function _canPrepareGuestPost($aCells)
+    {
+        $aSide = $aCells[3] ?? [];
+        return ($aCells[1] ?? []) === ['trail']
+            && array_slice($aCells[2] ?? [], 0, 2) === ['byline', 'article']
+            && (($aSide[0] ?? '') === 'details' || array_slice($aSide, 0, 2) === ['context', 'details']);
+    }
+
     protected function _getPageCode()
     {
+        if (isLogged() || !$this->_isDefaultPostLayout())
+            return parent::_getPageCode();
+
+        $this->_aGuestPostCells = [];
         $sCode = parent::_getPageCode();
-        if (!isLogged() && $this->_isDefaultPostLayout())
-            $sCode .= $this->_oModule->_oTemplate->parseHtmlByName('guest_post.html', []);
-        return $sCode;
+        if ($this->_canPrepareGuestPost($this->_aGuestPostCells))
+            $sCode = $this->_oModule->_oTemplate->parseHtmlByName('guest_post_start.html', []) . $sCode;
+        $this->_aGuestPostCells = null;
+        return $sCode . $this->_oModule->_oTemplate->parseHtmlByName('guest_post.html', []);
     }
 
     protected function _setSubmenu($aParams)

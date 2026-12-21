@@ -71,6 +71,24 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString("'$sKey'", $sEditor);
     }
 
+    public function testQuillKeepsStudioControlsAndKeyboardAccessInNarrowEditors(): void
+    {
+        $sJs = self::read('inc/js/editor.quill.js');
+        $sEditor = self::read('template/scripts/BxBaseEditorQuill.php');
+        $sCss = self::read('template/css/editor.quill.css');
+
+        $this->assertStringContainsString("header.replaceChildren(icon('type'), icon('chevron-down'))", $sJs);
+        $this->assertStringContainsString('align.options.append(direction)', $sJs);
+        $this->assertStringContainsString("more.type = 'button'", $sJs);
+        $this->assertStringContainsString("more.setAttribute('aria-expanded', String(open))", $sJs);
+        foreach (['_sys_show_more', '_sys_show_less'] as $sKey)
+            $this->assertStringContainsString("'$sKey'", $sEditor);
+        $this->assertStringContainsString('bxToolbarObserver.observe(toolbar)', $sJs);
+        $this->assertStringContainsString('bxToolbarObserver.disconnect()', $sEditor);
+        $this->assertStringContainsString(':not(.bx-ql-open) .bx-ql-extra', $sCss);
+        $this->assertStringNotContainsString('.ql-picker-item::before', $sCss, 'The text style choices keep their labels.');
+    }
+
     public function testEmptyToolbarEditorJsHidesBlockToolbar(): void
     {
         $sEditorCss = self::read('modules/boonex/editor/template/css/main.css');

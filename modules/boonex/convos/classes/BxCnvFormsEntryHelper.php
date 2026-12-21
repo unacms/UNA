@@ -21,12 +21,14 @@ class BxCnvFormsEntryHelper extends BxBaseModTextFormsEntryHelper
 
     public function deleteData ($iContentId, $aContentInfo = false, $oProfile = null, $oForm = null)
     {
-        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iProfileId = bx_get_logged_profile_id();
+        if(!$iProfileId)
+            return _t('_sys_txt_access_denied');
 
-        if ($sErrorMsg = $this->_oModule->deleteConvoForever ($iContentId))
+        if($sErrorMsg = $this->_oModule->deleteConvoForever ($iContentId, $iProfileId))
             return $sErrorMsg;
 
-        if ($sResult = $this->onDataDeleteAfter ($aContentInfo[$CNF['FIELD_ID']], $aContentInfo, $oProfile))
+        if($sResult = $this->onDataDeleteAfter ($iContentId, $aContentInfo, $oProfile))
             return $sResult;
 
         /**
@@ -37,7 +39,7 @@ class BxCnvFormsEntryHelper extends BxBaseModTextFormsEntryHelper
          * - $object_id - conversation id
          * @hook @ref hook-bx_convos-deleted
          */
-        bx_alert($this->_oModule->getName(), 'deleted', $aContentInfo[$CNF['FIELD_ID']]);
+        bx_alert($this->_oModule->getName(), 'deleted', $iContentId);
 
         return '';
     }

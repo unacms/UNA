@@ -64,3 +64,25 @@ test('an empty, missing, filtered, showcase or later page stays in its normal la
         assert.equal(canStackPostSidebar(layout, thread, [info, block]), false);
     }
 });
+
+const context = {
+    source: 'example:entity_context',
+    content: [{ type: 'profiles_list', data: { guest_context: {}, data: [{ id: 5 }] } }],
+};
+
+test('the default guest context stays between the comments and Featured list', () => {
+    assert.ok(canStackPostSidebar(layout, thread, [context, info, list]));
+    assert.equal(canStackPostSidebar(layout, thread, [info, context, list]), false);
+    assert.equal(canStackPostSidebar(layout, thread, [context, list, info]), false);
+    assert.equal(canStackPostSidebar(layout, thread, [context, info, list, list]), false);
+});
+
+test('context overrides and unrelated or missing profile lists retain their placement', () => {
+    for (const block of [
+        null, { ...context, source: 'other:entity_context' },
+        { ...context, hidden_on: 'mobile' }, { ...context, config_api: { position: 'top' } },
+        { ...context, content: [...context.content, { type: 'form' }] },
+        { ...context, content: [{ type: 'profiles_list' }] },
+        { ...context, content: [{ type: 'profiles_list', data: { guest_context: {}, data: [] } }] },
+    ]) assert.equal(canStackPostSidebar(layout, thread, [block, info, list]), false);
+});

@@ -397,18 +397,8 @@ class BxAdsFormEntry extends BxBaseModTextFormEntry
 
     protected function _isChangeUserForAdmins($sDisplay)
     {
-        $CNF = &$this->_oModule->_oConfig->CNF;
-
-        if(!$this->_bAllowChangeUserForAdmins)
-            return false;
-
-        if(strpos($sDisplay, '_add') !== false)
-            return $sDisplay != $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'];
-
-        if(strpos($sDisplay, '_edit') !== false)
-            return true;
-
-        return false;
+        // Ads uses a separate edit display for each category type.
+        return $this->_bAllowChangeUserForAdmins && (str_ends_with($sDisplay, '_edit') || $sDisplay == $this->_oModule->_oConfig->CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT_BUDGET']);
     }
     
     protected function _getAuthorId()

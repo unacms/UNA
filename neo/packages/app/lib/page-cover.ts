@@ -96,3 +96,16 @@ export function guestHeaderTitleClass(page: PageTitleSettings, override?: boolea
     if (phone) return tablet ? 'lg:hidden' : 'sm:hidden';
     return tablet ? 'hidden sm:flex lg:hidden' : null;
 }
+
+/** Mirror CoverArt's fallback and let the browser pick a single desktop image. */
+export function pageCoverArtHints(light: string | undefined, dark: string | undefined, desktop: number) {
+    const media = `(min-width: ${desktop}px)`;
+    if (light && dark && light !== dark) {
+        return [
+            { src: light, media: `${media} and (prefers-color-scheme: light)` },
+            { src: dark, media: `${media} and (prefers-color-scheme: dark)` },
+        ];
+    }
+    const src = light || dark;
+    return src ? [{ src, media }] : [];
+}
