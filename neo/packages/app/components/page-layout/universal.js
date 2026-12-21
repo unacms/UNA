@@ -1,3 +1,4 @@
+import { useGuestWiki } from 'app/components/elements/wiki/use-guest-wiki';
 import { View } from 'app/design/view';
 import { appSetting, LAYOUT_BREAKPOINTS } from 'app/lib/util'
 import { memo, useMemo } from 'react';
@@ -53,6 +54,7 @@ const LAYOUT_CONFIGS = {
 
 function PageContentUniversal({ children, data, layoutName, pageClasses }) {
     const currentBreakpoint = useBreakpoint();
+    const guestWiki = useGuestWiki(data.module === 'bx_wiki' && !data.user);
     const uri = data.uri;
     const { contentWidth, padding, paddingTiers, gap } = pageClasses ?? {};
     const cellsCustomConfig = appSetting('layouts', uri);
@@ -85,7 +87,11 @@ function PageContentUniversal({ children, data, layoutName, pageClasses }) {
         { key: 'cell_right', defaultSize: 25, minSize: 10, breakpoint: 'lg', data: data.elements?.['cell_right'], chd: children.find((c) => c.key === 'cell_right') }
     ] : cells.filter((c) => c.area === 'mid');
 
-    const panelCells = midCells.filter((cell) => hasData(cell?.data) && !isRowLayout(cell, currentBreakpoint));
+    // A single parsed column already fills the group. Keep its row mounted when
+    // hydration resolves the breakpoint so guests don't lose server content.
+    const populated = midCells.filter(cell => hasData(cell.data));
+    const singleWikiRow = guestWiki && isParsedLayout && populated.length === 1;
+    const panelCells = singleWikiRow ? [] : populated.filter(cell => !isRowLayout(cell, currentBreakpoint));
     const handleClassName = handleGapClasses(gap);
 
     return (
@@ -121,9 +127,9 @@ function PageContentUniversal({ children, data, layoutName, pageClasses }) {
                             })}
                         </PanelGroup>
                     )}
-                    {midCells.map((cell, i) => {
-                        return <PanelRow key={cell.key} gapClass={gap} currentBreakpoint={currentBreakpoint} cell={cell} />
-                    })}
+                    {populated.map(cell => (
+                        <PanelRow key={cell.key} gapClass={gap} currentBreakpoint={currentBreakpoint} cell={cell} fullWidth={singleWikiRow} />
+                    ))}
                     {bottomCell?.data?.length > 0 && <PanelRow gapClass={gap} cell={bottomCell} currentBreakpoint={currentBreakpoint} />}
                 </PageChromeProvider>
             </View>
@@ -131,8 +137,8 @@ function PageContentUniversal({ children, data, layoutName, pageClasses }) {
     )
 }
 
-const PanelRow = memo(({ cell, currentBreakpoint, gapClass }) => {
-    return (hasData(cell?.data) && isRowLayout(cell, currentBreakpoint)) && (
+const PanelRow = memo(({ cell, currentBreakpoint, gapClass, fullWidth }) => {
+    return (hasData(cell?.data) && (fullWidth || isRowLayout(cell, currentBreakpoint))) && (
         <View className={`w-full  ${gapClass}`}>
             {cell.chd}
         </View>
