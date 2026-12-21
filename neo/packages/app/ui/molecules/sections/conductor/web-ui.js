@@ -50,6 +50,7 @@ import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
+import GuestPaging from 'app/components/elements/guest-paging'
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { useInplacePage } from 'app/context/inplace-edit'
 import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks'
@@ -251,6 +252,7 @@ export const TabScene = ({
                     scene.paddings
                 )
                 : null}
+            {seededPage?.guest_pagination && !keyword && <GuestPaging links={seededPage.guest_pagination} />}
             <Snackbar
                 visible={hasNewData}
                 onPress={() => {
@@ -269,6 +271,8 @@ export const TabScene = ({
             />
         </>
     ), [
+        seededPage,
+        keyword,
         pageRoute?.endpoint?.request_url,
         pageRoute?.endpoint?.params?.per_page,
         listItems?.length,

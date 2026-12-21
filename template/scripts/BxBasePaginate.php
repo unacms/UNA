@@ -43,6 +43,24 @@ class BxBasePaginate extends BxDolPaginate
         ];
     }
 
+    /** App links use the same enabled buttons, offsets and labels as the HTML pager. */
+    public function getPageLinks()
+    {
+        $aLinks = [];
+        foreach($this->_aButtonsConf as $aButton) {
+            $sName = $aButton['name'];
+            $sMethod = bx_gen_method_name($sName);
+            if(!$aButton['active'] || !$this->{'is' . $sMethod . 'Avail'}())
+                continue;
+
+            $sUrl = $this->_getPageChangeUrl($this->{'_getReplacement' . $sMethod}());
+            if(str_starts_with($sUrl, BX_DOL_URL_ROOT))
+                $aLinks[$sName] = ['url' => bx_api_get_relative_url($sUrl), 'label' => $this->_getButtonLabel($sName)];
+        }
+
+        return $aLinks;
+    }
+
     /**
      * Get default paginate, it is better to use it on the whole page.
      * @param $iStart - @see setStart.
