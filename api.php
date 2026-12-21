@@ -79,19 +79,8 @@ foreach ($aRequest as $i => $v)
 if (!isset($sClass))
     $sClass = 'Module';
 
-foreach ($a as $v) {
-    if (!isset($$v)) {
-        header('HTTP/1.0 404 Not Found');
-        header('Status: 404 Not Found');
-        BxDolLanguages::getInstance();
-        echo json_encode(['status' => 404, 'error' => _t("_sys_request_page_not_found_cpt")]);
-        exit;
-    }
-}
-
-// check if service exists
-
-if (!BxDolRequest::serviceExists($sModule, $sMethod, $sClass)) {
+// A malformed service route and a missing service have the same response.
+if (!isset($sModule, $sMethod) || !BxDolRequest::serviceExists($sModule, $sMethod, $sClass)) {
     header('HTTP/1.0 404 Not Found');
     header('Status: 404 Not Found');
     BxDolLanguages::getInstance();
@@ -127,7 +116,7 @@ $mixedRet = BxDolService::callExternal($sModule, $sMethod, $aParams, $sClass);
 
 if (is_array($mixedRet) && isset($mixedRet['error'])) {
     if ($sModule === 'system' && $sClass === 'TemplServicePages'
-        && bx_api_is_missing_guest_page($sMethod, $_SERVER['REQUEST_METHOD'] ?? '', isLogged(), $mixedRet)) {
+        && BxBaseServicePages::isMissingGuestPage($sMethod, $_SERVER['REQUEST_METHOD'] ?? '', isLogged(), $mixedRet)) {
         header('HTTP/1.0 404 Not Found');
         header('Status: 404 Not Found');
         header('Cache-Control: private, no-store');

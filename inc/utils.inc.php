@@ -3708,16 +3708,6 @@ function bx_api_check_access()
 }
 
 /**
- * A guest page lookup can explicitly report a missing route. Other service
- * error codes are application values, not necessarily HTTP statuses.
- */
-function bx_api_is_missing_guest_page($sMethod, $sRequestMethod, $bLogged, $aError)
-{
-    return $sMethod === 'get_page_by_request' && !$bLogged && in_array($sRequestMethod, ['GET', 'HEAD'], true)
-        && ($aError['code'] ?? null) === 404 && ($aError['data']['page_status'] ?? null) === 404;
-}
-
-/**
  * HTTP caching for an API answer. A guest's GET to a service that answers every guest the same (the
  * module's `is_cacheable_service` for these parameters, see BxDolModule::serviceIsCacheableService) may
  * be kept by browsers and shared caches for a minute, with an ETag; a matching If-None-Match gets 304.
