@@ -26,7 +26,8 @@ export const settingsForms = {
          * Floating labels: the caption rests inside the field like a placeholder, then moves to
          * its top once the field is focused or has a value. `null` follows UNA (Studio > Designer >
          * Settings, or a form display's own style; regular labels unless UNA says adaptive).
-         * `false` never floats labels, `true` floats them in every form.
+         * `false` never floats labels, `true` floats them in every form. A list of form names
+         * (display names, as `without_captions`) floats them in those forms when UNA sends no style.
          */
         adaptive_labels: null,
         visibility_control_names: [

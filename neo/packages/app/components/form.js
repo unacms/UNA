@@ -769,7 +769,7 @@ function FormContent({
         const lastNonHiddenIndex = lastNonHiddenIndexFromEnd === -1 ? -1 : inputs.length - 1 - lastNonHiddenIndexFromEnd;
 
         // One style for the whole form, set in UNA; fields that can't float a label keep it above.
-        const labelStyle = resolveLabelStyle(formBundle.form?.params?.label_style);
+        const labelStyle = resolveLabelStyle(formBundle.form?.params?.label_style, [name, formBundle.form?.params?.display]);
         const requiredMark = resolveRequiredMark(formBundle.form?.params?.required_mark);
 
         inputs = inputs.map((input, index) => ({
