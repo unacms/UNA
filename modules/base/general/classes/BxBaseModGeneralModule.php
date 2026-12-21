@@ -4017,7 +4017,8 @@ class BxBaseModGeneralModule extends BxDolModule
     {
         $aPaging = $oSearch->aCurrent['paginate'] ?? [];
         if(empty($aPaging['num']) || empty($aPaging['perPage']) || empty($aBlock['object']) ||
-            !empty($oSearch->aCurrent['api_request_url']) || isset($_GET['search']) || ($_GET['type'] ?? '') !== '' ||
+            !empty($oSearch->aCurrent['api_request_url']) || ($_GET['type'] ?? '') !== '' ||
+            isset($_GET['search']) || isset($_GET['keyword']) || isset($_GET['ownerName']) || isset($_GET['userID']) ||
             (empty($aPaging['on_top']) && isset($aPaging['on_bottom']) && !$aPaging['on_bottom']))
             return [];
 

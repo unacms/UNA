@@ -377,8 +377,8 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
                 $aCreated[] = $this->insertDiscussion($iProfile, 'Guest paging ' . $i);
             $this->bxBecomeGuest();
             $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
-            foreach([0, 6] as $iStart) {
-                $_GET = ['api' => 1, 'i' => 'discussions', 'params' => ['discussions', '', json_encode(['start' => $iStart])]];
+            foreach([[0, []], [6, []], [0, ['keyword' => 'paging']]] as [$iStart, $aFilter]) {
+                $_GET = $aFilter + ['api' => 1, 'i' => 'discussions', 'params' => ['discussions', '', json_encode(['start' => $iStart] + $aFilter)]];
                 $this->resetForumModule();
                 BxDolService::cleanMemoryCache();
                 unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_overview']);
@@ -389,6 +389,10 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
                         if(($aBlock['content'][0]['data']['params']['type'] ?? '') === 'updated')
                             $aLinks = $aBlock['content'][0]['data']['guest_pagination'] ?? [];
 
+                if ($aFilter) {
+                    $this->assertSame([], $aLinks, 'Never drop the keyword when changing pages.');
+                    continue;
+                }
                 $sDirection = $iStart ? 'prev' : 'next';
                 $this->assertSame(_t('_sys_paginate_' . $sDirection), $aLinks[$sDirection]['label'] ?? null);
                 $this->assertSame('/discussions?start=' . (6 - $iStart) . '&per_page=6', $aLinks[$sDirection]['url']);

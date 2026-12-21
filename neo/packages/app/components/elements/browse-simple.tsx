@@ -1,7 +1,7 @@
 /**
  * Static browse renderer (`browse_simple` in elements/_map).
  *
- * Does not fetch or paginate: maps already-loaded `data.data` items to Unit
+ * Renders UNA paging links when supplied and maps already-loaded `data.data` items to Unit
  * cards. Views: list (default), row, gallery (`BrowseSimpleView`). Optional
  * `limit_by`.
  *
