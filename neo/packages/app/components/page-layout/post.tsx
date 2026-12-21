@@ -19,6 +19,7 @@ import {
 } from 'app/ui/molecules/page/resizable-panels'
 import { useSetFooter, useHeaderHeight } from 'app/context/jotai/layout';
 import { PageFooter } from 'app/components/nav/menu-footer';
+import { appStatic } from 'app/lib/app-static';
 import { PageHeaderOptions } from 'app/ui/molecules/header/options';
 import { useSafeAreaInsets, getWindowSafeAreaInsets } from 'app/lib/hooks/router'
 import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sticky-header-offset'
@@ -420,7 +421,8 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
 
     // The site footer belongs after the entire page, outside the scrolling thread
     // and resizable columns. Let short guest pages share the viewport with it.
-    const guestFooter = isWeb && guestEntry ? <PageFooter /> : null;
+    // A project may draw its own (`components_guest_footer` in customization/static.js).
+    const guestFooter = isWeb && guestEntry ? (appStatic('components_guest_footer', undefined) ?? <PageFooter />) : null;
     // Keep a permitted guest composer in flow above the footer. A thread
     // without inputs must not leave a fixed wash over the footer controls.
     const guestComposer = guestFooter && commentsForm?.data?.inputs ? (
