@@ -209,13 +209,21 @@ class LinkPreviewPrivacyTest extends BxDolIntegrationTestCase
         $sObject = BxDolPageQuery::getPageObjectNameByURI('view-persons-profile');
         $oDb = BxDolDb::getInstance();
         $sStatus = $oProfile->getStatus();
+        // Keep pending profile data out of the shared profile instance used by other tests.
+        $sProfileKey = 'BxDolProfile_' . $oProfile->id();
+        unset($GLOBALS['bxDolClasses'][$sProfileKey]);
         $sUpdate = "UPDATE `sys_profiles` SET `status` = :status WHERE `id` = :id";
-        $getPage = static function ($iId) use ($sObject) {
+        $getPage = static function ($iId, $bRestrict = false) use ($sObject) {
             BxDolDb::getInstance()->cleanMemoryAll();
             $GLOBALS['glMemCache'] = [];
             unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
             $_GET = ['i' => 'view-persons-profile', 'id' => $iId, 'api' => 1];
-            return BxDolPage::getObjectInstanceByURI('view-persons-profile')->getPageAPI();
+            $oPage = BxDolPage::getObjectInstanceByURI('view-persons-profile');
+            if ($bRestrict) {
+                $oDefinition = new ReflectionProperty($oPage, '_aObject');
+                $oDefinition->setValue($oPage, array_merge($oDefinition->getValue($oPage), ['visible_for_levels' => 0]));
+            }
+            return $oPage->getPageAPI();
         };
 
         try {
@@ -235,12 +243,15 @@ class LinkPreviewPrivacyTest extends BxDolIntegrationTestCase
                 'text' => _t('_sys_txt_profile_not_available_text'),
             ], $aData['guest_not_found'] ?? null);
 
+            $this->assertArrayNotHasKey('guest_not_found', $getPage($iContentId, true));
+
             $oDb->query($sPrivacy, ['value' => BX_DOL_PG_HIDDEN, 'id' => $iContentId]);
             $aHidden = $getPage($iContentId);
             $this->assertSame(404, $aHidden['page_status']);
             $this->assertArrayNotHasKey('guest_not_found', $aHidden);
         }
         finally {
+            $GLOBALS['bxDolClasses'][$sProfileKey] = $oProfile;
             $oDb->query($sUpdate, ['status' => $sStatus, 'id' => $oProfile->id()]);
             unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
             $oModule->setProfileId($iProfileWas);

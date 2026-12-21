@@ -195,11 +195,15 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
 
     public function getPageAPI ($aBlocks = [])
     {
+        // A privacy denial may substitute the closed page during rendering.
+        $aRequestedPage = $this->_aObject;
         $aPage = parent::getPageAPI($aBlocks);
 
         // A locked page stays a generic 403. Never send the profile or its moderation status.
         if (($aPage['page_status'] ?? 0) === 404 && !isLogged() && $this->_oProfile && !$this->_oProfile->isActive()
-            && (string)($this->_aContentInfo['allow_view_to'] ?? '') === BX_DOL_PG_ALL)
+            && defined('BX_DOL_PG_ALL') && (string)($this->_aContentInfo['allow_view_to'] ?? '') === BX_DOL_PG_ALL
+            && BxDolPage::_isVisiblePage($aRequestedPage) === true
+            && $this->_oModule->checkAllowedView($this->_aContentInfo) === CHECK_ACTION_RESULT_ALLOWED)
             $aPage['guest_not_found'] = $this->_getProfileUnavailableMessage();
 
         return $aPage;
