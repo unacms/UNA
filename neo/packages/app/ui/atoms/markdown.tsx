@@ -341,7 +341,7 @@ type MarkdownProps = {
     innerRef?: Ref<any>
 }
 
-export default function ElementMarkdown({ renderOnServer = false, data, customClassName, className = '', innerRef }: MarkdownProps) {
+export default function ElementMarkdown({ renderOnServer = false, data, customClassName, className = '', innerRef }: Readonly<MarkdownProps>) {
     const { colors } = useTheme()
     const mutedBg = useThemeValue('rgba(3,7,18,0.05)', 'rgba(255,255,255,0.06)')
     const borderColorFallback = useThemeValue('rgba(3,7,18,0.12)', 'rgba(255,255,255,0.12)')
