@@ -55,9 +55,17 @@ export function tabIconForPages(tabs: readonly SectionTab[], pages: readonly unk
     return siteMenuIconForPages(tabs.map(({ icon, url }) => ({ icon, link: url })), pages);
 }
 
-/** A guest document has no measured width. Only draw an icon that all web tiers agree on. */
-export function initialGuestTabIcon(uri: string, tabsAt: (tier: string) => readonly SectionTab[]): string | null {
-    const icon = tabIconForPages(tabsAt('phone'), [uri]);
-    if (!icon || icon !== tabIconForPages(tabsAt('tablet'), [uri])) return null;
-    return icon === tabIconForPages(tabsAt('desktop'), [uri]) ? icon : null;
+/**
+ * The document's guest menu can supply the icon even when the saved navigation is older.
+ * Before the width is known, only use a document choice shared by every web tier.
+ * A configured absence also wins over a stale icon. With tier-specific choices or no
+ * document menu, keep using the normal tab list.
+ */
+export function sectionTabIcon(uri: string | undefined, tabs: readonly SectionTab[], tabsAt?: (tier: string) => readonly SectionTab[]): string | null {
+    if (!uri) return null;
+    if (tabsAt) {
+        const icon = tabIconForPages(tabsAt('phone'), [uri]);
+        if (icon === tabIconForPages(tabsAt('tablet'), [uri]) && icon === tabIconForPages(tabsAt('desktop'), [uri])) return icon;
+    }
+    return tabIconForPages(tabs, [uri]);
 }
