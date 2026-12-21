@@ -121,6 +121,10 @@ export function CommentsBrowse({
         hasNewData: false
     }))
 
+    // Virtuoso is still measuring when the query accepts the server's first page.
+    // Dropping these rows on that render briefly collapses the thread. Keep only
+    // the seeded count, capped if a refresh returns fewer replies.
+    const [initialReplyCount] = useState(refetchState.visibleItems.length);
     const refetchRef = useRef({
         skipToast: false,
         isFirstLoad: true,
@@ -618,7 +622,7 @@ export function CommentsBrowse({
                 // Web: the post's own blocks and the comments header are rows of this list. Render
                 // them on the server and in the first client render, so the post doesn't appear
                 // (and push the page) only once Virtuoso has measured the window.
-                initialItemCount={headCount + (isLoaded ? 0 : refetchState.visibleItems.length)}
+                initialItemCount={headCount + Math.min(initialReplyCount, refetchState.visibleItems.length)}
                 extraData={marginBottom}
                 refer={flashListRef}
                 onRefresh={refetch}
