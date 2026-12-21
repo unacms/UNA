@@ -75,6 +75,7 @@ class BxBaseModProfileMenuViewActionsAll extends BxBaseModGeneralMenuViewActions
                 'id' => $aItem['id'],
                 'name' => $aItem['name'],
                 'display_type' => 'element',
+                'persistent' => !empty($aItem['persistent']),
                 'data' => array_merge($oObject->getElementApi($iId, false, $aObjectOptions), [
                     'primary' => !empty($aItem['primary']),
                 ])
@@ -106,6 +107,7 @@ class BxBaseModProfileMenuViewActionsAll extends BxBaseModGeneralMenuViewActions
             'name' => $aItem['name'],
             'title' => $sTitle,
             'display_type' => 'element',
+            'persistent' => !empty($aItem['persistent']),
             'data' => [
                 'type' => 'connections',
                 'o' => $sConnection,
@@ -304,6 +306,7 @@ class BxBaseModProfileMenuViewActionsAll extends BxBaseModGeneralMenuViewActions
                 'on_callback' => 'redirect'
             ],
             'primary' => $aItem['primary'],
+            'persistent' => !empty($aItem['persistent']),
         ];
     }
 }

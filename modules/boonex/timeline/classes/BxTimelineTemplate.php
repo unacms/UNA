@@ -2702,7 +2702,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     'is_form' => false, 
                 ]], 'TemplCmtsServices');
 
-                if(!empty($aCmts['data']) && is_array($aCmts['data'])) {
+                // fetched newest first; shown oldest first unless the site wants the newest on top
+                if(!empty($aCmts['data']) && is_array($aCmts['data']) && getParam('bx_timeline_preload_comments_newest_first') != 'on') {
                     $aCmts['data'] = array_reverse($aCmts['data']);
                 }
                 $aEvent['cmts'] = $aCmts;
