@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 import { Row, View } from 'app/design/view'
 import { H1C, Text } from 'app/design/typography'
@@ -345,7 +345,12 @@ export function WikiArticleBlock({
                     pageUrl={pageUrl}
                 />
             ) : null}
-            {body ? <Markdown renderOnServer={guestArticle} data={body} /> : null}
+            {/* A first article can suspend on the parser even during in-layout navigation. */}
+            {body ? (
+                <Suspense fallback={null}>
+                    <Markdown renderOnServer={guestArticle} data={body} />
+                </Suspense>
+            ) : null}
             {menu?.items?.length ? (
                 <Row className="mb-2 justify-end">
                     <View className="w-full">

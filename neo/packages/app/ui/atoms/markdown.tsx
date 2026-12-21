@@ -419,22 +419,28 @@ export default function ElementMarkdown({ renderOnServer = false, data, customCl
             // the first heading lays out — keep the family on web only.
             ...(Platform.OS === 'web' ? { fontFamily: 'var(--font-title)' } : {}),
         }
+        // The browser resolves the visitor's palette before hydration. The server
+        // doesn't know the saved theme and must not bake light colors into the article.
+        const streamed = Platform.OS === 'web' && renderOnServer
+        const foreground = streamed ? 'var(--color-foreground)' : colors.default
+        const background = streamed ? 'var(--color-code)' : mutedBg
+        const link = streamed ? 'var(--color-accent-foreground)' : colors.primary
         const headings = headingScale[isSmall ? 'small' : 'regular']
         return {
-            paragraph: { color: colors.default, fontSize, lineHeight, marginTop: 8, marginBottom: 8 },
+            paragraph: { color: foreground, fontSize, lineHeight, marginTop: 8, marginBottom: 8 },
             h1: { ...headingStyle, ...headings.h1 },
             h2: { ...headingStyle, ...headings.h2 },
             h3: { ...headingStyle, ...headings.h3 },
             h4: { ...headingStyle, ...headings.h4 },
             h5: { ...headingStyle, ...headings.h5 },
             h6: { ...headingStyle, ...headings.h6 },
-            list: { color: colors.default, fontSize, lineHeight },
-            blockquote: { color: colors.default, borderColor, backgroundColor: mutedBg },
-            link: { color: colors.primary, underline: false },
-            strong: { color: colors.default },
-            em: { color: colors.default },
-            code: { color: colors.default, backgroundColor: mutedBg, borderColor },
-            codeBlock: { color: colors.default, backgroundColor: mutedBg, borderColor, borderRadius: 8, padding: 12 },
+            list: { color: foreground, fontSize, lineHeight },
+            blockquote: { color: foreground, borderColor, backgroundColor: background },
+            link: { color: link, underline: false },
+            strong: { color: foreground },
+            em: { color: foreground },
+            code: { color: foreground, backgroundColor: background, borderColor },
+            codeBlock: { color: foreground, backgroundColor: background, borderColor, borderRadius: 8, padding: 12 },
             table: {
                 color: tableForeground,
                 borderColor,
@@ -459,6 +465,7 @@ export default function ElementMarkdown({ renderOnServer = false, data, customCl
         mutedBg,
         pageBackgroundToken,
         pageBgFallback,
+        renderOnServer,
         secondaryBackgroundToken,
         secondaryBgFallback,
     ])
