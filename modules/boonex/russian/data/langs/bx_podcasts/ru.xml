@@ -323,6 +323,7 @@
     <string name="_bx_podcasts_txt_err_cannot_perform_action"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>
     <string name="_bx_podcasts_type_episodic"><![CDATA[Эпизодический]]></string>
     <string name="_bx_podcasts_type_serial"><![CDATA[Сериальный]]></string>
+    <string name="_bx_podcasts_uploader_html5_default_message"><![CDATA[Перетащите сюда видео или аудио файлы для загрузки]]></string>
 
     <string name="_bx_podcasts_alert_action_medias_added"><![CDATA[добавить эпизоды]]></string>
     <string name="_bx_podcasts_alert_action_medias_added_follow_member"><![CDATA[Новые эпизоды]]></string>
