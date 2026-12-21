@@ -121,6 +121,24 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // The open conversation is on screen: this screen is focused and its messages panel shows (not back at the
     // list, not another tab). Current values, for socket and data callbacks.
     const isChatOnScreen = () => isFocusedRef.current && panelsVisibleRef.current.jots;
+    // The newest message from others that came while the chat was hidden: read once it is on screen again (the
+    // same conversation reopened loads nothing, so nothing else would mark it read).
+    const pendingReadRef = useRef<{ lot: number | string; jot: number | string } | null>(null);
+    const markJotRead = (lot: number | string, jot: number | string) => {
+        const params = JSON.stringify({ lot, jot, load: 'ids' });
+        fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
+    };
+    useEffect(() => {
+        const pending = pendingReadRef.current;
+        if (!pending) return;
+        if (pending.lot != convoId) {
+            pendingReadRef.current = null;
+            return;
+        }
+        if (!isFocused || !panelsVisible.jots) return;
+        pendingReadRef.current = null;
+        markJotRead(pending.lot, pending.jot);
+    }, [isFocused, panelsVisible.jots, convoId]);
     const [commentForm, setCommentForm] = useState<FormData | false>(false);
     const [jotUpdated, setJotUpdated] = useState<LoosePayload | false>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -466,9 +484,9 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             setJotUpdated(event);
             // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
             // the list and the header bubble.
-            if (lastFromOthers?.id && isChatOnScreen()) {
-                const params = JSON.stringify({ lot: event.id, jot: lastFromOthers.id, load: 'ids' });
-                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
+            if (lastFromOthers?.id) {
+                if (isChatOnScreen()) markJotRead(event.id, lastFromOthers.id);
+                else pendingReadRef.current = { lot: event.id, jot: lastFromOthers.id };
             }
         }
     }
