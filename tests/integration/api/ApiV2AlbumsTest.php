@@ -225,6 +225,17 @@ class ApiV2AlbumsTest extends ApiV2TestCase
             $aData = BxDolPage::getObjectInstanceByURI($sUri)->getPageAPI();
             $this->assertSame(bx_api_get_relative_url($oModule->_oConfig->getMediaUrl($iId)), $aData['meta']['canonical_path'] ?? null);
 
+            foreach(['URI_EDIT_MEDIA', 'URI_MOVE_MEDIA', 'URI_DELETE_MEDIA'] as $sAction) {
+                $sActionUri = $oModule->_oConfig->CNF[$sAction];
+                $_GET['i'] = $sActionUri;
+                $sActionKey = 'BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI($sActionUri);
+                unset($GLOBALS['bxDolClasses'][$sActionKey]);
+                $oAction = BxDolPage::getObjectInstanceByURI($sActionUri);
+                unset($GLOBALS['bxDolClasses'][$sActionKey]);
+                $this->assertArrayNotHasKey('canonical_path', $oAction->getPageAPI()['meta'] ?? [], $sActionUri);
+            }
+            $_GET['i'] = $sUri;
+
             $oDb = BxDolDb::getInstance();
             $oDb->query('UPDATE `bx_albums_albums` SET `allow_view_to` = :privacy WHERE `id` = :id', ['privacy' => BX_DOL_PG_MEONLY, 'id' => $aAlbum['id']]);
             $oDb->cleanMemoryAll();

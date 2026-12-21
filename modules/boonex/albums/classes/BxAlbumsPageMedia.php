@@ -133,7 +133,8 @@ class BxAlbumsPageMedia extends BxTemplPage
     protected function _isPublicMedia()
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
-        if(empty($this->_aMediaInfo['id']) || (string)($this->_aAlbumInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? '') !== BX_DOL_PG_ALL)
+        if($this->_aObject['uri'] !== $CNF['URI_VIEW_MEDIA'] || empty($this->_aMediaInfo['id']) ||
+            (string)($this->_aAlbumInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? '') !== BX_DOL_PG_ALL)
             return false;
 
         $oFilter = BxDolContentFilter::getInstance();
