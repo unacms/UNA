@@ -115,7 +115,7 @@ export function BlockWrapper(props) {
     )
 }
 
-function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, standaloneActions, listShell = false, children }) {
+function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, standaloneActions, listShell = false, visibleOnEnter = false, children }) {
     const { t } = useTranslation()
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
@@ -311,6 +311,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
                     isBg={bIsShowBg}
                     isPad={bIsShowPadding}
                     padSize={block.padding_size}
+                    visibleOnEnter={visibleOnEnter}
                     rounded={rounded}
                     className={[
                         "w-full mx-auto",

@@ -24,6 +24,8 @@ const MENU_TEXT_BASE = 'block w-full font-medium text-secondary-foreground web:g
 const MENU_TEXT_SELECTED_BASE = 'block w-full font-medium text-accent-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_DESTRUCTIVE_BASE = 'block w-full font-medium text-destructive web:group-hover:text-destructive px-2 web:transition-colors web:duration-150 web:ease-out';
 
+export const DEFAULT_BLOCK_ANIMATION = 'animate-in fade-in slide-in-from-top-2 duration-200';
+
 export const settingsElements = {
     conductor: {
         menu: ' w-full items-left justify-center',
@@ -334,8 +336,8 @@ export const settingsElements = {
         // the header taller; -me-1.5 pulls it 6px toward the content edge (its 12px padding keeps the label
         // inside). max-w-none: the link's own max-w-full would cap it at its narrower margin box and truncate the label.
         'u-block-more-link': '-my-1 -me-1.5 max-w-none',
-        'u-block-animate':
-            'animate-in fade-in slide-in-from-top-2 duration-200',
+        'u-block-animate': DEFAULT_BLOCK_ANIMATION,
+        'u-block-animate-visible': 'animate-in slide-in-from-top-2 duration-200',
     },
    
     tables: {
