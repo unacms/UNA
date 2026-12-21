@@ -3593,7 +3593,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     {
         // Modules temporarily add and remove locations while rendering each list item.
         // Their order determines which template override wins.
-        if($sType === 'css' && !bx_is_api() && !isLogged()) {
+        if($sType === 'css' && !bx_is_api()) {
             $sKey = serialize([$this->getPath(), $this->_sFolderCss, $this->_aLocations]);
             if(isset($this->cssLocations[$sKey][$sFile])) {
                 return $this->cssLocations[$sKey][$sFile];
