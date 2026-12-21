@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Liquid } from 'liquid-gooey';
 import { useTranslation } from 'react-i18next';
 import { NeoButtonRef } from 'app/design/controls';
 import GooeyMenuDropdown from './gooey-menu-dropdown';
@@ -48,19 +47,46 @@ function itemOffsets(count: number): { x: number; y: number }[] {
     });
 }
 
+type LiquidComponent = typeof import('liquid-gooey')['Liquid'];
+
 export default function GooeyMenu(props: Readonly<GooeyMenuProps>) {
+    const [effect, setEffect] = useState<LiquidComponent | null>(null);
+    const [usingDropdown, setUsingDropdown] = useState(false);
+    const hasActions = props.items.length > 0;
+    useEffect(() => {
+        if (!hasActions || usingDropdown || effect) return;
+        let cancelled = false;
+        void import('liquid-gooey').then(({ Liquid }) => {
+            if (!cancelled) setEffect(() => Liquid);
+        }).catch(() => {
+            // Offline or a stale chunk after a deploy. Keep the regular menu usable.
+            if (!cancelled) setUsingDropdown(true);
+        });
+        return () => { cancelled = true; };
+    }, [hasActions, usingDropdown, effect]);
+
     const [list, setList] = useState(false);
     // The dropdown and its trigger go when the list closes: the droplets' trigger, mounted again,
     // takes the focus back (Escape from the list) unless something else took it (a form dialog).
     const [refocus, setRefocus] = useState(false);
+    if (!hasActions) return null;
+    if (!effect || usingDropdown) {
+        // Once someone starts using the fallback, keep its trigger and focus for this mount.
+        const keepDropdown = () => setUsingDropdown(true);
+        return (
+            <div className="contents" onFocusCapture={keepDropdown} onPointerDownCapture={keepDropdown}>
+                <GooeyMenuDropdown {...props} />
+            </div>
+        );
+    }
     if (list) {
         return <GooeyMenuDropdown {...props} defaultOpen onOpenChange={(isOpen) => { if (!isOpen) { setList(false); setRefocus(true); } }} />;
     }
     // After the press is done: the list mounting during it would take the same click as a press outside.
-    return <GooeyDroplets {...props} refocus={refocus} onMore={() => setTimeout(() => setList(true), 0)} />;
+    return <GooeyDroplets {...props} Liquid={effect} refocus={refocus} onMore={() => setTimeout(() => setList(true), 0)} />;
 }
 
-function GooeyDroplets({ items, label, onSelect, icon = 'Plus', onMore, onOpenChange, refocus = false }: Readonly<GooeyMenuProps & { onMore: () => void; refocus?: boolean }>) {
+function GooeyDroplets({ Liquid, items, label, onSelect, icon = 'Plus', onMore, onOpenChange, refocus = false }: Readonly<GooeyMenuProps & { Liquid: LiquidComponent; onMore: () => void; refocus?: boolean }>) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     // The liquid shows while droplets travel (the transition, its stagger and a little settling).
