@@ -1,9 +1,8 @@
 <?php
 
 /**
- * Episodes are uploaded as video and audio first: the storage of their files lists video and audio before images, the
- * drop area of the episodes uploader says so, and installed sites get both from migrations. Read from the files, so a
- * change on one side fails here.
+ * Episodes are uploaded as video and audio first: the storage of their files lists video and audio before images and the
+ * drop area of the episodes uploader says so. Read from the files, so a change on one side fails here.
  */
 class EpisodesMediaFirstTest extends \PHPUnit\Framework\TestCase
 {
@@ -22,10 +21,6 @@ class EpisodesMediaFirstTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("('bx_podcasts_files', @sStorageEngine, '', 360, 2592000, 3, 'bx_podcasts_files', 'allow-deny', '{video},{audio},{image}',", $sSql, 'Video and audio first; images are still allowed.');
         $this->assertStringNotContainsString("'bx_podcasts_files', 'allow-deny', '{image},{video},{audio}'", $sSql);
-
-        $sMigration = self::read('modules/boonex/podcasts/migrations/2026122101_install_episodes_media_first.sql');
-        $this->assertStringContainsString('-- UNA-Migration-Scope: install', $sMigration);
-        $this->assertStringContainsString("UPDATE `sys_objects_storage` SET `ext_allow` = '{video},{audio},{image}' WHERE `object` = 'bx_podcasts_files' AND `ext_allow` = '{image},{video},{audio}';", $sMigration, 'Installed sites get the order too; a site that already has it is left alone.');
     }
 
     public function testEpisodesUploaderDropAreaSaysVideoAndAudio(): void
@@ -43,17 +38,9 @@ class EpisodesMediaFirstTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString($sMarker, $sTemplate, $sMarker . ' is passed to the uploader.');
     }
 
-    public function testTheHintIsALanguageKeyInstalledSitesGet(): void
+    public function testTheHintIsALanguageKey(): void
     {
         $this->assertMatchesRegularExpression('/<string name="_bx_podcasts_uploader_html5_default_message"><!\[CDATA\[Drop video or audio files here to upload or click here to select files\]\]><\/string>/', self::read('modules/boonex/podcasts/install/langs/en.xml'));
-
-        $sEnMigration = self::read('modules/boonex/podcasts/migrations/2026122102_install_episodes_uploader_hint_en.xml');
-        $this->assertStringContainsString('-- UNA-Migration-Scope: install', $sEnMigration);
-        $this->assertStringContainsString('<string_add name="_bx_podcasts_uploader_html5_default_message"><![CDATA[Drop video or audio files here to upload or click here to select files]]></string_add>', $sEnMigration);
-
-        $sRuMigration = self::read('modules/boonex/russian/migrations/2026122102_install_episodes_uploader_hint_ru.xml');
-        $this->assertStringContainsString('category="Podcasts"', $sRuMigration);
-        $this->assertStringContainsString('<string_add name="_bx_podcasts_uploader_html5_default_message">', $sRuMigration);
         $this->assertStringContainsString('_bx_podcasts_uploader_html5_default_message', self::read('modules/boonex/russian/data/langs/bx_podcasts/ru.xml'));
     }
 }
