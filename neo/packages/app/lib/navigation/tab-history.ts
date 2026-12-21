@@ -5,6 +5,14 @@ import { appSetting } from 'app/lib/util';
 import { getTabListForUser } from 'app/lib/navigation/tab-bar-menu';
 import { useBottomSheetStore } from 'app/context/bottomsheet';
 import { getSelectedTabKey, getTabKeyFromPathname, parseTabKey, setSelectedTabKey } from 'app/lib/navigation/tab-path';
+import {
+    registerPushedKey,
+    hasPushedKey,
+    pushedUrlsOf,
+    markResetOnFocusKey,
+    consumeResetOnFocusKey,
+    homeReturnAction,
+} from 'app/lib/navigation/tab-pushed';
 
 export { getTabKeyFromPathname, parseTabKey } from 'app/lib/navigation/tab-path';
 
@@ -53,46 +61,28 @@ export function nativeTabPageHref(url: string | null | undefined, tabPath = '/ta
     return { pathname: `${key}/page`, params: { url } };
 }
 
-/** Pages pushed onto each tab's stack and still mounted (page.tsx screens). */
-const pushedScreensByTab = new Map<string, number>();
-/** Their urls, for `native.tab_reset_on_return`. */
-const pushedUrlsByTab = new Map<string, string[]>();
-
 /** Called by a pushed page while mounted; returns its cleanup. */
 export function registerPushedScreen(tabKey: string | null | undefined, url?: string | null) {
     const key = parseTabKey(tabKey);
-    if (!key) return () => {};
-    pushedScreensByTab.set(key, (pushedScreensByTab.get(key) ?? 0) + 1);
-    if (url) pushedUrlsByTab.set(key, [...(pushedUrlsByTab.get(key) ?? []), url]);
-    return () => {
-        pushedScreensByTab.set(key, Math.max(0, (pushedScreensByTab.get(key) ?? 1) - 1));
-        if (!url) return;
-        const urls = [...(pushedUrlsByTab.get(key) ?? [])];
-        const at = urls.lastIndexOf(url);
-        if (at !== -1) urls.splice(at, 1);
-        pushedUrlsByTab.set(key, urls);
-    };
+    return key ? registerPushedKey(key, url) : () => {};
 }
-
-/** Tabs to bring back to their root when their stack is focused next (`native.tab_reset_on_return`). */
-const resetOnFocusTabs = new Set<string>();
 
 /** Marks the tab: its top pushed page pops the stack once it is focused (see expo-screen). */
 export function markTabResetOnFocus(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
-    if (key) resetOnFocusTabs.add(key);
+    if (key) markResetOnFocusKey(key);
 }
 
 /** True once per mark: the caller is the tab's focused page and resets the tab. */
 export function consumeTabResetOnFocus(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
-    return !!key && resetOnFocusTabs.delete(key);
+    return !!key && consumeResetOnFocusKey(key);
 }
 
 /** True while the tab has pages pushed over its root. */
 export function hasPushedScreens(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
-    return !!key && (pushedScreensByTab.get(key) ?? 0) > 0;
+    return !!key && hasPushedKey(key);
 }
 
 type TabHistoryState = {
@@ -163,7 +153,7 @@ export function shouldResetTabOnReturn(tabKey: string | null | undefined) {
     const key = parseTabKey(tabKey);
     if (!key) return false;
     // Any page above the root counts: in-tab history and pages pushed onto the tab's stack.
-    const urls = [...(tabHistoryState.byTab[key] ?? []).slice(1), ...(pushedUrlsByTab.get(key) ?? [])];
+    const urls = [...(tabHistoryState.byTab[key] ?? []).slice(1), ...pushedUrlsOf(key)];
     const rules = appSetting('native', 'tab_reset_on_return');
     return urls.some((url) => matchesUrlRules(url, rules));
 }
@@ -408,7 +398,14 @@ export function navigateToHomeTab(router: any, tabKey: string | null | undefined
     if (homeIndex === -1 || homeKey === parseTabKey(tabKey)) return false;
 
     rememberSelectedTab(homeKey);
-    if (shouldResetTabOnReturn(homeKey)) {
+    const action = homeReturnAction({
+        resetOnReturn: isTabResetOnReturnOn(),
+        hasPushed: hasPushedScreens(homeKey),
+        shouldReset: shouldResetTabOnReturn(homeKey),
+    });
+    // Pages pushed over Home: its top page pops the stack once Home is focused (expo-screen), as on a tab press.
+    if (action === 'mark-and-root') markTabResetOnFocus(homeKey);
+    if (action !== 'last') {
         navigateToTabRoot(router, homeKey, currentUser);
         return true;
     }

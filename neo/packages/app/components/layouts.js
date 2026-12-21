@@ -201,7 +201,12 @@ function ItemDirectModal({ data, options, path, children }) {
                 if (response?.data && !isPostPage(response.data))
                     setBgData(response.data);
                 openModalByUrl(itemUrl, historyUrl, { closeUrl });
-            }).catch(console.error);
+            }).catch((error) => {
+                // No page under it (network, a malformed ?bg=): the post still opens, closing to the feed.
+                console.error(error);
+                if (!cancelled)
+                    openModalByUrl(itemUrl, historyUrl, { closeUrl: feedUrl });
+            });
         return () => { cancelled = true; };
     }, [isAuthReady, isLogged]);
 

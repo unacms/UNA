@@ -15,6 +15,7 @@ import { useBottomSheetData } from 'app/context/bottomsheet';
 import Profile from 'app/ui/molecules/profile/profile'
 import ElementMsgJs from 'app/components/elements/msg';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { pendingOnIncoming, pendingOnVisibility, type ConvoId, type PendingRead } from 'app/lib/messenger-pending-read'
 import { getWindowSafeAreaInsets, useCurrentTabPath, useIsFocused, useRouter, useSafeAreaInsets } from 'app/lib/hooks/router'
 import { useIsPushedScreen } from 'app/context/tab-chrome';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
@@ -121,24 +122,12 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // The open conversation is on screen: this screen is focused and its messages panel shows (not back at the
     // list, not another tab). Current values, for socket and data callbacks.
     const isChatOnScreen = () => isFocusedRef.current && panelsVisibleRef.current.jots;
-    // The newest message from others that came while the chat was hidden: read once it is on screen again (the
-    // same conversation reopened loads nothing, so nothing else would mark it read).
-    const pendingReadRef = useRef<{ lot: number | string; jot: number | string } | null>(null);
-    const markJotRead = (lot: number | string, jot: number | string) => {
+    // The newest message from others that came while the chat was hidden (lib/messenger-pending-read).
+    const pendingReadRef = useRef<PendingRead>(null);
+    const markJotRead = (lot: ConvoId, jot: ConvoId) => {
         const params = JSON.stringify({ lot, jot, load: 'ids' });
         fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
     };
-    useEffect(() => {
-        const pending = pendingReadRef.current;
-        if (!pending) return;
-        if (pending.lot != convoId) {
-            pendingReadRef.current = null;
-            return;
-        }
-        if (!isFocused || !panelsVisible.jots) return;
-        pendingReadRef.current = null;
-        markJotRead(pending.lot, pending.jot);
-    }, [isFocused, panelsVisible.jots, convoId]);
     const [commentForm, setCommentForm] = useState<FormData | false>(false);
     const [jotUpdated, setJotUpdated] = useState<LoosePayload | false>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -151,6 +140,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // Saved messages removed from the open list since the last page: UNA pages by offset.
     const removedJotsRef = useRef(0);
     const [convosData, setConvosData] = useState<Convo[]>((convos && convos.data) || []);
+    // Back on screen in the same conversation: read what came while it was hidden, on UNA and in the list.
+    useEffect(() => {
+        const step = pendingOnVisibility(pendingReadRef.current, { convoId, onScreen: !!(isFocused && panelsVisible.jots) });
+        pendingReadRef.current = step.pending;
+        const read = step.markRead;
+        if (!read) return;
+        markJotRead(read.lot, read.jot);
+        setConvosData((prev) => prev.map((convo) => (convo.id == read.lot && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)));
+    }, [isFocused, panelsVisible.jots, convoId]);
     const selectedConvoIndex = convosData && convoId ? convosData.findIndex(item => item.id === convoId) : -1;
     const selectedConvo: Convo | undefined = selectedConvoIndex >= 0 ? convosData[selectedConvoIndex] : undefined;
     // An empty talk stays out of the list until its first message, unless it is the one open now.
@@ -265,7 +263,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         let timer: ReturnType<typeof setTimeout> | undefined;
         const unsubscribe = subscribe('bx_messenger', 'profile_' + currentUserId, (event) => {
             if (event?.user_id == currentUserId || listSearchRef.current) return;
-            if (event?.id && event.id == convoIdRef.current && panelsVisibleRef.current.jots) return;
+            if (event?.id && event.id == convoIdRef.current && isChatOnScreen()) return;
 
             clearTimeout(timer);
             timer = setTimeout(() => fetchConvos(), 400);
@@ -480,13 +478,14 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                 return author != null && author != currentUserId;
             };
             const lastFromOthers = [...incoming].reverse().find(isFromOthers);
-            if (lastFromOthers) playCue('ready', { emphasis: 'subtle' });
+            if (lastFromOthers && isChatOnScreen()) playCue('ready', { emphasis: 'subtle' });
             setJotUpdated(event);
             // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
             // the list and the header bubble.
             if (lastFromOthers?.id) {
-                if (isChatOnScreen()) markJotRead(event.id, lastFromOthers.id);
-                else pendingReadRef.current = { lot: event.id, jot: lastFromOthers.id };
+                const step = pendingOnIncoming(pendingReadRef.current, { lot: event.id, jot: lastFromOthers.id, onScreen: isChatOnScreen() });
+                pendingReadRef.current = step.pending;
+                if (step.markRead) markJotRead(step.markRead.lot, step.markRead.jot);
             }
         }
     }

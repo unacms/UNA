@@ -14,7 +14,6 @@ import {
     listPageFromPayload,
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
-    replaceItemInUniListQueryCache,
     mergeFirstPageIntoUniListQueryCache,
     firstPageLeavesAGap,
     replaceUniListQueryWithFirstPage,
@@ -40,6 +39,7 @@ export {
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
     replaceItemInUniListQueryCache,
+    replaceItemInFeedListsCache,
     mergeFirstPageIntoUniListQueryCache,
     firstPageLeavesAGap,
     replaceUniListQueryWithFirstPage,
@@ -211,14 +211,12 @@ export function useUniListQuery({
                 setFrozen((f) => f && { ...f, items: f.items.filter((it: any) => it.id != data.id) })
             }
 
-            // A post was edited: every list of posts kept in memory (other tabs, the way back) shows the new copy.
-            // Only lists of posts: a notification or another row with the same numeric id is something else.
+            // A post was edited: the cached lists of posts were patched once where it was loaded
+            // (reloadEditedFeedItem); here only this list's frozen rows. Only lists of posts: a notification
+            // or another row with the same numeric id is something else.
             if (data.action == 'edited_content') {
                 const item = data.data
                 if (item?.id == null || !isFeedListRef.current) return
-                for (const query of queryClient.getQueryCache().findAll({ predicate: (q) => q.meta?.feedList === true })) {
-                    replaceItemInUniListQueryCache(queryClient, query.queryKey as unknown[], item)
-                }
                 setFrozen((f) => f?.items.some((it: any) => it.id == item.id)
                     ? { ...f, items: f.items.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)) }
                     : f)

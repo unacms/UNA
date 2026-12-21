@@ -41,6 +41,8 @@ import { SafeMenuTrigger } from 'app/ui/atoms/safe-menu-trigger'
 import { isDrawnCounter } from 'app/lib/counter-items'
 import { countersModeParams, isStatShown, menuCountersMode } from 'app/lib/counters-mode'
 import emitter, { EVENTS } from 'app/context/emitter';
+import { getQueryClient } from 'app/lib/platform/query-client'
+import { replaceItemInFeedListsCache } from 'app/lib/browse-query/helpers'
 
 
 /**
@@ -63,6 +65,8 @@ export async function reloadEditedFeedItem(id) {
     // unless the viewer logged out or switched profiles meanwhile.
     if (generation !== objectStateGeneration()) return null
     storeObjectsFrom(result.data)
+    // Every list of posts kept in memory, once (mounted or not: an edit on the post's own page too).
+    replaceItemInFeedListsCache(getQueryClient(), result.data)
     emitter.emit(EVENTS.feed, { action: 'edited_content', data: result.data })
     return result.data
 }

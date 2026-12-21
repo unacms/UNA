@@ -280,6 +280,18 @@ export const replaceItemInUniListQueryCache = (queryClient: QueryClient, queryKe
     })
 }
 
+/**
+ * An edited post into every list of posts kept in memory (queries with `meta.feedList`, see useUniListQuery),
+ * mounted or not: an edit on a post's own page reaches the feed under it too. Other lists are left alone (a
+ * notification may share a post's id).
+ */
+export const replaceItemInFeedListsCache = (queryClient: QueryClient, item: any) => {
+    if (item?.id == null || !queryClient) return
+    for (const query of queryClient.getQueryCache().findAll({ predicate: (q) => q.meta?.feedList === true })) {
+        replaceItemInUniListQueryCache(queryClient, query.queryKey as unknown[], item)
+    }
+}
+
 export const matchesFeedOwnerFilter = (pageRoute: any, item: any) => {
     const ownerId = pageRoute?.endpoint?.params?.owner_id
     if (!ownerId) return true
