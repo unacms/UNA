@@ -102,3 +102,12 @@ export function cardImageSizes(rowWidth = 0, gridFrom = 0): string {
     parts.push(`${Math.max(256, Math.floor(1280 / last!.count))}px`);
     return parts.join(', ');
 }
+
+// Only lazy guest images can use the rendered width. A preload needs the
+// same viewport estimate as its image, including tablet-only hints.
+export function resolveCardImageSizes(
+    fallback: string, guestWeb: boolean, priority?: boolean | 'high' | 'all' | 'tablet',
+): string {
+    if (!guestWeb) return 'auto';
+    return priority ? fallback : `auto, ${fallback}`;
+}

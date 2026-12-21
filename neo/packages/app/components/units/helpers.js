@@ -18,7 +18,7 @@ import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonPara
 import { getUnitMenuItems } from 'app/customization/functions';
 import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, getSuggestionSummary, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { cardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
+import { cardImageSizes, resolveCardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
 import { SuggestionCardContext } from 'app/components/units/suggestion-preview';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
@@ -378,8 +378,8 @@ export function UnitProfileImage({
 }) {
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
-    const sizes = useGuestWebCard() ? guestCardSizes : 'auto';
     const priority = useLeadCardPriority(data);
+    const sizes = resolveCardImageSizes(guestCardSizes, useGuestWebCard(), priority);
     const preloadMedia = priority === 'tablet'
         ? `(min-width: ${LAYOUT_BREAKPOINTS.sm}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`
         : undefined;
@@ -917,8 +917,8 @@ export function UnitContentByline({ data, skeleton, respectMenu = false }) {
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
     const guestWeb = useGuestWebCard();
-    const sizes = guestWeb ? guestCardSizes : 'auto';
-    const lead = useLeadCardPriority(data) === 'all';
+    const priority = useLeadCardPriority(data) === 'all' ? 'high' : listIndex === 0;
+    const sizes = resolveCardImageSizes(guestCardSizes, guestWeb, priority);
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -937,7 +937,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
                             sizes={sizes}
-                            priority={lead ? 'high' : listIndex === 0}
+                            priority={priority}
                         />
                     </View>
                 ) : null}
