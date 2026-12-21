@@ -672,8 +672,14 @@ class BxBaseCmtsServices extends BxDol
             if ($aParams['is_form'] && bx_get_logged_profile_id() && !empty($oForm['data']) && is_string($oForm['data']))
                 $aRv['form_msg'] = trim(strip_tags($oForm['data']));
         }
-        if ($bIsList)
+        if ($bIsList) {
             $aRv['browse'] = $this->serviceGetCommentsApi($oCmts, $aParams);
+
+            // Only the top-level guest form on a visible thread. A list request has no composer.
+            if ($aParams['is_form'] && !$aParams['parent_id'] && !isLogged() && isset($aRv['browse']['data']['object_id'])
+                && ($oForm['type'] ?? '') === 'msg' && is_string($oForm['data'] ?? null))
+                $aRv['browse']['guest_notice'] = $oForm['data'];
+        }
 
         return $aRv;
     }
