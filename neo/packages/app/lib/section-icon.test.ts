@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sectionLinkPath, siteMenuIconForPages } from './section-icon.ts';
+import { initialGuestTabIcon, sectionLinkPath, siteMenuIconForPages, tabIconForPages } from './section-icon.ts';
 
 const SITE = [
     { name: 'home', link: '/', icon: 'home' },
@@ -29,4 +29,20 @@ test('no match, no pages or no items give null', () => {
     assert.equal(siteMenuIconForPages(SITE, ['albums-home']), null);
     assert.equal(siteMenuIconForPages(SITE, ['', '/']), null);
     assert.equal(siteMenuIconForPages(undefined, ['persons-home']), null);
+});
+
+test('first paint uses the same configured tab icon as the ready list', () => {
+    const tabs = [{ url: '/about?from=menu', icon: 'BookOpen' }, { url: '/help', icon: 'Info' }];
+    assert.equal(initialGuestTabIcon('about', () => tabs), 'BookOpen');
+    assert.equal(tabIconForPages(tabs, ['about']), 'BookOpen');
+    assert.equal(initialGuestTabIcon('contact', () => tabs), null);
+    assert.equal(initialGuestTabIcon('about', () => []), null);
+});
+
+test('wait for the measured width if Studio hides or changes the matching tab on any tier', () => {
+    const tabs = [{ url: '/about', icon: 'Info' }];
+    for (const hidden of ['phone', 'tablet', 'desktop']) {
+        assert.equal(initialGuestTabIcon('about', tier => tier === hidden ? [] : tabs), null);
+        assert.equal(initialGuestTabIcon('about', tier => tier === hidden ? [{ url: '/about', icon: 'Book' }] : tabs), null);
+    }
 });

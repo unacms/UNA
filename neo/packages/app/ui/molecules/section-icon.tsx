@@ -1,10 +1,11 @@
+import { useContext } from 'react'
 import { View } from 'app/design/view'
 import { Icon } from 'app/ui/atoms/icon'
-import { useMenuData } from 'app/context/menu-data'
+import { InitialMenusContext, useMenuData } from 'app/context/menu-data'
 import { useCurrentUser } from 'app/context/user'
-import { useTabList } from 'app/lib/navigation/tab-bar-menu'
-import { siteMenuIconForPages } from 'app/lib/section-icon'
-import { appSetting, findIconFromRemote, getMenuSettings } from 'app/lib/util'
+import { tabBarItemsFromMenu, useTabList } from 'app/lib/navigation/tab-bar-menu'
+import { initialGuestTabIcon, siteMenuIconForPages, tabIconForPages } from 'app/lib/section-icon'
+import { appSetting, filterHiddenOn, findIconFromRemote, getMenuSettings } from 'app/lib/util'
 
 type SectionMenu = {
     object?: string
@@ -36,12 +37,19 @@ export function useSectionIcon(menu: SectionMenu, uri?: string, routes?: RouteLi
     const useSiteMenu = !Array.isArray(staticNavbar) || !staticNavbar.length
     const { menuData } = useMenuData(menu && useSiteMenu ? appSetting('menu_items', 'objects', 'site') : null)
     const { currentUser } = useCurrentUser()
-    const { tabList } = useTabList(currentUser)
-    if (!menu) return findIconFromRemote(siteMenuIconForPages(tabList.map((tab) => ({ icon: tab.icon, link: tab.url })), [uri]) || '') || ''
+    const { tabList, ready } = useTabList(currentUser)
+    const initialMenus = useContext(InitialMenusContext)
+    if (!menu) {
+        // Before the guest tab list is ready, the request's Studio menu can supply
+        // the icon without changing the tab bar's saved list or its navigation.
+        const items = !currentUser && !ready && initialMenus?.[appSetting('menu_items', 'objects', 'tabbar')]?.items
+        const initial = items && uri ? initialGuestTabIcon(uri, tier => tabBarItemsFromMenu(filterHiddenOn(items, tier))) : null
+        return findIconFromRemote(initial || tabIconForPages(tabList, [uri]) || '') || ''
+    }
     const menuSettings = getMenuSettings(menu.object ?? '', menu.config, menu)
     const pages = [uri, ...(routes ?? menuItemList(menu.items)).flatMap((route) => [route?.link, route?.key])]
     const siteIcon = siteMenuIconForPages(useSiteMenu ? menuData?.items : staticNavbar, pages)
-        || siteMenuIconForPages(tabList.map((tab) => ({ icon: tab.icon, link: tab.url })), pages)
+        || tabIconForPages(tabList, pages)
     return findIconFromRemote(siteIcon || menuSettings?.icon || menu.icon) || ''
 }
 

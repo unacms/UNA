@@ -48,3 +48,16 @@ export function siteMenuIconForPages(items: unknown, pages: readonly unknown[]):
     };
     return walk(items);
 }
+
+type SectionTab = { url: string; icon?: string };
+
+export function tabIconForPages(tabs: readonly SectionTab[], pages: readonly unknown[]): string | null {
+    return siteMenuIconForPages(tabs.map(({ icon, url }) => ({ icon, link: url })), pages);
+}
+
+/** A guest document has no measured width. Only draw an icon that all web tiers agree on. */
+export function initialGuestTabIcon(uri: string, tabsAt: (tier: string) => readonly SectionTab[]): string | null {
+    const icon = tabIconForPages(tabsAt('phone'), [uri]);
+    if (!icon || icon !== tabIconForPages(tabsAt('tablet'), [uri])) return null;
+    return icon === tabIconForPages(tabsAt('desktop'), [uri]) ? icon : null;
+}
