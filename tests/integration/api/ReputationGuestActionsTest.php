@@ -58,5 +58,10 @@ class ReputationGuestActionsTest extends BxDolIntegrationTestCase
         $this->assertSame([$iLimit + 1], $aLast['data']);
         $this->assertSame(['prev'], array_keys($aLast['guest_pagination']));
         $this->assertStringContainsString('start=0', $aLast['guest_pagination']['prev']['url']);
+
+        $_GET['start'] = $iLimit * 2;
+        $aEmpty = $oModule->serviceGetBlockActions()[0];
+        $this->assertSame([], $aEmpty['data']);
+        $this->assertSame([], $aEmpty['guest_pagination']);
     }
 }

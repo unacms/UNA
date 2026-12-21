@@ -150,7 +150,7 @@ class BxReputationModule extends BxBaseModNotificationsModule
         $oPaginate->setNumFromDataArray($aActions);
 
         return [bx_api_get_block('reputation_actions', $aActions, ['ext' => [
-            'guest_pagination' => $oPaginate->getPageLinks(),
+            'guest_pagination' => $aActions ? $oPaginate->getPageLinks() : [],
             'headings' => [
                 'action' => _t('_bx_reputation_txt_unit_action'),
                 'active' => _t('_bx_reputation_txt_points_active'),

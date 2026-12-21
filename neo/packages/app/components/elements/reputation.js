@@ -71,7 +71,7 @@ export function ReputationActions({ data, blockWrapperProps, guest_pagination, h
                     ))}
                 </TableBody>
             </Table>
-            {legend ? <Text className="mt-4 text-sm text-muted-foreground">{legend}</Text> : null}
+            {legend ? <Text className="mt-4 text-sm text-muted-foreground web:whitespace-pre-line">{legend}</Text> : null}
             {guest_pagination ? <GuestPaging links={guest_pagination} /> : null}
         </BlockWrapper>
     )
