@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     getNotAllowedActions,
     guestPageAccess,
+    guestDenialTitle,
     hasPageBlocks,
     shouldRenderDefaultPageBody,
 } from './page-recovery.ts';
@@ -62,4 +63,17 @@ test('a public guest prompt keeps server labels and only known recovery actions'
         assert.equal(guestPageAccess({ ...prompt, buttons, page_heading })?.heading, undefined);
     }
     assert.deepEqual(result?.actions.map(a => [a.href, a.label]), [['/create-account', 'Register'], ['/login', 'Enter']]);
+});
+
+test('guest denial titles only use the public heading of an actionable invitation', () => {
+    const guest_access = {
+        page_heading: 'Tasks', title: 'Sign in', text: 'Continue', buttons: [{ link: '/login', title: 'Sign in' }],
+    };
+    const page = { page_status: 403, title: 'Private', meta: { document_title: 'Private' }, guest_access };
+    assert.equal(guestDenialTitle(page, 'Site'), 'Tasks');
+    assert.equal(guestDenialTitle({ ...page, page_status: '403' }, 'Site'), 'Tasks');
+    for (const access of [undefined, { ...guest_access, page_heading: '{title}' }, { ...guest_access, buttons: [] }])
+        assert.equal(guestDenialTitle({ ...page, guest_access: access }, 'Site'), 'Site');
+    for (const other of [{ page_status: 200 }, { page_status: 404 }, { user: { id: 1 } }, { redirect: '/login' }])
+        assert.equal(guestDenialTitle({ ...page, ...other }, 'Site'), undefined);
 });
