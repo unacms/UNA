@@ -4012,6 +4012,17 @@ class BxBaseModGeneralModule extends BxDolModule
             && bx_api_get_per_page($oSearch->aCurrent['paginate']['perPage'] ?? null, 0) > 0;
     }
 
+    /**
+     * getNum() reads one row beyond the page. A short rendered list alone is
+     * inconclusive because a module can filter rows while preparing the API.
+     */
+    protected function _guestBrowseEndsHere($aPaging, $aRows)
+    {
+        $iCount = count($aRows);
+        return $iCount > 0 && empty($aPaging['start']) && ($aPaging['num'] ?? null) === $iCount
+            && $iCount <= (int)($aPaging['perPage'] ?? 0);
+    }
+
     public function _serviceBrowse ($sMode, $aParams = false, $iDesignBox = BX_DB_PADDING_DEF, $bDisplayEmptyMsg = false, $bAjaxPaginate = true, $sClassSearchResult = 'SearchResult')
     {
         if(CHECK_ACTION_RESULT_ALLOWED !== ($sMsg = $this->checkAllowedBrowse()))
@@ -4044,8 +4055,11 @@ class BxBaseModGeneralModule extends BxDolModule
                 && $this->_canEmbedGuestBrowse($o, $sContentType, !isLogged());
             $a = $o->processingAPI($bBrowseSimple || $bEmbed);
             if($a && is_array($a)) {
-                if($bEmbed && isset($a['data']) && is_array($a['data']))
+                if($bEmbed && isset($a['data']) && is_array($a['data'])) {
                     $a['guest_first_page'] = true;
+                    if(!array_key_exists('has_more', $a) && $this->_guestBrowseEndsHere($o->aCurrent['paginate'] ?? [], $a['data']))
+                        $a['has_more'] = false;
+                }
 
                 if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
                     && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
