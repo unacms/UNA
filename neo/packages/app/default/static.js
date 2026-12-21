@@ -205,7 +205,11 @@ const PageNotAllowed = ({ guestAccess }) => {
     const PromptHeading = access?.heading ? H2 : H1
     return (
         <>
-            {access?.heading ? <H1 isfirst islast className="text-center">{access.heading}</H1> : null}
+            {access?.heading ? (
+                <View className="px-8 pt-8">
+                    <H1 isfirst islast className="text-center">{access.heading}</H1>
+                </View>
+            ) : null}
             <View className="p-8 mx-auto">
                 <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
                     <View className="mx-auto m-4 text-secondary-foreground">
