@@ -7,6 +7,7 @@ import {
     applySetCookies, hasStaleSessionMark, needsSessionTouch, sessionMarkAge, sessionMarkCookie,
 } from './lib/session-touch';
 import { dropTenantHeaders } from './lib/tenant';
+import { legacySearchTarget } from './lib/legacy-search';
 import { sendsUnaApiKey } from './lib/una-api-key';
 import { clearUnaPageCache, isUnaAuthRequest } from './lib/una-page-cache';
 
@@ -149,6 +150,12 @@ export async function proxy(request) {
 
     const redirect = wwwRedirect(request);
     if (redirect) return redirect;
+
+    const searchTarget = legacySearchTarget(request);
+    if (searchTarget) {
+        // The same URL can serve a background request. Never cache the navigation response for it.
+        return NextResponse.redirect(searchTarget, { status: 308, headers: { 'Cache-Control': 'no-store' } });
+    }
 
     // Early return for static files and source maps - return 404 immediately without rendering
     const staticExtensions = ['.map'];
