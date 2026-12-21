@@ -197,6 +197,47 @@ class ApiV2AlbumsTest extends ApiV2TestCase
         $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_albums_files2albums` WHERE `content_id` = :id", ['id' => (int)$aAlbum['id']]));
     }
 
+    public function testGuestPhotoCanonicalIgnoresAlbumContext(): void
+    {
+        [, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aAlbum = $this->makeAlbum($aAuth, 'ApiV2Test public album', ['Pier.png']);
+        $oModule = BxDolModule::getInstance('bx_albums');
+        $iId = $oModule->_oDb->getMediaListByContentId($aAlbum['id'])[0]['id'];
+        $sUri = $oModule->_oConfig->CNF['URI_VIEW_MEDIA'];
+        $sKey = 'BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI($sUri);
+        $aGet = $_GET;
+        $oTemplate = BxDolTemplate::getInstance();
+        $oState = new ReflectionProperty($oTemplate, 'aPage');
+        $aState = $oState->getValue($oTemplate);
+        try {
+            $this->bxBecomeGuest();
+            $_GET = ['i' => $sUri, 'id' => $iId, 'context' => 'album', 'utm_source' => 'test'];
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $oPage = BxDolPage::getObjectInstanceByURI($sUri);
+            $oPage->getCode();
+            $this->assertSame(1, preg_match_all('/<link rel="canonical" href="([^"]+)"/', $oTemplate->getMetaInfo(), $aLinks));
+            $this->assertSame($oModule->_oConfig->getMediaUrl($iId), html_entity_decode($aLinks[1][0]));
+
+            $_GET['api'] = 1;
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $aData = BxDolPage::getObjectInstanceByURI($sUri)->getPageAPI();
+            $this->assertSame(bx_api_get_relative_url($oModule->_oConfig->getMediaUrl($iId)), $aData['meta']['canonical_path'] ?? null);
+
+            $oDb = BxDolDb::getInstance();
+            $oDb->query('UPDATE `bx_albums_albums` SET `allow_view_to` = :privacy WHERE `id` = :id', ['privacy' => BX_DOL_PG_MEONLY, 'id' => $aAlbum['id']]);
+            $oDb->cleanMemoryAll();
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $aData = BxDolPage::getObjectInstanceByURI($sUri)->getPageAPI();
+            $this->assertArrayNotHasKey('canonical_path', $aData['meta'] ?? []);
+        } finally {
+            $_GET = $aGet;
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $oState->setValue($oTemplate, $aState);
+        }
+    }
+
     public function testListsWithPreviewsAndAnEmptyAlbum(): void
     {
         list($iViewer, $sToken) = $this->userToken();

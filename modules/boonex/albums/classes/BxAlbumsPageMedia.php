@@ -104,6 +104,9 @@ class BxAlbumsPageMedia extends BxTemplPage
                 $oMetatags->addPageMetaInfo($this->_aMediaInfo['id']);
         }
 
+        if(!isLogged() && $this->_isPublicMedia())
+            BxDolTemplate::getInstance()->setPageUrl('page.php?i=' . $this->_aObject['uri'] . '&id=' . $this->_aMediaInfo['id']);
+
         return parent::getCode () . $sViewRecord;
     }
 
@@ -124,6 +127,26 @@ class BxAlbumsPageMedia extends BxTemplPage
             return $mixedResult;
 
         return parent::_isVisiblePage($a);
+    }
+
+    /** Both callers have checked page access. A shared or contextual album is not public. */
+    protected function _isPublicMedia()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(empty($this->_aMediaInfo['id']) || (string)($this->_aAlbumInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? '') !== BX_DOL_PG_ALL)
+            return false;
+
+        $oFilter = BxDolContentFilter::getInstance();
+        return !$oFilter->isEnabled() || ($oFilter->isAllowed($this->_aAlbumInfo[$CNF['FIELD_CF']]) && $oFilter->isAllowed($this->_aMediaInfo['cf']));
+    }
+
+    protected function _getGuestCanonicalPath()
+    {
+        if(!$this->_isPublicMedia())
+            return '';
+
+        $sUrl = $this->_oModule->_oConfig->getMediaUrl($this->_aMediaInfo['id']);
+        return str_starts_with($sUrl, BX_DOL_URL_ROOT) ? bx_api_get_relative_url($sUrl) : '';
     }
 
     protected function _getPageMetaImage()
