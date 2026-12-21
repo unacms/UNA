@@ -204,7 +204,9 @@ class ApiV2AlbumsTest extends ApiV2TestCase
     #[PreserveGlobalState(false)]
     public function testGuestPhotoCanonicalIgnoresAlbumContext(): void
     {
-        [, $sToken] = $this->userToken();
+        // Use the installed account to create a fixture without sending a new account notification.
+        $oAuthor = BxDolProfile::getInstanceByAccount($this->bxAccount('admin')->id());
+        $sToken = $this->profileToken($oAuthor->id());
         $aAuth = ['Authorization' => 'Bearer ' . $sToken];
         $this->requireAdding($aAuth);
         $aAlbum = $this->makeAlbum($aAuth, 'ApiV2Test public album', ['Pier.png']);
