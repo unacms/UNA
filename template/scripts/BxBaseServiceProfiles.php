@@ -2116,7 +2116,7 @@ class BxBaseServiceProfiles extends BxDol
                 return [];
             }
 
-            $a['guest_first_page'] = true;
+            $a = bx_api_guest_first_page($a, $o->aCurrent['paginate'] ?? []);
             return [bx_api_get_block('browse', $a)];
         }
 
