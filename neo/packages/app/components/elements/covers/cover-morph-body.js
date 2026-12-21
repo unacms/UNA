@@ -20,6 +20,7 @@ import { getCoverAspectClass } from 'app/lib/image/upload-settings'
 import { useShowCoverBackButton } from 'app/components/elements/use-cover-back'
 import {
     AVATAR_COLLAPSED,
+    AVATAR_EXPANDED_MOBILE,
     TITLE_EXPANDED,
     TITLE_COLLAPSED,
     MORPH_TRANSITION,
@@ -311,7 +312,6 @@ export function CoverMorphBody({
                         // `cover-morph-slot` is a hook: use-cover-morph-driver.web.js measures this slot by it.
                         <View
                             onLayout={onSlotLayout}
-                            style={initialAvatar ? { '--neo-avatar-mobile': `${sizing.mobilePx}px` } : undefined}
                             className={cn(
                                 initialAvatar && 'guest-cover-initial',
                                 'cover-morph-slot relative shrink-0 overflow-visible web:transition-[width,height]',
@@ -327,6 +327,18 @@ export function CoverMorphBody({
                                     ),
                             )}
                         >
+                            {initialAvatar && (
+                                <style media={`(width < ${DESKTOP_FROM}px)`}>
+                                    {`
+                                        .guest-cover-initial .responsive-avatar {
+                                            width: ${sizing.mobilePx}px;
+                                            height: ${sizing.mobilePx}px;
+                                        }
+                                        .guest-cover-initial .avatar-letter-mobile { display: flex; }
+                                        .guest-cover-initial .avatar-letter-desktop { display: none; }
+                                    `}
+                                </style>
+                            )}
                             <View
                                 className={
                                     compactBar
@@ -338,6 +350,7 @@ export function CoverMorphBody({
                                     is_person={bPerson}
                                     mode="picture"
                                     avatarSizes={avatarSizes}
+                                    initialMobileSize={initialAvatar ? AVATAR_EXPANDED_MOBILE : undefined}
                                     profileDisplaySize={
                                         compactBar
                                             ? AVATAR_COLLAPSED

@@ -724,11 +724,6 @@
     min-height: calc(100dvh - var(--neo-profile-top) - var(--neo-profile-strip) - var(--neo-section-tabs-height));
 }
 @media (width < theme(--breakpoint-lg)) {
-    /* The avatar circle and its image wrapper both carry the profile size. */
-    .guest-cover-initial .responsive-avatar {
-        width: var(--neo-avatar-mobile);
-        height: var(--neo-avatar-mobile);
-    }
     .guest-profile-content {
         --neo-profile-top: 0px;
     }
