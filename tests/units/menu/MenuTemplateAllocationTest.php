@@ -1,10 +1,7 @@
 <?php
 
-use PHPUnit\Framework\Attributes\Group;
-
 /** Run the installer statements on a connection-local copy, never on the site's menu table. */
-#[Group('integration')]
-class MenuTemplateAllocationTest extends BxDolIntegrationTestCase
+class MenuTemplateAllocationTest extends BxDolTestCase
 {
     public function testModuleMenusUseTheAllocatedIdOutsideTheFixedRange(): void
     {
