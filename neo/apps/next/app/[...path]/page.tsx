@@ -14,7 +14,7 @@ import { resolveRequestTenant } from '../../lib/request-tenant'
 import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
 import { faviconLinks, httpUrl, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
-import { isSiteNoindex, pageRobots } from '../../lib/search-indexing';
+import { browseCanonical, guestCanonicalPath, isSiteNoindex, pageRobots } from '../../lib/search-indexing';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -26,6 +26,8 @@ type PageProps = {
 /** Link preview hints; only newer UNA versions send them. */
 type UnaPageMeta = {
     document_title?: string;
+    canonical_path?: string;
+    browse_canonical_query?: string;
     image_width?: number | string;
     image_height?: number | string;
     card?: string;
@@ -270,6 +272,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const image = isOpen && typeof page.image === 'string' ? page.image : '';
     // `meta` comes from newer UNA versions only.
     const meta: UnaPageMeta = (isOpen && page.meta) || {};
+    const canonical = guestCanonicalPath(meta.canonical_path, page.user)
+        ?? browseCanonical(url, meta.browse_canonical_query, page.user);
     const imageWidth = Number(meta.image_width) > 0 ? Number(meta.image_width) : undefined;
     const imageHeight = Number(meta.image_height) > 0 ? Number(meta.image_height) : undefined;
     const card = image
@@ -294,7 +298,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
         ...(!automaticNoindex && (isNoIndex ? { robots: { index: false } } : robots && { robots })),
-        alternates: { canonical: url },
+        alternates: { canonical },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {
             // Designer's favicons (light and dark) when UNA has them, else the build's (lib/favicon-links.ts).

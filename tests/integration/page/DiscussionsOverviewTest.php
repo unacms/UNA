@@ -153,6 +153,45 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->bxSyncModuleProfiles($iProfileId);
     }
 
+    public function testGuestCanonicalKeepsDistinctBrowseResults(): void
+    {
+        $this->bxBecomeGuest();
+        $_GET = ['i' => 'discussions', '_q' => 'discussions'];
+        $oPage = BxDolPage::getObjectInstanceByURI('discussions');
+        $oTemplate = BxDolTemplate::getInstance();
+        $oPageState = new ReflectionProperty($oTemplate, 'aPage');
+        $aPrevious = $oPageState->getValue($oTemplate);
+        try {
+            $oTemplate->setPageUrl('page.php?i=discussions');
+            foreach([
+                [[], null],
+                [['type' => ''], ''],
+                [['per_page' => '6'], ''],
+                [['type' => '0', 'start' => '6'], null],
+                [['type' => '', 'start' => '0', 'per_page' => '6'], ''],
+                [['start' => '6', 'per_page' => '6', 'utm_source' => 'test'], 'start=6&per_page=6'],
+                [['category' => '3', 'start' => '0'], 'category=3'],
+                [['category' => '3', 'start' => '6', 'per_page' => '6'], 'category=3&start=6&per_page=6'],
+                [['category' => ['3']], null],
+                [['start' => '-6'], null],
+                [['search' => 1, 'start' => '6'], null],
+            ] as [$aParams, $sExpected]) {
+                $_GET = ['i' => 'discussions', '_q' => 'discussions'] + $aParams;
+                $this->assertSame($sExpected, $oPage->getGuestBrowseCanonicalQuery());
+                $this->assertSame(1, preg_match('/<link rel="canonical" href="([^"]+)"/', $oTemplate->getMetaInfo(), $aMatch));
+                $sQuery = parse_url(html_entity_decode($aMatch[1]), PHP_URL_QUERY);
+                parse_str((string)$sQuery, $aActual);
+                unset($aActual['i']);
+                $this->assertSame($sExpected ?? '', http_build_query($aActual));
+            }
+            $_GET = ['i' => 'discussions', 'start' => '6', 'per_page' => '6', 'api' => 1];
+            $aPage = $oPage->getPageAPI();
+            $this->assertSame('start=6&per_page=6', $aPage['meta']['browse_canonical_query'] ?? null);
+        } finally {
+            $oPageState->setValue($oTemplate, $aPrevious);
+        }
+    }
+
     public function testThePageIsTheSectionsAndHasTheOverviewBlocksInOrder(): void
     {
         $aPage = $this->page();
