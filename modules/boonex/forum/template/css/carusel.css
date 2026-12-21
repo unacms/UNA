@@ -109,6 +109,15 @@
     width: auto;
 }
 
+/* Centering or stopping between cards can clip the focused link. Keep the usual swipe behavior. */
+.unaca-t:has(:focus-visible) {
+    --tw-scroll-snap-strictness: mandatory;
+}
+
+.unaca-t:has(:focus-visible) > div {
+    scroll-snap-align: start;
+}
+
 /* The site sets its viewport classes in JavaScript. Without them, show one full card. */
 html:not(.bx-media-phone, .bx-media-tablet, .bx-media-desktop) .unaca-t > div,
 .bx-media-phone .unaca-t > div {
