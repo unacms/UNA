@@ -187,6 +187,9 @@ export default function ElementMenu(oProps) {
 	    return;
 	}
 
+    if (oProps.hideWhenEmpty && !filteredItems.length)
+        return null;
+
     if (!oProps?.items?.length)
         return [];
 

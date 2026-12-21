@@ -193,6 +193,8 @@ export function CoverMorphBody({
         profileData.module == context.list[0].module
     const showAlwaysSelector =
         !suppressContextSelector && appSetting('context_selector', 'show_always')
+    // Both the persistent and overflow menus can filter out every Studio item.
+    const hideEmptyActions = Platform.OS === 'web' && !currentUser
     const showMorphAvatar = !!bPerson && !(isNone && isAddSelector)
 
     return (
@@ -466,14 +468,16 @@ export function CoverMorphBody({
                 {!menusInNavbar && !!menu && !compactBar && !isDesktop ? (
                     <Row
                         className={cn(
-                            'w-full  mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            'w-full mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            hideEmptyActions && 'empty:mb-0',
                             contentWidth,
                         )}
                     >
-                        <CoverMenu {...menu} uri={uri} isSplitMenu={true} />
+                        <CoverMenu {...menu} uri={uri} isSplitMenu={true} hideWhenEmpty={hideEmptyActions} />
                         <CoverMenuMore
                             {...menu}
                             uri={uri}
+                            hideWhenEmpty={hideEmptyActions}
                             allowZeroPersistant
                             isSplitMenu={true}
                         />
