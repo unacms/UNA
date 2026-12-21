@@ -374,23 +374,30 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         [$iAccount, $iProfile] = $this->member('Paging author');
         try {
             for($i = 0; $i < 7; $i++)
-                $aCreated[] = $this->insertDiscussion($iProfile, 'Guest paging ' . $i);
+                $aCreated[] = $this->insertDiscussion($iProfile, 'Guest paging ' . $i, time() + $i);
             $this->bxBecomeGuest();
             $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
-            foreach([[0, []], [6, []], [0, ['keyword' => 'paging']]] as [$iStart, $aFilter]) {
+            foreach([[0, []], [6, []], [0, ['keyword' => 'paging']], [0, ['profile_id' => $iProfile]]] as [$iStart, $aFilter]) {
                 $_GET = $aFilter + ['api' => 1, 'i' => 'discussions', 'params' => ['discussions', '', json_encode(['start' => $iStart] + $aFilter)]];
                 $this->resetForumModule();
                 BxDolService::cleanMemoryCache();
                 unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_overview']);
                 $aPage = BxDolPage::getObjectInstance('bx_forum_overview')->getPageAPI();
-                $aLinks = [];
+                $aBrowse = [];
                 foreach($aPage['elements'] as $aCell)
-                    foreach($aCell as $aBlock)
-                        if(($aBlock['content'][0]['data']['params']['type'] ?? '') === 'updated')
-                            $aLinks = $aBlock['content'][0]['data']['guest_pagination'] ?? [];
+                    foreach($aCell as $aBlock) {
+                        $aData = $aBlock['content'][0]['data'] ?? [];
+                        if(isset($aData['params']['type']))
+                            $aBrowse[$aData['params']['type']] = $aData;
+                    }
 
+                if(!$iStart && !$aFilter) {
+                    $this->assertNotEmpty($aBrowse['featured']['data'] ?? []);
+                    $this->assertArrayNotHasKey('guest_pagination', $aBrowse['featured']);
+                }
+                $aLinks = $aBrowse['updated']['guest_pagination'] ?? [];
                 if ($aFilter) {
-                    $this->assertSame([], $aLinks, 'Never drop the keyword when changing pages.');
+                    $this->assertSame([], $aLinks, 'Never drop a search or profile filter when changing pages.');
                     continue;
                 }
                 $sDirection = $iStart ? 'prev' : 'next';

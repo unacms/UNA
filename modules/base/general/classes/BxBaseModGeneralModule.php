@@ -4012,39 +4012,6 @@ class BxBaseModGeneralModule extends BxDolModule
             && bx_api_get_per_page($oSearch->aCurrent['paginate']['perPage'] ?? null, 0) > 0;
     }
 
-    /** Use the page containing the block, never the API endpoint or a module's unrelated home. */
-    protected function _getGuestBrowseLinks($oSearch, $aBlock)
-    {
-        $aPaging = $oSearch->aCurrent['paginate'] ?? [];
-        if(empty($aPaging['num']) || empty($aPaging['perPage']) || empty($aBlock['object']) ||
-            !empty($oSearch->aCurrent['api_request_url']) || ($_GET['type'] ?? '') !== '' ||
-            isset($_GET['search']) || isset($_GET['keyword']) || isset($_GET['ownerName']) || isset($_GET['userID']) ||
-            (empty($aPaging['on_top']) && isset($aPaging['on_bottom']) && !$aPaging['on_bottom']))
-            return [];
-
-        $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
-        if(!$aPage || $aPage['module'] !== $this->getName() || !is_a($aPage['override_class_name'], BxBaseModGeneralPageBrowse::class, true) ||
-            $aPage['url'] !== 'page.php?i=' . $aPage['uri'])
-            return [];
-
-        $aParams = ['start' => '{start}', 'per_page' => '{per_page}'];
-        if(isset($_GET['category'])) {
-            $iCategory = filter_var($_GET['category'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if(!$iCategory)
-                return [];
-            $aParams['category'] = $iCategory;
-        }
-
-        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($aPage['url']));
-        $oPaginate = new BxTemplPaginate([
-            'page_url' => bx_append_url_params($sUrl, $aParams, false),
-            'num' => $aPaging['num'],
-            'per_page' => $aPaging['perPage'],
-            'start' => $aPaging['start'] ?? 0,
-        ]);
-        return $oPaginate->getPageLinks();
-    }
-
     public function _serviceBrowse ($sMode, $aParams = false, $iDesignBox = BX_DB_PADDING_DEF, $bDisplayEmptyMsg = false, $bAjaxPaginate = true, $sClassSearchResult = 'SearchResult')
     {
         if(CHECK_ACTION_RESULT_ALLOWED !== ($sMsg = $this->checkAllowedBrowse()))
@@ -4081,7 +4048,7 @@ class BxBaseModGeneralModule extends BxDolModule
                     $a['guest_first_page'] = true;
 
                 if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
-                    && !empty($a['data']) && ($aLinks = $this->_getGuestBrowseLinks($o, $aBlock)))
+                    && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
                     $a['guest_pagination'] = $aLinks;
 
                 $a['hide_empty_msg'] = !(bool)$bDisplayEmptyMsg;
