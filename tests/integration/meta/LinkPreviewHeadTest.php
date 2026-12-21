@@ -129,6 +129,35 @@ class LinkPreviewHeadTest extends BxDolIntegrationTestCase
         $this->assertSame(htmlspecialchars(BxTemplFunctions::getInstance()->getMetaText($sText), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $aData['description']);
     }
 
+    public function testGuestDenialOnlyPublishesTheConfiguredStaticHeading(): void
+    {
+        $sCacheKey = 'BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI('about');
+        $aServer = $_SERVER;
+        try {
+            unset($GLOBALS['bxDolClasses'][$sCacheKey], $_SERVER['HTTP_X_NEO_GUEST_LIST'], $_SERVER['HTTP_X_NEO_PLATFORM']);
+            $_GET = ['i' => 'about', 'api' => 1];
+            $oPage = BxDolPage::getObjectInstanceByURI('about');
+            $oDefinition = new ReflectionProperty($oPage, '_aObject');
+            $oDefinition->setValue($oPage, array_merge($oDefinition->getValue($oPage), ['visible_for_levels' => 0]));
+
+            $this->assertArrayNotHasKey('guest_access', $oPage->getPageAPI());
+            $_SERVER['HTTP_X_NEO_PLATFORM'] = 'web';
+            $aPage = $oPage->getPageAPI();
+            $this->assertSame(403, $aPage['page_status']);
+            $this->assertSame(_t('_sys_page_title_about'), $aPage['guest_access']['page_heading']);
+
+            unset($_SERVER['HTTP_X_NEO_PLATFORM']);
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+            $this->assertSame($aPage['guest_access'], $oPage->getPageAPI()['guest_access']);
+            $oPage->setTitle('_sys_acl_state_unauthenticated_title');
+            $this->assertArrayNotHasKey('page_heading', $oPage->getPageAPI()['guest_access']);
+        }
+        finally {
+            $_SERVER = $aServer;
+            unset($GLOBALS['bxDolClasses'][$sCacheKey]);
+        }
+    }
+
     public function testHomeHasNoOembedLink(): void
     {
         $_GET['i'] = 'home';
