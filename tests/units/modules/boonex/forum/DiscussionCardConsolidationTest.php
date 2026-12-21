@@ -23,6 +23,14 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCarouselControlsLeaveDiscussionLinksClickable(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+
+        $this->assertMatchesRegularExpression('/\.unaca-cc\s*\{[^}]*pointer-events:\s*none\s*;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.unaca-c\s*\{[^}]*pointer-events:\s*auto\s*;/', $sCss);
+    }
+
     public function testStaleArtificerForumGalleryOverrideIsRemoved(): void
     {
         $this->assertFileDoesNotExist(

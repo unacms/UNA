@@ -9,6 +9,8 @@
 }
 
 .unaca-cc {
+    /* The layer covers the cards. Only the arrows should receive clicks. */
+    pointer-events: none;
     position: absolute;
     width: 100%;
     height: 100%;
@@ -25,6 +27,7 @@
 }
 
 .unaca-c {
+  pointer-events: auto;
   justify-content: center;
   transition: 0.3s all;
     
