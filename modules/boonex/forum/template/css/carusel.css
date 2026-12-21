@@ -109,7 +109,11 @@
     width: auto;
 }
 
-/* Centering between two cards can clip the focused link. Preserve the usual swipe behavior. */
+/* Centering or stopping between cards can clip the focused link. Keep the usual swipe behavior. */
+.unaca-t:has(:focus-visible) {
+    --tw-scroll-snap-strictness: mandatory;
+}
+
 .unaca-t:has(:focus-visible) > div {
     scroll-snap-align: start;
 }
