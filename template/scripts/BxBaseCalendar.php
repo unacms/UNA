@@ -44,22 +44,24 @@ class BxBaseCalendar extends BxDolCalendar
             'fullcalendar/index.global.min.js',
             'fullcalendar/locales/' . $this->_getLang() . '.global.min.js',
         ];
-        $sLoad = $this->_oTemplate->addJsPreloaded($aScripts, 'fInitCalendar();');
-        // Let the preload scanner start the same-origin request before bx_get_scripts runs.
         $sUrl = $this->_oTemplate->getJsUrlWithRevision($aScripts[0]);
+        $sLocale = $this->_oTemplate->getJsUrlWithRevision($aScripts[1]);
+        // English is built in. Only request a separate locale when the template resolves one.
+        $sUrls = json_encode($sLocale ? [$sUrl, $sLocale] : [$sUrl]);
         $sHtml = $this->_oTemplate->parseHtmlByName($sTemplate, array(
             'bx_if:preload_calendar' => [
                 'condition' => !bx_is_dynamic_request() && !bx_is_htmx_request() && bx_mb_strpos($sUrl, BX_DOL_URL_ROOT) === 0,
                 'content' => ['script_url' => htmlspecialchars_adv($sUrl)],
             ],
-            'load_calendar' => $sLoad,
+            'calendar_scripts' => $sUrls,
             'id' => 'bx_events_calendar_' . genRndPwd (8, false),
             'options' => json_encode($this->_aOptions),
         ));
 
         // Older custom templates still instantiate FullCalendar synchronously.
-        if (bx_mb_strpos($sHtml, $sLoad) === false)
+        if (bx_mb_strpos($sHtml, $sUrls) === false) {
             $this->_oTemplate->addJs($aScripts);
+        }
 
         return $sHtml;
     }

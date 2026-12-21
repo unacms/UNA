@@ -1,42 +1,38 @@
 <bx_if:preload_calendar><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="__script_url__" /></bx_if:preload_calendar>
 <div id="__id__" data-bx-calendar></div>
 <script>
-    (function() {
-        function fInitCalendar() {
-            var oElement = document.getElementById('__id__');
-            if (!oElement)
-                return;
+    bx_get_scripts(__calendar_scripts__, function() {
+        var oElement = document.getElementById('__id__');
+        if (!oElement)
+            return;
 
-            var oDefaults = {
-                headerToolbar: {
-                    initialView: 'dayGridMonth',
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'dayGridDay,dayGridWeek,dayGridMonth'
-                },
-                navLinks: true, // can click day/week names to navigate views
-                eventClassNames: function(oParams) {
-                    if(oParams.view.type != 'dayGridDay' || !oParams.event.extendedProps.class)
-                        return;
+        var oDefaults = {
+            headerToolbar: {
+                initialView: 'dayGridMonth',
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridDay,dayGridWeek,dayGridMonth'
+            },
+            navLinks: true, // can click day/week names to navigate views
+            eventClassNames: function(oParams) {
+                if(oParams.view.type != 'dayGridDay' || !oParams.event.extendedProps.class)
+                    return;
 
-                    return oParams.event.extendedProps.class;
-                },
-                eventContent: function(oParams) {
-                    if(oParams.view.type != 'dayGridDay' || !oParams.event.extendedProps.card)
-                        return {html: '<div class="fc-event-title">' + oParams.event._def.title + '</div>'};
+                return oParams.event.extendedProps.class;
+            },
+            eventContent: function(oParams) {
+                if(oParams.view.type != 'dayGridDay' || !oParams.event.extendedProps.card)
+                    return {html: '<div class="fc-event-title">' + oParams.event._def.title + '</div>'};
 
-                    oParams.event.url = '';
-                    return {html: oParams.event.extendedProps.card};
-                }
-            };
-            var oOptions = __options__;
+                oParams.event.url = '';
+                return {html: oParams.event.extendedProps.card};
+            }
+        };
+        var oOptions = __options__;
 
-            bx_sync_theme_color();
-            var oCalendar = new FullCalendar.Calendar(oElement, bx_calendar_options(oDefaults, oOptions));
-            window.oBxFullCalendar = oCalendar;
-            oCalendar.render();
-        }
-
-        __load_calendar__
-    })();
+        bx_sync_theme_color();
+        var oCalendar = new FullCalendar.Calendar(oElement, bx_calendar_options(oDefaults, oOptions));
+        window.oBxFullCalendar = oCalendar;
+        oCalendar.render();
+    });
 </script>
