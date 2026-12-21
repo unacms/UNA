@@ -31,6 +31,16 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         $this->assertMatchesRegularExpression('/\.unaca-c\s*\{[^}]*pointer-events:\s*auto\s*;/', $sCss);
     }
 
+    public function testCarouselUsesNativeScrollingUntilInitialized(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+        $sJs = self::read('modules/boonex/forum/js/carusel.js');
+
+        $this->assertMatchesRegularExpression('/\.unaca:not\(\.unaca-ready\) \.unaca-cc[^{]*\{[^}]*display:\s*none;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.unaca:not\(\.unaca-ready\) \.unaca-t[^{]*\{[^}]*overflow-x:\s*auto/', $sCss);
+        $this->assertStringContainsString(".closest('.unaca').addClass('unaca-ready')", $sJs);
+    }
+
     public function testStaleArtificerForumGalleryOverrideIsRemoved(): void
     {
         $this->assertFileDoesNotExist(
