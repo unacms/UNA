@@ -18,6 +18,7 @@ import {
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
 import { useSetFooter, useHeaderHeight } from 'app/context/jotai/layout';
+import { PageFooter } from 'app/components/nav/menu-footer';
 import { PageHeaderOptions } from 'app/ui/molecules/header/options';
 import { useSafeAreaInsets, getWindowSafeAreaInsets } from 'app/lib/hooks/router'
 import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sticky-header-offset'
@@ -209,7 +210,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const currentBreakpoint = useBreakpoint();
     const currentBreakpointName = useBreakpointName()
     const isLgUp = currentBreakpoint >= LAYOUT_BREAKPOINTS.lg;
-    const isFormFixed = isWeb && !isLgUp;
+    const isFormFixed = isWeb && !isLgUp && !guestEntry;
     const groupRef = useRef<any>(null)
     const setFooter = useSetFooter();
     const searchParams = useLocalSearchParams();
@@ -417,7 +418,21 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const isRightCol = sideBarBlocks.length > 0 && showPanels
     const isLeftCol = leftBarBlocks.length > 0 && showPanels
 
-    const viewProps = isWeb && !embedded ? {
+    // The site footer belongs after the entire page, outside the scrolling thread
+    // and resizable columns. Let short guest pages share the viewport with it.
+    const guestFooter = isWeb && guestEntry ? <PageFooter /> : null;
+    // Keep a permitted guest composer in flow above the footer. A thread
+    // without inputs must not leave a fixed wash over the footer controls.
+    const guestComposer = guestFooter && commentsForm?.data?.inputs ? (
+        <CommentsForm
+            objectId={commentsObjectId}
+            module={commentsModule}
+            form={commentsForm}
+            requestUrl={commentsRequestUrl}
+        />
+    ) : null;
+    const guestPageStyle = { minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px))` };
+    const viewProps = isWeb && !embedded && !guestFooter ? {
         style: { minHeight: !isDesktop ? windowHeight : windowHeight - 64 },
     } : {};
 
@@ -679,7 +694,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         }
 
         return (
-            <View {...viewProps} className="w-full">
+            <View className="w-full" style={guestFooter ? guestPageStyle : viewProps.style}>
                 {headerOptions}
                 <View className={embedded
                     ? 'w-full flex-1'
@@ -703,7 +718,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <EdgeBlurView
                                 edge="bottom"
@@ -725,6 +740,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         </KbAvoidingView>
                     )}
                 </View>
+                {guestFooter}
             </View>
         );
     }
@@ -827,7 +843,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <View
                                 onLayout={handleLayout}
@@ -902,6 +918,16 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
             )}
         </PanelGroup>
     );
+
+    if (guestFooter) {
+        return (
+            <View className="w-full" style={guestPageStyle}>
+                {headerOptions}
+                <View className="w-full flex-auto">{panels}</View>
+                {guestFooter}
+            </View>
+        );
+    }
 
     // Stacked tablets use the panels too. PageHeaderOptions handles the desktop cutoff.
     return (
