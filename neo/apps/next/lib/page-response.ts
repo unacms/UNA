@@ -13,3 +13,10 @@ export function pageResponse<T extends object>(value: unknown, status: number): 
     }
     return { code: code === 404 || code === 403 ? code : 503 };
 }
+
+/** Match the page's notFound() boundary, which already supplies noindex.
+ * A missing home response without a page payload stays on the fallback. */
+export function usesNotFound(response: { code?: number; data?: { page_status?: string | number } }, path: string) {
+    if (response.code === 404 && path !== '' && path !== 'home' && path !== 'index') return true;
+    return (response.code ?? 0) < 500 && Number(response.data?.page_status) === 404;
+}
