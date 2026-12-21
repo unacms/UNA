@@ -1,7 +1,10 @@
 import Html from 'app/ui/atoms/html';
-import Markdown from 'app/ui/atoms/markdown';
+import dynamic from 'next/dynamic';
+import { DynamicFallback } from 'app/lib/dynamic-fallback';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import InplaceEditBlock from 'app/components/elements/inplace-edit/inplace-edit-block'
+
+const Markdown = dynamic(() => import('app/ui/atoms/markdown'), { loading: DynamicFallback });
 
 export default function ElementLang({ data, blockWrapperProps }) {
 
