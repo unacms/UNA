@@ -1,3 +1,4 @@
+import { guestDenialTitle } from 'app/lib/page-recovery'
 import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import React, { useEffect, useCallback, useState } from 'react';
@@ -186,14 +187,17 @@ export default function Layout(props) {
     }
 
 
+    const denialTitle = !currentUser && data?.page_status
+        ? guestDenialTitle(data, appSetting('config', 'title')) : undefined;
+    const pageTitle = denialTitle ?? data?.title;
     const documentTitle = !currentUser && !data?.page_status && !data?.redirect && data?.meta?.document_title;
     useEffect(() => {
-        if (!data?.title) return;
+        if (!pageTitle) return;
         const count = currentUser?.notifications;
         const prefix = count > 0 && appSetting('notifications', 'count_in_title') ? '(' + count + ') ' : '';
-        document.title = prefix + decodeText(documentTitle || data.title);
-        setPreviewTitle(decodeText(data.title));
-    }, [currentUser?.notifications, data?.title, documentTitle]);
+        document.title = prefix + decodeText(documentTitle || pageTitle);
+        setPreviewTitle(decodeText(pageTitle));
+    }, [currentUser?.notifications, pageTitle, documentTitle]);
 
     const themeSuffix = useThemeValue('', '_dark');
     const stylesBgImage = {

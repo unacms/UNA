@@ -61,7 +61,7 @@ export function getNotAllowedActions(isGuest: boolean): RecoveryAction[] {
     ];
 }
 
-type GuestAccess = {
+export type GuestAccess = {
     page_heading?: string;
     title?: string;
     text?: string;
@@ -85,4 +85,15 @@ export function guestPageAccess(state?: GuestAccess | null) {
     const heading = typeof state.page_heading === 'string' && !/[{}<>]/.test(state.page_heading)
         ? state.page_heading.trim() || undefined : undefined;
     return { heading, title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
+}
+
+/** A denied entry's regular title and metadata can contain private information on older servers. */
+export function guestDenialTitle(page: {
+    page_status?: number | string;
+    guest_access?: GuestAccess;
+    user?: unknown;
+    redirect?: string;
+}, siteTitle: string) {
+    if (page.user || page.redirect || (page.page_status !== 403 && page.page_status !== '403')) return undefined;
+    return guestPageAccess(page.guest_access)?.heading || siteTitle;
 }
