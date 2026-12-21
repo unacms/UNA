@@ -1,4 +1,4 @@
-// Run from neo with node --test apps/next/lib/wiki-markdown.test.mjs
+// Run from neo with node --test apps/next/lib/wiki-markdown.test.ts
 import assert from 'node:assert/strict'
 import { createRequire, registerHooks } from 'node:module'
 import test from 'node:test'
@@ -24,7 +24,7 @@ test('Wiki streams independent articles with one parser and leaves other Markdow
     })
     t.after(() => hooks.deregister())
     const { EnrichedMarkdownText } = await import(renderer.href)
-    async function render(markdown, renderOnServer) {
+    async function render(markdown: string, renderOnServer?: boolean) {
         const stream = await renderToReadableStream(createElement(EnrichedMarkdownText, { markdown, renderOnServer }))
         await stream.allReady
         return new Response(stream).text()
