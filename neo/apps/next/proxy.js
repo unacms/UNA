@@ -26,6 +26,17 @@ export const config = {
 // The CDN or proxy in front of NEO, whose address and location headers UNA may read.
 const EDGE = resolveEdge(process.env);
 
+// Link-preview crawlers of messengers and social sites (not search engines: they get the full page).
+const PREVIEW_BOT_RE = /facebookexternalhit|facebot|meta-externalagent|twitterbot|slackbot|telegrambot|whatsapp|linkedinbot|discordbot|skypeuripreview|vkshare|pinterest\/0\.|pinterestbot|redditbot|embedly|iframely/i;
+
+/** A preview crawler asking for a page (not an API call, not a file such as robots.txt or an image). */
+function isPreviewBotPage(request) {
+    const pathname = request.nextUrl.pathname;
+    return PREVIEW_BOT_RE.test(request.headers.get('user-agent') || '')
+        && !pathname.startsWith('/api/')
+        && !/\.[a-z0-9]+$/i.test(pathname);
+}
+
 /**
  * Request headers for a Next route (page, icon and image APIs): the client's, without any
  * `x-tenant-*`. The tenant isn't passed on in headers; the page resolves it from the Host
@@ -202,6 +213,15 @@ export async function proxy(request) {
             // return NextResponse.rewrite(new URL(`/new-tenant`, request.url));
             return NextResponse.redirect(new URL('http://localhost:4000'), 307); // temporary redirect
         }        
+
+        // Link-preview crawlers get a small cached meta-only page (/api/og): the full render is
+        // too slow on a cold page and they give up. Route handlers see the original URL after a
+        // rewrite, so the page path goes in a request header.
+        if (isPreviewBotPage(request)) {
+            const ogHeaders = routeRequestHeaders(request);
+            ogHeaders.set('x-og-path', request.nextUrl.pathname + request.nextUrl.search);
+            return NextResponse.rewrite(new URL('/api/og', request.url), { request: { headers: ogHeaders } });
+        }
 
         // A normal page. The page reads the viewer's cookies from its own request
         // (`headers()`), so they are never copied into the URL.

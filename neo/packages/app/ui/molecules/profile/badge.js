@@ -10,6 +10,9 @@ import { useResolveClassNames } from 'uniwind'
 
 const badgeTheme = appSetting('theme', 'badges');
 const badgeSizes = appSetting('theme', 'badge_sizes');
+// `native.badge_max_font_scale`: badge texts grow with the system font size at most this much.
+const badgeMaxScale = Number(appSetting('native', 'badge_max_font_scale')) || 0;
+const badgeScaleProps = badgeMaxScale > 0 ? { maxFontSizeMultiplier: badgeMaxScale } : {};
 
 const colorMapping = {
     // Native uses @theme tokens (text-blue); web keeps the Tailwind shade scale.
@@ -86,10 +89,10 @@ export default function Badge({ data, variant = "default", size = 'sm', rounded 
         const variantTextClass = badgeTheme['u-badge-' + variant + '-text'];
         return (
             <View className={` self-start web:inline-flex items-center flex-row ${badgeTheme['u-badge-' + variant]} ${containerClasses} ${pad} ${defaultPadNoSize} ${rounded ? (typeof rounded === 'string' ? rounded : 'rounded-full') : (size && badgeSizes[size]?.rounded || 'rounded-md')} ${className}`}>
-                <Text className={`${badgeTheme['u-badge-text']} ${variantTextClass}`}>
+                <Text {...badgeScaleProps} className={`${badgeTheme['u-badge-text']} ${variantTextClass}`}>
                     <Icon icon="BadgeCheck" size={size && badgeSizes[size]?.icon_size || 16} className={`${variantTextClass}`} />
                 </Text>
-                <Text className={`${badgeTheme['u-badge-text']} ${variantTextClass} ${size && badgeSizes[size]?.text || ''}`} >
+                <Text {...badgeScaleProps} className={`${badgeTheme['u-badge-text']} ${variantTextClass} ${size && badgeSizes[size]?.text || ''}`} >
                     {children}
                 </Text>
             </View>
@@ -212,7 +215,7 @@ export default function Badge({ data, variant = "default", size = 'sm', rounded 
                         />
                     </View>
                 )}
-                {hasText && <Text numberOfLines={truncate ? 1 : undefined} className={textClasses} >
+                {hasText && <Text {...badgeScaleProps} numberOfLines={truncate ? 1 : undefined} className={textClasses} >
                     {data.text}
                 </Text>}
             </View>

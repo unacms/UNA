@@ -499,9 +499,14 @@ export const TabSceneColumns = ({
     const storedSizes = panelSizes[panelSizesKey]
     useLayoutEffect(() => {
         if (typeof window === 'undefined') return
-        const next = storedSizes || defaultLayouts
-        if (next) groupRef.current?.setLayout(next)
-    }, [storedSizes, defaultLayouts, pageRoute])
+        // Sizes fit only the same panels: a page whose cell came back empty (or a size saved for
+        // another set of panels) would throw "Invalid N panel layout", so the panels keep their own sizes.
+        const panelCount = 1 + (isLeftColumn ? 1 : 0) + (isRightColumn ? 1 : 0)
+        const fits = (sizes) => Array.isArray(sizes) && sizes.length === panelCount &&
+            Math.abs(sizes.reduce((sum, size) => sum + Number(size), 0) - 100) < 1
+        if (fits(storedSizes)) groupRef.current?.setLayout(storedSizes)
+        else if (fits(defaultLayouts)) groupRef.current?.setLayout(defaultLayouts)
+    }, [storedSizes, defaultLayouts, pageRoute, isLeftColumn, isRightColumn])
 
     // Scroll the new tab into view. Runs twice — synchronously and on the next
     // frame — because the list height is not final until it has painted.
@@ -822,6 +827,9 @@ const TabMenu = function TabMenu({
     onChangeRoute,
 }) {
     const { t } = useTranslation()
+    const isDesktop = useIsDesktop()
+    const isDynamicMenu = !!conductorTheme.menu_is_dynamic
+        && (isDesktop || !conductorTheme.menu_dynamic_desktop_only)
     const name = 'cnd-main-menu'
     const useCompactNav = hasConductorSubitems(routes)
     const filteredItems = routes.filter((aItem) => aItem.hideInTop != true)
@@ -861,7 +869,7 @@ const TabMenu = function TabMenu({
     return (
         <TabMenuContext.Provider value={menuContext}>
             <SelectionGroup>
-                {!conductorTheme.menu_is_dynamic ? (
+                {!isDynamicMenu ? (
                     <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
                         <View className={menuClasses} {...menuMarks}>
                             <TabList
@@ -1592,11 +1600,21 @@ export const TabBar = ({
         isDesktop &&
         (coverMode === 'none' ||
             !!appSetting('cover', 'more_menu_in_navbar', profileModule))
+    // On desktop, when every tab is hidden by its menu class (`flex lg:hidden`: About, Profile, which the
+    // sidebar shows) and the row has nothing else (the actions menu stays on the cover, no filters, no
+    // Search), the row would be an empty band: it is left out.
+    const topRoutes = routes.filter((route) => route.hideInTop != true)
+    const isRowEmptyOnDesktop = isDesktop
+        && topRoutes.length > 0
+        && topRoutes.every((route) => /(^|\s)lg:hidden(\s|$)/.test(route?.menu_settings?.class || ''))
+        && !hasRowEnd
+        && !(menu?.search?.context || menu?.search?.author)
+        && !(pageData.cover_block?.actions_menu && showActionsInTabBar)
     const isShowSecondLine = (
         routes.length > 1 ||
         !!pageData.cover_block?.actions_menu ||
         hasRowEnd
-    )
+    ) && !isRowEmptyOnDesktop
     return (
         <TopSidebar
             layoutName={layoutName}

@@ -28,6 +28,9 @@ export const settingsElements = {
     conductor: {
         menu: ' w-full items-left justify-center',
         menu_is_dynamic: false,
+        // With `menu_is_dynamic`: true keeps the "▾" collapse to desktop widths; below them the tabs
+        // stay a horizontally scrolling row. false: collapse at every width.
+        menu_dynamic_desktop_only: false,
         // Padding lives on the scroll *content* (w-max), not the overflow parent —
         // otherwise tabs clip at the inset instead of scrolling edge-to-edge.
         // Keep focus inside the scroller and the 44px touch cells clear of adjacent actions.

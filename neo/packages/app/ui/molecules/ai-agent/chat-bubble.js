@@ -9,6 +9,8 @@ import Html from 'app/ui/atoms/html';
 import { agentTextToHtml, messageActions, messageImages, messageText, clipAgentText } from './message-content';
 import { ChatActions } from './chat-actions';
 import Image from 'app/ui/atoms/image';
+import Time from 'app/ui/atoms/time';
+import { appSetting } from 'app/lib/util';
 import MessageItem from 'app/components/elements/chat/parts/message-item';
 
 /** Unix seconds a message was created, or 0 when the transcript carries no time. */
@@ -118,6 +120,9 @@ function ChatBubbleImpl({
         );
     }
 
+    // `ai.show_message_time`: the time next to the author's name.
+    const ts = appSetting('ai', 'show_message_time') ? messageTime(message) : 0;
+
     return (
         <Row className="gap-2">
             {!hideIdentity ? (
@@ -136,10 +141,15 @@ function ChatBubbleImpl({
             <View className="flex-1 mt-2 min-w-0">
                 {showBubble ? (
                     <View className="bg-muted/50 rounded-xl py-2.5 px-3 gap-0.5 w-full min-w-0">
-                        {!hideIdentity ? (
-                            <Text className="text-sm tracking-tight font-semibold text-card-foreground">
-                                {author?.display_name}
-                            </Text>
+                        {!hideIdentity || ts ? (
+                            <Row className="items-baseline gap-1.5 min-w-0">
+                                {!hideIdentity ? (
+                                    <Text className="text-sm tracking-tight font-semibold text-card-foreground" numberOfLines={1}>
+                                        {author?.display_name}
+                                    </Text>
+                                ) : null}
+                                {ts ? <Time ts={ts} stylesName="text-xs text-muted-foreground flex-none" /> : null}
+                            </Row>
                         ) : null}
                         <MessageBody text={text} isStreaming={isStreaming} format={messageFormat} />
                         {imagesElement}

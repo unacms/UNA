@@ -258,6 +258,40 @@ export const removeItemFromUniListQueryCache =(queryClient: QueryClient, queryKe
     })
 }
 
+/**
+ * Put a fresh copy of an item into the cached pages, in place. The list and
+ * its scroll stay as they are; only rows with the same id change.
+ */
+export const replaceItemInUniListQueryCache = (queryClient: QueryClient, queryKey: unknown[], item: any) => {
+    if (item?.id == null || !queryClient) return
+
+    queryClient.setQueryData(queryKey, (old: any) => {
+        if (!old?.pages?.length) return old
+        let changed = false
+        const pages = old.pages.map((page: any) => {
+            if (!(page.data ?? []).some((it: any) => it.id == item.id)) return page
+            changed = true
+            return {
+                ...page,
+                data: page.data.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)),
+            }
+        })
+        return changed ? { ...old, pages } : old
+    })
+}
+
+/**
+ * An edited post into every list of posts kept in memory (queries with `meta.feedList`, see useUniListQuery),
+ * mounted or not: an edit on a post's own page reaches the feed under it too. Other lists are left alone (a
+ * notification may share a post's id).
+ */
+export const replaceItemInFeedListsCache = (queryClient: QueryClient, item: any) => {
+    if (item?.id == null || !queryClient) return
+    for (const query of queryClient.getQueryCache().findAll({ predicate: (q) => q.meta?.feedList === true })) {
+        replaceItemInUniListQueryCache(queryClient, query.queryKey as unknown[], item)
+    }
+}
+
 export const matchesFeedOwnerFilter = (pageRoute: any, item: any) => {
     const ownerId = pageRoute?.endpoint?.params?.owner_id
     if (!ownerId) return true
@@ -266,6 +300,12 @@ export const matchesFeedOwnerFilter = (pageRoute: any, item: any) => {
         Math.abs(ownerId) == Math.abs(item?.owner_id) ||
         Math.abs(ownerId) == Math.abs(item?.object_privacy_view)
     )
+}
+
+/** True only when `next` has rows that were not in `prev`: reorders and removals are not new content. */
+export const hasNewItemsForUniList = (prev: any[], next: any[]) => {
+    const prevIds = new Set((prev ?? []).map((item) => String(item?.id)))
+    return (next ?? []).some((item) => !prevIds.has(String(item?.id)))
 }
 
 export const isSameItemsForUniList = (a: any, b: any) => {

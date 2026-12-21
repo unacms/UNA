@@ -55,6 +55,8 @@ export function useConductorList({
         gcTime: gcTime ?? (refetchOnWindowFocus ? undefined : NATIVE_LIST_GC_MS),
         listenPageReload,
         listenFeed: true,
+        // Edited posts are patched into lists of posts only (a notification may share a post's id).
+        isFeedList: route?.endpoint?.unit === 'feed',
         // the module's own entries changed (e.g. a project added by the agent)
         listenSocket: socketChannelForList(route?.endpoint?.module, currentUser?.id),
         matchesNewContent,

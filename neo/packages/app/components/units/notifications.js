@@ -6,8 +6,12 @@ import Profile from 'app/ui/molecules/profile/profile';
 import Html from 'app/ui/atoms/html';
 import { Skeleton } from 'app/ui/atoms/skeleton';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal'
+import Link from 'app/ui/atoms/link'
+import { joinUnaUrl } from 'app/config'
+import { isReviewNotification, trackReviewEvent } from 'app/lib/store-review'
 import { appSetting, stripTags, decodeText } from 'app/lib/util'
 import { Text } from 'app/design/typography';
+import { getItemDirectModal, isItemUrl } from 'app/ui/molecules/dialogs/form-modal';
 
 // UNA wraps the people in `content_parsed` in <b class="bx-ntfs-content-profile">.
 // Splitting on it leaves text at even indexes and names at odd ones; entry titles
@@ -40,19 +44,23 @@ function PlainContent({ html }) {
  */
 function Unit({ data }) {
     const isSkeleton = data?.skeleton;
-    const url = data?.content?.subentry_url_api ? data?.content?.subentry_url_api?.replace('{bx_url_root}', '') :
+    let url = data?.content?.subentry_url_api ? data?.content?.subentry_url_api?.replace('{bx_url_root}', '') :
         (data?.content?.entry_url_api ? data?.content?.entry_url_api?.replace('{bx_url_root}', '') :
             data?.content?.entry_url?.replace('{bx_url_root}', ''));
+    // `notifications.backend_paths`: pages only UNA shows open there, in a new window.
+    const backendPaths = appSetting('notifications', 'backend_paths');
+    const backendPath = Array.isArray(backendPaths) ? backendPaths.find((path) => url?.split(/[?#]/)[0] === path) : undefined;
+    // The whole link (its query and hash: the selected report), on the UNA host.
+    if (backendPath) url = joinUnaUrl(url);
     const content_parsed = (data?.content_parsed?.site || data?.content_parsed || '').replace('&#8230;', '...');
     const isShowPlainText = appSetting('notifications', 'show_plain_text');
     // Native has no :active for the inner Row, so track the press to show the
     // hover highlight while the finger is down (web keeps hover / :active).
     const [pressed, setPressed] = useState(false);
     const pressProps = Platform.OS === 'web' ? null : { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
-    return (
-        <LinkOrModal href={url} showInModal={data.type ? appSetting('browse', 'show_in_modal', data.type) : false} {...pressProps}>
-            {/* Phones: an edge-to-edge row on the card surface, 1px apart (feed
-                cards are 2px); from sm an 8px-inset rounded highlight. */}
+    const content = (
+            /* Phones: an edge-to-edge row on the card surface, 1px apart (feed
+                cards are 2px); from sm an 8px-inset rounded highlight. */
             <View className="group w-full max-w-4xl mx-auto mt-px bg-card sm:mt-0 sm:bg-transparent sm:px-2 sm:py-0.5 web:cursor-pointer">
                 <Row className={`${pressed ? 'bg-muted/60 ' : ''}relative w-full overflow-hidden gap-3 sm:rounded-xl px-4 sm:px-2 py-2 web:group-hover:bg-muted/60 active:bg-muted/60 web:duration-200`}>
                     <View className="rounded-full flex-none bg-secondary mb-auto">
@@ -74,6 +82,27 @@ function Unit({ data }) {
                     </Row>
                 </Row>
             </View>
+    );
+
+    if (backendPath) {
+        return (
+            <Link href={url} target="_blank" asExternal>
+                {content}
+            </Link>
+        );
+    }
+
+    // `feed.item_direct_modal`: only a post opens in the popup; other notifications of the same type
+    // (a report leading to the group's moderation) open as pages.
+    const itemDirectModal = getItemDirectModal();
+    const showInModal = data.type
+        ? appSetting('browse', 'show_in_modal', data.type) && (!itemDirectModal || (!!url && isItemUrl(url, itemDirectModal)))
+        : false;
+
+    return (
+        <LinkOrModal href={url} showInModal={showInModal} {...pressProps}
+            onPress={isReviewNotification(data) ? () => trackReviewEvent('notification') : undefined}>
+            {content}
         </LinkOrModal>
     );
 }

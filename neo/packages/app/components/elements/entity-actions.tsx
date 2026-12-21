@@ -69,6 +69,8 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
                                 button_full_width: false,
                                 // UNA's Counters for the menu (Studio > Navigation): button groups unless it says otherwise.
                                 ...countersModeParams(mode),
+                                // The detailed page already shows the comments: the counter is not a link.
+                                comments_no_link: true,
                             }}
                         />
                     </View>
@@ -77,7 +79,7 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
                             {...data}
                             items={stats}
                             displayType="button"
-                            params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false }}
+                            params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false, comments_no_link: true }}
                         />
                     )}
                 </Row>

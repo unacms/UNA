@@ -324,6 +324,8 @@ export default function RftTextEnriched(props) {
             action: 'pasted_images',
             images,
             inlinePaste: false,
+            // The same form can be mounted twice (edit-comment popup + composer): only this one takes them.
+            form_instance_id: formInstanceId,
         })
     }, [form_name, formInstanceId, isInline, pasteImagesMode, tipTap, showUploadError])
 

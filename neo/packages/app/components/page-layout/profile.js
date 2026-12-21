@@ -1,9 +1,9 @@
 import { Conductor } from 'app/ui/molecules/sections/conductor';
-import { useState, useEffect, useMemo, memo, useCallback } from 'react';
+import { useState, useEffect, useMemo, memo, useCallback, useRef } from 'react';
 import { appSetting, getBlocksFromData, getPageData, isWeb } from 'app/lib/util';
 import { useScreenTier } from 'app/context/measure';
 import { isPageCoverHiddenOn } from 'app/lib/page-cover';
-import { useFocusEffect, useIsFocused } from 'app/lib/hooks/router'
+import { useFocusEffect, useIsFocused, useRouter } from 'app/lib/hooks/router'
 import { useCurrentUser } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { patchCachedPageDataByUrl } from 'app/lib/cache/native-tab-page-cache';
@@ -15,12 +15,26 @@ const ConductorMemo = memo(Conductor, (prev, next) => (
     && prev.isCoverDisabled === next.isCoverDisabled
 ));
 
+/** The same page, apart from the client's own `timestamp`. */
+function isSamePageContent(a, b) {
+    try {
+        // `timestamp: undefined` drops the key from the JSON.
+        const strip = (page) => JSON.stringify({ ...page, timestamp: undefined });
+        return strip(a) === strip(b);
+    } catch {
+        return false;
+    }
+}
+
 export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     const [pageData, setPageData] = useState(data);
     const { currentUser, setCurrentUser } = useCurrentUser();
 
+    // A refetched page may come back under another url (the conductor then selects that tab, e.g. Posts).
+    const adoptedRef = useRef(false);
     const adoptPageData = useCallback((next) => {
         if (!next) return;
+        adoptedRef.current = true;
         const stamped = {
             ...next,
             timestamp: Date.now(),
@@ -39,6 +53,24 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
     // page is the one on screen: the apps keep a profile mounted in a tab the viewer left.
     const refreshedInformer = pageData?.user?.informer;
     const isFocused = useIsFocused();
+
+    // Native: keep the screen's url on the page a refetch came back with, or it still names the tab
+    // that was clicked. Only for refetched pages (not the shell's own), and only on screen.
+    const router = useRouter();
+    const shownUrlRef = useRef(pageData?.url);
+    useEffect(() => {
+        const trim = (url) => String(url || '').replace(/^\/+/, '');
+        const previous = shownUrlRef.current;
+        shownUrlRef.current = pageData?.url;
+        const adopted = adoptedRef.current;
+        adoptedRef.current = false;
+        if (!adopted || !isFocused || !pageData?.url || !previous || trim(pageData.url) === trim(previous)) return;
+        try {
+            router?.setParams?.({ url: '/' + trim(pageData.url) });
+        } catch {
+            // No router outside a screen.
+        }
+    }, [pageData?.url]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => {
         if (!isFocused || !currentUser || !Array.isArray(refreshedInformer)) return;
         if (JSON.stringify(refreshedInformer) !== JSON.stringify(currentUser.informer || []))
@@ -109,17 +141,72 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         }
     }, [data?.ts, data?.timestamp]);
 
+    // Native: the screen can stay mounted in the stack (or come from the tab page cache), so
+    // state-dependent actions (friend, membership) go stale while the viewer is elsewhere. Show what
+    // there is and revalidate on every return; adopt the response only when it differs, so the
+    // Conductor doesn't re-render for nothing. useFocusEffect does nothing on web.
+    const pageDataRef = useRef(pageData);
+    useEffect(() => {
+        pageDataRef.current = pageData;
+    }, [pageData]);
+    const focusCountRef = useRef(0);
+
+    // Pull-to-refresh reloads the list; membership and the actions live in the page's blocks, so
+    // reload the page JSON too. Stable: the memoized Conductor keeps the first one it got.
+    const adoptPageDataRef = useRef(adoptPageData);
+    useEffect(() => {
+        adoptPageDataRef.current = adoptPageData;
+    }, [adoptPageData]);
+    const refreshPage = useCallback(async () => {
+        const url = pageDataRef.current?.url;
+        if (!url) return;
+        try {
+            const sResponse = await getPageData(url);
+            if (sResponse?.data) adoptPageDataRef.current(sResponse.data);
+        } catch {
+            // Keep showing the last good page.
+        }
+    }, []);
+    const viewerContext = currentUser?.current_context;
+    const viewerId = currentUser?.id;
+
     useFocusEffect(
         useCallback(() => {
+            let cancelled = false;
+            const isFirstFocus = focusCountRef.current++ === 0;
+
             (async () => {
-                if (currentUser?.current_context && currentUser?.current_context != pageData?.user?.current_context) {
-                    const sResponse = await getPageData(pageData.url);
-                    if (sResponse.data != pageData) {
+                const current = pageDataRef.current;
+                if (!current?.url) return;
+
+                const contextChanged = !!viewerContext
+                    && viewerContext != current?.user?.current_context;
+
+                // First focus is the mount: expo-screen already revalidates the page, so only a
+                // context switch needs handling here.
+                if (isFirstFocus && !contextChanged) return;
+
+                // The viewer's own profile url carries the old group (u/name/<group>), and opening it
+                // makes that group current again on the server. After a switch ask for /profile,
+                // which the server binds to the new group.
+                const isOwnProfile = !!viewerId && current?.cover_block?.profile?.id == viewerId;
+                const url = contextChanged && isOwnProfile ? '/profile' : current.url;
+
+                try {
+                    const sResponse = await getPageData(url);
+                    if (cancelled || !sResponse?.data) return;
+                    if (contextChanged || !isSamePageContent(sResponse.data, pageDataRef.current)) {
                         adoptPageData(sResponse.data);
                     }
+                } catch {
+                    // Keep showing the last good page.
                 }
             })();
-        }, [currentUser?.current_context, adoptPageData])
+
+            return () => {
+                cancelled = true;
+            };
+        }, [viewerContext, viewerId, adoptPageData])
     );
 
     if (!pageData.menu.items) {
@@ -154,6 +241,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
             menu={menu}
             data={pageData}
             blocks={blocks || getBlocksFromData(pageData)}
+            onRefreshPage={refreshPage}
         />
     )
 }

@@ -5,6 +5,9 @@ export const settingsBrowse = {
         new_skeletons : true,
         margin: 'mb-3',
         stale_time: 30000,
+        // Native: `request_url` fragments of lists that are read again when their tab comes back into
+        // view (the screen regains focus or the app returns), e.g. ['wv_weave/block_group_members'].
+        refresh_on_focus: [],
         per_line: [/* only for images for now*/ 
             { width: 1280, count: 4 },
             { width: 1024, count: 4 },
