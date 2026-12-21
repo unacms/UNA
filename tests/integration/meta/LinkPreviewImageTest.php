@@ -326,6 +326,34 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('canonical_path', $aHidden['meta'] ?? []);
     }
 
+    public function testProfileImageEventsLinkToTheProfileInsteadOfTheFileId(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons') || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Persons and Timeline must be installed.');
+
+        $iAuthor = $this->getAuthor();
+        $iPerson = (int)BxDolProfile::getInstance($iAuthor)->getContentId();
+        $oPersons = BxDolModule::getInstance('bx_persons');
+        $sSource = bx_api_get_relative_url($oPersons->serviceGetLink($iPerson));
+        $oDb = BxDolDb::getInstance();
+        foreach (['profile_picture_changed', 'profile_cover_changed'] as $sAction) {
+            $iImage = $this->addImage('bx_persons_pictures', 800, 600, false);
+            if ($iImage === $iPerson)
+                $iImage = $this->addImage('bx_persons_pictures', 800, 600, false);
+            $oDb->query("INSERT INTO `bx_timeline_events` SET " . $oDb->arrayToSQL([
+                'owner_id' => $iAuthor, 'system' => 1, 'type' => 'bx_persons', 'action' => $sAction,
+                'object_id' => $iImage, 'object_owner_id' => $iAuthor, 'object_privacy_view' => BX_DOL_PG_ALL,
+                'content' => serialize(['content' => $iPerson]), 'title' => '', 'description' => '', 'labels' => '',
+                'location' => '', 'date' => time(), 'status' => 'active', 'status_admin' => 'active',
+            ]));
+            $iEvent = (int)$oDb->lastId();
+            $this->_aEvents[] = $iEvent;
+            $oDb->cleanMemoryAll();
+            $aData = $this->getPageApi('item', $iEvent);
+            $this->assertSame($sSource, $aData['meta']['canonical_path'] ?? null, $sAction);
+        }
+    }
+
     public function testFeedPostAndItsRepost(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))

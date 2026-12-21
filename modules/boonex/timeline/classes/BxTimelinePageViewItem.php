@@ -112,6 +112,13 @@ class BxTimelinePageViewItem extends BxTemplPage
             return false;
 
         $oModule = BxDolModule::getInstance($sType);
+        // For profile images object_id is the file. Only the prepared profile event identifies the entry.
+        if($oModule instanceof BxBaseModProfileModule && in_array($sAction, ['profile_picture_changed', 'profile_cover_changed'], true)) {
+            if($aEvent['type'] !== $sType || empty($aEvent['content']['id']))
+                return false;
+            $iObjectId = (int)$aEvent['content']['id'];
+        }
+
         if(!($oModule instanceof BxBaseModGeneralModule) || !($aContentInfo = $oModule->_oDb->getContentInfoById($iObjectId)) || $oModule->checkAllowedView($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
             return false;
 
