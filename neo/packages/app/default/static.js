@@ -129,7 +129,7 @@ const ComponentsContentEmpty = () => {
     )
 }
 
-const PageNotFound = () => {
+const PageNotFound = ({ guestNotFound }) => {
     const { t } = useTranslation()
     return (
         <>
@@ -140,10 +140,10 @@ const PageNotFound = () => {
                     </View>
                     {/* The same words as UNA's 404 (_sys_request_page_not_found_cpt / _text). */}
                     <H1 isfirst islast className="text-center text-lg lg:text-xl font-semibold">
-                        {t('Page not found')}
+                        {guestNotFound?.title || t('Page not found')}
                     </H1>
                     <Text className="text-center text-base text-muted-foreground ">
-                        {t('The page may have moved, or the link is wrong.')}
+                        {guestNotFound?.text || t('The page may have moved, or the link is wrong.')}
                     </Text>
                     <NeoButtonLink href="/" style="bordered" controlSize="regular" label={t('Go to the home page')} classNames={{ root: 'self-center mt-2' }} />
                 </View>
