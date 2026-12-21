@@ -1408,7 +1408,8 @@ class BxBaseCmts extends BxDolCmts
             $sMsg = '';
             if(!isLogged()) {
                 $oPermalink = BxDolPermalinks::getInstance();
-                $sMsg = _t('_cmt_msg_login_required', $oPermalink->permalink('page.php?i=login'), $oPermalink->permalink('page.php?i=create-account'));
+                $sPrefix = bx_is_api() ? '/' : '';
+                $sMsg = _t('_cmt_msg_login_required', $sPrefix . $oPermalink->permalink('page.php?i=login'), $sPrefix . $oPermalink->permalink('page.php?i=create-account'));
             }
             else
                 $sMsg = $this->msgErrPostAllowed();
