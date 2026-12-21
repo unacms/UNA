@@ -1,20 +1,29 @@
+<bx_if:preload_calendar><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" href="__script_url__" /></bx_if:preload_calendar>
 <div id="__id__" data-bx-calendar></div>
 <script>
-    var oDefaults = {
-        headerToolbar: {
-            initialView: 'dayGridMonth',
-            left: 'prev,next today',
-            center: 'title',
-            right: '' 
-        },
-        navLinks: true, // can click day/week names to navigate views
-    };
-    var oOptions = __options__;
+    (function() {
+        function fInitCalendar() {
+            var oElement = document.getElementById('__id__');
+            if (!oElement)
+                return;
 
-    var oBxFullCalendar = null;
-    document.addEventListener('DOMContentLoaded', function() {
-        bx_sync_theme_color();
-        oBxFullCalendar = new FullCalendar.Calendar(document.getElementById('__id__'), bx_calendar_options(oDefaults, oOptions));
-        oBxFullCalendar.render();
-    });
+            var oDefaults = {
+                headerToolbar: {
+                    initialView: 'dayGridMonth',
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: ''
+                },
+                navLinks: true, // can click day/week names to navigate views
+            };
+            var oOptions = __options__;
+
+            bx_sync_theme_color();
+            var oCalendar = new FullCalendar.Calendar(oElement, bx_calendar_options(oDefaults, oOptions));
+            window.oBxFullCalendar = oCalendar;
+            oCalendar.render();
+        }
+
+        __load_calendar__
+    })();
 </script>

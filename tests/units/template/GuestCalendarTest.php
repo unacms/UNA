@@ -2,6 +2,41 @@
 
 class GuestCalendarTest extends BxDolTestCase
 {
+    public function testCalendarsLoadTheirScriptsBeforeRenderingEachBlock(): void
+    {
+        $oCalendar = new BxTemplCalendar(['initialDate' => '2026-12-03']);
+        $aIds = [];
+        foreach (['calendar.html', 'calendar_compact.html'] as $sTemplate) {
+            $sHtml = $oCalendar->display($sTemplate);
+            $this->assertSame(1, preg_match('/id="([^"]+)" data-bx-calendar/', $sHtml, $aMatch));
+            $this->assertNotContains($aMatch[1], $aIds);
+            $aIds[] = $aMatch[1];
+            $this->assertStringContainsString("document.getElementById('" . $aMatch[1] . "')", $sHtml);
+            $this->assertStringContainsString('2026-12-03', $sHtml);
+            $this->assertStringContainsString('bx_get_scripts(', $sHtml);
+            $this->assertStringContainsString('rel="preload" as="fetch"', $sHtml);
+            $this->assertSame(2, preg_match_all('/index\.global\.min\.js/', $sHtml));
+            $this->assertStringNotContainsString('DOMContentLoaded', $sHtml);
+        }
+    }
+
+    public function testDynamicallyInsertedCalendarsLoadWithoutAnotherPreload(): void
+    {
+        $sHeader = 'HTTP_X_REQUESTED_WITH';
+        $sPrevious = $_SERVER[$sHeader] ?? null;
+        try {
+            $_SERVER[$sHeader] = 'XMLHttpRequest';
+            $sHtml = (new BxTemplCalendar([]))->display('calendar_compact.html');
+            $this->assertStringContainsString('bx_get_scripts(', $sHtml);
+            $this->assertStringNotContainsString('rel="preload"', $sHtml);
+        } finally {
+            if ($sPrevious === null)
+                unset($_SERVER[$sHeader]);
+            else
+                $_SERVER[$sHeader] = $sPrevious;
+        }
+    }
+
     public function testGuestDateControlsUseTheSharedHooksAndKeepModuleOverrides(): void
     {
         $sRoot = __DIR__ . '/../../../';
