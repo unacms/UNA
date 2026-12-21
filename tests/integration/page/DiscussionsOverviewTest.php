@@ -416,6 +416,40 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testGuestEmbeddedListEndsAfterTheLastDiscussion(): void
+    {
+        $aCreated = [];
+        $sHeader = $_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? null;
+        [$iAccount, $iProfile] = $this->member('Browse author');
+        try {
+            $aCreated[] = $this->insertDiscussion($iProfile, 'Guest list end');
+            $this->bxBecomeGuest();
+            $_GET = ['api' => 1, 'i' => 'discussions-author', 'profile_id' => $iProfile, 'params' => ['discussions-author']];
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+            $this->resetForumModule();
+            BxDolService::cleanMemoryCache();
+            unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_author']);
+            $aPage = BxDolPage::getObjectInstance('bx_forum_author')->getPageAPI();
+            $aList = [];
+            foreach ($aPage['elements'] as $aCell)
+                foreach ($aCell as $aBlock)
+                    if (($aBlock['source'] ?? '') === 'bx_forum:browse_author')
+                        $aList = $aBlock['content'][0]['data'] ?? [];
+
+            $this->assertTrue($aList['guest_first_page'] ?? false);
+            $this->assertCount(1, $aList['data']);
+            $this->assertSame($iProfile, (int)$aList['params']['author']);
+            $this->assertFalse($aList['has_more'] ?? null);
+        } finally {
+            if ($sHeader === null)
+                unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            else
+                $_SERVER['HTTP_X_NEO_GUEST_LIST'] = $sHeader;
+            unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_author']);
+            $this->cleanupFixtures($aCreated, [], [$iAccount]);
+        }
+    }
+
     public function testGuestVisitingOverviewGetsValidApiPageWithoutMyDiscussions(): void
     {
         $this->page();
