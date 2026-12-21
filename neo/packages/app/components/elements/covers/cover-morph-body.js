@@ -108,6 +108,8 @@ export function CoverMorphBody({
     const avatarSizes = Platform.OS === 'web' && !currentUser && !isNone
         ? `(min-width: ${DESKTOP_FROM}px) ${sizing.desktopPx}px, ${sizing.mobilePx}px`
         : undefined
+    // Match the responsive preload before useIsDesktop can measure the window.
+    const initialAvatar = avatarSizes && !hydrated && !collapsed
     const isCoverFixed = !!appSetting('cover', 'fixed')
     const coverAspect = getCoverAspectClass(profileData?.module, true)
     const coverAllowed = showImage && !isMin && !isNone
@@ -309,7 +311,9 @@ export function CoverMorphBody({
                         // `cover-morph-slot` is a hook: use-cover-morph-driver.web.js measures this slot by it.
                         <View
                             onLayout={onSlotLayout}
+                            style={initialAvatar ? { '--neo-avatar-mobile': `${sizing.mobilePx}px` } : undefined}
                             className={cn(
+                                initialAvatar && 'guest-cover-initial',
                                 'cover-morph-slot relative shrink-0 overflow-visible web:transition-[width,height]',
                                 MORPH_TRANSITION,
                                 compactBar

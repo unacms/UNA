@@ -231,6 +231,7 @@ function AtomProfile_(oProps) {
         ? (appSetting('theme', 'profile_sizes', 'size_transition') || '')
         : ''
 
+    if (oProps.avatarSizes) sSize += ' responsive-avatar'
     sSize += ' rounded-full '
     if (sizeTransition) sSize += ` ${sizeTransition} `
 
