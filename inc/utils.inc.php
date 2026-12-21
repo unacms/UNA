@@ -4009,6 +4009,22 @@ function bx_api_get_per_page($mixedPerPage, $mixedDefault = 12, $iMax = 50)
 }
 
 /**
+ * Mark a bounded first page after the caller has checked guest browse access.
+ * getNum() counts one extra row. Only declare the end when every counted
+ * row was rendered, since a module can filter rows during API decoding.
+ */
+function bx_api_guest_first_page(array $aResult, array $aPaging)
+{
+    $aResult['guest_first_page'] = true;
+    $iCount = count($aResult['data']);
+    if (!array_key_exists('has_more', $aResult) && $iCount > 0 && empty($aPaging['start'])
+        && ($aPaging['num'] ?? null) === $iCount && $iCount <= (int)($aPaging['perPage'] ?? 0))
+        $aResult['has_more'] = false;
+
+    return $aResult;
+}
+
+/**
  * Paging offset asked by an API client: a whole number from 0 to $iMax.
  */
 function bx_api_get_start($mixedStart, $iMax = 100000)
