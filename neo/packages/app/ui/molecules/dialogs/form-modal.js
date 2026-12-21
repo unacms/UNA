@@ -23,6 +23,7 @@ import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { confirmDiscardUnsavedFormChanges } from 'app/lib/form/form-helpers';
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'app/lib/hooks/router';
+import { safeSitePath } from 'app/lib/util/url-check';
 
 const isWeb = Platform.OS === 'web';
 
@@ -41,8 +42,9 @@ export const isItemUrl = (url, options) => ('/' + String(url || '').replace(/^\/
 // Post URL for the address bar, plus ?bg=<page under the popup> unless that page is the feed.
 const getItemHistoryUrl = (url, options) => {
     // Already on a post URL (direct load, or this history entry was pushed before): keep its page, not the post.
+    // ?bg= comes from the address bar: only a path on this site is carried on.
     const bg = isItemUrl(window.location.pathname, options)
-        ? (new URLSearchParams(window.location.search).get(ITEM_BG_PARAM) || '')
+        ? (safeSitePath(new URLSearchParams(window.location.search).get(ITEM_BG_PARAM)) || '').replace(/^\/+/, '')
         : (window.location.pathname + window.location.search).replace(/^\/+/, '');
     const [path, hash] = ('/' + url.replace(/^\/+/, '')).split('#');
     const hashPart = hash ? '#' + hash : '';
@@ -55,12 +57,13 @@ const getItemHistoryUrl = (url, options) => {
 // Direct load: the post URL without ?bg=, and the page to draw under the popup (the feed by default).
 export const parseItemDirectUrl = (options) => {
     const params = new URLSearchParams(window.location.search);
-    const bg = params.get(ITEM_BG_PARAM);
+    // The page to close to comes from the address bar: a path on this site, else the feed (`/\evil.com` is another site).
+    const bg = safeSitePath(params.get(ITEM_BG_PARAM));
     params.delete(ITEM_BG_PARAM);
     const query = params.toString();
     return {
         itemUrl: window.location.pathname.replace(/^\/+/, '') + (query ? '?' + query : ''),
-        bgUrl: bg ? '/' + bg.replace(/^\/+/, '') : (options.feed_url || '/'),
+        bgUrl: bg || options.feed_url || '/',
     };
 };
 
