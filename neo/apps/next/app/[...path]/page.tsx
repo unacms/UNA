@@ -4,7 +4,7 @@ import { unaAppPath } from 'app/lib/navigation/una-app-path';
 import { guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
 import Root, { UnavailablePage } from 'app/root-client'
-import { pageResponse } from '../../lib/page-response'
+import { pageResponse, usesNotFound } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
@@ -259,6 +259,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const isOpen = !page.page_status && !((data?.code ?? 0) >= 400) && !page.redirect;
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
+    const automaticNoindex = !page.user && usesNotFound(data, params.path?.join('/') ?? '');
     const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404 || data?.code === 403;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
     const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
@@ -292,7 +293,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         ...(origin && { metadataBase: new URL(origin) }),
         title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
-        ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
+        ...(!automaticNoindex && (isNoIndex ? { robots: { index: false } } : robots && { robots })),
         alternates: { canonical: url },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {
@@ -331,8 +332,7 @@ export default async function Page(props: PageProps) {
     const data = await loadPage(props);
     await followUnaRedirect(props, data?.data);
 
-    // Static file 404 — call notFound immediately
-    if (data?.code === 404 && !isHomePage) {
+    if (usesNotFound(data, path)) {
         notFound();
     }
     
@@ -364,10 +364,6 @@ export default async function Page(props: PageProps) {
         return <Root path={path} data={{ page_status: 403 }} code={403} />;
     }
     if (!data?.data) return <UnavailablePage />;
-
-    if (data.data.page_status == 404) {
-        notFound()
-    }
 
     return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;
 }
