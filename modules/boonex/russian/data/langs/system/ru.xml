@@ -2165,6 +2165,7 @@
     <string name="_adm_stg_cpt_option_sys_header_width_application_visitor"><![CDATA[Ширина шапки на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_member"><![CDATA[Ширина шапки на обычных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_visitor"><![CDATA[Ширина шапки на обычных страницах для гостей]]></string>
+    <string name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Последний успешный запуск планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_cron_time"><![CDATA[Дата последнего запуска планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_update_time"><![CDATA[Последнее обновление]]></string>
     <string name="_adm_stg_cpt_option_sys_upgrade_channel"><![CDATA[Канал обновлений]]></string>
@@ -2270,6 +2271,9 @@
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Результаты интерактивного поиска]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых в поле предложений интерактивного поиска.]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = без кеширования]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Метрики Prometheus доступны по адресу {0}]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Передаётся как "Authorization: Bearer <токен>". Создаётся автоматически, если пусто. Пока токена нет, эндпоинт отключён.]]></string>
     <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Операторы получают на страницах переключатель «Режим правки», чтобы менять прямо на месте текстовые, HTML- и raw-блоки, заголовки блоков, пункты меню и подписи полей форм.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Результаты поиска профилей]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых на странице поиска профиля.]]></string>
@@ -2302,6 +2306,7 @@
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Плавные углы]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Множитель плавных углов]]></string>
     <string name="_adm_stg_cpt_option_sys_ssl_allow_untrusted"><![CDATA[cURL - доверять неподписанным сертификатам или неподтвержденным хостам]]></string>
+    <string name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Дата окончания сертификата сайта]]></string>
     <string name="_adm_stg_cpt_option_sys_csp_frame_ancestors"><![CDATA[Значение заголовка 'Content-Security-Policy: frame-ancestors']]></string>
     <string name="_adm_stg_cpt_option_sys_x_frame_options"><![CDATA[Значение заголовка 'X-Frame-Options' (Off - отключить заголовок)]]></string>
     <string name="_adm_stg_cpt_option_sys_samesite_cookies"><![CDATA[Значение "SameSite" для конфиденциальных Cookie]]></string>
@@ -2334,6 +2339,11 @@
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Отфильтровать ярлыки из списка предлагаемых хэштегов]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Максимум хештегов в публикации]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Максимум упоминаний в публикации]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Включённые метрики]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Время кеширования, секунды]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Укажите число от 0 до 3600.]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Включить эндпоинт метрик]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Токен доступа]]></string>
     <string name="_adm_stg_cpt_option_sys_attach_links_max"><![CDATA[Максимум прикреплённых ссылок в публикации (0 = без ограничений)]]></string>
     <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Включить возможность добавления контента в контекст, используя поле "Конфиденциальность"]]></string>
     <string name="_adm_stg_cpt_option_sys_hide_post_to_context_for_privacy"><![CDATA[Скрыть из поля "Конфиденциальность" возможность добавления контента в контекст модулей]]></string>
@@ -2497,6 +2507,7 @@
     <string name="_adm_stg_cpt_category_sys_connections"><![CDATA[Исходящие соединения]]></string>
     <string name="_adm_stg_cpt_type_advanced"><![CDATA[Дополнительно]]></string>
     <string name="_adm_stg_cpt_category_sys_logs"><![CDATA[Журналы]]></string>
+    <string name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Метрики]]></string>
     <string name="_adm_stg_cpt_category_sys_interface"><![CDATA[Интерфейс]]></string>
     <string name="_adm_stg_cpt_category_sys_studio"><![CDATA[Студия]]></string>
     <string name="_adm_stg_cpt_category_sys_ftp"><![CDATA[FTP]]></string>
@@ -5730,4 +5741,9 @@
   <string name="_favorite_popup_title_edit_list"><![CDATA[Изменить список]]></string>
   <string name="_adm_bp_txt_section_search"><![CDATA[Поиск в разделе]]></string>
   <string name="_adm_bp_txt_section_search_info"><![CDATA[Кнопка «Поиск» в строке заголовка раздела (или в строке вкладок), которая ищет по содержимому раздела.]]></string>
+  <string name="_sys_metric_cron_last_success"><![CDATA[Последний успешный запуск планировщика]]></string>
+  <string name="_sys_metric_ssl_cert_expiry"><![CDATA[Окончание сертификата сайта]]></string>
+  <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
+  <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
+  <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
 </resources>
