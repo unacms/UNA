@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * API v2 for Albums (bx_albums, BxAlbumsApiV2 on the text base), over real HTTP: albums each test
@@ -197,6 +199,9 @@ class ApiV2AlbumsTest extends ApiV2TestCase
         $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_albums_files2albums` WHERE `content_id` = :id", ['id' => (int)$aAlbum['id']]));
     }
 
+    // getPageAPI defines BX_API_PAGE for the process. Other API tests exercise standalone services.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testGuestPhotoCanonicalIgnoresAlbumContext(): void
     {
         [, $sToken] = $this->userToken();
