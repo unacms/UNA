@@ -118,6 +118,9 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const [panelsVisible, setPanelsVisible] = useState({ convos: true, jots: isSmallScreen ? false : true });
     const panelsVisibleRef = useRef(panelsVisible);
     panelsVisibleRef.current = panelsVisible;
+    // The open conversation is on screen: this screen is focused and its messages panel shows (not back at the
+    // list, not another tab). Current values, for socket and data callbacks.
+    const isChatOnScreen = () => isFocusedRef.current && panelsVisibleRef.current.jots;
     const [commentForm, setCommentForm] = useState<FormData | false>(false);
     const [jotUpdated, setJotUpdated] = useState<LoosePayload | false>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -258,7 +261,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
     useEffect(() => {
         // The open talk is being read (its messages are marked read on UNA as they load): no unread badge.
-        const openId = panelsVisibleRef.current.jots ? convoIdRef.current : '';
+        const openId = isChatOnScreen() ? convoIdRef.current : '';
         const list = (convos && convos.data) || [];
         setConvosData(openId ? list.map((convo) => (convo.id == openId && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)) : list);
     }, [convos]);
@@ -463,7 +466,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             setJotUpdated(event);
             // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
             // the list and the header bubble.
-            if (lastFromOthers?.id) {
+            if (lastFromOthers?.id && isChatOnScreen()) {
                 const params = JSON.stringify({ lot: event.id, jot: lastFromOthers.id, load: 'ids' });
                 fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
             }

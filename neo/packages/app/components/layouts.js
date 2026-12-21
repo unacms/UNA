@@ -188,13 +188,20 @@ function ItemDirectModal({ data, options, path, children }) {
         }
         // Open after the page under it is drawn: swapping the tree remounts the popup and breaks its size.
         let cancelled = false;
-        getPageData(bgUrl.replace(/^\/+/, ''), false).then((sResponse) => {
-            if (cancelled)
-                return;
-            if (sResponse?.data)
-                setBgData(sResponse.data);
-            openModalByUrl(itemUrl, historyUrl, { closeUrl: bgUrl });
-        }).catch(console.error);
+        const feedUrl = options.feed_url || '/';
+        const isPostPage = (pageData) => pageData?.uri?.toString() === options.uri;
+        getPageData(bgUrl.replace(/^\/+/, ''), false)
+            // A post page under the popup would open its own popup again: the feed instead.
+            .then((sResponse) => (isPostPage(sResponse?.data) && bgUrl !== feedUrl
+                ? getPageData(feedUrl.replace(/^\/+/, ''), false).then((feedResponse) => ({ response: feedResponse, closeUrl: feedUrl }))
+                : { response: sResponse, closeUrl: bgUrl }))
+            .then(({ response, closeUrl }) => {
+                if (cancelled)
+                    return;
+                if (response?.data && !isPostPage(response.data))
+                    setBgData(response.data);
+                openModalByUrl(itemUrl, historyUrl, { closeUrl });
+            }).catch(console.error);
         return () => { cancelled = true; };
     }, [isAuthReady, isLogged]);
 

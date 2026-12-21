@@ -57,8 +57,10 @@ const getItemHistoryUrl = (url, options) => {
 // Direct load: the post URL without ?bg=, and the page to draw under the popup (the feed by default).
 export const parseItemDirectUrl = (options) => {
     const params = new URLSearchParams(window.location.search);
-    // The page to close to comes from the address bar: a path on this site, else the feed (`/\evil.com` is another site).
-    const bg = safeSitePath(params.get(ITEM_BG_PARAM));
+    // The page to close to comes from the address bar: a path on this site, else the feed (`/\evil.com` is another
+    // site). Never a post page: it would open its own popup under this one, and so on.
+    const sitePath = safeSitePath(params.get(ITEM_BG_PARAM));
+    const bg = sitePath && !isItemUrl(sitePath, options) ? sitePath : null;
     params.delete(ITEM_BG_PARAM);
     const query = params.toString();
     return {

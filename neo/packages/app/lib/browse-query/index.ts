@@ -103,11 +103,12 @@ export function useUniListQuery({
     getNextPageParam = cursorNextPageParam,
     listenPageReload = false,
     listenFeed = false,
+    isFeedList = listenFeed,
     listenTimeline = false,
     listenSocket = '',
     matchesNewContent,
     canFetchNext,
-}: { queryKey: any; guestPage?: GuestPage; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
+}: { queryKey: any; guestPage?: GuestPage; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
     const queryClient = useQueryClient()
     // Exposed as `skipToastRef` (tail skeleton count). Not read in render here:
     // whether a data change is shown or deferred is decided by `requested` below.
@@ -127,6 +128,7 @@ export function useUniListQuery({
     const qKeyRef = useRef(queryKey)
     const matchesNewContentRef = useRef(matchesNewContent)
     const canFetchNextRef = useRef(canFetchNext)
+    const isFeedListRef = useRef(isFeedList)
 
     // "Latest value" refs: written in a layout effect, not during render (React Compiler
     // rule). Layout effects run before every passive effect, including TanStack's fetch,
@@ -137,6 +139,7 @@ export function useUniListQuery({
         qKeyRef.current = queryKey
         matchesNewContentRef.current = matchesNewContent
         canFetchNextRef.current = canFetchNext
+        isFeedListRef.current = isFeedList
     })
 
     const qKeyId = JSON.stringify(queryKey)
@@ -161,6 +164,8 @@ export function useUniListQuery({
         enabled: queryEnabled,
         // TanStack Query v4 name for `gcTime` (v5); undefined keeps the query-client default.
         cacheTime: gcTime,
+        // A list of posts (timeline): an edited post is patched into every such list kept in memory.
+        meta: isFeedList ? { feedList: true } : undefined,
     })
     const {
         status,
@@ -206,11 +211,14 @@ export function useUniListQuery({
                 setFrozen((f) => f && { ...f, items: f.items.filter((it: any) => it.id != data.id) })
             }
 
-            // A post was edited: lists kept in memory (other tabs, the way back) show the new copy
+            // A post was edited: every list of posts kept in memory (other tabs, the way back) shows the new copy.
+            // Only lists of posts: a notification or another row with the same numeric id is something else.
             if (data.action == 'edited_content') {
                 const item = data.data
-                if (item?.id == null) return
-                replaceItemInUniListQueryCache(queryClient, cacheKey, item)
+                if (item?.id == null || !isFeedListRef.current) return
+                for (const query of queryClient.getQueryCache().findAll({ predicate: (q) => q.meta?.feedList === true })) {
+                    replaceItemInUniListQueryCache(queryClient, query.queryKey as unknown[], item)
+                }
                 setFrozen((f) => f?.items.some((it: any) => it.id == item.id)
                     ? { ...f, items: f.items.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)) }
                     : f)

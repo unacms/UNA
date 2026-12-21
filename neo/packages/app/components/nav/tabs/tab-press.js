@@ -135,7 +135,9 @@ export async function handleTabPress({
     // root in one tap; the Home tab always opens the feed. A listed page pushed onto the tab's stack
     // (Settings → Change Password) goes too: the tab switches as usual, and the tab's top page pops its
     // stack once it is focused (expo-screen), so `dismissAll` never reaches the tab being left.
-    if (isTabResetOnReturnOn() && hasPushedScreens(tabKey) && shouldResetTabOnReturn(tabKey)) {
+    // Home with any page pushed onto it (a post, a profile) resets too: it always opens the feed.
+    if (isTabResetOnReturnOn() && hasPushedScreens(tabKey)
+        && (shouldResetTabOnReturn(tabKey) || isHomeFeedTab(tabKey, currentUser))) {
         markTabResetOnFocus(tabKey);
     } else if (
         isTabResetOnReturnOn()

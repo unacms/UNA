@@ -17,7 +17,10 @@ import { resolveLangCode } from '../../../lib/resolve-lang';
 
 export const dynamic = 'force-dynamic';
 
-const SITE_TITLE = appSetting('config', 'title');
+type ImageSize = { width: number; height: number };
+type OgMeta = { status: number; title?: string; description?: string; image?: string; imageSize?: ImageSize | null };
+
+const SITE_TITLE: string = String(appSetting('config', 'title') || '');
 const ICON_PNG = UNA_URL != 'https://api.neo.so' ? '/static/logo192.png' : '/logo192.png';
 const APPLE_ICON = UNA_URL != 'https://api.neo.so' ? '/static/apple-touch-icon.png' : '/apple-touch-icon.png';
 const DESCRIPTION_MAX = 200;
@@ -27,30 +30,30 @@ const IMAGE_TIMEOUT_MS = 2500;
 const NO_BLOCKS = 'none';
 
 // Fresh for 10 minutes, then given out up to 24 hours while one refresh runs in the background.
-const metas = createSharedCache({
+const metas = createSharedCache<OgMeta>({
     ttlMs: 10 * 60 * 1000,
     staleMs: 24 * 60 * 60 * 1000,
     waitMs: FETCH_TIMEOUT_MS + IMAGE_TIMEOUT_MS + 1000,
     maxEntries: 2000,
 });
 
-const escapeHtml = (s = '') => String(s)
+const escapeHtml = (s: unknown = ''): string => String(s)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
 /** `x-og-path` as UNA's page request (path without the leading slash) and its query. */
-function parseOgPath(value) {
+function parseOgPath(value: string | null): { path: string; search: Record<string, string> } {
     const raw = String(value || '').replace(/^\/+/, '');
     const [pathPart, query = ''] = raw.split('?');
     const path = !pathPart || pathPart === 'index' ? 'home' : pathPart;
-    const search = {};
+    const search: Record<string, string> = {};
     for (const [key, item] of new URLSearchParams(query)) search[key] = item;
     return { path, search };
 }
 
-async function imageSize(url) {
+async function imageSize(url: string): Promise<ImageSize | null> {
     try {
         const res = await fetch(url, { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) });
         if (!res.ok) return null;
@@ -62,7 +65,7 @@ async function imageSize(url) {
 }
 
 /** The path as one query value: its own `&`, `=` or `+` must not add keys to the UNA call. */
-function decodePathSafe(path) {
+function decodePathSafe(path: string): string {
     try {
         return decodeURIComponent(path);
     } catch {
@@ -70,7 +73,7 @@ function decodePathSafe(path) {
     }
 }
 
-async function loadMeta(unaBase, unaKey, path, search, langCode) {
+async function loadMeta(unaBase: string, unaKey: string, path: string, search: Record<string, string>, langCode: string): Promise<OgMeta> {
     let url = unaBase + '/api.php?r=system/get_page_by_request/TemplServicePages'
         + '&params[]=' + encodeURIComponent(decodePathSafe(path)) + '&params[]=' + NO_BLOCKS;
     if (Object.keys(search).length > 0) url += '&params[]=' + encodeURIComponent(JSON.stringify(search));
@@ -103,7 +106,7 @@ async function loadMeta(unaBase, unaKey, path, search, langCode) {
     };
 }
 
-function renderHtml({ title = SITE_TITLE, description = SITE_TITLE, image = '', imageSize = null }, pageUrl) {
+function renderHtml({ title = SITE_TITLE, description = SITE_TITLE, image = '', imageSize = null }: OgMeta, pageUrl: string): string {
     const t = escapeHtml(title);
     const d = escapeHtml(description);
     const tags = [
@@ -138,22 +141,22 @@ function renderHtml({ title = SITE_TITLE, description = SITE_TITLE, image = '', 
     return `<!DOCTYPE html><html><head><meta charset="utf-8"/>${tags.filter(Boolean).join('')}</head><body><h1>${t}</h1>${paragraph}</body></html>`;
 }
 
-export async function GET(request) {
+export async function GET(request: Request) {
     const host = request.headers.get('host');
     // The backend comes from the Host header, as for the page itself (lib/tenant.ts).
     const tenant = hostPicksBackend() ? await resolveRequestTenant(host) : null;
     const origin = siteOriginFor(host);
     if ((MULTITENANT && !tenant) || !origin) return new Response('Not found', { status: 404 });
 
-    const unaBase = tenant?.unaUrl ?? UNA_URL;
-    const unaKey = tenant?.unaApiKey ?? UNA_API_KEY;
+    const unaBase: string = tenant?.unaUrl ?? UNA_URL;
+    const unaKey: string = tenant?.unaApiKey ?? UNA_API_KEY;
     const { path, search } = parseOgPath(request.headers.get('x-og-path'));
     const langCode = resolveLangCode('', request.headers.get('accept-language') || '');
     const query = new URLSearchParams(search).toString();
     const pageUrl = origin + '/' + (path === 'home' ? '' : path) + (query ? '?' + query : '');
 
     const key = [unaBase, path, query, langCode].join(' ');
-    const meta = (await metas.get(key, () => loadMeta(unaBase, unaKey, path, search, langCode)))
+    const meta: OgMeta = (await metas.get(key, () => loadMeta(unaBase, unaKey, path, search, langCode)))
         || { status: 200 };
 
     return new Response(renderHtml(meta, pageUrl), {

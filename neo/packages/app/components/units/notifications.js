@@ -50,7 +50,8 @@ function Unit({ data }) {
     // `notifications.backend_paths`: pages only UNA shows open there, in a new window.
     const backendPaths = appSetting('notifications', 'backend_paths');
     const backendPath = Array.isArray(backendPaths) ? backendPaths.find((path) => url?.split(/[?#]/)[0] === path) : undefined;
-    if (backendPath) url = joinUnaUrl(backendPath);
+    // The whole link (its query and hash: the selected report), on the UNA host.
+    if (backendPath) url = joinUnaUrl(url);
     const content_parsed = (data?.content_parsed?.site || data?.content_parsed || '').replace('&#8230;', '...');
     const isShowPlainText = appSetting('notifications', 'show_plain_text');
     // Native has no :active for the inner Row, so track the press to show the

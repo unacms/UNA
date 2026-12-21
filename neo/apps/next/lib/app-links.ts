@@ -2,20 +2,27 @@ import digitalAssetLinks from 'app/customization/config/digital-asset-links';
 
 /**
  * The association files of App Links (Android) and Universal Links (iOS), from
- * `customization/config/digital-asset-links.js`. Read on every request: the runtime env
+ * `customization/config/digital-asset-links.js` (defaults: `app/default/digital-asset-links`). Read on every request: the runtime env
  * (ANDROID_APP_SIGNING_SHA256, APPLE_TEAM_ID) wins over what the build had.
  */
+
+type DigitalAssetLinks = {
+    android?: { packageName?: string; sha256CertFingerprints?: string[] };
+    ios?: { teamId?: string; bundleId?: string; paths?: string[] };
+};
+
+const links = digitalAssetLinks as DigitalAssetLinks;
 
 const HEADERS = {
     'Content-Type': 'application/json',
     'Cache-Control': 'public, max-age=3600',
 };
 
-const list = (value) => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
+const list = (value: unknown): string[] => String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** /.well-known/assetlinks.json: [] until the package and a fingerprint are set. */
 export function assetLinksResponse() {
-    const android = digitalAssetLinks?.android || {};
+    const android = links?.android || {};
     const fromEnv = list(process.env.ANDROID_APP_SIGNING_SHA256);
     const fingerprints = fromEnv.length ? fromEnv : (android.sha256CertFingerprints || []).filter(Boolean);
     const body = android.packageName && fingerprints.length
@@ -33,7 +40,7 @@ export function assetLinksResponse() {
 
 /** apple-app-site-association: no `details` until the bundle id is set. */
 export function appleAppSiteAssociationResponse() {
-    const ios = digitalAssetLinks?.ios || {};
+    const ios = links?.ios || {};
     const team = String(process.env.APPLE_TEAM_ID || ios.teamId || '').trim();
     const details = ios.bundleId
         ? [{ appID: team ? `${team}.${ios.bundleId}` : ios.bundleId, paths: ios.paths || ['*'] }]

@@ -11,7 +11,7 @@ import { trackReviewEvent, isStoreReviewEnabled, storeReviewSessionGapMs } from 
  */
 export default function StoreReviewWorker() {
     const { currentUser } = useCurrentUser();
-    const isLogged = currentUser?.id > 0;
+    const isLogged = !!currentUser && Number(currentUser.id) > 0;
     const countedRef = useRef(false);
 
     useEffect(() => {
@@ -33,7 +33,7 @@ export default function StoreReviewWorker() {
             }
         });
 
-        const feedSub = emitter.addListener(EVENTS.feed, (data) => {
+        const feedSub = emitter.addListener(EVENTS.feed, (data: { action?: string } | undefined) => {
             if (data?.action == 'new_content') void trackReviewEvent('post');
         });
 
