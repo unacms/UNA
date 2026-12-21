@@ -142,9 +142,9 @@ class Fold
 
     /**
      * Tables whose rows have fixed ids that the code or the install SQL refers to by number
-     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id that is random: modules take one
-     * of 1000 to 9999 at install. A row below it keeps its id in a baseline, and a reference to it is written as the
-     * number, as install SQL and the migrations write it. Other rows and references are found by their key.
+     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id allocated to modules.
+     * Older releases chose module ids randomly. New installs use AUTO_INCREMENT from that limit.
+     * A baseline keeps ids below the limit and refers to them by number. Other rows are found by key.
      */
     public const FIXED_IDS = [
         'sys_menu_templates' => 1000,
