@@ -21,6 +21,8 @@ import {
     hasConductorSubitems,
     conductorHref,
     conductorListQueryKey,
+    processUrl,
+    listBlockShell,
     buildConductorSidebarExpandedMap,
     mergeConductorSidebarExpandedMap,
     getConductorRouteChildren,
@@ -46,6 +48,7 @@ import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
 import { LeadCardProvider } from 'app/context/lead-card'
 import { guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { profileListSections } from './guest-profile-lists'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
@@ -71,7 +74,7 @@ import {
     PanelHandler,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
-import { useHydrated, useIsDesktop, useBreakpoint, useBreakpointName, useMeasureStore } from 'app/context/measure'
+import { useScreenTier, useHydrated, useIsDesktop, useBreakpoint, useBreakpointName, useMeasureStore } from 'app/context/measure'
 import Snackbar from 'app/ui/atoms/snackbar'
 import { useHeaderHeight } from 'app/context/jotai/layout'
 import { ItemRenderer } from 'app/components/item-renderer'
@@ -131,6 +134,49 @@ function scrollTabToStart() {
     window.scrollTo({ top, left: 0, behavior: 'auto' })
 }
 
+// A single endpoint represents one list, never the whole profile tab.
+// Reuse the ordinary web list for every sibling, including its guest rows,
+// paging, empty state and Studio shell. Keep the surrounding columns once.
+export function TabScene(props) {
+    const { pageRoute, layoutName } = props
+    const { currentUser } = useCurrentUser()
+    const tier = useScreenTier()
+    const routes = useMemo(() => {
+        const page = pageRoute?.pageData
+        if (currentUser || page?.user || layoutName !== 'profile' || !page?.layout_parsed) return null
+        const cells = page.elements
+        const plan = profileListSections(cells?.cell_center, tier)
+        if (!plan) return null
+        const { sections, standalone, primary } = plan
+        // ListScene reads route.data. Only carry the blocks in this section.
+        const sectionRoute = elements => {
+            const { content, ...parsed } = processUrl({ ...page, elements })
+            return { ...pageRoute, ...parsed, data: content }
+        }
+        if (!sections.length) return [sectionRoute({ ...cells, cell_center: standalone })]
+
+        return sections.map(({ list, before, after }, index) => {
+            const last = index === sections.length - 1
+            const elements = {
+                cell_top: index === 0 ? cells.cell_top : [],
+                cell_left: index === 0 ? cells.cell_left : [],
+                cell_center: [...before, list],
+                cell_bottom: last ? [...after, ...(cells.cell_bottom || [])] : after,
+                cell_right: last ? cells.cell_right : [],
+            }
+            const parsed = sectionRoute(elements)
+            // Preserve filter changes already made on the original endpoint.
+            const endpoint = list === primary ? pageRoute.endpoint : parsed.endpoint
+            return { ...parsed, endpoint: { ...endpoint, block: listBlockShell(list) } }
+        })
+    }, [pageRoute, layoutName, currentUser, tier])
+
+    if (!routes) return <TabListScene {...props} />
+    return routes.map(route => (
+        <TabListScene key={route.endpoint?.block?.id ?? 'static'} {...props} pageRoute={route} />
+    ))
+}
+
 /**
  * The center list for one tab, including its own TanStack query.
  *
@@ -160,7 +206,7 @@ function scrollTabToStart() {
  *        (`navigator` with a list) the column has no padding of its own, so
  *        the page blocks among the rows take the 16px the list's cards have.
  */
-export const TabScene = ({
+const TabListScene = ({
     pageRoute,
     isInited,
     skeleton,
