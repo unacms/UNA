@@ -148,9 +148,12 @@ export function TabScene(props) {
         const plan = profileListSections(cells?.cell_center, tier)
         if (!plan) return null
         const { sections, standalone, primary } = plan
-        if (!sections.length) {
-            return [{ ...pageRoute, ...processUrl({ ...page, elements: { ...cells, cell_center: standalone } }) }]
+        // ListScene reads route.data. Only carry the blocks in this section.
+        const sectionRoute = elements => {
+            const { content, ...parsed } = processUrl({ ...page, elements })
+            return { ...pageRoute, ...parsed, data: content }
         }
+        if (!sections.length) return [sectionRoute({ ...cells, cell_center: standalone })]
 
         return sections.map(({ list, before, after }, index) => {
             const last = index === sections.length - 1
@@ -161,10 +164,10 @@ export function TabScene(props) {
                 cell_bottom: last ? [...after, ...(cells.cell_bottom || [])] : after,
                 cell_right: last ? cells.cell_right : [],
             }
-            const parsed = processUrl({ ...page, elements })
+            const parsed = sectionRoute(elements)
             // Preserve filter changes already made on the original endpoint.
             const endpoint = list === primary ? pageRoute.endpoint : parsed.endpoint
-            return { ...pageRoute, ...parsed, endpoint: { ...endpoint, block: listBlockShell(list) } }
+            return { ...parsed, endpoint: { ...endpoint, block: listBlockShell(list) } }
         })
     }, [pageRoute, layoutName, currentUser, tier])
 
