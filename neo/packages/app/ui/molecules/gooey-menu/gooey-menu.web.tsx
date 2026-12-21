@@ -48,15 +48,17 @@ function itemOffsets(count: number): { x: number; y: number }[] {
 }
 
 type LiquidComponent = typeof import('liquid-gooey')['Liquid'];
+let cachedLiquid: LiquidComponent | null = null;
 
 export default function GooeyMenu(props: Readonly<GooeyMenuProps>) {
-    const [effect, setEffect] = useState<LiquidComponent | null>(null);
+    const [effect, setEffect] = useState<LiquidComponent | null>(() => cachedLiquid);
     const [usingDropdown, setUsingDropdown] = useState(false);
     const hasActions = props.items.length > 0;
     useEffect(() => {
         if (!hasActions || usingDropdown || effect) return;
         let cancelled = false;
         void import('liquid-gooey').then(({ Liquid }) => {
+            cachedLiquid = Liquid;
             if (!cancelled) setEffect(() => Liquid);
         }).catch(() => {
             // Offline or a stale chunk after a deploy. Keep the regular menu usable.
@@ -75,7 +77,8 @@ export default function GooeyMenu(props: Readonly<GooeyMenuProps>) {
         const keepDropdown = () => setUsingDropdown(true);
         return (
             <div className="contents" onFocusCapture={keepDropdown} onPointerDownCapture={keepDropdown}>
-                <GooeyMenuDropdown {...props} />
+                {/* Only fanned-out droplets need the empty-state text to fade. */}
+                <GooeyMenuDropdown {...props} onOpenChange={undefined} />
             </div>
         );
     }
