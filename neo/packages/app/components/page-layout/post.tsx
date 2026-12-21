@@ -389,8 +389,13 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         ? mainBlocks.filter((item) => !isOwnedCommentsThreadItem(item, data, commentsData, commentsBlockName))
         : mainBlocks;
 
-    const primaryEntry = threadBlocks.find((item) =>
+    let primaryEntry = threadBlocks.find((item) =>
         blockHasContentType(item, data, 'entity_text') || blockHasContentType(item, data, 'entity_poll'));
+    // A standalone Timeline item can open the column in place of a text or poll entry.
+    if (isWeb && initialGuestEntry && !primaryEntry) {
+        const first = threadBlocks.find((item) => !isAuthor(item));
+        if (first && blockHasContentType(first, data, 'feed_item')) primaryEntry = first;
+    }
     const aItems = useMemo(() => threadBlocks.map((value, index) => ({
         id: `block_${value.name}`,
         data: (
