@@ -1,5 +1,5 @@
 import { View, ScrollView, Row } from 'app/design/view'
-import { Text, H1 } from 'app/design/typography'
+import { Text, H1, H2 } from 'app/design/typography'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
 import { Icon } from 'app/ui/atoms/icon'
@@ -202,16 +202,18 @@ const PageNotAllowed = ({ guestAccess }) => {
     const { currentUser } = useCurrentUser()
     const access = isWeb && !currentUser ? guestPageAccess(guestAccess) : undefined
     const actions = access?.actions ?? getNotAllowedActions(!currentUser)
+    const PromptHeading = access?.heading ? H2 : H1
     return (
         <>
+            {access?.heading ? <H1 isfirst islast className="text-center">{access.heading}</H1> : null}
             <View className="p-8 mx-auto">
                 <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
                     <View className="mx-auto m-4 text-secondary-foreground">
                         <Icon icon={access?.icon || 'Binoculars'} width={32} height={32} />
                     </View>
-                    <H1 isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
+                    <PromptHeading isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
                         {access?.title || t('403 - not allowed')}
-                    </H1>
+                    </PromptHeading>
                     <Text className="text-center text-base text-muted-foreground">
                         {access?.text || t('Page not allowed, sorry.')}
                     </Text>
