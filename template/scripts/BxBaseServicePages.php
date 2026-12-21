@@ -17,6 +17,13 @@ class BxBaseServicePages extends BxDol
         parent::__construct();
     }
 
+    /** Other API error codes are application values and need not be HTTP statuses. */
+    public static function isMissingGuestPage($sMethod, $sRequestMethod, $bLogged, $aError)
+    {
+        return $sMethod === 'get_page_by_request' && !$bLogged && in_array($sRequestMethod, ['GET', 'HEAD'], true)
+            && ($aError['code'] ?? null) === 404 && ($aError['data']['page_status'] ?? null) === 404;
+    }
+
     /**
      * @page service Service Calls
      * @section bx_system_pages System Services 
