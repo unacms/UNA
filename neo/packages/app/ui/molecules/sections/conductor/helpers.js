@@ -701,10 +701,9 @@ export function getContent(data, block) {
         : { data: b, type: 'block', block: block }
 }
 
-/** Copy browse endpoint fields onto the accumulator. */
-function processEndpoint(acc, b) {
+/** A replacement list owns its heading, wrapper and first page, even when a field is absent. */
+function processEndpoint(b) {
     return {
-        ...acc.endpoint,
         params: b.data.params,
         ...(b.data.guest_first_page ? { guestPage: b.data } : null),
         request_url: b.data.request_url,
@@ -744,7 +743,7 @@ function endpointFromBrowsePayload(payload) {
 
 /** Merge a browse block into the endpoint. */
 function processBrowse(acc, b) {
-    acc.endpoint = processEndpoint(acc, b)
+    acc.endpoint = processEndpoint(b)
     return acc
 }
 
@@ -876,8 +875,8 @@ function processParsedUrl(data) {
  * - classic — a flat `elements` map plus a `blocks` config that says which
  *   block is sidebar / leftbar / hidden. Walked here.
  *
- * In both, the first `browse` block in the center becomes the `endpoint`
- * (parsed pages fall back to the top, then the bottom area); every other
+ * Parsed pages use the first central browse block, then try the top and bottom.
+ * Classic pages keep the last central browse endpoint. Each non-browse
  * block becomes a `{ type: 'block' }` row for its column.
  */
 export function processUrl(data, blocks) {
