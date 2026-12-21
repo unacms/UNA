@@ -210,7 +210,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const currentBreakpoint = useBreakpoint();
     const currentBreakpointName = useBreakpointName()
     const isLgUp = currentBreakpoint >= LAYOUT_BREAKPOINTS.lg;
-    const isFormFixed = isWeb && !isLgUp;
+    const isFormFixed = isWeb && !isLgUp && !guestEntry;
     const groupRef = useRef<any>(null)
     const setFooter = useSetFooter();
     const searchParams = useLocalSearchParams();
@@ -421,6 +421,16 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     // The site footer belongs after the entire page, outside the scrolling thread
     // and resizable columns. Let short guest pages share the viewport with it.
     const guestFooter = isWeb && guestEntry ? <PageFooter /> : null;
+    // Keep a permitted guest composer in flow above the footer. A thread
+    // without inputs must not leave a fixed wash over the footer controls.
+    const guestComposer = guestFooter && commentsForm?.data?.inputs ? (
+        <CommentsForm
+            objectId={commentsObjectId}
+            module={commentsModule}
+            form={commentsForm}
+            requestUrl={commentsRequestUrl}
+        />
+    ) : null;
     const guestPageStyle = { minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px))` };
     const viewProps = isWeb && !embedded && !guestFooter ? {
         style: { minHeight: !isDesktop ? windowHeight : windowHeight - 64 },
@@ -708,7 +718,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <EdgeBlurView
                                 edge="bottom"
@@ -833,7 +843,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <View
                                 onLayout={handleLayout}
