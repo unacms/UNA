@@ -103,7 +103,7 @@ function UnitWoInfo({ oProps: oPropsIn, sSize, sDisplaySize, sSizeFontLetter, iS
                 <Text className={`${sSizeFontLetter} ${oProps.color ? 'text-white' : 'text-card'} uppercase`}>{name}</Text>
             </View>}
             {!!oProps.url_avatar && <Image
-                sizes={iSizeWidth + "px"}
+                sizes={oProps.avatarSizes ?? iSizeWidth + "px"}
                 className={sSize}
                 view="cover"
                 width={iSizeWidth}

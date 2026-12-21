@@ -7,7 +7,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { withMergedItemLists } from 'app/lib/profile-connections'
-import { useHydrated, useIsDesktop } from 'app/context/measure'
+import { DESKTOP_FROM, useHydrated, useIsDesktop } from 'app/context/measure'
 import { components } from 'app/components/registry'
 import {
     CoverMenuMeta,
@@ -103,6 +103,11 @@ export function CoverMorphBody({
 
     const isMin = coverMode === 'min'
     const isNone = coverMode === 'none'
+    // SSR starts in desktop mode. Let the browser pick the expanded avatar once
+    // and reuse it when the same cover shrinks on scroll.
+    const avatarSizes = Platform.OS === 'web' && !currentUser && !isNone
+        ? `(min-width: ${DESKTOP_FROM}px) ${sizing.desktopPx}px, ${sizing.mobilePx}px`
+        : undefined
     const isCoverFixed = !!appSetting('cover', 'fixed')
     const coverAspect = getCoverAspectClass(profileData?.module, true)
     const coverAllowed = showImage && !isMin && !isNone
@@ -326,6 +331,7 @@ export function CoverMorphBody({
                                 <CoverImage
                                     is_person={bPerson}
                                     mode="picture"
+                                    avatarSizes={avatarSizes}
                                     profileDisplaySize={
                                         compactBar
                                             ? AVATAR_COLLAPSED
