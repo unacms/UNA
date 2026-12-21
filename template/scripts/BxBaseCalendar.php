@@ -40,10 +40,30 @@ class BxBaseCalendar extends BxDolCalendar
     public function display ($sTemplate = 'calendar.html')
     {
         $this->_addJsCss();
-        return $this->_oTemplate->parseHtmlByName($sTemplate, array(
+        $aScripts = [
+            'fullcalendar/index.global.min.js',
+            'fullcalendar/locales/' . $this->_getLang() . '.global.min.js',
+        ];
+        $sUrl = $this->_oTemplate->getJsUrlWithRevision($aScripts[0]);
+        $sLocale = $this->_oTemplate->getJsUrlWithRevision($aScripts[1]);
+        // English is built in. Only request a separate locale when the template resolves one.
+        $sUrls = json_encode($sLocale ? [$sUrl, $sLocale] : [$sUrl]);
+        $sHtml = $this->_oTemplate->parseHtmlByName($sTemplate, array(
+            'bx_if:preload_calendar' => [
+                'condition' => !bx_is_dynamic_request() && !bx_is_htmx_request() && bx_mb_strpos($sUrl, BX_DOL_URL_ROOT) === 0,
+                'content' => ['script_url' => htmlspecialchars_adv($sUrl)],
+            ],
+            'calendar_scripts' => $sUrls,
             'id' => 'bx_events_calendar_' . genRndPwd (8, false),
             'options' => json_encode($this->_aOptions),
         ));
+
+        // Older custom templates still instantiate FullCalendar synchronously.
+        if (bx_mb_strpos($sHtml, $sUrls) === false) {
+            $this->_oTemplate->addJs($aScripts);
+        }
+
+        return $sHtml;
     }
 
     protected function _getLang()
@@ -66,14 +86,7 @@ class BxBaseCalendar extends BxDolCalendar
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'fullcalendar/|palette.css',
             'fullcalendar.css',
         ));
-        
-        $sCalendarLang = $this->_getLang();
-            
-        $this->_oTemplate->addJs(array(
-            'fullcalendar/index.global.min.js',
-            'fullcalendar/locales/' . $sCalendarLang . '.global.min.js',
-        ));
-        
+
         $this->_bJsCssAdded = true;
     }    
 }
