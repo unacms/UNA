@@ -65,6 +65,39 @@ class GuestCssLocationTest extends BxDolTestCase
         self::assertSame(4, $oTemplate->iLookups);
     }
 
+    public function testWebReuseAndApiExclusionAreIndependentOfMemberState(): void
+    {
+        $iProfileId = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_profiles` WHERE `type` <> 'system' AND `status` = 'active' ORDER BY `id` LIMIT 1");
+        if (!$iProfileId)
+            $this->markTestSkipped('No active profile installed.');
+
+        $iPrevious = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $aGet = $_GET;
+        try {
+            $GLOBALS['glForceCurrentProfileId'] = $iProfileId;
+            self::assertTrue(isLogged());
+            $oTemplate = $this->template();
+            $oTemplate->addLocation('profile', BX_DIRECTORY_PATH_MODULES . 'base/profile/', '/profile/');
+            foreach ([false, true] as $bApi) {
+                if ($bApi)
+                    $_GET['api'] = '1';
+                else
+                    unset($_GET['api']);
+
+                for ($i = 0; $i < 2; $i++)
+                    self::assertSame('/profile/template/css/main.css', $oTemplate->getCssUrl('main.css'));
+
+                self::assertSame($bApi ? 6 : 2, $oTemplate->iLookups);
+            }
+        } finally {
+            $_GET = $aGet;
+            if ($iPrevious === null)
+                unset($GLOBALS['glForceCurrentProfileId']);
+            else
+                $GLOBALS['glForceCurrentProfileId'] = $iPrevious;
+        }
+    }
+
     public function testApiDoesNotUseGuestWebLookups(): void
     {
         $oTemplate = $this->template();
