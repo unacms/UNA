@@ -56,5 +56,10 @@ test('a public guest prompt keeps server labels and only known recovery actions'
     assert.equal(guestPageAccess({ ...prompt, buttons: [buttons[1]!] }), undefined);
     const result = guestPageAccess({ ...prompt, buttons });
     assert.equal(result?.icon, prompt.icon);
+    assert.equal(result?.heading, undefined);
+    assert.equal(guestPageAccess({ ...prompt, buttons, page_heading: 'Tasks' })?.heading, 'Tasks');
+    for (const page_heading of [' ', '{title}', '<b>Title</b>']) {
+        assert.equal(guestPageAccess({ ...prompt, buttons, page_heading })?.heading, undefined);
+    }
     assert.deepEqual(result?.actions.map(a => [a.href, a.label]), [['/create-account', 'Register'], ['/login', 'Enter']]);
 });

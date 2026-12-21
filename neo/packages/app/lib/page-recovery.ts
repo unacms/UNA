@@ -62,6 +62,7 @@ export function getNotAllowedActions(isGuest: boolean): RecoveryAction[] {
 }
 
 type GuestAccess = {
+    page_heading?: string;
     title?: string;
     text?: string;
     icon?: string;
@@ -80,5 +81,8 @@ export function guestPageAccess(state?: GuestAccess | null) {
             ? [{ ...action, label: button.title }] : [];
     });
     if (!actions.length) return undefined;
-    return { title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
+    // Only the explicit static Studio label. A restricted page's own title can name private content.
+    const heading = typeof state.page_heading === 'string' && !/[{}<>]/.test(state.page_heading)
+        ? state.page_heading.trim() || undefined : undefined;
+    return { heading, title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
 }
