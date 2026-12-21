@@ -256,7 +256,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     if (standaloneActions !== undefined) {
         if (!bIsShowTitle && !standaloneActions) return null
         return (
-            <BlockHeader className="flex-wrap justify-end gap-2 py-3 px-4 sm:px-0">
+            <BlockHeader className={cn('flex-wrap justify-end gap-2 py-3 px-4 sm:px-0', !standaloneActions && titleTiersClass)}>
                 {bIsShowTitle && (
                     <View className={cn('flex-row flex-auto items-center min-w-0', titleTiersClass)}>
                         {headerName}

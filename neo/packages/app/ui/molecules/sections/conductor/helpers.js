@@ -696,14 +696,14 @@ export function getContent(data, block) {
             designbox: b.config_api?.designbox,
             bg_hidden_on: b.bg_hidden_on,
             list_block: isSearchResultsBlock(b) ? listBlockShell(b) : undefined,
+            titleBlock: browseTitleBlock(b),
         }
         : { data: b, type: 'block', block: block }
 }
 
-/** Copy browse endpoint fields onto the accumulator. */
-function processEndpoint(acc, b) {
+/** A replacement list owns its heading, wrapper and first page, even when a field is absent. */
+function processEndpoint(b) {
     return {
-        ...acc.endpoint,
         params: b.data.params,
         ...(b.data.guest_first_page ? { guestPage: b.data } : null),
         request_url: b.data.request_url,
@@ -715,6 +715,7 @@ function processEndpoint(acc, b) {
         ...(b.bg_hidden_on ? { bg_hidden_on: b.bg_hidden_on } : null),
         // A search's results block, drawn around the list (listBlockShell).
         ...(b.list_block ? { block: b.list_block } : null),
+        ...(b.titleBlock ? { titleBlock: b.titleBlock } : null),
         // UNA's words and buttons for the list when it comes back empty (BxDolEmptyState).
         ...(b.data.empty_state ? { empty_state: b.data.empty_state } : null),
     }
@@ -734,6 +735,7 @@ function endpointFromBrowsePayload(payload) {
         ...(payload.designbox ? { designbox: payload.designbox } : null),
         ...(payload.bg_hidden_on ? { bg_hidden_on: payload.bg_hidden_on } : null),
         ...(payload.block ? { block: payload.block } : null),
+        ...(payload.titleBlock ? { titleBlock: payload.titleBlock } : null),
         // As processEndpoint: UNA's words and buttons for the list when it comes back empty.
         ...(payload.empty_state ? { empty_state: payload.empty_state } : null),
     }
@@ -741,7 +743,7 @@ function endpointFromBrowsePayload(payload) {
 
 /** Merge a browse block into the endpoint. */
 function processBrowse(acc, b) {
-    acc.endpoint = processEndpoint(acc, b)
+    acc.endpoint = processEndpoint(b)
     return acc
 }
 
@@ -788,7 +790,8 @@ function mapLayoutBlocks(items = [], { browseAsBlocks = false } = {}) {
     const bgHiddenOn = browseBlock?.bg_hidden_on
     // A search's results keep their block, as on the site: title, background and padding (listBlockShell).
     const block = payload && isSearchResultsBlock(browseBlock) ? listBlockShell(browseBlock) : null
-    if (!payload || (!designbox && !bgHiddenOn && !block)) return { content, endpoint: payload }
+    const titleBlock = browseTitleBlock(browseBlock)
+    if (!payload || (!designbox && !bgHiddenOn && !block && !titleBlock)) return { content, endpoint: payload }
     return {
         content,
         endpoint: {
@@ -796,6 +799,7 @@ function mapLayoutBlocks(items = [], { browseAsBlocks = false } = {}) {
             ...(designbox ? { designbox } : null),
             ...(bgHiddenOn ? { bg_hidden_on: bgHiddenOn } : null),
             ...(block ? { block } : null),
+            ...(titleBlock ? { titleBlock } : null),
         },
     }
 }
@@ -805,6 +809,12 @@ function mapLayoutBlocks(items = [], { browseAsBlocks = false } = {}) {
  * shows it as a titled block ("Search results"); other lists stay bare in the apps.
  */
 export const isSearchResultsBlock = (block) => block?.source === 'system:get_results'
+
+// Keep the original block settings separate from the search results wrapper.
+// The list still owns its rows, paging and surface.
+function browseTitleBlock(block) {
+    return block?.title && !isSearchResultsBlock(block) ? listBlockShell(block) : undefined
+}
 
 /**
  * What BlockWrapper needs to draw a list's block around it: the block without its content (the list
@@ -865,8 +875,8 @@ function processParsedUrl(data) {
  * - classic — a flat `elements` map plus a `blocks` config that says which
  *   block is sidebar / leftbar / hidden. Walked here.
  *
- * In both, the first `browse` block in the center becomes the `endpoint`
- * (parsed pages fall back to the top, then the bottom area); every other
+ * Parsed pages use the first central browse block, then try the top and bottom.
+ * Classic pages keep the last central browse endpoint. Each non-browse
  * block becomes a `{ type: 'block' }` row for its column.
  */
 export function processUrl(data, blocks) {
