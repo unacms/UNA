@@ -528,16 +528,15 @@ export function conductorListHasEntries(items) {
 /** In-flight page requests, keyed by link → the pending fetch promise. */
 const routeInitInFlight = new Map()
 
-/** Fetch page JSON once per link; concurrent callers share the same promise. */
-function fetchRoutePage(link) {
-    const pending = routeInitInFlight.get(link)
+/** Fetch page JSON once per link and response format; concurrent callers share the same promise. */
+function fetchRoutePage(link, guestTab) {
+    const key = JSON.stringify([link, !!guestTab])
+    const pending = routeInitInFlight.get(key)
     if (pending) return pending
-    const request = fetcher(
-        '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link
-    ).finally(() => {
-        routeInitInFlight.delete(link)
-    })
-    routeInitInFlight.set(link, request)
+    const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link
+    const request = fetcher(guestTab ? [path, null, null, null, { 'x-neo-guest-list': '1' }] : path)
+        .finally(() => routeInitInFlight.delete(key))
+    routeInitInFlight.set(key, request)
     return request
 }
 
@@ -550,7 +549,7 @@ function fetchRoutePage(link) {
  * meanwhile — addMoreData writes by index, so a late response would clobber
  * fresh state.
  */
-export async function ensureRouteInited(routes, index, setRoutes, prepareData) {
+export async function ensureRouteInited(routes, index, setRoutes, prepareData, guestTab) {
     const currentRoute = routes.find((item) => item.index === index)
     if (!currentRoute || currentRoute.inited || currentRoute.canNavigate === false) {
         return
@@ -562,7 +561,7 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData) {
 
     let sResponse
     try {
-        sResponse = await fetchRoutePage(link)
+        sResponse = await fetchRoutePage(link, guestTab)
     } catch {
         return
     }
@@ -588,7 +587,8 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData) {
         contentAndEndpoint.sidebar,
         contentAndEndpoint.leftbar,
         data,
-        link
+        link,
+        guestTab ? { ...guestTab, updatedAt: Date.now() } : undefined
     )
 }
 
@@ -602,7 +602,8 @@ export function addMoreData(
     sidebar = false,
     leftbar = false,
     pageData = null,
-    expectedLink = null
+    expectedLink = null,
+    guestTab = undefined
 ) {
     // The fetched tab page carries the same submenu with fresh addons (e.g. a counter the server
     // reset because this tab was just opened); the tab bar was built from the first page.
@@ -642,6 +643,7 @@ export function addMoreData(
 
             const updatedRoute = {
                 ...withFreshAddon(route),
+                guestTab,
                 endpoint,
                 inited: true,
                 data: conductorBlockItems({

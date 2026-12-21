@@ -20,6 +20,19 @@ export function matchingGuestPage(endpoint?: Endpoint, pageUrl?: string): GuestP
     return matchesPagerLink(page.params, pageUrl) ? page : undefined
 }
 
+/** A lazy profile tab may have several lists. Each still needs its own
+ * matchingGuestPage check. A reset or a new page revision drops the seed. */
+export function guestTabUpdatedAt(route: {
+    guestTab?: { ts?: unknown; updatedAt: number }
+    inited?: boolean
+    pageData?: { user?: unknown; page_status?: unknown }
+}, layout: string, keyword: unknown, ts: unknown): number | undefined {
+    const tab = route?.guestTab
+    if (!tab || tab.ts !== ts || keyword || layout !== 'profile' || !route.inited) return
+    const page = route.pageData
+    if (page && !page.user && !page.page_status) return tab.updatedAt
+}
+
 // Only the original, unfiltered Featured block can reuse its embedded rows.
 // Keep the endpoint's own paging parameters for all subsequent requests.
 export function guestFeaturedPage(page?: GuestPage & { filter_form?: unknown }, source?: string, overrides?: unknown): GuestPage | undefined {

@@ -11,7 +11,7 @@ const NATIVE_LIST_GC_MS = 30 * 60 * 1000
 
 /**
  * Conductor list: UniList query keyed by the active tab endpoint.
- * First page is fetched (skeletons until it returns).
+ * A guest page can already contain the first rows.
  *
  * Thin wrapper over `useUniListQuery` that pins the conductor-specific bits:
  * the endpoint comes from the route, the feed socket is always listened to,
@@ -31,6 +31,7 @@ export function useConductorList({
     route,
     queryKey,
     guestPage,
+    guestPageUpdatedAt,
     enabled = true,
     deferNewItems = true,
     refetchOnWindowFocus = false,
@@ -48,6 +49,7 @@ export function useConductorList({
         requestUrl: route?.endpoint?.request_url,
         defaultParams: route?.endpoint?.params,
         guestPage,
+        guestPageUpdatedAt,
         enabled,
         deferNewItems,
         refetchOnWindowFocus,

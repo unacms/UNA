@@ -88,12 +88,13 @@ function withoutDeleted(page: any, deletedIds: Set<string>) {
 
 /**
  * Shared UniList infinite query: TanStack is the store.
- * First page is always fetched (no page-JSON seed). Skeletons until that returns.
+ * Only seed an empty query from matching guest rows. Keep a loaded tab’s original freshness.
  */
 export function useUniListQuery({
     queryKey,
     requestUrl,
     guestPage,
+    guestPageUpdatedAt,
     defaultParams,
     enabled = true,
     deferNewItems = true,
@@ -108,7 +109,7 @@ export function useUniListQuery({
     listenSocket = '',
     matchesNewContent,
     canFetchNext,
-}: { queryKey: any; guestPage?: GuestPage; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
+}: { queryKey: any; guestPage?: GuestPage; guestPageUpdatedAt?: number; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
     const queryClient = useQueryClient()
     // Exposed as `skipToastRef` (tail skeleton count). Not read in render here:
     // whether a data change is shown or deferred is decided by `requested` below.
@@ -147,6 +148,7 @@ export function useUniListQuery({
 
     const queryResult = useInfiniteQuery({
         queryKey,
+        initialDataUpdatedAt: guestPage ? guestPageUpdatedAt : undefined,
         initialData: guestPage ? () => ({
             pageParams: [undefined],
             pages: [listPageFromPayload(guestPage, defaultParams)],

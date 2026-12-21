@@ -47,7 +47,7 @@ import {
 import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
 import { LeadCardProvider } from 'app/context/lead-card'
-import { guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { guestTabUpdatedAt, guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
 import { profileListSections } from './guest-profile-lists'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
@@ -235,7 +235,10 @@ const TabListScene = ({
     const { currentUser } = useCurrentUser()
     const hydrated = useHydrated()
     const seededPage = currentUser ? undefined : matchingGuestPage(pageRoute?.endpoint, pageRoute?.pageData?.url)
-    const guestPage = hydrated ? undefined : seededPage
+    // Lazy profile tabs can seed each independent list from the same response.
+    // Filters change the endpoint params. A refresh changes the revision.
+    const guestPageUpdatedAt = guestTabUpdatedAt(pageRoute, layoutName, keyword, ts)
+    const guestPage = !hydrated || guestPageUpdatedAt !== undefined ? seededPage : undefined
 
     const qKey = useMemo(
         () => conductorListQueryKey({
@@ -274,6 +277,7 @@ const TabListScene = ({
         route: pageRoute,
         queryKey: qKey,
         guestPage,
+        guestPageUpdatedAt,
         enabled: !!pageRoute?.endpoint?.request_url,
         deferNewItems: true,
         refetchOnWindowFocus: true,
