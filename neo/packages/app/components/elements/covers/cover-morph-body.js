@@ -20,6 +20,7 @@ import { getCoverAspectClass } from 'app/lib/image/upload-settings'
 import { useShowCoverBackButton } from 'app/components/elements/use-cover-back'
 import {
     AVATAR_COLLAPSED,
+    AVATAR_EXPANDED_MOBILE,
     TITLE_EXPANDED,
     TITLE_COLLAPSED,
     MORPH_TRANSITION,
@@ -108,6 +109,8 @@ export function CoverMorphBody({
     const avatarSizes = Platform.OS === 'web' && !currentUser && !isNone
         ? `(min-width: ${DESKTOP_FROM}px) ${sizing.desktopPx}px, ${sizing.mobilePx}px`
         : undefined
+    // Match the responsive preload before useIsDesktop can measure the window.
+    const initialAvatar = avatarSizes && !hydrated && !collapsed
     const isCoverFixed = !!appSetting('cover', 'fixed')
     const coverAspect = getCoverAspectClass(profileData?.module, true)
     const coverAllowed = showImage && !isMin && !isNone
@@ -310,6 +313,7 @@ export function CoverMorphBody({
                         <View
                             onLayout={onSlotLayout}
                             className={cn(
+                                initialAvatar && 'guest-cover-initial',
                                 'cover-morph-slot relative shrink-0 overflow-visible web:transition-[width,height]',
                                 MORPH_TRANSITION,
                                 compactBar
@@ -323,6 +327,18 @@ export function CoverMorphBody({
                                     ),
                             )}
                         >
+                            {initialAvatar && (
+                                <style media={`(width < ${DESKTOP_FROM}px)`}>
+                                    {`
+                                        .guest-cover-initial .responsive-avatar {
+                                            width: ${sizing.mobilePx}px;
+                                            height: ${sizing.mobilePx}px;
+                                        }
+                                        .guest-cover-initial .avatar-letter-mobile { display: flex; }
+                                        .guest-cover-initial .avatar-letter-desktop { display: none; }
+                                    `}
+                                </style>
+                            )}
                             <View
                                 className={
                                     compactBar
@@ -334,6 +350,7 @@ export function CoverMorphBody({
                                     is_person={bPerson}
                                     mode="picture"
                                     avatarSizes={avatarSizes}
+                                    initialMobileSize={initialAvatar ? AVATAR_EXPANDED_MOBILE : undefined}
                                     profileDisplaySize={
                                         compactBar
                                             ? AVATAR_COLLAPSED

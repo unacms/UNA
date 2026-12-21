@@ -135,6 +135,7 @@ export function CoverImage({
     title,
     profileDisplaySize,
     avatarSizes,
+    initialMobileSize,
     is_person,
     suppressCoverBackButton = false,
     priority = false,
@@ -245,6 +246,7 @@ export function CoverImage({
                         displayType="unit_wo_info"
                         displaySize={profileDisplaySize}
                         avatarSizes={avatarSizes}
+                        initialMobileSize={initialMobileSize}
                         showOnline
                         onlineDotClassName={onlineDotClassName}
                         priority={priority}
