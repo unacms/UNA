@@ -18,11 +18,14 @@ export function useProfileImageUpload({
     isProfile = false,
     uploader,
     field,
+    onUploaded,
 }: {
     kind: any; profileId: any; moduleName: any; storage: any; initialUrl: string; isProfile?: boolean;
     // Content entries (UNA `images_edit`): their own uploader and the field update_image sets.
     // Profiles leave them out: `<module>_cover_crop` / `_picture_crop` and the kind as the field.
     uploader?: string; field?: string;
+    /** The new image URL once UNA has taken it. */
+    onUploaded?: (url: string) => void;
 }) {
     const [localImageUrl, setLocalImageUrl] = useState<string | undefined>(undefined)
     const [isUploading, setIsUploading] = useState(false)
@@ -53,10 +56,11 @@ export function useProfileImageUpload({
             const sResponse = await fetcher(sRequest)
             // UNA returns false when it refuses: show the previous image again.
             setLocalImageUrl(sResponse?.data || undefined)
+            if (sResponse?.data) onUploaded?.(sResponse.data)
         } finally {
             setIsUploading(false)
         }
-    }, [field, kind, moduleName, profileId])
+    }, [field, kind, moduleName, profileId, onUploaded])
 
     const handleCropConfirm = useCallback(async ({ uri }: { uri: string }) => {
         const uploadKind = cropSession?.kind || kind

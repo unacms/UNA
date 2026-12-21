@@ -9,7 +9,7 @@ import { useBottomSheetData } from 'app/context/bottomsheet';
 import { Platform } from 'react-native';
 import RbList from 'app/ui/molecules/form-controls/radio-list';
 import ChkList from 'app/ui/molecules/form-controls/checkbox-list';
-import { storageClear } from 'app/lib/util';
+import { appSetting, storageClear } from 'app/lib/util';
 import Badge from 'app/ui/molecules/profile/badge';
 import Msg from 'app/ui/molecules/dialogs/msg';
 import Stripe from 'app/ui/molecules/integrations/stripe';
@@ -37,7 +37,11 @@ const refreshPage = () => {
     emitter.emit(EVENTS.page, { action: 'reload' });
 };
 
-const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal) => {
+// 'alert' modes reload the page, which brings the real title; if it never comes (a refused action),
+// the pending title goes after this long, so the button can't stay disabled.
+const PENDING_TITLE_RELEASE_MS = 10000;
+
+const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle) => {
 
     const setMembership = async (val) => {
         oProps.data.value = val;
@@ -83,8 +87,32 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         return;
     }
 
+    // The native bottom sheet shows a snapshot of the menu: the real title never reaches it after the
+    // page reloads, and the pending one would stay. Close it, as connections do. 'redirect' and 'object'
+    // keep it open: they still need this item mounted.
+    if (Platform.OS !== 'web' && oProps.mode == 'dropdown-menu' && ['alert', 'alert,hide'].includes(oProps.data?.on_callback))
+        setBottomSheetData(false);
+
+    // `menu_items.callback_pending_titles`: the request may be slow, so show the expected state at once.
+    const sPendingTitle = oProps.data?.title_pending || appSetting('menu_items', 'callback_pending_titles')?.[oProps.name];
+    if (sPendingTitle)
+        setPendingTitle(sPendingTitle);
+
     let request_url = '/api.php?r=' + buttonProps.request_url;
-    const sResponse = await fetcher(request_url);
+    let sResponse;
+    try {
+        sResponse = await fetcher(request_url);
+    }
+    catch (error) {
+        setPendingTitle(false);
+        throw error;
+    }
+    if (sPendingTitle) {
+        if (['alert', 'alert,hide'].includes(oProps.data?.on_callback))
+            setPendingTitle(sPendingTitle, PENDING_TITLE_RELEASE_MS);
+        else
+            setPendingTitle(false);
+    }
     if (oProps.data.on_callback == 'hide') {
         setButtonProps({ ...buttonProps, visible: false });
         // Wiki delete-block: refresh the page shell so the block disappears.
@@ -134,6 +162,17 @@ export default function MenuItemCallback(oProps) {
     const [showMsg, setShowMsg] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const { showVertical } = getMenuItemFlags(oProps);
+    // The pending title is kept with the title it replaced: once the real title arrives (the page
+    // reloaded after the action), it no longer shows.
+    const [pending, setPending] = useState(null);
+    const pendingTimerRef = useRef(null);
+    const setPendingTitle = (text, releaseAfterMs) => {
+        clearTimeout(pendingTimerRef.current);
+        setPending(text ? { text, forTitle: oProps.title } : null);
+        if (text && releaseAfterMs)
+            pendingTimerRef.current = setTimeout(() => setPending(null), releaseAfterMs);
+    };
+    const pendingTitle = pending && pending.forTitle === oProps.title ? pending.text : false;
 
     if (!buttonProps.isVisible)
         return <></>;
@@ -160,14 +199,18 @@ export default function MenuItemCallback(oProps) {
 
     const sButtonIcon = resolveMenuItemIcon(oProps, { aliases: ICON_ALIASES, preferAliases: true });
 
-    const onPress = (event) => handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal);
+    const onPress = (event) => {
+        if (pendingTitle) return undefined;
+        return handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
+    };
 
     return (
         <MenuItemActionBase
             item={oProps}
-            title={buttonProps.title}
+            title={pendingTitle || buttonProps.title}
             icon={sButtonIcon}
             onPress={onPress}
+            actionButtonProps={pendingTitle ? { disabled: true } : undefined}
             extra={
                 <>
                     <Redirect ref={redirectdRef} />

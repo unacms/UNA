@@ -533,6 +533,15 @@ html {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* A modal's scroll lock (react-remove-scroll) sets overflow:hidden and a scrollbar margin on body. html is
+   the scroller here, so that overflow doesn't propagate to the viewport: body becomes the sticky scrollport
+   at scrollTop 0 and sticky sidebars jump back to their natural (off-screen) place. Wheel and touch stay
+   locked by RemoveScroll's handlers; the gutter is already reserved by scrollbar-gutter. */
+html body[data-scroll-locked] {
+    overflow: visible !important;
+    margin-right: 0 !important;
+}
+
 /* Viewport-locked pages (tasks-home): the page block is the scroller, not the document.
    A class, not inline style, so it never fights Radix/remove-scroll's inline body lock. */
 html.ns-viewport-lock,

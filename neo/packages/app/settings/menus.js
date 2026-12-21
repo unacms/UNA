@@ -8,6 +8,9 @@ export const settingsMenus = {
         // 'sidebar' (a column beside the content, as before) or 'tabs'. UNA's choice wins (Studio > Navigation >
         // a menu > Section navigation in the apps); `menu_items[<object>].section_nav` sets it for one menu.
         section_nav_default: 'sidebar',
+        // Callback items: the title shown while the request runs, by item name (e.g. { 'profile-fan-add':
+        // 'Request sent' }). The server's `data.title_pending` wins. On an error the title goes back.
+        callback_pending_titles: {},
         transpile_urls: [
             // Pages that open in a tab of the native app: `tab` names the tab by its url (the first of a list that
             // the tab bar has), `index` by its place.

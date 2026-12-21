@@ -91,8 +91,13 @@ export function CommentsBrowse({
     const listDraggingRef = useRef(false);
     const listDragTimeoutRef = useRef(null);
 
+    // Id of the comment the viewer just posted: kept flush above the composer until they scroll.
+    const newCommentIdRef = useRef(null);
+
     const markListDragging = useCallback(() => {
         listDraggingRef.current = true;
+        // The viewer took over scrolling: stop re-pinning the just-posted comment.
+        newCommentIdRef.current = null;
         if (listDragTimeoutRef.current) clearTimeout(listDragTimeoutRef.current);
     }, []);
 
@@ -121,6 +126,10 @@ export function CommentsBrowse({
         hasNewData: false
     }))
 
+    // Virtuoso is still measuring when the query accepts the server's first page.
+    // Dropping these rows on that render briefly collapses the thread. Keep only
+    // the seeded count, capped if a refresh returns fewer replies.
+    const [initialReplyCount] = useState(refetchState.visibleItems.length);
     const refetchRef = useRef({
         skipToast: false,
         isFirstLoad: true,
@@ -288,6 +297,7 @@ export function CommentsBrowse({
                     refetchRef.current.skipToast = true
                 }
 
+                newCommentIdRef.current = newItem.id
                 setScrollIndex(newItem.id)
             }
         })
@@ -543,6 +553,16 @@ export function CommentsBrowse({
         }
     }
 
+    // The composer's room changes after posting (the keyboard closes): pin the just-posted comment again.
+    useEffect(() => {
+        const id = newCommentIdRef.current;
+        if (id == null) return undefined;
+        const items = refetchState.visibleItems;
+        if (!items.length || items[items.length - 1].id != id) return undefined;
+        const timer = setTimeout(() => flashListRef.current?.scrollToEnd?.({ animated: true }), 50);
+        return () => clearTimeout(timer);
+    }, [marginBottom]);
+
     // UNA supplies its translated sign-in links only for a visible guest thread with a composer.
     const guestNotice = Platform.OS === 'web' && !currentUser && !canPost && !formMsg && !embedded && !isModal
         && typeof browse?.guest_notice === 'string' && browse.guest_notice;
@@ -618,7 +638,7 @@ export function CommentsBrowse({
                 // Web: the post's own blocks and the comments header are rows of this list. Render
                 // them on the server and in the first client render, so the post doesn't appear
                 // (and push the page) only once Virtuoso has measured the window.
-                initialItemCount={headCount + (isLoaded ? 0 : refetchState.visibleItems.length)}
+                initialItemCount={headCount + Math.min(initialReplyCount, refetchState.visibleItems.length)}
                 extraData={marginBottom}
                 refer={flashListRef}
                 onRefresh={refetch}
@@ -731,7 +751,7 @@ function countCommentsAbove(pagesData) {
     return Math.max(0, count)
 }
 
-function buildFlatListFromTree(items, viewMode) {
+export function buildFlatListFromTree(items, viewMode) {
     const result = []
 
     function walk(items, level, last_child_in, lvls) {
@@ -1000,7 +1020,10 @@ function CommentsFormInner ({ form: initialForm, requestUrl, module, objectId, i
         if (dynamicData?.data?.browse && dynamicData?.data?.browse?.new?.[0]) {
             // UNA sends the object's comments counter with the new count: every copy of it on screen shows it.
             if (dynamicData.data.browse.element) storeObjectsFrom(dynamicData.data.browse.element);
-            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]] });
+            const item = dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]];
+            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: item });
+            // For any listener, whatever the thread: UNA's whole response (its `response` flags) and the new comment.
+            emitter.emit(EVENTS.comment, { action: 'added', module, objectId, data: dynamicData.data, item });
             handleCancel() 
         }
     }, [dynamicData]);

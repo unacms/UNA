@@ -109,7 +109,8 @@ export function useNativeReturnKeyNav(name: string | undefined, handleSubmit?: (
             onSubmitEditing: () => {
                 if (last) {
                     Keyboard.dismiss();
-                    handleSubmit?.();
+                    // Let onEndEditing put autofilled text into the form before the submit.
+                    setTimeout(() => handleSubmit?.(), 100);
                     return;
                 }
                 focusNext(instanceId, name);

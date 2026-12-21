@@ -207,6 +207,8 @@
     "Ignore": "Игнорировать",
     "New notifications": "Новые уведомления",
     "Create a profile to continue": "Создайте профиль, чтобы продолжить",
+    "This post is no longer available": "Этот пост больше недоступен",
+    "You can't view this post": "У вас нет доступа к этому посту",
     "Continue with Google": "Продолжить с Google",
     "Continue with GitHub": "Продолжить с GitHub",
     "Continue with LinkedIn": "Продолжить с LinkedIn",
@@ -682,5 +684,6 @@
     "View thread": "Открыть тред",
     "thread_replies_0": "{{count}} ответ",
     "thread_replies_1": "{{count}} ответа",
-    "thread_replies_2": "{{count}} ответов"
+    "thread_replies_2": "{{count}} ответов",
+    "Rate the app": "Оценить приложение"
 }

@@ -490,7 +490,12 @@ export default function UniList(props: UniListProps) {
         components: virtuosoComponents,
         itemContent,
         computeItemKey,
-        ...(scrollToLastItem ? { initialTopMostItemIndex: rows.length } : {}),
+        // Chat: open with the newest row at the bottom and stay pinned there while new rows arrive
+        // or images load (unless the reader scrolled up).
+        ...(scrollToLastItem && !isGrid ? {
+            initialTopMostItemIndex: { index: 'LAST', align: 'end' },
+            followOutput: (isAtBottom: boolean) => (isAtBottom ? 'smooth' : false),
+        } : {}),
         ...(isGrid ? { readyStateChanged: onGridReadyStateChanged } : {}),
         ...rest,
     }

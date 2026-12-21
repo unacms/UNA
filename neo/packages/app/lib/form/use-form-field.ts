@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { get, useController, useFormContext } from 'react-hook-form';
 import { useGoogleAutocomplete } from '@appandflow/react-native-google-autocomplete';
 import { getValidationRules, getFormFieldDomId, getFormFieldErrorDomId } from 'app/components/form-fields/_field';
@@ -14,6 +15,20 @@ import {
 } from 'app/lib/form/field-initial-values';
 
 export const PLACEHOLDER_TEXT_COLOR = '#6b7280';
+
+/**
+ * Native: iOS autofill (password manager) can fill a field without `onChangeText`; when editing
+ * ends, the field's text goes into the form. Nothing on web.
+ */
+export function autofillSyncProps(value: unknown, onChange: (text: string) => void) {
+    if (Platform.OS === 'web') return {};
+    return {
+        onEndEditing: (event: any) => {
+            const text = event?.nativeEvent?.text;
+            if (typeof text === 'string' && text !== String(value ?? '')) onChange(text);
+        },
+    };
+}
 
 const EMPTY_RULES = {};
 

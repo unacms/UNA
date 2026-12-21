@@ -81,6 +81,10 @@ copyCustomizationResources();
 // Static web icons: public/lucide/<strokeWidth>/<Name>.svg (see lib/generate-lucide-icons.js).
 const lucideVersion = require('./lib/generate-lucide-icons').generateLucideIcons();
 
+const hasProjectFavicon = fs.existsSync(
+    path.resolve(__dirname, '../../packages/app/customization/resources/web/favicon.ico')
+);
+
 const nextConfigCustom = require('app/customization/config/next.config');
 
 
@@ -429,6 +433,22 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
     enabled: process.env.ANALYZE === 'true',
 })
 
-module.exports = withExpo(withBundleAnalyzer(
-    merge(nextConfig, nextConfigCustom)
-))
+const mergedConfig = merge(nextConfig, nextConfigCustom)
+
+// Zoom, Slack & co. ignore <link rel="icon"> and fetch /favicon.ico, which is the default Neo icon in
+// public/. A project with its own favicon.ico (copied to /static) serves it at the root. After the merge,
+// so a customization's own rewrites() keep it; beforeFiles: plain rewrites run after public/ files.
+if (hasProjectFavicon) {
+    const ownRewrites = mergedConfig.rewrites
+    mergedConfig.rewrites = async () => {
+        const res = ownRewrites ? await ownRewrites() : []
+        const groups = Array.isArray(res) ? { afterFiles: res } : { ...res }
+        groups.beforeFiles = [
+            { source: '/favicon.ico', destination: '/static/favicon.ico' },
+            ...(groups.beforeFiles || []),
+        ]
+        return groups
+    }
+}
+
+module.exports = withExpo(withBundleAnalyzer(mergedConfig))

@@ -752,6 +752,8 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         // comes from the separate attachment storage, which can reuse file IDs.
         if (!empty($aResults[0]['id']) && !empty($CNF['OBJECT_STORAGE']) && !bx_is_api_v2()) {
             $aResults[0]['cover_storage'] = $CNF['OBJECT_STORAGE'];
+            if(!empty($CNF['OBJECT_IMAGES_TRANSCODER_COVER']))
+                $aResults[0]['cover_transcoder'] = $CNF['OBJECT_IMAGES_TRANSCODER_COVER'];
         }
 
         if (empty($aResults) && isset($CNF['PARAM_USE_GALERY_AS_COVER']) && getParam($CNF['PARAM_USE_GALERY_AS_COVER']) == 'on'){

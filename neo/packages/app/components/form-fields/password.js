@@ -3,7 +3,7 @@ import { Input, NeoButton } from 'app/design/controls'
 import { View } from 'app/design/view'
 import { useState } from 'react';
 import { appSetting, cn } from 'app/lib/util';
-import { useFormField } from 'app/lib/form/use-form-field';
+import { useFormField, autofillSyncProps } from 'app/lib/form/use-form-field';
 import Link from 'app/ui/atoms/link';
 import { useTranslation } from 'react-i18next';
 
@@ -58,6 +58,7 @@ export default function FormFieldPassword(props) {
                     secureTextEntry={isVisible}
                     name={name}
                     onChangeText={field.onChange}
+                    {...autofillSyncProps(field.value, field.onChange)}
                     onFocus={onFocus}
                     onBlur={onBlur}
                     value={field.value}

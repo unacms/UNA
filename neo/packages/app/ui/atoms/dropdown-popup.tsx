@@ -26,6 +26,10 @@ const dropdownTheme = appSetting('theme', 'dropdown');
 // Web: the menu opens from its trigger, growing from 97% as it fades in (250ms), and closes faster (150ms) to 99%;
 // under reduced motion it only fades. Native menus open and close at once.
 const MENU_CLOSE_MS = 150;
+// Native: a popup without its own `maxPopupWidth` is no wider than on a phone. The absolute popup
+// (with its ScrollView) grows to its max width instead of fitting its rows, so on an iPad it spanned
+// the whole screen.
+const NATIVE_MAX_POPUP_WIDTH = 360;
 const MENU_MOTION_CLASS = 'web:transition-[opacity,scale] web:ease-[cubic-bezier(0.22,1,0.36,1)] web:motion-reduce:scale-100';
 const MENU_MOTION_OPEN_CLASS = 'web:duration-250 web:scale-100';
 const MENU_MOTION_ENTER_CLASS = 'web:duration-250 web:scale-97';
@@ -482,8 +486,9 @@ export default function DropdownPopup({
         };
     }, [isWeb, isModalVisible, hasMeasured]);
 
-    const cappedPopupWidth = maxPopupWidth
-        ? Math.min(maxPopupWidth, windowWidth - 32)
+    const popupWidthLimit = maxPopupWidth ?? (isWeb ? undefined : NATIVE_MAX_POPUP_WIDTH);
+    const cappedPopupWidth = popupWidthLimit
+        ? Math.min(popupWidthLimit, windowWidth - 32)
         : windowWidth - 32;
 
     // Clamp left so the popup never overflows the screen edges, using the real

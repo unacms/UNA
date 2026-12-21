@@ -107,14 +107,9 @@ function copyWithTextarea(str: string): void {
         throw new Error('Copy failed');
 }
 
+/** Server side only; to clear the bubble too, use clearNotifications from app/context/user. */
 export function clearNotif() {
-
-    const clearNotifications = async () => {
-        fetcher('/api.php?r=bx_notifications/mark_as_read/')
-    }
-
-    clearNotifications();
-
+    return fetcher('/api.php?r=bx_notifications/mark_as_read/');
 }
 
 /**

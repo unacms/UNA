@@ -26,7 +26,8 @@ Upstream changes to `packages/app/customization/` reach every fork, so treat tha
 
 - Keep each customization file a short re-export of a core default. New behaviour and new defaults go into core (`default/`, `settings/`, components), where forks can override them.
 - Don't rename, move or delete a customization file, a default it re-exports (`settingsDefault`, `resourcesDefault`, `componentsMapDefault`, `skeletonsMapDefault`, `staticDefault`, `animatedIcons`, ...) or a function in `default/functions.js` without a fallback. Forks override them by name, and a rename silently orphans the override: renaming `config/images_allowlist.js` to `images-allowlist.js` did that to one fork in August 2026.
-- Never add a file that forks create for themselves: `customization/config/app.config.js`, `apps/expo/eas.json`, `apps/next/public/.well-known/*`. Each one would conflict in every fork that has its own.
+- Never add a file that forks create for themselves: `customization/config/app.config.js`, `apps/expo/eas.json`. Each one would conflict in every fork that has its own.
+- App Links / Universal Links: core serves `/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association` and `/apple-app-site-association` from routes in `apps/next/app/`, filled from `customization/config/digital-asset-links.js` (defaults in `default/digital-asset-links.ts`: empty lists, links open in the browser).
 
 ## Forks and the customization layer
 
@@ -34,7 +35,7 @@ Core code imports fixed paths under `app/customization/...`. Upstream, each of t
 
 Rules for forks:
 
-1. Edit only `packages/app/customization/**`. Files that upstream doesn't have are yours too: `apps/expo/eas.json`, `.github/workflows/*`, `apps/next/public/.well-known/*`. Leave `.gitignore`, `.easignore`, `apps/expo/app.config.js`, `apps/*/package.json` and all core code alone; put local ignores in `.git/info/exclude`.
+1. Edit only `packages/app/customization/**`. Files that upstream doesn't have are yours too: `apps/expo/eas.json`, `.github/workflows/*`. App Links / Universal Links go in `customization/config/digital-asset-links.js` (package, fingerprints, team and bundle ids; env `ANDROID_APP_SIGNING_SHA256` and `APPLE_TEAM_ID` win). A fork that still has its own `apps/next/public/.well-known/*` (or `public/apple-app-site-association`) removes those files when it syncs: Next.js refuses a `public/` file and a route on the same path. Leave `.gitignore`, `.easignore`, `apps/expo/app.config.js`, `apps/*/package.json` and all core code alone; put local ignores in `.git/info/exclude`.
 2. Extend defaults instead of copying them: mutate or spread the default export, so later upstream additions still reach you.
 3. Keep secrets out of git. Use `.env.local` locally and Vercel or EAS environment variables for builds. Never put `UNA_API_KEY` in `config/app.config.js` `extra`: everything in `extra` ships inside the app binary, and the native app doesn't use the key.
 4. Take upstream changes by syncing from unacms/neo `main` (GitHub "Sync fork", or `gh repo sync <owner>/<fork> --branch main`). After a sync, check whether a seam you override was renamed or removed: `git diff --name-status --diff-filter=DR <old> <new> -- packages/app/customization packages/app/default`.

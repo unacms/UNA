@@ -1,4 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 import { isWeb } from './layout';
 import { appSetting } from './settings';
 
@@ -131,7 +132,32 @@ export function getYouTubeThumbUrl(videoId: string): string {
     return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 }
 
+/** `native.bare_site_url_external`: the site's own address, with nothing after it (native only). */
+function isBareAppUrl(url: unknown): boolean {
+    if (isWeb || typeof url !== 'string' || !appSetting('native', 'bare_site_url_external')) return false;
+    const root = String(appSetting('config', 'app_url') || '').trim().replace(/\/+$/, '').toLowerCase();
+    if (!root) return false;
+    const value = url.trim().toLowerCase();
+    return value === root || value === `${root}/`;
+}
+
 export const openExternalLink = async (finalHref: string): Promise<void> => {
+    // The site may be an Android App Link: a plain VIEW intent offers "Chrome or this app".
+    // Pin the Custom Tabs browser so it opens in the in-app browser like any other link.
+    if (Platform.OS === 'android' && isBareAppUrl(finalHref)) {
+        try {
+            const browsers = await WebBrowser.getCustomTabsSupportingBrowsersAsync();
+            const browserPackage = browsers?.preferredBrowserPackage
+                || browsers?.defaultBrowserPackage
+                || browsers?.browserPackages?.[0];
+            if (browserPackage) {
+                await WebBrowser.openBrowserAsync(finalHref, { browserPackage });
+                return;
+            }
+        } catch {
+            // Fall through to the default opener.
+        }
+    }
     await WebBrowser.openBrowserAsync(finalHref);
 };
 
@@ -155,6 +181,10 @@ export function sanitazeUrl(url: unknown): string {
     }
 
     let finalHref = sanitizedHref;
+
+    if (isBareAppUrl(finalHref)) {
+        return finalHref;
+    }
 
     if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(finalHref)) {
         if (!finalHref.includes('://')) {
@@ -181,6 +211,7 @@ export function sanitazeUrl(url: unknown): string {
 }
 
 export function isExternalUrl(url: unknown): boolean {
+    if (isBareAppUrl(url)) return true;
     const host = getHostnameFromUrl(url);
     if (!host) return false;
 

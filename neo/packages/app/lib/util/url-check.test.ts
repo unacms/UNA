@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isUrl } from './url-check.ts';
+import { isUrl, safeSitePath } from './url-check.ts';
 
 test('rejects numeric file IDs, decimals, and non-URLs', () => {
     assert.equal(isUrl('2966'), false);
@@ -26,4 +26,17 @@ test('accepts http(s) URLs, bare domains, ports, punycode TLDs, and IPv4', () =>
     assert.equal(isUrl('example.xn--p1ai'), true);
     assert.equal(isUrl('192.168.1.1/status'), true);
     assert.equal(isUrl('999.999.999.999'), false);
+});
+
+test('safeSitePath keeps same-site paths', () => {
+    assert.equal(safeSitePath('home'), '/home');
+    assert.equal(safeSitePath('/groups?x=1#c'), '/groups?x=1#c');
+    assert.equal(safeSitePath('search?q=a:b'), '/search?q=a:b');
+});
+
+test('safeSitePath rejects other origins and junk', () => {
+    for (const value of ['\\evil.com', '/\\evil.com', '//evil.com', '///evil.com', 'https://evil.com', 'javascript:alert(1)',
+        'java\tscript:alert(1)', '/a\nb', '', '   ', null, undefined, 42]) {
+        assert.equal(safeSitePath(value), null, String(value));
+    }
 });

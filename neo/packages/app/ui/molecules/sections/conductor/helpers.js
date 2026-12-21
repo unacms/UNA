@@ -604,12 +604,31 @@ export function addMoreData(
     pageData = null,
     expectedLink = null
 ) {
+    // The fetched tab page carries the same submenu with fresh addons (e.g. a counter the server
+    // reset because this tab was just opened); the tab bar was built from the first page.
+    const freshAddons = {}
+    const menuItems = Array.isArray(pageData?.menu?.items) ? pageData.menu.items : []
+    for (const menuItem of menuItems) {
+        if (menuItem?.name) freshAddons[menuItem.name] = menuItem.addon
+    }
+    const withFreshAddon = (route) => {
+        const name = route.item?.name
+        if (!name || !(name in freshAddons) || route.item.addon === freshAddons[name]) return route
+        return {
+            ...route,
+            item: { ...route.item, addon: freshAddons[name] },
+            addon: buildConductorRouteAddon(freshAddons[name], route.link),
+        }
+    }
+
     setRoutes((prevRoutes) => {
         let hasChanged = false
 
         const updatedRoutes = prevRoutes.map((route) => {
             if (route.index !== index) {
-                return route
+                const next = withFreshAddon(route)
+                if (next !== route) hasChanged = true
+                return next
             }
 
             // Late response for a tab that has since been hydrated, or whose
@@ -622,7 +641,7 @@ export function addMoreData(
             hasChanged = true
 
             const updatedRoute = {
-                ...route,
+                ...withFreshAddon(route),
                 endpoint,
                 inited: true,
                 data: conductorBlockItems({

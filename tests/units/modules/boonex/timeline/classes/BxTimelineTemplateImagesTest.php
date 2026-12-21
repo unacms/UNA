@@ -79,6 +79,9 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         };
 
         $this->assertSame('entry_covers', $oModule->images(1)[0]['cover_storage']);
+        $this->assertArrayNotHasKey('cover_transcoder', $oModule->images(1)[0]);
+        $oModule->_oConfig->CNF['OBJECT_IMAGES_TRANSCODER_COVER'] = 'entry_big';
+        $this->assertSame('entry_big', $oModule->images(1)[0]['cover_transcoder']);
         $this->assertSame([], $oModule->images(0));
         unset($oModule->_oConfig->CNF['OBJECT_STORAGE']);
         $this->assertArrayNotHasKey('cover_storage', $oModule->images(1)[0]);
@@ -101,15 +104,24 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
             }
         };
         try {
-            $aImage = $this->image(1) + ['cover_storage' => 'timeline_test_cover'];
+            $oTranscoder = $this->createMock(BxDolTranscoderImage::class);
+            $oTranscoder->expects($this->once())->method('getReadyMobileImageUrl')
+                ->with(1, $this->image(1)['src_orig'])->willReturn('https://example.test/ready.jpg');
+            $GLOBALS['bxDolClasses']['BxDolTranscoder!timeline_test_big'] = $oTranscoder;
+            $aImage = $this->image(1) + ['cover_storage' => 'timeline_test_cover', 'cover_transcoder' => 'timeline_test_big'];
             $aItem = ['view' => BX_TIMELINE_VIEW_ITEM];
             [$s] = $this->images([$aImage], 'Cover', $aItem);
             $this->assertStringContainsString('width="1200"', $s);
             $this->assertStringContainsString('height="436"', $s);
             $this->assertStringContainsString('sizes="100vw"', $s);
 
+            $this->assertStringContainsString('fetchpriority="high"', $s);
+            $this->assertStringContainsString('ready.jpg 1200w', $s);
+            $this->assertStringNotContainsString('1-1200.jpg 1200w', $s);
             foreach (['private', 'invalid', 'missing'] as $sReason) {
                 [$s] = $this->images([$aImage], 'Cover', $aItem);
+                $this->assertStringNotContainsString('fetchpriority=', $s, $sReason);
+                $this->assertStringContainsString('1-1200.jpg 1200w', $s, $sReason);
                 $this->assertStringNotContainsString(' width=', $s, $sReason);
                 $this->assertStringNotContainsString(' height=', $s, $sReason);
             }
@@ -119,7 +131,7 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
             $this->images([$aImage, $this->image(2)], '', $aItem);
             $this->images([$aImage], '', $aItem, ['layout' => BX_TIMELINE_ML_GALLERY]);
         } finally {
-            unset($GLOBALS['bxDolClasses'][$sKey]);
+            unset($GLOBALS['bxDolClasses'][$sKey], $GLOBALS['bxDolClasses']['BxDolTranscoder!timeline_test_big']);
         }
     }
 
@@ -159,6 +171,30 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
 
         $a = $this->images([$this->image(1), $this->image(2)]);
         $this->assertStringContainsString('alt="' . $this->translated('_bx_timeline_txt_image_alt_n', 2, 2) . '"', $a[1]);
+    }
+
+    public function testOnlyOpeningGuestSlideUsesTheReadyMobileCopy(): void
+    {
+        $sName = BxDolModule::getInstance('bx_timeline')->_oConfig->getObject('transcoder_photos_big');
+        $sKey = 'BxDolTranscoder!' . $sName;
+        $oOriginal = $GLOBALS['bxDolClasses'][$sKey] ?? null;
+        $oImage = $this->createMock(BxDolTranscoderImage::class);
+        $oImage->expects($this->once())->method('getReadyMobileImageUrl')
+            ->with(1, $this->image(1)['src_orig'])->willReturn('https://example.test/ready.jpg');
+        $GLOBALS['bxDolClasses'][$sKey] = $oImage;
+        try {
+            $aImages = [$this->image(1), $this->image(2)];
+            [$sFirst, $sSecond] = $this->images($aImages, '', ['view' => BX_TIMELINE_VIEW_ITEM]);
+            $this->assertStringContainsString('ready.jpg 1200w', $sFirst);
+            $this->assertStringContainsString('1-500.jpg 500w', $sFirst);
+            $this->assertStringContainsString('2-1200.jpg 1200w', $sSecond);
+            $this->assertStringContainsString('1-1200.jpg 1200w', $this->images($aImages)[0]);
+        } finally {
+            if($oOriginal)
+                $GLOBALS['bxDolClasses'][$sKey] = $oOriginal;
+            else
+                unset($GLOBALS['bxDolClasses'][$sKey]);
+        }
     }
 
     public function testOnlyGuestItemGalleryPrioritizesFirstSlide(): void

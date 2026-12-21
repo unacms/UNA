@@ -8,6 +8,7 @@ import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } fro
 import { Platform, TextInput } from 'react-native'
 import { View, Row, ScrollView } from 'app/design/view'
 import { NeoButton } from 'app/design/controls'
+import { inputFontScaleProps } from 'app/design/typography'
 import { appSetting, cn } from 'app/lib/util'
 import { fetcher } from 'app/lib/fetcher'
 import { getTiptapEditorFromContainer } from 'app/lib/editor/comment-editor-keyboard'
@@ -489,6 +490,7 @@ function LinkBar({ initialUrl = '', placeholder, onSubmit, onCancel, className }
         <View className={cn('flex-row items-center gap-2 mt-2', className)}>
             <View className="flex-1 min-w-0 flex-row items-center rounded-lg border border-border bg-background px-3 h-9">
                 <TextInput
+                    {...inputFontScaleProps()}
                     value={url}
                     onChangeText={setUrl}
                     placeholder={placeholder || 'https://'}

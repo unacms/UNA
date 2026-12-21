@@ -2702,7 +2702,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     'is_form' => false, 
                 ]], 'TemplCmtsServices');
 
-                if(!empty($aCmts['data']) && is_array($aCmts['data'])) {
+                // fetched newest first; shown oldest first unless the site wants the newest on top
+                if(!empty($aCmts['data']) && is_array($aCmts['data']) && getParam('bx_timeline_preload_comments_newest_first') != 'on') {
                     $aCmts['data'] = array_reverse($aCmts['data']);
                 }
                 $aEvent['cmts'] = $aCmts;
@@ -3531,10 +3532,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(empty($sImageSrc))
                 continue;
 
-            $sImageAttrSrcset = '';
+            $aCandidates = [];
             foreach($aImageSizes as $sSize => $sWidth)
-                if(isset($aImage['src_' . $sSize]))
-                    $sImageAttrSrcset .= $aImage['src_' . $sSize] . ' ' . $sWidth . ', ';
+                if(!empty($aImage['src_' . $sSize]))
+                    $aCandidates[$sSize] = $aImage['src_' . $sSize] . ' ' . $sWidth;
 
             $iImageIndex++;
             if($iTotal > 1)
@@ -3544,21 +3545,34 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
             $aImageAttrs = [
                 'class' => $sStylePrefix . '-item-image',
-                'srcset' => trim($sImageAttrSrcset, ", "),
                 'sizes' => $sImageAttrSizes,
                 'alt' => $sImageAlt
             ];
 
-            if($bGuestSlides && $sImageAttrSrcset !== '')
+            // Resolve just the leading candidate at render time. Feed data is shared across views.
+            $sTranscoder = '';
+            if($bGuestSlides && $aCandidates) {
                 $aImageAttrs['fetchpriority'] = $iImageIndex == 1 ? 'high' : 'low';
+                if($iImageIndex == 1)
+                    $sTranscoder = $this->_oConfig->getObject('transcoder_photos_big');
+            }
 
             if($bViewItem && $mixedLayout === true && $iTotal == 1 && !$this->_bIsApi && !isLogged() &&
-                !empty($aImage['cover_storage']) && !empty($aImage['id']) && $sImageAttrSrcset !== '') {
+                !empty($aImage['cover_storage']) && !empty($aImage['id']) && $aCandidates) {
                 $oStorage = BxDolStorage::getObjectInstance($aImage['cover_storage']);
-                if($oStorage) {
-                    $aImageAttrs += $oStorage->getStoredImageDimensions($aImage['id']);
+                if($oStorage && ($aDimensions = $oStorage->getStoredImageDimensions($aImage['id']))) {
+                    $aImageAttrs += $aDimensions;
+                    $aImageAttrs['fetchpriority'] = 'high';
+                    $sTranscoder = $aImage['cover_transcoder'] ?? '';
                 }
             }
+
+            if($sTranscoder && ($sReady = $this->_getReadyTimelinePhoto($aImage, $sTranscoder))) {
+                $aCandidates['orig'] = $sReady . ' ' . $aImageSizes['orig'];
+                if($sImageSrc === $aImage['src_orig'])
+                    $sImageSrc = $sReady;
+            }
+            $aImageAttrs['srcset'] = implode(', ', $aCandidates);
             $sImage = $this->parseImage($sImageSrc, $aImageAttrs);
 
             $aAttrs = array();
@@ -3581,6 +3595,16 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             'total' => $iTotal,
             'items' => $aTmplVarsImages
         );
+    }
+
+    private function _getReadyTimelinePhoto($aImage, $sTranscoder)
+    {
+        if(empty($aImage['src_orig']) || empty($aImage['id']))
+            return false;
+
+        $oImage = BxDolTranscoderImage::getObjectInstance($sTranscoder);
+        return $oImage instanceof BxDolTranscoderImage
+            ? $oImage->getReadyMobileImageUrl((int)$aImage['id'], $aImage['src_orig']) : false;
     }
 
     protected function _getTmplVarsVideos($aVideos, $mixedLayout, &$aEvent, &$aBrowseParams)

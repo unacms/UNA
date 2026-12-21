@@ -71,6 +71,16 @@ export function patchCachedPageDataByUrl(url: string, pageData: any, userId: num
     }
 }
 
+/** Drop every tab's copy of these pages (`normalize` maps a url to the form `urls` use). */
+export function clearCachedPagesByUrls(urls: Set<string>, normalize: (url: string) => string) {
+    if (!urls.size) return
+    for (const [indexKey, keys] of [...keysByUrlSession]) {
+        if (!urls.has(normalize(indexKey.slice(0, indexKey.indexOf(SEP))))) continue
+        for (const key of keys) pageDataCache.delete(key)
+        keysByUrlSession.delete(indexKey)
+    }
+}
+
 export function clearTabPageCache() {
     pageDataCache.clear()
     keysByUrlSession.clear()
