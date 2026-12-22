@@ -179,8 +179,8 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         $sKey = 'BxDolTranscoder!' . $sName;
         $oOriginal = $GLOBALS['bxDolClasses'][$sKey] ?? null;
         $oImage = $this->createMock(BxDolTranscoderImage::class);
-        $oImage->expects($this->once())->method('getReadyMobileImageUrl')
-            ->with(1, $this->image(1)['src_orig'])->willReturn('https://example.test/ready.jpg');
+        $oImage->expects($this->once())->method('getReadyMobileImage')
+            ->with(1, $this->image(1)['src_orig'])->willReturn(['url' => 'https://example.test/ready.jpg', 'width' => 0]);
         $GLOBALS['bxDolClasses'][$sKey] = $oImage;
         try {
             $aImages = [$this->image(1), $this->image(2)];
@@ -194,6 +194,42 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
                 $GLOBALS['bxDolClasses'][$sKey] = $oOriginal;
             else
                 unset($GLOBALS['bxDolClasses'][$sKey]);
+        }
+    }
+
+    public function testOpeningSlideUsesOnlyDistinctMeasuredPublicCopies(): void
+    {
+        $oConfig = BxDolModule::getInstance('bx_timeline')->_oConfig;
+        $sBig = 'BxDolTranscoder!' . $oConfig->getObject('transcoder_photos_big');
+        $sMedium = 'BxDolTranscoder!' . $oConfig->getObject('transcoder_photos_medium');
+        $aSaved = array_intersect_key($GLOBALS['bxDolClasses'], [$sBig => true, $sMedium => true]);
+        $oBig = $this->createMock(BxDolTranscoderImage::class);
+        $oMedium = $this->createMock(BxDolTranscoderImage::class);
+        $oBig->expects($this->exactly(5))->method('getReadyMobileImage')->with(1, $this->image(1)['src_orig'])
+            ->willReturn(['url' => '/full.jpg', 'width' => 912]);
+        $oMedium->expects($this->exactly(5))->method('getReadyMobileImage')->with(1, $this->image(1)['src_medium'])
+            ->willReturnOnConsecutiveCalls(['url' => '/mid.jpg', 'width' => 573], false, ['url' => '/mid.jpg', 'width' => 0],
+                ['url' => '/mid.jpg', 'width' => 912], ['url' => '/mid.jpg', 'width' => 1040]);
+        $GLOBALS['bxDolClasses'][$sBig] = $oBig;
+        $GLOBALS['bxDolClasses'][$sMedium] = $oMedium;
+        try {
+            $aImages = [$this->image(1), $this->image(2)];
+            $aItem = ['view' => BX_TIMELINE_VIEW_ITEM];
+            [$sFirst, $sSecond] = $this->images($aImages, '', $aItem);
+            $this->assertStringContainsString('srcset="/mid.jpg 573w, /full.jpg 912w"', $sFirst);
+            $this->assertStringContainsString('sizes="calc(100vw - 2rem - 1.5rem)"', $sFirst);
+            $this->assertStringContainsString('fetchpriority="high"', $sFirst);
+            $this->assertStringContainsString('sizes="100vw"', $sSecond);
+            $this->assertStringNotContainsString('/mid.jpg', $sSecond);
+            foreach(['unavailable', 'unknown', 'equal', 'larger'] as $sCase) {
+                [$s] = $this->images($aImages, '', $aItem);
+                $this->assertStringContainsString('sizes="100vw"', $s, $sCase);
+                $this->assertStringContainsString('1-500.jpg 500w', $s, $sCase);
+                $this->assertStringContainsString('/full.jpg 1200w', $s, $sCase);
+            }
+        } finally {
+            unset($GLOBALS['bxDolClasses'][$sBig], $GLOBALS['bxDolClasses'][$sMedium]);
+            $GLOBALS['bxDolClasses'] += $aSaved;
         }
     }
 
