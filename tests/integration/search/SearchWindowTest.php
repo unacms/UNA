@@ -307,6 +307,30 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame(['groups' => [], 'total' => 0, 'total_more' => false], $o->search($o->normalize([])));
     }
 
+    public function testGroupHeadingsFollowTheSearchWindowMode(): void
+    {
+        $sWord = 'srchheading' . bin2hex(random_bytes(4));
+        $this->post($this->seedPooledPerson(), $sWord);
+        $this->asViewer(0);
+
+        // Another test may have created the Posts singleton in API mode, which returns arrays instead of HTML.
+        $oPosts = BxDolModule::getInstance('bx_posts');
+        $bApi = $this->bxGetProtected($oPosts, '_bIsApi', BxBaseModGeneralModule::class);
+        try {
+            $this->bxSetProtected($oPosts, '_bIsApi', false, BxBaseModGeneralModule::class);
+            $aQuery = BxDolSearchUnified::getInstance()->normalize(['keyword' => $sWord, 'section' => 'bx_posts']);
+            $oWindow = new BxTemplSearchWindow();
+            foreach (['page' => 2, 'explore' => 3, 'popup' => 3] as $sMode => $iLevel) {
+                $sPattern = '~<section[^>]*bx-search-window-group[^>]*>\s*<h' . $iLevel . '\b[^>]*>.*?</h' . $iLevel . '>~s';
+                $this->assertMatchesRegularExpression($sPattern, $oWindow->getBody($aQuery, $sMode !== 'popup', $sMode), $sMode);
+                $aParts = (new BxTemplSearchWindow())->getParts($aQuery, false, $sMode);
+                $this->assertMatchesRegularExpression($sPattern, $aParts['results'], $sMode);
+            }
+        } finally {
+            $this->bxSetProtected($oPosts, '_bIsApi', $bApi, BxBaseModGeneralModule::class);
+        }
+    }
+
     public function testTheApiGivesTheSameSearch(): void
     {
         $iOwner = $this->seedPooledPerson();
