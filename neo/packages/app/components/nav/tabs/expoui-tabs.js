@@ -451,7 +451,8 @@ export default function ExpoUITabNavigator({
                     selected: { color: selectedInk },
                 }}
                 labelVisibilityMode={hideLabels ? 'unlabeled' : 'labeled'}
-                tabBarRespectsIMEInsets={isAndroid}
+                // The keyboard covers the bar, as on iOS: lifted over the keyboard, the bar hid the field being typed in.
+                tabBarRespectsIMEInsets={false}
                 screenListeners={screenListeners}
                 unstable_nativeProps={{
                     nativeContainerStyle: {
