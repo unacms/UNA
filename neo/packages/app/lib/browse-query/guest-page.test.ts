@@ -182,3 +182,23 @@ test('a guest profile tab keeps its original age only for the loaded page revisi
         assert.equal(guestTabUpdatedAt({ ...route, ...changed }, 'profile', '', 4), undefined)
     }
 })
+
+test('a guest content grid hints just the first photo in the tablet row', () => {
+    const text = { id: 1 }
+    const other = { id: 2 }
+    const photo = { id: 3, image: { src: '/photo.jpg' } }
+    const cover = { id: 4, cover: { src: '/cover.jpg' } }
+    const grid = { ...page, unit: 'general-content-card', data: [text, other, photo, cover] }
+
+    assert.equal(guestCardPriority(grid, text, 0), 'all')
+    assert.equal(guestCardPriority(grid, other, 1), undefined)
+    assert.equal(guestCardPriority(grid, photo, 2), 'wide-tablet')
+    assert.equal(guestCardPriority(grid, cover, 3), undefined)
+    assert.equal(guestCardPriority({ ...grid, data: [text, cover, photo] }, cover, 1), 'tablet')
+    assert.equal(guestCardPriority({ ...grid, data: [text, cover, photo] }, photo, 2), undefined)
+    assert.equal(guestCardPriority({ ...grid, data: [photo, cover] }, cover, 1), undefined)
+    assert.equal(guestCardPriority({ ...grid, data: [text, { ...other, skeleton: true }, photo] }, photo, 2), undefined)
+    assert.equal(guestCardPriority({ ...grid, data: [text, { ...other, unit: 'other' }, photo] }, photo, 2), undefined)
+    assert.equal(guestCardPriority(grid, cover, 2), undefined)
+    assert.equal(guestCardPriority(grid, { ...photo, skeleton: true }, 2), undefined)
+})
