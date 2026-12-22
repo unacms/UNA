@@ -332,9 +332,8 @@ export const settingsElements = {
         'u-block-notice-link': 'text-xs leading-notice text-muted-foreground underline web:underline-offset-2',
         'u-block-actions':
             'flex flex-row text-card-foreground gap-2  ',
-        // Header "View all" link (small, 36px). -my-1 centres it on the 28px title line without making
-        // the header taller; -me-1.5 pulls it 6px toward the content edge (its 12px padding keeps the label
-        // inside). max-w-none: the link's own max-w-full would cap it at its narrower margin box and truncate the label.
+        // Keep the mini and small header links aligned with the title and clear of the content edge.
+        // max-w-none prevents the negative end margin from truncating the label.
         'u-block-more-link': '-my-1 -me-1.5 max-w-none',
         'u-block-animate': DEFAULT_BLOCK_ANIMATION,
         'u-block-animate-visible': 'animate-in slide-in-from-top-2 duration-200',

@@ -112,6 +112,18 @@ html[data-density="compact"] body:not(.bx-std) {
     height: 1.75rem;
 }
 
+/* Match the inset and capsule of the block header's more link in NEO. */
+.bx-db-actions > .bx-btn.bx-db-more {
+    margin-block: -.25rem;
+    margin-inline-end: -.375rem;
+    min-height: 1.75rem;
+    border-width: 0;
+    color: inherit;
+}
+.bx-db-actions > .bx-btn.bx-db-more:not(:hover, :active, :focus-visible) {
+    background-color: transparent;
+}
+
 /* A block's design box per screen size (Studio > Pages > block: "Title / Background / Padding hidden on",
    kept in its App config; BxDolPageDesignbox adds the classes to the block's container). */
 .bx-media-phone .bx-db-hide-title-phone .bx-db-header,
@@ -172,4 +184,51 @@ html[data-density="compact"] body:not(.bx-std) {
 .bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-chips-wrap:has(.bx-search-window-chips > .bx-search-window-chip-wrap:only-child .bx-search-window-chip-add),
 .bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-results:empty + .bx-search-window-footer {
     display: none;
+}
+
+/* The asynchronous feed placeholder appears before the timeline stylesheet loads. */
+.bx-tl-skeleton {
+    display: grid;
+    gap: .75rem;
+}
+.bx-tl-skeleton-card {
+    padding: 1rem 1rem .75rem;
+}
+.bx-tl-skeleton-card span {
+    display: block;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: .13;
+}
+.bx-tl-skeleton-author {
+    display: grid;
+    gap: .375rem;
+}
+.bx-tl-skeleton-text > :last-child {
+    width: 75%;
+}
+.bx-tl-skeleton-text {
+    margin-top: 1rem;
+}
+.bx-tl-skeleton-actions {
+    margin: .75rem -.25rem 0;
+    height: var(--bx-control-small);
+}
+.bx-tl-skeleton-actions > :last-child {
+    margin-inline-start: auto;
+}
+.bx-tl-skeleton.bx-tl-view-compact {
+    gap: .5rem;
+}
+.bx-tl-skeleton.bx-tl-view-compact .bx-tl-skeleton-card {
+    padding-block: .625rem .75rem;
+}
+.bx-tl-view-compact .bx-tl-skeleton-text {
+    margin-top: .375rem;
+}
+.bx-tl-view-compact .bx-tl-skeleton-text > :nth-child(-n+2) {
+    display: none;
+}
+.bx-tl-view-compact .bx-tl-skeleton-actions {
+    margin-top: .25rem;
 }

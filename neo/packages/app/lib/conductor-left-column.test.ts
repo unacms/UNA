@@ -5,6 +5,7 @@ import {
     filterMobileLeftColumnItems,
     filterVisibleLeftColumnItems,
     partitionVisibleLeftColumn,
+    stacksAboveList,
 } from './conductor-left-column.ts';
 
 const desktopOnlyCategories = {
@@ -112,5 +113,25 @@ test('only a single unrestricted profile info block can stack before the screen 
         { content: [...info.content, { type: 'form' }] },
     ]) {
         assert.equal(canStackGuestProfileInfo([{ data: { ...info, ...overrides } }]), false);
+    }
+});
+
+test('a stacked score card stays out of Filters on mobile web and native', () => {
+    const card = { id: 'score', data: { config_api: { stack_on_mobile: true } } };
+    const filter = { id: 'filter', data: {} };
+    for (const isApp of [false, true]) {
+        const result = partitionVisibleLeftColumn([card, filter], 'navigator', () => false, { tier: 'phone', isApp });
+        assert.deepEqual(result, { menuBlocks: [], filterBlocks: [filter] });
+    }
+});
+
+test('search forms stay above results even when dropdown links are available', () => {
+    const form = { id: 'search', data: { config_api: { use_as_filter: true, use_as_menu: true } } };
+    assert.equal(stacksAboveList(form), true);
+    for (const tier of ['phone', 'tablet'] as const) {
+        for (const isApp of [false, true]) {
+            const result = partitionVisibleLeftColumn([form], 'navigator', () => true, { tier, isApp });
+            assert.deepEqual(result, { menuBlocks: [], filterBlocks: [] });
+        }
     }
 });

@@ -1934,8 +1934,13 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         $a['content']['title'] = $oGroupProfile->getDisplayName();
         
         $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
-        if($oConnection)
-            $a['content']['members'] = $oConnection->getConnectedInitiatorsCount($oGroupProfile->id(), true);
+        $a['content']['context_card'] = true;
+        if($oConnection) {
+            $iMembers = $oConnection->getConnectedInitiatorsCount($oGroupProfile->id(), true);
+            $a['content']['members'] = $iMembers;
+            if($iMembers)
+                $a['content']['members_label'] = _tn($CNF['T']['menu_item_title_sm_members'] ?? '_sys_menu_item_title_sm_members', $iMembers);
+        }
 
         if(isset($aEvent['object_privacy_view']))
             $a['content']['visibility'] = $aEvent['object_privacy_view'];
@@ -2890,6 +2895,20 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             ];
 
         return !empty($sAction) && isset($aResult[$sAction]) ? $aResult[$sAction] : $aResult;
+    }
+
+    protected function _getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams = array())
+    {
+        $aContent = parent::_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
+        $CNF = &$this->_oConfig->CNF;
+        // Web posts already have the category. Include it in short and extended app previews too.
+        if($this->_bIsApi && !empty($CNF['OBJECT_CATEGORY']) && isset($CNF['FIELD_CATEGORY'], $aContentInfo[$CNF['FIELD_CATEGORY']])) {
+            $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
+            if($oCategory)
+                $aContent['category'] = $oCategory->getCategoryTitle($aContentInfo[$CNF['FIELD_CATEGORY']]);
+        }
+
+        return $aContent;
     }
 
     protected function _getImagesForTimelinePost($aEvent, $aContentInfo, $sUrl, $aBrowseParams = array())

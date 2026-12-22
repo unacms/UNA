@@ -66,8 +66,12 @@ class SearchPageLayoutParityTest extends BxDolTestCase
     {
         $s = self::read('neo/packages/app/ui/molecules/sections/conductor/helpers.js');
         $this->assertStringContainsString('export const isLeftColumnFilterForm = (item) => !!item?.data?.config_api?.use_as_filter', $s);
-        $this->assertStringContainsString('if (isLeftColumnFilterForm(item)) return false', $s, 'Not in the Filters sheet.');
-        $this->assertStringContainsString(".filter((item) => !isLeftColumnFilterForm(item))\n", $s, 'Not excluded from the list on the navigator.');
+        $this->assertStringContainsString('const { menuBlocks, filterBlocks } = partitionVisibleLeftColumn(', $s);
+        $sHelper = self::read('neo/packages/app/lib/conductor-left-column.ts');
+        $this->assertStringContainsString('return !!item?.data?.config_api?.use_as_filter;', $sHelper);
+        $this->assertStringContainsString('return isLeftColumnFilterFormBlock(item) ||', $sHelper);
+        $this->assertStringContainsString('if (stacksAboveList(item)) return false', $sHelper, 'Not in the Filters sheet.');
+        $this->assertStringContainsString(".filter((item) => !stacksAboveList(item))\n", $s, 'Not excluded from the list on the navigator.');
     }
 
     public function testNeoLeftColumnIsAThirdAsOnTheSite(): void

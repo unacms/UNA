@@ -7,7 +7,7 @@ export const settingsFeed = {
         // The feeds and their switcher follow UNA's "Timeline view" menu (Studio > Navigation, the items on for the
         // apps), as the site's do; false keeps `list` and `default_feed` below, which also apply to a UNA that sends none.
         follow_una: true,
-        default_feed: 'foryou',
+        default_feed: 'account',
         // web: post modal opened from the feed keeps the feed URL (+ #fi=<post>) so reload reopens it over the feed; false = address bar shows the post URL
         modal_hash: false,
         // web: a post page (layout `uri`) is shown only as the feed popup, under its own single URL. A direct load
@@ -16,10 +16,9 @@ export const settingsFeed = {
         // reload draws that page under it. false/null: off.
         item_direct_modal: false, // e.g. { uri: 'item', feed_url: '/home', guest_close_url: '/', show_bg: true }
         list: [
-            { name: 'foryou', icon: 'Sparkle', title: 'For you', showTitle: true },
-            // { name: 'account', icon: 'Binoculars', title: 'Following', showTitle: true },
-            // { name: 'hot', icon: 'Flame', title: 'Hot', showTitle: true },
-            // { name: 'public', icon: 'Egg', title: 'Public', showTitle: true },
+            { name: 'account', icon: 'Binoculars', title: 'Following', showTitle: true },
+            { name: 'public', icon: 'Egg', title: 'Public', showTitle: true },
+            { name: 'hot', icon: 'Flame', title: 'Hot', showTitle: true },
             // { name: 'channels', icon: 'Hash', title: 'News', showTitle: true },
         ],
         units: {

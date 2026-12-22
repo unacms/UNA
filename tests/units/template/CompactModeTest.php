@@ -23,7 +23,17 @@ class CompactModeTest extends BxDolTestCase
         $this->assertStringContainsString('html[data-density="compact"]', $sCss);
     }
 
-    public function testTimelineIncludesCompactFeedToggleAndStyles()
+    public function testTimelineUsesFullCardsWhileCompactIsWorkInProgress()
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('bx_timeline module is not installed.');
+
+        $this->assertSame('', BxDolModule::getInstance('bx_timeline')->_oTemplate->getDensityToggle());
+        $sPlaceholder = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/block_async_timeline.html');
+        $this->assertStringNotContainsString('bx-tl-feed-unit', $sPlaceholder);
+    }
+
+    public function testTimelineRetainsCompactFeedToggleAndStyles()
     {
         $sTpl = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/feed_density_toggle.html');
         $sBlockTpl = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/block_view.html');
@@ -47,7 +57,8 @@ class CompactModeTest extends BxDolTestCase
     {
         foreach (['boonex/timeline/template/css/view.css', 'boonex/artificer/data/template/bx_timeline/css/view.css'] as $sPath) {
             $sCss = str_replace("\r", '', file_get_contents(BX_DIRECTORY_PATH_MODULES . $sPath));
-            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-images,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-attachments,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-links,[^{]*\{\s*display: none !important;/', $sCss, $sPath);
+            $sContext = str_contains($sPath, 'artificer/') ? '\.bx-tl-item:not\(\.bx-tl-context-card\) ' : '';
+            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact ' . $sContext . '\.bx-tl-item-images,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-attachments,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-links,[^{]*\{\s*display: none !important;/', $sCss, $sPath);
             $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-text \.bx-tl-content > div:first-child \{[^}]*-webkit-line-clamp: 2;/', $sCss, $sPath);
         }
     }

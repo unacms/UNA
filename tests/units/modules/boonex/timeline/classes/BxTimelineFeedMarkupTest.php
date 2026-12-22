@@ -15,6 +15,33 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         return $bNormalizeEol ? str_replace("\r\n", "\n", $s) : $s;
     }
 
+    public function testContextCardWithoutCoverKeepsDetailsAndEscapesMetadata(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('bx_timeline module is not installed.');
+
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $oTemplate = $oModule->_oTemplate;
+        if ($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = $this->bxGetProtected($oTemplate, '_oProxifiedObject', BxDolModuleProxy::class);
+
+        $aEvent = [
+            'id' => 1, 'type' => 'test_context', 'action' => 'added', 'object_id' => 1,
+            'content' => [
+                'context_card' => true, 'title' => 'Walk', 'url' => '/', 'text' => 'Meet outside',
+                'raw' => '12:00', 'category' => 'Arts <Club>', 'members_label' => '2 going',
+            ],
+        ];
+        $aParams = $oModule->getParams(BX_TIMELINE_VIEW_TIMELINE);
+        $aVars = (new ReflectionMethod($oTemplate, '_getTmplVarsContentPost'))->invokeArgs($oTemplate, [&$aEvent, $aParams]);
+        $sHtml = $oTemplate->parseHtmlByName('type_post.html', $aVars);
+        $this->assertStringContainsString('bx-tl-context-meta', $sHtml);
+        $this->assertStringContainsString('12:00', $sHtml);
+        $this->assertStringContainsString('Arts &lt;Club&gt;', $sHtml);
+        $this->assertStringContainsString('2 going', $sHtml);
+        $this->assertStringNotContainsString('bx-tl-item-images', $sHtml);
+    }
+
     public function testPostTitleIsAHeading(): void
     {
         $this->assertStringContainsString('<h2 class="__style_prefix__-title-cnt mr-2">__title__</h2>', self::read('modules/boonex/timeline/template/type_post.html'), 'Post titles are h2, the level of a block title, so they never skip a level and screen reader users can jump between posts.');
@@ -68,9 +95,34 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
             $this->assertLessThan($iContentPos, $iManagePos, "$sPath places manage trigger before item content (top-right).");
         }
 
+        $this->assertStringNotContainsString('html[data-density="compact"] body:not(.bx-std) .bx-tl-item-owner', self::read('template/css/tailwind.css'), 'Feed headers own their top inset in both site densities.');
+        $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-footer\s*\{\s*padding-top: 0\.25rem;\s*\}/', $sView, 'Compact cards keep the footer side and bottom insets.');
         $this->assertStringContainsString('.bx-artificer .bx-tl-item-owner .bx-tl-item-manage', $sView, 'Artificer pins the top-right manage trigger at concentric 12px insets.');
         $this->assertStringContainsString('.bx-artificer .bx-tl-item-footer .bx-tl-ia-counters .bx-vc-hidden', $sView, 'Artificer hides zero-count reaction icons inside footer counter pills.');
         $this->assertStringContainsString('var(--bx-color-embed, rgb(10 10 12 / 0.045))', $sView, 'Artificer styles shared entity and link embed wells with the borderless --bx-color-embed token.');
+    }
+
+    public function testInitialLoadAndFeedSwitchShareTheSameSkeleton(): void
+    {
+        $sDir = 'modules/boonex/timeline/template/';
+        foreach (['block_async_timeline.html', 'block_views.html'] as $sTemplate) {
+            $sHtml = self::read($sDir . $sTemplate);
+            $this->assertStringContainsString('<bx_include_auto:feed_skeleton.html />', $sHtml);
+            $this->assertStringNotContainsString('h-48', $sHtml);
+        }
+
+        $sSkeleton = self::read($sDir . 'feed_skeleton.html');
+        $this->assertStringContainsString('bx-tl-view-timeline', $sSkeleton, 'The density switch applies to the placeholder too.');
+        $this->assertStringContainsString('aria-busy="true"', $sSkeleton);
+        $this->assertStringContainsString('bx-tl-skeleton-actions', self::read($sDir . 'feed_skeleton_card.html'));
+    }
+
+    public function testFullFeedKeepsTheSameCardGapAtEveryBreakpoint(): void
+    {
+        $sItem = self::read('modules/boonex/artificer/data/template/bx_timeline/item_timeline.html');
+        $sWrapper = explode('>', $sItem, 2)[0];
+        $this->assertStringContainsString(' pb-3 ', $sWrapper);
+        $this->assertStringNotContainsString(':pb-', $sWrapper);
     }
 
     public function testFinishedFeedHasNoDisabledLoadMore(): void

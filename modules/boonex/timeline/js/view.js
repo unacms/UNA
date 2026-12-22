@@ -1394,6 +1394,9 @@ function bx_tl_get_feed_density()
 
 function bx_tl_sync_feed_density(sForce)
 {
+    if(!$('[data-bx-tl-feed-density]').length)
+        return;
+
     var sMode = sForce === 'compact' || sForce === 'default' ? sForce : bx_tl_get_feed_density();
     var bCompact = sMode === 'compact';
 
@@ -1407,6 +1410,9 @@ function bx_tl_sync_feed_density(sForce)
 
 function bx_tl_set_feed_density(sMode)
 {
+    if(!$('[data-bx-tl-feed-density]').length)
+        return;
+
     var sNext = sMode === 'compact' ? 'compact' : 'default';
     try {
         if(sNext === 'compact')

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { settingsFeed } from '../settings/feed.js';
 import assert from 'node:assert/strict';
 import { blockFeeds, homeFeedBlocks, switchedParams, hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
 
@@ -6,16 +7,22 @@ const ownList = [{ name: 'foryou', icon: 'Sparkle', title: 'For you', showTitle:
 
 const una = {
     items: [
-        { name: 'feed', title: 'Feed' },
+        { name: 'feed', title: 'Following' },
         { name: 'public', title: 'Public' },
         { name: 'hot', title: 'Hot' },
     ],
     default: 'feed',
 };
 
+test('the fallback uses the same tabs and default as a fresh UNA install', () => {
+    const { list, default_feed } = settingsFeed.feed;
+    assert.deepEqual(list, resolveFeedList(una, []));
+    assert.equal(default_feed, unaDefaultFeed(una));
+});
+
 test("UNA's feeds replace the app's list, in UNA's order and words", () => {
     assert.deepEqual(resolveFeedList(una, ownList), [
-        { name: 'account', icon: 'Binoculars', title: 'Feed', showTitle: true },
+        { name: 'account', icon: 'Binoculars', title: 'Following', showTitle: true },
         { name: 'public', icon: 'Egg', title: 'Public', showTitle: true },
         { name: 'hot', icon: 'Flame', title: 'Hot', showTitle: true },
     ]);
@@ -33,7 +40,7 @@ test('without UNA feeds, with none NEO knows, or when the project opts out, the 
 });
 
 test('one feed from UNA is one feed here: no switcher', () => {
-    assert.equal(resolveFeedList({ items: [{ name: 'feed', title: 'Feed' }] }, ownList).length, 1);
+    assert.equal(resolveFeedList({ items: [{ name: 'feed', title: 'Following' }] }, ownList).length, 1);
 });
 
 test("the default is UNA's, in NEO's names", () => {

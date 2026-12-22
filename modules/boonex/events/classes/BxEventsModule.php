@@ -834,22 +834,32 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);
         $sLocationString = $oMetatags ? $oMetatags->locationsString($aContentInfo[$CNF['FIELD_ID']], false) : false;
 
-        if(!$this->_bIsApi)
+        if($sLocationString)
+            $a['content']['event_location'] = $sLocationString;
+
+        if(!$this->_bIsApi && ($oDateStart || $sLocationString)) {
+            $bRange = $oDateStart && $oDateEnd && $oDateEnd > $oDateStart;
             $a['content']['raw'] = $this->_oTemplate->parseHtmlByName('timeline_post.html', [
-                'title' => $a['content']['title'],
-                'title_attr' => bx_html_attribute($a['content']['title']),
-                'url' => $a['content']['url'],
                 'bx_if:date' => [
                     'condition' => (bool)$oDateStart,
                     'content' => [
-                        'date' => $oDateStart ? bx_time_js($aContentInfo['date_start'], BX_FORMAT_DATE_TIME, true) : '',
+                        'date' => $oDateStart ? bx_time_js($oDateStart->getTimestamp(), BX_FORMAT_DATE_TIME, true) : '',
                         'date_c' => $oDateStart ? $oDateStart->format('c') : '',
-                ]],
-                'bx_if:location' => array(
-                    'condition' => !!$sLocationString,
-                    'content' => array('location' => $sLocationString),
-                ),
+                        'bx_if:range' => [
+                            'condition' => $bRange,
+                            'content' => [
+                                'end' => $bRange ? bx_time_js($oDateEnd->getTimestamp(), BX_FORMAT_DATE_TIME, true) : '',
+                                'end_c' => $bRange ? $oDateEnd->format('c') : '',
+                            ],
+                        ],
+                    ],
+                ],
+                'bx_if:location' => [
+                    'condition' => (bool)$sLocationString,
+                    'content' => ['location' => htmlspecialchars((string)$sLocationString, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)],
+                ],
             ]);
+        }
 
         return $a;
     }

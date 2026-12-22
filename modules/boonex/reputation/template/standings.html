@@ -1,0 +1,30 @@
+<div class="bx-rep-home bx-rep-board bx-rep-standings" data-url="__endpoint__" data-context="__context__" data-days="__days__">
+    <div class="bx-db-menu">__menu__</div>
+    <bx_if:viewer>
+        <div class="bx-rep-summary">
+            <div><bx_text:_bx_reputation_leaderboard_rank /><b>__rank__</b></div>
+            <div><bx_text:_bx_reputation_grid_column_title_mng_lb_points /><b>__points__</b></div>
+        </div>
+    </bx_if:viewer>
+    <label class="bx-rep-search">
+        <i class="sys-icon search" aria-hidden="true"></i>
+        <input type="search" class="bx-form-input-text" placeholder="__search__" aria-label="__search__" />
+    </label>
+    <div class="bx-rep-results" aria-live="polite">
+        <bx_repeat:rows>
+            <div class="bx-rep-entry" data-me="__me__">
+                <div class="bx-rep-avatar">
+                    __avatar__
+                    <span class="bx-rep-rank" data-rank="__position__">__position__</span>
+                </div>
+                <div class="bx-rep-metric">
+                    <a href="__url__">__label__</a>
+                    <bx_if:you><small><bx_text:_bx_reputation_home_you /></small></bx_if:you>
+                    <div class="bx-rep-track"><div style="width:__percent__%"></div></div>
+                </div>
+                <b>__sign____points__</b>
+            </div>
+        </bx_repeat:rows>
+        <bx_if:empty><small><bx_text:_Empty /></small></bx_if:empty>
+    </div>
+</div>

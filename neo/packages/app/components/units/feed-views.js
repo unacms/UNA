@@ -67,70 +67,51 @@ export const UnitImages = memo(({ images, eagerFirstRow = false }) => {
     )
 })
 
-export const GroupView = memo(({ data, styles, url, isCompact }) => {
+export const GroupView = memo(function GroupView({ data, url, isCompact }) {
     const { t } = useTranslation()
     const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
+    const content = data.content ?? {}
+    const image = toUnaDisplayImageItem(data.mainImage ?? content.images?.[0])
+    const start = Number(content.date_start)
+    const end = Number(content.date_end)
+    const date = start > 0 ? formatDateInterval(start, end > start ? end : start, t, dateLocaleTag, hydrated ? undefined : 'UTC') : ''
+    const text = stripTags(content.text || '').trim()
+    const metadata = [
+        { icon: 'Calendar', value: date },
+        { icon: 'MapPin', value: content.event_location },
+        { icon: 'Tag', value: content.category },
+        { icon: 'Users', value: content.members_label },
+    ].filter(item => item.value)
+
     return (
-        <View
-            className={
-                isCompact
-                    ? `flex-row gap-3 2xl:gap-4 mx-3 ${EMBED_WELL_CLASS}`
-                    : `flex-col md:flex-row gap-3 2xl:gap-4 -mx-1 ${EMBED_WELL_CLASS}`
-            }
-        >
-            {data.mainImage && (
-                <View className={isCompact ? 'w-64' : 'w-full md:w-1/3'}>
-                    <View
-                        className="w-full aspect-video overflow-hidden rounded-lg"
-                        style={styles.card_image}
-                    >
-                        <Image
-                            {...data.mainImage}
-                            alt={data.title}
-                            view="cover"
-                            className="u-cover"
-                            sizes={LAYOUT_BREAKPOINTS.md}
-                        />
+        <View className={`-mx-1 ${EMBED_WELL_CLASS}`}>
+            <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)}>
+                <View className={isCompact ? 'flex-row items-center' : 'flex-col md:flex-row md:items-center'}>
+                    {image && (
+                        <View className={isCompact ? 'w-16 h-16 shrink-0 rounded-lg overflow-hidden' : 'w-full md:w-1/3 aspect-video rounded-lg overflow-hidden'}>
+                            <Image {...image} alt="" view="cover" className="u-cover w-full h-full"
+                                sizes={isCompact ? '64px' : LAYOUT_BREAKPOINTS.md} />
+                        </View>
+                    )}
+                    <View className="flex-auto min-w-0 gap-1 p-2">
+                        {metadata.length > 0 && (
+                            <Row className="flex-wrap items-center gap-x-3 gap-y-1">
+                                {metadata.map(({ icon, value }) => (
+                                    <Row key={icon} className="items-center gap-1 max-w-full">
+                                        <Icon icon={icon} size={13} className="text-secondary-foreground shrink-0" />
+                                        <Text className="text-xs text-secondary-foreground shrink" numberOfLines={2}>{value}</Text>
+                                    </Row>
+                                ))}
+                            </Row>
+                        )}
+                        <Text numberOfLines={2} className="text-foreground web:hover:text-primary text-base font-semibold tracking-tight">
+                            {content.title}
+                        </Text>
+                        {!!text && <Text className="text-secondary-foreground text-sm leading-5" numberOfLines={isCompact ? 2 : 3}>{text}</Text>}
                     </View>
                 </View>
-            )}
-            <View className="flex-auto my-auto flex-col px-2 py-1 md:ps-0 md:pe-3">
-               <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)} className=" ">
-                    {data.content?.date_start ? (
-                        <Row className="items-center gap-1 min-w-0">
-                            <Icon icon="Calendar" size={13} className="text-muted-foreground flex-none" />
-                            <Text
-                                numberOfLines={1}
-                                className="text-muted-foreground text-xs uppercase tracking-tight overflow-hidden flex-1 min-w-0"
-                            >
-                                {formatDateInterval(
-                                    data.content.date_start,
-                                    data.content.date_end || data.content.date_start,
-                                    t,
-                                    dateLocaleTag,
-                hydrated ? undefined : 'UTC',
-                                    hydrated ? undefined : 'UTC'
-                                )}
-                            </Text>
-                        </Row>
-                    ) : null}
-                    <Text
-                        numberOfLines={2}
-                        className=" text-foreground web:hover:text-primary text-lg font-semibold tracking-tight"
-                    >
-                        {data.content?.title || ''}
-                    </Text>
-                </LinkOrModal>
-
-                <Text
-                    className="text-card-foreground text-base leading-6"
-                    numberOfLines={3}
-                >
-                    {stripTags(data.content?.text || '')}
-                </Text>
-
-            </View>
+            </LinkOrModal>
         </View>
     )
 })

@@ -286,10 +286,10 @@ div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
     color: var(--bx-vr-color, rgb(var(--bx-accent-400, 96 165 250)));
 }
 
-/*--- Shared Event / Group / Course / Space / Market / Ad Embed Well (Full Feed) ---
+/*--- Shared Event / Group / Course / Space / Market / Ad Embed Well ---
    12px from card edges (aligns with p-3 buttons), borderless --bx-color-embed fill,
    and 4px (p-1) inner padding so the 8px-radius thumbnail aligns at 16px with card text. */
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-content {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-content {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -299,87 +299,126 @@ div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
     background-color: var(--bx-color-embed, rgb(10 10 12 / 0.045));
     overflow: hidden;
 }
-:where(.dark) .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-content {
+:where(.dark) .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-content {
     background-color: var(--bx-color-embed, rgb(250 250 252 / 0.055));
 }
 @media (min-width: 768px) {
-    .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-content {
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-content {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        column-gap: 0.75rem;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: .25rem;
         row-gap: 0.125rem;
         align-items: center;
     }
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-images {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-images {
     margin: 0;
     width: 100%;
     border-radius: calc(0.5rem * var(--bx-radius-scale, 1));
     overflow: hidden;
 }
 @media (min-width: 768px) {
-    .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-images {
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-content:has(> .bx-tl-item-images img) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-images {
         grid-column: 1;
         grid-row: 1 / span 2;
     }
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-image {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-image {
     padding: 0 !important;
     border-radius: calc(0.5rem * var(--bx-radius-scale, 1));
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-image img {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-image img {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
     border-radius: calc(0.5rem * var(--bx-radius-scale, 1));
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-raw {
     margin: 0;
+    min-width: 0;
     padding: 0.25rem 0.5rem 0;
     font-size: 0.75rem;
     line-height: 1rem;
     color: rgb(var(--bx-text-gray-500, 113 113 122));
 }
 /* Keep small guest metadata legible on the tinted card surface. */
-.bx-artificer:where(.bx-user-unauthorized) .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
+.bx-artificer:where(.bx-user-unauthorized) .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-raw {
     color: inherit;
 }
-:where(.dark) .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
+:where(.dark) .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-raw {
     color: rgb(var(--bx-text-gray-400, 161 161 170));
 }
 @media (min-width: 768px) {
-    .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
-        grid-column: 2;
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-raw {
+        grid-column: -2;
         grid-row: 1;
         align-self: end;
-        padding: 0.25rem 0.75rem 0 0;
+        padding: 0.5rem 0.5rem 0;
     }
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-text {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-text {
     margin: 0;
     min-width: 0;
     padding: 0.25rem 0.5rem;
 }
 @media (min-width: 768px) {
-    .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-text {
-        grid-column: 2;
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-text {
+        grid-column: -2;
         grid-row: 2;
         align-self: start;
-        padding: 0.125rem 0.75rem 0.25rem 0;
+        padding: 0.125rem 0.5rem 0.5rem;
     }
-    .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-content:not(:has(> .bx-tl-item-raw)) .bx-tl-item-text {
+    .bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-content:not(:has(> .bx-tl-item-raw)) .bx-tl-item-text {
         grid-row: 1 / span 2;
         align-self: center;
     }
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-text .bx-tl-title {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-text .bx-tl-title {
     margin-bottom: 0.25rem;
     font-size: 1.0625rem;
     line-height: 1.35;
 }
-.bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-text .bx-tl-content {
+.bx-artificer .bx-tl-view-timeline :is(.bx-tl-context-card, :where(.bx_market, .bx_ads):not(:where(.bx-tl-view-compact *))) .bx-tl-item-text .bx-tl-content {
     font-size: 0.875rem;
     line-height: 1.45;
+}
+
+.bx-tl-context-meta {
+    overflow-wrap: anywhere;
+}
+.bx-tl-context-meta .sys-icon {
+    flex: none;
+    width: .875rem;
+    height: .875rem;
+    font-size: .875rem;
+}
+.bx-artificer .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-context-card .bx-tl-item-content {
+    display: grid;
+    margin-top: .375rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .125rem;
+    align-items: center;
+}
+.bx-artificer .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-context-card .bx-tl-item-content:has(> .bx-tl-item-images img) {
+    grid-template-columns: 4rem minmax(0, 1fr);
+}
+.bx-artificer .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-context-card .bx-tl-item-image img {
+    height: 4rem;
+}
+@media (max-width: 767px) {
+    .bx-artificer .bx-tl-view-timeline .bx-tl-context-card .bx-tl-item-text {
+        order: 1;
+    }
+    .bx-artificer .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-context-card .bx-tl-item-images {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+    .bx-artificer .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-context-card :is(.bx-tl-item-text, .bx-tl-item-raw) {
+        grid-column: -2;
+    }
 }
 
 /* Timeline action counter pills (Like / Reactions / Repost): match the Comments pill
@@ -798,7 +837,7 @@ div.bx-tl-item-cnt {
     margin-top: 0;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-footer {
-    padding: 0.25rem 0.75rem 0.5rem;
+    padding-top: 0.25rem;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-content {
     padding: 0.375rem 1rem 0;
@@ -841,13 +880,13 @@ div.bx-tl-item-cnt {
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-content-overflow,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-content-show-more,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-images,
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item:not(.bx-tl-context-card) .bx-tl-item-images,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachments,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-videos,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-files,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-links,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-polls,
-.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-raw,
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item:not(.bx-tl-context-card) .bx-tl-item-raw,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-top-raw,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-location,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-fields,

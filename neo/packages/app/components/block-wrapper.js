@@ -18,7 +18,7 @@ import { usePathname, useLocalSearchParams } from 'app/lib/hooks/router'
 import { resolveBlockMenuPressed } from 'app/lib/block-menu'
 import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
-import { blockSize, blockSizeKey } from 'app/lib/block-size'
+import { blockActionSize, blockSize, blockSizeKey } from 'app/lib/block-size'
 import { usePageChrome } from 'app/ui/molecules/page/page-chrome'
 import { useInplacePage } from 'app/context/inplace-edit'
 
@@ -44,7 +44,7 @@ function BlockIconGlyph({ icon, size }) {
     return <Icon icon={icon} size={size} />
 }
 
-function BlockHeaderMenu({ menu, pathname, searchParams }) {
+function BlockHeaderMenu({ menu, pathname, searchParams, controlSize }) {
     const MenuItemBlockmenu = components['menu-item']['blockmenu']
     const items = menu?.items
 
@@ -62,6 +62,7 @@ function BlockHeaderMenu({ menu, pathname, searchParams }) {
                 return (
                     <MenuItemBlockmenu
                         key={item.id || item.name}
+                        controlSize={controlSize}
                         title={item.title}
                         icon={item.icon}
                         href={onPress ? undefined : href}
@@ -217,6 +218,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     // the title icon (the block's "Title icon") is small and bare, on the title's line.
     const blockTheme = appSetting('theme', 'blocks')
     const compact = densityPref === 'compact' ? blockTheme.compact : undefined
+    const actionSize = blockActionSize(block.title_size)
     const titleProps = { titleSize: block.title_size, compactTheme: compact }
     const glyphSize = compact?.glyphSize?.[blockSize(block.title_size) || 'regular']
     const title = stripTags(block.title)
@@ -270,7 +272,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
         <>
             {hasHeaderActions && (<BlockActions>
                 {blockMenu ? (
-                    <BlockHeaderMenu menu={blockMenu} pathname={pathname} searchParams={searchParams} />
+                    <BlockHeaderMenu controlSize={actionSize} menu={blockMenu} pathname={pathname} searchParams={searchParams} />
                 ) : null}
                 {config?.header_more_url ? (
                     <NeoButtonLink
@@ -278,7 +280,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
                         label={t(config?.header_more_text || 'See all')}
                         style="link"
                         borderShape="capsule"
-                        controlSize="small"
+                        controlSize={actionSize}
                         classNames={{ root: appSetting('theme', 'blocks')['u-block-more-link'] }}
                     />
                 ) : null}
