@@ -14,6 +14,20 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class SettingsPageTest extends BxDolIntegrationTestCase
 {
+    // The menu object is kept in $GLOBALS['bxDolClasses'] with the markers of whoever was logged in when it was built
+    // (member_display_name), so a test that ran earlier in the same process would name its section after another profile.
+    protected function setUp(): void
+    {
+        parent::setUp();
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_account_settings_submenu']);
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_account_settings_submenu']);
+        parent::tearDown();
+    }
+
 
     public function testSettingsMenuNamesItsPageAndItsSections(): void
     {

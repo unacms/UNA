@@ -270,6 +270,44 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
     }
 
     /**
+     * The container's CPU (cgroup v2): microseconds used so far and the cores it may use, or false outside a limited container.
+     */
+    protected function getCgroupCpu($sCgroup)
+    {
+        if(!is_readable($sCgroup . 'cpu.stat') || !is_readable($sCgroup . 'cpu.max'))
+            return false;
+
+        $aMax = explode(' ', trim((string)@file_get_contents($sCgroup . 'cpu.max')));
+        if(count($aMax) != 2 || !ctype_digit($aMax[0]) || !ctype_digit($aMax[1]) || (int)$aMax[0] <= 0 || (int)$aMax[1] <= 0)
+            return false;
+
+        if(!preg_match('/^usage_usec (\d+)/m', (string)@file_get_contents($sCgroup . 'cpu.stat'), $aUsage))
+            return false;
+
+        return ['usage' => (int)$aUsage[1], 'cores' => (float)$aMax[0] / (int)$aMax[1]];
+    }
+
+    /**
+     * The container's memory use (cgroup v2) as a percent of its limit, or false outside a limited container. Like docker stats,
+     * it counts the working set: the page cache the kernel can drop (inactive_file) is left out.
+     */
+    protected function getCgroupMemory($sCgroup)
+    {
+        if(!is_readable($sCgroup . 'memory.current') || !is_readable($sCgroup . 'memory.max'))
+            return false;
+
+        $sMax = trim((string)@file_get_contents($sCgroup . 'memory.max'));
+        if(!ctype_digit($sMax) || (int)$sMax <= 0)
+            return false;
+
+        $iCurrent = (int)trim((string)@file_get_contents($sCgroup . 'memory.current'));
+        if(is_readable($sCgroup . 'memory.stat') && preg_match('/^inactive_file (\d+)/m', (string)@file_get_contents($sCgroup . 'memory.stat'), $aInactive))
+            $iCurrent = max(0, $iCurrent - (int)$aInactive[1]);
+
+        return (int)min(100, round($iCurrent / (int)$sMax * 100));
+    }
+
+    /**
      * The Server block's gauges: each is null when the host does not expose it, or ['percent' => the arc's share, 'value' =>
      * the figure shown in the ring, 'unit' => a unit shown small under it, '' when the figure carries its own].
      */
@@ -280,7 +318,29 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             return ['percent' => $iPercent, 'value' => $iPercent . '%', 'unit' => ''];
         };
 
-        if(function_exists('sys_getloadavg') && ($aLoad = @sys_getloadavg()) !== false && isset($aLoad[0])) {
+        // In a container (cgroup v2) the load average and /proc/meminfo are the whole host's: show the container's own use
+        // of its limits instead.
+        // CPU and network are both sampled over one 250 ms window (this runs in the block's own ajax request, so the pause is
+        // not felt).
+        $sCgroup = '/sys/fs/cgroup/';
+        $aCgroupCpu = $this->getCgroupCpu($sCgroup);
+        $aNetStart = $this->getNetworkCounters();
+        $aCgroupCpuEnd = $aNetEnd = false;
+        $fSeconds = 0;
+        if($aCgroupCpu !== false || $aNetStart !== false) {
+            $iStarted = hrtime(true);
+            usleep(250000);
+            if($aCgroupCpu !== false)
+                $aCgroupCpuEnd = $this->getCgroupCpu($sCgroup);
+            if($aNetStart !== false)
+                $aNetEnd = $this->getNetworkCounters();
+            $fSeconds = (hrtime(true) - $iStarted) / 1e9;
+        }
+
+        if($aCgroupCpu !== false && $aCgroupCpuEnd !== false && $fSeconds > 0)
+            $aMetrics['cpu'] = $fnPercent((int)min(100, round(max(0, $aCgroupCpuEnd['usage'] - $aCgroupCpu['usage']) / ($fSeconds * 1e6) / $aCgroupCpu['cores'] * 100)));
+
+        if($aMetrics['cpu'] === null && function_exists('sys_getloadavg') && ($aLoad = @sys_getloadavg()) !== false && isset($aLoad[0])) {
             $iCores = 0;
             if(is_readable('/proc/cpuinfo') && ($sCpuInfo = @file_get_contents('/proc/cpuinfo')) !== false)
                 $iCores = preg_match_all('/^processor\s*:/m', $sCpuInfo);
@@ -290,7 +350,10 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             $aMetrics['cpu'] = $fnPercent((int)min(100, round($aLoad[0] / $iCores * 100)));
         }
 
-        if(is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
+        if(($iCgroupMemory = $this->getCgroupMemory($sCgroup)) !== false)
+            $aMetrics['memory'] = $fnPercent($iCgroupMemory);
+
+        if($aMetrics['memory'] === null && is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
             $aMetrics['memory'] = $fnPercent((int)round(((int)$aTotal[1] - (int)$aAvailable[1]) / (int)$aTotal[1] * 100));
 
         $fDiskTotal = @disk_total_space(BX_DIRECTORY_PATH_ROOT);
@@ -298,20 +361,13 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
         if($fDiskTotal !== false && $fDiskFree !== false && $fDiskTotal > 0)
             $aMetrics['disk'] = $fnPercent((int)round(($fDiskTotal - $fDiskFree) / $fDiskTotal * 100));
 
-        // Network: the throughput over a 250 ms sample of the interface counters (this runs in the block's own ajax request, so the
-        // pause is not felt), shown as a bit rate; the arc is its share of the link speed, 1 Gbit/s when the driver reports none.
-        if(($aStart = $this->getNetworkCounters()) !== false) {
-            $iStarted = hrtime(true);
-            usleep(250000);
-            $aEnd = $this->getNetworkCounters();
-            $fSeconds = (hrtime(true) - $iStarted) / 1e9;
+        // Network: the throughput of the interface counters over the sample window, shown as a bit rate; the arc is its share of
+        // the link speed, 1 Gbit/s when the driver reports none.
+        if($aNetStart !== false && $aNetEnd !== false && $fSeconds > 0) {
+            $fBits = max(0, $aNetEnd[0] - $aNetStart[0]) * 8 / $fSeconds;
+            $fLink = ($aNetEnd[1] > 0 ? $aNetEnd[1] : 1000) * 1e6;
 
-            if($aEnd !== false && $fSeconds > 0) {
-                $fBits = max(0, $aEnd[0] - $aStart[0]) * 8 / $fSeconds;
-                $fLink = ($aEnd[1] > 0 ? $aEnd[1] : 1000) * 1e6;
-
-                $aMetrics['network'] = ['percent' => (int)min(100, round($fBits / $fLink * 100))] + $this->formatBitRate($fBits);
-            }
+            $aMetrics['network'] = ['percent' => (int)min(100, round($fBits / $fLink * 100))] + $this->formatBitRate($fBits);
         }
 
         return $aMetrics;

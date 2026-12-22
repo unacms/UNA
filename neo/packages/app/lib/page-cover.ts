@@ -87,6 +87,18 @@ export function resolvePageTitleMode(
 }
 
 
+/** An explicit header preference wins. Otherwise a page with its own heading
+ * suppresses the default title, even if a section supplies a custom title. */
+export function resolveHeaderTitleOverride(
+    showTitle: boolean | null | undefined,
+    ownHeading: boolean,
+    customTitle: unknown,
+): boolean | null | undefined {
+    if (showTitle != null) return showTitle;
+    if (ownHeading) return false;
+    return customTitle ? true : showTitle;
+}
+
 /** Before hydration the server has no viewport. Let the browser apply Studio's guest title tiers. */
 export function guestHeaderTitleClass(page: PageTitleSettings, override?: boolean | null, homeCover?: unknown): string | null {
     // Home registers showTitle={false} when its own heading mounts after hydration.
@@ -108,4 +120,29 @@ export function pageCoverArtHints(light: string | undefined, dark: string | unde
     }
     const src = light || dark;
     return src ? [{ src, media }] : [];
+}
+
+/** UNA's Reposition stores a vertical percentage in the profile's cover_data.
+ * A missing position leaves the client's default crop alone. */
+export function savedProfileCoverPosition(settings: unknown): string | undefined {
+    if (typeof settings !== 'string' || !settings) return undefined;
+    try {
+        const y = JSON.parse(settings)?.y;
+        if (typeof y !== 'number' && (typeof y !== 'string' || !y.trim())) return undefined;
+        const percent = Number(y);
+        return Number.isFinite(percent) ? `50% ${percent}%` : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** A tab can use UNA's home template without being the site's home. Only use the
+ * welcome content sent for this guest tab, never the page the section opened on. */
+export function guestSectionCover<T>(
+    page: { cover_home?: T; cover?: unknown; user?: unknown; page_status?: unknown } | null | undefined,
+    currentUser: unknown,
+): T | undefined {
+    if (!page?.cover_home || currentUser || page.user || page.page_status) return undefined;
+    if (page.cover != null && !isPageCoverShown(page.cover, false)) return undefined;
+    return page.cover_home;
 }

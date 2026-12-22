@@ -148,6 +148,10 @@ class BxBaseCmtsServices extends BxDol
 
     public function serviceAlertResponseSysCmtsImagesFileDeleted($oAlert)
     {
+        if(!isset($oAlert->aExtras['ghost']['content_id'])) {
+            return;
+        }
+
         $iUniqId = (int)$oAlert->aExtras['ghost']['content_id'];
 
         $aCmt = BxDolCmts::getGlobalInfo($iUniqId);

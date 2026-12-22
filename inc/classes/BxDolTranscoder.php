@@ -451,12 +451,18 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         if (!$this->isFileReady($mixedHandler) && ($this->_sQueueTable || !$this->transcode($mixedHandler)))
             return false;
 
+        return $this->getPublicImageCopy($mixedHandler);
+    }
+
+    /** Read an existing public copy without creating or queuing one. */
+    protected function getPublicImageCopy($mixedHandler, $bMeasure = true)
+    {
         $iFileId = $this->getPublicImageCopyId($mixedHandler, $sPath);
         if (!$iFileId)
             return false;
 
         $iWidth = $iHeight = 0;
-        if ($sPath && ($aSize = @getimagesize($sPath))) {
+        if ($bMeasure && $sPath && ($aSize = @getimagesize($sPath))) {
             $iWidth = (int)$aSize[0];
             $iHeight = (int)$aSize[1];
         }

@@ -5,6 +5,7 @@
  */
 
 export type SearchQuery = {
+    type?: string;
     keyword?: string;
     /** Module names, comma separated; one module is the module scope. */
     section?: string;
@@ -37,13 +38,13 @@ export type SearchScope = {
 };
 
 export const SEARCH_QUERY_KEYS: Array<keyof SearchQuery> = [
-    'keyword', 'section', 'context', 'author', 'title_only', 'date_from', 'date_to', 'date_field', 'timezone', 'filters', 'tab', 'sort', 'cursor',
+    'type', 'keyword', 'section', 'context', 'author', 'title_only', 'date_from', 'date_to', 'date_field', 'timezone', 'filters', 'tab', 'sort', 'cursor',
 ];
 
 /**
  * The query's known, non-empty keys from URL params, a page's params or a scope, each as a string.
  */
-export function normalizeSearchQuery(input: Record<string, unknown> | null | undefined): SearchQuery {
+export function normalizeSearchQuery(input: Record<string, unknown> | null | undefined, allowTags = false): SearchQuery {
     const out: SearchQuery = {};
     if (!input || typeof input !== 'object') return out;
     for (const key of SEARCH_QUERY_KEYS) {
@@ -53,6 +54,7 @@ export function normalizeSearchQuery(input: Record<string, unknown> | null | und
         if (text === '' || text === '0' && key !== 'keyword') continue;
         out[key] = text;
     }
+    if (!allowTags || out.type !== 'keyword' || !out.keyword) delete out.type;
     return out;
 }
 
@@ -69,6 +71,11 @@ export function searchQueryFromScope(scope: SearchScope | null | undefined, keyw
 /** Whether the query asks for anything: words, or a narrowing (a context, an author, dates, fields). */
 export function hasSearchQuery(query: SearchQuery): boolean {
     return !!(query.keyword || query.context || query.author || query.date_from || query.filters);
+}
+
+// UNA serializes spaces as + and literal plus signs as %2B. Decode just once before normalizing.
+export function guestSearchQuery(queryString?: string): SearchQuery {
+    return normalizeSearchQuery(Object.fromEntries(new URLSearchParams(queryString)), true);
 }
 
 /** The results page's link for the query (its cursor left out). */
@@ -260,6 +267,7 @@ export function withExploreSearchFallback<T extends { uri?: unknown; url?: unkno
 /** The query with one key set, or removed for an empty value; a new scope starts the results over. */
 export function withSearchValue(query: SearchQuery, key: keyof SearchQuery, value: string | null | undefined): SearchQuery {
     const out: SearchQuery = { ...query };
+    if (key === 'keyword' && query.keyword !== value) delete out.type;
     if (value === null || value === undefined || value === '') delete out[key];
     else out[key] = value;
     delete out.cursor;

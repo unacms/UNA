@@ -89,14 +89,14 @@ class BxReviewsSearchResult extends BxBaseModTextSearchResult
                 break;
 
             case 'popular':
-                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_TOP']);
+                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_POPULAR']);
                 $this->aCurrent['title'] = _t('_bx_reviews_page_title_browse_popular');
                 $this->aCurrent['rss']['link'] = 'modules/?r=reviews/rss/' . $sMode;
                 $this->aCurrent['sorting'] = 'popular';
                 break;
 
             case 'top':
-                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_POPULAR']);
+                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_TOP']);
                 $this->aCurrent['title'] = _t('_bx_reviews_page_title_browse_top');
                 $this->aCurrent['rss']['link'] = 'modules/?r=reviews/rss/' . $sMode;
                 $this->aCurrent['sorting'] = 'top';

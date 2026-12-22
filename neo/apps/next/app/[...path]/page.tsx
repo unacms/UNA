@@ -1,12 +1,13 @@
+import { TRACKING_PARAM } from '../../lib/tracking-param';
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
-import { guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
+import { guestDenialAccess, guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
 import Root, { UnavailablePage } from 'app/root-client'
 import { pageResponse, usesNotFound } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { forbidden, notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
 import { resolveLangCode } from '../../lib/resolve-lang'
 import { cachedUnaPageJson, unaPageCacheKey } from '../../lib/una-page-cache'
@@ -61,8 +62,6 @@ type UnaPageResponse = {
 
 const SITE_TITLE: string = appSetting('config', 'title');
 
-// Query parameters that never change the page: left out of og:url and canonical.
-const TRACKING_PARAM = /^(utm_.*|fbclid|gclid|igshid|mc_cid|mc_eid|_rsc)$/i;
 const OG_TYPES = ['website', 'article', 'profile'] as const;
 const TWITTER_CARDS = ['summary', 'summary_large_image'] as const;
 // Older UNA versions send up to ~700 chars of stripped HTML as the description.
@@ -186,7 +185,9 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
     }
 
     if (Object.keys(searchParams).length > 0) {
-        l = l + '&params[]=' + sBlocks + '&params[]=' + JSON.stringify(searchParams);
+        // A search can contain URL delimiters or literal plus signs. UNA expects one JSON parameter.
+        const params = JSON.stringify(searchParams);
+        l = l + '&params[]=' + sBlocks + '&params[]=' + (path === 'search-keyword' ? encodeURIComponent(params) : params);
     }
 
     const loadUnaPage = async (): Promise<UnaPageResponse> => {
@@ -262,7 +263,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const isOpen = !page.page_status && !((data?.code ?? 0) >= 400) && !page.redirect;
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
-    const automaticNoindex = !page.user && usesNotFound(data, params.path?.join('/') ?? '');
+    const automaticNoindex = (!page.user && usesNotFound(data, params.path?.join('/') ?? '')) || !!guestDenialAccess(page);
     const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404 || data?.code === 403;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
     const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
@@ -369,6 +370,10 @@ export default async function Page(props: PageProps) {
         return <Root path={path} data={{ page_status: 403 }} code={403} />;
     }
     if (!data?.data) return <UnavailablePage />;
+
+    if (guestDenialAccess(data.data)) {
+        forbidden()
+    }
 
     return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;
 }

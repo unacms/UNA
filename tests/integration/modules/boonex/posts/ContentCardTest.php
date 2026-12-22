@@ -68,6 +68,71 @@ class ContentCardTest extends BxDolIntegrationTestCase
         return (string)$oModule->_oTemplate->unit($aData, true, $sTemplate);
     }
 
+    public function testGuestGalleryResolvesOnlyTheFirstSelectedMobilePhoto(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $oTemplate = $oModule->_oTemplate;
+        if ($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = $this->bxGetProtected($oTemplate, '_oProxifiedObject', BxDolModuleProxy::class);
+
+        $aConfig = $oModule->_oConfig->CNF;
+        $oStorage = BxDolStorage::getObjectInstance($aConfig['OBJECT_STORAGE']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $sFile = BX_DIRECTORY_PATH_TMP . 'post_gallery_' . getmypid() . '.png';
+        $sAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        $aCookies = $_COOKIE;
+        $bChecked = $this->bxGetProtected($oTemplate, 'galleryPhotoChecked');
+        $iFile = 0;
+        try {
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Android 14) Mobile';
+            unset($_COOKIE['devicePixelRatio']);
+            imagepng(imagecreatetruecolor(1280, 720), $sFile);
+            $iFile = (int)$oStorage->storeFileFromPath($sFile, false, 0);
+            $this->assertGreaterThan(0, $iFile);
+            $sDeferred = $oGallery->getFileUrlNotReady($iFile);
+            $aData = [$aConfig['FIELD_THUMB'] => $iFile];
+            $aCard = ['bx_if:thumb' => ['condition' => true, 'content' => ['gallery_url' => $sDeferred]]];
+            $resolve = function ($aVars) use ($oTemplate, $aData) {
+                $this->bxCallProtectedArgs($oTemplate, '_resolveGalleryPhoto', [&$aVars, $aData]);
+                return $aVars;
+            };
+
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
+            $this->assertSame($aCard, $resolve($aCard));
+            $this->assertFalse((bool)$oGallery->isFileReady($iFile));
+            $this->assertTrue((bool)$oGallery->transcode($iFile));
+            $sReady = $oGallery->getFileMetaImage($iFile)['url'];
+            $this->assertNotEmpty($sReady);
+
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
+            $aCustom = $aCard;
+            $aCustom['bx_if:thumb']['content']['gallery_url'] = 'https://example.com/other.jpg';
+            $this->assertSame($aCustom, $resolve($aCustom));
+
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
+            $this->assertSame([], $resolve([]));
+            $aHidden = $aCard;
+            $aHidden['bx_if:thumb']['condition'] = false;
+            $this->assertSame($aHidden, $resolve($aHidden));
+            $this->assertSame($sReady, $resolve($aCard)['bx_if:thumb']['content']['gallery_url']);
+            $this->assertSame($aCard, $resolve($aCard));
+            $this->assertTrue($oGallery->isDevicePixelRatioUnknown());
+        } finally {
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', $bChecked);
+            $_COOKIE = $aCookies;
+            if ($sAgent === null)
+                unset($_SERVER['HTTP_USER_AGENT']);
+            else
+                $_SERVER['HTTP_USER_AGENT'] = $sAgent;
+            @unlink($sFile);
+            if ($iFile > 0) {
+                $oGallery->onDeleteFileOrig($iFile);
+                $oStorage->deleteFile($iFile, 0);
+            }
+        }
+    }
+
     public function testATextPostIsATextCard(): void
     {
         list($iText) = $this->posts();

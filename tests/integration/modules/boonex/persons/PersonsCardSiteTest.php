@@ -181,6 +181,47 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
             $aVars = $aShared;
             $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aAllowed]);
             $this->assertSame($aShared, $aVars);
+            // Render through the list loop after the lead image has already been checked.
+            // The storage scope must end with this list, including when a card throws.
+            bx_import('SearchResult', 'bx_persons');
+            $oList = new class($oModule) extends BxBaseModProfileSearchResult {
+                public $render;
+
+                public function __construct($oModule)
+                {
+                    $this->oModule = $oModule;
+                    $this->sUnitTemplate = 'unit_with_cover.html';
+                }
+
+                public function displaySearchUnit($aData)
+                {
+                    return ($this->render)($aData, $this->aUnitParams);
+                }
+            };
+            $oList->render = function ($aRow, $aParams) use ($oTemplate, $aShared, $aAllowed) {
+                $aCard = $aShared;
+                $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aCard, $aRow, $aParams + $aAllowed]);
+                return $aCard['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content']['thumb_url'];
+            };
+            $aRows = [$aData, $aData];
+            $this->assertSame($sReady . $sReady, $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]));
+            $this->assertSame($sDeferred, $oList->displaySearchUnit($aData));
+            $oList->setUnitTemplate('unit_wo_cover.html');
+            $this->assertSame($sDeferred . $sDeferred, $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]));
+            $oList->setUnitTemplate('unit_with_cover.html');
+            $fnRender = $oList->render;
+            $oList->render = static function () {
+                throw new RuntimeException('Interrupted gallery');
+            };
+            try {
+                $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]);
+                $this->fail('Expected a rendering exception.');
+            } catch (RuntimeException $oError) {
+                $this->assertSame('Interrupted gallery', $oError->getMessage());
+            }
+            $oList->render = $fnRender;
+            $this->assertSame($sDeferred, $oList->displaySearchUnit($aData));
+
             $this->bxSetProtected($oTemplate, '_bCardImageChecked', false);
             $aCoverOnly = ['is_allowed_view_cover_img' => true];
             $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aCoverOnly]);

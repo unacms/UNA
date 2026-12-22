@@ -3588,10 +3588,21 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 }
             }
 
-            if($sTranscoder && ($sReady = $this->_getReadyTimelinePhoto($aImage, $sTranscoder))) {
-                $aCandidates['orig'] = $sReady . ' ' . $aImageSizes['orig'];
+            if($sTranscoder && ($aReady = $this->_getReadyTimelinePhoto($aImage, $sTranscoder, 'src_orig', $bGuestSlides))) {
+                $aCandidates['orig'] = $aReady['url'] . ' ' . $aImageSizes['orig'];
                 if($sImageSrc === $aImage['src_orig'])
-                    $sImageSrc = $sReady;
+                    $sImageSrc = $aReady['url'];
+
+                if($bGuestSlides && $aReady['width'] && ($aMedium = $this->_getOpeningSlideMedium($aImage, $aReady))) {
+                    // Only this density-independent pair has known widths on the first visit.
+                    $aCandidates = [
+                        $aMedium['url'] . ' ' . $aMedium['width'] . 'w',
+                        $aReady['url'] . ' ' . $aReady['width'] . 'w',
+                    ];
+                    $aImageAttrs['sizes'] = $this->_getOpeningSlideSizes();
+                    if($sImageSrc === $aImage['src_medium'])
+                        $sImageSrc = $aMedium['url'];
+                }
             }
             $aImageAttrs['srcset'] = implode(', ', $aCandidates);
             $sImage = $this->parseImage($sImageSrc, $aImageAttrs);
@@ -3618,14 +3629,37 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         );
     }
 
-    private function _getReadyTimelinePhoto($aImage, $sTranscoder)
+    private function _getReadyTimelinePhoto($aImage, $sTranscoder, $sKey, $bMeasure = true)
     {
-        if(empty($aImage['src_orig']) || empty($aImage['id']))
+        if(empty($aImage[$sKey]) || empty($aImage['id']))
             return false;
 
         $oImage = BxDolTranscoderImage::getObjectInstance($sTranscoder);
-        return $oImage instanceof BxDolTranscoderImage
-            ? $oImage->getReadyMobileImageUrl((int)$aImage['id'], $aImage['src_orig']) : false;
+        if(!($oImage instanceof BxDolTranscoderImage))
+            return false;
+
+        if($bMeasure)
+            return $oImage->getReadyMobileImage((int)$aImage['id'], $aImage[$sKey]);
+
+        $sUrl = $oImage->getReadyMobileImageUrl((int)$aImage['id'], $aImage[$sKey]);
+        return $sUrl ? ['url' => $sUrl] : false;
+    }
+
+    private function _getOpeningSlideMedium($aImage, $aLarge)
+    {
+        $sMedium = $this->_oConfig->getObject('transcoder_photos_medium');
+        $aMedium = $this->_getReadyTimelinePhoto($aImage, $sMedium, 'src_medium');
+        if(empty($aMedium['url']) || !$aMedium['width'] || $aMedium['width'] >= $aLarge['width'])
+            return false;
+
+        return $aMedium;
+    }
+
+    protected function _getOpeningSlideSizes()
+    {
+        // Page px-4 (_page_content_beg) and slide mx-3 or px-3 (type_post).
+        // A narrower Studio column can only reduce this upper bound.
+        return 'calc(100vw - 2rem - 1.5rem)';
     }
 
     protected function _getTmplVarsVideos($aVideos, $mixedLayout, &$aEvent, &$aBrowseParams)

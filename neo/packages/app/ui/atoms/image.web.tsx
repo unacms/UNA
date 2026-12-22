@@ -30,6 +30,7 @@ function ElementImageInner(props: ImageInnerProps) {
         unoptimized: forceUnoptimized = false,
         className,
         contentFit,
+        contentPosition,
         priority,
         preloadMedia,
         loading,
@@ -86,7 +87,7 @@ function ElementImageInner(props: ImageInnerProps) {
             width={isCover ? undefined : width}
             height={isCover ? undefined : height}
             style={isCover
-                ? (objectFit ? { objectFit } : undefined)
+                ? { objectFit, objectPosition: contentPosition }
                 : (objectFit ? { ...style, objectFit } : style)}
         />
     );

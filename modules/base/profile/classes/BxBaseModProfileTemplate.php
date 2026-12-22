@@ -159,7 +159,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $aVars['bx_if:summary'] = ['condition' => !empty($aSummary), 'content' => $aSummary];
         }
         elseif ($bCard) {
-            // Resolve at most one lead image per gallery template, outside the shared unit cache.
+            // Resolve ready images outside the shared unit cache.
             if ($sTemplateSize === 'card')
                 $this->_resolveCardImage($aVars, $aData, $aParams);
 
@@ -578,7 +578,9 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected function _resolveCardImage(&$aVars, $aData, $aParams)
     {
         $aConfig = &$this->_oConfig->CNF;
-        if ($this->_bCardImageChecked || empty($aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['condition']))
+        // Outside a primed result set, keep the lookup budget to one image.
+        if (($this->_bCardImageChecked && empty($aParams['card_images_primed'])) ||
+            empty($aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['condition']))
             return;
 
         $this->_bCardImageChecked = true;
@@ -641,6 +643,12 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             'gallery_src' => bx_html_attribute($sGalleryUrl),
             'gallery_width' => $iGallery,
         ];
+    }
+
+    public function usesCardImages($mixedTemplate)
+    {
+        $sTemplate = is_array($mixedTemplate) ? $mixedTemplate[0] : $mixedTemplate;
+        return $this->_isUnitCard($sTemplate ?: $this->_sUnitDefault);
     }
 
     protected function _isUnitCard($sTemplateName = 'unit.html')

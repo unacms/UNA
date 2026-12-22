@@ -74,6 +74,9 @@ class HomeColumnsParityTest extends BxDolTestCase
         $this->assertStringContainsString('SET @iPBCellHome = 2;', $sSql);
         $this->assertStringContainsString("('sys_home', @iPBCellHome, @sName, '_bx_reputation_page_block_title_system_summary'", $sSql);
         $this->assertStringContainsString("SELECT 'sys_home', 4, 'bx_reputation', '_bx_reputation_page_block_title_leaderboard', '_bx_reputation_page_block_title_leaderboard', 11, 'compact', ''", $sSql);
+        // The module installer joins trimmed lines without inserting spaces.
+        $sJoined = implode('', array_map('trim', explode("\n", $sSql)));
+        $this->assertStringContainsString("get_home_leaders\";}', 0, 0, 1, -1 FROM `sys_pages_blocks` s WHERE s.`object`='sys_home'", $sJoined);
         $this->assertStringContainsString('lg:pb-4 gap-4 fixed', self::read('neo/packages/app/components/page-layout/home.js'));
     }
 

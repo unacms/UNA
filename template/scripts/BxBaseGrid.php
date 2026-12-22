@@ -2266,10 +2266,13 @@ class BxBaseGrid extends BxDolGrid
             return 'checkbox';
         }
 
-        $sMethod = '_getCellDefault';
-        if (!empty($this->_aOptions['field_order']) && $this->_aOptions['field_order'] == $sKey) {
-            $sMethod = '_getCellOrder';
+        // Only the grid's order field is the drag handle: a field named "order" that is not it
+        // (an order number) is a data column even though its cell method is _getCellOrder.
+        if (empty($this->_aOptions['field_order']) || 0 !== strcasecmp($this->_aOptions['field_order'], $sKey)) {
+            return '';
         }
+
+        $sMethod = '_getCellOrder';
 
         $sCustomMethod = '_getCell' . $this->_genMethodName($sKey);
         if (method_exists($this, $sCustomMethod)) {

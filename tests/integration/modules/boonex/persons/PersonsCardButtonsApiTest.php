@@ -238,8 +238,12 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
         $this->bxLoginAsAdmin();
         $this->viewAs($this->_iProfileId);
 
-        // the service reads bx_is_api() when it is made
-        $oService = new BxTemplServiceProfiles();
+        // Recommendations capture the request mode and viewer at construction too.
+        // An earlier site request in this process may have cached HTML renderers.
+        $aKeys = ['BxDolRecommendation!sys_friends', 'BxDolRecommendation!sys_subscriptions'];
+        $aSaved = array_intersect_key($GLOBALS['bxDolClasses'], array_flip($aKeys));
+        foreach($aKeys as $sKey)
+            unset($GLOBALS['bxDolClasses'][$sKey]);
 
         $aBlock = BxDolPage::getBlockProcessing();
         BxDolPage::setBlockProcessing([]);
@@ -249,12 +253,16 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
             throw new ErrorException($sMessage, 0, $iNo, $sFile, $iLine);
         }, E_WARNING | E_NOTICE);
         try {
+            $oService = new BxTemplServiceProfiles();
             $mixedFriends = $oService->serviceBrowseRecommendationsFriends();
             $mixedFollow = $oService->serviceBrowseRecommendationsSubscriptions();
         }
         finally {
             restore_error_handler();
             BxDolPage::setBlockProcessing($aBlock);
+            foreach($aKeys as $sKey)
+                unset($GLOBALS['bxDolClasses'][$sKey]);
+            $GLOBALS['bxDolClasses'] += $aSaved;
         }
 
         $this->assertIsArray($mixedFriends);
