@@ -341,19 +341,20 @@ class BxBaseServicesSearch extends BxDol
             $aParams = bx_api_get_browse_params($aParams);
         $aParams = !empty($aParams['params']) && is_array($aParams['params']) ? $aParams['params'] : [];
 
-        // the apps search the modules Studio > API > Settings lists for them (sys_api_search_sections)
-        $oSearch = BxDolSearchUnified::getInstance();
-        $oSearch->setApiSections(true);
+        // Hashtags share the site's tag-enabled sections, independently of the app text search list.
+        $bTag = ($aParams['type'] ?? '') === 'keyword' && empty($aParams['ai']) && !isLogged()
+            && is_string($aParams['keyword'] ?? null) && trim($aParams['keyword']) !== '';
+        $oSearch = $bTag ? BxDolSearchUnified::forGuestTags() : BxDolSearchUnified::getInstance();
+        if(!$bTag)
+            $oSearch->setApiSections(true);
         $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
-        if(($aParams['type'] ?? '') === 'keyword' && $aQuery['keyword'] !== '' && empty($aParams['ai']) && !isLogged()) {
+        if($bTag && $aQuery['keyword'] !== '') {
             $aQuery['type'] = 'keyword';
-            // A scoped tag page follows the site's single-section setting, within the API limit.
-            if(count($aQuery['section']) === 1) {
-                $iLimit = (int)getParam('sys_per_page_search_keyword_single');
-                $iMax = (int)($aParams['per_page'] ?? 0) > 0 ? $aQuery['per_page'] : BxDolSearchUnified::PER_PAGE_MAX;
-                if($iLimit > 0)
-                    $aQuery['per_page'] = min($iLimit, $iMax);
-            }
+            $bSingle = count($aQuery['section']) === 1;
+            $iLimit = (int)getParam($bSingle ? 'sys_per_page_search_keyword_single' : 'sys_per_page_search_keyword_plural');
+            $iMax = (int)($aParams['per_page'] ?? 0) > 0 ? $aQuery['per_page'] : BxDolSearchUnified::PER_PAGE_MAX;
+            if($iLimit > 0)
+                $aQuery['per_page'] = min($iLimit, $iMax);
         }
 
         $aResult = [

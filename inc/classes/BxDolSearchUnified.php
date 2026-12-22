@@ -59,6 +59,16 @@ class BxDolSearchUnified extends BxDol
     /** only the modules the apps search (sys_api_search_sections), see setApiSections */
     protected $_bApiSections = false;
 
+    /** A separate, request-local catalogue for hashtag links. */
+    protected $_bTagSections = false;
+
+    public static function forGuestTags()
+    {
+        $oSearch = new self();
+        $oSearch->_bTagSections = true;
+        return $oSearch;
+    }
+
     /** whether a module's entries are profiles, see _hasProfiles */
     protected $_aHasProfiles = [];
 
@@ -216,7 +226,7 @@ class BxDolSearchUnified extends BxDol
         $aIcons = BxDolSearchUnifiedQuery::getModuleIcons();
 
         $this->_aGroups = [];
-        foreach(BxDolSearch::getSections(true) as $sSection => $aSection) {
+        foreach(BxDolSearch::getSections($this->_bTagSections ? null : true) as $sSection => $aSection) {
             $oResult = $this->_getResultObject($sSection);
             if(!$oResult || !empty($oResult->isError))
                 continue;
@@ -458,8 +468,9 @@ class BxDolSearchUnified extends BxDol
         $aOut = [];
         $iTotal = 0;
         $bTotalMore = false;
+        $iPerGroup = $this->_bTagSections ? $aQuery['per_page'] : self::ALL_PER_GROUP;
         foreach($aModules as $sModule) {
-            $aRes = $this->_collect($aGroups[$sModule], $aQuery, $aContext, [], self::ALL_PER_GROUP, self::ALL_COUNT_CAP, true);
+            $aRes = $this->_collect($aGroups[$sModule], $aQuery, $aContext, [], $iPerGroup, max($iPerGroup, self::ALL_COUNT_CAP), true);
             // a module whose checked rows were all hidden may still have more after them: its tab goes on there
             if(!$aRes['count'] && !$aRes['count_more'])
                 continue;
@@ -490,6 +501,10 @@ class BxDolSearchUnified extends BxDol
         $aResult = [];
         foreach($aModules as $sModule) {
             if(!isset($aGroups[$sModule]))
+                continue;
+            if($this->_bTagSections && !array_filter(array_keys($aGroups[$sModule]['sections']), function($sSection) {
+                return $this->_getResultObject($sSection)->isMetaEnabled('keyword');
+            }))
                 continue;
             if($aContext && (!$aGroups[$sModule]['context'] || $aGroups[$sModule]['profile']))
                 continue;
@@ -607,7 +622,7 @@ class BxDolSearchUnified extends BxDol
 
         // best matches: in the "All" view among every row found (it has no next page), on a module's page
         // among the page's rows (its cursor goes on in date order)
-        if($aQuery['sort'] == 'best' && $aQuery['keyword'] !== '')
+        if($aQuery['sort'] == 'best' && $aQuery['keyword'] !== '' && ($aQuery['type'] ?? '') !== 'keyword')
             $aItems = $bRankAll ? array_slice($this->_rank($aQuery['keyword'], $aVisible), 0, $iNeed) : $this->_rank($aQuery['keyword'], $aItems);
 
         return [
@@ -669,7 +684,9 @@ class BxDolSearchUnified extends BxDol
             $oResult->aCurrent['sorting'] = 'last';
             $aSort = $oResult->getSorting('last');
             if(is_array($aSort) && count($aSort) === 1 && isset($aSort['order']) && preg_match('/^\s*ORDER BY\s/i', (string)$aSort['order']) && !empty($oResult->aCurrent['table']))
-                $oResult->aCurrent['sorting_sql'] = BxDolSearchUnifiedQuery::withIdTieBreaker(trim($aSort['order']), $oResult->aCurrent);
+                $oResult->aCurrent['sorting_sql'] = ($aQuery['type'] ?? '') === 'keyword'
+                    ? BxDolSearchUnifiedQuery::withTagOrder(trim($aSort['order']), $oResult->aCurrent)
+                    : BxDolSearchUnifiedQuery::withIdTieBreaker(trim($aSort['order']), $oResult->aCurrent);
 
             return $oResult->getSearchData();
         });

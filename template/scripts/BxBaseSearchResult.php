@@ -220,6 +220,8 @@ class BxBaseSearchResult extends BxDolSearchResult
             'num' => $this->aCurrent['paginate']['num'],
             'per_page' => $this->aCurrent['paginate']['perPage'],
             'start' => $this->aCurrent['paginate']['start'],
+            'start_prev' => $this->aCurrent['paginate']['start_prev'] ?? null,
+            'start_next' => $this->aCurrent['paginate']['start_next'] ?? null,
         ];
 
         if(!empty($this->aCurrent['paginate']['total'])) {

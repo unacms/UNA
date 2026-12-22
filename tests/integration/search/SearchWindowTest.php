@@ -433,7 +433,7 @@ class SearchWindowTest extends ApiV2TestCase
     {
         $iOwner = $this->seedPooledPerson();
         $sWord = 'guesttag' . bin2hex(random_bytes(4));
-        $iTag = $this->post($iOwner, 'Reading club');
+        $iTag = $this->post($iOwner, $sWord . ' reading club');
         $iOther = $this->post($iOwner, 'Literature club');
         $iPrivate = $this->post($iOwner, 'Reading list', BX_DOL_PG_MEONLY);
         $iText = $this->post($iOwner, 'A story about ' . $sWord);
@@ -482,6 +482,77 @@ class SearchWindowTest extends ApiV2TestCase
         [$aPosts] = $this->found($aParams, 0);
         $this->assertContains($iText, $aPosts);
         $this->assertNotContains($iPrivate, $aPosts);
+    }
+
+    public function testGuestHashtagsIgnoreTheAppTextSectionList(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'exacttag' . bin2hex(random_bytes(4));
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        foreach (['First', 'Second'] as $sTitle)
+            $oTags->keywordsAddOne($this->post($iOwner, $sTitle . ' ' . $sWord), $sWord);
+
+        $this->asViewer(0);
+        $sSections = getParam('sys_api_search_sections');
+        $sLimit = getParam('sys_per_page_search_keyword_plural');
+        $aGet = $_GET;
+        try {
+            $_GET['api'] = 1;
+            setParam('sys_api_search_sections', 'bx_persons');
+            setParam('sys_per_page_search_keyword_plural', '1');
+            $oService = new BxTemplServicesSearch();
+            $aTag = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord, 'type' => 'keyword']])[0]['data']['results'];
+            $aText = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord]])[0]['data']['results'];
+            $aGroups = array_column($aTag['groups'], null, 'name');
+            $this->assertCount(1, $aGroups['bx_posts']['items']);
+            $this->assertSame(2, $aGroups['bx_posts']['count']);
+            $this->assertNotContains('bx_posts', array_column($aText['groups'], 'name'));
+        } finally {
+            $_GET = $aGet;
+            setParam('sys_api_search_sections', $sSections);
+            setParam('sys_per_page_search_keyword_plural', $sLimit);
+        }
+    }
+
+    public function testGuestTagPagesIncludeReadableContextsAndSkipPrivateRows(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $this->asViewer($iOwner);
+        $iPublic = $this->seedGroup($iOwner);
+        $iSecret = $this->seedGroup($iOwner, 's');
+        $sWord = 'contexttag' . bin2hex(random_bytes(4));
+        $aIds = [];
+        foreach ([BX_DOL_PG_ALL, -$iPublic, -$iSecret, BX_DOL_PG_MEONLY, BX_DOL_PG_ALL] as $i => $iPrivacy) {
+            $aIds[$i] = $this->post($iOwner, 'Reading club ' . $i, $iPrivacy);
+            BxDolMetatags::getObjectInstance('bx_posts')->keywordsAddOne($aIds[$i], $sWord);
+        }
+        $this->asViewer(0);
+        $aGet = $_GET;
+        try {
+            unset($_GET['api']);
+            $_GET['per_page'] = 2;
+            foreach ([0 => [$aIds[4], $aIds[1]], 4 => [$aIds[0]]] as $iStart => $aExpected) {
+                $_GET['start'] = $iStart;
+                $oWeb = new BxTemplSearch('bx_posts');
+                $oWeb->setMetaType('keyword');
+                $oWeb->setDataProcessing(true);
+                $oWeb->setCustomSearchCondition(['keyword' => $sWord]);
+                $this->assertSame($aExpected, array_map('intval', array_column($oWeb->response()['bx_posts'], 'id')));
+            }
+
+            $_GET = ['api' => 1];
+            $aParams = ['type' => 'keyword', 'section' => 'bx_posts', 'keyword' => $sWord, 'per_page' => 2];
+            $oService = new BxTemplServicesSearch();
+            $aFirst = $oService->serviceSearchWindow(['params' => $aParams])[0]['data']['results']['group'];
+            $this->assertSame([$aIds[4], $aIds[1]], array_map('intval', array_column($aFirst['items'], 'id')));
+            $this->assertSame(3, $aFirst['count']);
+            $aParams['cursor'] = $aFirst['cursor'];
+            $aNext = $oService->serviceSearchWindow(['params' => $aParams])[0]['data']['results']['group'];
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aNext['items'], 'id')));
+        } finally {
+            $_GET = $aGet;
+        }
+
     }
 
     public function testTheAiFillsTheModuleAndTheDatesOnlyWhenAModelIsOn(): void

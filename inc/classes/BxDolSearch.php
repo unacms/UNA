@@ -124,6 +124,8 @@ class BxDolSearch extends BxDol
             $oEx->setId($aValue['id']);
             $oEx->setLiveSearch($this->_bLiveSearch);
             $oEx->setMetaType($this->_sMetaType);
+            if($this->_sMetaType === 'keyword' && !$this->_bIsApi && !$this->_bLiveSearch && !isLogged())
+                $oEx->setGuestTagPage();
             $oEx->setCategoryObject($this->_sCategoryObject);
             $oEx->setCenterContentUnitSelector(false);
             $oEx->setSingleSearch($bSingle);
@@ -422,6 +424,7 @@ class BxDolSearchResult implements iBxDolReplaceable
     protected $_aParams = [];
     protected $_sCategoryObject = '';
     protected $_aCustomSearchCondition = array();
+    protected $_bGuestTagPage = false; ///< HTML tag results count only readable rows
     protected $_bNoResults = false; ///< setConditionParams decided that the section has no results (live search without a keyword, '@' in a section of no profiles)
     protected $_bSkipNum = false; ///< setConditionParams doesn't count the rows (a union query never reads the count)
 
@@ -563,9 +566,9 @@ class BxDolSearchResult implements iBxDolReplaceable
            $this->sDisplayEmptyMsgKey = $sLangKey;
     }
 
-    protected function isGuestTagSearch()
+    public function setGuestTagPage()
     {
-        return $this->_sMetaType === 'keyword' && !$this->_bIsApi && !$this->_bLiveSearch && !isLogged();
+        $this->_bGuestTagPage = true;
     }
 
     /**
@@ -575,9 +578,7 @@ class BxDolSearchResult implements iBxDolReplaceable
     public function setProcessPrivateContent ($b)
     {
         $this->bProcessPrivateContent = $b;
-        // For guest tag pages keep the module's public restriction before pagination
-        // as well as the unit's visibility check. A private card must not take a slot.
-        if ($b && !$this->isGuestTagSearch()) {
+        if ($b) {
             // unset condition which was set when 'bProcessPrivateContent' was set to 'false'
             foreach ($this->aPrivateConditionsIndexes['restriction'] as $sKey) 
                 unset($this->aCurrent['restriction'][$sKey]);
@@ -873,7 +874,10 @@ class BxDolSearchResult implements iBxDolReplaceable
             $this->aPseud = $this->_getPseud();
 
         $this->setConditionParams();
-        $aData = $this->aCurrent['paginate']['num'] > 0 ? $this->getSearchDataByParams() : [];
+        if ($this->_bGuestTagPage && !$this->_bNoResults && !$this->_bSkipNum)
+            $aData = $this->getGuestTagPage();
+        else
+            $aData = $this->aCurrent['paginate']['num'] > 0 ? $this->getSearchDataByParams() : [];
 
         /**
          * @hooks
@@ -1086,6 +1090,9 @@ class BxDolSearchResult implements iBxDolReplaceable
         $this->setSorting();
 
         $aSort = $this->getSorting($this->aCurrent['sorting']);
+        if ($this->aCurrent['sorting'] === 'last' && $this->_bGuestTagPage && !isset($this->aCurrent['sorting_sql']) && isset($aSort['order']))
+            $aSort['order'] = BxDolSearchUnifiedQuery::withTagOrder($aSort['order'], $this->aCurrent);
+
         foreach ($aSort as $sKey => $sValue)
             $aSql[$sKey] .= $sValue;
 
@@ -1127,6 +1134,83 @@ class BxDolSearchResult implements iBxDolReplaceable
         //echoDbg($sqlQuery);
         $aRes = BxDolDb::getInstance()->getAll($sqlQuery);
         return $aRes;
+    }
+
+    /**
+     * A context can grant a guest access even when the post is not explicitly public.
+     * Check the same permission as the app before counting a slot. Keep raw offsets for
+     * the adjacent pages so hidden rows don't cause duplicates or a scan from page one.
+     */
+    protected function getGuestTagPage()
+    {
+        $oInfo = BxDolContentInfo::getObjectInstance($this->getContentInfoName());
+        if (!$oInfo)
+            return [];
+
+        $aPage = &$this->aCurrent['paginate'];
+        $iStart = (int)$aPage['start'];
+        $iSize = max(1, min((int)$aPage['perPage'], BxDolSearchUnified::PER_PAGE_MAX));
+        $aPage['perPage'] = $iSize;
+        unset($aPage['total'], $aPage['start_next'], $aPage['start_prev']);
+
+        $aItems = [];
+        foreach ($this->guestTagRows($oInfo, $iStart) as $iOffset => $aRow) {
+            if (count($aItems) === $iSize) {
+                $aPage['start_next'] = $iOffset;
+                break;
+            }
+            $aItems[] = $aRow;
+        }
+        $aPage['num'] = count($aItems) + (int)isset($aPage['start_next']);
+
+        if ($iStart) {
+            $aPage['start_prev'] = 0;
+            $iPrevious = 0;
+            foreach ($this->guestTagRows($oInfo, $iStart, true) as $iOffset => $aRow) {
+                // Leading hidden rows still belong to the first page, whose offset is zero.
+                if (++$iPrevious > $iSize) {
+                    $aPage['start_prev'] = $iOffset + 1;
+                    break;
+                }
+            }
+        }
+        return $aItems;
+    }
+
+    /** Read the section's own query in bounded batches, checking access in either direction. */
+    protected function guestTagRows($oInfo, $iOffset, $bReverse = false)
+    {
+        $sId = $this->aCurrent['ident'] ?? 'id';
+        $aPage = &$this->aCurrent['paginate'];
+        $iStart = $aPage['start'];
+        $iSize = $aPage['perPage'];
+        for ($iRead = 0; $iRead < BxDolSearchUnified::SCAN_MAX; $iRead += $iBatch) {
+            $iBatch = min(BxDolSearchUnified::BATCH, BxDolSearchUnified::SCAN_MAX - $iRead);
+            if ($bReverse) {
+                $iBatch = min($iBatch, $iOffset);
+                if (!$iBatch)
+                    break;
+                $iOffset -= $iBatch;
+            }
+            try {
+                $aPage['start'] = $iOffset;
+                $aPage['perPage'] = $iBatch;
+                $aRows = $this->getSearchDataByParams();
+            } finally {
+                $aPage['start'] = $iStart;
+                $aPage['perPage'] = $iSize;
+            }
+
+            foreach ($bReverse ? array_reverse($aRows, true) : $aRows as $iIndex => $aRow) {
+                $iId = (int)($aRow[$sId] ?? $aRow['id'] ?? 0);
+                if ($iId && $oInfo->isViewAllowed($iId))
+                    yield $iOffset + $iIndex => $aRow;
+            }
+            if (count($aRows) < $iBatch)
+                break;
+            if (!$bReverse)
+                $iOffset += $iBatch;
+        }
     }
 
     /**
@@ -1252,7 +1336,7 @@ class BxDolSearchResult implements iBxDolReplaceable
             $this->_setPageDescription('_sys_page_description_keyword', $sKeyword, $this->aCurrent['title']);
 
         $this->setPaginate();
-        if ($this->_bSkipNum)
+        if ($this->_bSkipNum || $this->_bGuestTagPage)
             return;
 
         $iNum = $this->getNum();

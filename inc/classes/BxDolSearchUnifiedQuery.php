@@ -12,6 +12,16 @@
  */
 class BxDolSearchUnifiedQuery extends BxDolDb
 {
+    /** Only extend the standard single-column newest-first order. */
+    public static function withTagOrder($sOrder, $aCurrent)
+    {
+        $sAdded = $aCurrent['added'] ?? 'added';
+        if(empty($aCurrent['table']) || !preg_match('/^\s*ORDER\s+BY\s+(?:`?\w+`?\.)?`?(\w+)`?\s+DESC\s*$/i', $sOrder, $aMatch) || $aMatch[1] !== $sAdded)
+            return $sOrder;
+
+        return self::withIdTieBreaker($sOrder, $aCurrent);
+    }
+
     /** Keep equal timestamps in the same order across tag pages and search cursors. */
     public static function withIdTieBreaker($sOrder, $aCurrent)
     {
