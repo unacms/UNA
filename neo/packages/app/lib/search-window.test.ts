@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    guestSearchQuery,
     normalizeSearchQuery,
     searchQueryFromScope,
     hasSearchQuery,
@@ -209,4 +210,14 @@ test('tag links retain the exact match for paging and sorting until the reader c
     assert.deepEqual(withSearchValue(tag, 'keyword', ''), { section: 'bx_posts' });
     assert.deepEqual(normalizeSearchQuery({ type: 'keyword' }, true), {});
     assert.deepEqual(normalizeSearchQuery({ type: 'other', keyword: 'books' }, true), { keyword: 'books' });
+});
+
+test('guest search links round-trip encoded words and keep the section after a tag edit', () => {
+    const initial = guestSearchQuery('keyword=Study+circle&section=bx_posts&type=keyword&other=1');
+    assert.deepEqual(initial, { keyword: 'Study circle', section: 'bx_posts', type: 'keyword' });
+    for (const keyword of ['C++', 'a&b=c', '%20', 'café noir', 'two words']) {
+        const edited = withSearchValue(initial, 'keyword', keyword);
+        assert.deepEqual(guestSearchQuery(searchResultsHref(edited).split('?')[1]), { keyword, section: 'bx_posts' });
+    }
+    assert.deepEqual(guestSearchQuery(), {});
 });

@@ -186,7 +186,9 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
     }
 
     if (Object.keys(searchParams).length > 0) {
-        l = l + '&params[]=' + sBlocks + '&params[]=' + JSON.stringify(searchParams);
+        // A search can contain URL delimiters or literal plus signs. UNA expects one JSON parameter.
+        const params = JSON.stringify(searchParams);
+        l = l + '&params[]=' + sBlocks + '&params[]=' + (path === 'search-keyword' ? encodeURIComponent(params) : params);
     }
 
     const loadUnaPage = async (): Promise<UnaPageResponse> => {
