@@ -82,7 +82,7 @@ class ContentCardTest extends BxDolIntegrationTestCase
         $sFile = BX_DIRECTORY_PATH_TMP . 'post_gallery_' . getmypid() . '.png';
         $sAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
         $aCookies = $_COOKIE;
-        $bChecked = $this->bxGetProtected($oTemplate, '_bGalleryPhotoChecked');
+        $bChecked = $this->bxGetProtected($oTemplate, 'galleryPhotoChecked');
         $iFile = 0;
         try {
             $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Android 14) Mobile';
@@ -98,19 +98,19 @@ class ContentCardTest extends BxDolIntegrationTestCase
                 return $aVars;
             };
 
-            $this->bxSetProtected($oTemplate, '_bGalleryPhotoChecked', false);
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
             $this->assertSame($aCard, $resolve($aCard));
             $this->assertFalse((bool)$oGallery->isFileReady($iFile));
             $this->assertTrue((bool)$oGallery->transcode($iFile));
             $sReady = $oGallery->getFileMetaImage($iFile)['url'];
             $this->assertNotEmpty($sReady);
 
-            $this->bxSetProtected($oTemplate, '_bGalleryPhotoChecked', false);
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
             $aCustom = $aCard;
             $aCustom['bx_if:thumb']['content']['gallery_url'] = 'https://example.com/other.jpg';
             $this->assertSame($aCustom, $resolve($aCustom));
 
-            $this->bxSetProtected($oTemplate, '_bGalleryPhotoChecked', false);
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', false);
             $this->assertSame([], $resolve([]));
             $aHidden = $aCard;
             $aHidden['bx_if:thumb']['condition'] = false;
@@ -119,7 +119,7 @@ class ContentCardTest extends BxDolIntegrationTestCase
             $this->assertSame($aCard, $resolve($aCard));
             $this->assertTrue($oGallery->isDevicePixelRatioUnknown());
         } finally {
-            $this->bxSetProtected($oTemplate, '_bGalleryPhotoChecked', $bChecked);
+            $this->bxSetProtected($oTemplate, 'galleryPhotoChecked', $bChecked);
             $_COOKIE = $aCookies;
             if ($sAgent === null)
                 unset($_SERVER['HTTP_USER_AGENT']);
