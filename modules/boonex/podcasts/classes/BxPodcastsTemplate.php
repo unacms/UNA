@@ -225,8 +225,14 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
                 'entry_text' => $sPodcastTitle,
             ]);
 
+        $sMediaText = bx_process_output((string)($aMediaInfo['text'] ?? ''));
+
         $aVars = array_merge($aVars, [
             'podcast' => _t('_bx_podcasts_txt_media_podcast_link', $sPodcastUrl, $sPodcastTitle, $oProfile->getUrl(), $oProfile->getDisplayName()),
+            'bx_if:text' => [
+                'condition' => $sMediaText !== '',
+                'content' => ['text' => $sMediaText],
+            ],
             'js_code' => $this->getJsCode('main')
         ]);
 

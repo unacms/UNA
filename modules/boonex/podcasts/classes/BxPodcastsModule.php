@@ -27,6 +27,7 @@ class BxPodcastsModule extends BxBaseModTextModule
     {
         return array_merge(parent::serviceGetSafeServices(), [
             'EntityAddFiles' => '',
+            'ImportEpisodes' => '',
             'MediaEdit' => '',
             'MediaMove' => '',
             'MediaDelete' => '',
@@ -417,6 +418,94 @@ class BxPodcastsModule extends BxBaseModTextModule
         $mixedResult = $this->_oTemplate->entryMediaView ($iMediaId, $aParams);
 
         return $this->_bIsApi ? [bx_api_get_block('entity_text', $mixedResult)] : $mixedResult;
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_podcasts Podcasts
+     * @subsection bx_podcasts-import Import
+     * @subsubsection bx_podcasts-import_episodes import_episodes
+     * 
+     * @code bx_srv('bx_podcasts', 'import_episodes', [...]); @endcode
+     * 
+     * Adds all the episodes of the podcast's feed it does not have yet.
+     * @param $iContentId podcast content id
+     * @return int how many episodes were added
+     * 
+     * @see BxPodcastsModule::serviceImportEpisodes
+     */
+    /** 
+     * @ref bx_podcasts-import_episodes "import_episodes"
+     */
+    public function serviceImportEpisodes ($iContentId)
+    {
+        $iAdded = $this->getImporter()->import((int)$iContentId, 0);
+
+        bx_log('bx_podcasts_import', 'Podcast ' . (int)$iContentId . ': imported ' . $iAdded . ' episode(s)', BX_LOG_INFO);
+
+        return $iAdded;
+    }
+
+    /**
+     * Queues the import of a podcast's feed: it runs with the next background jobs run, not in the
+     * request that created the podcast.
+     * @param int $iContentId the podcast
+     * @return bool true when the job was added, false when it is queued already
+     */
+    public function queueImport ($iContentId)
+    {
+        $sName = 'bx_podcasts_import_' . (int)$iContentId;
+
+        $oJobs = BxDolBackgroundJobs::getInstance();
+        if ($oJobs->exists($sName))
+            return false;
+
+        return $oJobs->add($sName, ['bx_podcasts', 'import_episodes', [(int)$iContentId]]);
+    }
+
+    /**
+     * Adds the new episodes of the feeds of the podcasts created from one (the cron job).
+     * @param int $iPodcastsLimit how many podcasts to read at most
+     * @param int $iEpisodesLimit how many episodes to add to each of them at most
+     * @return int how many episodes were added
+     */
+    public function importExternalPodcasts ($iPodcastsLimit = 20, $iEpisodesLimit = 5)
+    {
+        $iAdded = 0;
+
+        foreach ($this->_oDb->getPodcastsForImport($iPodcastsLimit) as $aContentInfo)
+            $iAdded += $this->getImporter()->import((int)$aContentInfo[$this->_oConfig->CNF['FIELD_ID']], $iEpisodesLimit);
+
+        return $iAdded;
+    }
+
+    /**
+     * The importer of feeds.
+     * @return BxPodcastsImport
+     */
+    public function getImporter ()
+    {
+        bx_import('Import', $this->_aModule);
+
+        return new BxPodcastsImport($this);
+    }
+
+    /**
+     * The item that adds episodes to a podcast is not shown for a podcast whose episodes come from a feed:
+     * they are imported, and the page the item opens adds the episodes of a podcast that has none.
+     * @param string $sObject the menu
+     * @param array $aItem the menu item
+     * @param array $aContentInfo the podcast
+     * @return bool
+     */
+    public function isMenuItemVisible($sObject, &$aItem, &$aContentInfo)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if ($aItem['name'] === 'add-episodes-to-podcast' && in_array($sObject, [$CNF['OBJECT_MENU_ACTIONS_VIEW_ENTRY'], $CNF['OBJECT_MENU_ACTIONS_VIEW_ENTRY_ALL']], true) && !empty($aContentInfo[$CNF['FIELD_SOURCE']]) && $aContentInfo[$CNF['FIELD_SOURCE']] === BxPodcastsConfig::SOURCE_EXTERNAL)
+            return false;
+
+        return parent::isMenuItemVisible($sObject, $aItem, $aContentInfo);
     }
 
     public function checkAllowedSetThumb ($iContentId = 0)

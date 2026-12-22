@@ -583,3 +583,8 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 
 ('bx_podcasts_files', 'file_deleted', @iHandler),
 ('bx_podcasts_video_mp4', 'transcoded', @iHandler);
+
+
+-- CRON
+INSERT INTO `sys_cron_jobs` (`name`, `time`, `class`, `file`, `service_call`) VALUES
+('bx_podcasts_import', '*/5 * * * *', 'BxPodcastsCronImport', 'modules/boonex/podcasts/classes/BxPodcastsCronImport.php', '');

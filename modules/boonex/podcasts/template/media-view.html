@@ -5,6 +5,9 @@
     <div class="bx-podcasts-media-title bx-def-margin-sec-bottom">
         <h2>__podcast__</h2>
         <p>__title__</p>
+        <bx_if:text>
+            <div class="bx-podcasts-media-text">__text__</div>
+        </bx_if:text>
         <div class="bx-podcasts-media-controls bx-btn-group">
             <bx_if:prev>
                 <a class="bx-btn" onclick="bx_podcasts_reload_page('__url__', '__title_js_string__'); return false;" href="__url__" title="__title_attr__"><i class="sys-icon chevrons-left"></i></a>

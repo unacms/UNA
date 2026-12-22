@@ -19,13 +19,84 @@ class BxPodcastsDb extends BxBaseModTextDb
         parent::__construct($oConfig);
     }
 
-    public function associateFileWithContent($iContentId, $iFileId, $iProfileId, $sTitle, $sData = '', $sExif = '')
+    public function associateFileWithContent($iContentId, $iFileId, $iProfileId, $sTitle, $sData = '', $sExif = '', $sText = '')
     {
         $sQuery = $this->prepare ("SELECT MAX(`order`) FROM `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` WHERE `content_id` = ?", $iContentId);
         $iOrder = 1 + (int)$this->getOne($sQuery);
 
-        $sQuery = $this->prepare ("INSERT INTO `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` SET `content_id` = ?, `file_id` = ?, `author` = ?, `title` = ?, `data` = ?, `exif` = ?, `order` = ?, `published` = ? ON DUPLICATE KEY UPDATE `title` = ?, `data` = ?, `exif` = ?", $iContentId, $iFileId, $iProfileId, $sTitle, $sData, $sExif, $iOrder, time(), $sTitle, $sData, $sExif);
+        $sQuery = $this->prepare ("INSERT INTO `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` SET `content_id` = ?, `file_id` = ?, `author` = ?, `title` = ?, `text` = ?, `data` = ?, `exif` = ?, `order` = ?, `published` = ? ON DUPLICATE KEY UPDATE `title` = ?, `text` = ?, `data` = ?, `exif` = ?", $iContentId, $iFileId, $iProfileId, $sTitle, $sText, $sData, $sExif, $iOrder, time(), $sTitle, $sText, $sData, $sExif);
         return $this->res($sQuery);
+    }
+
+    /**
+     * The podcasts whose episodes come from a feed, the oldest first.
+     * @param int $iLimit how many podcasts at most, all of them when it is 0
+     */
+    public function getPodcastsForImport($iLimit = 0)
+    {
+        $sLimit = (int)$iLimit > 0 ? $this->prepareAsString(" LIMIT ?", (int)$iLimit) : '';
+
+        $sQuery = $this->prepare("SELECT * FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` WHERE `source` = ? AND `external_url` <> '' ORDER BY `id` ASC" . $sLimit, BxPodcastsConfig::SOURCE_EXTERNAL);
+
+        return $this->getAll($sQuery);
+    }
+
+    /**
+     * The external ids of the episodes a podcast got from a feed.
+     * @param int $iContentId the podcast
+     * @return array
+     */
+    public function getImportedExternalIds($iContentId)
+    {
+        $sQuery = $this->prepare("SELECT `external_id` FROM `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` WHERE `content_id` = ? AND `external_id` IS NOT NULL", (int)$iContentId);
+
+        return $this->getColumn($sQuery);
+    }
+
+    /**
+     * Associates a file with a podcast as an episode of its feed, the episode's external id keeping the
+     * next run of the import from adding it again.
+     */
+    public function associateExternalFileWithContent($iContentId, $iFileId, $iProfileId, $sTitle, $sExternalId, $iPublished, $iSeason = 0, $iEpisode = 0, $sText = '')
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_FILES2ENTRIES'];
+
+        $sQuery = $this->prepare("SELECT MAX(`order`) FROM `" . $sTable . "` WHERE `content_id` = ?", (int)$iContentId);
+        $iOrder = 1 + (int)$this->getOne($sQuery);
+
+        $sQuery = $this->prepare("INSERT INTO `" . $sTable . "` SET `content_id` = ?, `file_id` = ?, `author` = ?, `title` = ?, `text` = ?, `data` = '', `exif` = '', `order` = ?, `published` = ?, `season` = ?, `episode` = ?, `external_id` = ?", (int)$iContentId, (int)$iFileId, (int)$iProfileId, $sTitle, $sText, $iOrder, (int)$iPublished, (int)$iSeason, (int)$iEpisode, $sExternalId);
+
+        return $this->res($sQuery);
+    }
+
+    /**
+     * A podcast's picture: the id of its file in the module's storage.
+     */
+    public function updateContentThumb($iContentId, $iFileId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_THUMB'] . "` = :thumb WHERE `id` = :id", ['thumb' => (int)$iFileId, 'id' => (int)$iContentId]);
+    }
+
+    /**
+     * A podcast's description.
+     */
+    public function updateContentText($iContentId, $sText)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_TEXT'] . "` = :text WHERE `id` = :id", ['text' => $sText, 'id' => (int)$iContentId]);
+    }
+
+    /**
+     * A podcast's status: it is not shown to the viewers while its episodes are being imported.
+     */
+    public function updateContentStatus($iContentId, $sStatus)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_STATUS'] . "` = :status WHERE `id` = :id", ['status' => $sStatus, 'id' => (int)$iContentId]);
     }
 
     public function deassociateFileWithContent($iContentId, $iFileId)
@@ -52,6 +123,12 @@ class BxPodcastsDb extends BxBaseModTextDb
     public function getFileTitle($iFileId)
     {
         $sQuery = $this->prepare ("SELECT `title` FROM `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` WHERE `file_id` = ?", $iFileId);
+        return $this->getOne($sQuery);
+    }
+
+    public function getFileText($iFileId)
+    {
+        $sQuery = $this->prepare ("SELECT `text` FROM `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` WHERE `file_id` = ?", $iFileId);
         return $this->getOne($sQuery);
     }
 
