@@ -368,3 +368,36 @@ div.bx-popup-menu-main.sys-add-content ul {
 .bx-menu-item .sys-action-counter .sys-action-counter-label .sys-action-counter-icon .sys-icon.sys-icon-emoji {
     line-height: 1rem;
 }
+
+/* Report supplies its own icon and label inside the menu action. */
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action-element-holder > a:has(.sys-action-do-icon > *) {
+    padding-inline: 0.5rem 0.75rem !important;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action-do {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action-do-icon:has(> *) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--bx-menu-icon-circle);
+    height: var(--bx-menu-icon-circle);
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action-do-icon > * {
+    width: var(--bx-menu-glyph-size);
+    height: var(--bx-menu-glyph-size);
+    font-size: var(--bx-menu-glyph-size);
+    margin: 0;
+    color: inherit;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action-do-text {
+    margin-inline-start: 0;
+    min-width: 0;
+    font: inherit;
+}
