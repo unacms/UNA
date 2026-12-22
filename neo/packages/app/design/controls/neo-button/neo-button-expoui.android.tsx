@@ -156,7 +156,7 @@ export function NeoButtonExpoUI(props: NeoButtonExpoUIProps) {
               action();
           }
         : undefined;
-    const { press, hostPress, touchHandlers } = useNativeButtonPress(firePress);
+    const { press, hostPress, touchHandlers } = useNativeButtonPress(firePress, pressInOnly);
 
     const addonMeta = parseNeoButtonAddon(addon);
     // Label type from the theme, like the JS button and iOS: size from

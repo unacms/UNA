@@ -107,11 +107,11 @@ export type NativeTouchHandlers = Pick<PressableProps, 'onTouchStart' | 'onTouch
  * unless the wrapper acted on touch-down. Keyboard and screen reader
  * activations can arrive through the Host without any touch events.
  */
-export function useNativeButtonPress(handler: (() => void) | undefined) {
+export function useNativeButtonPress(handler: (() => void) | undefined, pressInOnly: boolean) {
     const [gate] = React.useState(() => createNativePressGate(Platform.OS === 'android'));
     const press = React.useCallback(() => {
-        if (handler && gate.claim('wrapper', Date.now())) handler();
-    }, [gate, handler]);
+        if (handler && gate.claim(pressInOnly ? 'pressIn' : 'wrapper', Date.now())) handler();
+    }, [gate, handler, pressInOnly]);
     const hostPress = React.useCallback(() => {
         if (handler && gate.claim('host', Date.now())) handler();
     }, [gate, handler]);
