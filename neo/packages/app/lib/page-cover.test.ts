@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -111,4 +111,26 @@ test('missing or malformed profile cover positions leave the default crop alone'
     for (const value of [undefined, null, '', '{', 'null', '{}', '{"y":""}', '{"y":false}', '{"y":"75% top"}', '{"y":[25]}']) {
         assert.equal(savedProfileCoverPosition(value), undefined);
     }
+});
+
+test('a guest section uses only the selected tab’s welcome cover', () => {
+    const cover = { title: 'Welcome', actions: [{ link: '/login' }] };
+    const page = { cover_home: cover, cover: 2 };
+    assert.equal(guestSectionCover(page, null), cover);
+    assert.equal(guestSectionCover({ cover_home: cover }, null), cover);
+    assert.equal(guestSectionCover({ cover: 1 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, cover: 0 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, cover: 3 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, page_status: 403 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, user: { id: 1 } }, null), undefined);
+    assert.equal(guestSectionCover(page, { id: 1 }), undefined);
+});
+
+test('header preference, own heading and custom title take precedence in that order', () => {
+    assert.equal(resolveHeaderTitleOverride(true, true, null), true);
+    assert.equal(resolveHeaderTitleOverride(false, false, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(undefined, true, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(null, false, 'Section'), true);
+    assert.equal(resolveHeaderTitleOverride(undefined, false, ''), undefined);
+    assert.equal(resolveHeaderTitleOverride(null, false, null), null);
 });
