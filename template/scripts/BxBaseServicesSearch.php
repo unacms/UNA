@@ -350,11 +350,7 @@ class BxBaseServicesSearch extends BxDol
         $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
         if($bTag && $aQuery['keyword'] !== '') {
             $aQuery['type'] = 'keyword';
-            $bSingle = count($aQuery['section']) === 1;
-            $iLimit = (int)getParam($bSingle ? 'sys_per_page_search_keyword_single' : 'sys_per_page_search_keyword_plural');
-            $iMax = (int)($aParams['per_page'] ?? 0) > 0 ? $aQuery['per_page'] : BxDolSearchUnified::PER_PAGE_MAX;
-            if($iLimit > 0)
-                $aQuery['per_page'] = min($iLimit, $iMax);
+            $aQuery['per_page'] = $oSearch->getTagPageSize($aQuery, (int)($aParams['per_page'] ?? 0));
         }
 
         $aResult = [

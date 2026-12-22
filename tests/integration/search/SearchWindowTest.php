@@ -484,6 +484,28 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertNotContains($iPrivate, $aPosts);
     }
 
+    public function testGuestTagAndGlobalSectionsAreIndependentOfCacheOrder(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sCache = getParam('sys_db_cache_enable');
+        try {
+            setParam('sys_db_cache_enable', 'on');
+            $oDb->cleanCache('sys_objects_search');
+            $aAll = BxDolSearch::getSections();
+            $aGlobal = array_filter($aAll, static function($aSection) {
+                return !empty($aSection['GlobalSearch']);
+            });
+            $this->assertSame($aGlobal, BxDolSearch::getSections(true));
+
+            $oDb->cleanCache('sys_objects_search');
+            $this->assertSame($aGlobal, BxDolSearch::getSections(true));
+            $this->assertSame($aAll, BxDolSearch::getSections());
+        } finally {
+            $oDb->cleanCache('sys_objects_search');
+            setParam('sys_db_cache_enable', $sCache);
+        }
+    }
+
     public function testGuestHashtagsIgnoreTheAppTextSectionList(): void
     {
         $iOwner = $this->seedPooledPerson();
@@ -495,13 +517,17 @@ class SearchWindowTest extends ApiV2TestCase
         $this->asViewer(0);
         $sSections = getParam('sys_api_search_sections');
         $sLimit = getParam('sys_per_page_search_keyword_plural');
+        $sSingle = getParam('sys_per_page_search_keyword_single');
         $aGet = $_GET;
         try {
             $_GET['api'] = 1;
             setParam('sys_api_search_sections', 'bx_persons');
             setParam('sys_per_page_search_keyword_plural', '1');
+            setParam('sys_per_page_search_keyword_single', '2');
             $oService = new BxTemplServicesSearch();
             $aTag = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord, 'type' => 'keyword']])[0]['data']['results'];
+            $aTab = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord, 'type' => 'keyword', 'tab' => 'bx_posts']])[0]['data']['results'];
+            $this->assertCount(2, $aTab['group']['items']);
             $aText = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord]])[0]['data']['results'];
             $aGroups = array_column($aTag['groups'], null, 'name');
             $this->assertCount(1, $aGroups['bx_posts']['items']);
@@ -511,6 +537,7 @@ class SearchWindowTest extends ApiV2TestCase
             $_GET = $aGet;
             setParam('sys_api_search_sections', $sSections);
             setParam('sys_per_page_search_keyword_plural', $sLimit);
+            setParam('sys_per_page_search_keyword_single', $sSingle);
         }
     }
 

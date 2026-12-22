@@ -69,6 +69,15 @@ class BxDolSearchUnified extends BxDol
         return $oSearch;
     }
 
+    /** A module tab has the same page size as a direct section link. */
+    public function getTagPageSize($aQuery, $iRequested)
+    {
+        $bSingle = $aQuery['tab'] !== '' || count($aQuery['section']) === 1;
+        $iLimit = (int)getParam($bSingle ? 'sys_per_page_search_keyword_single' : 'sys_per_page_search_keyword_plural');
+        $iMax = $iRequested > 0 ? $aQuery['per_page'] : self::PER_PAGE_MAX;
+        return $iLimit > 0 ? min($iLimit, $iMax) : $aQuery['per_page'];
+    }
+
     /** whether a module's entries are profiles, see _hasProfiles */
     protected $_aHasProfiles = [];
 

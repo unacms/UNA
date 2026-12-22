@@ -12,6 +12,21 @@
  */
 class BxDolSearchUnifiedQuery extends BxDolDb
 {
+    /** Registered search objects in Studio order, including tag-only sections. */
+    public static function getSections()
+    {
+        return BxDolDb::getInstance()->fromCache('sys_objects_search', 'getAllWithKey',
+           'SELECT `ID` as `id`,
+                   `Title` as `title`,
+                   `ClassName` as `class`,
+                   `ClassPath` as `file`,
+                   `ObjectName`,
+                   `GlobalSearch`
+            FROM `sys_objects_search`
+            ORDER BY `Order` ASC', 'ObjectName'
+        );
+    }
+
     /** Only extend the standard single-column newest-first order. */
     public static function withTagOrder($sOrder, $aCurrent)
     {

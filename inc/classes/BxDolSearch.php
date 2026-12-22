@@ -74,23 +74,17 @@ class BxDolSearch extends BxDol
         }
     }
 
-    public static function getSections($bGlobal = null) 
+    public static function getSections($bGlobal = null)
     {
-        $sWhere = '';
-        if ($bGlobal != null)
-            $sWhere = ' AND `GlobalSearch` = ' . ($bGlobal ? '1' : '0');
+        // The database cache is keyed by name alone. Keep its contents independent
+        // of whether a tag page or a global text search populated it first.
+        $aSections = BxDolSearchUnifiedQuery::getSections();
+        if ($bGlobal === null)
+            return $aSections;
 
-        return BxDolDb::getInstance()->fromCache('sys_objects_search', 'getAllWithKey',
-           'SELECT `ID` as `id`,
-                   `Title` as `title`,
-                   `ClassName` as `class`,
-                   `ClassPath` as `file`,
-                   `ObjectName`,
-                   `GlobalSearch`
-            FROM `sys_objects_search`
-            WHERE 1 ' . $sWhere . '
-            ORDER BY `Order` ASC', 'ObjectName'
-        );
+        return array_filter($aSections, static function ($aSection) use ($bGlobal) {
+            return (bool)$aSection['GlobalSearch'] === (bool)$bGlobal;
+        });
     }
 
     public function setApiOutput($bIsApi)
@@ -1163,7 +1157,7 @@ class BxDolSearchResult implements iBxDolReplaceable
         }
         $aPage['num'] = count($aItems) + (int)isset($aPage['start_next']);
 
-        if ($iStart) {
+        if ($iStart && $aItems) {
             $aPage['start_prev'] = 0;
             $iPrevious = 0;
             foreach ($this->guestTagRows($oInfo, $iStart, true) as $iOffset => $aRow) {
