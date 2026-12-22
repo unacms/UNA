@@ -136,7 +136,7 @@ class BxDolSearchUnified extends BxDol
     public function toUrlParams($aQuery)
     {
         $aResult = [];
-        foreach(['keyword', 'context', 'author', 'title_only', 'date_from', 'date_to', 'timezone', 'tab'] as $sKey)
+        foreach(['type', 'keyword', 'context', 'author', 'title_only', 'date_from', 'date_to', 'timezone', 'tab'] as $sKey)
             if(!empty($aQuery[$sKey]))
                 $aResult[$sKey] = $aQuery[$sKey];
 
@@ -648,6 +648,13 @@ class BxDolSearchUnified extends BxDol
             if(!$oResult || !empty($oResult->isError))
                 return null;
 
+            // A tag link requires a tag match. Never substitute plain text for a section without tags.
+            if(($aQuery['type'] ?? '') === 'keyword') {
+                if(!$oResult->isMetaEnabled('keyword'))
+                    return null;
+                $oResult->setMetaType('keyword');
+            }
+
             // each row is checked as its page checks it, so the "public only" conditions aren't needed
             $oResult->setProcessPrivateContent(true);
             $oResult->setCustomSearchCondition(['keyword' => $aQuery['keyword']]);
@@ -661,10 +668,8 @@ class BxDolSearchUnified extends BxDol
             // newest first, the id breaking a tie, so a cursor's offsets keep one order
             $oResult->aCurrent['sorting'] = 'last';
             $aSort = $oResult->getSorting('last');
-            $sTable = isset($oResult->aCurrent['table']) ? (string)$oResult->aCurrent['table'] : '';
-            $sIdent = !empty($oResult->aCurrent['ident']) ? (string)$oResult->aCurrent['ident'] : 'id';
-            if($sTable !== '' && is_array($aSort) && count($aSort) === 1 && isset($aSort['order']) && preg_match('/^\s*ORDER BY\s/i', (string)$aSort['order']))
-                $oResult->aCurrent['sorting_sql'] = trim($aSort['order']) . ', `' . $sTable . '`.`' . $sIdent . '` DESC';
+            if(is_array($aSort) && count($aSort) === 1 && isset($aSort['order']) && preg_match('/^\s*ORDER BY\s/i', (string)$aSort['order']) && !empty($oResult->aCurrent['table']))
+                $oResult->aCurrent['sorting_sql'] = BxDolSearchUnifiedQuery::withIdTieBreaker(trim($aSort['order']), $oResult->aCurrent);
 
             return $oResult->getSearchData();
         });

@@ -12,6 +12,13 @@
  */
 class BxDolSearchUnifiedQuery extends BxDolDb
 {
+    /** Keep equal timestamps in the same order across tag pages and search cursors. */
+    public static function withIdTieBreaker($sOrder, $aCurrent)
+    {
+        $sIdent = !empty($aCurrent['ident']) ? $aCurrent['ident'] : 'id';
+        return $sOrder . ', `' . $aCurrent['table'] . '`.`' . $sIdent . '` DESC';
+    }
+
     /**
      * The icon each module has in the site's main menu (the first of its items with one), as the apps
      * show the section's icon: [module name => Lucide icon name].

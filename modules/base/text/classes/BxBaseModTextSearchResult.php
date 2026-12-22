@@ -53,6 +53,8 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
         switch ($this->aCurrent['sorting']) {
             case 'last':
                 $aSql['order'] = ' ORDER BY `' . $sTable . '`.`' . $CNF['FIELD_ADDED'] . '` DESC';
+                if($this->isGuestTagSearch())
+                    $aSql['order'] = BxDolSearchUnifiedQuery::withIdTieBreaker($aSql['order'], $this->aCurrent);
                 break;
 
             case 'updated':

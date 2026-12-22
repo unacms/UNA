@@ -345,6 +345,16 @@ class BxBaseServicesSearch extends BxDol
         $oSearch = BxDolSearchUnified::getInstance();
         $oSearch->setApiSections(true);
         $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
+        if(($aParams['type'] ?? '') === 'keyword' && $aQuery['keyword'] !== '' && empty($aParams['ai']) && !isLogged()) {
+            $aQuery['type'] = 'keyword';
+            // A scoped tag page follows the site's single-section setting, within the API limit.
+            if(count($aQuery['section']) === 1) {
+                $iLimit = (int)getParam('sys_per_page_search_keyword_single');
+                $iMax = (int)($aParams['per_page'] ?? 0) > 0 ? $aQuery['per_page'] : BxDolSearchUnified::PER_PAGE_MAX;
+                if($iLimit > 0)
+                    $aQuery['per_page'] = min($iLimit, $iMax);
+            }
+        }
 
         $aResult = [
             'query' => $oSearch->toUrlParams($aQuery),

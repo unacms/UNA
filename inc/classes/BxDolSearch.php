@@ -563,6 +563,11 @@ class BxDolSearchResult implements iBxDolReplaceable
            $this->sDisplayEmptyMsgKey = $sLangKey;
     }
 
+    protected function isGuestTagSearch()
+    {
+        return $this->_sMetaType === 'keyword' && !$this->_bIsApi && !$this->_bLiveSearch && !isLogged();
+    }
+
     /**
      * Perform privacy checking for every unit
      * @param $b - boolan value to enable or disable privacy checking
@@ -570,7 +575,9 @@ class BxDolSearchResult implements iBxDolReplaceable
     public function setProcessPrivateContent ($b)
     {
         $this->bProcessPrivateContent = $b;
-        if ($b) {
+        // For guest tag pages keep the module's public restriction before pagination
+        // as well as the unit's visibility check. A private card must not take a slot.
+        if ($b && !$this->isGuestTagSearch()) {
             // unset condition which was set when 'bProcessPrivateContent' was set to 'false'
             foreach ($this->aPrivateConditionsIndexes['restriction'] as $sKey) 
                 unset($this->aCurrent['restriction'][$sKey]);

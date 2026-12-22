@@ -429,6 +429,61 @@ class SearchWindowTest extends ApiV2TestCase
         }
     }
 
+    public function testExactKeywordForPublicPostOnly(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'guesttag' . bin2hex(random_bytes(4));
+        $iTag = $this->post($iOwner, 'Reading club');
+        $iOther = $this->post($iOwner, 'Literature club');
+        $iPrivate = $this->post($iOwner, 'Reading list', BX_DOL_PG_MEONLY);
+        $iText = $this->post($iOwner, 'A story about ' . $sWord);
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        $oTags->keywordsAddOne($iTag, $sWord);
+        $oTags->keywordsAddOne($iOther, $sWord);
+        $oTags->keywordsAddOne($iPrivate, $sWord);
+        $this->asViewer(0);
+        $aParams = ['keyword' => $sWord, 'section' => 'bx_posts'];
+        $oService = new BxTemplServicesSearch();
+        $aTag = ['type' => 'keyword'] + $aParams;
+        $sLimit = getParam('sys_per_page_search_keyword_single');
+        $mOriginal = $_GET['api'] ?? null;
+        try {
+            unset($_GET['api']);
+            setParam('sys_per_page_search_keyword_single', '2');
+            $oWeb = new BxTemplSearch('bx_posts');
+            $oWeb->setMetaType('keyword');
+            $oWeb->setDataProcessing(true);
+            $oWeb->setCustomSearchCondition(['keyword' => $sWord]);
+            $aWeb = $oWeb->response();
+
+            // Even when the newest tagged post is private, only visible hits count toward a page.
+            $_GET['api'] = 1;
+            $aResult = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results'];
+            setParam('sys_per_page_search_keyword_single', '1');
+            $aFirst = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results']['group'];
+            $this->assertNotEmpty($aFirst['cursor']);
+            $aTag['cursor'] = $aFirst['cursor'];
+            $aSecond = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results']['group'];
+        } finally {
+            setParam('sys_per_page_search_keyword_single', $sLimit);
+            if ($mOriginal === null)
+                unset($_GET['api']);
+            else
+                $_GET['api'] = $mOriginal;
+        }
+
+        $this->assertSame([$iOther, $iTag], array_map('intval', array_column($aWeb['bx_posts'], 'id')));
+        $this->assertSame([$iOther, $iTag], array_map('intval', array_column($aResult['group']['items'], 'id')));
+        $this->assertSame(2, $aResult['group']['count']);
+        $this->assertCount(1, $aFirst['items']);
+        $this->assertCount(1, $aSecond['items']);
+        $this->assertSame('', $aSecond['cursor']);
+        $this->assertSame([$iOther, $iTag], [(int)$aFirst['items'][0]['id'], (int)$aSecond['items'][0]['id']]);
+        [$aPosts] = $this->found($aParams, 0);
+        $this->assertContains($iText, $aPosts);
+        $this->assertNotContains($iPrivate, $aPosts);
+    }
+
     public function testTheAiFillsTheModuleAndTheDatesOnlyWhenAModelIsOn(): void
     {
         $o = BxDolSearchUnified::getInstance();
