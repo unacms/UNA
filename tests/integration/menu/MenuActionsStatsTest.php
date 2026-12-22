@@ -113,6 +113,21 @@ class MenuActionsStatsTest extends BxDolIntegrationTestCase
         $this->assertSame((string)$oCmts->getCommentsCountAll(), $sText, 'The counter is the number alone.');
     }
 
+    public function testGuestPostImageUsesTheEscapedEntryTitle(): void
+    {
+        $this->bxBecomeGuest();
+        $iId = $this->addPost(0, 0);
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $aData = $oModule->_oDb->getContentInfoById($iId);
+        $aData[$oModule->_oConfig->CNF['FIELD_TITLE']] = 'Sunrise "over" sea & sand';
+        $aVars = $oModule->_oTemplate->getTmplVarsText($aData);
+        // Supply an image URL without requiring a storage upload in the fixture.
+        $aVars['bx_if:show_image']['condition'] = true;
+        $aVars['bx_if:show_image']['content']['entry_image'] = BX_DOL_URL_ROOT . 'cover.jpg';
+        $sBody = $oModule->_oTemplate->parseHtmlByName('entry-text.html', $aVars);
+        $this->assertStringContainsString('alt="Sunrise &quot;over&quot; sea &amp; sand"', $sBody);
+    }
+
     public function testReloadedPostHasOneReactionSummary(): void
     {
         $this->bxLoginAsAdmin();

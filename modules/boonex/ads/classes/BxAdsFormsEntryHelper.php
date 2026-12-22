@@ -14,6 +14,8 @@
  */
 class BxAdsFormsEntryHelper extends BxBaseModTextFormsEntryHelper
 {
+    protected $_iCategoryIdBefore = null;
+
     public function __construct($oModule)
     {
         parent::__construct($oModule);
@@ -78,15 +80,37 @@ class BxAdsFormsEntryHelper extends BxBaseModTextFormsEntryHelper
         return '';
     }
 
+    public function onDataEditBefore ($iContentId, $aContentInfo, &$aTrackTextFieldsChanges, &$oProfile, &$oForm)
+    {
+        parent::onDataEditBefore ($iContentId, $aContentInfo, $aTrackTextFieldsChanges, $oProfile, $oForm);
+
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $this->_iCategoryIdBefore = isset($CNF['FIELD_CATEGORY']) && !empty($aContentInfo[$CNF['FIELD_CATEGORY']]) ? (int)$aContentInfo[$CNF['FIELD_CATEGORY']] : 0;
+    }
+
     public function onDataEditAfter($iContentId, $aContentInfo, $aTrackTextFieldsChanges, $oProfile, $oForm)
     {
         $s = parent::onDataEditAfter($iContentId, $aContentInfo, $aTrackTextFieldsChanges, $oProfile, $oForm);
         if(!empty($s))
             return $s;
 
-        $this->_oModule->serviceUpdateCategoriesStats($aContentInfo);
+        $this->_updateCategoriesStatsAfterEdit($aContentInfo);
 
         return '';
+    }
+
+    protected function _updateCategoriesStatsAfterEdit($aContentInfo)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $this->_oModule->serviceUpdateCategoriesStats($aContentInfo);
+
+        $iCategoryIdAfter = isset($CNF['FIELD_CATEGORY']) && !empty($aContentInfo[$CNF['FIELD_CATEGORY']]) ? (int)$aContentInfo[$CNF['FIELD_CATEGORY']] : 0;
+        $iCategoryIdBefore = $this->_iCategoryIdBefore;
+        $this->_iCategoryIdBefore = null;
+
+        if($iCategoryIdBefore !== null && $iCategoryIdBefore > 0 && $iCategoryIdBefore != $iCategoryIdAfter)
+            $this->_oModule->serviceUpdateCategoriesStatsByCategory($iCategoryIdBefore);
     }
 
     public function onDataDeleteAfter ($iContentId, $aContentInfo, $oProfile)

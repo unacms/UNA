@@ -91,6 +91,9 @@
         <exclude name="tests/**" />
         <exclude name="packages/**" />
         <exclude name="upgrade/**" />
+        <!-- Neuron AI's Laravel Boost symlink points to ../../skills. Phing zips it as a file.
+             Keep the actual skills directory in the package. -->
+        <exclude name="plugins/neuron-core/neuron-ai/resources/boost/skills" />
         <exclude name="node_modules/**" />
         <exclude name="bower_components/**" />        
         <exclude name="modules/boonex/*/updates/**" />

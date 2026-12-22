@@ -181,7 +181,7 @@ export function getTabListForUser(currentUser: any): TabBarItem[] {
  * false until then (the web bar draws placeholders, native tabs wait). Server
  * and first client render agree: both start without the list.
  */
-export function useTabList(currentUser: any): { tabList: TabBarItem[]; ready: boolean } {
+export function useTabList(currentUser: any): { tabList: TabBarItem[]; ready: boolean; pinned: boolean } {
     const context = contextOf(currentUser);
     const viewerKey = viewerKeyOf(currentUser);
     const pinned = staticTabList(context);
@@ -191,5 +191,5 @@ export function useTabList(currentUser: any): { tabList: TabBarItem[]; ready: bo
         if (!pinned) void loadTabBarMenu(context, viewerKey);
     }, [pinned, context, viewerKey]);
 
-    return { tabList: pinned ?? own ?? FALLBACK[context], ready: !!pinned || !!own };
+    return { tabList: pinned ?? own ?? FALLBACK[context], ready: !!pinned || !!own, pinned: !!pinned };
 }

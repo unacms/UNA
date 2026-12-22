@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { guestWebToolbarStyles } from './menu-button-params.ts';
 import {
     composeVisitorToolbar,
     hasMobileTabBar,
@@ -212,4 +213,42 @@ test('shouldShowMenuSearch adds Search to mobile guest menu when hidden from hea
         rawToolbarItems: [{ name: 'search' }],
         guestToolbarLoading: false,
     }), false, 'guests only');
+});
+
+test('guest web toolbar uses the menu styles for Search, secondary and primary links', () => {
+    assert.equal(guestWebToolbarStyles(undefined), undefined);
+    assert.equal(guestWebToolbarStyles('unknown'), undefined);
+    const items = [{ name: 'search' }, { name: 'login' }, { name: 'create-account' }];
+    for (const [button_style, secondary, primary] of [
+        ['', 'bordered', 'borderedProminent'],
+        ['glass', 'glass', 'glassProminent'],
+        ['regular', 'bordered', 'borderedProminent'],
+        ['plain', 'plain', 'borderedProminent'],
+    ]) {
+        const menu = { items, button_style };
+        const webStyles = guestWebToolbarStyles(menu.button_style);
+        const [search, login, signup] = composeVisitorToolbar(CONFIG, menu, { visitorToolbar: false, webStyles });
+        assert.equal(search?.trigger?.style, secondary);
+        assert.equal(login?.props?.style, secondary);
+        assert.equal(signup?.props?.style, primary);
+    }
+    const menu = { items: [{ name: 'join', primary: 1 }], button_style: 'glass' };
+    const webStyles = guestWebToolbarStyles(menu.button_style);
+    assert.equal(composeVisitorToolbar(CONFIG, menu, { webStyles })[0]?.props?.style, 'glassProminent');
+    assert.equal(composeVisitorToolbar(CONFIG, menu)[0]?.props?.style, undefined);
+});
+
+test('Automatic on guest web respects project overrides and covers the mobile menu trigger', () => {
+    const webStyles = guestWebToolbarStyles('');
+    const menu = { items: [{ name: 'search' }, { name: 'login' }] };
+    const config = [
+        { component: 'search', trigger: { style: 'plain' } },
+        { component: 'link', una: 'login', props: { style: 'glass' } },
+        { component: 'menu_navigation', props: { auth: true } },
+    ];
+    const [search, login, navigation] = composeVisitorToolbar(config, menu, { webStyles });
+    assert.equal(search?.trigger?.style, 'plain');
+    assert.equal(login?.props?.style, 'glass');
+    assert.deepEqual(navigation?.props, { style: 'bordered', auth: true });
+    assert.deepEqual(composeVisitorToolbar(config, menu)[2]?.props, { auth: true });
 });

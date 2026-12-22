@@ -11,9 +11,58 @@
 
 class BxForumModule extends BxBaseModTextModule
 {
+    protected $_aCategories;
+
     function __construct(&$aModule)
     {
         parent::__construct($aModule);
+    }
+
+    /**
+     * The categories of the discussions, as the categories table has them: category id => row.
+     */
+    public function getCategories()
+    {
+        if($this->_aCategories === null)
+            $this->_aCategories = $this->_oDb->getCategories(['type' => 'all_with_key']);
+
+        return $this->_aCategories;
+    }
+
+    /**
+     * Whether a member may see the discussions of a category: a category with levels of
+     * its own (visible_for_levels) is for those levels only.
+     */
+    public function isCategoryVisible($iCategory, $iProfileId = 0)
+    {
+        $aCategories = $this->getCategories();
+        $iCategory = (int)$iCategory;
+
+        if(!isset($aCategories[$iCategory]))
+            return true;
+
+        return $this->_isCategoryVisible($aCategories[$iCategory], $iProfileId);
+    }
+
+    /**
+     * The ids of the categories the current member may not see: the ones with levels of
+     * their own which the member's level is not in.
+     */
+    public function getRestrictedCategoryIds()
+    {
+        $aResult = [];
+
+        foreach($this->getCategories() as $iCategory => $aCategory) {
+            if(!$this->_isCategoryVisible($aCategory))
+                $aResult[] = (int)$iCategory;
+        }
+
+        return $aResult;
+    }
+
+    protected function _isCategoryVisible($aCategory, $iProfileId = 0)
+    {
+        return empty($aCategory['visible_for_levels']) || BxDolAcl::getInstance()->isMemberLevelInSet($aCategory['visible_for_levels'], $iProfileId);
     }
 
     public function decodeDataApi ($aData, $bExtended = false)
@@ -783,16 +832,16 @@ class BxForumModule extends BxBaseModTextModule
      */
     public function serviceBrowseCategory($sUnitView = false, $bEmptyMessage = true, $bAjaxPaginate = true, $aParams = [])
     {
-        if (bx_is_api()){
-            return parent::serviceBrowseCategory($sUnitView, $bEmptyMessage, $bAjaxPaginate, []);
-        }
-        
         $sType = 'category';
         $iCategory = bx_process_input(bx_get('category'), BX_DATA_INT);
 
-        $aCategory = $this->_oDb->getCategories(array('type' => 'by_category', 'category' => $iCategory));
-        if(!empty($aCategory['visible_for_levels']) && !BxDolAcl::getInstance()->isMemberLevelInSet($aCategory['visible_for_levels']))
-            return $bEmptyMessage ? MsgBox(_t('_sys_txt_access_denied')) : '';
+        //--- A category with levels of its own is for those levels only, on the API as much as on the site.
+        if(!$this->isCategoryVisible($iCategory))
+            return $this->_bIsApi ? [bx_api_get_msg(_t('_sys_txt_access_denied'))] : ($bEmptyMessage ? MsgBox(_t('_sys_txt_access_denied')) : '');
+
+        if (bx_is_api()){
+            return parent::serviceBrowseCategory($sUnitView, $bEmptyMessage, $bAjaxPaginate, []);
+        }
 
         if($sUnitView != 'table') {
             $aParams = array_merge(['category' => $iCategory], $aParams);
@@ -1096,6 +1145,47 @@ class BxForumModule extends BxBaseModTextModule
     	$oForm->initChecker();
 
         return $oForm->getCode();
+    }
+
+    /**
+     * @return CHECK_ACTION_RESULT_ALLOWED if access is granted or error message if access is forbidden. So make sure to make strict(===) checking.
+     */
+    public function checkAllowedView($aDataEntry, $isPerformAction = false)
+    {
+        $mixedResult = $this->_checkAllowedViewByCategory($aDataEntry, $this->_iProfileId);
+        if($mixedResult !== CHECK_ACTION_RESULT_ALLOWED)
+            return $mixedResult;
+
+        return parent::checkAllowedView($aDataEntry, $isPerformAction);
+    }
+
+    /**
+     * @return CHECK_ACTION_RESULT_ALLOWED if access is granted or error message if access is forbidden. So make sure to make strict(===) checking.
+     */
+    public function checkAllowedViewForProfile($aDataEntry, $iProfileId, $isPerformAction = false)
+    {
+        $mixedResult = $this->_checkAllowedViewByCategory($aDataEntry, $iProfileId);
+        if($mixedResult !== CHECK_ACTION_RESULT_ALLOWED)
+            return $mixedResult;
+
+        return parent::checkAllowedViewForProfile($aDataEntry, $iProfileId, $isPerformAction);
+    }
+
+    /**
+     * A discussion in a category with levels of its own is for those levels only, whoever wrote it.
+     */
+    protected function _checkAllowedViewByCategory($aDataEntry, $iProfileId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if(!is_array($aDataEntry))
+            return CHECK_ACTION_RESULT_ALLOWED;
+
+        $iCategory = (int)($aDataEntry[$CNF['FIELD_CATEGORY']] ?? 0);
+        if($iCategory && !$this->isCategoryVisible($iCategory, $iProfileId))
+            return _t('_sys_txt_access_denied');
+
+        return CHECK_ACTION_RESULT_ALLOWED;
     }
 
     public function checkAllowedSubscribe(&$aDataEntry, $isPerformAction = false)

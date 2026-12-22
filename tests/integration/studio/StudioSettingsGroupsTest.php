@@ -74,6 +74,7 @@ class StudioSettingsGroupsTest extends BxDolIntegrationTestCase
             ['cache', 'system_performance'],
             ['sys_ftp', 'advanced'],
             ['general', 'advanced'],
+            ['sys_metrics', 'advanced'],
         ];
     }
 
@@ -105,6 +106,14 @@ class StudioSettingsGroupsTest extends BxDolIntegrationTestCase
         $this->assertSame('sys_uploads', $this->categoryOfOption('sys_files_ext_dangerous'));
         $this->assertSame('sys_interface', $this->categoryOfOption('sys_fixed_header'));
         $this->assertSame('hidden', $this->categoryOfOption('sys_cron_time'));
+        $this->assertSame('hidden', $this->categoryOfOption('sys_cron_success_time'));
+        $this->assertSame('hidden', $this->categoryOfOption('sys_ssl_expiry_time'));
+    }
+
+    public function testMetricsOptionsAreInTheMetricsCategory(): void
+    {
+        foreach (['sys_metrics_enabled', 'sys_metrics_token', 'sys_metrics_active', 'sys_metrics_cache_time'] as $sOption)
+            $this->assertSame('sys_metrics', $this->categoryOfOption($sOption), $sOption);
     }
 
     public function testOldSystemCategoryIsEmptyAndHidden(): void

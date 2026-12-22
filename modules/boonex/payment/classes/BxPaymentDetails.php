@@ -43,10 +43,12 @@ class BxPaymentDetails extends BxBaseModPaymentDetails
      */
     public function serviceGetBlockDetails($iUserId = BX_PAYMENT_EMPTY_ID, $mixedPaymentProvider = false)
     {
-        if(!$this->_oModule->isLogged())
+        $iLoggedId = $this->_oModule->getProfileId();
+        if(!$iLoggedId)
             return ($sMsg = $this->_sLangsPrefix . 'err_required_login') && $this->_bIsApi ? [bx_api_get_msg($sMsg)] : MsgBox(_t($sMsg));
 
-        $iUserId = $iUserId != BX_PAYMENT_EMPTY_ID ? $iUserId : $this->_oModule->getProfileId();
+        if($iUserId == BX_PAYMENT_EMPTY_ID || ($iUserId != $iLoggedId && !$this->_oModule->_isAdministrator()))
+            $iUserId = $iLoggedId;
 
         $aPaymentProviders = [];
         if(!$mixedPaymentProvider) {

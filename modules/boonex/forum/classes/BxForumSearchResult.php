@@ -140,7 +140,14 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                 break;
 
             case 'updated':
-                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_UPDATED']);
+                $sUrl = $CNF['URL_UPDATED'];
+                // The default installation puts Recently updated on the overview.
+                // Keep a dedicated page when a site has one.
+                if(preg_match('~^page\.php\?i=([a-zA-Z0-9_-]+)$~D', $sUrl, $aMatch) && !BxDolPageQuery::getPageObjectNameByURI($aMatch[1])) {
+                    $aOverview = BxDolPageQuery::getPageObject($CNF['OBJECT_PAGE_OVERVIEW']);
+                    $sUrl = !empty($aOverview['uri']) ? 'page.php?i=' . $aOverview['uri'] : $CNF['URL_HOME'];
+                }
+                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($sUrl);
                 $this->aCurrent['title'] = _t('_bx_forum_page_title_browse_updated');
                 $this->aCurrent['rss']['link'] = 'modules/?r=forum/rss/' . $sMode;
                 $this->aCurrent['sorting'] = 'updated';
@@ -193,6 +200,20 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
 
         $this->addConditionsForPrivateContent($CNF, $oProfileAuthor);
         $this->addCustomConditions($CNF, $oProfileAuthor, $sMode, $aParams);
+    }
+
+    protected function addCustomConditions($CNF, $oProfile, $sMode, $aParams)
+    {
+        parent::addCustomConditions($CNF, $oProfile, $sMode, $aParams);
+
+        //--- Discussions in categories the viewer may not see
+        $aRestrictedCategories = $this->oModule->getRestrictedCategoryIds();
+        if(!empty($aRestrictedCategories))
+            $this->aCurrent['restriction']['categoryLevels'] = [
+                'value' => $aRestrictedCategories,
+                'field' => $CNF['FIELD_CATEGORY'],
+                'operator' => 'not in',
+            ];
     }
 
     function getAlterOrder()

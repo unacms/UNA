@@ -41,16 +41,16 @@ export const settingsInputs = {
         // Padding is 1px under the 12/16px text inset (and 6/8px top) because the 1px border of `base`
         // makes it up: text starts where the wells' content and the adaptive label do.
         size:{
-            small: 'px-2.75 py-1.25 leading-4 min-h-9 rounded-control-sm',
-            regular: 'px-2.75 py-1.75 leading-5 min-h-11 rounded-xl',
+            small: 'px-2.75 py-1.25 leading-4 min-h-control-small rounded-control-sm',
+            regular: 'px-2.75 py-1.75 leading-5 min-h-control-regular rounded-xl',
             // 52px, the height of a large NeoButton.
-            large: 'px-3.75 py-1.75 leading-6 min-h-13 rounded-xl',
+            large: 'px-3.75 py-1.75 leading-6 min-h-control-large rounded-xl',
         },
         // Height-only tokens for chip wells / wrappers that bring their own padding.
         surface_size:{
-            small: 'min-h-9',
-            regular: 'min-h-11',
-            large: 'min-h-13',
+            small: 'min-h-control-small',
+            regular: 'min-h-control-regular',
+            large: 'min-h-control-large',
         },
         // Position of the 20px icons inside inputs (start/end decorators, the select chevron):
         // as far from the side as from the top and bottom.
@@ -89,6 +89,13 @@ export const settingsInputs = {
             rest: 'shadow-input-outline dark:shadow-input-outline-deep web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-ring/25!',
             focused: 'shadow-input-focus dark:shadow-input-focus-deep',
             invalid: 'shadow-input-invalid web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-destructive/25!',
+            // Android keeps the `rest` shadow in every state (a new one drops the field's padding) and shows
+            // focus and errors with a 1px border, transparent at rest.
+            android: {
+                base: 'border border-transparent',
+                focused: 'border-ring',
+                invalid: 'border-destructive',
+            },
         },
         // A box that holds bare inputs (the date picker's time box): the same ring, and the same focus
         // ring and halo while any input inside has focus.
@@ -131,7 +138,7 @@ export const settingsInputs = {
     switcher: {
         // Container (height/padding via size.*)
         'u-controls-switcher-container':
-            'items-center flex-row-reverse justify-between gap-x-2 min-w-12  flex-auto  shadow-input-outline dark:shadow-input-outline-deep bg-card ',
+            'items-center flex-row justify-between gap-x-2 min-w-12 flex-auto  shadow-input-outline dark:shadow-input-outline-deep bg-card ',
         // The caption keeps the input's text inset; the toggle sits as far from the right edge
         // as from the top and bottom (28px toggle: 8px in a regular 44px row, 12px in a large 52px one).
         size: {
@@ -149,37 +156,13 @@ export const settingsInputs = {
         // Text
         'u-controls-switcher-text': 'text-card-foreground text-base flex-1 ',
 
-        // Track
-        'u-controls-switcher-track':
-            'flex-row items-center rounded-full shrink-0 web:transition-colors web:duration-200',
-        'u-controls-switcher-track-regular': 'h-7 w-14 px-1 ',
-        'u-controls-switcher-track-small': 'h-4 w-8 px-0.5 ',
-        'u-controls-switcher-track-large': 'h-8 w-16 px-1',
+        // Track and thumb geometry is shared with the animation in lib/switch-geometry.ts.
+        'u-controls-switcher-track': 'flex-row items-center rounded-full shrink-0 web:transition-colors web:duration-200',
         'u-controls-switcher-track-disabled': 'opacity-50',
-
-        // Thumb (position/scale animated in `ui/atoms/switcher.tsx` — no CSS transform transition)
-        'u-controls-switcher-thumb':
-            'rounded-full bg-white/90 shadow-sm',
-        'u-controls-switcher-thumb-regular': 'h-5 w-7 ',
-        'u-controls-switcher-thumb-small': 'h-3 w-4  ',
-        'u-controls-switcher-thumb-large': 'h-6 w-8 ',
-
-        // Thumb travel distance in px (rem=16). Used by Animated spring in switcher atom.
-        thumb_travel: {
-            small: 12,
-            regular: 20,
-            large: 24,
-        },
-
-        // Legacy active translate classes (unused by animated switcher; kept for forks)
-        'u-controls-switcher-thumb-active-regular': 'translate-x-5',
-        'u-controls-switcher-thumb-active-small': 'translate-x-3',
-        'u-controls-switcher-thumb-active-large': 'translate-x-6',
-
-        // Track Colors
-        'u-controls-switcher-track-col':
-            ' bg-border  ',
-        'u-controls-switcher-track-active-col': 'bg-primary ',
+        'u-controls-switcher-thumb': 'rounded-full bg-white shadow-sm',
+        'u-controls-switcher-thumb-glass': 'bg-white/80 web:backdrop-blur-sm web:shadow-btn-glass',
+        'u-controls-switcher-track-col': 'bg-neutral-300 dark:bg-neutral-600 shadow-input-outline dark:shadow-input-outline-deep',
+        'u-controls-switcher-track-active-col': 'bg-primary',
     },
     checkbox: {
         // Container

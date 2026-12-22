@@ -1,28 +1,27 @@
 import { memo } from "react";
 import dynamic from 'next/dynamic';
-import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
-// Each content unit is its own chunk (see lib/dynamic-fallback.js).
-const UnitGroup = dynamic(() => import('./bx-groups'), { loading: DynamicFallback });
-const UnitSpace = dynamic(() => import('./bx-spaces'), { loading: DynamicFallback });
-const UnitAd = dynamic(() => import('./bx-ads'), { loading: DynamicFallback });
-const UnitChannel = dynamic(() => import('./bx-channels'), { loading: DynamicFallback });
-const UnitEvent = dynamic(() => import('./bx-events'), { loading: DynamicFallback });
-const UnitForum = dynamic(() => import('./bx-forum'), { loading: DynamicFallback });
-const UnitMarket = dynamic(() => import('./bx-market'), { loading: DynamicFallback });
-const UnitOrg = dynamic(() => import('./bx-organizations'), { loading: DynamicFallback });
-const UnitPerson = dynamic(() => import('./bx-persons'), { loading: DynamicFallback });
-const UnitDefault = dynamic(() => import('./default'), { loading: DynamicFallback });
-const UnitPosts = dynamic(() => import('./bx-posts'), { loading: DynamicFallback });
-const UnitCourses = dynamic(() => import('./bx-courses'), { loading: DynamicFallback });
-const UnitJob = dynamic(() => import('./bx-jobs'), { loading: DynamicFallback });
-const UnitVideos = dynamic(() => import('./bx-videos'), { loading: DynamicFallback });
-const UnitPoll = dynamic(() => import('./bx-polls'), { loading: DynamicFallback });
-const UnitProject = dynamic(() => import('./bx-projects'), { loading: DynamicFallback });
-const UnitTasksTimer = dynamic(() => import('./bx-tasks-timer'), { loading: DynamicFallback });
-const UnitTasks = dynamic(() => import('./bx-tasks'), { loading: DynamicFallback });
-const UnitAlbums = dynamic(() => import('./bx-albums'), { loading: DynamicFallback });
-const UnitPrivate = dynamic(() => import('./private'), { loading: DynamicFallback });
+// Keep the chunks separate. The list or feed owns the Suspense boundary.
+const UnitGroup = dynamic(() => import('./bx-groups'));
+const UnitSpace = dynamic(() => import('./bx-spaces'));
+const UnitAd = dynamic(() => import('./bx-ads'));
+const UnitChannel = dynamic(() => import('./bx-channels'));
+const UnitEvent = dynamic(() => import('./bx-events'));
+const UnitForum = dynamic(() => import('./bx-forum'));
+const UnitMarket = dynamic(() => import('./bx-market'));
+const UnitOrg = dynamic(() => import('./bx-organizations'));
+const UnitPerson = dynamic(() => import('./bx-persons'));
+const UnitDefault = dynamic(() => import('./default'));
+const UnitPosts = dynamic(() => import('./bx-posts'));
+const UnitCourses = dynamic(() => import('./bx-courses'));
+const UnitJob = dynamic(() => import('./bx-jobs'));
+const UnitVideos = dynamic(() => import('./bx-videos'));
+const UnitPoll = dynamic(() => import('./bx-polls'));
+const UnitProject = dynamic(() => import('./bx-projects'));
+const UnitTasksTimer = dynamic(() => import('./bx-tasks-timer'));
+const UnitTasks = dynamic(() => import('./bx-tasks'));
+const UnitAlbums = dynamic(() => import('./bx-albums'));
+const UnitPrivate = dynamic(() => import('./private'));
 export const componentsMapDefault = {
     'bx_groups': memo(UnitGroup),
     'bx_spaces': memo(UnitSpace),

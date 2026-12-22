@@ -207,12 +207,15 @@ html {
     min-height: 2.75rem;
     max-width: 100%;
 }
+.bx-main.bx-pt-application .bx-ti-logo {
+    --bx-app-logo-size: calc(2.25rem * var(--bx-header-logo-scale, 1));
+}
 /* The logo at the sidebar's scale: the mark 36px tall (the logo's height), the text in proportion; the template sets the
    header's size on the image itself. */
 .bx-main.bx-pt-application .bx-app-sidebar-logo :is(img, svg) {
     width: auto !important;
     max-width: 100%;
-    height: 2.25rem !important;
+    height: var(--bx-app-logo-size) !important;
 }
 /* The button shows what a press does: panel-left-close while the sidebar is open, panel-left-open while it is narrow. */
 .bx-main.bx-pt-application .bx-app-sidebar-icon-open {
@@ -330,7 +333,7 @@ html {
         justify-content: center; /* the 36px mark in the link's 44px target */
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo:not(:has(#bx-mark)) img {
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
         object-fit: cover;
         object-position: left center;
     }
@@ -339,7 +342,7 @@ html {
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo #bx-mark {
         display: block !important;
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo #bx-mark-dark {
         display: none !important;
@@ -349,7 +352,7 @@ html {
     }
     .dark .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo #bx-mark-dark {
         display: block !important;
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-tools {
         flex-direction: column;
@@ -410,7 +413,7 @@ html {
     /* The drawer's first row also holds Search, Add and its close button (44px each): the logo's mark, as the narrow sidebar
        shows it. */
     .bx-main.bx-pt-application .bx-app-sidebar-logo:not(:has(#bx-mark)) img {
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
         object-fit: cover;
         object-position: left center;
     }
@@ -419,7 +422,7 @@ html {
     }
     .bx-main.bx-pt-application .bx-app-sidebar-logo #bx-mark {
         display: block !important;
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
     }
     .bx-main.bx-pt-application .bx-app-sidebar-logo #bx-mark-dark {
         display: none !important;
@@ -429,7 +432,7 @@ html {
     }
     .dark .bx-main.bx-pt-application .bx-app-sidebar-logo #bx-mark-dark {
         display: block !important;
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
     }
     .bx-main.bx-pt-application #bx-toolbar {
         background-color: rgb(255 255 255 / 0.6);
@@ -455,7 +458,7 @@ html {
     /* The logo 36px tall, as in the sidebar (the template sets the standard header's size on the image itself). */
     .bx-main.bx-pt-application .bx-app-header-logo :is(img, svg) {
         width: auto !important;
-        height: 2.25rem !important;
+        height: var(--bx-app-logo-size) !important;
     }
     .bx-main.bx-pt-application .bx-main-content {
         height: auto;
@@ -500,7 +503,7 @@ html {
 /* Phones: the header has room for the logo's mark only (Designer's mark where the site has one, else the logo's first 36px). */
 @media (max-width: 639.98px) {
     .bx-main.bx-pt-application .bx-app-header-logo :is(img, svg) {
-        width: 2.25rem !important;
+        width: var(--bx-app-logo-size) !important;
         object-fit: cover;
         object-position: left center;
     }

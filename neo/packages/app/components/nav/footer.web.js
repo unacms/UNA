@@ -2,7 +2,7 @@ import Link from 'app/ui/atoms/link';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography'
 import { appSetting } from 'app/lib/util'
-import { useCurrentUser } from 'app/context/user';
+import { useCurrentUser, getMessengerUnread } from 'app/context/user';
 import Profile from 'app/ui/molecules/profile/profile';
 import { usePathname } from 'app/lib/hooks/router';
 import { getFriendsCounter } from 'app/customization/functions';
@@ -240,7 +240,7 @@ function MenuBottomItem({ link, tabKey, rootUrl, title, badge, icon, isActive, i
     const { currentUser } = useCurrentUser();
     // The icon's hover motion is CSS, keyed on the link's `group` class.
     const useAnimatedIcon = animated === true;
-    const badgeText = tabBadgeText({ rootUrl, badge, notifCount, messengerCount: currentUser?.counters?.bx_messenger_new_messages, iFrCounter });
+    const badgeText = tabBadgeText({ rootUrl, badge, notifCount, messengerCount: getMessengerUnread(currentUser), iFrCounter });
 
     const handlePress = useCallback(() => {
         rememberSelectedTab(tabKey, { fromPress: true });

@@ -8,6 +8,14 @@ const UNA_MENU_BUTTON_STYLES: Readonly<Record<string, { style: string; primarySt
     plain: { style: 'plain', primaryStyle: 'borderedProminent' },
 };
 
+/** A guest toolbar on the web keeps UNA's regular look on Automatic, even below the desktop breakpoint.
+ * An older menu with no style field leaves the client's defaults in place. */
+export function guestWebToolbarStyles(style: unknown) {
+    if (style === '') return UNA_MENU_BUTTON_STYLES.regular;
+    return typeof style === 'string' && Object.hasOwn(UNA_MENU_BUTTON_STYLES, style)
+        ? UNA_MENU_BUTTON_STYLES[style] : undefined;
+}
+
 /** UNA's button sizes of a menu (`button_size`, `BxDolMenu::BUTTON_SIZE_*`): NeoButton's control sizes of the same names. */
 const UNA_MENU_BUTTON_SIZES = new Set(['mini', 'small', 'regular', 'large']);
 

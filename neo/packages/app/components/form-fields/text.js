@@ -1,6 +1,6 @@
 import Field from './_field';
 import { Input } from 'app/design/controls'
-import { useFormField } from 'app/lib/form/use-form-field';
+import { useFormField, autofillSyncProps } from 'app/lib/form/use-form-field';
 
 function getTextFieldInputMode(props) {
     const caption = String(props.caption || '');
@@ -76,6 +76,7 @@ export default function FormFieldText(props) {
                 placeholder={placeholder}
                 placeholderTextColor={placeholderTextColor}
                 onChangeText={field.onChange}
+                {...autofillSyncProps(field.value, field.onChange)}
                 onFocus={onFocus}
                 onBlur={onBlur}
                 value={String(field.value)}

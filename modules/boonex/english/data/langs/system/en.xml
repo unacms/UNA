@@ -2193,6 +2193,7 @@
     <string name="_adm_stg_cpt_option_sys_header_width_application_visitor"><![CDATA[Header width on Application pages for visitors]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_member"><![CDATA[Header width on Standard pages for members]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_visitor"><![CDATA[Header width on Standard pages for visitors]]></string>
+    <string name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Last successful cron run]]></string>
     <string name="_adm_stg_cpt_option_sys_cron_time"><![CDATA[Last cron execution time]]></string>
     <string name="_adm_stg_cpt_option_sys_update_time"><![CDATA[Last update]]></string>
     <string name="_adm_stg_cpt_option_sys_upgrade_channel"><![CDATA[Update channel]]></string>
@@ -2239,7 +2240,6 @@
     <string name="_adm_stg_cpt_option_sys_push_default"><![CDATA[Provider]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_app_id"><![CDATA[OneSignal: App ID]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_rest_api"><![CDATA[OneSignal: REST API Key]]></string>
-    <string name="_adm_stg_cpt_option_sys_push_onesignal_short_name"><![CDATA[OneSignal: Short name (required only for http sites. It must match the Subdomain you entered on the Web Push settings on the OneSignal dashboard)]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_safari_id"><![CDATA[OneSignal: Apple Safari Web ID on the Web Push settings]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_app_id"><![CDATA[WonderPush: App ID]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_access_token"><![CDATA[WonderPush: access token]]></string>
@@ -2249,6 +2249,7 @@
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start"><![CDATA[Number of messages to send from Push queue per run]]></string>
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start_to_recipient"><![CDATA[Number of messages to send from Push queue per run to some recipient]]></string>
     <string name="_adm_stg_cpt_option_sys_alerts_stats"><![CDATA[Alerts/hooks stats]]></string>
+    <string name="_adm_stg_cpt_option_sys_sitemap_limit_module"><![CDATA[Sitemap: maximum entries per app]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_default"><![CDATA[Provider]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_sid"><![CDATA[Twilio: Account SID]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_token"><![CDATA[Twilio: Auth token]]></string>
@@ -2298,6 +2299,9 @@
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Editor files uploaded before this time open by links without a signature]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Live search results]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Set the maximum number of results displayed in Live Search suggestion box.]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = no caching]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Prometheus metrics are served at {0}]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Sent as "Authorization: Bearer <token>". Generated automatically when empty. The endpoint is off while it is empty.]]></string>
     <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Operators get an Edit mode switch on pages, to change text, HTML and raw HTML blocks, block titles, menu items and form field captions right where they are.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Profile search results]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Set the maximum number of results displayed per page in Profile Search.]]></string>
@@ -2331,6 +2335,7 @@
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Smooth corners]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Smooth corner multiplier]]></string>
     <string name="_adm_stg_cpt_option_sys_ssl_allow_untrusted"><![CDATA[cURL - trust unsigned certificates or not verified hosts]]></string>
+    <string name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Site certificate expiry time]]></string>
     <string name="_adm_stg_cpt_option_sys_csp_frame_ancestors"><![CDATA['Content-Security-Policy: frame-ancestors' header value]]></string>
     <string name="_adm_stg_cpt_option_sys_x_frame_options"><![CDATA['X-Frame-Options' header value (Off - don't send this header)]]></string>
     <string name="_adm_stg_cpt_option_sys_samesite_cookies"><![CDATA[SameSite value for sensitive cookies]]></string>
@@ -2363,6 +2368,11 @@
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Filter out labels from hashtag suggestion list]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Maximum hashtags per post]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Maximum mentions per post]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Enabled metrics]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Cache time, seconds]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Use a number from 0 to 3600.]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Enable metrics endpoint]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Access token]]></string>
     <string name="_adm_stg_cpt_option_sys_attach_links_max"><![CDATA[Maximum attached links per post (0 = no limit)]]></string>
     <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Allow posting to a context from the privacy field]]></string>
     <string name="_adm_stg_cpt_option_sys_hide_post_to_context_for_privacy"><![CDATA[Hide post to context for modules in Privacy field]]></string>
@@ -2526,6 +2536,7 @@
 	<string name="_adm_stg_cpt_category_sys_connections"><![CDATA[Outgoing connections]]></string>
 	<string name="_adm_stg_cpt_type_advanced"><![CDATA[Advanced]]></string>
 	<string name="_adm_stg_cpt_category_sys_logs"><![CDATA[Logs]]></string>
+	<string name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Metrics]]></string>
 	<string name="_adm_stg_cpt_category_sys_interface"><![CDATA[Interface]]></string>
 	<string name="_adm_stg_cpt_category_sys_studio"><![CDATA[Studio]]></string>
 	<string name="_adm_stg_cpt_category_sys_ftp"><![CDATA[FTP]]></string>
@@ -4278,6 +4289,7 @@
     <string name="_sys_menu_item_title_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_menu_item_title_search"><![CDATA[Search]]></string>
     <string name="_sys_menu_item_title_switch_language"><![CDATA[Language]]></string>
+    <string name="_sys_menu_item_title_switch_language_auto"><![CDATA[System ({0})]]></string>
     <string name="_sys_menu_item_title_switch_language_current"><![CDATA[Language: {0}]]></string>
     <string name="_sys_menu_item_title_color_scheme"><![CDATA[Theme]]></string>
     <string name="_sys_menu_item_title_switch_language_mask"><![CDATA[{1} {0}]]></string>
@@ -5689,6 +5701,8 @@
 	<string name="_vote_err_reaction_not_available"><![CDATA[This reaction is not available.]]></string>
 	<string name="_vote_err_reactions_limit"><![CDATA[You can give up to {0} reactions.]]></string>
 	<string name="_vote_err_duplicate_vote"><![CDATA[Duplicate vote]]></string>
+        <string name="_vote_n_reactions"><![CDATA[{0} reactions]]></string>
+        <string name="_vote_n_reactions_one"><![CDATA[{0} reaction]]></string>
         <string name="_vote_n_votes"><![CDATA[{0} votes]]></string>
 	<string name="_vote_n_votes_one"><![CDATA[{0} vote]]></string>
 	<string name="_week_fri"><![CDATA[Friday]]></string>
@@ -5817,4 +5831,9 @@
     <string name="_favorite_popup_title_edit_list"><![CDATA[Edit list]]></string>
     <string name="_adm_bp_txt_section_search"><![CDATA[Search in this section]]></string>
     <string name="_adm_bp_txt_section_search_info"><![CDATA[A Search button in the section’s title row (or its tab row), which searches the section’s content.]]></string>
+    <string name="_sys_metric_cron_last_success"><![CDATA[Last successful cron run]]></string>
+    <string name="_sys_metric_ssl_cert_expiry"><![CDATA[Site certificate expiry]]></string>
+    <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
+    <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
+    <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
 </resources>

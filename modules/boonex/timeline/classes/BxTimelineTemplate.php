@@ -267,6 +267,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ));
     }
 
+    private function getFeedPageSizes($aItems)
+    {
+        $aSizes = [];
+        foreach ($aItems as $aItem) {
+            $aSizes[$aItem['name']] = $this->_oConfig->getPerPage($aItem['name']);
+        }
+        return $aSizes;
+    }
+
     public function getViewsBlock($aParams)
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
@@ -300,9 +309,18 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $sTitle = _t('_bx_timeline_page_block_title_views_' . $aParams['view']);
 
         if ($this->_bIsApi) {
+            if ($bSwitcher) {
+                $aFeeds['page_sizes'] = $this->getFeedPageSizes($aFeeds['items']);
+            }
             $aData = $this->getViewBlock($aParams);
             return [
-                'content' => [bx_api_get_block('browse', array_merge(['unit' => 'feed', 'data' => $aData, 'feeds' => $aFeeds], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
+                'content' => [bx_api_get_block('browse', array_merge([
+                    'unit' => 'feed',
+                    'data' => $aData,
+                    'feeds' => $aFeeds,
+                    'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
+                    'params' => array_merge($aParams, ['feed_switcher' => true]),
+                ], $this->getHasMoreApi(), ['empty_state' => $this->getModule()->getEmptyStateApi()]))],
                 'menu' => $bSwitcher ? $oMenu->getCodeAPI() : ''
             ];
         }
@@ -351,10 +369,14 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(empty($aItem['name']))
                 continue;
 
-            $aItems[] = [
+            $aFeed = [
                 'name' => $aItem['name'],
                 'title' => isset($aItem['title']) ? strip_tags((string)$aItem['title']) : ''
             ];
+            if (!empty($aItem['icon']) && is_string($aItem['icon'])) {
+                $aFeed['icon'] = $aItem['icon'];
+            }
+            $aItems[] = $aFeed;
         }
 
         $aNames = array_column($aItems, 'name');
@@ -756,6 +778,31 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         }
     }
 
+    /** The same visible posts and pagination for a guest profile page and its feed endpoint. */
+    public function getViewBlockApi($aParams)
+    {
+        $this->_bPostsHasMore = null;
+        $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions_all'));
+        if(!$oMenuActions)
+            $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions'));
+
+        $oMenuManage = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_manage'));
+
+        $aPosts = $this->getPosts(array_merge($aParams, ['return_data_type' => 'array']));
+        $this->_primePostsApiProfiles($aPosts);
+
+        foreach($aPosts as &$aPost) {
+            $aPost = array_merge($aPost, [
+                'menu_actions' => $oMenuActions,
+                'menu_manage' => $oMenuManage
+            ]);
+
+            $aPost = $this->_getPostApi($aPost, $aParams);
+        }
+
+        return $aPosts;
+    }
+
     public function getViewBlock($aParams)
     {
         $oModule = $this->getModule();
@@ -767,25 +814,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(defined('BX_API_PAGE'))
                 return [];
 
-            $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions_all'));
-            if(!$oMenuActions)
-                $oMenuActions = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_actions'));
-
-            $oMenuManage = BxDolMenu::getObjectInstance($this->_oConfig->getObject('menu_item_manage'));
-
-            $aPosts = $this->getPosts(array_merge($aParams, ['return_data_type' => 'array']));
-            $this->_primePostsApiProfiles($aPosts);
-
-            foreach($aPosts as &$aPost) {
-                $aPost = array_merge($aPost, [
-                    'menu_actions' => $oMenuActions,
-                    'menu_manage' => $oMenuManage
-                ]);
-
-                $aPost = $this->_getPostApi($aPost, $aParams);
-            }
-
-            return $aPosts;
+            return $this->getViewBlockApi($aParams);
         }
 
         list($sContent, $sLoadMore, $sBack, $sEmpty, $iEvent, $bEventsToLoad) = $this->getPosts($aParams);
@@ -2673,7 +2702,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     'is_form' => false, 
                 ]], 'TemplCmtsServices');
 
-                if(!empty($aCmts['data']) && is_array($aCmts['data'])) {
+                // fetched newest first; shown oldest first unless the site wants the newest on top
+                if(!empty($aCmts['data']) && is_array($aCmts['data']) && getParam('bx_timeline_preload_comments_newest_first') != 'on') {
                     $aCmts['data'] = array_reverse($aCmts['data']);
                 }
                 $aEvent['cmts'] = $aCmts;
@@ -3482,6 +3512,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         // A gallery slide takes the full card width, including on wide profile pages.
         // A single photo may share the attachments gallery with a video.
         $bGallery = $sDisplay == BX_TIMELINE_ML_GALLERY || (is_array($mixedLayout) && ($mixedLayout['layout'] ?? '') == BX_TIMELINE_ML_GALLERY);
+        $bGuestSlides = $bViewItem && $sDisplay == BX_TIMELINE_ML_GALLERY && !$this->_bIsApi && !isLogged();
         $sImageAttrSizes = $bViewItem || $bGallery ? '100vw' : '(min-width: 768px) 500px, 100vw';
 
         /*
@@ -3501,10 +3532,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             if(empty($sImageSrc))
                 continue;
 
-            $sImageAttrSrcset = '';
+            $aCandidates = [];
             foreach($aImageSizes as $sSize => $sWidth)
-                if(isset($aImage['src_' . $sSize]))
-                    $sImageAttrSrcset .= $aImage['src_' . $sSize] . ' ' . $sWidth . ', ';
+                if(!empty($aImage['src_' . $sSize]))
+                    $aCandidates[$sSize] = $aImage['src_' . $sSize] . ' ' . $sWidth;
 
             $iImageIndex++;
             if($iTotal > 1)
@@ -3512,12 +3543,48 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             else
                 $sImageAlt = $sImageTitle !== '' ? $sImageTitle : _t('_bx_timeline_txt_image_alt');
 
-            $sImage = $this->parseImage($sImageSrc, array(
+            $aImageAttrs = [
                 'class' => $sStylePrefix . '-item-image',
-                'srcset' => trim($sImageAttrSrcset, ", "),
                 'sizes' => $sImageAttrSizes,
                 'alt' => $sImageAlt
-            ));
+            ];
+
+            // Resolve just the leading candidate at render time. Feed data is shared across views.
+            $sTranscoder = '';
+            if($bGuestSlides && $aCandidates) {
+                $aImageAttrs['fetchpriority'] = $iImageIndex == 1 ? 'high' : 'low';
+                if($iImageIndex == 1)
+                    $sTranscoder = $this->_oConfig->getObject('transcoder_photos_big');
+            }
+
+            if($bViewItem && $mixedLayout === true && $iTotal == 1 && !$this->_bIsApi && !isLogged() &&
+                !empty($aImage['cover_storage']) && !empty($aImage['id']) && $aCandidates) {
+                $oStorage = BxDolStorage::getObjectInstance($aImage['cover_storage']);
+                if($oStorage && ($aDimensions = $oStorage->getStoredImageDimensions($aImage['id']))) {
+                    $aImageAttrs += $aDimensions;
+                    $aImageAttrs['fetchpriority'] = 'high';
+                    $sTranscoder = $aImage['cover_transcoder'] ?? '';
+                }
+            }
+
+            if($sTranscoder && ($aReady = $this->_getReadyTimelinePhoto($aImage, $sTranscoder, 'src_orig', $bGuestSlides))) {
+                $aCandidates['orig'] = $aReady['url'] . ' ' . $aImageSizes['orig'];
+                if($sImageSrc === $aImage['src_orig'])
+                    $sImageSrc = $aReady['url'];
+
+                if($bGuestSlides && $aReady['width'] && ($aMedium = $this->_getOpeningSlideMedium($aImage, $aReady))) {
+                    // Only this density-independent pair has known widths on the first visit.
+                    $aCandidates = [
+                        $aMedium['url'] . ' ' . $aMedium['width'] . 'w',
+                        $aReady['url'] . ' ' . $aReady['width'] . 'w',
+                    ];
+                    $aImageAttrs['sizes'] = $this->_getOpeningSlideSizes();
+                    if($sImageSrc === $aImage['src_medium'])
+                        $sImageSrc = $aMedium['url'];
+                }
+            }
+            $aImageAttrs['srcset'] = implode(', ', $aCandidates);
+            $sImage = $this->parseImage($sImageSrc, $aImageAttrs);
 
             $aAttrs = array();
             if(isset($aImage['onclick']))
@@ -3539,6 +3606,39 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             'total' => $iTotal,
             'items' => $aTmplVarsImages
         );
+    }
+
+    private function _getReadyTimelinePhoto($aImage, $sTranscoder, $sKey, $bMeasure = true)
+    {
+        if(empty($aImage[$sKey]) || empty($aImage['id']))
+            return false;
+
+        $oImage = BxDolTranscoderImage::getObjectInstance($sTranscoder);
+        if(!($oImage instanceof BxDolTranscoderImage))
+            return false;
+
+        if($bMeasure)
+            return $oImage->getReadyMobileImage((int)$aImage['id'], $aImage[$sKey]);
+
+        $sUrl = $oImage->getReadyMobileImageUrl((int)$aImage['id'], $aImage[$sKey]);
+        return $sUrl ? ['url' => $sUrl] : false;
+    }
+
+    private function _getOpeningSlideMedium($aImage, $aLarge)
+    {
+        $sMedium = $this->_oConfig->getObject('transcoder_photos_medium');
+        $aMedium = $this->_getReadyTimelinePhoto($aImage, $sMedium, 'src_medium');
+        if(empty($aMedium['url']) || !$aMedium['width'] || $aMedium['width'] >= $aLarge['width'])
+            return false;
+
+        return $aMedium;
+    }
+
+    protected function _getOpeningSlideSizes()
+    {
+        // Page px-4 (_page_content_beg) and slide mx-3 or px-3 (type_post).
+        // A narrower Studio column can only reduce this upper bound.
+        return 'calc(100vw - 2rem - 1.5rem)';
     }
 
     protected function _getTmplVarsVideos($aVideos, $mixedLayout, &$aEvent, &$aBrowseParams)

@@ -11,7 +11,7 @@ const NATIVE_LIST_GC_MS = 30 * 60 * 1000
 
 /**
  * Conductor list: UniList query keyed by the active tab endpoint.
- * First page is fetched (skeletons until it returns).
+ * A guest page can already contain the first rows.
  *
  * Thin wrapper over `useUniListQuery` that pins the conductor-specific bits:
  * the endpoint comes from the route, the feed socket is always listened to,
@@ -30,6 +30,8 @@ const NATIVE_LIST_GC_MS = 30 * 60 * 1000
 export function useConductorList({
     route,
     queryKey,
+    guestPage,
+    guestPageUpdatedAt,
     enabled = true,
     deferNewItems = true,
     refetchOnWindowFocus = false,
@@ -46,6 +48,8 @@ export function useConductorList({
         queryKey,
         requestUrl: route?.endpoint?.request_url,
         defaultParams: route?.endpoint?.params,
+        guestPage,
+        guestPageUpdatedAt,
         enabled,
         deferNewItems,
         refetchOnWindowFocus,
@@ -53,6 +57,8 @@ export function useConductorList({
         gcTime: gcTime ?? (refetchOnWindowFocus ? undefined : NATIVE_LIST_GC_MS),
         listenPageReload,
         listenFeed: true,
+        // Edited posts are patched into lists of posts only (a notification may share a post's id).
+        isFeedList: route?.endpoint?.unit === 'feed',
         // the module's own entries changed (e.g. a project added by the agent)
         listenSocket: socketChannelForList(route?.endpoint?.module, currentUser?.id),
         matchesNewContent,

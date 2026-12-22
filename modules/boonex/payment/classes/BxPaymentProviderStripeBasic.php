@@ -586,19 +586,16 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if(empty($mixedPending) || empty($aPaid))
             return false;
 
-        $fChargeAmount = (float)$aPaid['amount'] / 100;
-        $sChargeCurrency = strtoupper($aPaid['currency']);
-
         if(is_string($mixedPending))
-            return $this->_oModule->_oDb->insertStrpPaymentPending($mixedPending, $fChargeAmount, $sChargeCurrency);
+            return $this->_oModule->_oDb->insertStrpPaymentPending($mixedPending, $aPaid['amount'], $aPaid['currency']);
 
-        if($this->_bCheckAmount && ((float)$mixedPending['amount'] != $fChargeAmount || strcasecmp($this->_oModule->_oConfig->getDefaultCurrencyCode(), $sChargeCurrency) !== 0))
+        if($this->_bCheckAmount && ((float)$mixedPending['amount'] != $aPaid['amount'] || strcasecmp($this->_oModule->_oConfig->getDefaultCurrencyCode(), $aPaid['currency']) !== 0))
             return false;
 
         if($mixedPending['type'] == BX_PAYMENT_TYPE_RECURRING)
             $this->_oModule->getObjectSubscriptions()->prolong($mixedPending);
 
-        return $this->_oModule->registerPayment($mixedPending);
+        return $this->_oModule->registerPayment($mixedPending, $aPaid);
     }
 
     protected function _processEventChargeRefunded(&$aEvent)
@@ -681,21 +678,22 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
 
         $aPending = $this->_oModule->_oDb->getOrderPending(['type' => 'order', 'order' => $sSubscriptionId]);
 
-        $aPaid = ['amount' => 0, 'currency' => ''];
-        if(!empty($oEvent->data->object->charge)) {
-            $oCharge = $this->_retrieveCharge($oEvent->data->object->charge);
-            if($oCharge)
-                $aPaid = [
-                    'amount' => $oCharge->amount,
-                    'currency' => $oCharge->currency
-                ];
-        }
-        else {
-            if(!empty($oEvent->data->object->amount_paid)) 
-                $aPaid['amount'] = $oEvent->data->object->amount_paid;
-            if(!empty($oEvent->data->object->currency))
-                $aPaid['currency'] = $oEvent->data->object->currency;
-        }
+        $aPaid = ['amount' => false, 'currency' => ''];
+        if(($sCharge = $oEvent->data->object->charge ?? '') && ($oCharge = $this->_retrieveCharge($sCharge)))
+            $aPaid = [
+                'amount' => $oCharge->amount ?? false,
+                'currency' => $oCharge->currency ?? ''
+            ];
+        else 
+            $aPaid = [
+                'amount' => $oEvent->data->object->amount_paid ?? false,
+                'currency' => $oEvent->data->object->currency ?? ''
+            ];
+
+        if($aPaid['amount'] !== false)
+            $aPaid['amount'] = (float)$aPaid['amount'] / 100;
+        if($aPaid['currency'] !== '')
+            $aPaid['currency'] = strtoupper($aPaid['currency']);
 
         return [!empty($aPending) && is_array($aPending) ? $aPending : $sSubscriptionId, $aPaid];
     }

@@ -406,8 +406,20 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
 
         if (isset($aClasses['copyright']))
             $this->assertStringContainsString('bx-menu-item-inplace', $aClasses['copyright'], 'The copyright notice is marked.');
-        if (isset($aClasses['switch_template']))
-            $this->assertStringContainsString('bx-menu-item-inplace', $aClasses['switch_template'], 'The design switcher shows its title.');
+        if (isset($aClasses['switch_template'])) {
+            // Test both Navigation choices without changing the installed site's menu.
+            $aMenu = BxDolMenuQuery::getMenuObject('sys_footer');
+            $aRaw = array_column((new BxDolMenuQuery($aMenu))->getMenuItemsFromSet('sys_footer'), null, 'name');
+            $aMenu['menu_items'] = [array_merge($aRaw['switch_template'], ['icon' => 'palette', 'icon_only' => 0])];
+            $oLabeled = new BxTemplMenuFooter($aMenu, BxDolTemplate::getInstance());
+            $this->assertStringContainsString('bx-menu-item-inplace', $oLabeled->getMenuItems()[0]['class_add'], 'The visible Design label can be edited.');
+
+            $aMenu['menu_items'][0]['icon_only'] = 1;
+            $oIcon = new BxTemplMenuFooter($aMenu, BxDolTemplate::getInstance());
+            $aIcon = $oIcon->getMenuItems()[0];
+            $this->assertStringContainsString('bx-menu-item-icon-only', $aIcon['class_add']);
+            $this->assertStringNotContainsString('bx-menu-item-inplace', $aIcon['class_add'], 'There is no text to edit on an icon.');
+        }
         if (isset($aClasses['switch_language']))
             $this->assertStringNotContainsString('bx-menu-item-inplace', $aClasses['switch_language'], 'The language switcher shows a code.');
 

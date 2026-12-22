@@ -2165,6 +2165,7 @@
     <string name="_adm_stg_cpt_option_sys_header_width_application_visitor"><![CDATA[Ширина шапки на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_member"><![CDATA[Ширина шапки на обычных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_visitor"><![CDATA[Ширина шапки на обычных страницах для гостей]]></string>
+    <string name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Последний успешный запуск планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_cron_time"><![CDATA[Дата последнего запуска планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_update_time"><![CDATA[Последнее обновление]]></string>
     <string name="_adm_stg_cpt_option_sys_upgrade_channel"><![CDATA[Канал обновлений]]></string>
@@ -2211,7 +2212,6 @@
     <string name="_adm_stg_cpt_option_sys_push_default"><![CDATA[Поставщик]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_app_id"><![CDATA[OneSignal: App ID]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_rest_api"><![CDATA[OneSignal: REST API Key]]></string>
-    <string name="_adm_stg_cpt_option_sys_push_onesignal_short_name"><![CDATA[OneSignal: Короткое имя (требуется только если у вас https сайт. Оно должно совпадать с поддоменом, введёным, в настройках пуш оповещений на OneSignal)]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_safari_id"><![CDATA[OneSignal: Apple Safari Web ID в натройках Web Push]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_app_id"><![CDATA[WonderPush: ID приложения]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_access_token"><![CDATA[WonderPush: Токен доступа]]></string>
@@ -2221,6 +2221,7 @@
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start"><![CDATA[Количество сообщенией, отправляемое из Push очереди при каждом запуске]]></string>
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start_to_recipient"><![CDATA[Количество сообщенией, отправляемое из Push очереди одному и тому же получателю при каждом запуске]]></string>
     <string name="_adm_stg_cpt_option_sys_alerts_stats"><![CDATA[Статистика оповещений/хуков]]></string>
+    <string name="_adm_stg_cpt_option_sys_sitemap_limit_module"><![CDATA[Карта сайта: максимум записей на приложение]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_default"><![CDATA[Поставщик]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_sid"><![CDATA[Twilio: SID учетной записи]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_token"><![CDATA[Twilio: Токен аутентификации]]></string>
@@ -2271,6 +2272,9 @@
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Результаты интерактивного поиска]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых в поле предложений интерактивного поиска.]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = без кеширования]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Метрики Prometheus доступны по адресу {0}]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Передаётся как "Authorization: Bearer <токен>". Создаётся автоматически, если пусто. Пока токена нет, эндпоинт отключён.]]></string>
     <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Операторы получают на страницах переключатель «Режим правки», чтобы менять прямо на месте текстовые, HTML- и raw-блоки, заголовки блоков, пункты меню и подписи полей форм.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Результаты поиска профилей]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых на странице поиска профиля.]]></string>
@@ -2303,6 +2307,7 @@
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Плавные углы]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Множитель плавных углов]]></string>
     <string name="_adm_stg_cpt_option_sys_ssl_allow_untrusted"><![CDATA[cURL - доверять неподписанным сертификатам или неподтвержденным хостам]]></string>
+    <string name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Дата окончания сертификата сайта]]></string>
     <string name="_adm_stg_cpt_option_sys_csp_frame_ancestors"><![CDATA[Значение заголовка 'Content-Security-Policy: frame-ancestors']]></string>
     <string name="_adm_stg_cpt_option_sys_x_frame_options"><![CDATA[Значение заголовка 'X-Frame-Options' (Off - отключить заголовок)]]></string>
     <string name="_adm_stg_cpt_option_sys_samesite_cookies"><![CDATA[Значение "SameSite" для конфиденциальных Cookie]]></string>
@@ -2335,6 +2340,11 @@
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Отфильтровать ярлыки из списка предлагаемых хэштегов]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Максимум хештегов в публикации]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Максимум упоминаний в публикации]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Включённые метрики]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Время кеширования, секунды]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Укажите число от 0 до 3600.]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Включить эндпоинт метрик]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Токен доступа]]></string>
     <string name="_adm_stg_cpt_option_sys_attach_links_max"><![CDATA[Максимум прикреплённых ссылок в публикации (0 = без ограничений)]]></string>
     <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Включить возможность добавления контента в контекст, используя поле "Конфиденциальность"]]></string>
     <string name="_adm_stg_cpt_option_sys_hide_post_to_context_for_privacy"><![CDATA[Скрыть из поля "Конфиденциальность" возможность добавления контента в контекст модулей]]></string>
@@ -2498,6 +2508,7 @@
     <string name="_adm_stg_cpt_category_sys_connections"><![CDATA[Исходящие соединения]]></string>
     <string name="_adm_stg_cpt_type_advanced"><![CDATA[Дополнительно]]></string>
     <string name="_adm_stg_cpt_category_sys_logs"><![CDATA[Журналы]]></string>
+    <string name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Метрики]]></string>
     <string name="_adm_stg_cpt_category_sys_interface"><![CDATA[Интерфейс]]></string>
     <string name="_adm_stg_cpt_category_sys_studio"><![CDATA[Студия]]></string>
     <string name="_adm_stg_cpt_category_sys_ftp"><![CDATA[FTP]]></string>
@@ -4248,6 +4259,7 @@
     <string name="_sys_menu_item_title_privacy"><![CDATA[Конфиденциальность]]></string>
     <string name="_sys_menu_item_title_search"><![CDATA[Поиск]]></string>
     <string name="_sys_menu_item_title_switch_language"><![CDATA[Язык]]></string>
+    <string name="_sys_menu_item_title_switch_language_auto"><![CDATA[Системный ({0})]]></string>
     <string name="_sys_menu_item_title_switch_language_current"><![CDATA[Язык: {0}]]></string>
     <string name="_sys_menu_item_title_color_scheme"><![CDATA[Тема]]></string>
     <string name="_sys_menu_item_title_switch_language_mask"><![CDATA[{1} {0}]]></string>
@@ -5344,7 +5356,7 @@
     <string name="_sys_txt_access_denied_title"><![CDATA[Нет доступа]]></string>
     <string name="_sys_txt_accessibility_contrast"><![CDATA[Увеличение контраста]]></string>
     <string name="_sys_txt_accessibility_density"><![CDATA[Компактный режим]]></string>
-    <string name="_sys_txt_accessibility_motion"><![CDATA[Уменьшение движения]]></string>
+    <string name="_sys_txt_accessibility_motion"><![CDATA[Снижение анимации]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Ваш аккаунт ожидает одобрения, пожалуйста, дождитесь его активации.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[Это Ваш профиль, Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
@@ -5606,6 +5618,9 @@
 	<string name="_vote_err_reaction_not_available"><![CDATA[Эта реакция недоступна.]]></string>
 	<string name="_vote_err_reactions_limit"><![CDATA[Можно поставить не больше {0} реакций.]]></string>
 	<string name="_vote_err_duplicate_vote"><![CDATA[Повторный голос]]></string>
+        <string name="_vote_n_reactions"><![CDATA[{0} реакций]]></string>
+        <string name="_vote_n_reactions_few"><![CDATA[{0} реакции]]></string>
+        <string name="_vote_n_reactions_one"><![CDATA[{0} реакция]]></string>
         <string name="_vote_n_votes"><![CDATA[{0} голосов]]></string>
 	<string name="_vote_n_votes_few"><![CDATA[{0} голоса]]></string>
 	<string name="_vote_n_votes_one"><![CDATA[{0} голос]]></string>
@@ -5727,4 +5742,9 @@
   <string name="_favorite_popup_title_edit_list"><![CDATA[Изменить список]]></string>
   <string name="_adm_bp_txt_section_search"><![CDATA[Поиск в разделе]]></string>
   <string name="_adm_bp_txt_section_search_info"><![CDATA[Кнопка «Поиск» в строке заголовка раздела (или в строке вкладок), которая ищет по содержимому раздела.]]></string>
+  <string name="_sys_metric_cron_last_success"><![CDATA[Последний успешный запуск планировщика]]></string>
+  <string name="_sys_metric_ssl_cert_expiry"><![CDATA[Окончание сертификата сайта]]></string>
+  <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
+  <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
+  <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
 </resources>

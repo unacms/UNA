@@ -1,9 +1,11 @@
-<div class="bx-menu-accessibility flex flex-col gap-1 px-2">
+<div class="bx-menu-accessibility bx-switch-menu">
     <bx_repeat:rows>
-        <div class="group flex items-center gap-2 min-h-11 ps-2 pe-3 rounded-xl transition-colors duration-150 ease-out hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14]" data-bx-a11y-switch="__name__">
-            <span class="flex-none flex items-center justify-center w-8 h-8 rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] group-hover:bg-gray-950/[0.12] dark:group-hover:bg-gray-50/[0.15] group-active:bg-gray-950/[0.18] dark:group-active:bg-gray-50/[0.22] text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 transition-colors duration-150 ease-out [&>*]:w-5 [&>*]:h-5" aria-hidden="true">__icon__</span>
-            <span class="flex-1 min-w-0 text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 transition-colors duration-150 ease-out">__title__</span>
-            <div class="flex-none">__switcher__</div>
+        <div class="bx-switcher-cont bx-a11y-switch off bx-switch-small __style_class__" data-bx-a11y-switch="__name__">
+            <button class="bx-switch-row group" type="button" role="switch" aria-checked="false" data-cuelume-toggle>
+                <span class="flex-none flex items-center justify-center bx-menu-icon-circle rounded-full bg-gray-950/[0.06] dark:bg-gray-50/[0.08] group-hover:bg-gray-950/[0.12] dark:group-hover:bg-gray-50/[0.15] group-active:bg-gray-950/[0.18] dark:group-active:bg-gray-50/[0.22] text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 transition-colors duration-150 ease-out" aria-hidden="true">__icon__</span>
+                <span class="bx-switch-label flex-1 text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 transition-colors duration-150 ease-out">__title__</span>
+                <span class="bx-switch-track" aria-hidden="true"></span>
+            </button>
         </div>
     </bx_repeat:rows>
 </div>

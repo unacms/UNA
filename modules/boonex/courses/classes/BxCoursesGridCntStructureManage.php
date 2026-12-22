@@ -293,7 +293,7 @@ class BxCoursesGridCntStructureManage extends BxTemplGrid
         if($this->_iLevel != $this->_iLevelMax)
             return $this->_bIsApi ? [] : '';
 
-        $mixedCounters = '';
+        $mixedCounters = $this->_bIsApi ? [] : '';
         if(!empty($mixedValue) && ($aCounters = json_decode(html_entity_decode($mixedValue), true)))
             $mixedCounters = $this->_oModule->_oTemplate->getCounters($aCounters);
 

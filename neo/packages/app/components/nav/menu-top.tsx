@@ -1,3 +1,4 @@
+import { useLayoutSettings } from 'app/context/layout-settings';
 import type { ComponentType } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
@@ -17,7 +18,7 @@ import type { HeaderAlign } from 'app/lib/header-layout';
 import { MENU_HIGHLIGHT_BAR_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight';
 import { navbarBoxWidth, navbarRowStart, navbarRowWidth, navbarTabBox, navbarTabsThatFit, navbarUnfittedTabSide } from 'app/lib/navbar-fit';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarBarClass, navbarLookPadding, navbarRadiusValue, navbarSkeleton, navbarSkeletonLabelWidth, resolveNavbarLook, type NavbarLook, type NavbarSkeleton } from 'app/lib/navbar-size';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarSize, navbarBarClass, navbarLookPadding, navbarRadiusValue, navbarSkeleton, navbarSkeletonLabelWidth, resolveNavbarLook, type NavbarLook, type NavbarSkeleton } from 'app/lib/navbar-size';
 import { NavbarLookContext } from 'app/components/nav/navbar-look';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -50,10 +51,15 @@ let __menuTopFit: { signature: string; available: number; count: number; box: nu
 // back (`-ms-13`), so the line breaks where the fit puts More (`navbarUnfittedTabSide`, lib/navbar-fit.ts, with the
 // test that the two agree): the same tabs in the same place, and only More is missing until the bar is measured.
 const UNFITTED_BAR = 'flex-wrap web:overflow-y-clip';
+function useCompactHeights(): NavbarLook['compactHeights'] {
+    const { densityPref } = useLayoutSettings();
+    return densityPref === 'compact' ? appSetting('theme', 'neo_button', 'compactHeights') : undefined;
+}
+
 // The current tab's fill at the tabs' height and corners, over the theme's regular ones; a tab smaller than the bar is in
 // its middle (the bar's `items-center`), and so is the fill.
 function indicatorShapeStyle(look: NavbarLook): Record<string, string | number> {
-    const height = NAVBAR_SIZES[look.size].height;
+    const height = navbarSize(look).height;
     const shape = { height, borderRadius: navbarRadiusValue(look) };
     return look.size === 'regular' ? shape : { ...shape, top: '50%', bottom: 'auto', marginTop: -height / 2 };
 }
@@ -61,13 +67,14 @@ function indicatorShapeStyle(look: NavbarLook): Record<string, string | number> 
 // The bar is the regular tabs' height (`layout.header.content_center`, h-11): large tabs make it theirs, or the first line
 // (clipped until the fit is measured) would cut them.
 function navbarBarHeight(look: NavbarLook): { height: number } | null {
-    const height = NAVBAR_SIZES[look.size].height;
+    const height = navbarSize(look).height;
+    if (look.compactHeights?.regular) return { height: Math.max(look.compactHeights.regular, height) };
     return height > NAVBAR_SIZES.regular.height ? { height } : null;
 }
 
 // The room each tab keeps depends on More's width, so on the tabs' size (lib/navbar-size.ts `unfitted`).
 function unfittedTabClass(index: number, count: number, moreAlways: boolean, look: NavbarLook = NAVBAR_LOOK_DEFAULT): string {
-    const UNFITTED_TAB = NAVBAR_SIZES[look.size].unfitted;
+    const UNFITTED_TAB = navbarSize(look).unfitted;
     const { takeBack, reserve } = navbarUnfittedTabSide(index, count, moreAlways);
     if (takeBack) return reserve ? UNFITTED_TAB.both : UNFITTED_TAB.takeBack;
     return reserve ? UNFITTED_TAB.reserve : '';
@@ -175,7 +182,10 @@ function useNavbarItems(ownMenu: string | null | undefined) {
     }, [currentUser, launcherItems, useSiteMenu, menu, siteMenuData, staticNavbar, siteTabs]);
 
     // The tabs' size and shape: the UNA menu's (Studio > Navigation > a menu > Button size, Button shape); pinned tabs are regular.
-    const look = useMemo(() => (useSiteMenu ? resolveNavbarLook(siteMenuData) : NAVBAR_LOOK_DEFAULT), [useSiteMenu, siteMenuData]);
+    const compactHeights = useCompactHeights();
+    const look = useMemo(() => ({
+        ...(useSiteMenu ? resolveNavbarLook(siteMenuData) : NAVBAR_LOOK_DEFAULT), compactHeights,
+    }), [useSiteMenu, siteMenuData, compactHeights]);
     // Which menu is loading, for its placeholders: the visitors' Site menu is a few text links, not Main menu's tabs.
     const isVisitorSiteMenu = !!menu && menu === appSetting('menu_items', 'objects', 'site_visitor');
     // The menu's own outline, when the page header has it for this menu (UNA sends it with the page) and no tab limit is pinned.
@@ -195,12 +205,13 @@ const SKELETON_LABEL_WIDTHS = ['w-10', 'w-12', 'w-11'];
  * than a bar holds: the row shows the ones that fit.
  */
 function MenuTopSkeleton({ className, maxWidth, skeleton }: Readonly<{ className: string; maxWidth?: number; skeleton: NavbarSkeleton }>) {
-    const { look, count, icons, more, items } = skeleton;
-    const spec = NAVBAR_SIZES[look.size];
+    const { count, icons, more, items } = skeleton;
+    const look = { ...skeleton.look, compactHeights: useCompactHeights() };
+    const spec = navbarSize(look);
     const text = look.size === 'mini' ? 'h-3' : 'h-4';
     // Each placeholder is the bar's height with its pill in the middle, as a smaller tab is in the bar's middle: the row
     // wraps from the top, so its first line stays the one the bar shows.
-    const slot = { height: Math.max(NAVBAR_SIZES.regular.height, spec.height) };
+    const slot = { height: Math.max(look.compactHeights?.regular ?? NAVBAR_SIZES.regular.height, spec.height) };
     return (
         <Row className={`${className} ${UNFITTED_BAR}`} style={{ maxWidth, width: maxWidth ?? '100%', ...navbarBarHeight(look) }} role="navigation" aria-label="Primary" aria-busy>
             {Array.from({ length: count }, (_, index) => (
@@ -227,7 +238,7 @@ export default function MenuTop({ url, uri, align = 'center', menu }: Readonly<M
     const marksOn = useInplaceMarksOn();
     const menuMarks = marksOn ? inplaceMenuMarks(siteMenu) : {};
     const hasMarks = !!menuMarks['data-inplace-menu'];
-    const sizeSpec = NAVBAR_SIZES[look.size];
+    const sizeSpec = navbarSize(look);
 
     const [containerLayout, setContainerLayout] = useState<BarLayout>({ x: 0, width: 0, measured: false });
     const handleContainerLayout = (layout: LayoutBox) => setContainerLayout((prev) => nextContainerLayout(prev, layout));
@@ -488,7 +499,7 @@ function tabKey(item: MenuItem | undefined): string {
  * size (a copy wider than the bar would otherwise widen the page), aria-hidden and invisible, with no links in it.
  */
 function MenuTopProbe({ items, t, onWidth, look }: Readonly<{ items: MenuItem[]; t: Translate; onWidth: (key: string, width: number) => void; look: NavbarLook }>) {
-    const spec = NAVBAR_SIZES[look.size];
+    const spec = navbarSize(look);
     return (
         <View aria-hidden className="absolute inset-0 overflow-hidden invisible pointer-events-none">
             <Row className="absolute left-0 top-0 w-max gap-2">

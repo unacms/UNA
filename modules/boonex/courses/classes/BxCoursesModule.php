@@ -121,8 +121,8 @@ class BxCoursesModule extends BxBaseModGroupsModule
 
         $iEntryId = (int)$aNode['entry_id'];
         $aEntryInfo = $this->_oDb->getContentInfoById($iEntryId);
-        if($this->checkAllowedView($aEntryInfo) !== CHECK_ACTION_RESULT_ALLOWED)
-            return ['code' => 2];
+        if(!isLogged() || ($mixedCheck = $this->checkAllowedPass($aEntryInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return ['code' => 2, 'msg' => $mixedCheck ?? _t('_sys_txt_access_denied')];
 
         $iProfileId = bx_get_logged_profile_id();
         if($this->isNodePassed($iProfileId, $iNodeId)) {
@@ -153,18 +153,18 @@ class BxCoursesModule extends BxBaseModGroupsModule
     {
         $iNow = time();
         $iProfileId = bx_get_logged_profile_id();
-        
+
         $aData = $this->_oDb->getContentData([
             'sample' => 'id',
             'id' => $iDataId
         ]);
-        
+
         if(empty($aData) || !is_array($aData))
             return ['code' => 1];
 
         $aEntryInfo = $this->_oDb->getContentInfoById($aData['entry_id']);
-        if($this->checkAllowedView($aEntryInfo) !== CHECK_ACTION_RESULT_ALLOWED)
-            return ['code' => 2];
+        if(!$iProfileId || ($mixedCheck = $this->checkAllowedPass($aEntryInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return ['code' => 2, 'msg' => $mixedCheck ?? _t('_sys_txt_access_denied')];
 
         $this->_oDb->insertContentData2Users([
             'data_id' => $iDataId, 
@@ -470,6 +470,10 @@ class BxCoursesModule extends BxBaseModGroupsModule
         if(!$aNode || !is_array($aNode) || $aNode['entry_id'] != $iContentId)
             return $this->_bIsApi ? [] : MsgBox(_t('_sys_txt_not_found'));
 
+        $aEntryInfo = $this->_oDb->getContentInfoById($iContentId);
+        if(($mixedCheck = $this->checkAllowedPass($aEntryInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : MsgBox($mixedCheck);
+
         if($iUsage === false && ($_iUsage = bx_get('usage')) !== false)
             $iUsage = (int)$_iUsage;
 
@@ -479,6 +483,27 @@ class BxCoursesModule extends BxBaseModGroupsModule
         ]);
 
         return $this->_bIsApi ? [bx_api_get_block('lesson_structure', $mixedResult)] : $mixedResult;
+    }
+
+    public function checkAllowedPass($aDataEntry, $isPerformAction = false)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        if(!$aDataEntry || !is_array($aDataEntry) || $aDataEntry[$CNF['FIELD_STATUS']] != 'active')
+            return _t('_sys_txt_not_found');
+
+        // moderator and owner always have access
+        if($aDataEntry[$CNF['FIELD_AUTHOR']] == $this->_iProfileId || $this->_isModerator($isPerformAction))
+            return CHECK_ACTION_RESULT_ALLOWED;
+
+        if(($aCheck = $this->checkAllowedView($aDataEntry)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $aCheck[CHECK_ACTION_MESSAGE];
+
+        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PASS']);
+        if($oPrivacy && !$oPrivacy->check($aDataEntry[$CNF['FIELD_ID']], $this->_iProfileId))
+            return _t('_sys_txt_access_denied');
+
+        return CHECK_ACTION_RESULT_ALLOWED;
     }
 
     public function checkAllowedHide($aDataEntry, $isPerformAction = false)

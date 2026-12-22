@@ -21,7 +21,7 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
     /** Menus whose guest links the sitemap lists. */
     public const MENUS = ['sys_site', 'sys_site_visitor', 'sys_homepage', 'sys_footer'];
 
-    /** At most this many entries of one module, newest first. */
+    /** At most this many entries of one module, newest first, unless the hidden option sys_sitemap_limit_module (Developer) sets another number. */
     public const LIMIT_MODULE = 1000;
 
     /** A sitemap file may list 50,000 links at most. */
@@ -63,6 +63,11 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
         if(BX_DOL_STUDIO_FOLDER == 'studio')
             $aLines[] = 'Disallow: ' . $sPath . '/studio/';
 
+        // Only the public form itself. The trailing anchor excludes every
+        // query string and suffix, which still match the broader rule below.
+        if($this->isDiscoveryAvailable())
+            $aLines[] = 'Allow: ' . $sPath . '/searchKeyword.php$';
+
         $aLines = array_merge($aLines, [
             'Disallow: ' . $sPath . '/searchKeyword.php',
             'Disallow: ' . $sPath . '/searchKeywordContent.php',
@@ -72,6 +77,68 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
         ]);
 
         return implode("\n", $aLines) . "\n";
+    }
+
+    /**
+     * Public discovery advertises only the guest sitemap. Never make the
+     * result depend on the requester being signed in or on a page exception.
+     */
+    public function isDiscoveryAvailable(): bool
+    {
+        if(getParam('sys_lock_from_unauthenticated') || getParam('sys_maintenance_mode'))
+            return false;
+
+        $sNoindex = getenv('UNA_NOINDEX');
+        $sEnvironment = getenv('RAILWAY_ENVIRONMENT_NAME');
+        if(($sNoindex !== false && $sNoindex !== '0') || ($sEnvironment !== false && ($sEnvironment !== 'production' || $sNoindex !== '0')))
+            return false;
+
+        $sHost = parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST);
+        if(!$sHost || !filter_var($sHost, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || !filter_var(BX_DOL_URL_ROOT, FILTER_VALIDATE_URL))
+            return false;
+
+        if(is_file(BX_DIRECTORY_PATH_ROOT . 'sitemap.xml'))
+            return true;
+
+        foreach(BxDolRewriteRulesQuery::getActiveRules() as $aRule)
+            if(preg_match('#' . $aRule['preg'] . '#i', 'sitemap.xml'))
+                return true;
+
+        return false;
+    }
+
+    /** Mirror NEO's llms.txt without reading any profile or content records. */
+    public function getSiteGuide(): string
+    {
+        $sHost = parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST);
+        return implode("\n", [
+            '# ' . $sHost,
+            '',
+            '> Public pages on ' . $sHost . '. Some features require an account.',
+            '',
+            '## Navigation',
+            '',
+            '- [Home](' . BX_DOL_URL_ROOT . ')',
+            '- [Public sitemap](' . BX_DOL_URL_ROOT . 'sitemap.xml)',
+            '- [Crawler rules](' . BX_DOL_URL_ROOT . 'robots.txt)',
+            '',
+        ]);
+    }
+
+    /** Agent resource discovery manifest for the same public sitemap. */
+    public function getResourceManifest(): array
+    {
+        $sHost = parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST);
+        return ['entries' => [[
+            'identifier' => 'urn:air:' . $sHost . ':site:sitemap',
+            'displayName' => $sHost . ' public sitemap',
+            'type' => 'application/xml',
+            'url' => BX_DOL_URL_ROOT . 'sitemap.xml',
+            'representativeQueries' => [
+                'Where can I find public pages on ' . $sHost . '?',
+                'What is the sitemap for ' . $sHost . '?',
+            ],
+        ]]];
     }
 
     /**
@@ -109,6 +176,15 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * How many entries of one module the sitemap lists: the sys_sitemap_limit_module option, else LIMIT_MODULE; never more than a file holds.
+     */
+    public function getLimitModule()
+    {
+        $iLimit = (int)getParam('sys_sitemap_limit_module');
+        return $iLimit > 0 ? min($iLimit, self::LIMIT_TOTAL) : self::LIMIT_MODULE;
+    }
+
+    /**
      * Public entries of one content module.
      * @param string $sModule module name
      * @return array of ['loc' => absolute URL, 'lastmod' => unix time or 0]
@@ -132,7 +208,7 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
             'field_status' => $CNF['FIELD_STATUS'] ?? '',
             'field_status_admin' => $CNF['FIELD_STATUS_ADMIN'] ?? '',
             'profile_type' => $oModule instanceof BxBaseModProfileModule ? $sModule : '',
-            'limit' => self::LIMIT_MODULE,
+            'limit' => $this->getLimitModule(),
         ];
 
         $oCf = BxDolContentFilter::getInstance();

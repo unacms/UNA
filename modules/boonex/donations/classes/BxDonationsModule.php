@@ -63,6 +63,16 @@ class BxDonationsModule extends BxBaseModGeneralModule
         if($fAmount < $CNF['PARAM_OTHER_PRICE_MIN'])
             return echoJson(['msg' => _t('_bx_donations_err_min_value', _t_format_currency($CNF['PARAM_OTHER_PRICE_MIN'], getParam($CNF['PARAM_AMOUNT_PRECISION'])))]);
 
+        //--- The amount is typed in a popup, not in a form, so the form token is sent with the request and checked here.
+        //--- The token is not deleted: the popup stays on the page, so a failed attempt has to be retryable.
+        $sToken = bx_process_input(bx_get('csrf_token'));
+        if(!BxDolForm::isCsrfTokenValid($sToken, false))
+            return echoJson(['msg' => _t('_sys_txt_form_submission_error_csrf_expired')]);
+
+        //--- A donation is paid by an account, so a visitor without one gets no plan and leaves no row behind.
+        if(!bx_get_logged_profile_id())
+            return echoJson(['redirect' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=login'))]);
+
         $iOwner = $this->_oConfig->getOwner();
         $sModule = $this->getName();
         $iTypeId = $this->_oDb->insertType(array(

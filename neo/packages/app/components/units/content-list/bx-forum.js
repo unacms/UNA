@@ -357,6 +357,7 @@ Units.Small = function Small({ data, module }) {
                                     {...data?.author_data}
                                     displayType="unit_wo_info"
                                     displaySize="2xs"
+                                    className="min-w-control-mini min-h-control-mini items-center justify-center"
                                     emulate
                                 />
                             </View>

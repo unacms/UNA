@@ -1,4 +1,6 @@
 {
+    "This post is no longer available": "This post is no longer available",
+    "You can't view this post": "You can't view this post",
     "wiki_empty_page": "Nothing here yet",
     "app_name": "UNA",
     "poll_show_poll": "Show poll",
@@ -136,6 +138,7 @@
     "login_feature_meet": "Meet new people",
     "login_feature_discover": "Discover cool spaces",
     "login_feature_share": "Share your ideas",
+    "skip_to_main_content": "Skip to main content",
     "login_modal_title": "Already have an account?",
     "login_modal_text": "Enter your email and password to sign in",
     "login_modal_fp": "Forgot password?",
@@ -261,5 +264,6 @@
     "Thread": "Thread",
     "View thread": "View thread",
     "thread_replies": "{{count}} reply",
-    "thread_replies_plural": "{{count}} replies"
+    "thread_replies_plural": "{{count}} replies",
+    "Rate the app": "Rate the app"
 }

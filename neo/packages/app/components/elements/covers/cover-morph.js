@@ -52,6 +52,7 @@ export default function CoverMorph({
     const {
         collapsed,
         onSlotLayout,
+        onBarLayout,
         onInnerLayout,
         onPinnedRowsLayout,
         onRootLayout,
@@ -125,6 +126,7 @@ export default function CoverMorph({
                     suppressContextSelector={suppressContextSelector}
                     suppressCoverBackButton={suppressCoverBackButton}
                     onSlotLayout={onSlotLayout}
+                    onBarLayout={onBarLayout}
                 >
                     {sceneHeader}
                 </CoverMorphBody>
@@ -158,6 +160,7 @@ export default function CoverMorph({
                     suppressContextSelector={suppressContextSelector}
                     suppressCoverBackButton={suppressCoverBackButton}
                     onSlotLayout={onSlotLayout}
+                    onBarLayout={onBarLayout}
                 />
                 <View onLayout={onPinnedRowsLayout}>
                     {sceneHeader}

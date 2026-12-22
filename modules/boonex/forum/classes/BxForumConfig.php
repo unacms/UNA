@@ -157,6 +157,7 @@ class BxForumConfig extends BxBaseModTextConfig
             'OBJECT_SCORES' => 'bx_forum',
             'OBJECT_FAVORITES' => 'bx_forum',
             'OBJECT_FEATURED' => 'bx_forum',
+            'OBJECT_PAGE_OVERVIEW' => 'bx_forum_overview',
             'OBJECT_CATEGORY' => 'bx_forum_cats',
             'OBJECT_COMMENTS' => 'bx_forum',
             'OBJECT_NOTES' => 'bx_forum_notes',

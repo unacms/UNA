@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * API v2 for Albums (bx_albums, BxAlbumsApiV2 on the text base), over real HTTP: albums each test
@@ -195,6 +197,63 @@ class ApiV2AlbumsTest extends ApiV2TestCase
         $this->assertSame(404, $this->http('GET', 'albums/' . $aAlbum['id'], $aAuth)['status']);
         $this->assertSame(404, $this->http('GET', 'albums/' . $aAlbum['id'] . '/items', $aAuth)['status']);
         $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_albums_files2albums` WHERE `content_id` = :id", ['id' => (int)$aAlbum['id']]));
+    }
+
+    // getPageAPI defines BX_API_PAGE for the process. Other API tests exercise standalone services.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testGuestPhotoCanonicalIgnoresAlbumContext(): void
+    {
+        // Use the installed account to create a fixture without sending a new account notification.
+        $oAuthor = BxDolProfile::getInstanceByAccount($this->bxAccount('admin')->id());
+        $sToken = $this->profileToken($oAuthor->id());
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aAlbum = $this->makeAlbum($aAuth, 'ApiV2Test public album', ['Pier.png']);
+        $oModule = BxDolModule::getInstance('bx_albums');
+        $iId = $oModule->_oDb->getMediaListByContentId($aAlbum['id'])[0]['id'];
+        $sUri = $oModule->_oConfig->CNF['URI_VIEW_MEDIA'];
+        $sKey = 'BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI($sUri);
+        $aGet = $_GET;
+        $oTemplate = BxDolTemplate::getInstance();
+        $oState = new ReflectionProperty($oTemplate, 'aPage');
+        $aState = $oState->getValue($oTemplate);
+        try {
+            $this->bxBecomeGuest();
+            $_GET = ['i' => $sUri, 'id' => $iId, 'context' => 'album', 'utm_source' => 'test'];
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $oPage = BxDolPage::getObjectInstanceByURI($sUri);
+            $oPage->getCode();
+            $this->assertSame(1, preg_match_all('/<link rel="canonical" href="([^"]+)"/', $oTemplate->getMetaInfo(), $aLinks));
+            $this->assertSame($oModule->_oConfig->getMediaUrl($iId), html_entity_decode($aLinks[1][0]));
+
+            $_GET['api'] = 1;
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $aData = BxDolPage::getObjectInstanceByURI($sUri)->getPageAPI();
+            $this->assertSame(bx_api_get_relative_url($oModule->_oConfig->getMediaUrl($iId)), $aData['meta']['canonical_path'] ?? null);
+
+            foreach(['URI_EDIT_MEDIA', 'URI_MOVE_MEDIA', 'URI_DELETE_MEDIA'] as $sAction) {
+                $sActionUri = $oModule->_oConfig->CNF[$sAction];
+                $_GET['i'] = $sActionUri;
+                $sActionKey = 'BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI($sActionUri);
+                unset($GLOBALS['bxDolClasses'][$sActionKey]);
+                $oAction = BxDolPage::getObjectInstanceByURI($sActionUri);
+                unset($GLOBALS['bxDolClasses'][$sActionKey]);
+                $this->assertArrayNotHasKey('canonical_path', $oAction->getPageAPI()['meta'] ?? [], $sActionUri);
+            }
+            $_GET['i'] = $sUri;
+
+            $oDb = BxDolDb::getInstance();
+            $oDb->query('UPDATE `bx_albums_albums` SET `allow_view_to` = :privacy WHERE `id` = :id', ['privacy' => BX_DOL_PG_MEONLY, 'id' => $aAlbum['id']]);
+            $oDb->cleanMemoryAll();
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $aData = BxDolPage::getObjectInstanceByURI($sUri)->getPageAPI();
+            $this->assertArrayNotHasKey('canonical_path', $aData['meta'] ?? []);
+        } finally {
+            $_GET = $aGet;
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            $oState->setValue($oTemplate, $aState);
+        }
     }
 
     public function testListsWithPreviewsAndAnEmptyAlbum(): void

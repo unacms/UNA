@@ -80,8 +80,11 @@
 .bx-def-z-index-front {
     z-index:100;
 }
+:root {
+    --bx-z-index-nav: 5000;
+}
 .bx-def-z-index-nav {
-    z-index:5000;
+    z-index: var(--bx-z-index-nav);
 }
 .bx-def-z-index-overlay {
     z-index:9700;

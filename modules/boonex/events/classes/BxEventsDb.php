@@ -125,6 +125,30 @@ class BxEventsDb extends BxBaseModGroupsDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    private function getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing)
+    {
+        // Include earlier starts once at the left edge of the buffered calendar.
+        // Reminder queries still use the start time alone.
+        $sStart = '`bx_events_data`.`date_start` >= :timestamp_min';
+        if ($bIncludeOngoing) {
+            $sStart = "($sStart OR `bx_events_data`.`date_end` > :overlap_min)";
+            $aBindings['overlap_min'] = $aBindings['timestamp_min'];
+        }
+
+        // search for regular events
+        $a = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`,
+        `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 0 AS `repeating`
+            FROM `bx_events_data` $sJoin
+            WHERE `bx_events_data`.`status`='active' AND `bx_events_data`.`status_admin`='active' AND $sStart AND `bx_events_data`.`date_start` <= :timestamp_max $sWhere
+        ", 'id', $aBindings);
+
+        // Only starts on this day replace a generated occurrence of the same series.
+        $aStarting = $bIncludeOngoing && $a
+            ? array_filter($a, static fn($aRow) => $aRow['date_start'] >= $aBindings['timestamp_min'])
+            : $a;
+        return [$a, array_keys($aStarting ?: [])];
+    }
+
     public function getEntriesByDate($sDateFrom, $sDateTo, $iEventId = 0, $aSQLPart = array())
     {
         $CNF = &$this->_oConfig->CNF;
@@ -181,15 +205,11 @@ class BxEventsDb extends BxBaseModGroupsDb
                 $sWhere .= " AND `bx_events_data`.`id` = :event ";
             }
 
-            // search for regular events
-            $a = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, 
-            `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 0 AS `repeating`
-                FROM `bx_events_data` $sJoin 
-                WHERE `bx_events_data`.`status`='active' AND `bx_events_data`.`status_admin`='active' AND `bx_events_data`.`date_start` >= :timestamp_min AND `bx_events_data`.`date_start` <= :timestamp_max $sWhere
-            ", 'id', $aBindings);
-
-            if ($a)
-                $sWhere .= " AND `bx_events_data`.`id` NOT IN(" . $this->implode_escape(array_keys($a)) . ") ";
+            $bIncludeOngoing = $oDateIter == $oDateFrom && !empty($aSQLPart['include_ongoing']);
+            [$a, $aStartingIds] = $this->getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing);
+            if ($aStartingIds) {
+                $sWhere .= " AND `bx_events_data`.`id` NOT IN(" . $this->implode_escape($aStartingIds) . ") ";
+            }
 
             $aRepeating = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 1 AS `repeating`
                 FROM `bx_events_data`

@@ -9,9 +9,10 @@ import { siteOriginFor } from '../lib/site-origin';
  * search (NEO_NOINDEX) names no sitemap; crawlers may still come in to read its pages' noindex.
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-    const origin = siteOriginFor((await headers()).get('host'));
+    const host = (await headers()).get('host');
+    const origin = siteOriginFor(host);
     return {
         rules: { userAgent: '*', allow: '/', disallow: '/api/' },
-        ...(origin && !isSiteNoindex() ? { sitemap: `${origin}/sitemap.xml` } : {}),
+        ...(origin && !isSiteNoindex(process.env, host) ? { sitemap: `${origin}/sitemap.xml` } : {}),
     };
 }

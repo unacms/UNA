@@ -1996,6 +1996,37 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         exit;
     }
 
+    public function serviceLlmsTxt()
+    {
+        $this->_serveGuestDiscovery(false);
+    }
+
+    public function serviceArdJson()
+    {
+        $this->_serveGuestDiscovery(true);
+    }
+
+    protected function _serveGuestDiscovery(bool $bManifest): void
+    {
+        $oSitemap = BxDolSitemap::getInstance();
+        if(!$oSitemap->isDiscoveryAvailable()) {
+            http_response_code(404);
+            header('Cache-Control: no-store');
+            exit;
+        }
+
+        header('Vary: Host', false);
+        if($bManifest) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($oSitemap->getResourceManifest(), JSON_UNESCAPED_SLASHES);
+        }
+        else {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo $oSitemap->getSiteGuide();
+        }
+        exit;
+    }
+
     public function serviceProcessEmbed()
     {
         BxDolEmbed::getObjectInstance()->process();

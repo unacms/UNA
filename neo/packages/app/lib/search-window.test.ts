@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    guestSearchQuery,
     normalizeSearchQuery,
     searchQueryFromScope,
     hasSearchQuery,
@@ -195,4 +196,28 @@ test('withExploreSearchFallback injects a search_window block only on /explore?s
         exploreSearchFallbackQuery({ uri: 'explore', url: 'explore?keyword=%E0%A4%A', elements: {} }),
         { query: { keyword: '%E0%A4%A' }, focus: false },
     );
+});
+
+test('tag links retain the exact match for paging and sorting until the reader changes the words', () => {
+    const params = { type: 'keyword', keyword: 'books', section: 'bx_posts', cursor: 'next' };
+    assert.equal(normalizeSearchQuery(params).type, undefined);
+    const tag = normalizeSearchQuery(params, true);
+    assert.equal(searchResultsHref(tag), '/search-keyword?type=keyword&keyword=books&section=bx_posts');
+    assert.equal(tag.cursor, 'next');
+    assert.equal(withSearchValue(tag, 'sort', 'new').type, 'keyword');
+    assert.equal(withSearchValue(tag, 'keyword', 'books').type, 'keyword');
+    assert.deepEqual(withSearchValue(tag, 'keyword', 'paper'), { keyword: 'paper', section: 'bx_posts' });
+    assert.deepEqual(withSearchValue(tag, 'keyword', ''), { section: 'bx_posts' });
+    assert.deepEqual(normalizeSearchQuery({ type: 'keyword' }, true), {});
+    assert.deepEqual(normalizeSearchQuery({ type: 'other', keyword: 'books' }, true), { keyword: 'books' });
+});
+
+test('guest search links round-trip encoded words and keep the section after a tag edit', () => {
+    const initial = guestSearchQuery('keyword=Study+circle&section=bx_posts&type=keyword&other=1');
+    assert.deepEqual(initial, { keyword: 'Study circle', section: 'bx_posts', type: 'keyword' });
+    for (const keyword of ['C++', 'a&b=c', '%20', 'café noir', 'two words']) {
+        const edited = withSearchValue(initial, 'keyword', keyword);
+        assert.deepEqual(guestSearchQuery(searchResultsHref(edited).split('?')[1]), { keyword, section: 'bx_posts' });
+    }
+    assert.deepEqual(guestSearchQuery(), {});
 });

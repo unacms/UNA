@@ -19,8 +19,8 @@ class BxAttendantDb extends BxBaseModGeneralDb
     {
         parent::__construct($oConfig);
 
-        $this->_oConfig = $oConfig;
-        $CNF = $oConfig->CNF;
+        $CNF = &$this->_oConfig->CNF;
+
         $this->_sTableEntries = $CNF['TABLE_ENTRIES'];
     }
     
@@ -63,30 +63,29 @@ class BxAttendantDb extends BxBaseModGeneralDb
 
         return array($aEntries, (int)call_user_func_array(array($this, $aMethod['name']), $aMethod['params']));
     }
-    
+
     public function addEvent($sAction, $iObjectId, $sModule, $sEvent, $iProfileId)
     {
         $CNF = &$this->_oConfig->CNF;
-        $aBindings = array(
+
+        $this->query("INSERT INTO `{$this->_sTableEntries}` (`" . $CNF['FIELD_MODULE'] . "`, `" . $CNF['FIELD_EVENT'] . "`, `" . $CNF['FIELD_ACTION'] . "`, `" . $CNF['FIELD_ADDED'] . "`, `" . $CNF['FIELD_OBJECT_ID'] . "`, `" . $CNF['FIELD_PROFILE_ID'] . "`) values (:module, :event, :action, :added, :object_id, :profile_id)", [
             'module' => $sModule,
             'event' => $sEvent,
             'action' => $sAction,
             'added' => time(),
             'object_id' => $iObjectId,
-            'profile_id' => $iProfileId,
-            'event' => $sEvent
-        );
-        
-        $this->query("INSERT INTO `" . $CNF['TABLE_ENTRIES'] . "` (`" . $CNF['FIELD_MODULE'] . "`, `" . $CNF['FIELD_EVENT'] . "`, `" . $CNF['FIELD_ACTION'] . "`, `" . $CNF['FIELD_ADDED'] . "`, `" . $CNF['FIELD_OBJECT_ID'] . "`, `" . $CNF['FIELD_PROFILE_ID'] . "`) values (:module, :event, :action, :added, :object_id, :profile_id)", $aBindings);
+            'profile_id' => $iProfileId
+        ]);
     }
-    
+
     public function setEventProcessed($id)
     {
         $CNF = &$this->_oConfig->CNF;
-        $aBindings = array(
+
+        $this->query("UPDATE `{$this->_sTableEntries}` SET   `" . $CNF['FIELD_PROCESSED'] . "` = :processed WHERE `" . $CNF['FIELD_ID'] . "` = :id ", [
+            'id' => $id,
             'processed' => time()
-        );
-       $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET   `" . $CNF['FIELD_PROCESSED'] . "` = :processed", $aBindings);
+        ]);
     }
 }
 

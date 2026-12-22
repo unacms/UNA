@@ -5,6 +5,7 @@ import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { setClipboard, appSetting } from 'app/lib/util';
 import Msg from 'app/ui/molecules/dialogs/msg';
 import { useState } from 'react';
+import { useHydrated } from 'app/context/measure';
 import MenuItemActionBase from 'app/lib/menu-item-helpers';
 import { toControlSize } from 'app/design/controls';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,9 @@ export default function MenuItemSubmenuShare(oProps) {
         }
     };
 
-    const canWebShare = (isWeb && typeof navigator !== 'undefined' && typeof navigator.share === 'function') || !isWeb;
+    // A browser-only share action changes whether this submenu has a trigger.
+    const hydrated = useHydrated();
+    const canWebShare = !isWeb || (hydrated && typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
     const aSubmenuExcept = [];
     const aSubmenuItems = oProps.submenu.items.filter((item) => (item.name === 'item-share' ? canWebShare : true)).map((oItem) => {

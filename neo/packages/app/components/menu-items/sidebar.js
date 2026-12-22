@@ -1,5 +1,6 @@
 import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon'
 import Image from 'app/ui/atoms/image'
 import { isEmoji } from 'app/lib/util';
@@ -34,7 +35,7 @@ export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd,
                 )}
             </View>}
 
-            <Text numberOfLines={2} className={`flex-1 min-w-0 text-sm leading-5 font-medium line-clamp-2 web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive && !danger ? 'text-accent-foreground' : restClassName}`}>{title}</Text>
+            <MenuLabel className={`flex-1 min-w-0 text-sm font-medium web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive && !danger ? 'text-accent-foreground' : restClassName}`}>{title}</MenuLabel>
             {!!iconEnd && <View className={`ms-auto h-8 w-8 shrink-0 items-center justify-center flex rounded-full ${isActive
                     ? 'text-accent-foreground'
                     : 'text-secondary-foreground'

@@ -240,6 +240,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     private $_aHtmlMemo = [];
     private $_aHtmlMemoLocations = null;
 
+    // Raw stylesheet locations only. Each registration still runs the add_files hook.
+    private array $cssLocations = [];
+
     /**
      * Cache related fields
      */
@@ -1758,8 +1761,12 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             if($sUri != '')
                 $sEmbedHref = BX_DOL_URL_ROOT . 'em.php?url=' . urlencode($sUri === bx_get('i') ? $sUrl : bx_get_self_url()) . '&format=json';
 
+            $sCanonical = $sUrl;
+            if($bPage && $sUri === bx_get('i') && !isLogged() && ($sQuery = $oPage->getGuestBrowseCanonicalQuery()))
+                $sCanonical = bx_append_url_params($sUrl, $sQuery);
+
             $sRet .= $this->parseHtmlByName('meta_links.html', [
-                'url' => $this->_escapeTemplateKeys(bx_html_attribute($sUrl)),
+                'url' => $this->_escapeTemplateKeys(bx_html_attribute($sCanonical)),
                 'bx_if:oembed' => [
                     'condition' => $sEmbedHref != '',
                     'content' => [
@@ -2368,6 +2375,10 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             case 'system_injection_footer':
                 $sRet = $this->_oTemplateFunctions->getInjectionFooter();
                 break;
+            case 'iconset_code': // the icon set's code alone, for a page without the footer injections (page_22.html, embeds)
+                $oIconset = BxDolIconset::getObjectInstance();
+                $sRet = $oIconset && ($sCode = $oIconset->getCode()) !== false ? $sCode : '';
+                break;
             case 'lang':
                 $sRet = bx_lang_code();
                 break;
@@ -2482,6 +2493,11 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 break;
             case 'included_js':
                 $sRet = json_encode($this->getIncludedUrls('js_compiled'));
+                break;
+            case 'skip_link_page':
+                // A bare fragment resolves against the site's <base>, not the current page.
+                $sUrl = str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/') ? bx_get_self_url() : BX_DOL_URL_ROOT;
+                $sRet = htmlspecialchars($sUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 break;
             case 'base':
                 $sRet = bx_convert_array2attrs($this->aPage['base']);
@@ -3567,13 +3583,36 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         }
         //--- Process Common CSS/JS file(check in default locations) ---//
         else {
-            $sMethodLocate = '_getAbsoluteLocation' . ucfirst($sType);
-
-            $sUrl = $this->$sMethodLocate('url', $sFile);
-            $sPath = $this->$sMethodLocate('path', $sFile);
+            return $this->locateTemplateFile($sType, $sFile);
         }
 
         return !empty($sUrl) && !empty($sPath) ? [$sUrl, $sPath] : false;
+    }
+
+    private function locateTemplateFile($sType, $sFile)
+    {
+        // Modules temporarily add and remove locations while rendering each list item.
+        // Their order determines which template override wins.
+        if($sType === 'css' && !bx_is_api()) {
+            $sKey = serialize([$this->getPath(), $this->_sFolderCss, $this->_aLocations]);
+            if(isset($this->cssLocations[$sKey][$sFile])) {
+                return $this->cssLocations[$sKey][$sFile];
+            }
+        }
+
+        $sMethodLocate = '_getAbsoluteLocation' . ucfirst($sType);
+        $sUrl = $this->$sMethodLocate('url', $sFile);
+        $sPath = $this->$sMethodLocate('path', $sFile);
+        if(empty($sUrl) || empty($sPath)) {
+            return false;
+        }
+
+        $aFile = [$sUrl, $sPath];
+        if(isset($sKey)) {
+            $this->cssLocations[$sKey][$sFile] = $aFile;
+        }
+
+        return $aFile;
     }
 
     /**
@@ -3612,9 +3651,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse keys with constructions ---//
         for ($i = 0; $i < $iCountKeys; $i++) {
-            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
+            $sKey = "'<" . $aKeysSrc[$i] . ">(.*?)<\/" . $aKeysSrc[$i] . ">'s";
 
+            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3631,8 +3670,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if (strncmp($aKeysSrc[$i], $sKeyIf, 6) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3720,10 +3757,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         for($i = 0; $i < count($aKeys); $i++) {
             $sVarNameKey = $aVarName . "['" . $aKeys[$i] . "']";
+            $sKey = "'<" . $aKeys[$i] . ">(.*?)<\/" . $aKeys[$i] . ">'s";
 
             if(strpos($aKeys[$i], 'bx_repeat:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3742,8 +3778,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if(strpos($aKeys[$i], 'bx_if:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 

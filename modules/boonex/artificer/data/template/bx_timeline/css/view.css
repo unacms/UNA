@@ -340,6 +340,10 @@ div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
     line-height: 1rem;
     color: rgb(var(--bx-text-gray-500, 113 113 122));
 }
+/* Keep small guest metadata legible on the tinted card surface. */
+.bx-artificer:where(.bx-user-unauthorized) .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
+    color: inherit;
+}
 :where(.dark) .bx-artificer .bx-tl-view-timeline:not(.bx-tl-view-compact) .bx-tl-item:is(.bx_events, .bx_groups, .bx_courses, .bx_spaces, .bx_market, .bx_ads) .bx-tl-item-raw {
     color: rgb(var(--bx-text-gray-400, 161 161 170));
 }
@@ -483,6 +487,10 @@ div.bx-tl-view-item  div.bx-tl-item-images.bx-tl-ii-single div.bx-tl-item-image 
     border-radius: calc(0.75rem * var(--bx-radius-scale, 1));
     outline: 1px solid rgb(0 0 0 / 0.10);
     outline-offset: -1px;
+}
+.bx-tl-view-item .bx-tl-ii-single img.bx-tl-item-image[width][height] {
+    width: 100%;
+    height: auto;
 }
 :where(.dark) div.bx-tl-view-timeline div.bx-tl-item-images div.bx-tl-item-image img,
 :where(.dark) div.bx-tl-view-item div.bx-tl-item-images div.bx-tl-item-image img,
@@ -770,13 +778,13 @@ div.bx-tl-item-cnt {
 }
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm,
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm > a {
-    width: 2.25rem;
+    width: calc(var(--bx-control-small) - var(--bx-segment-gap));
     padding: 0 !important;
 }
 .bx-tl-feed-density-switch .sys-icon {
-    width: 1rem;
-    height: 1rem;
-    font-size: 1rem;
+    width: var(--bx-segment-icon);
+    height: var(--bx-segment-icon);
+    font-size: var(--bx-segment-icon);
     flex-shrink: 0;
 }
 

@@ -2,6 +2,10 @@
 
 **Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
+## Guest review on 22 December
+
+The [UNA and NEO guest scorecard](reviews/guest-scorecard.md) covers 1,616 URL pairs and 2,088 Lighthouse cases. The review is closed for release preparation. Search, Tasks, Explore and performance remain open. Verify fresh installation and upgrade from RC4 on the same final folded candidate before publication.
+
 ## Pre-release task retest on 15 December
 
 Reviewed the 12 open reports on the [RC5 testing board](https://unacms.com/tasks-home?context_pid=79499&list=63). This is a local test of the combined PRs. The older release archives predate these fixes.
@@ -172,6 +176,23 @@ The initial review started at `881bcba0f8`. For the runs below, the local integr
 | Features | 197 | 1,966 |
 
 494 distinct PHP cases passed with no skips. The same run passed 14 NEO tests and 3 Python release tests. See [#6932](https://github.com/unacms/UNA/pull/6932) for the acceptance instructions. The runner landed after its prerequisites, including #6928 through #6919.
+
+## Release notes: replace old OneSignal API keys
+
+Put this in the RC5 release notes and the upgrade guide.
+
+Sites that send push notifications through OneSignal must replace an old REST API key with a new v2 App API key (it starts with `os_v2_app_`). RC5 sends notifications to OneSignal's current API ([#7011](https://github.com/unacms/UNA/pull/7011)) and loads the Web SDK v16 with the new `onesignal_sw.js.php` service worker. OneSignal has deprecated the old REST API keys and the old API, so a site that keeps its old key is on a path OneSignal no longer supports.
+
+1. In the OneSignal dashboard open the app, then Settings > Keys & IDs, and create an App API Key.
+2. In Studio open Settings > Advanced > Push Notifications and paste it into "OneSignal: REST API Key". The "OneSignal: App ID" stays the same.
+3. Send a test notification, and check that a browser that subscribed before the upgrade still receives it.
+
+Notes:
+
+- The old key is not removed by the upgrade. UNA keeps sending with it as `Basic` until OneSignal turns it off, so nothing breaks on the day of the upgrade.
+- Visitors do not have to subscribe again. The browser replaces the old service worker the next time the page loads.
+- The "OneSignal: Short name" setting is removed, a migration deletes it from existing sites (the v16 SDK needs HTTPS, so the OneSignal subdomain of http sites is gone).
+- NEO web and the mobile apps use the App ID only and need no change. Custom code that calls the OneSignal REST API itself must switch to `https://api.onesignal.com/notifications` and the `Key` authorization scheme.
 
 ## Release sign-off
 

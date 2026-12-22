@@ -24,38 +24,45 @@ import { Loading } from 'app/customization/loading'
 import { renderForm } from 'app/components/elements/form'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { useTranslation } from 'react-i18next'
+import GuestPaging from './guest-paging'
 
-export function ReputationActions({ data, blockWrapperProps }) {
+export function ReputationActions({ data, blockWrapperProps, guest_pagination, headings, legend }) {
+    // Localized headers include the legend markers. Let them wrap inside narrow blocks.
+    const actionColumn = headings ? 'flex-2 px-2' : 'flex-3'
+    const scoreColumn = headings ? 'flex-1 px-2 justify-center' : 'flex-1 justify-center'
+    const header = headings ? 'h-auto min-h-12 py-2' : ''
+    const scoreLabel = headings ? 'text-center web:wrap-anywhere' : ''
+
     return (
-        <BlockWrapper {...blockWrapperProps}>
+        <BlockWrapper {...blockWrapperProps} visibleOnEnter={Boolean(guest_pagination)}>
             <Table className="w-full">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="flex-3">
-                            <TableHeaderText>Action</TableHeaderText>
+                        <TableHead className={`${actionColumn} ${header}`}>
+                            <TableHeaderText className={headings ? 'web:wrap-anywhere' : ''}>{headings?.action ?? 'Action'}</TableHeaderText>
                         </TableHead>
-                        <TableHead className="flex-1 justify-center">
-                            <TableHeaderText>Points (active)</TableHeaderText>
+                        <TableHead className={`${scoreColumn} ${header}`}>
+                            <TableHeaderText className={scoreLabel}>{headings?.active ?? 'Points (active)'}</TableHeaderText>
                         </TableHead>
-                        <TableHead className="flex-1 justify-center">
-                            <TableHeaderText>Points (passive)</TableHeaderText>
+                        <TableHead className={`${scoreColumn} ${header}`}>
+                            <TableHeaderText className={scoreLabel}>{headings?.passive ?? 'Points (passive)'}</TableHeaderText>
                         </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {data.map((item, index) => (
                         <TableRow key={index}>
-                            <TableCell className="flex-3">
+                            <TableCell className={actionColumn}>
                                 <TableCellText>
                                     {item.unit} {item.action}
                                 </TableCellText>
                             </TableCell>
-                            <TableCell className="flex-1 justify-center">
+                            <TableCell className={scoreColumn}>
                                 <TableCellText className="font-medium">
                                     {item.points_active}
                                 </TableCellText>
                             </TableCell>
-                            <TableCell className="flex-1 justify-center">
+                            <TableCell className={scoreColumn}>
                                 <TableCellText className="font-medium">
                                     {item.points_passive}
                                 </TableCellText>
@@ -64,7 +71,9 @@ export function ReputationActions({ data, blockWrapperProps }) {
                     ))}
                 </TableBody>
             </Table>
-        </BlockWrapper >
+            {legend ? <Text className="mt-4 text-sm text-muted-foreground web:whitespace-pre-line">{legend}</Text> : null}
+            {guest_pagination ? <GuestPaging links={guest_pagination} /> : null}
+        </BlockWrapper>
     )
 }
 

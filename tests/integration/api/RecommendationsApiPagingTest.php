@@ -21,7 +21,7 @@ class RecommendationsApiPagingTest extends BxDolIntegrationTestCase
         $_GET['api'] = 1;
 
         // the services and modules know if they serve the API when they are made, and they are kept for the request
-        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+        $this->clearRequestRenderers();
         foreach ($this->fansModules() as $sModule) {
             $oModule = BxDolModule::getInstance($sModule);
             $this->_aIsApiBackup[$sModule] = $this->bxGetProtected($oModule, '_bIsApi', BxBaseModGeneralModule::class);
@@ -36,11 +36,21 @@ class RecommendationsApiPagingTest extends BxDolIntegrationTestCase
     {
         foreach ($this->_aIsApiBackup as $sModule => $bIsApi)
             $this->bxSetProtected(BxDolModule::getInstance($sModule), '_bIsApi', $bIsApi, BxBaseModGeneralModule::class);
-        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+        $this->clearRequestRenderers();
 
         BxDolPage::unsetBlockProcessing();
         $_GET = $this->_aGetBackup ?? [];
         parent::tearDown();
+    }
+
+    private function clearRequestRenderers(): void
+    {
+        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+        // Recommendation renderers also retain the request's API mode.
+        foreach (array_keys($GLOBALS['bxDolClasses']) as $sKey) {
+            if (str_starts_with($sKey, 'BxDolRecommendation!'))
+                unset($GLOBALS['bxDolClasses'][$sKey]);
+        }
     }
 
     protected function browse(string $sMethod, int $iProfileId, array $aParams = [], string $sModule = 'system')

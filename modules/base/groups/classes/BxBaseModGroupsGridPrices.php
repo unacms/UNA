@@ -58,7 +58,7 @@ class BxBaseModGroupsGridPrices extends BxTemplGrid
     {
         $CNF = $this->_oModule->_oConfig->CNF;
 
-        if(!$this->_bIsApi) {
+        if(!$this->_bIsApi || $this->_bAgRows) {
             if((int)$mixedValue == 0)
                 $mixedValue = _t('_lifetime');
             else
@@ -76,7 +76,7 @@ class BxBaseModGroupsGridPrices extends BxTemplGrid
         
         $aCurrency = $this->_oModule->_oConfig->getCurrency($this->_aGroupContentInfo[$CNF['FIELD_AUTHOR']]);
 
-        if(!$this->_bIsApi) {
+        if(!$this->_bIsApi || $this->_bAgRows) {
             if((float)$mixedValue != 0)
                 $mixedValue = html_entity_decode($aCurrency['sign']) . $mixedValue;
             else 

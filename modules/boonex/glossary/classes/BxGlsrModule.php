@@ -54,6 +54,9 @@ class BxGlsrModule extends BxBaseModTextModule
     public function serviceBrowseAlphabetical ($sUnitView = false, $bEmptyMessage = true, $bAjaxPaginate = true)
     {
         $aTmp = $this->_serviceBrowse('alphabetical', $sUnitView ? array('unit_view' => $sUnitView) : false, BX_DB_PADDING_DEF, $bEmptyMessage, $bAjaxPaginate);
+        if ($this->_bIsApi)
+            return $aTmp;
+
         $iPerPage = getParam('bx_glossary_per_page_browse');   
         $aLetterData = $this->_oDb->getAlphabeticalIndex();
         

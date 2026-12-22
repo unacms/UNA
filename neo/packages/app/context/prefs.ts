@@ -17,6 +17,7 @@ const SESSION_KEY = 'prefs';
 
 export type PersistedPrefs = {
     feedType: string | null;
+    feedByBlock: Record<string, string>;
     panelSizes: Record<string, number[]>;
     sidebarNarrow: boolean;
     sidebarWidth: number | null;
@@ -42,6 +43,7 @@ type PrefsStore = {
 const PERSISTED_DEFAULTS: PersistedPrefs = {
     /** Home feed mode; `null` → appSetting('feed', 'default_feed'). */
     feedType: null,
+    feedByBlock: {},
     /** Resizable panel sizes: { [`${panelGroupId}-${breakpoint}`]: sizes[] }. */
     panelSizes: {},
     /** The Application layout's sidebar on wide screens: icons only (app/ui/molecules/sidebar/app-sidebar). */

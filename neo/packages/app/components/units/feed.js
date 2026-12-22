@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { Suspense, useState, useMemo, useCallback } from 'react'
 import { appSetting } from 'app/lib/util'
 import { View, Row } from 'app/design/view'
 import { useTranslation } from 'react-i18next'
@@ -42,7 +42,9 @@ function TimelineRecommendations({ data }) {
                         <Row className="gap-3 bg-background/60 mt-3 p-3">
                             {data.content.data.map((item, index) => (
                                 <View className="w-[320px] gap-x-4" key={item.id ?? index}>
-                                    <Unit data={item} module={data.module} unitType={'context_recommendations'} />
+                                    <Suspense fallback={null}>
+                                        <Unit data={item} module={data.module} unitType={'context_recommendations'} />
+                                    </Suspense>
                                 </View>
                             ))}
                         </Row>

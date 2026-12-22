@@ -102,12 +102,13 @@ export default function ElementViews(props: ViewsProps) {
     const buttonProps = buildButtonProps(props);
     const counterAs = showCombined ? 'group' : resolveCounterAsButton(params) || showActionCount ? 'button' : 'text';
     // The number alone where it stands for the action (Counts) or in a group; "12 views" in a stats row.
-    const title = showActionCount || showCombined ? countLabel(count) || '' : t('views', { count });
+    const numberOnly = showActionCount || showCombined;
+    const title = numberOnly ? countLabel(count) || '' : t('views', { count });
     const counterProps = {
         startDecorator: 'Eye',
         // A count that changes while it is on screen (sockets, a counted batch) shows the change.
         title: title ? <CountText text={title} value={count} owner={key} /> : '',
-        accessibilityLabel: t('Views') + ': ' + count,
+        accessibilityLabel: numberOnly ? t('Views') + ': ' + count : title,
         onPress: allowed ? openViewers : undefined,
         disabled: !allowed,
         ...buttonProps,

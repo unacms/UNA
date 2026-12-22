@@ -1,10 +1,8 @@
 <?php
 
 /**
- * The buttons at the end of a section's tab row look like its tabs, on the site and in NEO. On the site that is the manage menu
- * (a profile's or a context's cog, sys_site_manage) in the submenu bar: as tall as the row, the tabs' sides and label colours,
- * the current tab's colour while its popup is open. In NEO it is the row's Search, filters and (on tablets) Add: NeoButton glass,
- * small and round, as the tabs (MenuItemSubmenu). Read from the template, CSS and NEO files, so a change on one side fails here.
+ * Section actions retain their configured button treatments. The section links beside them
+ * use the common selection control, with a touch cell independent of the visible pill.
  */
 class SubmenuToolsParityTest extends BxDolTestCase
 {
@@ -35,10 +33,30 @@ class SubmenuToolsParityTest extends BxDolTestCase
     {
         $sUi = self::read('neo/packages/app/ui/molecules/sections/conductor/web-ui.js');
         $this->assertStringContainsString("const AddMenu = ({ menu, filter, only, style = 'glass', actionStyle = style, controlSize = 'small', labelled = false }) => {", $sUi);
-        $this->assertStringContainsString('actionButtons={<AddMenu menu={menu} filter="hideInTopBar" actionStyle="glassProminent" labelled />}', $sUi, 'Search (glass, the tabs\' look) and Add (glass prominent) on the section\'s first line, small, as the site\'s (PageAddActionTemplateTest).');
+        $this->assertStringContainsString('actionButtons={<AddMenu menu={menu} filter="hideInTopBar" actionStyle="glassProminent" labelled />}', $sUi, 'Search (glass) and Add (glass prominent) on the section\'s first line, small, as the site\'s (PageAddActionTemplateTest).');
 
         $sTab = self::read('neo/packages/app/components/menu-items/submenu.js');
-        $this->assertStringContainsString("const controlSize = 'small';", $sTab);
-        $this->assertStringContainsString("const style = 'glass';", $sTab);
+        $this->assertStringContainsString('<SelectionItem section', $sTab);
+        $sControl = self::read('neo/packages/app/design/controls/selection-control.tsx');
+        $this->assertStringContainsString('minHeight: Math.max(MIN_TARGET, height)', $sControl);
+        $this->assertStringContainsString('minWidth: section ? MIN_TARGET', $sControl);
+        $this->assertStringContainsString('<SelectionFace selected={selected}', $sControl);
+        $this->assertStringContainsString('highlighted ? variant.selected : variant.rest', $sControl);
+        $this->assertStringContainsString('<SelectionGroup>{children}</SelectionGroup>', $sControl);
+        $sSlide = self::read('neo/packages/app/design/controls/selection-slide.tsx');
+        $this->assertStringContainsString('useReduceMotionSetting()', $sSlide);
+        $this->assertStringContainsString('reduced === false ? transition : undefined', $sSlide);
+        $this->assertStringContainsString('documentPrefersReducedMotion()', self::read('neo/packages/app/design/controls/selection-slide.web.tsx'));
+        $this->assertStringContainsString('selected={isActive} open={isOpen}', self::read('neo/packages/app/ui/molecules/sections/conductor/shared-ui.js'));
+        foreach (['web', 'native'] as $sPlatform) {
+            $sConductor = self::read('neo/packages/app/ui/molecules/sections/conductor/' . $sPlatform . '-ui.js');
+            $this->assertStringContainsString('<SelectionGroup>', $sConductor);
+        }
+        $this->assertStringContainsString('highlighted ? variant.selectedInk : variant.ink', $sControl);
+
+        $sTheme = self::read('neo/packages/app/settings/theme/tabs.js');
+        $this->assertStringContainsString("size: 'small'", $sTheme);
+        $this->assertMatchesRegularExpression('/section: \{\s*selected: \'[^\']+\',\s*selectedInk: \'[^\']+\',\s*rest: [^\n]+group-hover\/choice:bg-/', $sTheme);
+        $this->assertDoesNotMatchRegularExpression('/selected(Ink)?: [^\n]*hover/', $sTheme);
     }
 }

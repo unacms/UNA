@@ -15,7 +15,8 @@ class ProfileTypeCardsTest extends BxDolIntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // A menu created during an earlier API request retains API mode and omits the web item's module.
+        // A menu created by an API test still emits API items, which omit
+        // the module. Start each site assertion with a fresh menu instance.
         unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_add_profile']);
         $this->_sDefaultBackup = getParam('sys_account_default_profile_type');
 
@@ -61,7 +62,7 @@ class ProfileTypeCardsTest extends BxDolIntegrationTestCase
 
         $aModules = [];
         foreach (BxDolMenu::getObjectInstance('sys_add_profile')->getMenuItems() as $aItem) {
-            $this->assertArrayHasKey('module', $aItem);
+            $this->assertNotEmpty($aItem['module']);
             $aModules[] = $aItem['module'];
         }
         $this->assertGreaterThanOrEqual(2, count($aModules));

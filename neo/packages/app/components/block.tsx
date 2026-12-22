@@ -1,3 +1,4 @@
+import { useCurrentUser } from 'app/context/user';
 import { useExploreSearchActive } from 'app/context/explore-search';
 import type { ComponentType, ReactNode } from 'react';
 import { memo, useMemo } from 'react';
@@ -260,11 +261,16 @@ export function BlockContent(props: { data: any; [key: string]: any }) {
     return content;
 }
 
-const FallbackComponent = (props: Record<string, any>) => (
-    <Text>
-        Undefined element type ({props?.content_type || props?.type}): {JSON.stringify(props)}
-    </Text>
-);
+function FallbackComponent(props: Record<string, any>) {
+    const { currentUser } = useCurrentUser();
+    // Older servers can return an HTML fragment where the app expects an element.
+    if (!currentUser) return null;
+    return (
+        <Text>
+            Undefined element type ({props?.content_type || props?.type}): {JSON.stringify(props)}
+        </Text>
+    );
+}
 
 function Element(a: ElementProps) {
     const elementType = blockElementType(a);

@@ -35,13 +35,14 @@ export function profileAxisClass(sizeKey, axis, fallback) {
 
 export function getCoverMorphSizing(isDesktop) {
     const avatarExpandedKey = isDesktop ? AVATAR_EXPANDED : AVATAR_EXPANDED_MOBILE
+    const desktopPx = profileSizePx(AVATAR_EXPANDED, 160)
+    const mobilePx = profileSizePx(AVATAR_EXPANDED_MOBILE, 96)
     const avatarCollapsedPx = profileSizePx(AVATAR_COLLAPSED, 44)
     return {
         avatarExpandedKey,
-        avatarExpandedPx: profileSizePx(
-            avatarExpandedKey,
-            isDesktop ? 160 : 96,
-        ),
+        avatarExpandedPx: isDesktop ? desktopPx : mobilePx,
+        desktopPx,
+        mobilePx,
         avatarCollapsedPx,
         avatarCollapsedWidthClass: profileAxisClass(
             AVATAR_COLLAPSED,

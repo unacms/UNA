@@ -8,6 +8,8 @@ import {
     isWeb,
 } from 'app/lib/util'
 import { useThemeValue } from 'app/design/theme'
+import { useLayoutSettingsStore } from 'app/context/layout-settings'
+import { getImageProps } from 'app/lib/image-helpers'
 import Profile from 'app/ui/molecules/profile/profile'
 import { NeoButton } from 'app/design/controls/neo-button/neo-button'
 import { fetcher } from 'app/lib/fetcher'
@@ -96,16 +98,29 @@ export function getCoverBackButton() {
  * The template's own art on a profile without a cover picture, as the site shows it (UNA's `cover_default`, light
  * and dark). Web draws both and lets the colour scheme pick, so the server's HTML is right; native the one for its theme.
  */
-function CoverDefaultArt({ art }) {
+function CoverDefaultArt({ art, priority }) {
     const dark = art.dark || art.light
     const themeSrc = useThemeValue(art.light, dark)
+    const theme = useLayoutSettingsStore(state => state.layoutSettings?.theme)
 
     if (!isWeb)
         return <View className="absolute inset-0"><Image alt="" view="cover" src={themeSrc} contentFit="cover" nobg /></View>
 
     return (
         <View className="absolute inset-0" aria-hidden>
-            <Image alt="" view="cover" src={art.light} unoptimized className="u-cover dark:hidden" />
+            {/* Keep both images lazy. Only the matching system variant should start before layout. */}
+            {priority === 'high' && dark !== art.light && theme === 'auto' ? (
+                <>
+                    <link rel="preload" as="image" fetchPriority="high" media="(prefers-color-scheme: light)"
+                        href={getImageProps({ src: art.light }).normalizedSrc} />
+                    <link rel="preload" as="image" fetchPriority="high" media="(prefers-color-scheme: dark)"
+                        href={getImageProps({ src: dark }).normalizedSrc} />
+                </>
+            ) : null}
+            <Image alt="" view="cover" src={art.light} unoptimized
+                className={dark === art.light ? "u-cover" : "u-cover dark:hidden"}
+                priority={dark === art.light && priority === 'high' ? 'high' : undefined}
+            />
             {dark !== art.light ? <Image alt="" view="cover" src={dark} unoptimized className="u-cover hidden dark:block" /> : null}
         </View>
     )
@@ -115,15 +130,19 @@ export function CoverImage({
     mode,
     profileData,
     coverData,
+    coverPosition,
     allowEdit,
     allowSwitch,
     title,
     profileDisplaySize,
+    avatarSizes,
+    initialMobileSize,
     is_person,
     suppressCoverBackButton = false,
     priority = false,
     animated = false,
     defaultArt = null,
+    onUploaded,
 }) {
     const { imageUrl, isUploading, pick, modal } = useProfileImageUpload({
         kind: mode,
@@ -132,6 +151,7 @@ export function CoverImage({
         storage: coverData?.storage || '',
         initialUrl: mode == 'cover' ? coverData?.src : profileData?.url_avatar,
         isProfile: true,
+        onUploaded,
     })
 
     const handleSwitch = async (id) => {
@@ -158,10 +178,11 @@ export function CoverImage({
                             sizes={LAYOUT_BREAKPOINTS.xl}
                             className="u-cover"
                             src={imageUrl}
+                            contentPosition={coverPosition}
                             priority={priority}
                         />
                     ) : defaultArt?.light ? (
-                        <CoverDefaultArt art={defaultArt} />
+                        <CoverDefaultArt art={defaultArt} priority={priority} />
                     ) : null}
                     {imageUrl?.includes('data:') || isUploading ? (
                         <View className="absolute inset-0 h-full w-full opacity-60 bg-card justify-center items-center">
@@ -226,6 +247,8 @@ export function CoverImage({
                         url_avatar={imageUrl}
                         displayType="unit_wo_info"
                         displaySize={profileDisplaySize}
+                        avatarSizes={avatarSizes}
+                        initialMobileSize={initialMobileSize}
                         showOnline
                         onlineDotClassName={onlineDotClassName}
                         priority={priority}

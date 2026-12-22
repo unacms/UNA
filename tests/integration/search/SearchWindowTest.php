@@ -307,6 +307,30 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame(['groups' => [], 'total' => 0, 'total_more' => false], $o->search($o->normalize([])));
     }
 
+    public function testGroupHeadingsFollowTheSearchWindowMode(): void
+    {
+        $sWord = 'srchheading' . bin2hex(random_bytes(4));
+        $this->post($this->seedPooledPerson(), $sWord);
+        $this->asViewer(0);
+
+        // Another test may have created the Posts singleton in API mode, which returns arrays instead of HTML.
+        $oPosts = BxDolModule::getInstance('bx_posts');
+        $bApi = $this->bxGetProtected($oPosts, '_bIsApi', BxBaseModGeneralModule::class);
+        try {
+            $this->bxSetProtected($oPosts, '_bIsApi', false, BxBaseModGeneralModule::class);
+            $aQuery = BxDolSearchUnified::getInstance()->normalize(['keyword' => $sWord, 'section' => 'bx_posts']);
+            $oWindow = new BxTemplSearchWindow();
+            foreach (['page' => 2, 'explore' => 3, 'popup' => 3] as $sMode => $iLevel) {
+                $sPattern = '~<section[^>]*bx-search-window-group[^>]*>\s*<h' . $iLevel . '\b[^>]*>.*?</h' . $iLevel . '>~s';
+                $this->assertMatchesRegularExpression($sPattern, $oWindow->getBody($aQuery, $sMode !== 'popup', $sMode), $sMode);
+                $aParts = (new BxTemplSearchWindow())->getParts($aQuery, false, $sMode);
+                $this->assertMatchesRegularExpression($sPattern, $aParts['results'], $sMode);
+            }
+        } finally {
+            $this->bxSetProtected($oPosts, '_bIsApi', $bApi, BxBaseModGeneralModule::class);
+        }
+    }
+
     public function testTheApiGivesTheSameSearch(): void
     {
         $iOwner = $this->seedPooledPerson();
@@ -427,6 +451,159 @@ class SearchWindowTest extends ApiV2TestCase
         finally {
             setParam('sys_api_search_sections', $sOption);
         }
+    }
+
+    public function testExactKeywordForPublicPostOnly(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'guesttag' . bin2hex(random_bytes(4));
+        $iTag = $this->post($iOwner, $sWord . ' reading club');
+        $iOther = $this->post($iOwner, 'Literature club');
+        $iPrivate = $this->post($iOwner, 'Reading list', BX_DOL_PG_MEONLY);
+        $iText = $this->post($iOwner, 'A story about ' . $sWord);
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        $oTags->keywordsAddOne($iTag, $sWord);
+        $oTags->keywordsAddOne($iOther, $sWord);
+        $oTags->keywordsAddOne($iPrivate, $sWord);
+        $this->asViewer(0);
+        $aParams = ['keyword' => $sWord, 'section' => 'bx_posts'];
+        $oService = new BxTemplServicesSearch();
+        $aTag = ['type' => 'keyword'] + $aParams;
+        $sLimit = getParam('sys_per_page_search_keyword_single');
+        $mOriginal = $_GET['api'] ?? null;
+        try {
+            unset($_GET['api']);
+            setParam('sys_per_page_search_keyword_single', '2');
+            $oWeb = new BxTemplSearch('bx_posts');
+            $oWeb->setMetaType('keyword');
+            $oWeb->setDataProcessing(true);
+            $oWeb->setCustomSearchCondition(['keyword' => $sWord]);
+            $aWeb = $oWeb->response();
+
+            // Even when the newest tagged post is private, only visible hits count toward a page.
+            $_GET['api'] = 1;
+            $aResult = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results'];
+            setParam('sys_per_page_search_keyword_single', '1');
+            $aFirst = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results']['group'];
+            $this->assertNotEmpty($aFirst['cursor']);
+            $aTag['cursor'] = $aFirst['cursor'];
+            $aSecond = $oService->serviceSearchWindow(['params' => $aTag])[0]['data']['results']['group'];
+        } finally {
+            setParam('sys_per_page_search_keyword_single', $sLimit);
+            if ($mOriginal === null)
+                unset($_GET['api']);
+            else
+                $_GET['api'] = $mOriginal;
+        }
+
+        $this->assertSame([$iOther, $iTag], array_map('intval', array_column($aWeb['bx_posts'], 'id')));
+        $this->assertSame([$iOther, $iTag], array_map('intval', array_column($aResult['group']['items'], 'id')));
+        $this->assertSame(2, $aResult['group']['count']);
+        $this->assertCount(1, $aFirst['items']);
+        $this->assertCount(1, $aSecond['items']);
+        $this->assertSame('', $aSecond['cursor']);
+        $this->assertSame([$iOther, $iTag], [(int)$aFirst['items'][0]['id'], (int)$aSecond['items'][0]['id']]);
+        [$aPosts] = $this->found($aParams, 0);
+        $this->assertContains($iText, $aPosts);
+        $this->assertNotContains($iPrivate, $aPosts);
+    }
+
+    public function testGuestTagAndGlobalSectionsAreIndependentOfCacheOrder(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sCache = getParam('sys_db_cache_enable');
+        try {
+            setParam('sys_db_cache_enable', 'on');
+            $oDb->cleanCache('sys_objects_search');
+            $aAll = BxDolSearch::getSections();
+            $aGlobal = array_filter($aAll, static function($aSection) {
+                return !empty($aSection['GlobalSearch']);
+            });
+            $this->assertSame($aGlobal, BxDolSearch::getSections(true));
+
+            $oDb->cleanCache('sys_objects_search');
+            $this->assertSame($aGlobal, BxDolSearch::getSections(true));
+            $this->assertSame($aAll, BxDolSearch::getSections());
+        } finally {
+            $oDb->cleanCache('sys_objects_search');
+            setParam('sys_db_cache_enable', $sCache);
+        }
+    }
+
+    public function testGuestHashtagsIgnoreTheAppTextSectionList(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'exacttag' . bin2hex(random_bytes(4));
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        foreach (['First', 'Second'] as $sTitle)
+            $oTags->keywordsAddOne($this->post($iOwner, $sTitle . ' ' . $sWord), $sWord);
+
+        $this->asViewer(0);
+        $sSections = getParam('sys_api_search_sections');
+        $sLimit = getParam('sys_per_page_search_keyword_plural');
+        $sSingle = getParam('sys_per_page_search_keyword_single');
+        $aGet = $_GET;
+        try {
+            $_GET['api'] = 1;
+            setParam('sys_api_search_sections', 'bx_persons');
+            setParam('sys_per_page_search_keyword_plural', '1');
+            setParam('sys_per_page_search_keyword_single', '2');
+            $oService = new BxTemplServicesSearch();
+            $aTag = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord, 'type' => 'keyword']])[0]['data']['results'];
+            $aTab = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord, 'type' => 'keyword', 'tab' => 'bx_posts']])[0]['data']['results'];
+            $this->assertCount(2, $aTab['group']['items']);
+            $aText = $oService->serviceSearchWindow(['params' => ['keyword' => $sWord]])[0]['data']['results'];
+            $aGroups = array_column($aTag['groups'], null, 'name');
+            $this->assertCount(1, $aGroups['bx_posts']['items']);
+            $this->assertSame(2, $aGroups['bx_posts']['count']);
+            $this->assertNotContains('bx_posts', array_column($aText['groups'], 'name'));
+        } finally {
+            $_GET = $aGet;
+            setParam('sys_api_search_sections', $sSections);
+            setParam('sys_per_page_search_keyword_plural', $sLimit);
+            setParam('sys_per_page_search_keyword_single', $sSingle);
+        }
+    }
+
+    public function testGuestTagPagesIncludeReadableContextsAndSkipPrivateRows(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $this->asViewer($iOwner);
+        $iPublic = $this->seedGroup($iOwner);
+        $iSecret = $this->seedGroup($iOwner, 's');
+        $sWord = 'contexttag' . bin2hex(random_bytes(4));
+        $aIds = [];
+        foreach ([BX_DOL_PG_ALL, -$iPublic, -$iSecret, BX_DOL_PG_MEONLY, BX_DOL_PG_ALL] as $i => $iPrivacy) {
+            $aIds[$i] = $this->post($iOwner, 'Reading club ' . $i, $iPrivacy);
+            BxDolMetatags::getObjectInstance('bx_posts')->keywordsAddOne($aIds[$i], $sWord);
+        }
+        $this->asViewer(0);
+        $aGet = $_GET;
+        try {
+            unset($_GET['api']);
+            $_GET['per_page'] = 2;
+            foreach ([0 => [$aIds[4], $aIds[1]], 4 => [$aIds[0]]] as $iStart => $aExpected) {
+                $_GET['start'] = $iStart;
+                $oWeb = new BxTemplSearch('bx_posts');
+                $oWeb->setMetaType('keyword');
+                $oWeb->setDataProcessing(true);
+                $oWeb->setCustomSearchCondition(['keyword' => $sWord]);
+                $this->assertSame($aExpected, array_map('intval', array_column($oWeb->response()['bx_posts'], 'id')));
+            }
+
+            $_GET = ['api' => 1];
+            $aParams = ['type' => 'keyword', 'section' => 'bx_posts', 'keyword' => $sWord, 'per_page' => 2];
+            $oService = new BxTemplServicesSearch();
+            $aFirst = $oService->serviceSearchWindow(['params' => $aParams])[0]['data']['results']['group'];
+            $this->assertSame([$aIds[4], $aIds[1]], array_map('intval', array_column($aFirst['items'], 'id')));
+            $this->assertSame(3, $aFirst['count']);
+            $aParams['cursor'] = $aFirst['cursor'];
+            $aNext = $oService->serviceSearchWindow(['params' => $aParams])[0]['data']['results']['group'];
+            $this->assertSame([$aIds[0]], array_map('intval', array_column($aNext['items'], 'id')));
+        } finally {
+            $_GET = $aGet;
+        }
+
     }
 
     public function testTheAiFillsTheModuleAndTheDatesOnlyWhenAModelIsOn(): void

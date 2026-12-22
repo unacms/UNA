@@ -2,6 +2,11 @@
 .bx-base-text-unit-cnt {
     width: 100%;
 }
+.bx-user-unauthorized .bx-menu-object-bx_polls_snippet_meta :is(.bx-base-text-unit-author, .bx-base-text-unit-switcher) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--bx-control-mini);
+}
 .bx-base-text-unit-cover {
     position: relative;
 }
@@ -119,6 +124,16 @@
 }
 
 /*-- Entry: Author block --*/
+/* Size the author independently of the initial ISO timestamp. When
+   space is tight the profile counters can still wrap as a group. */
+.bx-user-unauthorized .sys-author-info .sys-author {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+.bx-user-unauthorized .sys-author-info .sys-author .bx-def-unit-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 .sys-author-info .sys-author-profile ul.bx-menu-custom.bx-menu-custom-hor {
     -webkit-flex-wrap: wrap;
     flex-wrap: wrap;

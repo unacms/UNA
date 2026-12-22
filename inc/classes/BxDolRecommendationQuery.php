@@ -117,7 +117,7 @@ class BxDolRecommendationQuery extends BxDolDb
 
         $sWhereClause .= $this->_getConnectedExclusionWhere();
 
-        $sOrderClause = "ORDER BY `value` DESC";
+        $sOrderClause = "ORDER BY `value` DESC, `d`.`item_id` ASC";
 
         $sLimitClause = "";
         if(isset($aParams['start']) && !empty($aParams['per_page']))

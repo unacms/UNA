@@ -112,6 +112,13 @@ class BxTimelinePageViewItem extends BxTemplPage
             return false;
 
         $oModule = BxDolModule::getInstance($sType);
+        // For profile images object_id is the file. Only the prepared profile event identifies the entry.
+        if($oModule instanceof BxBaseModProfileModule && in_array($sAction, ['profile_picture_changed', 'profile_cover_changed'], true)) {
+            if($aEvent['type'] !== $sType || empty($aEvent['content']['id']))
+                return false;
+            $iObjectId = (int)$aEvent['content']['id'];
+        }
+
         if(!($oModule instanceof BxBaseModGeneralModule) || !($aContentInfo = $oModule->_oDb->getContentInfoById($iObjectId)) || $oModule->checkAllowedView($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
             return false;
 
@@ -149,6 +156,58 @@ class BxTimelinePageViewItem extends BxTemplPage
         }
 
         return !empty($aEvent['content']['text']) ? $aEvent['content']['text'] : parent::_getPageMetaDesc();
+    }
+
+    /** Only promote a public source entry. Never use a link supplied in the post body. */
+    protected function _getGuestCanonicalPath()
+    {
+        if(($aContent = $this->_getMetaContent()) === false)
+            return '';
+
+        list($oModule, $aEntry) = $aContent;
+        $aFields = $oModule->_oConfig->CNF;
+        if(!$this->_isPublicSource($oModule, $aEntry, $aFields))
+            return '';
+
+        $sUri = $oModule->_oConfig->getEntryUri('view');
+        if(!$sUri || self::isLockedFromUnauthenticated($sUri))
+            return '';
+
+        $aPage = BxDolPageQuery::getPageObject(BxDolPageQuery::getPageObjectNameByURI($sUri));
+        if(!$aPage || !BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels']) || preg_match('/\b(?:none|noindex)\b/i', _t($aPage['meta_robots'])))
+            return '';
+
+        $sLink = $oModule->serviceGetLink($aEntry[$aFields['FIELD_ID']]);
+        if(!is_string($sLink) || !str_starts_with($sLink, BX_DOL_URL_ROOT))
+            return '';
+
+        return bx_api_get_relative_url($sLink);
+    }
+
+    /** Timeline stores a snapshot. The entry and its profile may have changed since then. */
+    protected function _isPublicSource($oModule, $aEntry, $aFields)
+    {
+        $sPrivacy = $aFields['FIELD_ALLOW_VIEW_TO'] ?? '';
+        if(!$sPrivacy || (string)($aEntry[$sPrivacy] ?? '') !== BX_DOL_PG_ALL)
+            return false;
+
+        if(!$oModule->isEntryActive($aEntry))
+            return false;
+
+        if($oModule instanceof BxBaseModProfileModule) {
+            $oProfile = BxDolProfile::getInstanceByContentAndType($aEntry[$aFields['FIELD_ID']], $oModule->getName());
+            if(!$oProfile || !$oProfile->isActive())
+                return false;
+        }
+
+        if(!empty($aFields['FIELD_CF'])) {
+            $oFilter = BxDolContentFilter::getInstance();
+            $sField = $aFields['FIELD_CF'];
+            if($oFilter->isEnabled() && (!isset($aEntry[$sField]) || !$oFilter->isAllowed($aEntry[$sField])))
+                return false;
+        }
+
+        return true;
     }
 
     protected function _getPageMetaType()

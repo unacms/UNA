@@ -293,7 +293,7 @@ class BxDolVote extends BxDolObjectVote
 
     public function actionGetVotedBy()
     {
-        if (!$this->isEnabled())
+        if (!$this->isEnabled() || !$this->isAllowedVoteViewVoters())
            return '';
 
         return $this->_getVotedBy();

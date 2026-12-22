@@ -218,12 +218,12 @@ class BxBaseModPaymentModule extends BxBaseModGeneralModule
 
     public function _isModeratorForProfile($isPerformAction = false, $iProfileId = false)
     {
-        return bx_acl_is_advanced($iProfileId) || (($oProfile = BxDolProfile::getInstance()) !== false && isAdmin($oProfile->getAccountId()));
+        return bx_acl_is_advanced($iProfileId) || (($oProfile = BxDolProfile::getInstance($iProfileId)) !== false && isAdmin($oProfile->getAccountId()));
     }
 
     public function _isAdministratorForProfile($isPerformAction = false, $iProfileId = false)
     {
-        return bx_acl_is_administrator($iProfileId) || (($oProfile = BxDolProfile::getInstance()) !== false && isAdmin($oProfile->getAccountId()));
+        return bx_acl_is_administrator($iProfileId) || (($oProfile = BxDolProfile::getInstance($iProfileId)) !== false && isAdmin($oProfile->getAccountId()));
     }
 
     public function isSingleSeller()

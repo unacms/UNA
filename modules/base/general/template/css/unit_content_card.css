@@ -52,6 +52,13 @@
     outline: 1px solid rgb(0 0 0 / 0.10);
     outline-offset: -1px;
 }
+/* The link already reserves the picture's size. Let the browser defer its
+   background image off screen without hiding the card title or actions. */
+@media screen {
+    .bx-user-unauthorized .bx-base-content-card .bx-base-content-card-media:has(> .bx-base-content-card-img) {
+        content-visibility: auto;
+    }
+}
 .dark .bx-base-content-card .bx-base-content-card-media {
     outline-color: rgb(255 255 255 / 0.10);
 }

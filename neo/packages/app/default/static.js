@@ -1,5 +1,5 @@
 import { View, ScrollView, Row } from 'app/design/view'
-import { Text, H1 } from 'app/design/typography'
+import { Text, H1, H2 } from 'app/design/typography'
 import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
 import { Icon } from 'app/ui/atoms/icon'
@@ -18,7 +18,7 @@ import Illustration from 'app/ui/molecules/content/illustration'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { landingText } from 'app/lib/landing-text'
 import { useCurrentUser } from 'app/context/user'
-import { getNotAllowedActions } from 'app/lib/page-recovery'
+import { guestPageAccess, getNotAllowedActions } from 'app/lib/page-recovery'
 const isWeb = Platform.OS === 'web'
 
 // Illustration, title and text: one stack with gap-6, no margins or padding of their own
@@ -28,7 +28,7 @@ const SplashTextComponent = ({ texts }) => {
     const { t, i18n } = useTranslation()
     return (
         <View className="items-center lg:items-start gap-6 my-auto flex-auto w-full">
-            <View className="aspect-square w-48 max-w-full">
+            <View className="aspect-square w-landing-art max-w-full">
                 <Illustration name="splash" />
             </View>
             <H1 isfirst islast className="text-center lg:text-start" fontFamily="font-title">
@@ -55,7 +55,7 @@ export const SplashTextBuiltIn = SplashTextComponent
 
 const JoinTextComponent = (props) => {
     return (
-        <View className="aspect-square w-48 max-w-full">
+        <View className="aspect-square w-landing-art max-w-full">
             <Illustration name="join" />
         </View>
     )
@@ -129,7 +129,7 @@ const ComponentsContentEmpty = () => {
     )
 }
 
-const PageNotFound = () => {
+const PageNotFound = ({ guestNotFound }) => {
     const { t } = useTranslation()
     return (
         <>
@@ -140,10 +140,10 @@ const PageNotFound = () => {
                     </View>
                     {/* The same words as UNA's 404 (_sys_request_page_not_found_cpt / _text). */}
                     <H1 isfirst islast className="text-center text-lg lg:text-xl font-semibold">
-                        {t('Page not found')}
+                        {guestNotFound?.title || t('Page not found')}
                     </H1>
                     <Text className="text-center text-base text-muted-foreground ">
-                        {t('The page may have moved, or the link is wrong.')}
+                        {guestNotFound?.text || t('The page may have moved, or the link is wrong.')}
                     </Text>
                     <NeoButtonLink href="/" style="bordered" controlSize="regular" label={t('Go to the home page')} classNames={{ root: 'self-center mt-2' }} />
                 </View>
@@ -197,22 +197,29 @@ const BootstrapOffline = ({ onRetry }) => {
     )
 }
 
-const PageNotAllowed = () => {
+const PageNotAllowed = ({ guestAccess }) => {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
-    const actions = getNotAllowedActions(!currentUser)
+    const access = isWeb && !currentUser ? guestPageAccess(guestAccess) : undefined
+    const actions = access?.actions ?? getNotAllowedActions(!currentUser)
+    const PromptHeading = access?.heading ? H2 : H1
     return (
         <>
+            {access?.heading ? (
+                <View className="px-8 pt-8">
+                    <H1 isfirst islast className="text-center">{access.heading}</H1>
+                </View>
+            ) : null}
             <View className="p-8 mx-auto">
                 <View className="gap-y-2 items-center justify-center mx-auto my-auto mb-auto py-4 px-8 h-full rounded-2xl bg-muted-foreground/10">
                     <View className="mx-auto m-4 text-secondary-foreground">
-                        <Icon icon="Binoculars" width={32} height={32} />
+                        <Icon icon={access?.icon || 'Binoculars'} width={32} height={32} />
                     </View>
-                    <H1 isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
-                        {t('403 - not allowed')}
-                    </H1>
+                    <PromptHeading isfirst islast className="text-center text-lg text-card-foreground lg:text-xl font-semibold">
+                        {access?.title || t('403 - not allowed')}
+                    </PromptHeading>
                     <Text className="text-center text-base text-muted-foreground">
-                        {t('Page not allowed, sorry.')}
+                        {access?.text || t('Page not allowed, sorry.')}
                     </Text>
                     <Row className="flex-wrap items-center justify-center gap-2 mt-2">
                         {actions.map((action) => (
@@ -221,7 +228,7 @@ const PageNotAllowed = () => {
                                 href={action.href}
                                 style={action.style}
                                 controlSize="regular"
-                                label={t(action.labelKey)}
+                                label={action.label || t(action.labelKey)}
                             />
                         ))}
                     </Row>
@@ -429,6 +436,9 @@ export { BootstrapOffline }
 // Every `components_*` key is also a page override slot: the default page layout renders
 // `components_<uri>` on top of the page with that URI, so don't name a non-page component
 // after a real page (a UNA page at /footer would render components_footer on top).
+// Optional keys core reads when a project registers them:
+// - `components_guest_footer`: the footer under a post or Timeline entry a guest opens on web
+//   (page-layout/post.tsx; without it, PageFooter).
 export const staticDefault = {
     logo: Logo,
     page_not_found: PageNotFound,

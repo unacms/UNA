@@ -31,6 +31,14 @@ class BxPersonsTemplateTest extends BxPersonsTestCase
         $this->assertFalse($this->bxCallProtected($o, '_isTemplateWithMeta', 'unit.html'));
     }
 
+    public function testCardSourcesNeverReplaceLettersOrVectorImages(): void
+    {
+        $oTemplate = $this->bxTemplate();
+        $this->assertSame([], $this->bxCallProtected($oTemplate, '_getCardImageSources', $this->bxSamplePerson(), '/cover.jpg'));
+        $aPerson = $this->bxSamplePerson(['picture' => 1]);
+        $this->assertSame([], $this->bxCallProtected($oTemplate, '_getCardImageSources', $aPerson, '/avatar.svg?v=1'));
+    }
+
     public function testGetBadgeLink()
     {
         $o = $this->bxTemplate();

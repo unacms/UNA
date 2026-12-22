@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -67,4 +67,70 @@ test('resolvePageTitleMode keeps semantic sr-only h1 when cover/title is off wit
     assert.equal(resolvePageTitleMode({ name: 'Sign up', cover: 0 }, false, true), 'none');
     assert.equal(resolvePageTitleMode({ name: 'Missing', cover: 1, page_status: 404 }, false, false), 'none');
     assert.equal(resolvePageTitleMode({ name: '', cover: 1 }, false, false), 'none');
+});
+
+
+test('the initial guest header respects both web tiers and legacy cover settings', () => {
+    assert.equal(guestHeaderTitleClass({ title_show: 1 }), 'lg:hidden');
+    assert.equal(guestHeaderTitleClass({ title_show: 1, title_hidden_on: ['tablet'] }), 'sm:hidden');
+    assert.equal(guestHeaderTitleClass({ cover: 1, cover_hidden_on: ['phone'] }), 'hidden sm:flex lg:hidden');
+    assert.equal(guestHeaderTitleClass({ title_show: 1, title_hidden_on: ['phone', 'tablet'] }), null);
+    assert.equal(guestHeaderTitleClass({ title_show: 0, cover: 1 }), null);
+    assert.equal(guestHeaderTitleClass({ title_show: 1 }, false), null);
+    assert.equal(guestHeaderTitleClass(null, true), 'lg:hidden');
+});
+
+test('a guest Home cover owns the initial heading unless explicitly overridden', () => {
+    const home = { cover: 2 };
+    assert.equal(guestHeaderTitleClass(home, null, {}), null);
+    assert.equal(guestHeaderTitleClass(home, null, null), 'lg:hidden');
+    assert.equal(guestHeaderTitleClass(home, true, {}), 'lg:hidden');
+});
+
+test('page cover art follows the supplied desktop breakpoint and colour scheme', () => {
+    assert.deepEqual(pageCoverArtHints('day', 'night', 960), [
+        { src: 'day', media: '(min-width: 960px) and (prefers-color-scheme: light)' },
+        { src: 'night', media: '(min-width: 960px) and (prefers-color-scheme: dark)' },
+    ]);
+});
+
+test('a shared or missing cover never needs duplicate requests', () => {
+    for (const [light, dark] of [['art', 'art'], ['art', ''], ['', 'art']]) {
+        assert.deepEqual(pageCoverArtHints(light, dark, 1200), [{ src: 'art', media: '(min-width: 1200px)' }]);
+    }
+    assert.deepEqual(pageCoverArtHints(undefined, undefined, 960), []);
+});
+
+test('profile cover repositioning uses the saved vertical percentage and keeps the image centred horizontally', () => {
+    assert.equal(savedProfileCoverPosition('{"x":10,"y":"75.25"}'), '50% 75.25%');
+    assert.equal(savedProfileCoverPosition('{"y":"0"}'), '50% 0%');
+    assert.equal(savedProfileCoverPosition('{"y":100}'), '50% 100%');
+});
+
+test('missing or malformed profile cover positions leave the default crop alone', () => {
+    for (const value of [undefined, null, '', '{', 'null', '{}', '{"y":""}', '{"y":false}', '{"y":"75% top"}', '{"y":[25]}']) {
+        assert.equal(savedProfileCoverPosition(value), undefined);
+    }
+});
+
+test('a guest section uses only the selected tab’s welcome cover', () => {
+    const cover = { title: 'Welcome', actions: [{ link: '/login' }] };
+    const page = { cover_home: cover, cover: 2 };
+    assert.equal(guestSectionCover(page, null), cover);
+    assert.equal(guestSectionCover({ cover_home: cover }, null), cover);
+    assert.equal(guestSectionCover({ cover: 1 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, cover: 0 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, cover: 3 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, page_status: 403 }, null), undefined);
+    assert.equal(guestSectionCover({ ...page, user: { id: 1 } }, null), undefined);
+    assert.equal(guestSectionCover(page, { id: 1 }), undefined);
+});
+
+test('header preference, own heading and custom title take precedence in that order', () => {
+    assert.equal(resolveHeaderTitleOverride(true, true, null), true);
+    assert.equal(resolveHeaderTitleOverride(false, false, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(undefined, true, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(null, false, 'Section'), true);
+    assert.equal(resolveHeaderTitleOverride(undefined, false, ''), undefined);
+    assert.equal(resolveHeaderTitleOverride(null, false, null), null);
 });

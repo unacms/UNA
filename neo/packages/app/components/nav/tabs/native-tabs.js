@@ -1,7 +1,6 @@
 import { Tabs as RouterTabs, useRouter, usePathname } from 'app/lib/hooks/router';
 import { View } from 'app/design/view';
 import { Icon } from 'app/ui/atoms/icon';
-import { useCurrentUser } from 'app/context/user';
 import { appSetting, isTabBarLabelsEnabled } from 'app/lib/util';
 import { Platform } from 'react-native';
 import Profile from 'app/ui/molecules/profile/profile';
@@ -168,7 +167,6 @@ export default function NativeTabNavigator({
     isShowTabs,
     tabsSessionKey,
 }) {
-    const { setCurrentUser } = useCurrentUser();
     const { setBottomSheetData } = useBottomSheetData();
     const pathname = usePathname();
     const router = useRouter();
@@ -207,13 +205,12 @@ export default function NativeTabNavigator({
         const tabUrl = await selectOverflowTab({
             item,
             currentUser,
-            setCurrentUser,
             setBottomSheetData,
             router,
             moreTabIndex,
         });
         if (tabUrl) setActiveOverflowUrl(item.isOverflow ? tabUrl : null);
-    }, [currentUser, moreTabIndex, router, setBottomSheetData, setCurrentUser]);
+    }, [currentUser, moreTabIndex, router, setBottomSheetData]);
 
     const moreTab = overflow[0];
 
@@ -238,7 +235,6 @@ export default function NativeTabNavigator({
                                 tab,
                                 tabIndex: index,
                                 currentUser,
-                                setCurrentUser,
                                 setBottomSheetData,
                                 pathname,
                                 router,

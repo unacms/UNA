@@ -34,6 +34,8 @@ class BxBaseModGroupsMenuViewMeta extends BxBaseModProfileMenuViewMeta
 
         if($this->_bIsApi) {
             $aCounter = $oConnection->getCounterAPI($iContentProfileId, true, ['caption' => $aItem['title']], BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+            if(empty($aCounter['count']))
+                return false;
 
             $sUrl = $this->_oContentProfile->getUrl();
             if(!empty($CNF['URI_VIEW_MEMBERS']))
@@ -45,6 +47,10 @@ class BxBaseModGroupsMenuViewMeta extends BxBaseModProfileMenuViewMeta
                 'list' => $oConnection->getConnectedListAPI($iContentProfileId, true, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS)
             ]);
         }
+
+        // Guest covers share one preview across the visible membership and follower counts.
+        if(!isLogged())
+            return $this->_getConnectionCounter($oConnection, true, $aItem);
 
         $sIcon = BxTemplFunctions::getInstanceWithTemplate($this->_oTemplate)->getIconAsHtml(!empty($aItem['icon']) ? $aItem['icon'] : '');
         return $oConnection->getCounter($iContentProfileId, true, ['caption' => $aItem['title'], 'custom_icon' => $sIcon], BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);

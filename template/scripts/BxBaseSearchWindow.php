@@ -415,6 +415,7 @@ class BxBaseSearchWindow extends BxDol
                 'bx_if:head' => [
                     'condition' => !($bOneGroup && $aTabs),
                     'content' => [
+                        'heading_level' => $this->_sMode === 'page' ? 2 : 3,
                         'title' => bx_process_output($aGroup['title']),
                         'bx_if:count' => [
                             'condition' => !$aTabs,

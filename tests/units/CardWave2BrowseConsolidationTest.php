@@ -223,6 +223,17 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('.bx-base-unit-showcase-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card', $sUnitCardCss);
     }
 
+    public function testGuestCardCountersAndEmptyRowsReserveTheMiniControlHeight(): void
+    {
+        $sCss = self::read('modules/base/profile/template/css/unit_card.css');
+        foreach (['a.bx-conn-counter', 'ul.bx-menu-custom.bx-menu-custom-hor::before'] as $sTarget) {
+            $this->assertMatchesRegularExpression(
+                '/\.bx-user-unauthorized [^{}]*\.bx-base-pofile-card [^{}]*' . preg_quote($sTarget, '/') . '\s*\{[^}]*min-height:\s*var\(--bx-control-mini\);/',
+                $sCss
+            );
+        }
+    }
+
     public function testUnaApiAlwaysPopulatesLightweightConnectionCountsWhileGatingAvatarLists(): void
     {
         $sProfileMod = self::read('modules/base/profile/classes/BxBaseModProfileModule.php');

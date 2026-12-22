@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
+import { blockFeeds, homeFeedBlocks, switchedParams, hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
 
 const ownList = [{ name: 'foryou', icon: 'Sparkle', title: 'For you', showTitle: true }];
 
@@ -70,4 +70,43 @@ test('home keeps its content outside the feed when no menu feed can be rendered'
     assert.equal(hasHomeFeed(ownList, [{}]), true);
     assert.equal(hasHomeFeed(ownList, [], {}), false);
     assert.equal(hasHomeFeed(ownList, [], { foryou_feed: {} }), true);
+});
+
+test('a missing legacy menu permits project defaults, an empty or revoked menu does not', () => {
+    assert.deepEqual(blockFeeds(undefined, ownList, true), ownList);
+    assert.deepEqual(blockFeeds({ items: [] }, ownList, true), []);
+    assert.deepEqual(blockFeeds({ items: [{ name: 'new' }] }, ownList, true), []);
+    assert.deepEqual(blockFeeds(una, ownList, false), []);
+    const items = blockFeeds({ items: [{ name: 'hot', title: 'Latest', icon: 'Sun' }] }, ownList, true);
+    assert.equal(items[0]?.icon, 'Sun');
+    assert.equal(pickFeedType('account', items, 'public'), 'hot');
+});
+
+test('switching resets the cursor and uses the new page size without changing another block', () => {
+    const initial = { type: 'feed', start: 12, per_page: 12, feed_switcher: true, owner_id: 3 };
+    const feeds = { ...una, page_sizes: { public: 24 } };
+    assert.deepEqual(switchedParams(initial, feeds, 'public'), {
+        ...initial, start: 0, type: 'public', per_page: 24, per_page_default: 24,
+    });
+    assert.equal(switchedParams(initial, feeds, 'account'), initial);
+    assert.equal(switchedParams(initial, undefined, 'hot'), initial);
+    assert.equal(switchedParams(initial, null, 'hot'), initial);
+    assert.equal(initial.start, 12);
+});
+
+test('only legacy Home sources group together and hidden sources never host the composer', () => {
+    const source = (id: string) => ({ source: 'bx_timeline:get_block_view_' + id, designbox_id: 0,
+        content: [{ type: 'browse', data: { unit: 'feed' } }] });
+    const composer = { source: 'system:get_create_post_form' };
+    const hot = source('hot');
+    const feed = source('account');
+    const rows = [hot, feed, composer];
+    assert.deepEqual(homeFeedBlocks(rows, b => b === composer), [{ block: composer }]);
+    assert.deepEqual(homeFeedBlocks(rows, b => b !== hot), [{ block: composer }, { block: feed, legacy: { account: feed } }]);
+    const fixed = [composer, hot, source('profile')];
+    assert.deepEqual(homeFeedBlocks(fixed, () => true), fixed.map(block => ({ block })));
+    const combined = { source: 'bx_timeline:get_block_views_timeline',
+        content: [{ type: 'browse', data: { unit: 'feed', params: { feed_switcher: true } } }] };
+    const custom = [combined, ...rows, combined];
+    assert.deepEqual(homeFeedBlocks(custom, () => true), custom.map(block => ({ block })));
 });

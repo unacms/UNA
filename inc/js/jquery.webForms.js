@@ -134,6 +134,9 @@ function bx_form_textarea_init(e) {
             fSyncState();
 
             eSwitcher.on('click', function() {
+                if (eInput.prop('disabled'))
+                    return false;
+
                 var $this = $(this);
                 if ($this.hasClass('on')) {
                     $this.find('input').prop('checked', false).trigger('change');

@@ -1,3 +1,4 @@
+import { useLeadCardPriority } from 'app/context/lead-card';
 import { Fragment, useMemo, useRef, useState, useCallback, createContext, use } from 'react';
 import { Platform } from 'react-native';
 import Image from 'app/ui/atoms/image';
@@ -13,12 +14,13 @@ import Badge from 'app/ui/molecules/profile/badge';
 import { Skeleton } from 'app/ui/atoms/skeleton';
 import { components } from 'app/components/registry';
 import { fetcher } from 'app/lib/fetcher';
-import { appSetting, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
+import { appSetting, LAYOUT_BREAKPOINTS, cn, tp, sanitazeUrl, withMenuButtonParams } from 'app/lib/util';
 import { getUnitMenuItems } from 'app/customization/functions';
-import { useCurrentUser } from 'app/context/user';
-import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, mergeConnectionProfiles } from 'app/lib/profile-connections';
-import { getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardTime } from 'app/lib/content-card';
+import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
+import { CONNECTIONS_PREVIEW_MAX, getCardCountParts, getCardPreviewLists, getSuggestionSummary, mergeConnectionProfiles } from 'app/lib/profile-connections';
+import { cardImageSizes, resolveCardImageSizes, getContentCardImage, getContentCardPrice, getContentCardSummary, getContentCardByline } from 'app/lib/content-card';
 import Time from 'app/ui/atoms/time';
+import { SuggestionCardContext } from 'app/components/units/suggestion-preview';
 import { UnitActionWidthContext } from 'app/components/units/unit-action-width';
 import { useRouter, useCurrentTabPath, useFocusEffect } from 'app/lib/hooks/router';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
@@ -27,6 +29,7 @@ import i18n from 'i18next';
 import { Card, CardList } from 'app/ui/molecules/page/card';
 import LinkOrModal from 'app/ui/molecules/dialogs/link-or-modal';
 import { NeoButtonLink } from 'app/design/controls'
+import Link from 'app/ui/atoms/link'
 import { FLUSH_LIST_MODULES } from 'app/components/units/flush-list';
 
 const UNIT_SURFACES = { card: Card, list: CardList };
@@ -350,6 +353,20 @@ export function useUnitActions({ unitType, data, module, t = null }) {
 // Notifications; the sm+ grid shows the photo as a full-width square.
 // Its corners there are 12px (rounded-xl): the card's 20px (rounded-card) less its 8px padding, so they run parallel.
 const ROW_AVATAR = appSetting('theme', 'profile_sizes', 'xl');
+const guestCardSizes = Platform.OS === 'web'
+    ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
+    : 'auto';
+
+function tabletPhotoMedia(lead) {
+    if (lead !== 'tablet' && lead !== 'wide-tablet') return undefined;
+    const min = lead === 'wide-tablet' ? LAYOUT_BREAKPOINTS.md : LAYOUT_BREAKPOINTS.sm;
+    return `(min-width: ${min}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`;
+}
+
+function useGuestWebCard() {
+    const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
+    return Platform.OS === 'web' && !signedIn;
+}
 
 // Profile row name and count line: the feed author / Messages title type, then
 // a 20px line like the Messages snippet, with no gap between them.
@@ -367,6 +384,9 @@ export function UnitProfileImage({
 }) {
     // The picture; a card with none of its own (a group, an event) shows its cover in the picture's place, and the
     // letter where it has neither, as UNA's site card does.
+    const priority = useLeadCardPriority(data);
+    const sizes = resolveCardImageSizes(guestCardSizes, useGuestWebCard(), priority);
+    const preloadMedia = tabletPhotoMedia(priority);
     const src = data?.image?.src || data?.cover?.src;
     const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
@@ -378,7 +398,9 @@ export function UnitProfileImage({
                         alt={data.title}
                         view="cover"
                         className="absolute u-cover rounded-full sm:rounded-xl"
-                        sizes="auto"
+                        sizes={sizes}
+                        priority={priority === 'all' && src ? 'high' : undefined}
+                        preloadMedia={preloadMedia}
                     />
                     {src ? null : (
                         <Letter
@@ -456,6 +478,7 @@ export function UnitImage({
     alt,
     skeleton,
     priority,
+    preloadMedia,
     view,
     className = 'u-cover',
     skeletonClassName,
@@ -474,6 +497,7 @@ export function UnitImage({
                     sizes={sizes}
                     optimizedWidthCap={optimizedWidthCap}
                     priority={priority}
+                    preloadMedia={preloadMedia}
                 />
             ) : null}
         </Skeleton>
@@ -686,29 +710,37 @@ function recommendationControlSize(size) {
     return 'small';
 }
 
+export function recommendationAction(data) {
+    const items = data?.meta?.items;
+    if (!Array.isArray(items)) return undefined;
+    return items.find(item => item?.data?.type === 'recommendation' && item.data.a === 'add')?.data
+        ?? items.find(item => item?.data?.type === 'recommendation')?.data;
+}
+
 export function UnitRecommendation({ data, params, primary = false }) {
-    const itemData = data?.meta?.items?.[0]?.data;
+    const card = use(SuggestionCardContext);
+    const itemData = recommendationAction(data);
     if (!itemData) return null;
 
     const isIgnore = itemData.a === 'ignore';
     const Recommendation = components['molecule']['recommendation'];
-    // The button is the first item of the unit's meta menu, so its look is that menu's in UNA (Studio >
-    // Navigation > the snippet meta menu > "Button style" / "Button size"). Borderless and small are the
-    // defaults for a menu UNA leaves on Automatic.
+    // Preview cards use the menu's primary style. Compact rows keep its regular style.
     const buttonParams = withMenuButtonParams(
-        { button_style_default: 'borderless', button_size_default: 'small', ...params },
+        { button_style_default: data.suggestion_count !== undefined ? 'bordered' : 'borderless', button_size_default: 'small', ...params },
         data.meta
     );
+    const primaryCard = card && !isIgnore;
     return (
         <Recommendation
             {...itemData}
             primary={primary}
             params={{
                 ...buttonParams,
-                button_style: buttonParams.button_style ?? 'borderless',
+                button_style: (primaryCard ? buttonParams.button_primary_style : undefined) ?? buttonParams.button_style ?? 'borderless',
                 button_size: recommendationControlSize(buttonParams.button_size),
-                button_full_width: false,
+                button_full_width: primaryCard,
                 only_icon: params?.only_icon ?? isIgnore,
+                profile_row: !card,
                 button_border_shape: params?.button_border_shape ?? (isIgnore ? 'circle' : buttonParams.button_border_shape),
             }}
         />
@@ -811,16 +843,18 @@ export function UnitProfileCard({ data, unitType, module, subtitle = null, subti
                             <UnitProfileConnections data={data} skeleton={isSkeleton} />
                         ) : null}
                     </View>
-                    <UnitActions
-                        primaryMenuItem={primaryMenuItem}
-                        secondaryMenuItem={secondaryMenuItem}
-                        skeleton={isSkeleton}
-                        className="flex-none flex-row sm:flex-col gap-2"
-                        primaryClassName="sm:w-full"
-                        compactOnMobile
-                        secondaryClassName="sm:w-full"
-                        skeletonClassName="h-9 w-24 sm:w-full"
-                    />
+                    {isSkeleton || primaryMenuItem || secondaryMenuItem ? (
+                        <UnitActions
+                            primaryMenuItem={primaryMenuItem}
+                            secondaryMenuItem={secondaryMenuItem}
+                            skeleton={isSkeleton}
+                            className="flex-none flex-row sm:flex-col gap-2"
+                            primaryClassName="sm:w-full"
+                            compactOnMobile
+                            secondaryClassName="sm:w-full"
+                            skeletonClassName="h-9 w-24 sm:w-full"
+                        />
+                    ) : null}
                     {deleteMenuItem ? <View className="sm:hidden flex-none">{deleteMenuItem}</View> : null}
                 </View>
             </View>
@@ -836,39 +870,44 @@ const CONTENT_CARD_TEXT = 'text-sm leading-5 font-normal text-secondary-foregrou
  * A content card's last line (20px): the author's 20px avatar, "Name · 3 days ago", and the price at the end where the
  * item has one. The avatar is no link: the card is one.
  */
-export function UnitContentByline({ data, skeleton }) {
-    const author = data?.author_data;
-    const ts = getContentCardTime(data);
+export function UnitContentByline({ data, skeleton, respectMenu = false }) {
+    const { author, ts, dateFirst } = getContentCardByline(data, respectMenu);
     const price = getContentCardPrice(data);
+    if (skeleton) {
+        return (
+            <View className="sm:mt-auto">
+                <Skeleton preset="author" visible />
+            </View>
+        );
+    }
+    if (!author?.display_name && !ts && !price) return null;
+    const date = ts ? <Time ts={ts} stylesName={cn(CONTENT_CARD_TEXT, 'flex-none')} /> : null;
+    const separator = ts && author?.display_name ? <Text className={cn(CONTENT_CARD_TEXT, 'flex-none')}>·</Text> : null;
     return (
-        <Skeleton preset="author" className="h-5 w-32" visible={skeleton}>
-            <Row className="items-center gap-1 h-5 min-w-0">
-                {author?.display_name ? (
-                    <>
-                        <View className="flex-none pointer-events-none">
-                            <Profile
-                                url_avatar={author.url_avatar}
-                                display_name={author.display_name}
-                                id={author.id}
-                                displayType="unit_wo_info"
-                                displaySize="2xs"
-                                showLinks={false}
-                            />
-                        </View>
-                        <Text numberOfLines={1} className={cn(CONTENT_CARD_TEXT, 'flex-shrink min-w-0')}>{author.display_name}</Text>
-                    </>
-                ) : null}
-                {ts ? (
-                    <>
-                        {author?.display_name ? <Text className={cn(CONTENT_CARD_TEXT, 'flex-none')}>·</Text> : null}
-                        <Time ts={ts} stylesName={cn(CONTENT_CARD_TEXT, 'flex-none')} />
-                    </>
-                ) : null}
-                {price ? (
-                    <Text numberOfLines={1} className="ml-auto pl-2 flex-none text-sm leading-5 font-semibold text-foreground">{price}</Text>
-                ) : null}
-            </Row>
-        </Skeleton>
+        <Row className="items-center gap-1 h-5 min-w-0 sm:mt-auto">
+            {dateFirst && date}
+            {dateFirst && separator}
+            {author?.display_name ? (
+                <>
+                    <View className="flex-none pointer-events-none">
+                        <Profile
+                            url_avatar={author.url_avatar}
+                            display_name={author.display_name}
+                            id={author.id}
+                            displayType="unit_wo_info"
+                            displaySize="2xs"
+                            showLinks={false}
+                        />
+                    </View>
+                    <Text numberOfLines={1} className={cn(CONTENT_CARD_TEXT, 'flex-shrink min-w-0')}>{author.display_name}</Text>
+                </>
+            ) : null}
+            {!dateFirst && separator}
+            {!dateFirst && date}
+            {price ? (
+                <Text numberOfLines={1} className="ml-auto pl-2 flex-none text-sm leading-5 font-semibold text-foreground">{price}</Text>
+            ) : null}
+        </Row>
     );
 }
 
@@ -883,6 +922,10 @@ export function UnitContentByline({ data, skeleton }) {
  */
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
+    const guestWeb = useGuestWebCard();
+    const lead = useLeadCardPriority(data);
+    const priority = lead === 'all' ? 'high' : listIndex === 0;
+    const sizes = resolveCardImageSizes(guestCardSizes, guestWeb, lead || priority);
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -900,7 +943,9 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             className="absolute u-cover"
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
-                            priority={listIndex === 0}
+                            sizes={sizes}
+                            preloadMedia={tabletPhotoMedia(lead)}
+                            priority={priority}
                         />
                     </View>
                 ) : null}
@@ -919,12 +964,62 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             </View>
                         ) : null}
                     </View>
-                    <View className="sm:mt-auto">
-                        <UnitContentByline data={data} skeleton={isSkeleton} />
-                    </View>
+                    <UnitContentByline data={data} skeleton={isSkeleton} respectMenu={guestWeb} />
                 </View>
             </View>
         </UnitWrapper>
+    );
+}
+
+function SuggestionProfile({ data, displaySize, meta }) {
+    const card = use(SuggestionCardContext);
+    const { currentUser } = useCurrentUser();
+    const summary = getSuggestionSummary(data, currentUser?.id);
+    // On native let Link supply the Pressable for the router's asChild slot.
+    const linkMode = Platform.OS === 'web' ? 'plain' : undefined;
+    return (
+        <View className={card
+            ? cn(appSetting('theme', 'cards', 'u-card-list'), 'p-2 gap-2')
+            : cn('@container/profile-row w-full flex-row items-center gap-3', card === null && 'py-2')}>
+            {/* The adjacent name is the accessible link to the same destination. */}
+            <Link
+                href={data.url}
+                className={card ? 'w-full' : 'flex-none'}
+                mode={linkMode}
+                {...(Platform.OS === 'web'
+                    ? { tabIndex: -1, 'aria-hidden': true }
+                    : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' })}
+            >
+                {card ? <UnitProfileImage data={data} /> : (
+                    <Profile
+                        color={data?.author_data?.color}
+                        url_avatar={data?.image?.src}
+                        displayType="unit_wo_info"
+                        displaySize={displaySize}
+                        display_name={data.title}
+                        online={data?.online ?? data?.author_data?.online}
+                        showOnline
+                        showLinks={false}
+                    />
+                )}
+            </Link>
+            <View className={card ? 'h-13 gap-2 px-1 min-w-0 items-start' : 'flex-1 min-w-0 items-start'}>
+                <Link href={data.url} mode={linkMode} accessibilityLabel={data.title} className="max-w-full web:hover:underline">
+                    <Text numberOfLines={1} className={card ? PROFILE_ROW_NAME : 'text-sm font-semibold leading-5 text-card-foreground'}>{data.title}</Text>
+                </Link>
+                {summary ? (
+                    <Row className="items-center gap-1 max-w-full">
+                        {summary.profiles.length > 0 ? (
+                            <ProfilesList data={summary.profiles} displaySize="2xs" maxCount={2} showLinks={false} />
+                        ) : null}
+                        <Text numberOfLines={1} className={card ? PROFILE_ROW_COUNT : 'shrink text-xs text-secondary-foreground'}>
+                            {tp(summary.key, summary.count)}
+                        </Text>
+                    </Row>
+                ) : null}
+            </View>
+            {meta ? <View className={card ? 'p-1' : 'flex-none max-w-full'}>{meta}</View> : null}
+        </View>
     );
 }
 
@@ -945,6 +1040,10 @@ export function UnitProfileRow({
         );
     }
 
+    if (data?.suggestion_count !== undefined) {
+        return <SuggestionProfile data={data} displaySize={displaySize} meta={meta} />;
+    }
+
     const neoLinkProps = { ...(linkProps || {}) };
     const linkStyle = neoLinkProps.style;
     const linkControlSize = neoLinkProps.controlSize;
@@ -959,7 +1058,7 @@ export function UnitProfileRow({
     delete neoLinkProps.classNames;
 
     return (
-        <Row className={cn('w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
+        <Row className={cn('@container/profile-row w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>
             {/* Wrap the action before it squeezes the profile down to just the avatar. */}
             <View className="min-w-0 max-w-full grow shrink basis-32 flex-row">
                 <NeoButtonLink

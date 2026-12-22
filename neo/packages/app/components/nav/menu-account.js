@@ -23,17 +23,30 @@ import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { appStatic } from 'app/lib/app-static';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
+import { isStoreReviewEnabled, openStoreReviewPage } from 'app/lib/store-review';
+
+/**
+ * "Rate the app" ({rate_app}): opens the store's review form. Native only and only when the
+ * `store_review` store ids are set; otherwise a {rate_app} item from UNA's menu is dropped.
+ * With `store_review.account_menu` it is added above Sign out when UNA's menu has none.
+ */
+function withRateAppItem(items) {
+    if (!Array.isArray(items)) return items
+    if (!isStoreReviewEnabled()) return items.filter((item) => item?.link !== '{rate_app}')
+    if (!items.length || !appSetting('store_review', 'account_menu') || items.some((item) => item?.link === '{rate_app}'))
+        return items
+    const logoutIndex = items.findIndex((item) => typeof item?.link === 'string' && item.link.includes('logout'))
+    const index = logoutIndex >= 0 ? logoutIndex : items.length
+    return [...items.slice(0, index), { link: '{rate_app}', title: 'Rate the app', icon: 'Star' }, ...items.slice(index)]
+}
 
 export default function MenuAccount({ buttonProps, children }) {
     const redirectdRef = useRef()
     const { currentUser, setCurrentUser } = useCurrentUser()
-    // `menu_account` / `menu_footer` settings pin the items; unset, they come from UNA's menus.
+    // MenuFooter handles its own static settings and the shared Navigation menu.
     const staticAccount = appSetting('menu_items', 'menu_account');
-    const staticFooter = appSetting('menu_items', 'menu_footer');
     const useStaticAccount = Array.isArray(staticAccount) && staticAccount.length > 0;
-    const useStaticFooter = Array.isArray(staticFooter) && staticFooter.length > 0;
     const { menuData: accountMenuData } = useMenuData(useStaticAccount ? null : appSetting('menu_items', 'objects', 'account'));
-    const { menuData: footerMenuData } = useMenuData(useStaticFooter ? null : appSetting('menu_items', 'objects', 'footer'));
     
     const [data, setData] = useState(false)
     const profileFetchRef = useRef(null)
@@ -42,9 +55,9 @@ export default function MenuAccount({ buttonProps, children }) {
 
     const { t } = useTranslation()
 
-    const menu_account_items = useStaticAccount
+    const menu_account_items = withRateAppItem(useStaticAccount
         ? menuItemsByName('', staticAccount, currentUser)
-        : menuItemsByNameNew('menu_post', accountMenuData, currentUser)
+        : menuItemsByNameNew('menu_post', accountMenuData, currentUser))
 
     // Profiles are listed only where the menu has a `{switch_profile}` row.
     const hasProfileSwitcher = menu_account_items.some((item) => item.link === '{switch_profile}')
@@ -70,10 +83,6 @@ export default function MenuAccount({ buttonProps, children }) {
                 profileFetchRef.current = null
             })
     }, [menuOpen, data, hasProfileSwitcher])
-
-    const menu_footer_items = useStaticFooter
-        ? menuItemsByName('', staticFooter, currentUser)
-        : menuItemsByNameNew('menu_post', footerMenuData, currentUser)
 
     let profile = null
     if (currentUser) {
@@ -289,6 +298,15 @@ export default function MenuAccount({ buttonProps, children }) {
                         )
                         sType = 'separator'
                     }
+                    if (item.link == '{rate_app}') {
+                        return {
+                            id: 'menu-' + index,
+                            title: t(item.title || 'Rate the app'),
+                            icon: item.icon || 'Star',
+                            className: item.className,
+                            onPress: () => { openStoreReviewPage().catch(() => { }) },
+                        }
+                    }
                     const resolvedLink = resolveLink(item.link)
                     const destructive = !sType && typeof sTitle === 'string' && isDestructiveItem(item, resolvedLink)
                     const current = !sType && !destructive && typeof sTitle === 'string' && isCurrentItem(item, resolvedLink)
@@ -310,14 +328,11 @@ export default function MenuAccount({ buttonProps, children }) {
                     }
                 })}
                 footer={
-                    menu_footer_items.length > 0 ? (
-                        <MenuFooter
-                            cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
-                            itemClassName="text-xs text-nowrap"
-                            menu_items={menu_footer_items}
-                            size="xs"
-                        />
-                    ) : null
+                    <MenuFooter
+                        cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
+                        itemClassName="text-xs text-nowrap"
+                        size="xs"
+                    />
                 }
                 buttonProps={isButton ? buttonProps : undefined}
                 resolveContent={(contentKey) => appStatic(contentKey)}

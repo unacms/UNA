@@ -27,6 +27,16 @@ class SearchWindowFooterTest extends BxDolTestCase
         $this->assertStringContainsString("'keys_class' => \$bPage ? 'hidden' : 'hidden md:inline',", $s, 'The keys hint is the popup\'s alone.');
     }
 
+    public function testEmptyGuestExploreDoesNotReserveExtraRowsBeforeSetup(): void
+    {
+        $s = self::read('template/search_window.html');
+        $this->assertMatchesRegularExpression('#bx-search-window-results.*?>__results__</div>\s*<bx_if:footer>#', $s);
+        $sCss = self::read('template/css/page_layouts.css');
+        $sScope = '.bx-user-unauthorized .bx-search-window[data-mode="explore"] ';
+        $this->assertStringContainsString($sScope . '.bx-search-window-chips-wrap:has(.bx-search-window-chips > .bx-search-window-chip-wrap:only-child .bx-search-window-chip-add)', $sCss);
+        $this->assertStringContainsString($sScope . '.bx-search-window-results:empty + .bx-search-window-footer', $sCss);
+    }
+
     public function testNeoResultsPageHasNoFooter(): void
     {
         $this->assertStringContainsString("{mode !== 'page' && hasQuery && (", self::read('neo/packages/app/ui/molecules/search-window/search-window.tsx'));

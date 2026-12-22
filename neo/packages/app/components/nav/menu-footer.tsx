@@ -1,13 +1,16 @@
-import { Row, View } from 'app/design/view'
+import { canRenderInitialFooter, footerLanguage, footerLanguageTrigger, footerThemeOptions, footerControl, footerLabel, footerSections, preferenceIcon } from 'app/lib/footer-menu';
+import { View } from 'app/design/view'
 import { Platform } from 'react-native'
-import { appSetting, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
+import { appSetting, findIconFromRemote, cn, getMenuItemChildren, isExternalUrl, isMenuItemNavigable, menuItemsByName, menuItemsByNameNew } from 'app/lib/util'
 import { useTranslation } from 'react-i18next';
-import { useMemo, memo, type ReactNode } from 'react';
+import { useContext, useMemo, memo, type ReactNode } from 'react';
 import { NeoButtonLink } from 'app/design/controls'
 import { Text } from 'app/design/typography'
+import { MenuLabel } from 'app/ui/atoms/menu-label';
 import { Icon } from 'app/ui/atoms/icon'
+import Image from 'app/ui/atoms/image'
 import { useCurrentUserNoCounters } from 'app/context/user';
-import { useMenuData } from 'app/context/menu-data';
+import { InitialMenusContext, useMenuData } from 'app/context/menu-data';
 import { useInplaceMarksOn } from 'app/context/inplace-edit';
 import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 import { useLayoutSettings } from 'app/context/layout-settings';
@@ -30,6 +33,8 @@ type FooterMenuItem = {
     link?: string;
     /** Icon name, or raw SVG (the badge). */
     icon?: string;
+    image?: string;
+    icon_only?: boolean | number | string;
     /** `text`: a line, not a link (the copyright notice). */
     display_type?: string;
     text?: string;
@@ -37,12 +42,19 @@ type FooterMenuItem = {
     text_short?: string;
     /** `switch_language`: the site's languages (UNA sends the item while it has two or more). */
     languages?: string[];
+    language_labels?: Record<string, string>;
+    color_schemes?: { name: string; title: string; icon: string }[];
     /** The item's children (Navigation: items whose parent it is). With any, the item is a menu of them, not a link. */
     subitems?: FooterMenuItem[];
 };
 
+function footerImage(item: FooterMenuItem) {
+    return item.image ? <Image alt="" src={item.image} className="h-4 w-4" view="contain" sizes="16px" /> : undefined;
+}
+
 /** The look every footer control takes (MenuFooterComponent). */
 type FooterVisualProps = {
+    switchStyle?: string;
     style: string;
     controlSize: string;
     className: string;
@@ -78,20 +90,6 @@ type MenuFooterProps = {
 
 type FooterControlProps = { visualProps: FooterVisualProps };
 
-/**
- * Which switchers the footer shows; `languages` are the language switcher's options. `accessibility` is UNA's footer item
- * of that name (its title names the button), or null without it.
- */
-type FooterSwitcherFlags = {
-    language: boolean;
-    languages: string[];
-    theme: boolean;
-    sounds: boolean;
-    accessibility: FooterMenuItem | null;
-    /** UNA's `edit_mode` item: the operator's Edit mode switch, or null without it. */
-    editMode: FooterMenuItem | null;
-};
-
 /** UNA's Powered by badge: an item whose icon is its SVG. */
 type FooterBadge = FooterMenuItem & { icon: string };
 
@@ -112,10 +110,10 @@ const FOOTER_EDIT_MODE_ITEMS = [
     { id: 'on', titleKey: 'edit_mode_on', icon: 'Pencil' },
     { id: 'off', titleKey: 'edit_mode_off', icon: 'PencilOff' },
 ];
-// Its menu, as UNA's (menu_accessibility.html): canonical 44px rounded-xl rows with 32x32 icon circles and right-aligned switches.
-const FOOTER_A11Y_LIST_CLASSES = 'gap-1 min-w-64';
-const FOOTER_A11Y_ROW_CLASSES = 'group items-center gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-out';
-const FOOTER_A11Y_ICON_CLASSES = 'flex shrink-0 w-8 h-8 items-center justify-center rounded-full bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-out';
+// Accessibility uses the same icon presets as vertical dropdowns.
+const FOOTER_A11Y_LIST_CLASSES = 'gap-[4px] w-[256px] max-w-full';
+const FOOTER_A11Y_ROW_CLASSES = 'gap-[8px] ps-[8px] pe-[12px] rounded-xl web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14] web:transition-colors web:duration-150 web:ease-out';
+const footerMenuTheme = appSetting('theme', 'dropdown_menu');
 const FOOTER_A11Y_TEXT_CLASSES = 'flex-1 min-w-0 text-sm font-medium text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out';
 const FOOTER_LINKS_CLASSES = FOOTER_SECTION_CLASSES;
 // The footer's look: quiet text links, 14px in a 28px control, secondary text that turns foreground on
@@ -161,12 +159,6 @@ const normalizeFooterHref = (href: unknown = '') => {
     return `/${value}`;
 };
 
-const resolveFooterLang = (langs: string[], lang?: string | null, langCode?: string | null) => {
-    if (lang && langs.includes(lang)) return lang;
-    if (langCode && langs.includes(langCode)) return langCode;
-    return langs[0] || '';
-};
-
 const menuFooterSkeletonWidths = ['w-12', 'w-12', 'w-12', 'w-12', 'w-12'];
 
 function MenuFooterSkeleton({ cntClasses, children }: Readonly<{ cntClasses: string; children?: ReactNode }>) {
@@ -209,33 +201,35 @@ function FooterTextItem({ item, visualProps }: Readonly<FooterControlProps & { i
     );
 }
 
-function FooterThemeSwitcher({ visualProps }: Readonly<FooterControlProps>) {
+function FooterThemeSwitcher({ item, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem }>) {
     const { t } = useTranslation();
     const { themeName, setThemeName } = useLayoutSettings();
     const currentThemeName = themeName || 'auto';
 
-    const items = useMemo((): DropdownMenuItemData[] => (
-        FOOTER_THEME_ITEMS.map((theme) => ({
+    const items = useMemo((): DropdownMenuItemData[] => {
+        const options = footerThemeOptions(item.color_schemes);
+        const choices = options.length ? options : FOOTER_THEME_ITEMS.map(theme => ({
+            id: theme.id, title: t(theme.titleKey), icon: theme.icon,
+        }));
+        return choices.map((theme) => ({
             key: theme.id,
             id: theme.id,
             name: theme.id,
-            title: t(theme.titleKey),
+            title: theme.title,
             icon: theme.icon,
             selected: currentThemeName === theme.id,
-        }))
-    ), [currentThemeName, t]);
+        }));
+    }, [item.color_schemes, currentThemeName, t]);
     const currentThemeItem = FOOTER_THEME_ITEMS.find((theme) => theme.id === currentThemeName) ?? FOOTER_THEME_ITEMS[0]!;
-    const themeLabel = t(currentThemeItem.labelKey);
+    const themeLabel = item.title || item.title_attr || t(currentThemeItem.labelKey);
 
-    // Icon only: the icon shows the current theme, and the menu names each one.
     return (
         <DropdownMenu
             items={items}
             onSelect={(item) => setThemeName(item.id)}
             buttonProps={{
-                image: currentThemeItem.icon,
-                accessibilityLabel: themeLabel,
-                tooltip: themeLabel,
+                image: footerImage(item) ?? preferenceIcon(findIconFromRemote(item.icon), 'Eclipse', currentThemeItem.icon),
+                ...footerControl(item, themeLabel),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -246,7 +240,7 @@ function FooterThemeSwitcher({ visualProps }: Readonly<FooterControlProps>) {
     );
 }
 
-function FooterSoundsLevel({ visualProps }: Readonly<FooterControlProps>) {
+function FooterSoundsLevel({ item, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem }>) {
     const { t } = useTranslation();
     const { level, setLevel } = useSoundsLevel();
 
@@ -261,9 +255,8 @@ function FooterSoundsLevel({ visualProps }: Readonly<FooterControlProps>) {
         sound: false,
     }));
     const current = SOUND_LEVEL_ITEMS.find((option) => option.id === level) ?? SOUND_LEVEL_ITEMS[0]!;
-    const label = t(current.labelKey);
+    const label = item.title || t(current.labelKey);
 
-    // Icon only, like the theme switcher: the icon shows the level, and the menu names each one.
     return (
         <DropdownMenu
             items={items}
@@ -272,9 +265,8 @@ function FooterSoundsLevel({ visualProps }: Readonly<FooterControlProps>) {
                 if (next) setLevel(next.id);
             }}
             buttonProps={{
-                image: current.icon,
-                accessibilityLabel: label,
-                tooltip: label,
+                image: footerImage(item) ?? preferenceIcon(findIconFromRemote(item.icon), 'Volume2', current.icon),
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -293,6 +285,7 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
     const contrast = useContrastChoice();
     const motion = useMotionChoice();
     const density = useDensityChoice();
+    const compactRow = density.item.id === 'compact' ? footerMenuTheme.item_compact : undefined;
     // UNA names it (`title_attr`, the item's system title); an older UNA sends no name.
     const label = item.title || item.title_attr || t('a11y_menu');
     const rows = [
@@ -327,20 +320,26 @@ function FooterAccessibility({ item, visualProps }: Readonly<FooterControlProps 
             header={
                 <View className={FOOTER_A11Y_LIST_CLASSES}>
                     {rows.map((row) => (
-                        <Row key={row.key} className={FOOTER_A11Y_ROW_CLASSES}>
-                            <View className={FOOTER_A11Y_ICON_CLASSES}>
-                                <Icon icon={row.icon} size={20} className="text-secondary-foreground web:group-hover:text-foreground web:transition-colors web:duration-150 web:ease-out" />
+                        <Switch
+                            key={row.key}
+                            className={cn(compactRow?.row ?? footerMenuTheme.item_sizes?.regular?.item, FOOTER_A11Y_ROW_CLASSES)}
+                            value={row.on}
+                            onValueChange={row.set}
+                            size="small"
+                            buttonStyle={visualProps.switchStyle}
+                            label={row.title}
+                        >
+                            <View className={cn(footerMenuTheme.item_icon, compactRow?.circle)}>
+                                <Icon icon={row.icon} size={compactRow?.icon_size ?? footerMenuTheme.icon_size} className={footerMenuTheme.item_icon_glyph} />
                             </View>
-                            <Text className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</Text>
-                            <Switch value={row.on} onValueChange={row.set} size="small" label={row.title} />
-                        </Row>
+                            <MenuLabel className={FOOTER_A11Y_TEXT_CLASSES}>{row.title}</MenuLabel>
+                        </Switch>
                     ))}
                 </View>
             }
             buttonProps={{
-                image: 'Accessibility',
-                accessibilityLabel: label,
-                tooltip: label,
+                image: footerImage(item) || item.icon || 'CirclePersonArmsSpread',
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: visualProps.iconClassName,
@@ -364,16 +363,15 @@ function FooterEditMode({ item, visualProps }: Readonly<FooterControlProps & { i
         icon: option.icon,
         selected: (option.id === 'on') === on,
     }));
-    const label = t(on ? 'edit_mode_on' : 'edit_mode_off') || item.title_attr || '';
+    const label = item.title || t(on ? 'edit_mode_on' : 'edit_mode_off') || item.title_attr || '';
 
     return (
         <DropdownMenu
             items={items}
             onSelect={(option) => setInplaceEditMode(option.id === 'on')}
             buttonProps={{
-                image: 'Pencil',
-                accessibilityLabel: label,
-                tooltip: label,
+                image: footerImage(item) || item.icon || 'Pencil',
+                ...footerControl(item, label),
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
                 className: cn(visualProps.iconClassName, on && 'text-primary'),
@@ -417,14 +415,13 @@ function FooterBadgeItem({ item, href, visualProps }: Readonly<FooterControlProp
     );
 }
 
-function FooterLanguageSwitcher({ langs, visualProps }: Readonly<FooterControlProps & { langs: string[] }>) {
-    const { t } = useTranslation();
-    const { lang, langCode, autoLangCode, setLang } = useLayoutSettings();
+function FooterLanguageSwitcher({ item, langs, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem; langs: string[] }>) {
+    const { t, i18n } = useTranslation();
+    const { lang, langCode, autoLangCode, setLang, hydrated } = useLayoutSettings();
     // The chosen option ('auto' for System), and the language actually in use (langCode), which the
     // trigger shows. The System option always names the device's language (autoLangCode), even while
     // another language is chosen, because that is what choosing it switches to.
-    const currentLang = resolveFooterLang(langs, lang, langCode);
-    const activeLang = currentLang === 'auto' ? langCode : currentLang;
+    const { currentLang, activeLang } = footerLanguage(langs, lang, langCode, hydrated, i18n.language);
 
     const items = useMemo((): DropdownMenuItemData[] => (
         langs.map((language) => ({
@@ -442,20 +439,21 @@ function FooterLanguageSwitcher({ langs, visualProps }: Readonly<FooterControlPr
 
     if (langs.length <= 1 || !currentLang) return null;
 
-    const langLabel = t('lang_' + activeLang);
+    const caption = item.language_labels?.[activeLang];
+    const { showImage, ...trigger } = footerLanguageTrigger(item, activeLang, caption, t('lang_' + activeLang));
 
     return (
         <DropdownMenu
             items={items}
             onSelect={(item) => setLang(item.id)}
             buttonProps={{
-                // Icon-only, like the theme and sounds triggers: the glyph (EN) is the label, the name is for screen readers and the tooltip.
-                image: localeIconName(activeLang) || 'Languages',
-                accessibilityLabel: langLabel,
-                tooltip: langLabel,
+                image: showImage ? footerImage(item) || item.icon || localeIconName(activeLang) || 'Languages' : undefined,
+                ...trigger,
+                tooltipSide: 'top',
                 style: visualProps.iconStyle,
                 controlSize: visualProps.controlSize,
-                className: visualProps.iconClassName,
+                // A locale code can be wider than an icon. Let the label set the width without enlarging the row.
+                className: cn(visualProps.iconClassName, !showImage && 'min-w-control-mini web:max-w-none px-1'),
                 hitSlop: visualProps.iconHitSlop,
                 textClassName: visualProps.textClassName,
             }}
@@ -497,22 +495,25 @@ function footerSubmenuItems(item: FooterMenuItem, t: (key: string) => string): D
         const link = normalizeFooterHref(child.link);
         // Another website opens in the browser, as the footer's own links to one do (the native sheet reads `target`).
         const target = isExternalUrl(link) ? '_blank' : undefined;
-        return [{ id: child.id ?? child.name ?? `${index}-${link}`, name: child.name, title: t(child.title ?? ''), link, target }];
+        return [{ id: child.id ?? child.name ?? `${index}-${link}`, name: child.name, title: t(child.title ?? ''), icon: child.icon, image: child.image, link, target }];
     });
 }
 
 // A parent item: a trigger that looks like the footer's links, with a chevron, and its children in a menu that
 // opens upward (the footer ends the page). Native opens them in a bottom sheet, as the footer's switchers do.
-function FooterSubmenu({ title, items, isCurrent, visualProps }: Readonly<FooterControlProps & { title: string; items: DropdownMenuItemData[]; isCurrent: boolean }>) {
+function FooterSubmenu({ item, title, items, isCurrent, visualProps }: Readonly<FooterControlProps & { item: FooterMenuItem; title: string; items: DropdownMenuItemData[]; isCurrent: boolean }>) {
     const isText = visualProps.style === FOOTER_TEXT_STYLE.style;
     return (
         <DropdownMenu
             items={items}
             showOnTop
             buttonProps={{
-                label: title,
-                image: 'ChevronUp',
-                imagePlacement: 'trailing',
+                label: footerLabel(item) ? title : undefined,
+                image: footerImage(item) || item.icon || 'ChevronUp',
+                imagePlacement: item.icon || item.image ? 'leading' : 'trailing',
+                accessibilityLabel: title,
+                tooltip: footerLabel(item) ? undefined : title,
+                tooltipSide: 'top',
                 style: visualProps.style,
                 controlSize: visualProps.controlSize,
                 contentInsets: isText ? { x: 6 } : visualProps.contentInsets,
@@ -546,6 +547,7 @@ function FooterLinks({ links, visualProps, menuMarks }: Readonly<FooterControlPr
                     return marked(item, item.name || index,
                         <FooterSubmenu
                             key={item.name || index}
+                            item={item}
                             title={t(item.title ?? '')}
                             items={subitems}
                             isCurrent={subitems.some((subitem) => subitem.link === pagePath)}
@@ -563,7 +565,11 @@ function FooterLinks({ links, visualProps, menuMarks }: Readonly<FooterControlPr
                     <NeoButtonLink
                         href={href}
                         key={item.link || index}
-                        label={t(item.title ?? '')}
+                        image={footerImage(item) || item.icon || undefined}
+                        label={footerLabel(item) ? t(item.title ?? '') : undefined}
+                        accessibilityLabel={item.title || item.title_attr || undefined}
+                        tooltip={(item.icon || item.image) && !footerLabel(item) ? item.title || item.title_attr : undefined}
+                        tooltipSide="top"
                         style={visualProps.style}
                         controlSize={visualProps.controlSize}
                         contentInsets={visualProps.contentInsets}
@@ -577,28 +583,27 @@ function FooterLinks({ links, visualProps, menuMarks }: Readonly<FooterControlPr
     );
 }
 
-function FooterSwitchers({ language, languages, theme, sounds, accessibility, editMode, visualProps }: Readonly<FooterControlProps & FooterSwitcherFlags>) {
-    return (
-        <>
-            {language ? <FooterLanguageSwitcher langs={languages} visualProps={visualProps} /> : null}
-            {theme ? <FooterThemeSwitcher visualProps={visualProps} /> : null}
-            {sounds ? <FooterSoundsLevel visualProps={visualProps} /> : null}
-            {editMode ? <FooterEditMode item={editMode} visualProps={visualProps} /> : null}
-            {accessibility ? <FooterAccessibility item={accessibility} visualProps={visualProps} /> : null}
-        </>
-    );
-}
-
-// The switchers, then the badge, as on the site (its `powered_by` item ends the footer's tools).
-function FooterTools({ switchers, badges, visualProps }: Readonly<FooterControlProps & { switchers: FooterSwitcherFlags; badges: FooterBadge[] }>) {
-    if (!switchers.language && !switchers.theme && !switchers.sounds && !switchers.accessibility && !switchers.editMode && !badges.length) return null;
-
+function FooterTools({ tools, languages, visualProps }: Readonly<FooterControlProps & { tools: FooterMenuItem[]; languages: string[] }>) {
+    if (!tools.length) return null;
     return (
         <View className={FOOTER_SECTION_CLASSES}>
-            <FooterSwitchers {...switchers} visualProps={visualProps} />
-            {badges.map((item, index) => (
-                <FooterBadgeItem key={item.name || index} item={item} href={normalizeFooterHref(item.link)} visualProps={visualProps} />
-            ))}
+            {tools.map((item, index) => {
+                const key = item.id ?? item.name ?? index;
+                switch (item.name) {
+                    case 'switch_language':
+                        return <FooterLanguageSwitcher key={key} item={item} langs={languages} visualProps={visualProps} />;
+                    case 'color_scheme':
+                        return <FooterThemeSwitcher key={key} item={item} visualProps={visualProps} />;
+                    case 'sounds':
+                        return <FooterSoundsLevel key={key} item={item} visualProps={visualProps} />;
+                    case FOOTER_EDIT_MODE_ITEM:
+                        return <FooterEditMode key={key} item={item} visualProps={visualProps} />;
+                    case FOOTER_A11Y_ITEM:
+                        return <FooterAccessibility key={key} item={item} visualProps={visualProps} />;
+                    default:
+                        return isSvgBadge(item) ? <FooterBadgeItem key={key} item={item} href={normalizeFooterHref(item.link)} visualProps={visualProps} /> : null;
+                }
+            })}
         </View>
     );
 }
@@ -619,12 +624,14 @@ function MenuFooterComponent({
     const useStaticFooter = Array.isArray(staticFooter) && staticFooter.length > 0;
     const usesRemoteFooter = !menu_items && !useStaticFooter;
     const { available: soundsAvailable } = useSoundsLevel();
-    const { menuData, isFetched, isLoading } = useMenuData(
-        (!usesRemoteFooter || !hydrated) ? null : appSetting('menu_items', 'objects', 'footer')
-    );
+    const initialMenus = useContext(InitialMenusContext);
+    const object = usesRemoteFooter ? appSetting('menu_items', 'objects', 'footer') : null;
+    const ready = hydrated || (Platform.OS === 'web' && !currentUser && typeof object === 'string'
+        && canRenderInitialFooter(initialMenus?.[object]?.items));
+    const { menuData, isFetched, isLoading } = useMenuData(ready ? object : null);
 
     const remoteItems = useMemo((): FooterMenuItem[] => (
-        usesRemoteFooter ? menuItemsByNameNew('menu_post', menuData, currentUser) : []
+        usesRemoteFooter ? menuItemsByNameNew('', menuData, currentUser) : []
     ), [usesRemoteFooter, menuData, currentUser]);
     // With UNA's footer, UNA decides: its `switch_language` item comes while the site has two or
     // more languages, and the switcher offers only those (and System). Without it, the setting.
@@ -636,46 +643,32 @@ function MenuFooterComponent({
         if (!Array.isArray(siteLanguages)) return [];
         return configured.filter((language) => language === 'auto' || siteLanguages.includes(language));
     }, [configuredLangs, usesRemoteFooter, siteLanguages]);
-    const switchers: FooterSwitcherFlags = {
-        // UNA's footer: two site languages NEO has; a footer of its own: two options, System counted, as before.
-        language: hydrated && (usesRemoteFooter
-            ? languages.filter((language) => language !== 'auto').length > 1
-            : languages.length > 1),
-        languages,
-        theme: !!appSetting('dashboard', 'switch_theme'),
-        sounds: hydrated && soundsAvailable,
-        // UNA's footer item: Studio's Navigation turns it on and off for the site and the apps together.
-        accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,
-        editMode: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_EDIT_MODE_ITEM)) || null,
-    };
-
     const marksOn = useInplaceMarksOn();
     const menuMarks = marksOn && usesRemoteFooter && !menu_items ? inplaceMenuMarks(menuData) : undefined;
 
+    const switchStyle = usesRemoteFooter ? menuData?.button_style : btnStyle?.style;
     const visualProps = useMemo(
-        () => footerVisualProps(btnStyle, variant, size, itemClassName),
-        [btnStyle, variant, size, itemClassName]
+        () => ({ ...footerVisualProps(btnStyle, variant, size, itemClassName), switchStyle }),
+        [btnStyle, variant, size, itemClassName, switchStyle]
     );
 
-    const menu_launcher_items = useMemo((): FooterMenuItem[] => (
-        menu_items || (usesRemoteFooter
-            ? remoteItems.filter((item) => item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM && item.name !== FOOTER_EDIT_MODE_ITEM)
-            : menuItemsByName('', staticFooter, currentUser))
-    ), [menu_items, usesRemoteFooter, remoteItems, currentUser, staticFooter]);
+    if (usesRemoteFooter && (!ready || isLoading || !isFetched))
+        return <MenuFooterSkeleton cntClasses={cntClasses} />;
 
-    if (usesRemoteFooter && (!hydrated || isLoading || !isFetched)) {
-        return (
-            <MenuFooterSkeleton cntClasses={cntClasses}>
-                <FooterSwitchers {...switchers} visualProps={visualProps} />
-            </MenuFooterSkeleton>
-        );
+    // A caller or a fork can still supply a standalone footer without the server menu.
+    const items: FooterMenuItem[] = usesRemoteFooter ? remoteItems : [
+        ...(menu_items ?? menuItemsByName('', staticFooter, currentUser)),
+    ];
+    if (!usesRemoteFooter && hydrated) {
+        const add = (name: string) => {
+            if (!items.some(item => item.name === name)) items.push({ name });
+        };
+        add('switch_language');
+        if (appSetting('dashboard', 'switch_theme')) add('color_scheme');
+        add('sounds');
     }
-
-    if (menu_launcher_items.length === 0 && menuData && !switchers.theme && !switchers.language && !switchers.sounds && !switchers.accessibility && !switchers.editMode)
-        return null;
-
-    const badges = menu_launcher_items.filter(isSvgBadge);
-    const links = badges.length ? menu_launcher_items.filter((item) => !isSvgBadge(item)) : menu_launcher_items;
+    const { links, tools } = footerSections(items, languages, soundsAvailable, usesRemoteFooter);
+    if (!links.length && !tools.length) return null;
 
     // No `contentinfo` role: every layout draws the page footer inside `<main>`, and the
     // account menu draws this footer too; a contentinfo landmark inside another landmark
@@ -683,7 +676,7 @@ function MenuFooterComponent({
     return (
         <View className={cntClasses}>
             <FooterLinks links={links} visualProps={visualProps} menuMarks={menuMarks} />
-            <FooterTools switchers={switchers} badges={badges} visualProps={visualProps} />
+            <FooterTools tools={tools} languages={languages} visualProps={visualProps} />
         </View>
     );
 }

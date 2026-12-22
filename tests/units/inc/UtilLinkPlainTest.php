@@ -80,6 +80,22 @@ class UtilLinkPlainTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('', bx_linkify_embeded($sText));
     }
 
+    public function testCardForTheLastLinkOfTheText()
+    {
+        $sOut = bx_linkify_embeded('<p>first https://first.example.com/a then https://last.example.com/b</p>');
+
+        $this->assertStringContainsString('last.example.com/b', $sOut, 'The last link, as the editor shows its preview.');
+        $this->assertStringNotContainsString('first.example.com', $sOut);
+    }
+
+    public function testCardTakesTheHrefNotTheLinkText()
+    {
+        $sOut = bx_linkify_embeded('<p><a href="https://href.example.com/a">https://shown.example.com/b</a></p>');
+
+        $this->assertStringContainsString('href.example.com/a', $sOut);
+        $this->assertStringNotContainsString('shown.example.com', $sOut, 'The link text may show another address.');
+    }
+
     public function testApiDataGivesLoadableAddresses()
     {
         $oEmbed = BxDolEmbed::getObjectInstance('sys_system');

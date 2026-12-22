@@ -1,10 +1,13 @@
+import { TRACKING_PARAM } from '../../lib/tracking-param';
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
+import { guestDenialAccess, guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
-import Root from 'app/root-client'
+import Root, { UnavailablePage } from 'app/root-client'
+import { pageResponse, usesNotFound } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { forbidden, notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
 import { resolveLangCode } from '../../lib/resolve-lang'
 import { cachedUnaPageJson, unaPageCacheKey } from '../../lib/una-page-cache'
@@ -12,7 +15,7 @@ import { resolveRequestTenant } from '../../lib/request-tenant'
 import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
 import { faviconLinks, httpUrl, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
-import { isSiteNoindex, pageRobots } from '../../lib/search-indexing';
+import { browseCanonical, guestCanonicalPath, isSiteNoindex, pageRobots } from '../../lib/search-indexing';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -23,6 +26,9 @@ type PageProps = {
 
 /** Link preview hints; only newer UNA versions send them. */
 type UnaPageMeta = {
+    document_title?: string;
+    canonical_path?: string;
+    browse_canonical_query?: string;
     image_width?: number | string;
     image_height?: number | string;
     card?: string;
@@ -40,6 +46,8 @@ type UnaPage = {
     url?: string;
     uri?: string;
     page_status?: number | string;
+    guest_access?: GuestAccess;
+    user?: unknown;
     redirect?: string;
     meta?: UnaPageMeta;
     // The favicons uploaded in UNA's Designer; only newer UNA versions send them.
@@ -54,8 +62,6 @@ type UnaPageResponse = {
 
 const SITE_TITLE: string = appSetting('config', 'title');
 
-// Query parameters that never change the page: left out of og:url and canonical.
-const TRACKING_PARAM = /^(utm_.*|fbclid|gclid|igshid|mc_cid|mc_eid|_rsc)$/i;
 const OG_TYPES = ['website', 'article', 'profile'] as const;
 const TWITTER_CARDS = ['summary', 'summary_large_image'] as const;
 // Older UNA versions send up to ~700 chars of stripped HTML as the description.
@@ -152,6 +158,9 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         authorization: 'Bearer ' + (tenantUnaKey ?? UNA_API_KEY),
         // The page is rendered for a NEO web viewer: UNA records site actions with this platform.
         'x-neo-platform': 'web',
+        // UNA decides guest status from the session. Request rows only for server-rendered pages.
+        'x-neo-guest-list': '1',
+        'x-neo-guest-paging': 'reputation_actions',
     };
 
     let l = tenantUnaUrl ?? UNA_URL;
@@ -176,7 +185,9 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
     }
 
     if (Object.keys(searchParams).length > 0) {
-        l = l + '&params[]=' + sBlocks + '&params[]=' + JSON.stringify(searchParams);
+        // A search can contain URL delimiters or literal plus signs. UNA expects one JSON parameter.
+        const params = JSON.stringify(searchParams);
+        l = l + '&params[]=' + sBlocks + '&params[]=' + (path === 'search-keyword' ? encodeURIComponent(params) : params);
     }
 
     const loadUnaPage = async (): Promise<UnaPageResponse> => {
@@ -201,7 +212,7 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         let text = '';
         try {
             text = await res.text();
-            return JSON.parse(text) as UnaPageResponse;
+            return pageResponse<UnaPage>(JSON.parse(text), res.status);
         } catch (error) {
             const fatal = text.match(/Fatal error[^<]*/i)?.[0]
                 || text.match(/Uncaught [\w\\]+:[^\n<]+/)?.[0]
@@ -252,15 +263,19 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const isOpen = !page.page_status && !((data?.code ?? 0) >= 400) && !page.redirect;
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
-    const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404;
+    const automaticNoindex = (!page.user && usesNotFound(data, params.path?.join('/') ?? '')) || !!guestDenialAccess(page);
+    const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404 || data?.code === 403;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
-    const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex());
+    const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
-    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE) : SITE_TITLE;
+    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE)
+        : decodeTextNode(guestDenialTitle(page, SITE_TITLE) ?? SITE_TITLE);
     const description = isOpen ? previewDescription(page.description) : '';
     const image = isOpen && typeof page.image === 'string' ? page.image : '';
     // `meta` comes from newer UNA versions only.
     const meta: UnaPageMeta = (isOpen && page.meta) || {};
+    const canonical = guestCanonicalPath(meta.canonical_path, page.user)
+        ?? browseCanonical(url, meta.browse_canonical_query, page.user);
     const imageWidth = Number(meta.image_width) > 0 ? Number(meta.image_width) : undefined;
     const imageHeight = Number(meta.image_height) > 0 ? Number(meta.image_height) : undefined;
     const card = image
@@ -282,10 +297,10 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
     return {
         ...(origin && { metadataBase: new URL(origin) }),
-        title: name,
+        title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
-        ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
-        alternates: { canonical: url },
+        ...(!automaticNoindex && (isNoIndex ? { robots: { index: false } } : robots && { robots })),
+        alternates: { canonical },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {
             // Designer's favicons (light and dark) when UNA has them, else the build's (lib/favicon-links.ts).
@@ -323,15 +338,14 @@ export default async function Page(props: PageProps) {
     const data = await loadPage(props);
     await followUnaRedirect(props, data?.data);
 
-    // Static file 404 — call notFound immediately
-    if (data?.code === 404 && !isHomePage) {
+    if (usesNotFound(data, path)) {
         notFound();
     }
     
     // Handle API errors gracefully - especially for home/splash page
     // UNA may return errors for guest users when certain blocks (e.g., messenger) 
     // try to access user context. The frontend should still render the splash page.
-    const hasApiError = data?.code === 500 || data?.code === 503;
+    const hasApiError = (data?.code ?? 0) >= 500 || Number(data?.data?.page_status) === 503;
     
     if (hasApiError && isHomePage) {
         console.warn('UNA API error on home page - rendering with fallback data for splash screen');
@@ -351,8 +365,14 @@ export default async function Page(props: PageProps) {
         return <Root path={'home'} data={fallbackData} uri={'/'} url={'/'} code={200} />;
     }
     
-    if (data?.data?.page_status == 404) {
-        notFound()
+    if (hasApiError) return <UnavailablePage />;
+    if (!data?.data && data?.code === 403) {
+        return <Root path={path} data={{ page_status: 403 }} code={403} />;
+    }
+    if (!data?.data) return <UnavailablePage />;
+
+    if (guestDenialAccess(data.data)) {
+        forbidden()
     }
 
     return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;

@@ -141,9 +141,11 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
         $iId = $aRow[$this->_aOptions['field_id']];
         $aInput = [
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_change_important_' . $iId,
             'caption' => '',
             'attrs' => [
+                'aria-label' => $this->_agSwitcherLabel($sKey, $aField, $aRow),
                 'bx_grid_action_single' => 'change_important',
                 'bx_grid_action_confirm' => '',
                 'bx_grid_action_data' => $iId,
@@ -225,9 +227,11 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
         $oForm->addCssJs();
         $aInput = array(
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_change_value_' . $aRow[$this->_aOptions['field_id']],
             'caption' => '',
             'attrs' => array (
+                'aria-label' => $this->_agSwitcherLabel($sKey, $aField, $aRow),
                 'bx_grid_action_single' => 'change_value',
                 'bx_grid_action_confirm' => '',
                 'bx_grid_action_data' => $aRow[$this->_aOptions['field_id']],

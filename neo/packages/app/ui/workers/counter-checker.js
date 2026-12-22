@@ -41,8 +41,9 @@ function fetchProfileOnce(userId) {
     lastData = null;
     // Callers call rememberProfile once they apply the data: a response nobody
     // applied (cancelled effect) must not hold back the next request.
+    const requestedAt = Date.now();
     inflight = fetcher(PROFILE_URL)
-        .then((r) => r?.data)
+        .then((r) => (r?.data ? { data: r.data, requestedAt } : null))
         .finally(() => {
             inflight = null;
         });
@@ -56,17 +57,18 @@ export default function CounterChecker({ }) {
     const isActive = (!!currentUser && currentUser?.membership != 2) && isAppActive;
     const prevNotRef = useRef(null);
     // The first request goes through the throttle; the daemon only polls after that.
-    const { daemonData } = useDaemon(PROFILE_URL, false, isActive, THROTTLE_MS);
+    const { daemonData, requestedAt } = useDaemon(PROFILE_URL, false, isActive, THROTTLE_MS);
 
     useEffect(() => {
         if (!isActive || !currentUser?.id) return;
 
         let cancelled = false;
-        fetchProfileOnce(currentUser.id).then((data) => {
+        fetchProfileOnce(currentUser.id).then((res) => {
+            const data = res?.data;
             if (cancelled || !data) return;
             if (data.id != null && data.id !== currentUser.id) return;
             rememberProfile(currentUser.id, data);
-            setCurrentUser(data);
+            setCurrentUser(data, { requestedAt: res.requestedAt });
         }).catch(console.error);
 
         return () => {
@@ -78,7 +80,7 @@ export default function CounterChecker({ }) {
         if (!currentUser?.id || !daemonData || currentUser.membership === 2) return;
         if (daemonData.id != null && daemonData.id !== currentUser.id) return;
         rememberProfile(currentUser.id, daemonData);
-        setCurrentUser(daemonData);
+        setCurrentUser(daemonData, { requestedAt });
     }, [daemonData, currentUser?.id]);
 
     useEffect(() => {
@@ -107,11 +109,12 @@ export function CounterCheckerSingle() {
         if (!currentUser?.id || currentUser.membership === 2) return;
 
         let cancelled = false;
-        fetchProfileOnce(currentUser.id).then((data) => {
+        fetchProfileOnce(currentUser.id).then((res) => {
+            const data = res?.data;
             if (cancelled || !data) return;
             if (data.id != null && data.id !== currentUser.id) return;
             rememberProfile(currentUser.id, data);
-            setCurrentUser(data);
+            setCurrentUser(data, { requestedAt: res.requestedAt });
         }).catch(console.error);
 
         return () => {

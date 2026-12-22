@@ -38,6 +38,8 @@
     <string name="_bx_courses_form_profile_input_allow_view_to_desc"><![CDATA[Closed - anyone can find the course and see who's in it, only students can see posts. Secret - only students can find the course and see posts.]]></string>
     <string name="_bx_courses_form_profile_input_sys_allow_post_to"><![CDATA[Who can post]]></string>
     <string name="_bx_courses_form_profile_input_allow_post_to"><![CDATA[Who can post]]></string>
+    <string name="_bx_courses_form_profile_input_sys_allow_pass_to"><![CDATA[Who can complete]]></string>
+    <string name="_bx_courses_form_profile_input_allow_pass_to"><![CDATA[Who can complete]]></string>
     <string name="_bx_courses_form_profile_input_sys_initial_members"><![CDATA[Invite Students]]></string>
     <string name="_bx_courses_form_profile_input_initial_members"><![CDATA[Invite students]]></string>
     <string name="_bx_courses_form_profile_input_sys_name"><![CDATA[Name]]></string>

@@ -50,5 +50,5 @@ $(document).ready(function () {
 
             unaca.find(".unaca-a-n" ).parents('.unaca').attr('data-slide', i);   
         },400); 
-    }); 
+    }).closest('.unaca').addClass('unaca-ready');
 });

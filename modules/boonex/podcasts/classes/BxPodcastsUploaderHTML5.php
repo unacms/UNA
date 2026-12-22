@@ -16,6 +16,9 @@ class BxPodcastsUploaderHTML5 extends BxTemplUploaderHTML5
     public function __construct ($aObject, $sStorageObject, $sUniqId, $oTemplate)
     {
         parent::__construct($aObject, $sStorageObject, $sUniqId, $oTemplate);
+
+        // The episodes are video and audio first: this uploader's own JS, with its drop area message.
+        $this->_sJsTemplate = 'uploader_button_html5_js_episodes.html';
         $this->_oModule = BxDolModule::getInstance('bx_podcasts');
     }
 

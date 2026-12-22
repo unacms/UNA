@@ -116,6 +116,56 @@ class ImageTranscoderScriptTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testFirstMobileVisitUsesTheReadyCoverWhenDensityCannotChangeIt(): void
+    {
+        $oTemplate = new class(self::TRANSCODER) extends BxBaseModProfileTemplate {
+            public function __construct($sTranscoder)
+            {
+                $this->_oConfig = (object)['CNF' => ['FIELD_COVER' => 'cover', 'OBJECT_IMAGES_TRANSCODER_COVER' => $sTranscoder]];
+            }
+        };
+        $oEntry = new class extends BxBaseModTextTemplate {
+            public function __construct() {}
+            public function headerUrl($mixedImage, $sCover)
+            {
+                return $this->_getHeaderImageUrl($mixedImage, $sCover);
+            }
+        };
+        $aImage = ['id' => $this->_iFileId, 'transcoder' => self::TRANSCODER];
+        $aData = ['cover' => $this->_iFileId];
+        $aServer = $_SERVER;
+        $aCookie = $_COOKIE;
+        try {
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Linux; Android 13) Chrome/126.0 Mobile Safari/537.36';
+            unset($_COOKIE['devicePixelRatio']);
+            $this->assertSame('', $oEntry->headerUrl(false, self::TRANSCODER));
+            $this->assertStringContainsString('image_transcoder.php?', $oTemplate->urlCover($aData));
+            $sPending = $oEntry->headerUrl($aImage, self::TRANSCODER);
+            $this->assertStringContainsString('image_transcoder.php?', $sPending);
+            parse_str((string)parse_url($sPending, PHP_URL_QUERY), $aGet);
+            $this->assertArrayHasKey('s', $aGet);
+            $this->assertSame(302, $this->request($aGet, ['devicePixelRatio' => '2'], ['HTTP_USER_AGENT' => $_SERVER['HTTP_USER_AGENT']]));
+            $this->assertTrue($this->isTranscoded($this->_iFileId));
+            $this->assertFalse($this->isTranscoded($this->_iFileId . '@2x'));
+
+            $sReady = $oTemplate->urlCover($aData);
+            $this->assertSame(parse_url($sReady, PHP_URL_PATH), parse_url($oEntry->headerUrl($aImage, self::TRANSCODER), PHP_URL_PATH));
+            $this->assertStringContainsString('image_transcoder.php?', $oEntry->headerUrl($aImage, 'another_cover'));
+            $this->assertTrue($this->_oTranscoder->isDevicePixelRatioUnknown());
+            $this->assertStringNotContainsString('image_transcoder.php?', $sReady);
+            $_COOKIE['devicePixelRatio'] = '2';
+            $this->assertSame(parse_url($this->_oTranscoder->getFileUrl($this->_iFileId), PHP_URL_PATH), parse_url($sReady, PHP_URL_PATH));
+
+            unset($_COOKIE['devicePixelRatio']);
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+            $this->assertStringContainsString('image_transcoder.php?', $oEntry->headerUrl($aImage, self::TRANSCODER));
+            $this->assertStringContainsString('image_transcoder.php?', $oTemplate->urlCover($aData));
+        } finally {
+            $_SERVER = $aServer;
+            $_COOKIE = $aCookie;
+        }
+    }
+
     public function testLinkWithoutDensityFollowsTheCookie(): void
     {
         $aGet = $this->notReadyLinkParams();

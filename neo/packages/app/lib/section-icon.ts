@@ -48,3 +48,24 @@ export function siteMenuIconForPages(items: unknown, pages: readonly unknown[]):
     };
     return walk(items);
 }
+
+type SectionTab = { url: string; icon?: string };
+
+export function tabIconForPages(tabs: readonly SectionTab[], pages: readonly unknown[]): string | null {
+    return siteMenuIconForPages(tabs.map(({ icon, url }) => ({ icon, link: url })), pages);
+}
+
+/**
+ * The document's guest menu can supply the icon even when the saved navigation is older.
+ * Before the width is known, only use a document choice shared by every web tier.
+ * A configured absence also wins over a stale icon. With tier-specific choices or no
+ * document menu, keep using the normal tab list.
+ */
+export function sectionTabIcon(uri: string | undefined, tabs: readonly SectionTab[], tabsAt?: (tier: string) => readonly SectionTab[]): string | null {
+    if (!uri) return null;
+    if (tabsAt) {
+        const icon = tabIconForPages(tabsAt('phone'), [uri]);
+        if (icon === tabIconForPages(tabsAt('tablet'), [uri]) && icon === tabIconForPages(tabsAt('desktop'), [uri])) return icon;
+    }
+    return tabIconForPages(tabs, [uri]);
+}

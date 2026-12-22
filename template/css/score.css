@@ -141,8 +141,12 @@ div.bx-score-by-item .bx-score-bi-vote {
 }
 .bx-score .bx-score-capsule .bx-score-do-vote.bx-score-disabled,
 .bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-disabled {
-    opacity: 0.5;
     cursor: default;
+}
+/* Keep the inherited label color legible when voting is unavailable. */
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-score-disabled .bx-score-do-icon,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-disabled .bx-score-do-icon {
+    opacity: 0.5;
 }
 .bx-score .bx-score-capsule .bx-score-do,
 .bx-score .bx-score-capsule .bx-score-do-icon {
