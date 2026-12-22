@@ -6,7 +6,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 
 // Google Maps on Android needs an API key at build time (GOOGLE_MAPS_API_KEY, android.config.googleMaps.apiKey):
 // without one the SDK throws and takes the whole app down, so the block is left out instead.
-const hasAndroidMapsKey = !!Constants.expoConfig?.android?.config?.googleMaps?.apiKey;
+const hasAndroidMapsKey = Constants.expoConfig?.extra?.hasAndroidMapsKey === true;
 
 // Requires development build (not Expo Go).
 export default function ElementMap({ data, height, blockWrapperProps }) {

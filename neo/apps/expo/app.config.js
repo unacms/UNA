@@ -226,5 +226,14 @@ if (expoConfigCustom.icon !== undefined || expoConfigCustom.ios?.icon !== undefi
 if (expoConfigCustom.icon !== undefined && expoConfigCustom.android?.adaptiveIcon === undefined)
     delete expoConfig.android.adaptiveIcon;
 
+const config = merge(expoConfig, expoConfigCustom);
+// Expo strips android.config from the public manifest. Only publish whether the
+// merged native build (including a fork's overrides) has a Maps key.
+const mapsKey = config.android?.config?.googleMaps?.apiKey;
+config.extra = {
+    ...config.extra,
+    hasAndroidMapsKey: typeof mapsKey === 'string' && mapsKey.trim().length > 0,
+};
+
 // Applied after the merge so forks that replace `plugins` still get them.
-module.exports = withStripeExcludeTapAndPay(withPinFbjni(merge(expoConfig, expoConfigCustom)));
+module.exports = withStripeExcludeTapAndPay(withPinFbjni(config));
