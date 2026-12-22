@@ -74,6 +74,13 @@ class BxDolPreloader extends BxDolFactory implements iBxDolSingleton
             if(BxDolService::isSerializedService($aEntry['content']))
                 $aEntry['content'] = BxDolService::callSerialized($aEntry['content']);
 
+            // Studio shares this preloader, including on its signed-out login page. Only the
+            // stock site stylesheet has a smaller build. Custom files and older installs stay as supplied.
+            if ($sType === BX_PRELOADER_TYPE_CSS && $aEntry['content'] === '{dir_plugins_public}tailwind/css/|tailwind.min.css'
+                && $oTemplateSystem->getCodeKey() === BX_DOL_TEMPLATE_CODE_KEY
+                && is_file($this->_aMarkers['dir_plugins_public'] . 'tailwind/tailwind.site.min.css'))
+                $aEntry['content'] = '{dir_plugins_public}tailwind/|tailwind.site.min.css';
+
             $sContent = bx_replace_markers($aEntry['content'], $this->_aMarkers);
             if(empty($sContent))
                 continue;

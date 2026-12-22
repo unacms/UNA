@@ -17,6 +17,9 @@ export type NavigatorBlockInset = {
     readonly top: string
 }
 
+const navigatorInset = { side: 'sm:px-4', top: 'sm:pt-4' } as const
+export const navigatorBlockClass = joinClasses(navigatorInset.side, navigatorInset.top)
+
 export function joinClasses(...parts: readonly (string | null | undefined | false)[]): string {
     return parts.filter(Boolean).join(' ')
 }
@@ -33,7 +36,7 @@ export function getNavigatorBlockInset(
     if (layoutName !== 'navigator' || !hasListEndpoint) {
         return { side: '', top: '' }
     }
-    return { side: 'sm:px-4', top: 'sm:pt-4' }
+    return navigatorInset
 }
 
 /** Whether `paddingForList` already gives the list its own side margin (`m-2`, `m-2.5`, …). */

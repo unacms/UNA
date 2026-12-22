@@ -240,6 +240,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
     private $_aHtmlMemo = [];
     private $_aHtmlMemoLocations = null;
 
+    // Raw stylesheet locations only. Each registration still runs the add_files hook.
+    private array $cssLocations = [];
+
     /**
      * Cache related fields
      */
@@ -3580,13 +3583,36 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         }
         //--- Process Common CSS/JS file(check in default locations) ---//
         else {
-            $sMethodLocate = '_getAbsoluteLocation' . ucfirst($sType);
-
-            $sUrl = $this->$sMethodLocate('url', $sFile);
-            $sPath = $this->$sMethodLocate('path', $sFile);
+            return $this->locateTemplateFile($sType, $sFile);
         }
 
         return !empty($sUrl) && !empty($sPath) ? [$sUrl, $sPath] : false;
+    }
+
+    private function locateTemplateFile($sType, $sFile)
+    {
+        // Modules temporarily add and remove locations while rendering each list item.
+        // Their order determines which template override wins.
+        if($sType === 'css' && !bx_is_api()) {
+            $sKey = serialize([$this->getPath(), $this->_sFolderCss, $this->_aLocations]);
+            if(isset($this->cssLocations[$sKey][$sFile])) {
+                return $this->cssLocations[$sKey][$sFile];
+            }
+        }
+
+        $sMethodLocate = '_getAbsoluteLocation' . ucfirst($sType);
+        $sUrl = $this->$sMethodLocate('url', $sFile);
+        $sPath = $this->$sMethodLocate('path', $sFile);
+        if(empty($sUrl) || empty($sPath)) {
+            return false;
+        }
+
+        $aFile = [$sUrl, $sPath];
+        if(isset($sKey)) {
+            $this->cssLocations[$sKey][$sFile] = $aFile;
+        }
+
+        return $aFile;
     }
 
     /**
@@ -3625,9 +3651,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse keys with constructions ---//
         for ($i = 0; $i < $iCountKeys; $i++) {
-            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
+            $sKey = "'<" . $aKeysSrc[$i] . ">(.*?)<\/" . $aKeysSrc[$i] . ">'s";
 
+            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3644,8 +3670,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if (strncmp($aKeysSrc[$i], $sKeyIf, 6) === 0) {
-                $sKey = "'<" . $aKeysSrc[$i] . ">(.*)<\/" . $aKeysSrc[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3733,10 +3757,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         for($i = 0; $i < count($aKeys); $i++) {
             $sVarNameKey = $aVarName . "['" . $aKeys[$i] . "']";
+            $sKey = "'<" . $aKeys[$i] . ">(.*?)<\/" . $aKeys[$i] . ">'s";
 
             if(strpos($aKeys[$i], 'bx_repeat:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 
@@ -3755,8 +3778,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 }
             } 
             else if(strpos($aKeys[$i], 'bx_if:') === 0) {
-                $sKey = "'<" . $aKeys[$i] . ">(.*)<\/" . $aKeys[$i] . ">'s";
-
                 $aMatches = array();
                 preg_match($sKey, $sContent, $aMatches);
 

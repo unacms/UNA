@@ -196,3 +196,17 @@ test('withExploreSearchFallback injects a search_window block only on /explore?s
         { query: { keyword: '%E0%A4%A' }, focus: false },
     );
 });
+
+test('tag links retain the exact match for paging and sorting until the reader changes the words', () => {
+    const params = { type: 'keyword', keyword: 'books', section: 'bx_posts', cursor: 'next' };
+    assert.equal(normalizeSearchQuery(params).type, undefined);
+    const tag = normalizeSearchQuery(params, true);
+    assert.equal(searchResultsHref(tag), '/search-keyword?type=keyword&keyword=books&section=bx_posts');
+    assert.equal(tag.cursor, 'next');
+    assert.equal(withSearchValue(tag, 'sort', 'new').type, 'keyword');
+    assert.equal(withSearchValue(tag, 'keyword', 'books').type, 'keyword');
+    assert.deepEqual(withSearchValue(tag, 'keyword', 'paper'), { keyword: 'paper', section: 'bx_posts' });
+    assert.deepEqual(withSearchValue(tag, 'keyword', ''), { section: 'bx_posts' });
+    assert.deepEqual(normalizeSearchQuery({ type: 'keyword' }, true), {});
+    assert.deepEqual(normalizeSearchQuery({ type: 'other', keyword: 'books' }, true), { keyword: 'books' });
+});

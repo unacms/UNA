@@ -96,6 +96,10 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
      */ 
     public function isMimeTypeSupported($sMimeType)
     {
+        if (empty($sMimeType) || !is_string($sMimeType)) {
+            return false;
+        }
+
         $sMimeType = strtolower($sMimeType);
         switch ($sMimeType) {
             case 'image/gif':
@@ -216,6 +220,13 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
      */
     public function getReadyMobileImageUrl($mixedHandler, $sSelectedUrl)
     {
+        $aCopy = $this->getReadyMobileImage($mixedHandler, $sSelectedUrl, false);
+        return $aCopy ? $aCopy['url'] : false;
+    }
+
+    /** As above, with actual dimensions for local responsive image candidates. */
+    public function getReadyMobileImage($mixedHandler, $sSelectedUrl, $bMeasure = true)
+    {
         if (!str_starts_with($sSelectedUrl, $this->getImageUrlPrefix($mixedHandler) . '&t='))
             return false;
 
@@ -223,8 +234,8 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         if ($oMobile === $this || !$oMobile->isFileReady($mixedHandler))
             return false;
 
-        $iFileId = $oMobile->getPublicImageCopyId($mixedHandler);
-        return $iFileId ? $oMobile->_oStorage->getFileUrlById($iFileId) : false;
+        $aCopy = $oMobile->getPublicImageCopy($mixedHandler, $bMeasure);
+        return !empty($aCopy['url']) ? $aCopy : false;
     }
 
     public function isFileReady ($mixedHandlerOrig, $isCheckOutdated = true)

@@ -130,6 +130,7 @@ export function CoverImage({
     mode,
     profileData,
     coverData,
+    coverPosition,
     allowEdit,
     allowSwitch,
     title,
@@ -177,6 +178,7 @@ export function CoverImage({
                             sizes={LAYOUT_BREAKPOINTS.xl}
                             className="u-cover"
                             src={imageUrl}
+                            contentPosition={coverPosition}
                             priority={priority}
                         />
                     ) : defaultArt?.light ? (

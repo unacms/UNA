@@ -5238,7 +5238,7 @@ CREATE TABLE IF NOT EXISTS `sys_menu_templates` (
   `title` varchar(255) NOT NULL,
   `visible` tinyint(4) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`)
-);
+) AUTO_INCREMENT=1000;
 
 INSERT INTO `sys_menu_templates` (`id`, `template`, `title`, `visible`) VALUES
 (1, 'menu_empty.html', '_sys_menu_template_title_empty', 1),

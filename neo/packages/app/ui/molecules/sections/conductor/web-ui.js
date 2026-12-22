@@ -376,6 +376,9 @@ const TabListScene = ({
         <ListScene
             route={sceneRoute}
             separateGridBlocks={guestGrid}
+            flatListTitle={!currentUser && !pageRoute?.pageData?.user && layoutName !== 'profile' && !pageRoute?.endpoint?.block
+                ? pageRoute?.endpoint?.titleBlock
+                : undefined}
             guestLeadPage={layoutName === 'profile' ? undefined : seededPage}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}

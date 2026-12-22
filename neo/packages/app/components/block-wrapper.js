@@ -115,7 +115,7 @@ export function BlockWrapper(props) {
     )
 }
 
-function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, standaloneActions, listShell = false, children }) {
+function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg, fullWidth, contentOnly, list, showPadding, extraProps, fill, clip = false, overlayHeader = false, standaloneActions, listShell = false, visibleOnEnter = false, children }) {
     const { t } = useTranslation()
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
@@ -256,7 +256,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     if (standaloneActions !== undefined) {
         if (!bIsShowTitle && !standaloneActions) return null
         return (
-            <BlockHeader className="flex-wrap justify-end gap-2 py-3 px-4 sm:px-0">
+            <BlockHeader className={cn('flex-wrap justify-end gap-2 py-3 px-4 sm:px-0', !standaloneActions && titleTiersClass)}>
                 {bIsShowTitle && (
                     <View className={cn('flex-row flex-auto items-center min-w-0', titleTiersClass)}>
                         {headerName}
@@ -311,6 +311,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
                     isBg={bIsShowBg}
                     isPad={bIsShowPadding}
                     padSize={block.padding_size}
+                    visibleOnEnter={visibleOnEnter}
                     rounded={rounded}
                     className={[
                         "w-full mx-auto",

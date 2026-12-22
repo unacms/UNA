@@ -9,6 +9,8 @@
 }
 
 .unaca-cc {
+    /* The layer covers the cards. Only the arrows should receive clicks. */
+    pointer-events: none;
     position: absolute;
     width: 100%;
     height: 100%;
@@ -25,6 +27,7 @@
 }
 
 .unaca-c {
+  pointer-events: auto;
   justify-content: center;
   transition: 0.3s all;
     
@@ -92,26 +95,35 @@
     padding: 0.5rem;
 }
 
+/* Keep the track usable until the carousel controls have been wired up. */
+.unaca:not(.unaca-ready) .unaca-cc,
+.bx-media-tablet .unaca-cc,
 .bx-media-phone .unaca-cc {
     display: none;
 }
 
+.unaca:not(.unaca-ready) .unaca-t,
+.bx-media-tablet .unaca-t,
 .bx-media-phone .unaca-t {
     overflow-x: auto !important;
     width: auto;
 }
+
+/* Centering or stopping between cards can clip the focused link. Keep the usual swipe behavior. */
+.unaca-t:has(:focus-visible) {
+    --tw-scroll-snap-strictness: mandatory;
+}
+
+.unaca-t:has(:focus-visible) > div {
+    scroll-snap-align: start;
+}
+
+/* The site sets its viewport classes in JavaScript. Without them, show one full card. */
+html:not(.bx-media-phone, .bx-media-tablet, .bx-media-desktop) .unaca-t > div,
 .bx-media-phone .unaca-t > div {
     width: 100% !important;
 }
 
-.bx-media-tablet .unaca-cc {
-    display: none;
-}
-
-.bx-media-tablet .unaca-t {
-    overflow-x: auto !important;
-    width: auto;
-}
 .bx-media-tablet .unaca-t > div {
     width: 50% !important;
 }
