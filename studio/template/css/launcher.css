@@ -544,7 +544,8 @@ div.bx-std-widget-caption-jitter {
     position: absolute;
     inset-inline-end: -0.25rem;
     bottom: -0.25rem;
-    border-radius: 50%;
+    border-radius: 9999px;
+    corner-shape: round;
     background: #fff;
     box-shadow: 0 0 0 2px #fff;
 }
