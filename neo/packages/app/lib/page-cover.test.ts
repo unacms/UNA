@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -124,4 +124,13 @@ test('a guest section uses only the selected tab’s welcome cover', () => {
     assert.equal(guestSectionCover({ ...page, page_status: 403 }, null), undefined);
     assert.equal(guestSectionCover({ ...page, user: { id: 1 } }, null), undefined);
     assert.equal(guestSectionCover(page, { id: 1 }), undefined);
+});
+
+test('header preference, own heading and custom title take precedence in that order', () => {
+    assert.equal(resolveHeaderTitleOverride(true, true, null), true);
+    assert.equal(resolveHeaderTitleOverride(false, false, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(undefined, true, 'Section'), false);
+    assert.equal(resolveHeaderTitleOverride(null, false, 'Section'), true);
+    assert.equal(resolveHeaderTitleOverride(undefined, false, ''), undefined);
+    assert.equal(resolveHeaderTitleOverride(null, false, null), null);
 });
