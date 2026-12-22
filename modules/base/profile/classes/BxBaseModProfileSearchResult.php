@@ -251,6 +251,53 @@ class BxBaseModProfileSearchResult extends BxBaseModGeneralSearchResult
         return parent::displayResultBlock();
     }
 
+    /**
+     * Only the first guest request on a mobile device with a density-independent
+     * gallery can use ready pictures before the browser sets its density cookie.
+     * Prime storage metadata for this page. Each card still selects its own
+     * permitted picture or cover, after reading its shared template variables.
+     */
+    protected function _displaySearchUnits($aData)
+    {
+        if ($this->_bLiveSearch || !is_array($aData) || count($aData) < 2 ||
+            bx_is_api() || !bx_is_mobile() || isLogged() || !empty($this->aUnitParams['suggestion_row']))
+            return parent::_displaySearchUnits($aData);
+
+        $oModule = $this->getMain();
+        if (!$oModule->_oTemplate->usesCardImages($this->aUnitParams['template_name'] ?? $this->sUnitTemplate))
+            return parent::_displaySearchUnits($aData);
+
+        $aConfig = $oModule->_oConfig->CNF;
+        $sGallery = $aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY'] ?? '';
+        $oGallery = $sGallery ? BxDolTranscoderImage::getObjectInstance($sGallery) : false;
+        if (!($oGallery instanceof BxDolTranscoderImage) || !$oGallery->isDevicePixelRatioUnknown() || !$oGallery->isMobileResizeLimited())
+            return parent::_displaySearchUnits($aData);
+
+        $aIds = [];
+        foreach (['FIELD_PICTURE', 'FIELD_COVER'] as $sField)
+            if (!empty($aConfig[$sField]))
+                foreach (array_column($aData, $aConfig[$sField]) as $iFile)
+                    if ((int)$iFile > 0)
+                        $aIds[(int)$iFile] = true;
+
+        if (!$aIds || empty($aConfig['OBJECT_STORAGE']) || !($oStorage = BxDolStorage::getObjectInstance($aConfig['OBJECT_STORAGE'])))
+            return parent::_displaySearchUnits($aData);
+
+        $aIds = array_keys($aIds);
+        $iHandlers = BxDolTranscoderQuery::openHandlersScope();
+        $iFiles = BxDolStorageQuery::openFileRowsScope();
+        try {
+            $oStorage->primeFileRows($aIds);
+            BxDolTranscoder::primeFiles([$sGallery], $aIds);
+            $this->aUnitParams['card_images_primed'] = true;
+            return parent::_displaySearchUnits($aData);
+        } finally {
+            unset($this->aUnitParams['card_images_primed']);
+            BxDolStorageQuery::closeFileRowsScope($iFiles);
+            BxDolTranscoderQuery::closeHandlersScope($iHandlers);
+        }
+    }
+
     public function decodeDataAPI($a, $sMethod = 'getDataAPI')
     {
         if (is_array($a) && !empty($a) && !empty($this->oModule)) {

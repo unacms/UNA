@@ -56,10 +56,7 @@ class BxBaseSearchResult extends BxDolSearchResult
         if($this->aCurrent['paginate']['num'] > 0) {
             $sCode .= $this->addCustomParts();
 
-            $sUnits = '';
-            foreach ($aData as $aValue)
-                $sUnits .= $this->displaySearchUnit($aValue);
-            $sCode .= $this->wrapSearchUnits($sUnits);
+            $sCode .= $this->wrapSearchUnits($this->_displaySearchUnits($aData));
 
             $sHtmlId = $this->applyContainerId();
             $sClasses = $this->applyContainerClass();
@@ -172,6 +169,14 @@ class BxBaseSearchResult extends BxDolSearchResult
             'content' => $sContent,
             'menu' => $sMenu,
         ];
+    }
+
+    protected function _displaySearchUnits($aData)
+    {
+        $sUnits = '';
+        foreach ($aData as $aValue)
+            $sUnits .= $this->displaySearchUnit($aValue);
+        return $sUnits;
     }
 
     function displaySearchUnit ($aData)
