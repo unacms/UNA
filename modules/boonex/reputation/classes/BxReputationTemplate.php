@@ -110,8 +110,17 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
         return $this->_aHomePoints[$iViewer] ??= $this->_oDb->getPeriodPoints($iViewer) + [0 => $this->_oDb->getProfilePoints($iViewer)];
     }
 
+    private function getHomeUrl($sUrl)
+    {
+        return ($this->_bIsApi ? '/' : BX_DOL_URL_ROOT) . ltrim(BxDolPermalinks::getInstance()->permalink($sUrl), '/');
+    }
+
     public function getHomeScore($iViewer)
     {
+        $oProfile = BxDolProfile::getInstance($iViewer);
+        if(!$oProfile)
+            return false;
+
         $aPoints = $this->getHomePoints($iViewer);
         $aLevels = $this->_oDb->getLevels(['sample' => 'all', 'active' => true]);
         $aAssigned = $this->_oDb->getLevels(['sample' => 'profile_id', 'profile_id' => $iViewer, 'context_id' => 0]);
@@ -127,16 +136,15 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
         else if($aLevel)
             $sProgress = _t('_bx_reputation_home_highest');
 
-        $oLinks = BxDolPermalinks::getInstance();
         $aData = [
-            'name' => BxDolProfile::getInstance($iViewer)->getDisplayName(),
+            'name' => $oProfile->getDisplayName(),
             'level' => $aLevel ? _t($aLevel['title']) : _t('_bx_reputation'),
             'percent' => $aProgress['percent'],
             'progress' => $sProgress,
             'history' => _t('_bx_reputation_page_title_sys_history'),
-            'history_url' => '/' . ltrim($oLinks->permalink($this->_oConfig->CNF['URL_HISTORY']), '/'),
+            'history_url' => $this->getHomeUrl($this->_oConfig->CNF['URL_HISTORY']),
             'levels' => _t('_bx_reputation_home_levels'),
-            'levels_url' => '/' . ltrim($oLinks->permalink('page.php?i=points-info'), '/'),
+            'levels_url' => $this->getHomeUrl('page.php?i=points-info'),
         ];
         $aCounts = [];
         foreach([0 => '_bx_reputation_home_total', 7 => '_bx_reputation_page_block_title_leaderboard_week', 30 => '_bx_reputation_page_block_title_leaderboard_month'] as $iDays => $sKey)
@@ -178,6 +186,7 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
                     'position' => (int)$aEntry['position'],
                     'score' => (int)$aEntry['points'],
                     'me' => $bMe,
+                    'pinned' => !empty($aEntry['pinned']),
                     'label' => $bMe ? _t('_bx_reputation_home_you') : ($aProfiles[$iId]['name'] ?? $aProfiles[$iId]['display_name'])
                 ] + ($this->_bIsApi ? ['profile' => $aProfiles[$iId]] : $aProfiles[$iId]);
             }
@@ -194,7 +203,7 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
         $aData = [
             'title' => _t('_bx_reputation_page_block_title_leaderboard'),
             'more' => _t('_bx_reputation_home_more'),
-            'url' => '/' . ltrim(BxDolPermalinks::getInstance()->permalink($this->_oConfig->CNF['URL_LEADERBOARD']), '/')
+            'url' => $this->getHomeUrl($this->_oConfig->CNF['URL_LEADERBOARD'])
         ];
         $aHidden = BxTemplPage::getHiddenOnNamesAPI($iHiddenOn);
         if($this->_bIsApi)

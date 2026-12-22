@@ -103,8 +103,8 @@ export function HomeLeaders({ data, blockWrapperProps }) {
                     onSelect={name => setSelected(Number(name))}
                 />
                 {!rows.length && <Text className="text-muted-foreground">{data.empty}</Text>}
-                {rows.map(({ profile, position, label, score, me }, index) => (
-                    <Row key={profile.id} className={`gap-3 items-center ${index === 3 ? 'border-t border-border pt-4' : ''}`}>
+                {rows.map(({ profile, position, label, score, me, pinned }) => (
+                    <Row key={profile.id} className={`gap-3 items-center ${pinned ? 'border-t border-border pt-4' : ''}`}>
                         <ReputationAvatar profile={profile} position={position} />
                         <View className="flex-1 min-w-0">
                             <Link href={profile.url}>

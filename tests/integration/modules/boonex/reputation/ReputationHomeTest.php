@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 #[Group('integration')]
 class ReputationHomeTest extends BxDolIntegrationTestCase
@@ -47,6 +49,34 @@ class ReputationHomeTest extends BxDolIntegrationTestCase
         $this->assertNull(BxReputationConfig::homeProgress(0, [], [])['level']);
     }
 
+    // The module singleton captures API mode when first constructed.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testHomeLinksAndLeaderboardVisibility(): void
+    {
+        $this->bxLoginAsUser();
+        $oTemplate = $this->oModule->_oTemplate;
+        $this->assertFalse($oTemplate->getHomeScore(2147483647));
+        $sScore = $oTemplate->getHomeScore(bx_get_logged_profile_id());
+        foreach([$this->oModule->_oConfig->CNF['URL_HISTORY'], 'page.php?i=points-info'] as $sUrl)
+            $this->assertStringContainsString(BX_DOL_URL_ROOT . BxDolPermalinks::getInstance()->permalink($sUrl), $sScore);
+
+        $aPrevious = BxDolPage::getBlockProcessing();
+        try {
+            $aBlock = ['module' => $this->oModule->_oConfig->getName(), 'visible_for_levels' => 2147483647, 'hidden_on' => 1 << (BX_DB_HIDDEN_PHONE - 1)];
+            BxDolPage::setBlockProcessing($aBlock);
+            $aLeaders = $this->oModule->serviceGetHomeLeaders();
+            $this->assertSame('bx-def-media-phone-hide', $aLeaders['class']);
+            $this->assertStringStartsWith(BX_DOL_URL_ROOT, $aLeaders['buttons'][0]['href']);
+            $aBlock['visible_for_levels'] = 0;
+            BxDolPage::setBlockProcessing($aBlock);
+            $this->assertFalse($this->oModule->serviceGetHomeLeaders());
+        }
+        finally {
+            BxDolPage::setBlockProcessing($aPrevious);
+        }
+    }
+
     public function testRollingTotalsAndRanks(): void
     {
         $oConfig = clone $this->oModule->_oConfig;
@@ -69,6 +99,10 @@ class ReputationHomeTest extends BxDolIntegrationTestCase
                 $this->assertSame([1, 2, 3, 4], array_keys($aRows));
                 $this->assertSame([1, 1, 2, 3], array_column($aRows, 'position'));
                 $this->assertSame($iPoints, $aRows[4]['points']);
+                $aShort = $oDb->getHomeLeaders($iDays, 1, 4, $iPoints);
+                $this->assertSame([1, 4], array_keys($aShort));
+                $this->assertTrue($aShort[4]['pinned']);
+                $this->assertArrayNotHasKey('pinned', $aShort[1]);
                 $this->assertArrayNotHasKey(5, $oDb->getHomeLeaders($iDays, 3, 5, 999));
                 $this->assertCount(3, $oDb->getHomeLeaders($iDays, 3, 1, 45));
 

@@ -102,12 +102,12 @@ class BxReputationDb extends BxBaseModNotificationsDb
         return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
     }
 
-    public function getHomeSummaryBlock()
+    public function getHomeLeaderboardBlock()
     {
         $sActive = $this->_bIsApi ? 'active_api' : 'active';
         return $this->getRow("SELECT `visible_for_levels`, `hidden_on` FROM `sys_pages_blocks`
             WHERE `object`='sys_home' AND `module`=:module AND `cell_id`>0 AND `$sActive`=1
-            AND `title_system`='_bx_reputation_page_block_title_system_summary' LIMIT 1",
+            AND `title_system`='_bx_reputation_page_block_title_leaderboard' LIMIT 1",
             ['module' => $this->_oConfig->getName()]);
     }
 
@@ -159,6 +159,7 @@ class BxReputationDb extends BxBaseModNotificationsDb
         if($iScore && !isset($aRows[$iViewer]) && $this->getOne("SELECT 1 FROM `{$CNF['TABLE_PROFILES']}`
             WHERE profile_id=:id AND context_id=:context AND visible<>0", ['id' => $iViewer, 'context' => $iContextId])) {
             $aRows[$iViewer] = [
+                'pinned' => true,
                 'profile_id' => $iViewer,
                 'points' => $iScore,
                 'position' => (int)$this->getOne("SELECT 1 + COUNT(DISTINCT points) FROM ($sScores) scores WHERE points>:score", ['score' => $iScore])

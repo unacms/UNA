@@ -45,7 +45,7 @@ html[data-density="compact"] .bx-rep-badge { width: 40px; height: 40px; }
 .bx-rep-person + .bx-rep-person { margin-top: 1rem; }
 .bx-rep-person > a { color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bx-rep-person[data-me="1"] { font-weight: 600; }
-.bx-rep-person:nth-child(4) { border-top: 1px solid var(--rep-line); padding-top: 1rem; }
+.bx-rep-person[data-pinned="1"] { border-top: 1px solid var(--rep-line); padding-top: 1rem; }
 
 @container (max-width: 15rem) {
     .bx-rep-counts > div + div { padding-inline-start: .375rem; }

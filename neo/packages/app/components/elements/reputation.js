@@ -11,7 +11,7 @@ import { useDebouncedValue } from '@tanstack/react-pacer'
 import { SEARCH_DEBOUNCE_MS } from 'app/lib/search-debounce'
 import { FeedSegments } from './feed-controls'
 import { useState, useCallback, useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { keepPreviousData, useQueries } from '@tanstack/react-query'
 import { useFetch, fetchQueryOptions } from 'app/lib/hooks/use-fetch'
 import Tabs from 'app/ui/molecules/tabs/tabs'
 import {
@@ -274,8 +274,8 @@ function Standings({ data, blockWrapperProps }) {
             standings: true, context_id: data.context_id, days: Number(period), username: term,
         }))
         : null
-    const { data: response, isFetching, isError } = useFetch(url)
-    const result = url ? response?.data : data
+    const { data: response, isFetching, isError } = useFetch(url, { placeholderData: keepPreviousData })
+    const result = url ? response?.data ?? (isFetching ? data : undefined) : data
     const { labels } = data
     const { profiles } = result ?? {}
     const viewer = result?.viewer ?? (data.viewer ? { rank: '—', points: '—' } : null)
@@ -304,7 +304,7 @@ function Standings({ data, blockWrapperProps }) {
                     size="regular" startDecorator="Search" placeholder={labels.search} accessibilityLabel={labels.search}
                     value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
                 />
-                {isFetching && !result && <ActivityIndicator />}
+                {isFetching && <ActivityIndicator />}
                 {isError && <Text className="text-muted-foreground">{t('Something went wrong')}</Text>}
                 {profiles?.length === 0 && <Text className="text-muted-foreground">{labels.empty}</Text>}
                 <View>

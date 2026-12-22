@@ -179,11 +179,13 @@ class BxReputationModule extends BxBaseModNotificationsModule
         if(!$iViewer)
             return false;
 
-        $aSummary = $this->_oDb->getHomeSummaryBlock();
-        if(!$aSummary || !BxDolAcl::getInstance()->isMemberLevelInSet($aSummary['visible_for_levels']))
+        $aBlock = BxDolPage::getBlockProcessing();
+        if(($aBlock['module'] ?? '') !== $this->_oConfig->getName() || !isset($aBlock['visible_for_levels']))
+            $aBlock = $this->_oDb->getHomeLeaderboardBlock();
+        if(!$aBlock || !BxDolAcl::getInstance()->isMemberLevelInSet($aBlock['visible_for_levels']))
             return false;
 
-        $mixedResult = $this->_oTemplate->getHomeLeaders($iViewer, $aSummary['hidden_on']);
+        $mixedResult = $this->_oTemplate->getHomeLeaders($iViewer, $aBlock['hidden_on'] ?? 0);
         return $this->_bIsApi ? [bx_api_get_block('reputation_home_leaders', $mixedResult)] : $mixedResult;
     }
 
@@ -197,6 +199,8 @@ class BxReputationModule extends BxBaseModNotificationsModule
         $aBlock = BxDolPage::getBlockProcessing();
         if(in_array($aBlock['object'] ?? '', ['sys_home', 'bx_reputation_history'], true) && !$iContextId && $iProfileId == bx_get_logged_profile_id()) {
             $aScore = $this->_oTemplate->getHomeScore($iProfileId);
+            if(!$aScore)
+                return false;
             return $this->_bIsApi ? [bx_api_get_block('reputation_home_score', $aScore)] : $aScore;
         }
 
