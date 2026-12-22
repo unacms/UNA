@@ -1,3 +1,4 @@
+import { GuestActions } from 'app/lib/guest-action'
 import { UNA_URL } from 'app/config'
 import { startsWithPhotos, timelineSource } from 'app/lib/timeline-source'
 import { headingProps, Text } from 'app/design/typography'
@@ -16,7 +17,7 @@ import { BlockWrapper } from 'app/components/block-wrapper'
 import { fetcher } from 'app/lib/fetcher'
 import { objectStateGeneration, storeObjectsFrom } from 'app/lib/object-state'
 
-export default function ElementFeedItem({ data, url, isModal, blockWrapperProps, priorityCover }) {
+export default function ElementFeedItem({ data, url, isModal, blockWrapperProps, priorityCover, initialGuestEntry }) {
     const eventId = data?.event?.id
     const [content, setContent] = useState(data.event.content)
 
@@ -89,9 +90,10 @@ export default function ElementFeedItem({ data, url, isModal, blockWrapperProps,
                 </View>
                 {
                     data.event.menu_actions.items.length > 0 && (<View className=" flex-row items-center ">
-                        <View className="flex-auto  gap-2 mt-2 ">
-                            
-                            <ActionsAndStats actions={menu_actions2} counters={appSetting('feed', 'counters_menu') ? data.event.menu_counters : null} noCommentsLink />
+                        <View className="flex-auto gap-2 mt-2">
+                            <GuestActions.Provider value={!!initialGuestEntry}>
+                                <ActionsAndStats actions={menu_actions2} counters={appSetting('feed', 'counters_menu') ? data.event.menu_counters : null} noCommentsLink />
+                            </GuestActions.Provider>
                         </View>
                     </View>)
                 }

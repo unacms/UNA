@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canStackPostSidebar, followsPostComments } from './post-sidebar.ts';
+import { canPreviewItemAuthor, canStackPostSidebar, followsPostComments } from './post-sidebar.ts';
 
 const layout = 'layout_topbottom_area_bar_right';
 const comments = { source: 'example:entity_comments', config_api: '' };
@@ -85,4 +85,33 @@ test('context overrides and unrelated or missing profile lists retain their plac
         { ...context, content: [{ type: 'profiles_list' }] },
         { ...context, content: [{ type: 'profiles_list', data: { guest_context: {}, data: [] } }] },
     ]) assert.equal(canStackPostSidebar(layout, thread, [block, info, list]), false);
+});
+
+const item = { source: 'example:get_block_item', content: [{ type: 'feed_item' }] };
+const replies = { source: 'example:get_block_item_comments', content: [{ type: 'comments' }] };
+const author = { source: 'example:get_block_item_info', designbox_id: 11, content: [{ type: 'entity_author' }] };
+const itemLayout = 'layout_bar_right';
+
+test('only a standalone feed item and its own author and comments can fold before hydration', () => {
+    assert.ok(canPreviewItemAuthor(itemLayout, [item, replies], [author]));
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies, info], [author]));
+    assert.ok(!canPreviewItemAuthor('layout_bar_left', [item, replies], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [replies, item], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, null], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], []));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], [author, info]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, { ...replies, hidden_on: ['mobile'] }], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [{ ...item, config_api: { compact: true } }, replies], [author]));
+});
+
+test('author preview leaves custom, hidden, mixed or unrelated sidebars alone', () => {
+    for (const override of [
+        { config_api: { designbox: { title: false } } }, { designbox_id: 0 }, { hidden_on: ['tablet'] },
+        { padding_hidden_on: ['desktop'] }, { title_hidden_on: ['mobile'] }, { bg_hidden_on: ['tablet'] },
+        { source: 'other:get_block_item_info' }, { help: 'Help' }, { menu: { items: [{}] } },
+        { content: [...author.content, { type: 'form' }] },
+    ]) {
+        assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], [{ ...author, ...override }]));
+    }
 });
