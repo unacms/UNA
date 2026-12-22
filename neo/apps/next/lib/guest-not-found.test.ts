@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guestNotFound, missingPageRequest } from './guest-not-found.ts';
+import { deniedPageRequest, guestNotFound, missingPageRequest } from './guest-not-found.ts';
 
 test('only the explicit guest 404 strings can reach the error view', () => {
     const safe = { title: 'Public heading', text: 'Public explanation' };
@@ -23,4 +23,14 @@ test('a 404 lookup can only send a single page path to UNA', () => {
         assert.equal(missingPageRequest(path, ''), null);
     }
     assert.equal(missingPageRequest('/page', 'id=1'), null);
+});
+
+test('a guest 403 can recover the plain path when all parameters are tracking tags', () => {
+    const url = missingPageRequest('/tasks-home', '');
+    assert.ok(url);
+    assert.equal(deniedPageRequest('/tasks-home', ''), url);
+    assert.equal(deniedPageRequest('/tasks-home', 'utm_source=example&gclid=1'), url);
+    assert.equal(deniedPageRequest('/tasks-home', 'utm_source=example&id=2'), null);
+    assert.equal(deniedPageRequest('/api/example', 'utm_source=example'), null);
+    assert.equal(missingPageRequest('/tasks-home', 'utm_source=example'), null);
 });
