@@ -498,7 +498,13 @@ install SQL is: a changed install default is for new sites, and what an operator
 `tmp/fold/migrations`) on a copy of the previous release's database and compares its `sys_options`
 and `sys_menu_templates` (`Fold::SITE_TABLES`) with the copy the baselines ran on. The result is
 `tmp/fold/check-migrations.txt`, each line `table key: <baselines> instead of <migrations>`. Read it
-before `--write`; an empty file is the goal. For every line decide who is right, and fix the fold, not the generated baseline
+before `--write`; an empty file is the goal. A module introduced in this release has no
+tables on the previous site. The check runs its original migrations twice on a separate copy
+of the new schema, keeping the old-site comparison limited to modules the site could have had.
+Both baseline checks still run every module. New module settings can therefore appear only on
+the baseline side of the comparison.
+
+For every line decide who is right, and fix the fold, not the generated baseline
 (it is generated again): the rules are constants of `scripts/release/fold.lib.php`, with the
 unit tests in `tests/units/scripts/release/FoldTest.php`.
 
