@@ -123,3 +123,14 @@ export function savedProfileCoverPosition(settings: unknown): string | undefined
         return undefined;
     }
 }
+
+/** A tab can use UNA's home template without being the site's home. Only use the
+ * welcome content sent for this guest tab, never the page the section opened on. */
+export function guestSectionCover<T>(
+    page: { cover_home?: T; cover?: unknown; user?: unknown; page_status?: unknown } | null | undefined,
+    currentUser: unknown,
+): T | undefined {
+    if (!page?.cover_home || currentUser || page.user || page.page_status) return undefined;
+    if (page.cover != null && !isPageCoverShown(page.cover, false)) return undefined;
+    return page.cover_home;
+}
