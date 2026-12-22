@@ -427,9 +427,9 @@ class AnalyticsHealthTest extends BxDolIntegrationTestCase
         // ten days later: vitals are past their 5 days, the rest is within its 30
         $iNow = self::NOW + 10 * 86400;
         $aCutoffs = $this->_oModule->getPruningCutoffs($iNow);
-        $this->assertSame(['deleteLimitsBefore', 'deleteVitalsBefore', 'deleteErrorHitsBefore', 'deleteErrorGroupsBefore', 'clearErrorStacksBefore', 'deleteEventsBefore', 'deleteSessionsBefore'], array_keys($aCutoffs), 'the small, fast growing tables first: they share the run\'s time limit');
+        $this->assertSame(['deleteLimitsBefore', 'deleteBotPagesBefore', 'deleteVitalsBefore', 'deleteErrorHitsBefore', 'deleteErrorGroupsBefore', 'clearErrorStacksBefore', 'deleteBotDaysBefore', 'deleteEventsBefore', 'deleteSessionsBefore'], array_keys($aCutoffs), 'the small, fast growing tables first: they share the run\'s time limit');
         $this->assertSame($iNow - 5 * 86400, $aCutoffs['deleteVitalsBefore']);
-        foreach (['deleteEventsBefore', 'deleteSessionsBefore', 'deleteErrorHitsBefore', 'deleteErrorGroupsBefore', 'clearErrorStacksBefore'] as $sMethod)
+        foreach (['deleteEventsBefore', 'deleteSessionsBefore', 'deleteErrorHitsBefore', 'deleteErrorGroupsBefore', 'clearErrorStacksBefore', 'deleteBotDaysBefore', 'deleteBotPagesBefore'] as $sMethod)
             $this->assertSame($iNow - 30 * 86400, $aCutoffs[$sMethod], $sMethod);
 
         $oDb = $this->_oModule->_oDb;
@@ -450,6 +450,14 @@ class AnalyticsHealthTest extends BxDolIntegrationTestCase
         // vitals are never kept longer than the rest
         $this->_setOption('bx_analytics_vitals_retention_days', '400');
         $this->assertSame($iNow - 30 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteVitalsBefore']);
+
+        // pages bots request: 0 is as long as the rest, a shorter time is kept, a longer one is not
+        $this->_setOption('bx_analytics_bot_pages_retention_days', '0');
+        $this->assertSame($iNow - 30 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteBotPagesBefore']);
+        $this->_setOption('bx_analytics_bot_pages_retention_days', '7');
+        $this->assertSame($iNow - 7 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteBotPagesBefore']);
+        $this->_setOption('bx_analytics_bot_pages_retention_days', '400');
+        $this->assertSame($iNow - 30 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteBotPagesBefore']);
     }
 
     protected function _error($sMessage, $aExtra = [])

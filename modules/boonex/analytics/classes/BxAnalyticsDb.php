@@ -15,6 +15,11 @@
 class BxAnalyticsDb extends BxBaseModGeneralDb
 {
     /**
+     * `path_hash` of the "other pages" row of a day and bot category, as SQL.
+     */
+    const BOT_PAGES_OTHER = "UNHEX('0000000000000000')";
+
+    /**
      * Report dimensions stored on sessions, as name => column. Filters and top lists accept
      * these names only, so no user input reaches SQL as an identifier.
      */
@@ -366,14 +371,136 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
         ]) !== false;
 
         if($sPath !== '')
-            $this->query("INSERT INTO `" . $CNF['TABLE_BOT_PAGES'] . "` (`day`, `category`, `path_hash`, `path`, `hits`) VALUES (:day, :category, :hash, :path, 1) ON DUPLICATE KEY UPDATE `hits` = `hits` + 1", [
-                'day' => $sDay,
-                'category' => $sCategory,
-                'hash' => substr(hash('sha256', $sPath, true), 0, 8),
-                'path' => $sPath,
-            ]);
+            $this->addBotPageHit($sDay, $sCategory, $sPath, $iTime);
 
         return $bResult;
+    }
+
+    /**
+     * Count one request of a page by a bot category. A page already recorded that day costs
+     * one update. A new one is recorded while the category's new pages in the running hour
+     * are within BOT_PAGES_NEW_PER_HOUR; past it the hit goes to the day's "other pages" row,
+     * so a crawler walking endless URLs can't grow the table.
+     */
+    public function addBotPageHit($sDay, $sCategory, $sPath, $iTime)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = [
+            'day' => $sDay,
+            'category' => $sCategory,
+            'hash' => substr(hash('sha256', $sPath, true), 0, 8),
+        ];
+        if((int)$this->query("UPDATE `" . $CNF['TABLE_BOT_PAGES'] . "` SET `hits` = `hits` + 1 WHERE `day` = :day AND `category` = :category AND `path_hash` = :hash", $aBindings) > 0)
+            return true;
+
+        $iNew = $this->addLimitHits($this->getBotPagesLimitKey($sCategory), (int)$iTime - (int)$iTime % 3600, 1);
+        if($iNew < 1 || $iNew > $CNF['BOT_PAGES_NEW_PER_HOUR'])
+            return $this->addBotPagesOther($sDay, $sCategory, 1);
+
+        // another request may have added the page since the update
+        return $this->query("INSERT INTO `" . $CNF['TABLE_BOT_PAGES'] . "` (`day`, `category`, `path_hash`, `path`, `hits`) VALUES (:day, :category, :hash, :path, 1) ON DUPLICATE KEY UPDATE `hits` = `hits` + 1", $aBindings + ['path' => $sPath]) !== false;
+    }
+
+    /**
+     * Add hits to the "other pages" row of a day and bot category: an empty path and a hash
+     * of zero bytes, which no page has.
+     */
+    public function addBotPagesOther($sDay, $sCategory, $iHits)
+    {
+        return $this->query("INSERT INTO `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` (`day`, `category`, `path_hash`, `path`, `hits`) VALUES (:day, :category, " . self::BOT_PAGES_OTHER . ", '', :hits) ON DUPLICATE KEY UPDATE `hits` = `hits` + VALUES(`hits`)", [
+            'day' => $sDay,
+            'category' => $sCategory,
+            'hits' => (int)$iHits,
+        ]) !== false;
+    }
+
+    /**
+     * 8-byte key of the counter of new pages per hour of a bot category in the limits table;
+     * the collector's keys are salted hashes of another text, so they never meet.
+     */
+    public function getBotPagesLimitKey($sCategory)
+    {
+        return substr(hash('sha256', 'bot_pages:' . $sCategory, true), 0, 8);
+    }
+
+    /**
+     * The first day after `$sAfter` (or the first day at all) that has pages bots requested,
+     * before `$sBefore`; false when there is none. Reads the start of the primary key.
+     */
+    public function getBotPagesNextDay($sAfter, $sBefore)
+    {
+        $aBindings = ['before' => $sBefore];
+        $sWhere = '`day` < :before';
+        if($sAfter !== '') {
+            $sWhere .= ' AND `day` > :after';
+            $aBindings['after'] = $sAfter;
+        }
+
+        $sDay = $this->getOne("SELECT MIN(`day`) FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE " . $sWhere, $aBindings);
+
+        return $sDay ? (string)$sDay : false;
+    }
+
+    /**
+     * Pages recorded on a day per bot category, the "other pages" row left out: category => count.
+     */
+    public function getBotPagesDayCounts($sDay)
+    {
+        return $this->getPairs("SELECT `category`, SUM(`path_hash` <> " . self::BOT_PAGES_OTHER . ") AS `pages` FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE `day` = :day GROUP BY `category`", 'category', 'pages', ['day' => $sDay]);
+    }
+
+    /**
+     * The last page kept when a day and category keep `$iKeep` pages: the busiest first, and
+     * of pages with the same hits those with the lower hash, so the same ones always stay.
+     *
+     * @return array|false ['hits' => ..., 'hash' => hex]
+     */
+    public function getBotPagesThreshold($sDay, $sCategory, $iKeep)
+    {
+        $aRow = $this->getRow("SELECT `hits`, HEX(`path_hash`) AS `hash` FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE `day` = :day AND `category` = :category AND `path_hash` <> " . self::BOT_PAGES_OTHER . " ORDER BY `hits` DESC, `path_hash` LIMIT " . max(0, (int)$iKeep - 1) . ", 1", [
+            'day' => $sDay,
+            'category' => $sCategory,
+        ]);
+
+        return !empty($aRow) ? ['hits' => (int)$aRow['hits'], 'hash' => $aRow['hash']] : false;
+    }
+
+    /**
+     * Delete up to `$iLimit` pages of a day and category that come after the threshold
+     * (getBotPagesThreshold) and add their hits to the "other pages" row.
+     *
+     * @return int pages deleted
+     */
+    public function compactBotPages($sDay, $sCategory, $aThreshold, $iLimit)
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_BOT_PAGES'];
+        $aBindings = [
+            'day' => $sDay,
+            'category' => $sCategory,
+        ];
+
+        $aRows = $this->getPairs("SELECT HEX(`path_hash`) AS `hash`, `hits` FROM `" . $sTable . "` WHERE `day` = :day AND `category` = :category AND `path_hash` <> " . self::BOT_PAGES_OTHER . " AND (`hits` < :hits OR (`hits` = :hits_same AND `path_hash` > UNHEX(:hash))) LIMIT " . max(1, (int)$iLimit), 'hash', 'hits', $aBindings + [
+            'hits' => $aThreshold['hits'],
+            'hits_same' => $aThreshold['hits'],
+            'hash' => $aThreshold['hash'],
+        ]);
+        if(empty($aRows))
+            return 0;
+
+        $aHashes = [];
+        foreach(array_keys($aRows) as $sHash)
+            if(ctype_xdigit((string)$sHash))
+                $aHashes[] = "UNHEX('" . $sHash . "')";
+        if(empty($aHashes))
+            return 0;
+
+        // deleted first: a run cut short between the two loses these hits, never counts them twice
+        $iDeleted = (int)$this->query("DELETE FROM `" . $sTable . "` WHERE `day` = :day AND `category` = :category AND `path_hash` IN (" . implode(', ', $aHashes) . ")", $aBindings);
+        if($iDeleted)
+            $this->addBotPagesOther($sDay, $sCategory, array_sum(array_map('intval', $aRows)));
+
+        return $iDeleted;
     }
 
     /**
@@ -418,11 +545,36 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
      * Maintenance
      */
 
+    /**
+     * Delete all bot totals and pages of the days before `$sDay` (Y-m-d), in batches.
+     */
     public function deleteBotsBefore($sDay)
     {
-        $CNF = &$this->_oConfig->CNF;
+        $iTime = strtotime($sDay . ' 00:00:00 UTC');
+        $iLimit = $this->_oConfig->CNF['PRUNING_BATCH'];
 
-        return (int)$this->query("DELETE FROM `" . $CNF['TABLE_BOTS'] . "` WHERE `day` < :day", ['day' => $sDay]) + (int)$this->query("DELETE FROM `" . $CNF['TABLE_BOT_PAGES'] . "` WHERE `day` < :day", ['day' => $sDay]);
+        $iDeleted = 0;
+        foreach(['deleteBotDaysBefore', 'deleteBotPagesBefore'] as $sMethod)
+            do {
+                $iBatch = $this->$sMethod($iTime, $iLimit);
+                $iDeleted += $iBatch;
+            } while($iBatch >= $iLimit);
+
+        return $iDeleted;
+    }
+
+    /**
+     * Delete up to `$iLimit` bot totals or pages of the UTC days before the day of a time.
+     * Both primary keys start with the day.
+     */
+    public function deleteBotDaysBefore($iTime, $iLimit)
+    {
+        return (int)$this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOTS'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
+    }
+
+    public function deleteBotPagesBefore($iTime, $iLimit)
+    {
+        return (int)$this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
     }
 
     /**
@@ -1295,14 +1447,26 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
     }
 
     /**
-     * Pages bots asked for most.
+     * Pages bots asked for most, the "other pages" rows left out.
      */
     public function getBotPages($aFilter, $aCategories, $iLimit)
     {
         $aBindings = [];
         $sWhere = $this->_getBotsWhere($aFilter, $aCategories, $aBindings, false);
 
-        return $this->getAll("SELECT `path`, SUM(`hits`) AS `hits` FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE " . $sWhere . " GROUP BY `path_hash`, `path` ORDER BY `hits` DESC LIMIT " . max(1, min(100, (int)$iLimit)), $aBindings);
+        return $this->getAll("SELECT `path`, SUM(`hits`) AS `hits` FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE " . $sWhere . " AND `path_hash` <> " . self::BOT_PAGES_OTHER . " GROUP BY `path_hash`, `path` ORDER BY `hits` DESC LIMIT " . max(1, min(100, (int)$iLimit)), $aBindings);
+    }
+
+    /**
+     * Hits of the pages that were not kept one by one: past the hourly limit of new pages
+     * or out of a day's top pages.
+     */
+    public function getBotPagesOther($aFilter, $aCategories)
+    {
+        $aBindings = [];
+        $sWhere = $this->_getBotsWhere($aFilter, $aCategories, $aBindings, false);
+
+        return (int)$this->getOne("SELECT IFNULL(SUM(`hits`), 0) FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE " . $sWhere . " AND `path_hash` = " . self::BOT_PAGES_OTHER, $aBindings);
     }
 
     /**
