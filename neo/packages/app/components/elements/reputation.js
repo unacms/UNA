@@ -1,9 +1,10 @@
 import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
+import Link from 'app/ui/atoms/link'
 import Time from 'app/ui/atoms/time'
 import Profile from 'app/ui/molecules/profile/profile'
 import { Icon } from 'app/ui/atoms/icon'
-import { Svg, Path } from 'react-native-svg'
+import ReputationAvatar from './reputation-avatar'
 import { Modal, NeoButton } from 'app/design/controls'
 import { useState, useCallback, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
@@ -77,7 +78,31 @@ export function ReputationActions({ data, blockWrapperProps, guest_pagination, h
     )
 }
 
-export function ReputationSummary({ data }) {
+export function ReputationSummary({ data, blockWrapperProps }) {
+    // The titleless summary card uses the site's total and levels. History and widget tabs keep their detailed view.
+    if (Number(blockWrapperProps?.block?.designbox_id) === 13 && data.history_url && data.points_label) {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <View className="items-center gap-2">
+                    <Profile {...data.author_data} displayType="unit_wo_info" displaySize="2xl" showOnline />
+                    <Text className="text-xl text-center text-secondary-foreground">
+                        {data.author_data.display_name}
+                    </Text>
+                    <Link href={data.history_url}>
+                        <Row className="items-baseline gap-2">
+                            <Text className="text-2xl font-bold text-secondary-foreground">{data.points}</Text>
+                            <Text className="text-secondary-foreground">{data.points_label}</Text>
+                        </Row>
+                    </Link>
+                    <Row className="flex-wrap justify-center gap-4">
+                        {data.levels.map((level) => (
+                            <Text key={level.name} className="text-secondary-foreground">{level.title}</Text>
+                        ))}
+                    </Row>
+                </View>
+            </BlockWrapper>
+        )
+    }
     if (data.mode === 'simple') {
         return <ReputationSummarySimple data={data} />
     }
@@ -240,62 +265,8 @@ function ReputationSummarySimple({ data }) {
     )
 }
 
-const getPositionColors = (index) => {
-    switch (index) {
-        case 1:
-            return 'bg-yellow-500' // Gold for 1st place
-        case 2:
-            return 'bg-secondary-foreground' // Silver for 2nd place
-        case 3:
-            return 'bg-amber-600' // Bronze for 3rd place
-        default:
-            return 'bg-transparent border border-border/60'
-    }
-}
-
-const getStarColor = (index) => {
-    switch (index) {
-        case 1:
-            return '#EAB308' // Gold
-        case 2:
-            return '#9CA3AF' // Silver
-        case 3:
-            return '#D97706' // Bronze
-        default:
-            return 'transparent'
-    }
-}
-
-const getTextColor = (index) => {
-    return index <= 3 ? 'text-white' : 'text-muted-foreground'
-}
-
-const StarIcon = ({ color, size = 28 }) => (
-    <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill={color}
-        stroke={color}
-    >
-        <Path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
-    </Svg>
-)
-
 export function ReputationLeaderboard({ data }) {
     const { t } = useTranslation()
-    const formProps = data?.filter_form
-        ? { ...data?.filter_form, layout: 'hor', name: 'reputaion_filter_form' }
-        : null
-    if (formProps?.data?.inputs?.days) {
-        formProps.data.inputs.days.mode = 'buttons'
-        formProps.data.inputs.days.caption = ''
-    }
-    if (formProps?.data?.inputs?.username) {
-        formProps.data.inputs.username.placeholder = t('Search by name')
-        formProps.data.inputs.username.caption = ''
-    }
-
     // Filtered list: the latest search wins even if an older response lands later;
     // the previous result stays on screen while the next one loads.
     const [searchUrl, setSearchUrl] = useState(null)
@@ -310,12 +281,21 @@ export function ReputationLeaderboard({ data }) {
             ])
         )
         setSearchUrl(data?.request_url + JSON.stringify(transformedValues))
-    }, [])
+    }, [data?.request_url])
 
-    const searchForm = useMemo(
-        () => formProps ? renderForm(formProps, onFormChange) : null,
-        [formProps, onFormChange]
-    )
+    const searchForm = useMemo(() => {
+        const form = data?.filter_form
+        if (!form) return null
+        const inputs = { ...form.data?.inputs }
+        if (inputs.days) inputs.days = { ...inputs.days, mode: 'buttons', caption: '' }
+        if (inputs.username) inputs.username = { ...inputs.username, placeholder: t('Search by name'), caption: '' }
+        return renderForm({
+            ...form,
+            data: { ...form.data, inputs },
+            layout: 'hor',
+            name: 'reputation_filter_form',
+        }, onFormChange)
+    }, [data?.filter_form, onFormChange, t])
 
     return (
         <>
@@ -330,61 +310,16 @@ export function ReputationLeaderboard({ data }) {
                         className="w-full justify-between items-center "
                         key={index}
                     >
-                        <Row className="items-center gap-2 ">
-                            {item.position > 0 && (
-                                <View className="w-7 h-7 items-center justify-center relative">
-                                    {item.position <= 3 ? (
-                                        <>
-                                            <StarIcon
-                                                color={getStarColor(
-                                                    item.position
-                                                )}
-                                                size={28}
-                                            />
-                                            <Text
-                                                className={`${getTextColor(
-                                                    item.position
-                                                )} text-xs font-bold absolute`}
-                                            >
-                                                {item.position}
-                                            </Text>
-                                        </>
-                                    ) : (
-                                        <View
-                                            className={`w-6 h-6 rounded-full ${getPositionColors(
-                                                item.position
-                                            )} items-center justify-center`}
-                                        >
-                                            <Text
-                                                className={`${getTextColor(
-                                                    item.position
-                                                )} text-sm font-bold absolute`}
-                                            >
-                                                {item.position}
-                                            </Text>
-                                        </View>
-                                    )}
-                                </View>
-                            )}
-                           
-                                <Row className="items-center gap-2">
-                            <Profile
-                                {...item.unit}
-                                displayType="unit_wo_info"
-                                displaySize="sm"
-                            />
-                            <Text className="text-sm text-muted-foreground">
-                              {item.unit.display_name}
+                        <Row className="flex-1 min-w-0 items-center gap-3">
+                            <ReputationAvatar profile={item.unit} position={item.position} />
+                            <Text numberOfLines={1} className="flex-1 text-sm text-muted-foreground">
+                                {item.unit.display_name}
                             </Text>
-                            </Row>
-                           
                         </Row>
-                        <View>
-                        <Text className=" text-base font-bold text-muted-foreground">
+                        <Text className="text-base font-bold text-muted-foreground">
                             {item.sign}
                             {item.points}
                         </Text>
-                        </View>
                     </Row>
                 ))}
             </View>
@@ -435,26 +370,28 @@ export function ReputationHistory({ data }) {
     )
 }
 
-export function ReputationLevels({ data }) {
+export function ReputationLevels({ data, blockWrapperProps }) {
     return (
-        <Table className="w-full">
-            <TableBody>
-                {data.map((item, index) => (
-                    <TableRow key={index} className="border-b-0">
-                        <TableCell className="flex-auto">
-                            <Row className="gap-x-2 items-center">
-                                <Icon icon={item.icon} size={24} />
-                                <TableCellText>{item.title}</TableCellText>
-                            </Row>
-                        </TableCell>
-                        <TableCell className="flex-none">
-                            <TableCellText className="text-muted-foreground font-bold">
-                                {item.points_in}
-                            </TableCellText>
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+        <BlockWrapper {...blockWrapperProps}>
+            <Table className="w-full">
+                <TableBody>
+                    {data.map((item, index) => (
+                        <TableRow key={index} className="border-b-0">
+                            <TableCell className="flex-auto">
+                                <Row className="gap-x-2 items-center">
+                                    <Icon icon={item.icon} size={24} />
+                                    <TableCellText>{item.title}</TableCellText>
+                                </Row>
+                            </TableCell>
+                            <TableCell className="flex-none">
+                                <TableCellText className="text-muted-foreground font-bold">
+                                    {item.points_in}
+                                </TableCellText>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </BlockWrapper>
     )
 }

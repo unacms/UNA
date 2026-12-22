@@ -9,7 +9,8 @@ export const settingsLayout = {
             feed_unit: 'default',
         },
         // The home feed's cards: `default` (full posts) or `small` (a short preview and a thumbnail). Labels: `feed_unit_<id>`.
-        avaliable_feed_units: ['default', 'small'],
+        // WIP: restore 'small' here when compact cards are ready. This also gates saved preferences.
+        avaliable_feed_units: ['default'],
         avaliable_langs: ['auto', 'en', 'ru', 'es', 'de', 'fr'],
         screen: ' w-full  ',
 

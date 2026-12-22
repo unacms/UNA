@@ -26,7 +26,7 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `id`=@iHomeProfileStats;
 UPDATE `sys_pages_blocks` SET `active_api`=0 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_system_profile_menu_apps' AND @iHomeProfileStats IS NOT NULL;
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_create_post';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_recom_friends';
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_recom_subscriptions';
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_recom_subscriptions';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_invitations';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_ntfs_context_invitations' AND `module`='system' AND `title`='_sys_page_block_title_ntfs_context_invitations';
 

@@ -11,6 +11,9 @@
 
 class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 {
+    // WIP: keep compact feed cards disabled independently of site-wide density.
+    private const ENABLE_FEED_DENSITY = false;
+
     protected static $_aMemoryCacheItems;
     protected static $_aMemoryCacheItemsData;
     protected static $_aMemoryCacheItemsUrl;
@@ -401,6 +404,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     public function getDensityToggle()
     {
+        if(!self::ENABLE_FEED_DENSITY)
+            return '';
+
         return $this->parseHtmlByName('feed_density_toggle.html', [
             'style_prefix' => $this->_oConfig->getPrefix('style'),
             'label_group' => bx_html_attribute(_t('_bx_timeline_txt_feed_full') . ' / ' . _t('_bx_timeline_txt_feed_compact')),
@@ -941,7 +947,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'html_id' => $this->_oConfig->getHtmlIdView('main', $aParams),
                 'view' => $aParams['view'],
                 'bx_if:show_density_toggle' => [
-                    'condition' => $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE && empty($aParams['hide_density_toggle']),
+                    'condition' => self::ENABLE_FEED_DENSITY && $aParams['view'] == BX_TIMELINE_VIEW_TIMELINE && empty($aParams['hide_density_toggle']),
                     'content' => [
                         'style_prefix' => $this->_oConfig->getPrefix('style'),
                         'density_toggle' => $this->getDensityToggle(),
@@ -2441,6 +2447,8 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         }
 
         $sClass .= ' ' . $aEvent['type'] . (!empty($aEvent['action']) ? ' ' . $aEvent['action'] : '');
+        if(!empty($aEvent['content']['context_card']))
+            $sClass .= ' ' . $sStylePrefix . '-context-card';
         $aAuthorAcl = BxDolAcl::getInstance()->getMemberMembershipInfo($aEvent['object_owner_id']);
         if(!empty($aAuthorAcl) && isset($this->_aAclId2Name[$aAuthorAcl['id']]))
             $sClass .= ' ' . $sStylePrefix . '-aml-' . $this->_aAclId2Name[$aAuthorAcl['id']];
@@ -3089,6 +3097,19 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         //--- Process Raw ---//
         $sRaw = isset($aContent['raw']) ? $aContent['raw'] : '';
+        if(!empty($aContent['context_card']) && ($sRaw || !empty($aContent['category']) || !empty($aContent['members_label']))) {
+            $sRaw = $this->parseHtmlByName('context_meta.html', [
+                'details' => $sRaw,
+                'bx_if:category' => [
+                    'condition' => !empty($aContent['category']),
+                    'content' => ['category' => htmlspecialchars($aContent['category'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)],
+                ],
+                'bx_if:members' => [
+                    'condition' => !empty($aContent['members_label']),
+                    'content' => ['members' => htmlspecialchars($aContent['members_label'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)],
+                ],
+            ]);
+        }
 
         //--- Process Text ---//
         $sUrl = isset($aContent['url']) ? bx_html_attribute($aContent['url']) : '';

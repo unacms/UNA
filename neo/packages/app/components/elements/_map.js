@@ -100,6 +100,8 @@ const NotificationsSettings = dynamic(() => import('./notifications-settings'), 
 const SearchSections = dynamic(() => import('./search-sections'), { loading: DynamicFallback });
 const SearchAi = dynamic(() => import('./search-ai'), { loading: DynamicFallback });
 // Named exports of one module (one chunk): the loader resolves to the component itself.
+const HomeScore = dynamic(() => import('./reputation-home').then((m) => m.HomeScore), { loading: DynamicFallback });
+const HomeLeaders = dynamic(() => import('./reputation-home').then((m) => m.HomeLeaders), { loading: DynamicFallback });
 const ReputationSummary = dynamic(() => import('./reputation').then((m) => m.ReputationSummary), { loading: DynamicFallback });
 const ReputationWidget = dynamic(() => import('./reputation').then((m) => m.ReputationWidget), { loading: DynamicFallback });
 const ReputationLeaderboard = dynamic(() => import('./reputation').then((m) => m.ReputationLeaderboard), { loading: DynamicFallback });
@@ -116,6 +118,8 @@ export const componentsMapDefault = {
     invite_in_context: InviteInContext,
     search_sections: SearchSections,
     search_ai: SearchAi,
+    reputation_home_score: HomeScore,
+    reputation_home_leaders: HomeLeaders,
     reputation_summary: ReputationSummary,
     reputation_leaderboard: ReputationLeaderboard,
     reputation_levels: ReputationLevels,

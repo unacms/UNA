@@ -25,6 +25,16 @@ function BxReputationLeaderboard(oOptions)
     this._oFiltersPopupOptions = {};
 }
 
+BxReputationLeaderboard.selectPeriod = function(oLink, sPeriod) {
+    var oBoard = $(oLink).closest('.bx-rep-board');
+    oBoard.find('.bx-menu-item').removeClass('bx-menu-tab-active').find('a').attr('aria-pressed', 'false');
+    $(oLink).attr('aria-pressed', 'true').closest('.bx-menu-item').addClass('bx-menu-tab-active');
+    oBoard.children('.bx-rep-panel').each(function() {
+        this.hidden = this.dataset.period !== sPeriod;
+    });
+    return false;
+};
+
 BxReputationLeaderboard.prototype.changeLeaderboardFilters = function(oLink, oRequestParams)
 {
     var $this = this;

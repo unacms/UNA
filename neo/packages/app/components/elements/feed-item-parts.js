@@ -202,10 +202,11 @@ export const MainContent = memo(({ url, data, fulltext, compact = false }) => {
 
     const unitTypes = appSetting('feed', 'units')
     const contentType = data?.type
-    const componentName = unitTypes[contentType]
+    const componentName = unitTypes[contentType] ?? (data.content?.context_card ? 'GroupView' : undefined)
 
     const ContentComponent = FeedItems[componentName]
 
+    if (compact && ContentComponent === FeedItems.GroupView) return <ContentComponent {...commonProps} isCompact />
     if (compact) return <FeedItems.CompactView {...commonProps} />
 
     return ContentComponent ? (

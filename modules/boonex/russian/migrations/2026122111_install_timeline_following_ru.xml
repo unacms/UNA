@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Timeline">
+    <string_upd name="_bx_timeline_menu_item_title_feed" old="Хроника"><![CDATA[Подписки]]></string_upd>
+</resources>

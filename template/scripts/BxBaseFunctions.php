@@ -861,7 +861,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
                     $aAttrs['onclick'] = $aButton['onclick'];
                 }
                 
-                $aAttrs['class'] = 'bx-btn bx-btn-small';
+                $aAttrs['class'] = ($aButton['size'] ?? '') === 'mini' ? 'bx-btn bx-btn-mini' : 'bx-btn bx-btn-small';
                 if(!empty($aButton['class']))
                     $aAttrs['class'] .= ' ' . trim($aButton['class']);
 
@@ -911,6 +911,10 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
             $sResult .= $sPopup;
         }
+
+        // Standalone block actions need room for button hit areas and focus rings outside the button.
+        if(!$bMenu && $sResult !== '')
+            return $this->_oTemplate->parseHtmlByName('designbox_actions.html', ['content' => $sResult]);
 
         if(!empty($sResult))
             $sResult = $this->_oTemplate->parseHtmlByName('designbox_menu.html', array(

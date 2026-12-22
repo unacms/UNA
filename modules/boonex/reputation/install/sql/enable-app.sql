@@ -2,6 +2,11 @@
 
 
 -- PAGES: active_api
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='bx_reputation_leaderboard' AND `module`='bx_reputation' AND `title`='_bx_reputation_page_block_title_leaderboard';
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='sys_home' AND `module`='bx_reputation' AND `title_system`='_bx_reputation_page_block_title_leaderboard';
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='bx_reputation_info' AND `module`='bx_reputation' AND `title`='_bx_reputation_page_block_title_actions';
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='bx_reputation_info' AND `module`='bx_reputation' AND `title`='_bx_reputation_page_block_title_levels';
+UPDATE `sys_pages_blocks` SET `active_api`=`active` WHERE `object`='sys_home' AND `module`='bx_reputation' AND `title_system`='_bx_reputation_page_block_title_system_summary';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_reputation_leaderboard' AND `module`='bx_reputation' AND `title_system`='' AND `title`='_bx_reputation_page_block_title_leaderboard_week';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_reputation_leaderboard' AND `module`='bx_reputation' AND `title_system`='' AND `title`='_bx_reputation_page_block_title_leaderboard_month';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_reputation_leaderboard' AND `module`='bx_reputation' AND `title_system`='' AND `title`='_bx_reputation_page_block_title_leaderboard_all_time';

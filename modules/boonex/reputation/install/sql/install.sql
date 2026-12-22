@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS `bx_reputation_events` (
   `date` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`),
   KEY `owner_id` (`owner_id`),
+  KEY `context_date_owner` (`context_id`, `date`, `owner_id`, `points`),
   KEY `object_id` (`object_id`)
 );
 

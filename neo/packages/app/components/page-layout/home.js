@@ -288,7 +288,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                 height: `calc(100vh - ${columnsTop}px)`,
                 width: sideBarWidth,
             }}
-            className="flex-auto min-w-0 p-4 pb-20 lg:pb-4 gap-0.5 fixed overflow-scroll"
+            className="flex-auto min-w-0 p-4 pb-20 lg:pb-4 gap-4 fixed overflow-scroll"
         >
             
                 {/* A guest's home without the splash (Studio > Designer > Splash off) has no profile to show, and UNA's left

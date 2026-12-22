@@ -169,12 +169,32 @@ class BxReputationModule extends BxBaseModNotificationsModule
         ];
     }
 
+    public function serviceGetHomeLeaders()
+    {
+        $iViewer = bx_get_logged_profile_id();
+        if(!$iViewer)
+            return false;
+
+        $aSummary = $this->_oDb->getHomeSummaryBlock();
+        if(!$aSummary || !BxDolAcl::getInstance()->isMemberLevelInSet($aSummary['visible_for_levels']))
+            return false;
+
+        $mixedResult = $this->_oTemplate->getHomeLeaders($iViewer, $aSummary['hidden_on']);
+        return $this->_bIsApi ? [bx_api_get_block('reputation_home_leaders', $mixedResult)] : $mixedResult;
+    }
+
     public function serviceGetBlockSummary($iProfileId = 0, $iContextId = 0)
     {
         if(!$iProfileId && ($iLoggedId = bx_get_logged_profile_id()))
             $iProfileId = $iLoggedId;
         if(!$iProfileId)
             return false;
+
+        $aBlock = BxDolPage::getBlockProcessing();
+        if(($aBlock['object'] ?? '') === 'sys_home' && !$iContextId && $iProfileId == bx_get_logged_profile_id()) {
+            $aScore = $this->_oTemplate->getHomeScore($iProfileId);
+            return $this->_bIsApi ? [bx_api_get_block('reputation_home_score', $aScore)] : $aScore;
+        }
 
         $mixedResult = $this->_oTemplate->getBlockSummary($iProfileId, $iContextId);
 

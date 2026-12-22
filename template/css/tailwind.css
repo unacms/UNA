@@ -5496,9 +5496,6 @@ html[data-density="compact"] body:not(.bx-std) .bx-forum-row {
 html[data-density="compact"] body:not(.bx-std) .bx-tl-item {
     padding-bottom: 0.75rem !important;
 }
-html[data-density="compact"] body:not(.bx-std) .bx-tl-item-owner {
-    margin-top: 0.625rem !important;
-}
 html[data-density="compact"] body:not(.bx-std) .bx-tl-item-cnt > .border-t {
     margin-top: 0.5rem !important;
     padding-top: 0.5rem !important;

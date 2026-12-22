@@ -123,6 +123,14 @@
     <string name="_bx_reputation_grid_column_title_mng_lb_points"><![CDATA[Баллы]]></string>
 
     <string name="_bx_reputation_grid_action_err_perform"><![CDATA[Невозможно выполнить действие для выбранного(ых) элементов.]]></string>
+    <string name="_bx_reputation_home_empty"><![CDATA[Пока нет баллов]]></string>
+    <string name="_bx_reputation_home_highest"><![CDATA[Высший уровень]]></string>
+    <string name="_bx_reputation_home_levels"><![CDATA[Все уровни]]></string>
+    <string name="_bx_reputation_home_more"><![CDATA[Смотреть все]]></string>
+    <string name="_bx_reputation_home_next"><![CDATA[До уровня «{1}» осталось баллов: {0}]]></string>
+    <string name="_bx_reputation_home_one"><![CDATA[До уровня «{0}» остался 1 балл]]></string>
+    <string name="_bx_reputation_home_total"><![CDATA[Всего баллов]]></string>
+    <string name="_bx_reputation_home_you"><![CDATA[Вы]]></string>
 
     <!-- Errors, Warnings, Messages -->
     <string name="_bx_reputation_err_cannot_perform"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>

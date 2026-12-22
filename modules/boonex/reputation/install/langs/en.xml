@@ -123,6 +123,14 @@
     <string name="_bx_reputation_grid_column_title_mng_lb_points"><![CDATA[Points]]></string>
 
     <string name="_bx_reputation_grid_action_err_perform"><![CDATA[Cannot perform the action for selected items(s).]]></string>
+    <string name="_bx_reputation_home_empty"><![CDATA[No points yet]]></string>
+    <string name="_bx_reputation_home_highest"><![CDATA[Highest level]]></string>
+    <string name="_bx_reputation_home_levels"><![CDATA[All levels]]></string>
+    <string name="_bx_reputation_home_more"><![CDATA[View all]]></string>
+    <string name="_bx_reputation_home_next"><![CDATA[{0} points to {1}]]></string>
+    <string name="_bx_reputation_home_one"><![CDATA[1 point to {0}]]></string>
+    <string name="_bx_reputation_home_total"><![CDATA[Total points]]></string>
+    <string name="_bx_reputation_home_you"><![CDATA[You]]></string>
 
     <!-- Errors, Warnings, Messages -->
     <string name="_bx_reputation_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string>

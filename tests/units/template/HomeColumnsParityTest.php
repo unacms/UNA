@@ -2,7 +2,7 @@
 
 /**
  * Members' home on the site and in NEO: equal side columns (top area, then 1/4 : 1/2 : 1/4), the feed before the side
- * column on phones, and one left block for both, Profile stats, which NEO draws from UNA's data with its own profile
+ * column on phones, and a shared left menu, Profile stats, which NEO draws from UNA's data with its own profile
  * row only for an older UNA.
  */
 class HomeColumnsParityTest extends BxDolTestCase
@@ -52,6 +52,29 @@ class HomeColumnsParityTest extends BxDolTestCase
         $this->assertStringContainsString("SET `active_api`=0 WHERE `object`='sys_home' AND `module`='system' AND `title_system`='_sys_page_block_title_system_profile_menu_apps' AND @iHomeProfileStats IS NOT NULL;", $s, 'A site that skipped the app migration (sync_app off) gets no second menu when it turns sync on.');
         $this->assertStringContainsString("UPDATE `sys_pages_blocks` SET `config_api`='{\"designbox\": {\"bg\": true, \"padding\": true, \"title\": false}}' WHERE `object`='sys_home' AND `module`='system' AND `cell_id`=2 AND `title`='_sys_page_block_title_profile_stats';", $s);
         $this->assertStringNotContainsString("AND `title`='_sys_page_block_title_profile_menu';", $s);
+    }
+
+    public function testHomeSidebarBlocksUseSiteVisibilityWhenAppsAreConfigured(): void
+    {
+        foreach ([
+            ['system', '_sys_page_block_title_sys_recom_subscriptions', 'modules/system/install/sql/enable-app-pages.sql'],
+            ['bx_reputation', '_bx_reputation_page_block_title_leaderboard', 'modules/boonex/reputation/install/sql/enable-app.sql'],
+            ['bx_reputation', '_bx_reputation_page_block_title_system_summary', 'modules/boonex/reputation/install/sql/enable-app.sql'],
+        ] as [$sModule, $sTitle, $sFile]) {
+            $sWhere = "WHERE `object`='sys_home' AND `module`='$sModule' AND `title_system`='$sTitle'";
+            $sSql = self::read($sFile);
+            $this->assertStringContainsString("SET `active_api`=`active` $sWhere;", $sSql);
+            $this->assertDoesNotMatchRegularExpression("/SET `active_api`=[01] $sWhere/", $sSql);
+        }
+    }
+
+    public function testReputationHomeBlocksUseTheSamePositionsOnInstall(): void
+    {
+        $sSql = self::read('modules/boonex/reputation/install/sql/enable.sql');
+        $this->assertStringContainsString('SET @iPBCellHome = 2;', $sSql);
+        $this->assertStringContainsString("('sys_home', @iPBCellHome, @sName, '_bx_reputation_page_block_title_system_summary'", $sSql);
+        $this->assertStringContainsString("SELECT 'sys_home', 4, 'bx_reputation', '_bx_reputation_page_block_title_leaderboard', '_bx_reputation_page_block_title_leaderboard', 11, 'compact', ''", $sSql);
+        $this->assertStringContainsString('lg:pb-4 gap-4 fixed', self::read('neo/packages/app/components/page-layout/home.js'));
     }
 
     public function testProfileStatsAnswersTheAppsWithData(): void

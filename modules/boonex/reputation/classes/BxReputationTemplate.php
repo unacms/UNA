@@ -11,6 +11,8 @@
 
 class BxReputationTemplate extends BxBaseModNotificationsTemplate
 {
+    private $_aHomePoints = [];
+
     public function __construct(&$oConfig, &$oDb)
     {
         parent::__construct($oConfig, $oDb);
@@ -34,8 +36,8 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
         foreach($aHandlers as $aHandler) {
             $aTmplVarsActions[] = [
                 'action' => _t('_bx_reputation_txt_unit_action_value', $this->_oModule->getUnitTitle($aHandler['alert_unit']), $this->_oModule->getActionTitle($aHandler['alert_action'])),
-                'points_active' => ($iPa = (int)$aHandler['points_active']) > 0 ? '+' . $iPa : '-' . abs($iPa),
-                'points_passive' => ($iPp = (int)$aHandler['points_passive']) > 0 ? '+' . $iPp : '-' . abs($iPp)
+                'points_active' => ($iPa = (int)$aHandler['points_active']) > 0 ? '+' . $iPa : (string)$iPa,
+                'points_passive' => ($iPp = (int)$aHandler['points_passive']) > 0 ? '+' . $iPp : (string)$iPp
             ];
         }
 
@@ -104,13 +106,139 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
                 ],
                 'points' => _t('_bx_reputation_txt_from_to', (int)$aLevel['points_in'], (int)$aLevel['points_out'])
             ] : [
-                'icon' => $bIconHtml ? $sIconHtml : ''
+                'icon' => $bIconHtml ? $sIconHtml : ($bIconFont ? BxDolIconset::getObjectInstance()->getIcon($sIconFont) : 'Flame')
             ]));
         }
 
         return $this->_bIsApi ? $aTmplVarsLevels : $this->parseHtmlByName('block_levels.html', [
             'bx_repeat:levels' => $aTmplVarsLevels
         ]);
+    }
+
+    private function getHomePoints($iViewer)
+    {
+        return $this->_aHomePoints[$iViewer] ??= $this->_oDb->getPeriodPoints($iViewer) + [0 => $this->_oDb->getProfilePoints($iViewer)];
+    }
+
+    public function getHomeScore($iViewer)
+    {
+        $aPoints = $this->getHomePoints($iViewer);
+        $aLevels = $this->_oDb->getLevels(['sample' => 'all', 'active' => true]);
+        $aAssigned = $this->_oDb->getLevels(['sample' => 'profile_id', 'profile_id' => $iViewer, 'context_id' => 0]);
+        $aProgress = BxReputationConfig::homeProgress($aPoints[0], $aLevels, array_column($aAssigned, 'id'));
+        $aLevel = $aProgress['level'];
+        $aNext = $aProgress['next'];
+        $sProgress = '';
+        if($aNext) {
+            $iLeft = $aNext['points_in'] - $aPoints[0];
+            $sNext = _t($aNext['title']);
+            $sProgress = $iLeft == 1 ? _t('_bx_reputation_home_one', $sNext) : _t('_bx_reputation_home_next', $iLeft, $sNext);
+        }
+        else if($aLevel)
+            $sProgress = _t('_bx_reputation_home_highest');
+
+        $oLinks = BxDolPermalinks::getInstance();
+        $aData = [
+            'name' => BxDolProfile::getInstance($iViewer)->getDisplayName(),
+            'level' => $aLevel ? _t($aLevel['title']) : _t('_bx_reputation'),
+            'metal' => $aProgress['metal'],
+            'percent' => $aProgress['percent'],
+            'progress' => $sProgress,
+            'history' => _t('_bx_reputation_page_title_sys_history'),
+            'history_url' => '/' . ltrim($oLinks->permalink($this->_oConfig->CNF['URL_HISTORY']), '/'),
+            'levels' => _t('_bx_reputation_home_levels'),
+            'levels_url' => '/' . ltrim($oLinks->permalink('page.php?i=points-info'), '/'),
+        ];
+        $aCounts = [];
+        foreach([0 => '_bx_reputation_home_total', 7 => '_bx_reputation_page_block_title_leaderboard_week', 30 => '_bx_reputation_page_block_title_leaderboard_month'] as $iDays => $sKey)
+            $aCounts[] = ['title' => _t($sKey), 'score' => ($iDays && $aPoints[$iDays] > 0 ? '+' : '') . $aPoints[$iDays]];
+
+        $sIcon = ($aLevel['icon'] ?? '') ?: 'flame';
+        [$sFont, $sUrl, , $sHtml] = BxTemplFunctions::getInstance()->getIcon($sIcon);
+        $oIcons = BxDolIconset::getObjectInstance();
+        if($this->_bIsApi)
+            return $aData + [
+                'icon' => $sFont ? $oIcons->getIcon($sFont) : ($sHtml ?: 'Flame'),
+                'image' => $sUrl ?: '',
+                'counts' => $aCounts
+            ];
+
+        $this->addCss(['home.css']);
+        $aData['name'] = htmlspecialchars($aData['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+        return $this->parseHtmlByName('home_score.html', $aData + [
+            'bx_if:image' => ['condition' => !!$sUrl, 'content' => ['url' => bx_html_attribute($sUrl)]],
+            'bx_if:glyph' => ['condition' => !$sUrl, 'content' => ['icon' => $sHtml ?: BxTemplFunctions::getInstance()->getIconAsHtml($sIcon)]],
+            'bx_repeat:counts' => $aCounts,
+            'bx_if:progress' => ['condition' => !!$sProgress, 'content' => $aData]
+        ]);
+    }
+
+    public function getHomeLeaders($iViewer, $iHiddenOn)
+    {
+        $aPoints = $this->getHomePoints($iViewer);
+        $iLimit = max(1, min(3, (int)getParam($this->_oConfig->CNF['PARAM_LEADERBOARD_LIMIT'])));
+        $aTabs = [];
+        $aProfiles = [];
+        foreach([7 => 'week', 30 => 'month', 0 => 'all_time'] as $iDays => $sPeriod) {
+            $aRows = [];
+            foreach($this->_oDb->getHomeLeaders($iDays, $iLimit, $iViewer, $aPoints[$iDays]) as $iId => $aEntry) {
+                if(!isset($aProfiles[$iId])) {
+                    $oProfile = BxDolProfile::getInstance($iId);
+                    if(!$oProfile || !$oProfile->isActive())
+                        continue;
+                    $aProfiles[$iId] = $this->_bIsApi ? BxDolProfile::getData($oProfile) : [
+                        'name' => htmlspecialchars($oProfile->getDisplayName(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false),
+                        'url' => bx_html_attribute($oProfile->getUrl()),
+                        'avatar' => $oProfile->getUnit($iId, ['template' => ['name' => 'unit_wo_info', 'size' => 'icon']])
+                    ];
+                }
+                $bMe = $iId == $iViewer;
+                $aRows[] = [
+                    'position' => (int)$aEntry['position'],
+                    'score' => (int)$aEntry['points'],
+                    'me' => $bMe,
+                    'label' => $bMe ? _t('_bx_reputation_home_you') : ($aProfiles[$iId]['name'] ?? $aProfiles[$iId]['display_name'])
+                ] + ($this->_bIsApi ? ['profile' => $aProfiles[$iId]] : $aProfiles[$iId]);
+            }
+
+            $sTitle = '_bx_reputation_page_block_title_leaderboard_' . $sPeriod;
+            $aTabs[] = $this->_bIsApi ? ['title' => _t($sTitle), 'rows' => $aRows] : [
+                'title' => $sTitle,
+                'period' => $sPeriod,
+                'hidden_panel' => $aTabs ? 'hidden' : '',
+                'bx_repeat:rows' => $aRows,
+                'bx_if:empty' => ['condition' => !$aRows, 'content' => []]
+            ];
+        }
+        $aData = [
+            'title' => _t('_bx_reputation_page_block_title_leaderboard'),
+            'more' => _t('_bx_reputation_home_more'),
+            'url' => '/' . ltrim(BxDolPermalinks::getInstance()->permalink($this->_oConfig->CNF['URL_LEADERBOARD']), '/')
+        ];
+        $aHidden = BxTemplPage::getHiddenOnNamesAPI($iHiddenOn);
+        if($this->_bIsApi)
+            return $aData + ['hidden_on' => $aHidden, 'tabs' => $aTabs, 'empty' => _t('_bx_reputation_home_empty')];
+
+        $this->addCss(['home.css', 'ranks.css']);
+        $this->addJs(['leaderboard.js']);
+        $aItems = [];
+        foreach($aTabs as $i => $aTab)
+            $aItems[] = [
+                'name' => $aTab['period'],
+                'title' => $aTab['title'],
+                'link' => 'javascript:void(0)',
+                'onclick' => "return BxReputationLeaderboard.selectPeriod(this, '" . $aTab['period'] . "')",
+                'attrs_add' => 'aria-pressed="' . ($i ? 'false' : 'true') . '"'
+            ];
+
+        $oMenu = new BxTemplMenu(['menu_items' => $aItems], $this);
+        $oMenu->setTemplateById(BX_DB_MENU_TEMPLATE_TABS);
+        $oMenu->setSelected('', $aTabs[0]['period']);
+        return [
+            'content' => $this->parseHtmlByName('home_leaders.html', ['menu' => $oMenu->getCode(), 'bx_repeat:panels' => $aTabs]),
+            'class' => implode(' ', array_map(static fn($sName) => 'bx-def-media-' . $sName . '-hide', $aHidden)),
+            'buttons' => [['href' => $aData['url'], 'title' => $aData['more'], 'size' => 'mini', 'class' => 'bx-btn-capsule bx-db-more']]
+        ];
     }
 
     public function getBlockSummary($iProfileId, $iContextId = 0)
@@ -171,14 +299,20 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
 
         $iProfilePoints = $bProfileInfo ? (int)$aProfileInfo['points'] : 0;
 
-        if($this->_bIsApi)
+        if($this->_bIsApi) {
+            $aPeriods = $this->_oDb->getPeriodPoints($iProfileId, $iContextId);
             return [
-                'author_data' => BxDolProfile::getData($iProfileId),
+                'points_7d' => $aPeriods[7],
+                'points_30d' => $aPeriods[30],
+                'author_data' => BxDolProfile::getData($iProfileId, ['with_online' => true]),
                 'points' => $iProfilePoints,
+                'points_label' => _t('_bx_reputation_txt_points'),
+                'history_url' => '/' . ltrim(BxDolPermalinks::getInstance()->permalink($CNF['URL_HISTORY']), '/'),
                 'levels' => $aTmplVarsLevels,
                 'actions_list' => $this->getBlockActions(),
                 'levels_list' => $this->getBlockLevels()
             ];
+        }
 
         return $this->parseHtmlByName('block_summary.html', [
             'profile_image' => $oProfile->getUnit($iProfileId, ['template' => ['name' => 'unit_wo_info', 'size' => 'ava']]),
@@ -288,6 +422,7 @@ class BxReputationTemplate extends BxBaseModNotificationsTemplate
                 'filter_form' => ['name' => 'filterform', 'data' => $this->getFiltersLeaderboard($aParams)]
             ] : []);
 
+        $this->addCss(['ranks.css']);
         $aResult = [
             'content' => $this->parseHtmlByName('block_leaderboard.html', [
                 'html_id' => $this->_oConfig->getHtmlIds('leaderboard') . $sName,

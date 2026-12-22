@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blockSizeKey, blockSize, withoutGap } from './block-size.ts';
+import { blockActionSize, blockSizeKey, blockSize, withoutGap } from './block-size.ts';
 
 test('only the sizes UNA sends', () => {
     assert.equal(blockSize('compact'), 'compact');
@@ -10,6 +10,13 @@ test('only the sizes UNA sends', () => {
     assert.equal(blockSize('relaxed'), '', 'Relaxed is now Large');
     assert.equal(blockSize('Compact'), '');
     assert.equal(blockSize(false), '');
+});
+
+test('header actions follow the block title size', () => {
+    assert.equal(blockActionSize('compact'), 'mini');
+    assert.equal(blockActionSize('large'), 'small');
+    assert.equal(blockActionSize(''), 'small');
+    assert.equal(blockActionSize(undefined), 'small');
 });
 
 test('sized theme keys', () => {
