@@ -15,6 +15,8 @@ export type ImageProps = {
     /** CSS on web, a View style on native. */
     style?: CSSProperties | ViewStyle;
     className?: string;
+    /** Web: position the image inside its cover, independently of the wrapper. */
+    contentPosition?: CSSProperties['objectPosition'];
     contentFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
     priority?: boolean | 'low' | 'normal' | 'high';
     onError?: (...args: any[]) => void;

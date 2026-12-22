@@ -109,3 +109,17 @@ export function pageCoverArtHints(light: string | undefined, dark: string | unde
     const src = light || dark;
     return src ? [{ src, media }] : [];
 }
+
+/** UNA's Reposition stores a vertical percentage in the profile's cover_data.
+ * A missing position leaves the client's default crop alone. */
+export function savedProfileCoverPosition(settings: unknown): string | undefined {
+    if (typeof settings !== 'string' || !settings) return undefined;
+    try {
+        const y = JSON.parse(settings)?.y;
+        if (typeof y !== 'number' && (typeof y !== 'string' || !y.trim())) return undefined;
+        const percent = Number(y);
+        return Number.isFinite(percent) ? `50% ${percent}%` : undefined;
+    } catch {
+        return undefined;
+    }
+}

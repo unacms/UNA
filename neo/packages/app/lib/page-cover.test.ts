@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -99,4 +99,16 @@ test('a shared or missing cover never needs duplicate requests', () => {
         assert.deepEqual(pageCoverArtHints(light, dark, 1200), [{ src: 'art', media: '(min-width: 1200px)' }]);
     }
     assert.deepEqual(pageCoverArtHints(undefined, undefined, 960), []);
+});
+
+test('profile cover repositioning uses the saved vertical percentage and keeps the image centred horizontally', () => {
+    assert.equal(savedProfileCoverPosition('{"x":10,"y":"75.25"}'), '50% 75.25%');
+    assert.equal(savedProfileCoverPosition('{"y":"0"}'), '50% 0%');
+    assert.equal(savedProfileCoverPosition('{"y":100}'), '50% 100%');
+});
+
+test('missing or malformed profile cover positions leave the default crop alone', () => {
+    for (const value of [undefined, null, '', '{', 'null', '{}', '{"y":""}', '{"y":false}', '{"y":"75% top"}', '{"y":[25]}']) {
+        assert.equal(savedProfileCoverPosition(value), undefined);
+    }
 });
