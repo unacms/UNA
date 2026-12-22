@@ -549,6 +549,7 @@ class BxBaseReport extends BxDolReport
                 'condition' => isset($aParams['show_do_report_icon']) && $aParams['show_do_report_icon'] == true,
                 'content' => [
                     'style_prefix' => $this->_sStylePrefix,
+                    'menu_class' => !empty($aParams['menu_row']) ? ' bx-stl-mii' : '',
                     'name' => $this->_getIconDoReport($bReported)
                 ]
             ],
@@ -556,6 +557,7 @@ class BxBaseReport extends BxDolReport
                 'condition' => isset($aParams['show_do_report_label']) && $aParams['show_do_report_label'] == true,
                 'content' => [
                     'style_prefix' => $this->_sStylePrefix,
+                    'menu_class' => !empty($aParams['menu_row']) ? ' bx-stl-mit' : '',
                     'text' => call_user_func_array('_t', $this->_getTitleDoReport($bReported, $aParams))
                 ]
             ]

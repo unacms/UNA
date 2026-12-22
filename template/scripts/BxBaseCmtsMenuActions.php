@@ -196,6 +196,7 @@ class BxBaseCmtsMenuActions extends BxTemplMenuCustom
         $aReportParams = [
             'dynamic_mode' => $this->_bDynamicMode,
             'show_do_report_label' => $this->_bShowTitles,
+            'menu_row' => $this->_sObject == 'sys_cmts_item_manage',
             'show_counter' => $this->_bShowCounters,
         ];
 

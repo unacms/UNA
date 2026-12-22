@@ -435,12 +435,6 @@ div.bx-tl-item div.bx-tl-item-manage .bx-menu-item-icon > .sys-icon {
     display: none;
 }
 
-.bx-menu-object-bx_timeline_menu_item_manage .menu-custom-item-ver a,
-.bx-menu-object-bx_timeline_menu_item_manage .bx-report-element-holder a {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-}
 .bx-menu-object-bx_timeline_menu_item_manage .bx-report-element-holder {
     -webkit-flex: 1 0 auto;
     flex: 1 0 auto;
