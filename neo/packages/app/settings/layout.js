@@ -114,6 +114,9 @@ export const settingsLayout = {
         header: {
             // Below lg the header shows the logo's mark in a glass button; false: the full logo link at every width.
             logo_mark_below_lg: true,
+            // Members on phones and tablets: true shows the logo on every page, before the page title and in place
+            // of the section's icon; false keeps it to Home (the tab bar's Home is their way back).
+            logo_for_members: false,
             // The mark and its two insets fill the regular button at each density.
             logo: {
                 regular: { height: 36, inset: 4 },
