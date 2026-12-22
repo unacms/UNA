@@ -55,7 +55,15 @@ export function canStackPostSidebar(layout: string, comments: Block | null | und
 
 // The stock item folds its single author above the thread on phones and tablets.
 // Only preview that arrangement when both columns still have their original roles.
-export function canPreviewItemAuthor(layout: string, center: readonly (Block | null)[], right: readonly (Block | null)[]): boolean {
+export function canPreviewItemAuthor(
+    layout: string,
+    center: readonly (Block | null)[],
+    right: readonly (Block | null)[],
+    designbox?: Record<string, unknown> | null,
+): boolean {
+    // Explicit tier props on the preview must never supersede page defaults.
+    if (designbox?.title != null || designbox?.padding != null || designbox?.bg != null || designbox?.rounded != null)
+        return false;
     if (layout !== 'layout_bar_right' || (center.length !== 1 && center.length !== 2) || right.length !== 1) return false;
     const source = center[0]?.source;
     if (!source?.endsWith(':get_block_item')) return false;

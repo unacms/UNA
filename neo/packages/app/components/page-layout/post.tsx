@@ -1,5 +1,6 @@
 import { useState, useDeferredValue, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { View } from 'app/design/view';
+import { usePageChrome } from 'app/ui/molecules/page/page-chrome';
 import { BlockByName, DataByName } from 'app/components/block';
 import { LAYOUT_BREAKPOINTS, isNativeTabsEnabled, findElementBySource } from 'app/lib/util';
 import { CommentsBrowse as CommentsBrowseJs, CommentsForm as CommentsFormJs } from 'app/components/elements/comments-browse'
@@ -171,6 +172,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const { currentUser } = useCurrentUser();
     const desktop = useIsDesktop();
     const hydrated = useHydrated();
+    const { designbox } = usePageChrome();
     // Keep the same boundary when the touch layout remounts the server-rendered rows.
     const [fromServer] = useState(!hydrated);
     const guestEntry = !data?.user && !currentUser && !isModal && !embedded;
@@ -314,7 +316,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         && centerBlocks[0] && blockHasContentType(centerBlocks[0], data, 'feed_item')
         && canPreviewItemAuthor(data.layout,
             centerBlocks.map(item => findElementBySource(data, blockSource(item))),
-            sideBarBlocks.map(item => findElementBySource(data, blockSource(item))));
+            sideBarBlocks.map(item => findElementBySource(data, blockSource(item))), designbox);
     const stackFeatured = initialGuestEntry && defaultGuestSidebar;
     const stackedList = stackFeatured && !isDesktop;
     const showPanels = isDesktop || stackFeatured;
@@ -841,7 +843,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         )}
                     </Block>
                 ) : (
-                <Block isBg visibleOnEnter={previewAuthor} className="w-full mx-auto">
+                <Block isBg={previewAuthor ? ['desktop'] : true} visibleOnEnter={previewAuthor} className="w-full mx-auto">
                     <View
                         onLayout={handleListLayout}
                         style={{ pointerEvents: 'box-none', ...(isFormFixed ? { marginBottom: formHeight } : null) }}

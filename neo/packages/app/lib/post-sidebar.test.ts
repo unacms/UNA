@@ -115,3 +115,11 @@ test('author preview leaves custom, hidden, mixed or unrelated sidebars alone', 
         assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], [{ ...author, ...override }]));
     }
 });
+
+test('page design box overrides take priority over the stock item preview', () => {
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author], null));
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author], {}));
+    for (const designbox of [{ title: false }, { bg: false }, { padding: ['tablet'] }, { rounded: true }]) {
+        assert.ok(!canPreviewItemAuthor(itemLayout, [item], [author], designbox));
+    }
+});
