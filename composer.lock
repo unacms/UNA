@@ -2171,16 +2171,16 @@
         },
         {
             "name": "neuron-core/neuron-ai",
-            "version": "4.1.32",
+            "version": "4.1.39",
             "source": {
                 "type": "git",
                 "url": "https://github.com/neuron-core/neuron-ai.git",
-                "reference": "e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf"
+                "reference": "0d6a0201b5864350ec66f6acafed501fd5f634b3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf",
-                "reference": "e335d8ca50dea6dbf05472e0ba11a3e156a7bdcf",
+                "url": "https://api.github.com/repos/neuron-core/neuron-ai/zipball/0d6a0201b5864350ec66f6acafed501fd5f634b3",
+                "reference": "0d6a0201b5864350ec66f6acafed501fd5f634b3",
                 "shasum": ""
             },
             "require": {
@@ -2206,9 +2206,10 @@
                 "guzzlehttp/guzzle": "^7.0|^8.0",
                 "html2text/html2text": "^4.3",
                 "illuminate/database": "^10.21|^11.0|^12.0",
+                "iq-stream/iq-stream-php": "^1.1",
                 "laudis/neo4j-php-client": "^3.4",
                 "mongodb/mongodb": "^2.3",
-                "neuron-core/iq-stream-php": "^1.1",
+                "neuron-core/a2a": "^2.1.0",
                 "opensearch-project/opensearch-php": "^2.5",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^10.0",
@@ -2229,7 +2230,8 @@
                 "ext-igbinary": "Smaller/faster durable-step serialization via IgbinarySerializer.",
                 "ext-redis": "Redis workflow persistence via RedisPersistence and Pub/Sub streaming via RedisChannel and RedisChannelReader.",
                 "ext-sodium": "End-to-end encryption for Pusher streaming channels.",
-                "neuron-core/iq-stream-php": "IQ streaming server channel via IQStreamChannel (^1.1).",
+                "iq-stream/iq-stream-php": "IQ-Stream streaming server channel via IQStreamChannel (^1.1).",
+                "neuron-core/a2a": "Serving agents to other agents over the A2A protocol via AgentMessageHandler (^2.0.1).",
                 "psr/log": "Logging observability events through LogListener.",
                 "pusher/pusher-php-server": "Pusher-compatible streaming channels, including encrypted channels (requires >=7.2.4 for HTTP timeout propagation).",
                 "spatie/fork": "Parallel evaluation runs via the --concurrency option (requires ext-pcntl and ext-posix).",
@@ -2240,6 +2242,13 @@
                 "bin/neuron"
             ],
             "type": "library",
+            "extra": {
+                "ai-mate": {
+                    "skills": [
+                        "skills"
+                    ]
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "NeuronAI\\": "src/"
@@ -2258,7 +2267,7 @@
             "description": "A unified layer for building AI-native applications in PHP.",
             "support": {
                 "issues": "https://github.com/neuron-core/neuron-ai/issues",
-                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.32"
+                "source": "https://github.com/neuron-core/neuron-ai/tree/4.1.39"
             },
             "funding": [
                 {
@@ -2266,7 +2275,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-08T17:11:19+00:00"
+            "time": "2026-12-17T17:02:01+00:00"
         },
         {
             "name": "nyholm/psr7",
