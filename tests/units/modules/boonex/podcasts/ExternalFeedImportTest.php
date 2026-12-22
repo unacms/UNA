@@ -68,7 +68,7 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("('bx_podcasts_import', '*/5 * * * *', 'BxPodcastsCronImport', 'modules/boonex/podcasts/classes/BxPodcastsCronImport.php', '')", $sEnable);
 
         $sDisable = self::read('modules/boonex/podcasts/install/sql/disable.sql');
-        $this->assertStringContainsString('DELETE FROM `sys_cron_jobs` WHERE `name` LIKE \'bx_podcasts%\';', $sDisable);
+        $this->assertStringContainsString('DELETE FROM `sys_cron_jobs` WHERE `name` = \'bx_podcasts_import\';', $sDisable);
 
         $sCron = self::read('modules/boonex/podcasts/classes/BxPodcastsCronImport.php');
         $this->assertStringContainsString('class BxPodcastsCronImport extends BxDolCron', $sCron);
@@ -94,6 +94,12 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         // it is asked for next to the title of a file that was just added
         $sGhost = self::read('modules/boonex/podcasts/template/form_ghost_template.html');
         $this->assertStringContainsString('name="text-{file_id}"', $sGhost);
+
+        foreach (['title' => 'input', 'text' => 'textarea'] as $sField => $sTag) {
+            $sId = 'bx-podcasts-{storage_object}-{file_id}-' . $sField;
+            $this->assertStringContainsString('<' . $sTag . ' id="' . $sId . '"', $sGhost);
+            $this->assertStringContainsString('for="' . $sId . '"><bx_text:_bx_podcasts_form_entry_file_' . $sField . ' /></label>', $sGhost);
+        }
 
         // and it is shown under the episode's title
         $sView = self::read('modules/boonex/podcasts/template/media-view.html');

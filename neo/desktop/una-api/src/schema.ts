@@ -1432,7 +1432,7 @@ export interface paths {
         put?: never;
         /**
          * Make a podcast, with episodes in it or empty
-         * @description Through the site's podcast form. `title` is needed (the form's length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context's, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can't turn comments off. The uploads are audio and video files only (the site's own pages take images too).
+         * @description Through the site's podcast form. `title` is needed (the form's length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context's, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can't turn comments off. The uploads are audio and video files only (the site's own pages take images too). `source` is how its episodes are added: `manual` (the default) for `media_ids`, or `external` for a feed, which needs `external_url` (422 when it is not a feed the site may read) and takes no `media_ids`. A podcast of a feed is not shown until a background job has imported its episodes, so its `state` is `processing` until then.
          */
         post: operations["createPodcast"];
         delete?: never;
@@ -1463,8 +1463,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a podcast's title, text or audience
-         * @description One's own, or any for moderators (the module's edit check; 403 otherwise). A new audience is its episodes' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422).
+         * Change a podcast's title, text, audience or how its episodes are added
+         * @description One's own, or any for moderators (the module's edit check; 403 otherwise). A new audience is its episodes' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422). `source` `external` with `external_url` makes it a podcast of a feed (422 when the URL is not a feed the site may read): its episodes are imported by a background job and its `state` is `processing` until they are. `source` `manual` takes the feed away, and a podcast that was waiting for its episodes is shown at once.
          */
         patch: operations["updatePodcast"];
         trace?: never;
