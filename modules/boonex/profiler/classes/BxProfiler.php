@@ -749,7 +749,7 @@ class BxProfiler extends BxDol
 
     function _debugPrintArray ($mixed)
     {
-        $sArgs .= 'Array(';
+        $sArgs = 'Array(';
         foreach ($mixed as $mixed2)
             $sArgs .= (is_object($mixed2) ? $this->_debugPrintObject($mixed2) : $this->_debugPrintAny($mixed2)) . ',';
         $sArgs = substr($sArgs, 0, -1);
@@ -780,7 +780,8 @@ class BxProfiler extends BxDol
         foreach ($a as $r) {
 
             $sArgs = '';
-            foreach ($r['args'] as $mixed) {
+            $aArgs = isset($r['args']) && is_array($r['args']) ? $r['args'] : array();
+            foreach ($aArgs as $mixed) {
                 switch (true) {
                 case is_array($mixed):
                     $sArgs .= $this->_debugPrintArray($mixed);
@@ -795,9 +796,14 @@ class BxProfiler extends BxDol
             }
             $sArgs = substr($sArgs, 0, -1);
 
+            $sFile = isset($r['file']) ? $r['file'] : '[internal]';
+            $sLine = isset($r['line']) ? $r['line'] : 0;
+            $sClass = isset($r['class']) ? $r['class'] : '';
+            $sType = isset($r['type']) ? $r['type'] : '';
+
             $s .= "--------------------------------------\n";
-            $s .= "{$r['line']} {$r['file']}\n";
-            $s .= "{$r['class']}{$r['type']}{$r['function']} ({$sArgs});\n";
+            $s .= "{$sLine} {$sFile}\n";
+            $s .= "{$sClass}{$sType}{$r['function']} ({$sArgs});\n";
         }
         return $s;
     }

@@ -334,6 +334,8 @@
     <string name="_bx_posts_cat_Womens_Fashion"><![CDATA[Женская мода]]></string>
 
     <string name="_bx_posts_txt_all_entries_by"><![CDATA[{0} публикаций]]></string>
+    <string name="_bx_posts_txt_all_entries_by_one"><![CDATA[{0} публикация]]></string>
+    <string name="_bx_posts_txt_all_entries_by_few"><![CDATA[{0} публикации]]></string>
     <string name="_bx_posts_txt_all_entries_in"><![CDATA[<a href="{0}">Все публикации в {1} ({2})</a>]]></string>
     <string name="_bx_posts_txt_all_categories"><![CDATA[Все категории]]></string>
     <string name="_bx_posts_txt_empty_title"><![CDATA[Записей пока нет]]></string>

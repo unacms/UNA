@@ -62,6 +62,7 @@ export function resolveBrowseItemWrapperClass(numColumns: number, isForumList: b
 export const BrowseItem = memo(function BrowseItem({ item, index, listCount, numColumns, data, unitMode, props }: BrowseItemProps) {
     const isForumList = (data?.module === 'bx_forum' || item?.module === 'bx_forum') && numColumns <= 1 && unitMode !== 'search';
     const wrapperClass = resolveBrowseItemWrapperClass(numColumns, isForumList, data?.unit);
+    const inCompactList = isForumList && Platform.OS === 'web' && !item?.skeleton && !props?.sidebar && !props?.noContainer;
 
     return (
         <View className={wrapperClass}>
@@ -74,6 +75,7 @@ export const BrowseItem = memo(function BrowseItem({ item, index, listCount, num
                 view={data.view ? data.view : ''}
                 listIndex={index}
                 listCount={listCount}
+                inCompactList={inCompactList || undefined}
                 {...props}
                 data={item}
             />

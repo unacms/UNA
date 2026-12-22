@@ -1,0 +1,15 @@
+    <item>
+        <title><![CDATA[__title__]]></title>
+        <link><![CDATA[__link__]]></link>
+        <guid isPermaLink="false"><![CDATA[__guid__]]></guid>
+        <description><![CDATA[__description__]]></description>
+        <pubDate>__pub_date__</pubDate>
+        <enclosure url="__enclosure_url__" length="__enclosure_length__" type="__enclosure_type__" />
+        <itunes:duration>__duration__</itunes:duration>
+        <bx_if:season>
+            <itunes:season>__season__</itunes:season>
+        </bx_if:season>
+        <bx_if:episode>
+            <itunes:episode>__episode__</itunes:episode>
+        </bx_if:episode>
+    </item>

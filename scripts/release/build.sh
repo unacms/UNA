@@ -37,11 +37,17 @@ git -C "$root" archive "$commit" | docker run -i --name "$container" \
         export GIT_AUTHOR_DATE="2000-01-01T00:00:00Z" GIT_COMMITTER_DATE="2000-01-01T00:00:00Z"
         git init -q . && git -c user.name=release -c user.email=release@localhost commit -q --allow-empty -m release
         composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --ignore-platform-req="ext-*"
+        # Composer allows a server to supply ffmpeg. A release without its bundled copy
+        # would instead tell the updater to delete the previous binary.
+        if test -f scripts/composer/ffmpeg.php; then
+            test -s plugins/ffmpeg/ffmpeg.exe || { echo "build.sh: missing bundled ffmpeg after composer install" >&2; exit 1; }
+        fi
         yarn install --frozen-lockfile --non-interactive
         rm -rf .git
         # The yarn build chains its steps with ";", so a failed step does not stop it. A missing bundle would
         # end up in the next patch as a file to delete.
-        for built in plugins_public/highlight/highlight.min.js plugins_public/bundle.js plugins/autoload.php; do
+        for built in plugins_public/highlight/highlight.min.js plugins_public/bundle.js plugins/autoload.php \
+                plugins_public/ovenplayer/ovenplayer.js plugins_public/ovenplayer/dash.all.min.js plugins_public/ovenplayer/hls.min.js; do
             test -s "$built" || { echo "build.sh: $built was not built" >&2; exit 1; }
         done
         test -f plugins/ffmpeg/ffmpeg.exe && chmod 0755 plugins/ffmpeg/ffmpeg.exe

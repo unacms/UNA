@@ -1105,11 +1105,24 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $bDynamic = isset($aParams['dynamic']);
         $iParent = isset($aParams['parent']) && $aParams['parent'] ? $aParams['parent'] : 0;
         $sArea = isset($aParams['area']) ? $aParams['area'] : 0;
+        // the thread of a message: the message that starts it and its replies
+        $iReplyThread = isset($aParams['reply_thread']) ? (int)$aParams['reply_thread'] : 0;
 
         $aResult = array('content' => '');
 		$aLotInfo = $this -> _oDb -> getLotByIdOrUrl($iLotId, $sUrl, $iProfileId);
 		if (empty($aLotInfo))
 			return bx_is_api() ? [] : $aResult;
+
+		// The conversation keeps replies in their threads, out of its feed; a link to a reply (a notification, a
+		// search result) still opens the feed around it, with replies, so the message linked to is there.
+		// (the site names the talks list it came from, inbox, direct, groups: the feed is the same; the
+		// lists of messages, mentions, replies to me, saved, show every message they hold)
+		$bHideReplies = !in_array($sArea, $CNF['VIEW-IN-TALKS'], true) && $this->_oDb->isLotHideReplies($aLotInfo[$CNF['FIELD_ID']]);
+		if ($bHideReplies && $bSelectJot && $iStart) {
+		    $aStartJot = $this->_oDb->getJotById($iStart);
+		    if (!empty($aStartJot) && (int)$aStartJot[$CNF['FIELD_MESSAGE_REPLY']])
+		        $bHideReplies = false;
+		}
 
 		if ($bSelectJot && $iStart){
 		    $aStartMiddleJot = $this -> _oDb -> getJotsByLotId([
@@ -1123,13 +1136,17 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 			    $iStart = current($aStartMiddleJot)[$CNF['FIELD_MESSAGE_ID']];
 		}
 		
-		$aJots = $this->_oDb->getJotsByLotId(['lot' => $aLotInfo[$CNF['FIELD_ID']],
+		if ($iReplyThread)
+		    $aJots = $this->_oDb->getReplyThreadJots($iReplyThread, $aLotInfo[$CNF['FIELD_ID']]);
+		else
+		    $aJots = $this->_oDb->getJotsByLotId(['lot' => $aLotInfo[$CNF['FIELD_ID']],
                                               'start' => $iStart,
                                               'mode' => $sLoad,
                                               'area' => $sArea,
                                               'limit' => $iLimit,
                                               'include' => $bSelectJot && $iStart,
-                                              'parent' => $iParent]);
+                                              'parent' => $iParent,
+                                              'hide_replies' => $bHideReplies]);
 		if (bx_is_api())
             return $aJots;
                 
@@ -1138,6 +1155,19 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
         $iJotCount = count($aJots);
 		$aVars['bx_repeat:jots'] = array();
+
+        // Replies in the threads the messages start, for their "N replies" (not in the thread itself).
+        // A reply whose answered message is gone starts a thread too.
+        $aRepliesCounts = [];
+        if (!$iReplyThread) {
+            $aThreadRoots = $this->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
+                return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+            $aRepliesCounts = $this->_oDb->getReplyThreadCounts(array_column(array_filter($aJots, function($aJot) use ($CNF, $aThreadRoots) {
+                $iJotId = (int)$aJot[$CNF['FIELD_MESSAGE_ID']];
+                return !(int)$aJot[$CNF['FIELD_MESSAGE_REPLY']] || ($aThreadRoots[$iJotId] ?? 0) === $iJotId;
+            }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
+        }
         $iFirstUnreadJot = $this->_oDb->getFirstUnreadJot($iProfileId, $iLotId);
         $iTimeFromToShift = $iPrevAuthor = 0;
 		foreach($aJots as $iKey => $aJot) {
@@ -1280,7 +1310,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                             ),
                         )
                     ),
-                    'thread_replies' => $this->getThreadReply($iJot),
+                    'thread_replies' => $this->getThreadReply($iJot, $aRepliesCounts[(int)$iJot] ?? 0),
                     'display' => !$bDisplay ? 'style="display:none;"' : '',
                     'bx_if:blink-jot' => array(
                         'condition' => $bSelectJot && $aParams['start'] == $iJot,
@@ -1494,6 +1524,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 			'max_history' => (int)$CNF['MAX_JOTS_BY_DEFAULT'],
 			'quill_toolbar' => json_encode($this->_oConfig->CNF['QUILL_TOOLBAR'] ?? ''),
 			'jitsi_server' => $this->_oConfig->getValidUrl($CNF['JITSI-SERVER'], 'url'),
+			'calls_provider' => $CNF['CALLS-PROVIDER'],
 			'last_unread_jot' => $iLastUnreadJot,
 			'unread_jots' => $iUnreadJotsNumber,
             'unqiue_mode' => (int)$CNF['USE-UNIQUE-MODE'],
@@ -1616,12 +1647,18 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
                 if ($iVC && ($aJVCItem = $this->_oDb->getJVCItem($iVC)))
                 {
+                    $aLotInfo = $this->_oDb->getLotByJotId($iJotId, false);
+                    $aJVC = empty($aLotInfo) ? array() : $this->_oDb->getJVC($aLotInfo[$CNF['FIELD_ID']]);
+
+                    // In progress while it is the chat's call: a call left open (a window closed long ago) has ended.
+                    $bActive = !$aJVCItem[$CNF['FJVCT_END']] && !empty($aJVC) && (int)$aJVC[$CNF['FJVC_ACTIVE']] === (int)$iVC;
                     $aParticipants = explode(',', $aJVCItem[$CNF['FJVCT_PART']]);
-                    if (!$aJVCItem[$CNF['FJVCT_END']])
+                    if ($bActive)
                        $sInfo = _t('_bx_messenger_jitsi_has_started', bx_time_js($aJVCItem[$CNF['FJVCT_START']]));
                     else
                     {
-                            $iDiff = $aJVCItem[$CNF['FJVCT_END']] - $aJVCItem[$CNF['FJVCT_START']];
+                            // A call whose end is not known ends at its start: no duration then.
+                            $iDiff = max(0, (int)$aJVCItem[$CNF['FJVCT_END']] - (int)$aJVCItem[$CNF['FJVCT_START']]);
                             $iH = floor( $iDiff / 3600 );
                             $iM = floor( (int)( $iDiff / 60 ) % 60 );
                             $iS = $iDiff % 60;
@@ -1647,18 +1684,16 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                                 'bx_repeat:viewed' => $aIcons
                             )) : '';
 
-                            $sInfo = _t('_bx_messenger_jitsi_conference', $sDate);
+                            $sInfo = $iDiff ? _t('_bx_messenger_jitsi_conference', $sDate) : _t('_bx_messenger_jitsi_conference_ended');
                      }
 
-                        $aLotInfo = $this->_oDb->getLotByJotId($iJotId, false);
-                        $aJVC = $this->_oDb->getJVC($aLotInfo[$CNF['FIELD_ID']]);
                         $sRoom = empty($aJVC) && !empty($aLotInfo) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
                         $sContent = $this -> parseHtmlByName('vc-message.html',
                             array(
                                 'info' => $sInfo,
                                 'bx_if:join' => array(
-                                    'condition' => !$aJVCItem[$CNF['FJVCT_END']] && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC) === true),
+                                    'condition' => $bActive && ($isAdmin || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_JOIN_TALK_VC, 0, false) === true),
                                     'content' => array(
                                         'id' => $aLotInfo[$CNF['FIELD_ID']],
                                         'room' => $sRoom
@@ -2379,6 +2414,10 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         $aJVC = $this->_oDb->getJVC($iLotId);
         $sRoom = empty($aJVC) ? $this->_oConfig->getRoomId($aLotInfo[$CNF['FIELD_ID']], $aLotInfo[$CNF['FIELD_AUTHOR']]) : $aJVC[$CNF['FJVC_ROOM']];
 
+        if ($this->_oConfig->isLiveKit()) {
+            return $this->getLiveKitCall($iLotId, $sTitle, $aOptions);
+        }
+
         $mixedJWT = $this->getJWTToken($sRoom, $iProfileId);
         $sCode = $this -> parseHtmlByName('jitsi_video_form.html', array(
             'id' => $iLotId,
@@ -2404,6 +2443,32 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 
         return $sCode;
 	}
+
+    /**
+     * Call window of a chat for LiveKit: the client joins the room with the token signed here.
+     */
+    public function getLiveKitCall($iLotId, $sTitle, $aOptions = array())
+    {
+        // The window gets the server and its token when it has started or joined the call: each call has its own room.
+        $oModule = BxDolModule::getInstance($this->_oConfig->getName());
+        if (!$oModule->getLiveKit()->isConfigured()) {
+            return BxBaseFunctions::getInstance()->msgBox(MsgBox(_t('_bx_messenger_jisti_connection_error')), 2.5);
+        }
+
+        // The window comes in an AJAX popup, so it loads its own scripts and styles.
+        return $this->parseHtmlByName('livekit_video_form.html', array(
+            'id' => (int)$iLotId,
+            'title' => bx_html_attribute(strmaxtextlen($sTitle)),
+            'css_link' => $this->getCssUrlWithRevision('livekit-call.css'),
+            'lib_link' => BX_DOL_URL_PLUGINS_PUBLIC . 'livekit-client/livekit-client.umd.js',
+            'call_link' => $this->getJsUrlWithRevision('livekit-call.js'),
+            'options' => json_encode(array(
+                'lot' => (int)$iLotId,
+                'audio_only' => !empty($aOptions['audio_only']),
+                'chat_sync' => false,
+            )),
+        ));
+    }
 
     public function getPublicJitsi($iProfileId, $sIdent, $sTitle = '', $sId = 'bx-messenger-jitsi', $aInterfaceConfig = array()){
         $CNF = &$this->_oConfig->CNF;
@@ -2604,6 +2669,12 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                         'value' => $aSelectedValues,
                         'values' => $aSettingsOptions
                     ],
+                    'hide_replies' => [
+                        'type' => 'checkbox_set',
+                        'name' => 'hide_replies',
+                        'value' => $this->_oDb->isLotHideReplies($iLotId) ? ['hide_replies'] : [],
+                        'values' => [['key' => 'hide_replies', 'value' => _t('_bx_messenger_lot_options_hide_replies')]],
+                    ],
                     'buttons' => [
                         'type' => 'input_set',
                         'attrs_wrapper' => ['class' => 'bx-messenger-options-buttons'],
@@ -2774,14 +2845,44 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         ));
 	}
 
-	function getThreadReply($iJotId){
+	/**
+	 * The link under a message to its thread: "N replies" of the messages that answer it. A message that had a
+	 * thread conversation made with "Reply in thread" before replies made the thread keeps the link to it.
+	 */
+	public function getThreadReply($iJotId, $iReplies = 0){
         $CNF = &$this->_oConfig->CNF;
+        if ($iReplies)
+            return $this->parseHtmlByName('reply-thread-link.html', [
+                'id' => (int)$iJotId,
+                'replies' => _t($iReplies == 1 ? '_bx_messenger_reply_thread_one' : '_bx_messenger_reply_thread_many', $iReplies),
+            ]);
+
         $aParentLotInfo = $this->_oDb->getLotByParentId($iJotId);
         $iReplies = !empty($aParentLotInfo) ? $this->_oDb->getJotReplies($aParentLotInfo[$CNF['FIELD_ID']], true) : 0;
 
         return $iReplies ? $this->parseHtmlByName('thread-reply.html', array(
             'replies' => $iReplies
         )) : '';
+    }
+
+	/**
+	 * The thread of a message in place of the conversation's feed: a bar with Back, then the message that
+	 * starts the thread and its replies.
+	 */
+	public function getReplyThread($iProfileId, $iLotId, $iRootId){
+        $aJots = $this->getJotsOfLot($iProfileId, [
+            'lot_id' => $iLotId,
+            'reply_thread' => $iRootId,
+            'display' => true,
+            // Read state is a mark in the feed's order: a thread holds messages from across the conversation,
+            // so reading it would mark as read the feed's messages between them. The feed reads them.
+            'read' => false,
+        ]);
+
+        return $this->parseHtmlByName('reply-thread.html', [
+            'root' => (int)$iRootId,
+            'jots' => is_array($aJots) && isset($aJots['content']) ? $aJots['content'] : '',
+        ]);
     }
 
     function getContacts($iProfileId, $aParams = []){

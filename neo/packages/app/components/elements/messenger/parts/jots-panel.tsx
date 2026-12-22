@@ -53,6 +53,9 @@ type JotsPanelProps = {
     refListJots: RefObject<any>;
     startReached: () => void;
     handleReply: (item: Jot) => void;
+    onOpenThread?: (item: Jot) => void;
+    /** The list is a thread: its messages show no "N replies". */
+    inThread?: boolean;
     /** Saved / removed from saved by the viewer (the Saved section drops removed ones). */
     onSavedChange?: (item: Jot, saved: boolean) => void;
     isSmallScreen: boolean;
@@ -62,7 +65,7 @@ type JotsPanelProps = {
 };
 
 /** Message list of the open conversation. Desktop chrome overlays the parent; mobile web window-scrolls. */
-const JotsPanel = memo(function JotsPanel({ data, unread, listHeight, refListJots, startReached, handleReply, onSavedChange, isSmallScreen, headerInset = 0, footerInset = 0, keyboardBottomOffset }: JotsPanelProps) {
+const JotsPanel = memo(function JotsPanel({ data, unread, listHeight, refListJots, startReached, handleReply, onOpenThread, inThread = false, onSavedChange, isSmallScreen, headerInset = 0, footerInset = 0, keyboardBottomOffset }: JotsPanelProps) {
     // Taken once when the talk opens: the line keeps its place while new messages arrive.
     const [unreadStart] = useState(() => getUnreadStart(data, unread));
     // Open on the line, one message above it for context, instead of the end.
@@ -117,6 +120,8 @@ const JotsPanel = memo(function JotsPanel({ data, unread, listHeight, refListJot
                 renderItem={({ item, index }: { item: Jot; index: number }) => (
                     <ItemJot
                         handleReply={handleReply}
+                        onOpenThread={onOpenThread}
+                        inThread={inThread}
                         onSavedChange={onSavedChange}
                         item={item}
                         index={index}

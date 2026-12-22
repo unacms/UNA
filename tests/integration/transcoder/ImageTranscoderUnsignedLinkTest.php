@@ -173,7 +173,10 @@ class ImageTranscoderUnsignedLinkTest extends BxDolIntegrationTestCase
         $sCode = implode("\n", [
             "define('BX_SKIP_INSTALL_CHECK', 1);",
             '$_GET = $_REQUEST = ' . var_export(array_map('strval', $aGet), true) . ';',
-            'register_shutdown_function(function () { echo "\n#status:" . http_response_code(); });',
+            // Everything the script prints is held back: a notice from a module (display_errors is on in CI) would send
+            // the headers first, and the status of the redirect or of the 404 would be lost.
+            'ob_start();',
+            'register_shutdown_function(function () { $i = http_response_code(); while (ob_get_level()) ob_end_clean(); echo "\n#status:" . (int)$i; });',
             'chdir(' . var_export(BX_DIRECTORY_PATH_ROOT, true) . ');',
             "require './image_transcoder.php';",
         ]);

@@ -5,6 +5,7 @@ import { components } from 'app/components/registry';
 import { appSetting, getLayoutName, getPageContentPaddingTiers, getPageContentWidth, getPageData, getPageSettings, isSplashPage, strToObj } from 'app/lib/util'
 import PageWidthStyle from 'app/ui/molecules/page/page-width-style'
 import PageAccentStyle from 'app/ui/molecules/page/page-accent-style'
+import PageGlassStyle from 'app/ui/molecules/page/page-glass-style'
 import { PageFooterWidth } from 'app/ui/molecules/page/page-footer-width'
 import { SiteAuthsProvider } from 'app/context/site-auths'
 import { InplacePageContext, useInplaceEditBlock } from 'app/context/inplace-edit'
@@ -25,7 +26,8 @@ import { registerAll } from 'app/components/registry-init';
 import { useWindowDimensions, Platform } from 'react-native';
 import { useSetWindowSize } from 'app/context/measure';
 import { coerceVersion, isBelowRange, isAboveRange } from 'app/lib/server-version';
-import { FormModalHost } from 'app/ui/molecules/dialogs/form-modal';
+import { FormModalHost, getItemDirectModal, parseItemDirectUrl } from 'app/ui/molecules/dialogs/form-modal';
+import { useOpenModalByUrl } from 'app/context/jotai/modal';
 import SearchWindowHost from 'app/ui/molecules/search-window/search-window-host';
 import { ExploreSearchProvider } from 'app/context/explore-search';
 import { pageHasSearchWindow, withExploreSearchFallback } from 'app/lib/search-window';
@@ -33,6 +35,7 @@ import { UnsavedFormConfirmHost } from 'app/ui/molecules/dialogs/unsaved-form-co
 import { VersionIncompatible, VersionWarning } from 'app/ui/molecules/system/version-notice';
 import { applySoundConfig } from 'app/lib/sound';
 import ProfilePrompt from 'app/components/elements/profile-prompt';
+import ContextInvitation from 'app/components/elements/context-invitation';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
@@ -91,8 +94,12 @@ export default function Layouts({ path, data }) {
 
     const { currentUser } = useCurrentUser();
 
+    // feed.item_direct_modal: a post page is shown only as the feed popup, which counts its view.
+    const itemDirectModal = getItemDirectModal();
+    const isItemDirectModal = !!itemDirectModal && pageData?.uri?.toString() === itemDirectModal.uri;
+
     // The page's own content counts a view once it shows.
-    useRecordPageView(data?.views);
+    useRecordPageView(isItemDirectModal ? null : data?.views);
 
     const layout = useMemo(() => {
         return getLayoutName(pageData, pageData?.uri?.toString());
@@ -119,10 +126,25 @@ export default function Layouts({ path, data }) {
 
     const isVersionInfo = !!v && isAboveRange(data.version, maxVersion) && currentUser?.operator;
 
+    // A post page: only the popup, over the ?bg= page (or an empty one for guests).
+    if (isItemDirectModal) {
+        return (
+            <ItemDirectModal data={pageData} options={itemDirectModal} path={path}>
+                <Layout layout={layout} data={pageData}>
+                    <WindowSizeSync />
+                    <UnsavedFormConfirmHost />
+                    <FormModalHost />
+                    {isVersionInfo ? <VersionWarning serverVersion={data.version} /> : null}
+                </Layout>
+            </ItemDirectModal>
+        );
+    }
+
     return (
         <Layout layout={layout} data={pageData}>
             <PageWidthStyle data={pageData} />
             <PageAccentStyle data={pageData} />
+            <PageGlassStyle data={pageData} />
             <PageFooterWidth data={pageData}>
                 <SiteAuthsProvider pageData={pageData}>
                     <InplacePageContext.Provider value={inplacePage}>
@@ -139,9 +161,58 @@ export default function Layouts({ path, data }) {
             <FormModalHost />
             <SearchWindowHost />
             <ProfilePrompt path={path} />
+            {/* An invitation to the context this page is about (UNA's popup on the site). */}
+            <ContextInvitation key={pageData?.url || ''} invitation={pageData?.invitation} />
             {isVersionInfo ? <VersionWarning serverVersion={data.version} /> : null}
         </Layout>
     )
+}
+
+// Direct load of a post URL (web): the post opens in the popup over the ?bg= page (the feed by default) and the
+// address stays the post's; closing goes to that page. A guest gets an empty page; closing goes to guest_close_url.
+function ItemDirectModal({ data, options, path, children }) {
+    const { currentUser } = useCurrentUser();
+    const openModalByUrl = useOpenModalByUrl();
+    const isAuthReady = isWebAuthReady(data, currentUser);
+    const isLogged = !!currentUser;
+    const [bgData, setBgData] = useState(null);
+
+    useEffect(() => {
+        if (!isAuthReady)
+            return;
+        const { itemUrl, bgUrl } = parseItemDirectUrl(options);
+        const historyUrl = window.location.pathname + window.location.search + window.location.hash;
+        if (!isLogged) {
+            openModalByUrl(itemUrl, historyUrl, { closeUrl: options.guest_close_url || '/' });
+            return;
+        }
+        // Open after the page under it is drawn: swapping the tree remounts the popup and breaks its size.
+        let cancelled = false;
+        const feedUrl = options.feed_url || '/';
+        const isPostPage = (pageData) => pageData?.uri?.toString() === options.uri;
+        getPageData(bgUrl.replace(/^\/+/, ''), false)
+            // A post page under the popup would open its own popup again: the feed instead.
+            .then((sResponse) => (isPostPage(sResponse?.data) && bgUrl !== feedUrl
+                ? getPageData(feedUrl.replace(/^\/+/, ''), false).then((feedResponse) => ({ response: feedResponse, closeUrl: feedUrl }))
+                : { response: sResponse, closeUrl: bgUrl }))
+            .then(({ response, closeUrl }) => {
+                if (cancelled)
+                    return;
+                if (response?.data && !isPostPage(response.data))
+                    setBgData(response.data);
+                openModalByUrl(itemUrl, historyUrl, { closeUrl });
+            }).catch((error) => {
+                // No page under it (network, a malformed ?bg=): the post still opens, closing to the feed.
+                console.error(error);
+                if (!cancelled)
+                    openModalByUrl(itemUrl, historyUrl, { closeUrl: feedUrl });
+            });
+        return () => { cancelled = true; };
+    }, [isAuthReady, isLogged]);
+
+    if (!bgData)
+        return children;
+    return <Layouts path={path} data={bgData} />;
 }
 
 function ErrorPage({ type, data }) {
@@ -161,7 +232,7 @@ function ErrorPage({ type, data }) {
     return (
         <Page data={data}>
             <Redirect ref={redirectRef} />
-            {!redirectUrl && appStatic(staticPageKey)}
+            {!redirectUrl && appStatic(staticPageKey, { guestAccess: data?.guest_access, guestNotFound: data?.guest_not_found })}
             <View className="flex-1" />
             {!redirectUrl && <PageFooter />}
         </Page>

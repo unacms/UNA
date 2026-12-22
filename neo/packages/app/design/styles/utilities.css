@@ -27,6 +27,9 @@
 @source inline("{sm:,lg:,}{bg-card,bg-card/60,bg-transparent,shadow-block-outline,shadow-none}");
 @source inline("{sm:,lg:,}dark:{shadow-block-outline-deep,shadow-none,bg-white/10,bg-transparent}");
 @source inline("{sm:,md:,lg:,}{px,py,my}-{0..5}");
+/* Include all responsive Studio insets, including the footer below the separator. */
+@source inline("{sm:,lg:,}{px,py,pt}-{block,block-sm,block-lg}");
+@source inline("{sm:,lg:,}pt-{0,2,4,6}");
 /* Studio's "Padding" large (u-block-pad-*-large). */
 @source inline("{sm:,md:,lg:,}{px,py}-6");
 /* Panel handle offsets: half the page gap (gap-N → -mx-N/2), see page-layout/universal.js. */
@@ -443,8 +446,8 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    /* The editor's code block in the post view: html.web.tsx draws each <codeblock> as
-     * div.u-codeblock (also inside a quote or list); each paragraph is one line. The
+    /* A code block in the post view: html.web.tsx gives each <pre> this class and draws an
+     * older <codeblock> as div.u-codeblock, where each paragraph is one line. The
      * editor itself styles its code block through the library's CSS. */
     .u-vanilla-html .u-codeblock,
     .u-vanilla-html-small .u-codeblock {

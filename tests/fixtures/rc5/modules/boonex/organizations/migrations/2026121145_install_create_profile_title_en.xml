@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The create page says "Create organization profile", not "Create a profile - organization" -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_orgs_page_title_sys_create_profile" old="Create a profile - organization"><![CDATA[Create organization profile]]></string_upd>
+    <string_upd name="_bx_orgs_page_title_create_profile" old="Create a profile - organization"><![CDATA[Create organization profile]]></string_upd>
+    <string_upd name="_bx_orgs_page_block_title_create_profile" old="Create a profile - organization"><![CDATA[Create organization profile]]></string_upd>
+</resources>

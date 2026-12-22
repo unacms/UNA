@@ -54,22 +54,12 @@ type EmptyStateProps = {
     fill?: boolean;
     /**
      * `rows`: in a list of rows (search results), the words as one row of that list, the icon where a row's picture
-     * is, over two faint placeholder rows, still (not loading), so the list keeps its shape and nearly its size. As the
-     * site's `emptyState(..., 'rows')` (empty_state_rows.html).
+     * is. No placeholder rows under it: grey rows under "No results" read as results still loading.
      */
     layout?: 'centred' | 'rows';
 };
 
 function EmptyStateRows({ state, fallbackTitle }: Readonly<{ state?: EmptyStateData | null; fallbackTitle: string }>) {
-    const ghost = (opacity: string, title: string, meta: string) => (
-        <Row className={'items-center gap-3 p-2 ' + opacity} aria-hidden>
-            <View className="size-10 shrink-0 rounded-xl bg-button" />
-            <View className="flex-1 gap-2">
-                <View className={'h-2.5 rounded-full bg-button ' + title} />
-                <View className={'h-2 rounded-full bg-button ' + meta} />
-            </View>
-        </Row>
-    );
     return (
         <View className="w-full">
             <Row className="items-center gap-3 p-2">
@@ -81,8 +71,6 @@ function EmptyStateRows({ state, fallbackTitle }: Readonly<{ state?: EmptyStateD
                     {state?.text ? <Text className="text-xs text-muted-foreground">{state.text}</Text> : null}
                 </View>
             </Row>
-            {ghost('opacity-60', 'w-2/5', 'w-1/4')}
-            {ghost('opacity-40', 'w-1/3', 'w-1/5')}
         </View>
     );
 }

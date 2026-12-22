@@ -1,0 +1,32 @@
+<div class="__class__ bx-podcasts-media-wrapper sm:w-full md:w-1/2 lg:w-1/3 p-2 box-border">
+    <div class="bx-podcasts-media-cnt bx-def-box bx-def-box-round-corners bx-def-color-bg-box p-2">
+        <div class="bx-podcasts-media-thumb bx-podcasts-unit-size aspect-video rounded-xl overflow-hidden">
+            <bx_if:image>
+                <a href="__url__" title="__title_attr__">
+                    <img class="bx-podcasts-unit-size aspect-video w-full object-cover" src="__url_img__" alt="__title_attr__" />
+                </a>
+            </bx_if:image>
+            <bx_if:video>
+                <a href="__url__" title="__title_attr__">
+                    <img class="bx-podcasts-unit-size aspect-video w-full object-cover" src="__url_img__" alt="__title_attr__" />
+                    <div class="bx-podcasts-media-play rounded-full"><i class="sys-icon play"></i></div>
+                </a>
+                <bx_if:show_duration>
+                    <div class="bx-podcasts-media-duration">__duration__</div>
+                </bx_if:show_duration>
+            </bx_if:video>
+            <bx_if:audio>
+                <a href="__url__" title="__title_attr__">
+                    <div class="bx-podcasts-media-audio flex items-center justify-center h-full"><i class="sys-icon play"></i></div>
+                </a>
+                <bx_if:show_duration>
+                    <div class="bx-podcasts-media-duration">__duration__</div>
+                </bx_if:show_duration>
+            </bx_if:audio>
+        </div>
+        <div class="bx-base-text-unit-title bx-podcasts-media-caption text-base leading-6 font-semibold px-1 pt-2 pb-1">
+            <a class="text-gray-950 dark:text-gray-50" href="__url__" title="__title_attr__">__title__</a>
+        </div>
+        <div class="bx-podcasts-media-actions px-1 pb-1">__actions__</div>
+    </div>
+</div>

@@ -605,6 +605,7 @@ class BxDolMigrations
          * (clears nothing) and "clearing the db cache" failed.
          */
         $oDb->getDbCacheObject();
+        $this->_fixDbCacheObject($oDb);
         $oDb->cacheParams(true, true);
 
         /**
@@ -624,7 +625,7 @@ class BxDolMigrations
             // false: that cache is off, so there is nothing to clear.
             $mixedResult = $oCache->clear($sCache);
             if (is_array($mixedResult) && (int)$mixedResult['code'] !== 0)
-                return "clearing the $sCache cache";
+                return "clearing the $sCache cache" . ($sCache === 'db' ? ' (' . get_class($oDb->getDbCacheObject()) . ')' : '');
         }
 
         // clear() bumps it only when the CSS or JS cache is on.
@@ -632,6 +633,24 @@ class BxDolMigrations
             setParam('sys_revision', $iRevision + 1);
 
         return '';
+    }
+
+    /**
+     * The db cache object is made once per process, from the params. A process that started the update (the previous
+     * release's code) may have made it while the params were not loaded: it is the base BxDolCache then, which
+     * clears nothing, and the object stays. Replace it with the engine the options table names.
+     */
+    protected function _fixDbCacheObject(BxDolDb $oDb): void
+    {
+        if (get_class($oDb->getDbCacheObject()) !== 'BxDolCache')
+            return;
+
+        $sEngine = preg_replace('/[^A-Za-z0-9]/', '', $this->_oQuery->getDbCacheEngine());
+        $oCache = $sEngine !== '' ? bx_instance('BxDolCache' . $sEngine) : null;
+        if (!$oCache || get_class($oCache) === 'BxDolCache' || !$oCache->isAvailable())
+            $oCache = bx_instance('BxDolCacheFile');
+
+        (new ReflectionProperty(BxDolDb::class, '_oDbCacheObject'))->setValue($oDb, $oCache);
     }
 
     /**

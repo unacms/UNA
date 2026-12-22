@@ -28,7 +28,15 @@ The `Database migrations` and `Desktop app` workflows have their own rules and a
 
 Every push to master runs the whole PHPUnit suite, on PHP 8.3 and 8.5, whatever it changed. It then deploys to production only the half that changed: UNA to api.unacms.app when something outside `neo/` changed, the NEO web client when `neo/` or `scripts/railway/neo*` changed.
 
-These deploys (production and previews) are demos, so they stay out of search engines: UNA's image sends `X-Robots-Tag: noindex` (`scripts/railway/entrypoint.sh`) and NEO's builds with `NEO_NOINDEX=1` (`scripts/railway/neo/Dockerfile`), which adds the same header, a `noindex` on every page and no sitemap in robots.txt. A service variable `UNA_NOINDEX=0` or `NEO_NOINDEX=0` turns it off.
+Production serves two public guest sites. The NEO service sets `NEO_INDEX_HOST=unacms.app`, which keeps the Railway alias out of search. The UNA production service serves only `api.unacms.app` and sets `UNA_NOINDEX=0`. This setting applies to the entire UNA service. Check its domains before adding another alias. Studio's per-page robots settings still apply on both sites. Sign in, sign up and password reset remain excluded.
+
+Leave both overrides unset on previews. The default UNA image sends `X-Robots-Tag: noindex` from `scripts/railway/entrypoint.sh`. NEO builds with `NEO_NOINDEX=1` in `scripts/railway/neo/Dockerfile`, sends the header and page metadata, and omits the sitemap from robots.txt.
+
+## The production database
+
+Every start of UNA on Railway (`scripts/railway/entrypoint.sh`) brings an existing database up to the code it runs: the migrations, then every module of the image that the database doesn't have yet (`scripts/railway/modules.php`, which leaves out deprecated and hidden modules and those in the service variable `UNA_SKIP_MODULES`, by default `bx_elasticsearch,bx_opencv`; `-` skips none), then missing language strings. Content and accounts stay.
+
+For a full reinstall, add the **`reset-db`** label to a PR before merging it, or press **Run workflow** on `master` with **reset database** ticked. The production deploy then sets `UNA_DB_RESET` on the `una` service to the run's id. On the next start, a value the database has not been reset for (the last one is kept in the database, in the hidden option `sys_railway_db_reset`) makes it drop every table, empty `storage/`, and install UNA with every module and, with `UNA_DEMO_SEED=1`, the demo content. All accounts, content and settings are lost; the site is down for about 10 minutes. Later starts with the same value leave the database alone. A failed install records nothing, so the next start tries the reset again.
 
 ## Previews
 
@@ -51,6 +59,7 @@ These deploys (production and previews) are demos, so they stay out of search en
 ## Skipping deploys
 
 - Put **`[no deploy]`** in the PR title or in the commit message (any letter case). Tests still run; no preview or production deploy happens. A squash merge carries the PR title into the commit on master, so one marker covers both.
+- It is for changes that don't need the site rebuilt: CI, docs, tests. Leave it off product fixes and features. A push to master deploys only the half its own commit changed, so a NEO change merged with the marker stays off production until another NEO merge or a manual run.
 - Don't use `[skip ci]`. It skips the tests too.
 - To deploy master by hand, open UNA CI under Actions, press **Run workflow** on `master`, and leave the PR field empty. Both halves deploy.
 
@@ -60,6 +69,7 @@ These deploys (production and previews) are demos, so they stay out of search en
 - `.github/scripts/phpunit-shard.php` splits Integration by the seconds each file took on the last master run, so the halves finish together. A new file counts as the median until master has timed it.
 - The **Tests** job fails when any leg failed, or when the legs together did not run every Integration file exactly once.
 - Dependencies and built assets (`plugins/`, `plugins_public/`, the messenger build) are cached. The key covers everything `composer install` and `yarn install` read: the lockfiles, `patches/`, `scripts/`, `src/`, the build configs, and every template and script Tailwind scans for class names (see `tailwind.config.js`). The cache also refreshes every month. A run whose key changed installs them once, in **Install dependencies**. When the yarn build starts reading a new place, add it to `inputs` in **What changed**.
+- **UI tests** (the Playwright suite in `tests/ui`) runs after the PHPUnit legs: it starts when **Tests** (Units and Integration) passed, and nothing else waits for it or for the other jobs. It installs UNA in the runner, creates the accounts the specs log in as (`tests/ui/seed.php`), serves the site with PHP's built-in server (`tests/ui/router.php`, the rewrites of `scripts/docker-compose/nginx.conf`) and runs the specs in Chromium. It tests the commit, not a deployed environment. It runs whenever PHPUnit does; its results are kept for 7 days as `ui-tests-results`. It is not a required check yet.
 - NEO lint caches `node_modules` (keyed on the `package.json` files and `neo/patches/`) and the base branch's results (keyed on the base commit), so a PR lints only itself.
 - JUnit reports from every leg are kept for 7 days as artifacts named `junit-php<version>-shard<n>`.
 

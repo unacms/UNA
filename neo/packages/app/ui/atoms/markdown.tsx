@@ -214,6 +214,7 @@ function SizedMarkdownImage({ alt, height, src, width }: { alt?: string; height?
 }
 
 type MarkdownSegmentsProps = {
+    renderOnServer: boolean
     alertMarkdownStyle: MarkdownStyle
     handleLinkPress: (event: { url?: string }) => void
     leadMarkdownStyle: MarkdownStyle
@@ -223,6 +224,7 @@ type MarkdownSegmentsProps = {
 }
 
 function MarkdownSegments({
+    renderOnServer,
     alertMarkdownStyle,
     handleLinkPress,
     leadMarkdownStyle,
@@ -262,7 +264,7 @@ function MarkdownSegments({
                     <EnrichedMarkdownText
                         selectable
                         selectionColor={selectionColor}
-                        {...nativeFlavor}
+                        {...(renderOnServer ? { renderOnServer } : nativeFlavor)}
                         markdown={segment.markdown}
                         markdownStyle={markdownStyle}
                         onLinkPress={handleLinkPress}
@@ -280,7 +282,7 @@ function MarkdownSegments({
                     <EnrichedMarkdownText
                         selectable
                         selectionColor={selectionColor}
-                        {...nativeFlavor}
+                        {...(renderOnServer ? { renderOnServer } : nativeFlavor)}
                         markdown={segment.markdown}
                         markdownStyle={leadMarkdownStyle}
                         onLinkPress={handleLinkPress}
@@ -308,6 +310,7 @@ function MarkdownSegments({
                 {segment.markdown ? (
                     <View className="min-w-0 max-w-full">
                         <MarkdownSegments
+                            renderOnServer={renderOnServer}
                             alertMarkdownStyle={alertMarkdownStyle}
                             handleLinkPress={handleLinkPress}
                             leadMarkdownStyle={leadMarkdownStyle}
@@ -328,6 +331,8 @@ function MarkdownSegments({
 // expected to arrive as Markdown; link presses route internally via the app
 // router and fall back to the system browser for external URLs.
 type MarkdownProps = {
+    /** Opt in to the web parser during SSR and hydration. */
+    renderOnServer?: boolean
     /** Markdown source. */
     data?: string | null
     /** `u-vanilla-html-small` shrinks the text. */
@@ -336,7 +341,7 @@ type MarkdownProps = {
     innerRef?: Ref<any>
 }
 
-export default function ElementMarkdown({ data, customClassName, className = '', innerRef }: MarkdownProps) {
+export default function ElementMarkdown({ renderOnServer = false, data, customClassName, className = '', innerRef }: Readonly<MarkdownProps>) {
     const { colors } = useTheme()
     const mutedBg = useThemeValue('rgba(3,7,18,0.05)', 'rgba(255,255,255,0.06)')
     const borderColorFallback = useThemeValue('rgba(3,7,18,0.12)', 'rgba(255,255,255,0.12)')
@@ -414,22 +419,28 @@ export default function ElementMarkdown({ data, customClassName, className = '',
             // the first heading lays out — keep the family on web only.
             ...(Platform.OS === 'web' ? { fontFamily: 'var(--font-title)' } : {}),
         }
+        // The browser resolves the visitor's palette before hydration. The server
+        // doesn't know the saved theme and must not bake light colors into the article.
+        const streamed = Platform.OS === 'web' && renderOnServer
+        const foreground = streamed ? 'var(--color-foreground)' : colors.default
+        const background = streamed ? 'var(--color-code)' : mutedBg
+        const link = streamed ? 'var(--color-accent-foreground)' : colors.primary
         const headings = headingScale[isSmall ? 'small' : 'regular']
         return {
-            paragraph: { color: colors.default, fontSize, lineHeight, marginTop: 8, marginBottom: 8 },
+            paragraph: { color: foreground, fontSize, lineHeight, marginTop: 8, marginBottom: 8 },
             h1: { ...headingStyle, ...headings.h1 },
             h2: { ...headingStyle, ...headings.h2 },
             h3: { ...headingStyle, ...headings.h3 },
             h4: { ...headingStyle, ...headings.h4 },
             h5: { ...headingStyle, ...headings.h5 },
             h6: { ...headingStyle, ...headings.h6 },
-            list: { color: colors.default, fontSize, lineHeight },
-            blockquote: { color: colors.default, borderColor, backgroundColor: mutedBg },
-            link: { color: colors.primary, underline: false },
-            strong: { color: colors.default },
-            em: { color: colors.default },
-            code: { color: colors.default, backgroundColor: mutedBg, borderColor },
-            codeBlock: { color: colors.default, backgroundColor: mutedBg, borderColor, borderRadius: 8, padding: 12 },
+            list: { color: foreground, fontSize, lineHeight },
+            blockquote: { color: foreground, borderColor, backgroundColor: background },
+            link: { color: link, underline: false },
+            strong: { color: foreground },
+            em: { color: foreground },
+            code: { color: foreground, backgroundColor: background, borderColor },
+            codeBlock: { color: foreground, backgroundColor: background, borderColor, borderRadius: 8, padding: 12 },
             table: {
                 color: tableForeground,
                 borderColor,
@@ -454,6 +465,7 @@ export default function ElementMarkdown({ data, customClassName, className = '',
         mutedBg,
         pageBackgroundToken,
         pageBgFallback,
+        renderOnServer,
         secondaryBackgroundToken,
         secondaryBgFallback,
     ])
@@ -496,6 +508,7 @@ export default function ElementMarkdown({ data, customClassName, className = '',
     return (
         <View className={`max-w-full u-vanilla-html markdown-flow ${customClassName || ''} ${className}`.trim()} ref={innerRef}>
             <MarkdownSegments
+                renderOnServer={Platform.OS === 'web' && renderOnServer}
                 alertMarkdownStyle={alertMarkdownStyle}
                 handleLinkPress={handleLinkPress}
                 leadMarkdownStyle={leadMarkdownStyle}

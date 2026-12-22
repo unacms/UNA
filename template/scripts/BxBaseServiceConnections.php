@@ -97,6 +97,25 @@ class BxBaseServiceConnections extends BxDol
             $aResult['counts'] = $aCounts;
         }
 
+        /**
+         * @hooks
+         * @hookdef hook-system-connection_do_api 'system', 'connection_do_api' - hook to override the reply to a successful connection action (add, remove, etc) performed from the apps, e.g. to add a `redirect`
+         * - $unit_name - equals `system`
+         * - $action - equals `connection_do_api`
+         * - $object_id - not used
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `params` - [array] the request: `o` connection object, `a` action, `iid` initiator ID, `cid` content ID and others
+         *      - `connection` - [object] an instance of connection class, @see BxDolConnection
+         *      - `result` - [array] by ref, the reply with `a` (the next action), `title` and optional `counts`, can be overridden in hook processing
+         * @hook @ref hook-system-connection_do_api
+         */
+        bx_alert('system', 'connection_do_api', 0, (int)bx_get_logged_profile_id(), [
+            'params' => $aParams,
+            'connection' => $oConnection,
+            'result' => &$aResult,
+        ]);
+
         return $aResult;
     }
 
@@ -285,9 +304,36 @@ class BxBaseServiceConnections extends BxDol
 
         $i = 0;
         $a = call_user_func_array([$oConnection, $sMethodName], $aMethodParams); // get received friend requests
-        foreach($a as $iId)
-            if(BxDolProfile::getInstance($iId))
-                ++$i;
+        foreach(array_chunk((array)$a, 100) as $aIds) {
+            BxDolProfileQuery::getInstance()->primeInfos($aIds);
+            $aContents = [];
+            foreach($aIds as $iId) {
+                $oProfile = BxDolProfile::getInstance($iId);
+                if($oProfile && $oProfile->isActive())
+                    $aContents[$oProfile->getModule()][] = $oProfile->getContentId();
+            }
+
+            foreach($aContents as $sModule => $aContentIds) {
+                if(!BxDolRequest::serviceExists($sModule, 'get_content_info_by_id')) {
+                    $i += count($aContentIds);
+                    continue;
+                }
+
+                $iScope = BxDolDb::openRowScope();
+                try {
+                    $oModule = BxDolModule::getInstance($sModule);
+                    if($oModule && is_object($oModule->_oDb) && method_exists($oModule->_oDb, 'primeContentInfos'))
+                        $oModule->_oDb->primeContentInfos($aContentIds);
+
+                    foreach($aContentIds as $iContentId)
+                        if(BxDolService::call($sModule, 'get_content_info_by_id', [$iContentId], 'Module', true))
+                            ++$i;
+                }
+                finally {
+                    BxDolDb::closeRowScope($iScope);
+                }
+            }
+        }
 
         return $i;
     }

@@ -1016,6 +1016,28 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
     }
 
     /**
+     * The previous release's BxDolDb keeps the base BxDolCache once it made it with no params loaded, and the rebuild
+     * cannot take another object from it. The rebuild replaces that object with the engine the options table names.
+     */
+    public function testRefreshReplacesTheBaseDbCacheObject(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oProperty = new ReflectionProperty(BxDolDb::class, '_oDbCacheObject');
+        $oBefore = $oProperty->getValue($oDb);
+        $sRevision = (string)getParam('sys_revision', false);
+        $oProperty->setValue($oDb, new BxDolCache());
+
+        try {
+            $this->assertSame('', $this->_migrations()->refresh());
+            $this->assertNotSame(BxDolCache::class, get_class($oDb->getDbCacheObject()), 'an engine, not the base class');
+        }
+        finally {
+            $oProperty->setValue($oDb, $oBefore);
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
+    /**
      * Every shipped migration (migrations/ and the installed modules' folders) runs on this
      * database without an error (on CI a fresh install of the same commit, which already has
      * every change), and a second run changes no table.

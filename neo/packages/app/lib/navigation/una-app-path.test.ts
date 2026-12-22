@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { unaAppPath } from './una-app-path.ts'
+import { unaAppPath, unaFileDownloadHref } from './una-app-path.ts'
 
 const UNA = 'http://localhost:8088'
 
@@ -74,4 +74,13 @@ test('without a known UNA, only relative links and page requests', () => {
     assert.equal(unaAppPath('/x', ''), '/x')
     assert.equal(unaAppPath('http://localhost:8088/x', ''), null)
     assert.equal(unaAppPath('http://localhost:8088/x?r=system/get_page_by_request/TemplServicePages', ''), '/x')
+})
+
+test('file actions use the same-origin module endpoint and keep the download token', () => {
+    const token = 'a'.repeat(32)
+    assert.equal(unaFileDownloadHref('/m/files/download/0/7.txt'), '/api/modules/index.php?r=files/download/0/7.txt')
+    assert.equal(unaFileDownloadHref('modules/?r=files/download/' + token + '/8.pdf'), '/api/modules/index.php?r=files/download/' + token + '/8.pdf')
+    assert.equal(unaFileDownloadHref('/view-file/notes'), null)
+    assert.equal(unaFileDownloadHref('https://elsewhere.example/m/files/download/0/7.txt'), null)
+    assert.equal(unaFileDownloadHref('/m/files/download/0/7.txt&r=other'), null)
 })

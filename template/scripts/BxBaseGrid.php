@@ -1039,6 +1039,7 @@ class BxBaseGrid extends BxDolGrid
 
         $aInput = array(
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_switch' . ($sAction != 'enable' ? '_' . $sAction : '') . '_' . $aRow[$this->_aOptions['field_id']],
             'caption' => '',
             'attrs' => array (
@@ -1815,10 +1816,14 @@ class BxBaseGrid extends BxDolGrid
 
             $aData = $this->_getData($this->_getFilterValue(), $this->_getOrderValue(), $this->_agOrderDir(), $iStart, $iPerPage);
 
+            // A text between the rows heads the rows after it (the classic grid prints it across the row): a row
+            // of its own, which the client draws across the grid.
             $aRows = [];
-            foreach (is_array($aData) ? $aData : [] as $aRow) {
-                if (is_array($aRow)) {
-                    $aRows[] = $this->_agRow($aRow);
+            foreach (is_array($aData) ? $aData : [] as $mixedRow) {
+                if (is_array($mixedRow)) {
+                    $aRows[] = $this->_agRow($mixedRow);
+                } elseif (is_string($mixedRow) && $mixedRow !== '') {
+                    $aRows[] = $this->_agGroupRow($mixedRow, $iStart + count($aRows));
                 }
             }
 
@@ -1861,6 +1866,18 @@ class BxBaseGrid extends BxDolGrid
         }
 
         return $aOut;
+    }
+
+    /**
+     * A row of AG data that heads the rows after it: the text the classic grid prints across the row, as text,
+     * under an id no data row has.
+     */
+    protected function _agGroupRow($sTitle, $iIndex)
+    {
+        return [
+            '_id' => '_bx_group_' . (int)$iIndex,
+            '_group' => html_entity_decode(strip_tags($sTitle), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        ];
     }
 
     /**
@@ -2249,10 +2266,13 @@ class BxBaseGrid extends BxDolGrid
             return 'checkbox';
         }
 
-        $sMethod = '_getCellDefault';
-        if (!empty($this->_aOptions['field_order']) && $this->_aOptions['field_order'] == $sKey) {
-            $sMethod = '_getCellOrder';
+        // Only the grid's order field is the drag handle: a field named "order" that is not it
+        // (an order number) is a data column even though its cell method is _getCellOrder.
+        if (empty($this->_aOptions['field_order']) || 0 !== strcasecmp($this->_aOptions['field_order'], $sKey)) {
+            return '';
         }
+
+        $sMethod = '_getCellOrder';
 
         $sCustomMethod = '_getCell' . $this->_genMethodName($sKey);
         if (method_exists($this, $sCustomMethod)) {

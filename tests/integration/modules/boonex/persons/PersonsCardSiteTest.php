@@ -93,6 +93,166 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
         return $aRow ? [(int)$aRow['id'], (int)$aRow['content_id']] : [null, null];
     }
 
+    public function testCardOffersTheConfiguredSmallerAvatarAndKeepsTheGalleryFallback(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_persons');
+        $oTemplate = $oModule->_oTemplate;
+        if($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oTemplate);
+
+        $sGallery = BX_DOL_URL_ROOT . 'gallery.jpg';
+        $oSources = new ReflectionMethod($oTemplate, '_getCardImageSources');
+        $oAvatar = BxDolTranscoderImage::getObjectInstance($oModule->_oConfig->CNF['OBJECT_IMAGES_TRANSCODER_AVATAR_BIG']);
+        $aCookies = $_COOKIE;
+        $sAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        try {
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+            unset($_COOKIE['devicePixelRatio']);
+            $aSources = $oSources->invoke($oTemplate, ['picture' => 1], $sGallery);
+            $this->assertStringContainsString('&dpx=1&', html_entity_decode($aSources['avatar_src']));
+            $this->assertTrue($oAvatar->isDevicePixelRatioUnknown());
+
+            $_COOKIE['devicePixelRatio'] = '2';
+            $aSources = $oSources->invoke($oTemplate, ['picture' => 1], $sGallery);
+            $this->assertStringContainsString('&dpx=1&', html_entity_decode($aSources['avatar_src']));
+            $this->assertSame(2, $oAvatar->getDevicePixelRatio());
+        } finally {
+            $_COOKIE = $aCookies;
+            if ($sAgent === null)
+                unset($_SERVER['HTTP_USER_AGENT']);
+            else
+                $_SERVER['HTTP_USER_AGENT'] = $sAgent;
+        }
+        $this->assertSame($sGallery, $aSources['gallery_src']);
+        $this->assertGreaterThan(0, $aSources['avatar_width']);
+        $this->assertGreaterThan($aSources['avatar_width'], $aSources['gallery_width']);
+        $this->assertStringContainsString('image_transcoder.php?', $aSources['avatar_src']);
+        $this->assertStringContainsString('bx_persons_avatar_big', $aSources['avatar_src']);
+    }
+
+    public function testGuestCardResolvesOnlyTheSelectedPublicMobileCopy(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_persons');
+        $oTemplate = $oModule->_oTemplate;
+        if ($oTemplate instanceof BxDolModuleProxy)
+            $oTemplate = $this->bxGetProtected($oTemplate, '_oProxifiedObject', BxDolModuleProxy::class);
+        $aConfig = $oModule->_oConfig->CNF;
+        $oStorage = BxDolStorage::getObjectInstance($aConfig['OBJECT_STORAGE']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $sFile = BX_DIRECTORY_PATH_TMP . 'gallery_test_' . getmypid() . '.png';
+        $sAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
+        $aCookies = $_COOKIE;
+        $bChecked = $this->bxGetProtected($oTemplate, '_bCardImageChecked');
+        $iFile = 0;
+        try {
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Android 14) Mobile';
+            unset($_COOKIE['devicePixelRatio']);
+            imagepng(imagecreatetruecolor(640, 640), $sFile);
+            $iFile = (int)$oStorage->storeFileFromPath($sFile, false, 0);
+            $this->assertGreaterThan(0, $iFile);
+            $sDeferred = $oGallery->getFileUrlNotReady($iFile);
+            $this->assertFalse($oGallery->getReadyMobileImageUrl($iFile, $sDeferred));
+            $this->assertTrue((bool)$oGallery->transcode($iFile));
+            $sReady = $oGallery->getFileMetaImage($iFile)['url'];
+            $this->assertNotEmpty($sReady);
+            $this->assertFalse($oGallery->getReadyMobileImageUrl($iFile, $oGallery->getFileUrlNotReady($iFile . '0')));
+            $this->assertFalse($oGallery->getReadyMobileImageUrl($iFile, 'https://example.com/alternate.svg'));
+
+            $aData = [$aConfig['FIELD_PICTURE'] => $iFile];
+            $aSources = ['avatar_src' => 'small.jpg', 'gallery_src' => bx_html_attribute($sDeferred)];
+            $aImage = ['thumb_url' => $sDeferred, 'bx_if:card_sources' => ['condition' => true, 'content' => $aSources]];
+            $aShared = ['cover_url' => '', 'bx_if:show_thumbnail' => ['content' => [
+                'bx_if:show_thumb_image' => ['condition' => true, 'content' => $aImage],
+            ]]];
+            $this->bxSetProtected($oTemplate, '_bCardImageChecked', false);
+            $aVars = $aShared;
+            $aAllowed = ['is_allowed_view_profile_img' => true];
+            $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aAllowed]);
+            $aResolved = $aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content'];
+            $this->assertSame($sReady, $aResolved['thumb_url']);
+            $this->assertSame(bx_html_attribute($sReady), $aResolved['bx_if:card_sources']['content']['gallery_src']);
+            $this->assertSame('small.jpg', $aResolved['bx_if:card_sources']['content']['avatar_src']);
+            $this->assertSame($aImage, $aShared['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content']);
+            $this->assertTrue($oGallery->isDevicePixelRatioUnknown());
+
+            // A second card keeps its deferred URL. Permission for a cover alone cannot resolve a picture.
+            $aVars = $aShared;
+            $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aAllowed]);
+            $this->assertSame($aShared, $aVars);
+            // Render through the list loop after the lead image has already been checked.
+            // The storage scope must end with this list, including when a card throws.
+            bx_import('SearchResult', 'bx_persons');
+            $oList = new class($oModule) extends BxBaseModProfileSearchResult {
+                public $render;
+
+                public function __construct($oModule)
+                {
+                    $this->oModule = $oModule;
+                    $this->sUnitTemplate = 'unit_with_cover.html';
+                }
+
+                public function displaySearchUnit($aData)
+                {
+                    return ($this->render)($aData, $this->aUnitParams);
+                }
+            };
+            $oList->render = function ($aRow, $aParams) use ($oTemplate, $aShared, $aAllowed) {
+                $aCard = $aShared;
+                $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aCard, $aRow, $aParams + $aAllowed]);
+                return $aCard['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content']['thumb_url'];
+            };
+            $aRows = [$aData, $aData];
+            $this->assertSame($sReady . $sReady, $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]));
+            $this->assertSame($sDeferred, $oList->displaySearchUnit($aData));
+            $oList->setUnitTemplate('unit_wo_cover.html');
+            $this->assertSame($sDeferred . $sDeferred, $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]));
+            $oList->setUnitTemplate('unit_with_cover.html');
+            $fnRender = $oList->render;
+            $oList->render = static function () {
+                throw new RuntimeException('Interrupted gallery');
+            };
+            try {
+                $this->bxCallProtectedArgs($oList, '_displaySearchUnits', [$aRows]);
+                $this->fail('Expected a rendering exception.');
+            } catch (RuntimeException $oError) {
+                $this->assertSame('Interrupted gallery', $oError->getMessage());
+            }
+            $oList->render = $fnRender;
+            $this->assertSame($sDeferred, $oList->displaySearchUnit($aData));
+
+            $this->bxSetProtected($oTemplate, '_bCardImageChecked', false);
+            $aCoverOnly = ['is_allowed_view_cover_img' => true];
+            $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aCoverOnly]);
+            $this->assertSame($aShared, $aVars);
+
+            $this->bxSetProtected($oTemplate, '_bCardImageChecked', false);
+            $aVars['cover_url'] = $sDeferred;
+            $aData = [$aConfig['FIELD_COVER'] => $iFile];
+            $this->bxCallProtectedArgs($oTemplate, '_resolveCardImage', [&$aVars, $aData, $aCoverOnly]);
+            $this->assertSame($sReady, $aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content']['thumb_url']);
+
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0';
+            $this->assertFalse($oGallery->getReadyMobileImageUrl($iFile, $sDeferred));
+            $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Android 14) Mobile';
+            $_COOKIE['devicePixelRatio'] = '2';
+            $this->assertFalse($oGallery->getReadyMobileImageUrl($iFile, $sDeferred));
+        } finally {
+            $this->bxSetProtected($oTemplate, '_bCardImageChecked', $bChecked);
+            $_COOKIE = $aCookies;
+            if ($sAgent === null)
+                unset($_SERVER['HTTP_USER_AGENT']);
+            else
+                $_SERVER['HTTP_USER_AGENT'] = $sAgent;
+            @unlink($sFile);
+            if ($iFile > 0) {
+                $oGallery->onDeleteFileOrig($iFile);
+                $oStorage->deleteFile($iFile, 0);
+            }
+        }
+    }
+
     public function testMemberSeesTwoButtonsTheFirstOneMain(): void
     {
         $this->assertGreaterThan(0, $this->_iProfileId, 'The test admin has no profile.');

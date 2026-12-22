@@ -32,7 +32,7 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
     /** A site installed before gets it from an app migration, which changes only an item still off for the apps. */
     public function testAnInstalledSiteGetsItFromTheMigration(): void
     {
-        $s = self::read('migrations/2026120370_app_footer_accessibility.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120370_app_footer_accessibility.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: app', $s);
         $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api` = 1 WHERE `set_name` = 'sys_footer' AND `module` = 'system' AND `name` = 'accessibility' AND `active_api` = 0;", $s);
     }
@@ -42,8 +42,9 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
     {
         $s = self::read('neo/packages/app/components/nav/menu-footer.tsx');
         $this->assertStringContainsString("const FOOTER_A11Y_ITEM = 'accessibility';", $s);
-        $this->assertStringContainsString("accessibility: (usesRemoteFooter && remoteItems.find((item) => item.name === FOOTER_A11Y_ITEM)) || null,", $s);
-        $this->assertStringContainsString("item.name !== 'switch_language' && item.name !== FOOTER_A11Y_ITEM", $s);
+        $this->assertStringContainsString("case FOOTER_A11Y_ITEM:", $s);
+        $this->assertStringContainsString("image: footerImage(item) || item.icon || 'CirclePersonArmsSpread'", $s);
+        $this->assertStringContainsString("'accessibility'", self::read('neo/packages/app/lib/footer-menu.ts'));
         $this->assertStringContainsString("mode=\"popup\"\n            items={[]}", $s, 'A native sheet would draw no switches.');
     }
 

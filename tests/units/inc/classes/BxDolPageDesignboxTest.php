@@ -82,14 +82,14 @@ class BxDolPageDesignboxTest extends BxDolTestCase
     {
         $sCss = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/css/page_layouts.css');
         foreach (BxDolPageDesignbox::SIZES as $sSize) {
-            $this->assertStringContainsString('.bx-db-padding-' . $sSize . ' > .bx-db-container > .bx-db-header {', $sCss, $sSize);
-            $this->assertStringContainsString('.bx-db-padding-' . $sSize . ' > .bx-db-container > .bx-content-padding-block {', $sCss, $sSize);
+            $this->assertStringContainsString('.bx-db-padding-' . $sSize . ' > .bx-db-container > :is(.bx-db-header, .bx-content-padding-block) {', $sCss, $sSize);
+            $this->assertStringContainsString('--bx-db-padding: var(--bx-db-padding-' . $sSize . ');', $sCss, $sSize);
             $sTitleSelector = '.bx-db-title-' . $sSize . ' > .bx-db-container > .bx-db-header .bx-db-title';
             $this->assertMatchesRegularExpression('/' . preg_quote($sTitleSelector, '/') . '\s*[{,]/', $sCss, $sSize);
         }
 
         // "Padding hidden on" takes the title's side padding off with a selector of the same weight, so it comes later.
-        $this->assertLessThan(strpos($sCss, '.bx-db-hide-padding-phone .bx-db-header'), strpos($sCss, '.bx-db-padding-large > .bx-db-container > .bx-db-header'));
+        $this->assertLessThan(strpos($sCss, '.bx-db-hide-padding-phone .bx-db-header'), strpos($sCss, ':is(.bx-db-padding-compact, .bx-db-padding-large) > .bx-db-container > .bx-db-header'));
 
         // The design boxes with padding inset the title by 16px (px-4 pt-4) and the content with bx-content-padding-block.
         foreach ([10, 11, 13, 14] as $iBox) {

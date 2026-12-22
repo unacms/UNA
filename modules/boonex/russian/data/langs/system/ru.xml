@@ -827,6 +827,7 @@
 	<string name="_adm_dsg_btn_logo_remove_mark"><![CDATA[Удалить знак светлой темы]]></string>
 	<string name="_adm_dsg_btn_logo_remove_mark_dark"><![CDATA[Удалить знак тёмной темы]]></string>
 	<string name="_adm_dsg_btn_make_default"><![CDATA[Сделать основным]]></string>
+	<string name="_adm_dsg_btn_settings_glass_reset"><![CDATA[Сбросить по умолчанию]]></string>
 	<string name="_adm_dsg_btn_splash_preview"><![CDATA[Показать изменения]]></string>
 	<string name="_adm_dsg_btn_splash_preview_fullscreen"><![CDATA[Просмотр на весь экран]]></string>
 	<string name="_adm_dsg_btn_tmpl_choose_default"><![CDATA[Выбрать шаблон по умолчанию]]></string>
@@ -887,6 +888,7 @@
 	<string name="_adm_dsg_inf_settings_section_accent"><![CDATA[Цвет ссылок, кнопок, переключателей и рамки фокуса на сайте, в Студии и в приложениях. Каждый вариант сохраняет читаемость текста (WCAG AA) в светлой и тёмной теме.]]></string>
 	<string name="_adm_dsg_inf_settings_section_corners"><![CDATA[Насколько скруглены углы блоков, кнопок, полей и всплывающих окон на сайте и в Студии. Капсулы и круги сохраняют форму.]]></string>
 	<string name="_adm_dsg_inf_settings_section_forms"><![CDATA[Как формы подписывают однострочные текстовые поля на сайте и в приложениях. Отдельному виду формы можно задать свой стиль в разделе <a href="{0}">Формы</a>. Приложение без плавающих подписей показывает их над полями.]]></string>
+	<string name="_adm_dsg_inf_settings_section_glass"><![CDATA[Настраивает оптику матового стекла для кнопок, вкладок и панелей NEO в веб-версии. В приложении для iOS используется системное стекло.]]></string>
 	<string name="_adm_dsg_inf_settings_section_header"><![CDATA[Ширина страниц, ширина шапки и подвала и место главного меню в шапке для каждого макета страницы, отдельно для гостей и для участников. Им следуют сайт и приложения; шаблон может задать свои в своих настройках.]]></string>
 	<string name="_adm_dsg_inf_settings_section_layout"><![CDATA[Где вокруг содержимого страницы стоят шапка, меню и подвал. Страницы со своим макетом в разделе <a href="{0}">Страницы</a> сохраняют его, остальные используют макеты ниже.]]></string>
 	<string name="_adm_dsg_inf_settings_section_template"><![CDATA[Шаблон отвечает за весь вид сайта: шапку, меню, цвета и шрифты. Все видят этот шаблон, если сами не выбрали другой включённый.]]></string>
@@ -959,6 +961,21 @@
 	<string name="_adm_dsg_txt_settings_footer_width"><![CDATA[Ширина подвала]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_full"><![CDATA[Во всю ширину]]></string>
 	<string name="_adm_dsg_txt_settings_footer_width_page"><![CDATA[По ширине страницы]]></string>
+	<string name="_adm_dsg_txt_settings_glass_blur"><![CDATA[Размытие матовости, px]]></string>
+	<string name="_adm_dsg_txt_settings_glass_border"><![CDATA[Контур кромки]]></string>
+	<string name="_adm_dsg_txt_settings_glass_highlight"><![CDATA[Блик кромки]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset"><![CDATA[Пресет стиля]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_crisp"><![CDATA[Прозрачное чёткое]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_frosted"><![CDATA[Матовое (наклонный блик)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_ios27"><![CDATA[iOS 27 вертикальное матовое]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_liquid"><![CDATA[Liquid Glass]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preset_standard"><![CDATA[Обычный CSS (по умолчанию, без WebGL)]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_dark"><![CDATA[Тёмная]]></string>
+	<string name="_adm_dsg_txt_settings_glass_preview_light"><![CDATA[Светлая]]></string>
+	<string name="_adm_dsg_txt_settings_glass_refraction"><![CDATA[Преломление]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow"><![CDATA[Глубина тени]]></string>
+	<string name="_adm_dsg_txt_settings_glass_shadow_softness"><![CDATA[Мягкость тени]]></string>
+	<string name="_adm_dsg_txt_settings_glass_tint"><![CDATA[Непрозрачность поверхности]]></string>
 	<string name="_adm_dsg_txt_settings_header_align"><![CDATA[Выравнивание меню]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_none"><![CDATA[Нет]]></string>
 	<string name="_adm_dsg_txt_settings_header_menu_site"><![CDATA[Меню сайта]]></string>
@@ -990,6 +1007,7 @@
 	<string name="_adm_dsg_txt_settings_section_accent"><![CDATA[Цвета]]></string>
 	<string name="_adm_dsg_txt_settings_section_corners"><![CDATA[Углы]]></string>
 	<string name="_adm_dsg_txt_settings_section_forms"><![CDATA[Формы]]></string>
+	<string name="_adm_dsg_txt_settings_section_glass"><![CDATA[Стеклянные кнопки (веб)]]></string>
 	<string name="_adm_dsg_txt_settings_section_header"><![CDATA[Страница, шапка и подвал]]></string>
 	<string name="_adm_dsg_txt_settings_section_layout"><![CDATA[Макет страниц]]></string>
 	<string name="_adm_dsg_txt_settings_section_template"><![CDATA[Шаблон сайта]]></string>
@@ -2147,6 +2165,7 @@
     <string name="_adm_stg_cpt_option_sys_header_width_application_visitor"><![CDATA[Ширина шапки на страницах-приложениях для гостей]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_member"><![CDATA[Ширина шапки на обычных страницах для участников]]></string>
     <string name="_adm_stg_cpt_option_sys_header_width_standard_visitor"><![CDATA[Ширина шапки на обычных страницах для гостей]]></string>
+    <string name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Последний успешный запуск планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_cron_time"><![CDATA[Дата последнего запуска планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_update_time"><![CDATA[Последнее обновление]]></string>
     <string name="_adm_stg_cpt_option_sys_upgrade_channel"><![CDATA[Канал обновлений]]></string>
@@ -2193,7 +2212,6 @@
     <string name="_adm_stg_cpt_option_sys_push_default"><![CDATA[Поставщик]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_app_id"><![CDATA[OneSignal: App ID]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_rest_api"><![CDATA[OneSignal: REST API Key]]></string>
-    <string name="_adm_stg_cpt_option_sys_push_onesignal_short_name"><![CDATA[OneSignal: Короткое имя (требуется только если у вас https сайт. Оно должно совпадать с поддоменом, введёным, в настройках пуш оповещений на OneSignal)]]></string>
     <string name="_adm_stg_cpt_option_sys_push_onesignal_safari_id"><![CDATA[OneSignal: Apple Safari Web ID в натройках Web Push]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_app_id"><![CDATA[WonderPush: ID приложения]]></string>
     <string name="_adm_stg_cpt_option_sys_push_wonderpush_access_token"><![CDATA[WonderPush: Токен доступа]]></string>
@@ -2203,6 +2221,7 @@
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start"><![CDATA[Количество сообщенией, отправляемое из Push очереди при каждом запуске]]></string>
     <string name="_adm_stg_cpt_option_sys_push_queue_send_per_start_to_recipient"><![CDATA[Количество сообщенией, отправляемое из Push очереди одному и тому же получателю при каждом запуске]]></string>
     <string name="_adm_stg_cpt_option_sys_alerts_stats"><![CDATA[Статистика оповещений/хуков]]></string>
+    <string name="_adm_stg_cpt_option_sys_sitemap_limit_module"><![CDATA[Карта сайта: максимум записей на приложение]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_default"><![CDATA[Поставщик]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_sid"><![CDATA[Twilio: SID учетной записи]]></string>
     <string name="_adm_stg_cpt_option_sys_sms_twilio_token"><![CDATA[Twilio: Токен аутентификации]]></string>
@@ -2253,6 +2272,9 @@
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Результаты интерактивного поиска]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых в поле предложений интерактивного поиска.]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = без кеширования]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Метрики Prometheus доступны по адресу {0}]]></string>
+    <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Передаётся как "Authorization: Bearer <токен>". Создаётся автоматически, если пусто. Пока токена нет, эндпоинт отключён.]]></string>
     <string name="_adm_stg_inf_option_sys_page_inplace_edit"><![CDATA[Операторы получают на страницах переключатель «Режим правки», чтобы менять прямо на месте текстовые, HTML- и raw-блоки, заголовки блоков, пункты меню и подписи полей форм.]]></string>
     <string name="_adm_stg_cpt_option_sys_profiles_search_limit"><![CDATA[Результаты поиска профилей]]></string>
     <string name="_adm_stg_inf_option_sys_profiles_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых на странице поиска профиля.]]></string>
@@ -2280,10 +2302,12 @@
     <string name="_adm_stg_cpt_option_sys_default_curl_timeout"><![CDATA[cURL - Таймаут по умолчанию]]></string>
     <string name="_adm_stg_cpt_option_sys_default_socket_timeout"><![CDATA[Таймаут чтения HTTP контекста (в секундах, -1 - неограниченно)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_accent"><![CDATA[Акцентный цвет]]></string>
+    <string name="_adm_stg_cpt_option_sys_design_glass_web"><![CDATA[Стеклянные кнопки (веб)]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius"><![CDATA[Размер скругления]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth"><![CDATA[Плавные углы]]></string>
     <string name="_adm_stg_cpt_option_sys_design_radius_smooth_factor"><![CDATA[Множитель плавных углов]]></string>
     <string name="_adm_stg_cpt_option_sys_ssl_allow_untrusted"><![CDATA[cURL - доверять неподписанным сертификатам или неподтвержденным хостам]]></string>
+    <string name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Дата окончания сертификата сайта]]></string>
     <string name="_adm_stg_cpt_option_sys_csp_frame_ancestors"><![CDATA[Значение заголовка 'Content-Security-Policy: frame-ancestors']]></string>
     <string name="_adm_stg_cpt_option_sys_x_frame_options"><![CDATA[Значение заголовка 'X-Frame-Options' (Off - отключить заголовок)]]></string>
     <string name="_adm_stg_cpt_option_sys_samesite_cookies"><![CDATA[Значение "SameSite" для конфиденциальных Cookie]]></string>
@@ -2316,6 +2340,11 @@
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Отфильтровать ярлыки из списка предлагаемых хэштегов]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Максимум хештегов в публикации]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Максимум упоминаний в публикации]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Включённые метрики]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Время кеширования, секунды]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Укажите число от 0 до 3600.]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Включить эндпоинт метрик]]></string>
+    <string name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Токен доступа]]></string>
     <string name="_adm_stg_cpt_option_sys_attach_links_max"><![CDATA[Максимум прикреплённых ссылок в публикации (0 = без ограничений)]]></string>
     <string name="_adm_stg_cpt_option_sys_enable_post_to_context_for_privacy"><![CDATA[Включить возможность добавления контента в контекст, используя поле "Конфиденциальность"]]></string>
     <string name="_adm_stg_cpt_option_sys_hide_post_to_context_for_privacy"><![CDATA[Скрыть из поля "Конфиденциальность" возможность добавления контента в контекст модулей]]></string>
@@ -2479,6 +2508,7 @@
     <string name="_adm_stg_cpt_category_sys_connections"><![CDATA[Исходящие соединения]]></string>
     <string name="_adm_stg_cpt_type_advanced"><![CDATA[Дополнительно]]></string>
     <string name="_adm_stg_cpt_category_sys_logs"><![CDATA[Журналы]]></string>
+    <string name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Метрики]]></string>
     <string name="_adm_stg_cpt_category_sys_interface"><![CDATA[Интерфейс]]></string>
     <string name="_adm_stg_cpt_category_sys_studio"><![CDATA[Студия]]></string>
     <string name="_adm_stg_cpt_category_sys_ftp"><![CDATA[FTP]]></string>
@@ -3452,12 +3482,13 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_forgot"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Привет {name} ({email})</h1>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Пожалуйста, нажмите по ссылке, чтобы сбросить свой пароль:</p>
-<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:16px auto 0 auto;">
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Чтобы задать новый пароль, откройте эту ссылку:</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
 <tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
-<a href="{forgot_password_url}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Сбросить мой пароль</a>
+<a href="{forgot_password_url}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Задать новый пароль</a>
 </td></tr></tbody>
 </table>
+<p class="bx-email-muted" style="margin:0 auto 0 auto; max-width:480px; font:400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:center; word-break:break-word;">Ссылка действует {reset_password_link_hours} ч. Если вы не запрашивали новый пароль, просто проигнорируйте это письмо: пароль останется прежним.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_mem_changed"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Уровень членства профиля <b>{profile_name}</b> изменён на <b>{membership_level}</b>.</p>
@@ -3475,10 +3506,14 @@
 </table>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_profile_change_status_active"><![CDATA[{email_header}
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Данные вашего аккаунта на сайте {site_name}:</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Имя: {account_name}</p>
-<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Email: {account_email}</p>
-<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">URL: <a href="{site_url}">{site_url}</a></p>
+<h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Здравствуйте, {profile_name}</h1>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Ваш профиль на {site_name} одобрен и теперь активен.</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px auto 24px auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{profile_url}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Открыть профиль</a>
+</td></tr></tbody>
+</table>
+<p class="bx-email-muted" style="margin:0 auto 0 auto; max-width:480px; font:400 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#7b7d81; text-align:center; word-break:break-word;">Для входа используйте {account_email}.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_profile_change_status_pending"><![CDATA[{email_header}
 <h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Привет {profile_name}</h1>
@@ -3495,6 +3530,11 @@
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_account"><![CDATA[{email_header}
 {account_output}
+{email_footer}]]></string>
+    <string name="_sys_et_txt_body_account_deleted"><![CDATA[{email_header}
+<h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Здравствуйте, {name}</h1>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Ваш аккаунт на {site_name} удалён по вашему запросу. Войти с адресом {email} больше нельзя.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Если это были не вы, ответьте на это письмо или свяжитесь с {site_name}.</p>
 {email_footer}]]></string>
     <string name="_sys_et_txt_body_account_password_expired"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Срок действия вашего пароля истекает {expired_date}</p>
@@ -3561,6 +3601,7 @@
         <string name="_sys_et_txt_name_account_change_status_suspended"><![CDATA[Статус аккаунта изменён на Заблокированный]]></string>
         <string name="_sys_et_txt_name_manage_approve"><![CDATA[Одобрение: Связаться с автором контента]]></string>
 	<string name="_sys_et_txt_name_system_account"><![CDATA[Новые аккаунты]]></string>
+	<string name="_sys_et_txt_name_system_account_deleted"><![CDATA[Уведомление: аккаунт удалён]]></string>
         <string name="_sys_et_txt_name_system_account_password_expired"><![CDATA[Срок действия пароля истекает]]></string>
 	<string name="_sys_et_txt_name_system_pruning"><![CDATA[Результат очистки]]></string>
 	<string name="_sys_et_txt_name_upgrade_failed"><![CDATA[Обновление не удалось]]></string>
@@ -3589,6 +3630,7 @@
         <string name="_sys_et_txt_subject_account_change_status_suspended"><![CDATA[Аккаунт заблокирован]]></string>
         <string name="_sys_et_txt_subject_manage_approve"><![CDATA[Одобрение. Вопрос о '{content_title}'.]]></string>
 	<string name="_sys_et_txt_subject_account"><![CDATA[{site_name} - {account_count} аккаунтов, созданных вчера]]></string>
+	<string name="_sys_et_txt_subject_account_deleted"><![CDATA[Ваш аккаунт удалён]]></string>
         <string name="_sys_et_txt_subject_account_password_expired"><![CDATA[Срок действия вашего пароля скоро истечет]]></string>
 	<string name="_sys_et_txt_subject_pruning"><![CDATA[{site_name} - результат очистки]]></string>
 	<string name="_sys_et_txt_subject_upgrade_failed"><![CDATA[{site_name} - обновление не удалось]]></string>
@@ -4217,6 +4259,7 @@
     <string name="_sys_menu_item_title_privacy"><![CDATA[Конфиденциальность]]></string>
     <string name="_sys_menu_item_title_search"><![CDATA[Поиск]]></string>
     <string name="_sys_menu_item_title_switch_language"><![CDATA[Язык]]></string>
+    <string name="_sys_menu_item_title_switch_language_auto"><![CDATA[Системный ({0})]]></string>
     <string name="_sys_menu_item_title_switch_language_current"><![CDATA[Язык: {0}]]></string>
     <string name="_sys_menu_item_title_color_scheme"><![CDATA[Тема]]></string>
     <string name="_sys_menu_item_title_switch_language_mask"><![CDATA[{1} {0}]]></string>
@@ -4710,6 +4753,7 @@
     <string name="_sys_page_content_ph_text_units_gallery"><![CDATA[С заполнителем в виде галереи текстовых блоков]]></string>
 	<string name="_sys_page_block_title_about"><![CDATA[Об...]]></string>
 	<string name="_sys_page_block_title_account_profile_create"><![CDATA[Создайте профиль]]></string>
+	<string name="_sys_page_block_title_account_profile_add"><![CDATA[Добавьте ещё один профиль]]></string>
 	<string name="_sys_page_block_title_account_profile_switcher"><![CDATA[Использовать сайт как ...]]></string>
 	<string name="_sys_page_block_title_account_settings_delete"><![CDATA[Удалить аккаунт]]></string>
 	<string name="_sys_page_block_title_account_settings_connectors"><![CDATA[Подключения]]></string>
@@ -4766,6 +4810,7 @@
         <string name="_sys_page_block_title_sys_search_ai"><![CDATA[AI поиск]]></string>
         <string name="_sys_page_block_title_search_ai"><![CDATA[Поиск]]></string>
         <string name="_sys_page_block_title_membership_stats"><![CDATA[Ваше членство]]></string>
+	<string name="_sys_page_block_desc_account_profile_add"><![CDATA[Выберите тип профиля, чтобы добавить к учётной записи ещё один профиль. Переключаться между профилями можно в любой момент.]]></string>
 	<string name="_sys_page_block_desc_account_profile_create"><![CDATA[У вашей учётной записи ещё нет профиля. Выберите тип профиля, чтобы начать.]]></string>
 	<string name="_sys_page_block_desc_create_account"><![CDATA[Создайте аккаунт, чтобы присоединиться к сообществу.]]></string>
 	<string name="_sys_page_block_desc_login"><![CDATA[Введите данные, чтобы продолжить.]]></string>
@@ -5061,7 +5106,7 @@
         <string name="_sys_paginate_total"><![CDATA[{0}-{1} из {2}]]></string>
 	<string name="_sys_paginate_view_all"><![CDATA[Просмотреть все]]></string>
         <string name="_sys_payments_err_no_payments"><![CDATA[Нет ни одного установленного модуля обработки платежей.]]></string>
-        <string name="_sys_payments_err_not_accept_payments"><![CDATA[Вам необходимо активировать хотя бы одину платежную систему. Вы можете сделать это через меню Мой аккаунт -> страница Настройки -> <a href="{0}">вкладка Платёжи</a>.]]></string>
+        <string name="_sys_payments_err_not_accept_payments"><![CDATA[Чтобы принимать платежи, включите хотя бы одну платёжную систему в <a href="{0}">настройках платежей</a>.]]></string>
 	<string name="_sys_please_select"><![CDATA[Пожалуйста, выберите...]]></string>
         <string name="_sys_pre_lists_content_filter"><![CDATA[Фильтр контента]]></string>
         <string name="_sys_pre_lists_content_filter_g"><![CDATA[G]]></string>
@@ -5311,13 +5356,13 @@
     <string name="_sys_txt_access_denied_title"><![CDATA[Нет доступа]]></string>
     <string name="_sys_txt_accessibility_contrast"><![CDATA[Увеличение контраста]]></string>
     <string name="_sys_txt_accessibility_density"><![CDATA[Компактный режим]]></string>
-    <string name="_sys_txt_accessibility_motion"><![CDATA[Уменьшение движения]]></string>
+    <string name="_sys_txt_accessibility_motion"><![CDATA[Снижение анимации]]></string>
     <string name="_sys_txt_account_pending"><![CDATA[Ваш аккаунт ожидает одобрения, пожалуйста, дождитесь его активации.]]></string>
     <string name="_sys_txt_account_profile_context_change_suggestion"><![CDATA[Это Ваш профиль, Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_change_to_another_suggestion"><![CDATA[Вы можете <a href="{0}">изменить свой текущий профиль</a> на этот]]></string>
     <string name="_sys_txt_account_profile_context_changed_success"><![CDATA[Текущий профиль удачно изменён на: <b>{0}</b>]]></string>
     <string name="_sys_txt_account_suspended"><![CDATA[Ваш аккаунт заблокирован.]]></string>
-    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Ваш email не подтверждён. Пожалуйста, проверьте свой эл. ящик ({1}) на наличие письма подтверждения и перейдите по ссылке в нём или используйте код подтверждения (6 цифр), чтобы <a href="{2}">подтвердить свой адрес эл. почты</a>. <br />Не можете найти письмо? Проверьте папку "спам" или <a href="{0}">снова запросите письмо верификации</a>.]]></string>
+    <string name="_sys_txt_account_unconfirmed_email"><![CDATA[Ваш адрес эл. почты ещё не подтверждён. Найдите в почтовом ящике ({1}) письмо с подтверждением и перейдите по ссылке из него или введите 6-значный код подтверждения, чтобы <a href="{2}">подтвердить адрес эл. почты</a>. <br />Не можете найти письмо? Проверьте папку «Спам» или <a href="{0}">отправьте письмо ещё раз</a>.]]></string>
     <string name="_sys_txt_account_unconfirmed_phone"><![CDATA[Ваш телефон не подтверждён. Пожалуйста, подтвердите его на  <a href="{0}">странице верификации</a>.]]></string>
     <string name="_sys_txt_account_profile_system"><![CDATA[У вас ещё нет профиля.]]></string>
     <string name="_sys_txt_account_profile_system_action"><![CDATA[Создать профиль]]></string>
@@ -5335,8 +5380,10 @@
     <string name="_sys_txt_change_image"><![CDATA[Изменить картинку]]></string>
     <string name="_sys_txt_cmt_loading"><![CDATA[Загрузка...]]></string>
     <string name="_sys_txt_confirm_email_already_confirmed"><![CDATA[Ваш email уже подтверждён.]]></string>
+    <string name="_sys_txt_confirm_email_code_wrong"><![CDATA[Код неверный или устарел. Введите код из последнего письма.]]></string>
     <string name="_sys_txt_confirm_email_desc"><![CDATA[Пожалуйста, введите код подтверждения, который был послан на Ваш эл. адрес, или просто перейдите по ссылке в присланном сообщении.]]></string>
     <string name="_sys_txt_confirm_email_error_occured"><![CDATA[Произошла ошибка, пожалуйста, войдите в свой аккаунт и снова запросите письмо верификации.]]></string>
+    <string name="_sys_txt_confirm_email_resend"><![CDATA[Не получили письмо? Проверьте папку «Спам» или <a href="{0}">отправьте его ещё раз</a>.]]></string>
     <string name="_sys_txt_confirm_email_sent"><![CDATA[Письмо верификации было отослано, пожалуйста, проверьте свой эл. ящик.]]></string>
     <string name="_sys_txt_confirm_email_sent_failed"><![CDATA[Не удалось отправить письмо с подтверждением. Попробуйте ещё раз позже.]]></string>
     <string name="_sys_txt_confirm_email_success"><![CDATA[Ваш email подтверждён.]]></string>
@@ -5571,6 +5618,9 @@
 	<string name="_vote_err_reaction_not_available"><![CDATA[Эта реакция недоступна.]]></string>
 	<string name="_vote_err_reactions_limit"><![CDATA[Можно поставить не больше {0} реакций.]]></string>
 	<string name="_vote_err_duplicate_vote"><![CDATA[Повторный голос]]></string>
+        <string name="_vote_n_reactions"><![CDATA[{0} реакций]]></string>
+        <string name="_vote_n_reactions_few"><![CDATA[{0} реакции]]></string>
+        <string name="_vote_n_reactions_one"><![CDATA[{0} реакция]]></string>
         <string name="_vote_n_votes"><![CDATA[{0} голосов]]></string>
 	<string name="_vote_n_votes_few"><![CDATA[{0} голоса]]></string>
 	<string name="_vote_n_votes_one"><![CDATA[{0} голос]]></string>
@@ -5692,4 +5742,9 @@
   <string name="_favorite_popup_title_edit_list"><![CDATA[Изменить список]]></string>
   <string name="_adm_bp_txt_section_search"><![CDATA[Поиск в разделе]]></string>
   <string name="_adm_bp_txt_section_search_info"><![CDATA[Кнопка «Поиск» в строке заголовка раздела (или в строке вкладок), которая ищет по содержимому раздела.]]></string>
+  <string name="_sys_metric_cron_last_success"><![CDATA[Последний успешный запуск планировщика]]></string>
+  <string name="_sys_metric_ssl_cert_expiry"><![CDATA[Окончание сертификата сайта]]></string>
+  <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
+  <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
+  <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
 </resources>

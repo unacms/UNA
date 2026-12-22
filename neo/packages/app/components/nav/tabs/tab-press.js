@@ -1,10 +1,16 @@
 import * as WebBrowser from 'expo-web-browser';
-import { appSetting, FeedbackHaptics, clearNotif } from 'app/lib/util';
+import { appSetting, FeedbackHaptics } from 'app/lib/util';
+import { clearNotifications } from 'app/context/user';
 import { playTabFeedback } from 'app/components/nav/tab-feedback';
 import { isExternalTabUrl, resolveTabUrl } from './tab-menu';
 import {
+    canGoBackInTab,
     hasPushedScreens,
     isAtTabRoot,
+    isHomeFeedTab,
+    isTabResetOnReturnOn,
+    markTabResetOnFocus,
+    shouldResetTabOnReturn,
     isSelectedTab,
     nativeTabHref,
     navigateToTabRoot,
@@ -23,16 +29,8 @@ function scheduleTabFeedback(defer) {
 }
 
 /** Marks notifications read: on UNA and in the session's counters. */
-export function clearNotifCounter(currentUser, setCurrentUser) {
-    clearNotif();
-    setCurrentUser({
-        notifications: 0,
-        notificationsTs: Date.now(),
-        counters: {
-            ...(currentUser?.counters || {}),
-            bx_notifications: 0,
-        },
-    });
+export function clearNotifCounter() {
+    clearNotifications();
 }
 
 /**
@@ -43,7 +41,6 @@ export function clearNotifCounter(currentUser, setCurrentUser) {
 export async function selectOverflowTab({
     item,
     currentUser,
-    setCurrentUser,
     setBottomSheetData,
     router,
     moreTabIndex,
@@ -61,7 +58,7 @@ export async function selectOverflowTab({
     }
 
     if (tabUrl === appSetting('notifications', 'url')) {
-        clearNotifCounter(currentUser, setCurrentUser);
+        clearNotifCounter();
     }
 
     playTabFeedback();
@@ -83,7 +80,6 @@ export async function handleTabPress({
     tab,
     tabIndex,
     currentUser,
-    setCurrentUser,
     setBottomSheetData,
     router,
     variant,
@@ -108,7 +104,7 @@ export async function handleTabPress({
     const tabKey = `/tab${tabIndex}`;
     const shouldClearNotif = isJs ? e.type === 'tabPress' : true;
     if (shouldClearNotif && tabUrl === notificationUrl) {
-        clearNotifCounter(currentUser, setCurrentUser);
+        clearNotifCounter();
     }
 
     // Use last-selected tab, not pathname. NativeTabs may focus the target
@@ -133,6 +129,26 @@ export async function handleTabPress({
         rememberSelectedTab(tabKey);
         scheduleTabFeedback(isJs);
         return;
+    }
+
+    // `native.tab_reset_on_return`: a tab entered from another one drops the listed pages and opens its
+    // root in one tap; the Home tab always opens the feed. A listed page pushed onto the tab's stack
+    // (Settings → Change Password) goes too: the tab switches as usual, and the tab's top page pops its
+    // stack once it is focused (expo-screen), so `dismissAll` never reaches the tab being left.
+    // Home with any page pushed onto it (a post, a profile) resets too: it always opens the feed.
+    if (isTabResetOnReturnOn() && hasPushedScreens(tabKey)
+        && (shouldResetTabOnReturn(tabKey) || isHomeFeedTab(tabKey, currentUser))) {
+        markTabResetOnFocus(tabKey);
+    } else if (
+        isTabResetOnReturnOn()
+        && !hasPushedScreens(tabKey)
+        && (shouldResetTabOnReturn(tabKey) || (isHomeFeedTab(tabKey, currentUser) && canGoBackInTab(tabKey)))
+    ) {
+        e.preventDefault?.();
+        if (isJs) {
+            e.stopPropagation?.();
+        }
+        navigateToTabRoot(router, tabKey, currentUser);
     }
 
     rememberSelectedTab(tabKey);

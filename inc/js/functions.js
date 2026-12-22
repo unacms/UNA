@@ -582,7 +582,7 @@ function bx_a11y_mark_switches()
 
     $('[data-bx-a11y-switch]').each(function() {
         var bOn = bx_a11y_effective($(this).attr('data-bx-a11y-switch'));
-        $(this).attr('data-bx-a11y-marked', '1').find('.bx-a11y-switch').toggleClass('on', bOn).toggleClass('off', !bOn)
+        $(this).attr('data-bx-a11y-marked', '1').toggleClass('on', bOn).toggleClass('off', !bOn)
             .find('[role="switch"]').attr('aria-checked', bOn ? 'true' : 'false');
     });
 }
@@ -883,6 +883,77 @@ function bx_center_content (sSel, sBlockStyle, bListenOnResize) {
 }
 
 /**
+ * Delegated tooltips also work inside menus loaded after the page. Keep the bubble
+ * outside scrolling containers and never clamp it across its trigger.
+ */
+(function () {
+    const selector = '[data-bx-tooltip]';
+    const gap = 10, pad = 8;
+    let anchor, bubble, timer;
+
+    function hide() {
+        clearTimeout(timer);
+        bubble?.remove();
+        anchor = bubble = null;
+        window.removeEventListener('resize', position);
+        window.removeEventListener('scroll', position, true);
+    }
+
+    function position() {
+        if (!anchor?.isConnected || !bubble)
+            return hide();
+
+        const r = anchor.getBoundingClientRect();
+        const {width, height} = bubble.getBoundingClientRect();
+        const right = document.documentElement.clientWidth;
+        const bottom = document.documentElement.clientHeight;
+        const above = r.top - gap - height;
+        const below = r.bottom + gap;
+        const fitsTop = above >= pad;
+        const fitsBottom = below + height <= bottom - pad;
+        if ((!fitsTop && !fitsBottom) || r.bottom <= 0 || r.top >= bottom || !r.width)
+            return hide();
+
+        const top = fitsTop && (anchor.dataset.bxTooltipSide === 'top' || !fitsBottom);
+        bubble.style.top = (top ? above : below) + 'px';
+        bubble.style.left = Math.max(pad, Math.min((r.left + r.right - width) / 2, right - width - pad)) + 'px';
+    }
+
+    function show() {
+        if (!anchor?.isConnected || anchor.getAttribute('aria-expanded') === 'true')
+            return hide();
+
+        bubble = document.createElement('div');
+        bubble.className = 'bx-tooltip';
+        bubble.setAttribute('role', 'tooltip');
+        bubble.textContent = anchor.dataset.bxTooltip;
+        document.body.appendChild(bubble);
+        window.addEventListener('resize', position);
+        window.addEventListener('scroll', position, true);
+        position();
+    }
+
+    $(document).on('mouseenter focusin', selector, function (e) {
+        const keyboard = e.type === 'focusin';
+        if (keyboard ? !this.matches(':focus-visible') : !window.matchMedia('(hover: hover)').matches)
+            return;
+
+        hide();
+        anchor = this;
+        if (keyboard)
+            show();
+        else
+            timer = setTimeout(show, 600);
+    }).on('mouseleave focusout pointerdown click', selector, function () {
+        if (anchor === this)
+            hide();
+    }).on('keydown', function (e) {
+        if (e.key === 'Escape' && anchor)
+            hide();
+    });
+})();
+
+/**
  * Show pointer popup with menu from URL.
  * @param o - menu object name
  * @param e - element to show popup at
@@ -900,21 +971,23 @@ function bx_menu_popup (o, e, options, vars) {
     //--- aria-controls belongs to whatever it names - a sidebar, the search box - and that owner keeps
     //--- its state; writing to it from here would leave it describing the wrong thing.
     var bExpanded = e !== window && $(e).length != 0 && $(e).is('[aria-expanded]') && !$(e).is('[aria-controls]');
-    var fOnShow = options.onShow, fOnHide = options.onHide;
+    var fOnBeforeShow = options.onBeforeShow, fOnHide = options.onHide;
 
-    // a string onShow is handed back to dolPopup, which evaluates it; a string onHide has never been
+    // the trigger is marked expanded before the popup shows: dolPopup focuses the popup's first item before
+    // onShow, and a menu this one was opened from (bx_menu_popup_inline) reads the mark when focus leaves it.
+    // A string onBeforeShow is handed back to dolPopup, which evaluates it; a string onHide has never been
     // supported on this path, since dolPopupAjax replaces onHide before dolPopup sees it
     var aExpanded = {};
-    if(typeof fOnShow != 'string')
-        aExpanded.onShow = function(oPopup) {
+    if(typeof fOnBeforeShow != 'string')
+        aExpanded.onBeforeShow = function(oPopup) {
             if(bExpanded)
                 $(e).attr('aria-expanded', 'true');
 
             // remembered on the popup: the hide handler dolPopup keeps is the one from the first show, whichever trigger opened it since
             oPopup.data('bx-popup-trigger', bExpanded ? $(e) : null);
 
-            if(typeof fOnShow == 'function')
-                fOnShow(oPopup);
+            if(typeof fOnBeforeShow == 'function')
+                fOnBeforeShow(oPopup);
         };
 
     if(typeof fOnHide != 'string')
@@ -951,20 +1024,35 @@ function bx_menu_popup_inline (jSel, e, options) {
         var bElement = e != undefined && $(e).length != 0;
 
         var bExpanded = bElement && $(e).is('[aria-expanded]');
-        var fOnShow = options.onShow, fOnHide = options.onHide;
+        var fOnBeforeShow = options.onBeforeShow, fOnShow = options.onShow, fOnHide = options.onHide;
 
-        var o = $.extend({}, $.fn.dolPopupDefaultOptions, options, {
-            pointer: bElement ? $.extend({}, options.pointer, {el:$(e)}) : false, 
-            cssClass: 'bx-popup-menu',
-            onShow: function(oPopup) {
+        // the trigger is marked expanded before the popup shows: dolPopup focuses the popup's first item before
+        // onShow, and a menu this one was opened from (the account menu) reads the mark when focus leaves it.
+        // A string onBeforeShow is left to dolPopup, which evaluates it
+        var aBeforeShow = {};
+        if(typeof fOnBeforeShow != 'string')
+            aBeforeShow.onBeforeShow = function(oPopup) {
                 if(bExpanded)
                     $(e).attr('aria-expanded', 'true');
 
                 // remembered on the popup: the hide handler dolPopup keeps is the one from the first show, whichever trigger opened it since
                 oPopup.data('bx-popup-trigger', bExpanded ? $(e) : null);
 
+                if(typeof fOnBeforeShow == 'function')
+                    fOnBeforeShow(oPopup);
+            };
+
+        var o = $.extend({}, $.fn.dolPopupDefaultOptions, options, aBeforeShow, {
+            pointer: bElement ? $.extend({}, options.pointer, {el:$(e)}) : false,
+            cssClass: 'bx-popup-menu',
+            onShow: function(oPopup) {
                 oPopup.find('a').each(function () {
                     $(this).off('click.bx-popup-menu');
+                    // an item that opens a menu of its own (the footer's language or design switcher in the account
+                    // menu) keeps this one open: that menu is placed at the item, which must still be on the page
+                    if($(this).is('[aria-haspopup]'))
+                        return;
+
                     $(this).on('click.bx-popup-menu', function() {
                         $(jSel).dolPopupHide();
                     });
@@ -974,6 +1062,11 @@ function bx_menu_popup_inline (jSel, e, options) {
                 oPopup.off('focusout.bx-popup-menu').on('focusout.bx-popup-menu', function(oEvent) {
                     var oTarget = oEvent.relatedTarget;
                     if(!oTarget || oPopup.get(0).contains(oTarget) || (bElement && $(e).get(0).contains && $(e).get(0).contains(oTarget)))
+                        return;
+
+                    // nor does focus moving into a menu opened from one of its items (that item is expanded); any
+                    // other popup doesn't keep it open
+                    if($(oTarget).closest('.bx-popup-applied').length && oPopup.find('[aria-haspopup][aria-expanded="true"]').length)
                         return;
 
                     $(jSel).dolPopupHide();
@@ -2135,6 +2228,25 @@ function bx_set_color_scheme(iCode)
             glOnColorSchemeChange[i](iCode);
 }
 
+// Both calendar templates use FullCalendar's public hooks. Keep the
+// module's own labels and classes when supplied.
+function bx_calendar_options(oDefaults, oOptions)
+{
+    var oGuest = document.body.classList.contains('bx-user-unauthorized') ? {
+        // A null hint uses the localized button text in all three views.
+        todayHint: null,
+        navLinkClass: 'bx-calendar-date',
+        eventClass: 'bx-calendar-event',
+        // FullCalendar 7 uses eventContrastColor on the site's translucent event background.
+        eventContrastColor: 'currentColor',
+        dayCellTopClass: function(oDay) {
+            return oDay.isOther ? 'bx-calendar-day-heading bx-calendar-adjacent' : 'bx-calendar-day-heading';
+        }
+    } : {};
+
+    return $.extend({}, oDefaults, oGuest, oOptions);
+}
+
 function bx_set_color_scheme_html()
 {
     if(bx_is_color_scheme_dark())
@@ -2152,6 +2264,11 @@ function bx_set_color_scheme_html()
 function bx_sync_theme_color()
 {
     var bDark = document.documentElement.classList.contains('dark');
+
+    // The bundled FullCalendar palette inherits its colours from this attribute.
+    document.querySelectorAll('[data-bx-calendar]').forEach(function (oCalendar) {
+        oCalendar.dataset.colorScheme = bDark ? 'dark' : 'light';
+    });
 
     document.querySelectorAll('meta[name="theme-color"][data-bx-dark]').forEach(function (oMeta) {
         if(oMeta.dataset.bxLight === undefined)
@@ -3772,7 +3889,7 @@ function bx_menu_highlight_list(eList)
     };
 
     var place = function(oTrack) {
-        var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active');
+        var oTab = oTrack.querySelector(':scope > li.bx-menu-tab-active, :scope > li.bx-mma-has-active');
         if(!oTab || !oTab.offsetWidth) {
             oTrack.style.setProperty('--bx-seg-w', '0px');
             oTrack.dataset.bxSeg = 'empty';

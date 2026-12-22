@@ -15,6 +15,8 @@
 class BxMessengerDb extends BxBaseModGeneralDb
 {
     private $CNF;
+    // conversation id => it keeps replies in their threads (read on every message read)
+    private $_aHideReplies = [];
     function __construct(&$oConfig)
     {
         parent::__construct($oConfig);
@@ -833,6 +835,10 @@ class BxMessengerDb extends BxBaseModGeneralDb
         $aBindings['lot_id'] = (int) $iLotId;
         $sInsideOrder = $sMode == 'all' ? 'ASC' : 'DESC';
 
+        // The conversation hides replies from its feed: they are in their threads only.
+        if (!empty($aData['hide_replies']))
+            $aSWhere[] = $this->getFeedReplyFilter('m');
+
         if ($iStart && $sMode !== 'all') {
             $sEqual = '';
             if ($bInclude)
@@ -889,6 +895,226 @@ class BxMessengerDb extends BxBaseModGeneralDb
         }
 
         return [$sJoin, $sWhere, $sFields, $sGroupBy];
+    }
+
+    /**
+     * Reply threads. A reply points to the message it answers (`reply`); the first message of such a
+     * chain starts the thread, and every reply below it, at any depth, is in the thread.
+     */
+
+    /**
+     * What a feed that keeps replies in their threads lists: the messages that answer nothing, and the replies
+     * whose answered message isn't in the conversation (deleted for good, or elsewhere), which start a thread.
+     */
+    public function getFeedReplyFilter($sAlias = 'm')
+    {
+        $sReply = "`{$sAlias}`.`{$this->CNF['FIELD_MESSAGE_REPLY']}`";
+        return "({$sReply} = 0 OR NOT EXISTS (SELECT 1 FROM `{$this->CNF['TABLE_MESSAGES']}` AS `rp`
+            WHERE `rp`.`{$this->CNF['FIELD_MESSAGE_ID']}` = {$sReply} AND `rp`.`{$this->CNF['FIELD_MESSAGE_FK']}` = `{$sAlias}`.`{$this->CNF['FIELD_MESSAGE_FK']}`)) ";
+    }
+
+    /**
+     * The message that starts the thread of a message of the conversation: the message itself when
+     * it answers nothing. 0 when the message isn't in the conversation.
+     */
+    public function getReplyThreadRoot($iJotId, $iLotId)
+    {
+        $iJotId = (int)$iJotId;
+        $iLotId = (int)$iLotId;
+        if (!$iJotId || !$iLotId)
+            return 0;
+
+        $sQuery = "SELECT `{$this->CNF['FIELD_MESSAGE_REPLY']}` FROM `{$this->CNF['TABLE_MESSAGES']}` WHERE `{$this->CNF['FIELD_MESSAGE_ID']}` = :id AND `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot";
+
+        $aSeen = [];
+        $iMaxDepth = (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'];
+        for ($i = 0; $i < $iMaxDepth; $i++) {
+            $mixedReply = $this->getOne($sQuery, ['id' => $iJotId, 'lot' => $iLotId]);
+            if ($mixedReply === false || $mixedReply === null)
+                return $i ? (int)end($aSeen) : 0; // the answered message is gone: the thread starts below it
+
+            $aSeen[] = $iJotId;
+            $iReply = (int)$mixedReply;
+            if (!$iReply || in_array($iReply, $aSeen))
+                return $iJotId;
+
+            $iJotId = $iReply;
+        }
+
+        return $iJotId;
+    }
+
+    /**
+     * The message each reply's thread starts with, for a page of messages: one query per level of the chains,
+     * for every message at once. Returns [message id => root id]; a message that answers nothing is its own root,
+     * one that isn't in the conversation is left out.
+     */
+    public function getReplyThreadRoots($aJotIds, $iLotId)
+    {
+        $iLotId = (int)$iLotId;
+        $aJotIds = array_values(array_unique(array_filter(array_map('intval', (array)$aJotIds))));
+        if (!$aJotIds || !$iLotId)
+            return [];
+
+        $aRoots = [];
+        // message => [the message reached so far, the messages passed]
+        $aWalks = [];
+        foreach ($aJotIds as $iJotId)
+            $aWalks[$iJotId] = [$iJotId, []];
+
+        $iMaxDepth = (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'];
+        for ($i = 0; $aWalks && $i < $iMaxDepth; $i++) {
+            $aReplies = $this->getPairs("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}`, `{$this->CNF['FIELD_MESSAGE_REPLY']}` FROM `{$this->CNF['TABLE_MESSAGES']}`
+                WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_ID']}` IN (" . $this->implode_escape(array_unique(array_column($aWalks, 0))) . ")",
+                $this->CNF['FIELD_MESSAGE_ID'], $this->CNF['FIELD_MESSAGE_REPLY'], ['lot' => $iLotId]);
+
+            foreach ($aWalks as $iJotId => [$iAt, $aSeen]) {
+                if (!isset($aReplies[$iAt])) {
+                    // the answered message is gone (or in another conversation): the thread starts below it
+                    $aRoots[$iJotId] = $aSeen ? (int)end($aSeen) : 0;
+                    unset($aWalks[$iJotId]);
+                    continue;
+                }
+
+                $aSeen[] = $iAt;
+                $iReply = (int)$aReplies[$iAt];
+                if (!$iReply || in_array($iReply, $aSeen)) {
+                    $aRoots[$iJotId] = $iAt;
+                    unset($aWalks[$iJotId]);
+                    continue;
+                }
+
+                $aWalks[$iJotId] = [$iReply, $aSeen];
+            }
+        }
+
+        // chains longer than the cap end where the walk stopped
+        foreach ($aWalks as $iJotId => [$iAt])
+            $aRoots[$iJotId] = $iAt;
+
+        // a message that isn't in the conversation has no thread
+        return array_filter($aRoots);
+    }
+
+    /**
+     * Ids of the replies in the thread of a message, at any depth, oldest first, without the message itself.
+     */
+    public function getReplyThreadIds($iRootId, $iLotId)
+    {
+        $iRootId = (int)$iRootId;
+        $iLotId = (int)$iLotId;
+        if (!$iRootId || !$iLotId)
+            return [];
+
+        // A thread longer than the cap shows its newest replies; the walk itself reads at most ten times as many.
+        $iMaxJots = (int)$this->CNF['REPLY-THREAD-MAX-JOTS'];
+        $iMaxScan = $iMaxJots * 10;
+        $aIds = [];
+        $aParents = [$iRootId];
+        $aSeen = [$iRootId => true];
+        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aParents) && count($aIds) < $iMaxScan; $i++) {
+            $aChildren = $this->getColumn("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}` FROM `{$this->CNF['TABLE_MESSAGES']}`
+                WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` IN (" . $this->implode_escape($aParents) . ")
+                ORDER BY `{$this->CNF['FIELD_MESSAGE_ID']}` DESC
+                LIMIT " . ($iMaxScan - count($aIds)), ['lot' => $iLotId]);
+
+            $aParents = [];
+            foreach ($aChildren as $iChild) {
+                $iChild = (int)$iChild;
+                if (isset($aSeen[$iChild]))
+                    continue;
+
+                $aSeen[$iChild] = true;
+                $aIds[] = $iChild;
+                $aParents[] = $iChild;
+            }
+        }
+
+        sort($aIds);
+        return array_slice($aIds, -$iMaxJots);
+    }
+
+    /**
+     * The messages of a thread, oldest first: the message that starts it, then its replies.
+     */
+    public function getReplyThreadJots($iRootId, $iLotId)
+    {
+        $iRootId = (int)$iRootId;
+        $iLotId = (int)$iLotId;
+        if (!$iRootId || !$iLotId)
+            return [];
+
+        $aIds = array_merge([$iRootId], $this->getReplyThreadIds($iRootId, $iLotId));
+
+        return $this->getAll("SELECT * FROM `{$this->CNF['TABLE_MESSAGES']}`
+            WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_ID']}` IN (" . $this->implode_escape($aIds) . ")
+            ORDER BY `{$this->CNF['FIELD_MESSAGE_ID']}`", ['lot' => $iLotId]);
+    }
+
+    /**
+     * Replies in the threads of the given messages, at any depth, deleted ones left out: message id => count,
+     * only for the messages that have replies. One query per level of replies for all the messages.
+     */
+    public function getReplyThreadCounts($aJotIds, $iLotId)
+    {
+        $iLotId = (int)$iLotId;
+        $aJotIds = array_values(array_unique(array_filter(array_map('intval', (array)$aJotIds))));
+        if (empty($aJotIds) || !$iLotId)
+            return [];
+
+        // The walk reads as many replies as ten full threads at most; a page of huge threads shows that much.
+        $iMaxScan = (int)$this->CNF['REPLY-THREAD-MAX-JOTS'] * 10;
+        $iScanned = 0;
+        $aCounts = [];
+        $aRootOf = array_combine($aJotIds, $aJotIds); // a message of the current level => the message its thread starts with
+        for ($i = 0; $i < (int)$this->CNF['REPLY-THREAD-MAX-DEPTH'] && !empty($aRootOf) && $iScanned < $iMaxScan; $i++) {
+            $aChildren = $this->getAll("SELECT `{$this->CNF['FIELD_MESSAGE_ID']}` AS `id`, `{$this->CNF['FIELD_MESSAGE_REPLY']}` AS `reply`, `{$this->CNF['FIELD_MESSAGE_TRASH']}` AS `trash`
+                FROM `{$this->CNF['TABLE_MESSAGES']}`
+                WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot AND `{$this->CNF['FIELD_MESSAGE_REPLY']}` IN (" . $this->implode_escape(array_keys($aRootOf)) . ")
+                LIMIT " . ($iMaxScan - $iScanned), ['lot' => $iLotId]);
+            $iScanned += count($aChildren);
+
+            $aNext = [];
+            foreach ($aChildren as $aChild) {
+                $iRoot = $aRootOf[(int)$aChild['reply']] ?? 0;
+                if (!$iRoot || isset($aRootOf[(int)$aChild['id']]))
+                    continue;
+
+                if (!(int)$aChild['trash'])
+                    $aCounts[$iRoot] = ($aCounts[$iRoot] ?? 0) + 1;
+
+                $aNext[(int)$aChild['id']] = $iRoot;
+            }
+
+            $aRootOf = $aNext;
+        }
+
+        return $aCounts;
+    }
+
+    /**
+     * Whether the conversation shows replies in their threads only, not in its feed.
+     */
+    public function isLotHideReplies($iLotId)
+    {
+        $iLotId = (int)$iLotId;
+        if (!$iLotId)
+            return false;
+
+        if (!isset($this->_aHideReplies[$iLotId]))
+            $this->_aHideReplies[$iLotId] = (bool)$this->getOne("SELECT `{$this->CNF['FLS_HIDE_REPLIES']}` FROM `{$this->CNF['TABLE_LOT_SETTINGS']}` WHERE `{$this->CNF['FLS_ID']}` = :id", ['id' => $iLotId]);
+
+        return $this->_aHideReplies[$iLotId];
+    }
+
+    public function setLotHideReplies($iLotId, $bHide)
+    {
+        if (!(int)$iLotId)
+            return false;
+
+        unset($this->_aHideReplies[(int)$iLotId]);
+        return $this->query("INSERT INTO `{$this->CNF['TABLE_LOT_SETTINGS']}` (`{$this->CNF['FLS_ID']}`, `{$this->CNF['FLS_HIDE_REPLIES']}`) VALUES (:id, :hide)
+            ON DUPLICATE KEY UPDATE `{$this->CNF['FLS_HIDE_REPLIES']}` = VALUES(`{$this->CNF['FLS_HIDE_REPLIES']}`)", ['id' => (int)$iLotId, 'hide' => $bHide ? 1 : 0]) !== false;
     }
 
     public function getUnreadMessages($iProfileId, $iLotId, $mixedLimit = 10)
@@ -1147,10 +1373,11 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if (!$iProfileId)
             return false;
 
-        return $this->getPairs("SELECT `{$this->CNF['FIELD_NEW_UNREAD']}`, `{$this->CNF['FIELD_NEW_LOT']}` 
-                                      FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` 
-                                      WHERE `{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `{$this->CNF['FIELD_NEW_UNREAD']}` > 0                                       
-                                      ", $this->CNF['FIELD_NEW_LOT'], $this->CNF['FIELD_NEW_UNREAD'], array('profile' => $iProfileId));
+        return $this->getPairs("SELECT `n`.`{$this->CNF['FIELD_NEW_LOT']}`, `n`.`{$this->CNF['FIELD_NEW_UNREAD']}`
+                                FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` AS `n`
+                                INNER JOIN `{$this->CNF['TABLE_ENTRIES']}` AS `l` ON `l`.`{$this->CNF['FIELD_ID']}` = `n`.`{$this->CNF['FIELD_NEW_LOT']}`
+                                WHERE `n`.`{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `n`.`{$this->CNF['FIELD_NEW_UNREAD']}` > 0
+                                ", $this->CNF['FIELD_NEW_LOT'], $this->CNF['FIELD_NEW_UNREAD'], array('profile' => $iProfileId));
     }
 
     function getNewJots($iProfileId, $iLotId, $bCount = false)
@@ -1257,11 +1484,26 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if ($iJotId) {
             $iLotId = $iLotId ? $iLotId : $this->getLotByJotId($iJotId);
             $aNewJotInfo = $this->getNewJots($iProfileId, $iLotId);
-            if (empty($aNewJotInfo) || ((int) $aNewJotInfo[$this->CNF['FIELD_NEW_JOT']] > (int) $iJotId))
+            if (empty($aNewJotInfo))
                 return false;
 
-            $iCount = (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}`
-									WHERE `{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `{$this->CNF['FIELD_MESSAGE_ID']}` > :jot
+            // A conversation that keeps replies in their threads counts only what its feed shows: replies after
+            // the last message read there are read in their threads, and can't keep the conversation unread.
+            $bHideReplies = $this->isLotHideReplies($iLotId);
+            $sHidden = $bHideReplies ? " AND " . $this->getFeedReplyFilter('m') : '';
+
+            $iFirstNew = (int) $aNewJotInfo[$this->CNF['FIELD_NEW_JOT']];
+            if ($iFirstNew > (int) $iJotId) {
+                // the first unread message may be a hidden reply: with nothing unread in the feed, all is read
+                if (!$bHideReplies || (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}` AS `m`
+                        WHERE `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `m`.`{$this->CNF['FIELD_MESSAGE_ID']}` >= :first{$sHidden}", ['lot' => $iLotId, 'first' => $iFirstNew]))
+                    return false;
+
+                $iJotId = $iFirstNew;
+            }
+
+            $iCount = (int) $this->getOne("SELECT COUNT(*) FROM `{$this->CNF['TABLE_MESSAGES']}` AS `m`
+									WHERE `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:lot AND `m`.`{$this->CNF['FIELD_MESSAGE_ID']}` > :jot{$sHidden}
 									", array('lot' => $iLotId, 'jot' => $iJotId));
             if ($iCount)
                 return $this->query("REPLACE INTO `{$this->CNF['TABLE_NEW_MESSAGES']}` 
@@ -1956,13 +2198,14 @@ class BxMessengerDb extends BxBaseModGeneralDb
                         ", array('lot_id' => $iLotId));
         }
 
+        $iJotId = $iJVCItemId = 0;
         if ($iJVCId && ($iJVCItemId = $this->addJVCItem($iJVCId, $iProfileId))) {
             $this->updateJVC($iLotId, $this->CNF['FJVC_ACTIVE'], $iJVCItemId);
             $iJotId = $this->addJot($iLotId, '', $iProfileId);
             $this->updateJot($iJotId, $this->CNF['FIELD_MESSAGE_VIDEOC'], $iJVCItemId);
         }
 
-        return array('jitsi_id' => $iJVCId, 'jot_id' => $iJotId, $this->CNF['FJVC_ROOM'] => $sRoom, 'opened' => array_values($aOpened));
+        return array('jitsi_id' => $iJVCId, 'call' => (int) $iJVCItemId, 'jot_id' => $iJotId, $this->CNF['FJVC_ROOM'] => $sRoom, 'opened' => array_values($aOpened));
     }
 
     public function getJotIdByJitsiItem($iJitsiId)
@@ -1983,18 +2226,25 @@ class BxMessengerDb extends BxBaseModGeneralDb
                             `{$this->CNF['FJVCT_FK']}`= :id,
                             `{$this->CNF['FJVCT_PART']}`= :part,
                             `{$this->CNF['FJVCT_JOINED']}`= :part,
-                            `{$this->CNF['FJVCT_START']}` = UNIX_TIMESTAMP()
+                            `{$this->CNF['FJVCT_START']}` = UNIX_TIMESTAMP(),
+                            `{$this->CNF['FJVCT_PROVIDER']}` = :provider
                             ",
             array(
                 'author' => $iProfileId,
                 'id' => $iId,
-                'part' => $iProfileId
+                'part' => $iProfileId,
+                'provider' => (string) $this->CNF['CALLS-PROVIDER'],
             )
         );
 
         return $this->lastId();
     }
 
+    /**
+     * Closes the chat's calls that were left open (a call nobody ended, of a window closed long ago) when a new call
+     * starts. When they really ended is not known, so they end at their start: their messages show no duration.
+     * @return array the messages of those calls, by call ids
+     */
     function closeAllOpenedConversations($iJVCId)
     {
         $aAllOpenedChats = $this->getPairs("SELECT  `j`.`{$this->CNF['FIELD_MESSAGE_ID']}`, `v`.`{$this->CNF['FJVCT_ID']}` as `jot_id` 
@@ -2008,7 +2258,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         $this->query(
             "UPDATE `{$this->CNF['TABLE_JVCT']}`
                                   SET
-                                        `{$this->CNF['FJVCT_END']}`= UNIX_TIMESTAMP()                                        
+                                        `{$this->CNF['FJVCT_END']}`= `{$this->CNF['FJVCT_START']}`
                                   WHERE `{$this->CNF['FJVCT_FK']}`= :id AND `{$this->CNF['FJVCT_END']}`= 0",
             array('id' => $iJVCId)
         );
@@ -2080,18 +2330,24 @@ class BxMessengerDb extends BxBaseModGeneralDb
         );
     }
 
-    function closeJVC($iLotId)
+    /**
+     * Ends the chat's call in progress, only that one.
+     * @param bool $bEndUnknown when it ended is not known (a call left open): it ends at its start, so its message
+     *                          shows no duration rather than the time since it started
+     */
+    public function closeJVC($iLotId, $bEndUnknown = false)
     {
         $aJVC = $this->getJVC($iLotId);
         if (empty($aJVC) || !(int) $aJVC[$this->CNF['FJVC_ACTIVE']])
             return false;
 
+        $sEnd = $bEndUnknown ? "`{$this->CNF['FJVCT_START']}`" : 'UNIX_TIMESTAMP()';
         $this->query(
-            "UPDATE `{$this->CNF['TABLE_JVCT']}` 
-                                        SET                                                    
+            "UPDATE `{$this->CNF['TABLE_JVCT']}`
+                                        SET
                                         `{$this->CNF['FJVCT_JOINED']}`=:joined,
-                                        `{$this->CNF['FJVCT_END']}`= UNIX_TIMESTAMP()                                              
-                                        WHERE `{$this->CNF['FJVCT_ID']}`= :id",
+                                        `{$this->CNF['FJVCT_END']}`= {$sEnd}
+                                        WHERE `{$this->CNF['FJVCT_ID']}`= :id AND `{$this->CNF['FJVCT_END']}` = 0",
             array(
                 'id' => $aJVC[$this->CNF['FJVC_ACTIVE']],
                 'joined' => '',
@@ -2145,6 +2401,21 @@ class BxMessengerDb extends BxBaseModGeneralDb
         return $this->updateJVC($iLotId, $this->CNF['FJVC_NUMBER'], $iJoinedNumber);
     }
 
+    /**
+     * One request at a time starts or joins the chat's call: two members who start one at the same moment end up in
+     * the same call, not in two that close each other.
+     * @return bool false when the lock was not taken in time
+     */
+    public function lockCall($iLotId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(CONCAT(DATABASE(), '.bx_messenger_call_', :lot_id), 5)", array('lot_id' => (int)$iLotId)) === 1;
+    }
+
+    public function unlockCall($iLotId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.bx_messenger_call_', :lot_id))", array('lot_id' => (int)$iLotId));
+    }
+
     function getJVC($iLotId)
     {
         return $this->getRow(
@@ -2162,6 +2433,20 @@ class BxMessengerDb extends BxBaseModGeneralDb
                                     WHERE `{$this->CNF['FJVCT_ID']}`= :id",
             array('id' => $iId)
         );
+    }
+
+    /**
+     * Calls of the messages, by their ids, in one query.
+     * @param array $aIds call item ids
+     * @return array the call items keyed by their ids
+     */
+    public function getJVCItemsByIds($aIds)
+    {
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if (empty($aIds))
+            return array();
+
+        return $this->getAllWithKey("SELECT * FROM `{$this->CNF['TABLE_JVCT']}` WHERE `{$this->CNF['FJVCT_ID']}` IN (" . $this->implode_escape($aIds) . ")", $this->CNF['FJVCT_ID']);
     }
 
     function getActiveJVCItem($iLotId, $sFiled = '')
@@ -3252,6 +3537,10 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
         $sWhere = $sLimit = '';
         $sWhere = "AND `m`.`{$this->CNF['FIELD_MESSAGE_FK']}` = :lot ";
+
+        // The conversation hides replies from its feed: they are in their threads only.
+        if (!empty($aData['hide_replies']))
+            $sWhere .= "AND " . $this->getFeedReplyFilter('m');
 
         $sJoinArea = $sWhereArea = '';
         if ($sArea)

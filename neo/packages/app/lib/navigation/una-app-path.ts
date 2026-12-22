@@ -83,3 +83,9 @@ export function unaAppPath(url: string, unaBase: string): string | null {
     // Collapse leading slashes: `//host` would leave the site.
     return '/' + trimSlashes(pathname, 'start') + (search ? '?' + search : '') + target.hash;
 }
+
+/** File actions need a browser download through the session-aware PHP proxy, outside Next page navigation. */
+export function unaFileDownloadHref(href: string): string | null {
+    const match = /^\/?(?:m\/|modules\/?\?r=)(files\/download\/(?:0|[a-f0-9]{32})\/\d+(?:\.[a-zA-Z0-9_-]*)?)$/.exec(href);
+    return match ? '/api/modules/index.php?r=' + match[1] : null;
+}

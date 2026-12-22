@@ -170,7 +170,7 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
 
     public function getCodeAPI()
     {
-        $aResult = parent::getCodeAPI();
+        $aResult = $this->_addFileFieldsApi(parent::getCodeAPI());
         if(empty($this->_aImageFieldsApi) || empty($this->_aContentInfoApi) || empty($aResult['inputs']))
             return $aResult;
 
@@ -200,6 +200,130 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
                 'file_url' => $sUrl,
             ]];
             $aResult['inputs'][$sField]['value'] = (string)$iFileId;
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * The fields of each attached file (type, versions, main file), which the site draws with its ghost template:
+     * `file_fields` describes them, `values_src[]['fields']` has the values of the stored files.
+     * A field is submitted as `<name>-<file id>`, the main file as `package`.
+     */
+    protected function _addFileFieldsApi($aResult)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $sField = $CNF['FIELD_FILE'];
+        if(empty($aResult['inputs'][$sField]) || !is_array($aResult['inputs'][$sField]))
+            return $aResult;
+
+        if(!in_array($this->aParams['display'] ?? '', [$CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT']], true))
+            return $aResult;
+
+        $aInput = &$aResult['inputs'][$sField];
+
+        $aShowVersion = ['type' => BX_MARKET_FILE_TYPE_VERSION];
+        $aShowUpdate = ['type' => BX_MARKET_FILE_TYPE_UPDATE];
+
+        $aInput['file_fields'] = [
+            ['name' => 'type', 'type' => 'select', 'caption' => $this->_getFileFieldCaptionApi('type'), 'value' => BX_MARKET_FILE_TYPE_VERSION, 'values' => [
+                ['key' => BX_MARKET_FILE_TYPE_VERSION, 'value' => _t('_bx_market_form_entry_input_files_type_version')],
+                ['key' => BX_MARKET_FILE_TYPE_UPDATE, 'value' => _t('_bx_market_form_entry_input_files_type_update')],
+            ]],
+            ['name' => 'version', 'type' => 'text', 'caption' => $this->_getFileFieldCaptionApi('version'), 'value' => '', 'show_if' => $aShowVersion],
+            // Both are chosen from the versions of the product's other files.
+            ['name' => 'version-from', 'type' => 'select', 'caption' => $this->_getFileFieldCaptionApi('version_from'), 'value' => '', 'values_from' => 'version', 'show_if' => $aShowUpdate],
+            ['name' => 'version-to', 'type' => 'select', 'caption' => $this->_getFileFieldCaptionApi('version_to'), 'value' => '', 'values_from' => 'version', 'show_if' => $aShowUpdate],
+            ['name' => $CNF['FIELD_PACKAGE'], 'type' => 'main', 'caption' => $this->_getFileFieldCaptionApi('use_as_main'), 'value' => '', 'show_if' => $aShowVersion],
+        ];
+
+        $iContentId = (int)($aInput['content_id'] ?? 0);
+        if(!$iContentId || empty($aInput['values_src']) || !is_array($aInput['values_src']))
+            return $aResult;
+
+        $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        $iPackage = (int)($aContentInfo[$CNF['FIELD_PACKAGE']] ?? 0);
+
+        $aFiles = $this->_oModule->_oDb->getFile(['type' => 'content_id_key_file_id', 'content_id' => $iContentId]);
+        foreach($aInput['values_src'] as $iIndex => $aFile) {
+            $iFileId = (int)$aFile['file_id'];
+            if(empty($aFiles[$iFileId]))
+                continue;
+
+            $sType = $this->_oModule->getFileType($aFiles[$iFileId]);
+            $bUpdate = $sType == BX_MARKET_FILE_TYPE_UPDATE;
+
+            $aInput['values_src'][$iIndex]['fields'] = [
+                'type' => $sType,
+                'version' => $bUpdate ? '' : $aFiles[$iFileId]['version'],
+                'version-from' => $bUpdate ? $aFiles[$iFileId]['version'] : '',
+                'version-to' => $bUpdate ? $aFiles[$iFileId]['version_to'] : '',
+                $CNF['FIELD_PACKAGE'] => $iPackage == $iFileId ? '1' : '',
+            ];
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * The site's captions end with a colon, the apps' labels don't.
+     */
+    protected function _getFileFieldCaptionApi($sName)
+    {
+        return rtrim(_t('_bx_market_form_entry_input_files_' . $sName), ': ');
+    }
+
+    /**
+     * The submitted main file.
+     * @return int file id, 0 - no main file, false - keep the stored one. The site's form sends nothing when
+     *         the checkbox is off; API and services send nothing when they don't know about the field.
+     */
+    protected function _getPackageValue($aContentInfo = [])
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $mixedValue = BxDolForm::getSubmittedValue($CNF['FIELD_PACKAGE'], $this->aFormAttrs['method'], $this->_aSpecificValues);
+        if($mixedValue === false)
+            $mixedValue = bx_get($CNF['FIELD_PACKAGE']);
+        if($mixedValue === false || $mixedValue === null)
+            return $this->_bIsApi || $this->aFormAttrs['method'] == BX_DOL_FORM_METHOD_SPECIFIC ? false : 0;
+
+        if(!is_array($mixedValue))
+            $mixedValue = [$mixedValue];
+
+        $iFileId = (int)array_pop($mixedValue);
+        return $this->_oModule->isPackageFileAllowed($iFileId, $aContentInfo) ? $iFileId : false;
+    }
+
+    /**
+     * Type and versions to store for a file. What wasn't submitted isn't changed, and a new file is a version.
+     */
+    protected function _getFileParams($iContentId, $iFileId)
+    {
+        $aFile = $this->_oModule->_oDb->getFile(['type' => 'file_id', 'file_id' => $iFileId]);
+        if(empty($aFile) || !is_array($aFile) || (int)$aFile['content_id'] != (int)$iContentId)
+            $aFile = [];
+
+        $sType = $this->getCleanValue('type-' . $iFileId);
+        if(!in_array($sType, [BX_MARKET_FILE_TYPE_VERSION, BX_MARKET_FILE_TYPE_UPDATE], true))
+            $sType = $this->_oModule->getFileType($aFile);
+
+        $aFields = $sType == BX_MARKET_FILE_TYPE_UPDATE ? [
+            'version' => 'version-from-',
+            'version_to' => 'version-to-',
+        ] : [
+            'version' => 'version-'
+        ];
+
+        $aResult = ['type' => $sType];
+        if($sType == BX_MARKET_FILE_TYPE_VERSION)
+            $aResult['version_to'] = ''; // left from when the file was an update
+
+        foreach($aFields as $sColumn => $sPrefix) {
+            $mixedValue = $this->getCleanValue($sPrefix . $iFileId);
+            if($mixedValue !== false && $mixedValue !== null)
+                $aResult[$sColumn] = $mixedValue;
         }
 
         return $aResult;
@@ -288,10 +412,7 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
         if(!empty($this->_aImageFieldsApi))
             $aValsToAdd = array_merge($aValsToAdd, $this->_getImageFieldsApiValues());
 
-        $aPackage = bx_process_input(bx_get($CNF['FIELD_PACKAGE']), BX_DATA_INT);
-        $aValsToAdd[$CNF['FIELD_PACKAGE']] = 0;
-        if(!empty($aPackage) && is_array($aPackage) && ($iFilePackage = array_pop($aPackage)))
-            $aValsToAdd[$CNF['FIELD_PACKAGE']] = $iFilePackage;
+        $aValsToAdd[$CNF['FIELD_PACKAGE']] = (int)$this->_getPackageValue();
 
         $iContentId = parent::insert ($aValsToAdd, $isIgnore);
         if(!empty($iContentId)) {
@@ -355,10 +476,8 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
                 }
         }
 
-        $aPackage = bx_process_input(bx_get($CNF['FIELD_PACKAGE']), BX_DATA_INT);
-        $aValsToAdd[$CNF['FIELD_PACKAGE']] = 0;
-        if(!empty($aPackage) && is_array($aPackage) && ($iFilePackage = array_pop($aPackage)))
-            $aValsToAdd[$CNF['FIELD_PACKAGE']] = $iFilePackage;
+        if(($mixedPackage = $this->_getPackageValue($aContentInfoOld)) !== false)
+            $aValsToAdd[$CNF['FIELD_PACKAGE']] = $mixedPackage;
 
         $iResult = parent::update ($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
         if($iResult !== false)
@@ -435,26 +554,7 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
                     break;
 
         	case $this->_oModule->_oConfig->CNF['OBJECT_STORAGE_FILES']:
-                    $aParams = array(
-                        'type' => $this->getCleanValue('type-' . $iFileId)        			
-                    );
-
-                    switch ($aParams['type']) {
-                        case BX_MARKET_FILE_TYPE_VERSION:
-                            $aParams = array_merge($aParams, array(
-                                'version' => $this->getCleanValue('version-' . $iFileId),
-                            ));
-                            break;
-
-                        case BX_MARKET_FILE_TYPE_UPDATE:
-                            $aParams = array_merge($aParams, array(
-                                'version' => $this->getCleanValue('version-from-' . $iFileId),
-                                'version_to' => $this->getCleanValue('version-to-' . $iFileId),
-                            ));
-                            break;
-                    }
-
-                    $this->_oModule->_oDb->associateFileWithContent($iContentId, $iFileId, $aParams);
+                    $this->_oModule->_oDb->associateFileWithContent($iContentId, $iFileId, $this->_getFileParams($iContentId, $iFileId));
                     break;
         }
     }

@@ -482,7 +482,7 @@ export function NeoButtonExpoUI(props: NeoButtonExpoUIProps) {
               action();
           }
         : undefined;
-    const { press, hostPress, touchHandlers } = useNativeButtonPress(firePress);
+    const { press, hostPress, touchHandlers } = useNativeButtonPress(firePress, pressInOnly);
 
     const imageModifiers = (sfSymbol && iconEffect)
         ? [symbolEffect(iconEffect as Parameters<typeof symbolEffect>[0], {

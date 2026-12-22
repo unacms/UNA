@@ -78,7 +78,7 @@ class BxBaseScoreServices extends BxDol
             return ['code' => BX_DOL_OBJECT_ERR_NOT_AVAILABLE];
 
         $oScore = BxDolScore::getObjectInstance($aParams['s'], $aParams['o']);
-        if(!$oScore || !$oScore->isEnabled())
+        if(!$oScore || !$oScore->isEnabled() || !$oScore->isAllowedVoteViewVoters())
             return ['code' => BX_DOL_OBJECT_ERR_NOT_AVAILABLE];
 
         $aValues = $oScore->getQueryObject()->getPerformedBy($oScore->getId());

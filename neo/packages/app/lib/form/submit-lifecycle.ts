@@ -7,6 +7,17 @@
 
 export const FORM_SUBMIT_SETTLE_DELAY_MS = 1000;
 
+// The login API returns "/" on success. Only the configured inbox can replace
+// that default. Never navigate to a URL supplied by the query string.
+export function formRedirectPath(uri: string | undefined, name: string, search: string, inbox?: string): string {
+    if (uri && uri !== '/') return uri;
+    if (uri === '/' && name === 'sys_login' && search && inbox && /^\/[a-zA-Z0-9_-]+$/.test(inbox)) {
+        const targets = new URLSearchParams(search).getAll('relocate');
+        if (targets.length === 1 && targets[0] === inbox) return inbox;
+    }
+    return '/home';
+}
+
 export type FormSubmitEvent = {
     action: string;
     formInstanceId?: string | null;

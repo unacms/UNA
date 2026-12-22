@@ -113,9 +113,9 @@ class BxCnvModule extends BxBaseModTextModule
      * Delete whole conversation for all users by content id
      * @return error string on error, or empty string on success
      */
-    public function deleteConvoForever ($iContentId)
+    public function deleteConvoForever ($iContentId, $iProfileId = 0)
     {
-        return $this->_oDb->deleteConvo((int)$iContentId);
+        return $this->_oDb->deleteConvo((int)$iContentId, $iProfileId);
     }
 
     public function actionMarkUnread($iContentId)

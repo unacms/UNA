@@ -23,6 +23,32 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testCarouselControlsLeaveDiscussionLinksClickable(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+
+        $this->assertMatchesRegularExpression('/\.unaca-cc\s*\{[^}]*pointer-events:\s*none\s*;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.unaca-c\s*\{[^}]*pointer-events:\s*auto\s*;/', $sCss);
+    }
+
+    public function testCarouselUsesNativeScrollingUntilInitialized(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+        $sJs = self::read('modules/boonex/forum/js/carusel.js');
+
+        $this->assertMatchesRegularExpression('/\.unaca:not\(\.unaca-ready\) \.unaca-cc[^{]*\{[^}]*display:\s*none;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.unaca:not\(\.unaca-ready\) \.unaca-t[^{]*\{[^}]*overflow-x:\s*auto/', $sCss);
+        $this->assertStringContainsString(".closest('.unaca').addClass('unaca-ready')", $sJs);
+    }
+
+    public function testCarouselAlignsCardsOnlyForKeyboardFocus(): void
+    {
+        $sCss = self::read('modules/boonex/forum/template/css/carusel.css');
+
+        $this->assertMatchesRegularExpression('/\.unaca-t:has\(:focus-visible\)\s*\{[^}]*--tw-scroll-snap-strictness:\s*mandatory;/', $sCss);
+        $this->assertMatchesRegularExpression('/\.unaca-t:has\(:focus-visible\) > div\s*\{[^}]*scroll-snap-align:\s*start;/', $sCss);
+    }
+
     public function testStaleArtificerForumGalleryOverrideIsRemoved(): void
     {
         $this->assertFileDoesNotExist(
@@ -141,9 +167,9 @@ class DiscussionCardConsolidationTest extends PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('rounded-md', $sMore);
 
         $sTailwind = self::read('template/css/tailwind.css');
-        $this->assertStringContainsString('> li:not(.bx-stl-mil-sm)', $sTailwind, 'p-0 must not wipe out px-3 on li.bx-stl-mil-sm (Created | Commented tabs).');
+        $this->assertStringContainsString('> li:not(.bx-stl-mil-sm)', $sTailwind, 'p-0 must not wipe out the tab padding on li.bx-stl-mil-sm (Created | Commented tabs).');
         $this->assertStringContainsString('> li.bx-stl-mil-sm > a {', $sTailwind);
-        $this->assertStringContainsString('@apply flex items-center justify-center h-full px-3', $sTailwind);
+        $this->assertMatchesRegularExpression('/> li\.bx-stl-mil-sm > a \{\s*@apply flex items-center justify-center h-full [^;]+;\s*padding-inline: var\(--bx-tab-padding\);/', $sTailwind);
     }
 
     public function testNeoScoresAndForumCardsMatchWave1Spec(): void

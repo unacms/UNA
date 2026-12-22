@@ -6,7 +6,7 @@
 #
 #   1. takes the previous release's install SQL and migrations from its tag
 #   2. writes the baselines to tmp/fold/out (scripts/release/fold.php)
-#   3. checks them on scratch databases: the previous release's install SQL with the baselines run twice,
+#   3. applies the recorded patches to a copy and checks that copy on scratch databases: the previous release's install SQL with the baselines run twice,
 #      and this tree's install SQL with them run once, each compared with this tree's install SQL. What
 #      remains is listed: the .php migrations' deliberate differences for updated sites, or a bug to fix
 #   4. runs the migrations the baselines replace on a copy of the previous release's database too, and compares
@@ -43,11 +43,27 @@ git rev-parse -q --verify "refs/tags/$from" > /dev/null || die "no tag $from"
 [ -z "$write" ] || [ -z "$(git status --porcelain -- migrations modules)" ] || die "migrations or modules have changes; commit them first"
 
 old=tmp/fold/old-$from
-rm -rf "$old" tmp/fold/out tmp/fold/migrations && mkdir -p "$old"
+rm -rf "$old" tmp/fold/out tmp/fold/patched tmp/fold/migrations && mkdir -p "$old"
 git archive "refs/tags/$from" install/sql migrations modules/system/install/sql ':(glob)modules/*/*/install/**' ':(glob)modules/*/*/migrations/**' | tar -x -C "$old"
 
 echo "== Baselines (tmp/fold/out)"
 $php scripts/release/fold.php --release "$release" --from "$from" --old "$old" --date "$date" --out tmp/fold/out --originals tmp/fold/migrations
+
+# Keep the raw output for refreshing patches, and test the files that --write will ship.
+cp -R tmp/fold/out tmp/fold/patched
+scripts/release/fold-patches.sh "$release" --scratch
+scripts/release/fold-patches.sh "$release" --scratch --check
+
+# --check exits 1 for reported differences. A failed comparison must never look like an empty report.
+compare_fold() {
+    local report=$1 status=0
+    shift
+    $php scripts/release/fold.php --check fold_check "$@" > "$report" || status=$?
+    cut -c1-300 "$report"
+    if [ "$status" -ne 0 ] && ! { [ "$status" -eq 1 ] && [ -s "$report" ]; }; then
+        die "comparison failed for $report (exit $status)"
+    fi
+}
 
 failed=
 echo "== Check: the previous release's install SQL and the migrations the baselines replace"
@@ -58,11 +74,11 @@ for base in old new; do
     echo "== Check: the $base release's install SQL and the baselines"
     $php scripts/release/fold.php --copy "fold_$base" fold_check
     UNA_DB_NAME=fold_check UNA_DB_USER=${FOLD_USER:-root} UNA_DB_PWD=${FOLD_PASS:-root} UNA_SKIP_REDIRECT=1 \
-        UNA_SKIP_INSTALL_FOLDER_CHECK=1 UNA_SKIP_MINIMAL_REQUIREMENTS=1 $php scripts/release/fold-apply.php tmp/fold/out || failed=1
-    $php scripts/release/fold.php --check fold_check | tee "tmp/fold/check-$base.txt" | cut -c1-300 || true
+        UNA_SKIP_INSTALL_FOLDER_CHECK=1 UNA_SKIP_MINIMAL_REQUIREMENTS=1 $php scripts/release/fold-apply.php tmp/fold/patched || failed=1
+    compare_fold "tmp/fold/check-$base.txt"
     if [ "$base" = old ]; then
         echo "== Check: the baselines against the migrations (Fold::SITE_TABLES)"
-        $php scripts/release/fold.php --check fold_check --against fold_migrated | tee tmp/fold/check-migrations.txt | cut -c1-300 || true
+        compare_fold tmp/fold/check-migrations.txt --against fold_migrated
     fi
 done
 [ -z "$failed" ] || die "a baseline failed to run; nothing written"

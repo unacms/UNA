@@ -11,12 +11,15 @@ export type ConvoSettingsData = {
     title?: string;
     options: { key: string; value: string }[];
     values: string[];
+    /** Replies only in their threads: the feed shows the messages that start them. */
+    hide_replies?: { title: string; value: number | string };
 };
 
 type ConvoSettingsProps = {
     lotId: string | number;
     settings: ConvoSettingsData;
-    onSaved: () => void;
+    /** With the thread setting: its saved value. */
+    onSaved: (hideReplies?: boolean) => void;
     onError: (message: string) => void;
 };
 
@@ -24,6 +27,7 @@ type ConvoSettingsProps = {
 export default function ConvoSettings({ lotId, settings, onSaved, onError }: ConvoSettingsProps) {
     const { t } = useTranslation();
     const [values, setValues] = useState<string[]>(settings.values || []);
+    const [hideReplies, setHideReplies] = useState(Number(settings.hide_replies?.value) === 1);
     const [saving, setSaving] = useState(false);
 
     const toggle = (key: string) => {
@@ -33,11 +37,11 @@ export default function ConvoSettings({ lotId, settings, onSaved, onError }: Con
     const save = async () => {
         setSaving(true);
         try {
-            const params = encodeURIComponent(JSON.stringify({ lot: lotId, options: values }));
+            const params = encodeURIComponent(JSON.stringify({ lot: lotId, options: values, ...(settings.hide_replies ? { hide_replies: hideReplies ? 1 : 0 } : {}) }));
             const response = await fetcher('/api.php?r=bx_messenger/save_convo_settings/Services&params=' + params);
             if (response?.data?.code == 0) {
                 playCue('success', { emphasis: 'subtle' });
-                onSaved();
+                onSaved(settings.hide_replies ? hideReplies : undefined);
             }
             else {
                 playCue('error');
@@ -53,13 +57,19 @@ export default function ConvoSettings({ lotId, settings, onSaved, onError }: Con
             {settings.title ? <Text className="text-muted-foreground text-sm font-medium">{settings.title}</Text> : null}
             <View className="gap-1">
                 {settings.options.map((option) => (
-                    <Row key={option.key} className="min-h-11 items-center justify-between gap-3 rounded-xl px-3">
+                    <Switch key={option.key} size="small" label={option.value}
+                        className="min-h-11 justify-between gap-3 rounded-xl px-3 web:hover:bg-muted"
+                        value={values.includes(option.key)} onValueChange={() => toggle(option.key)}>
                         <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium">{option.value}</Text>
-                        <View className="shrink-0">
-                            <Switch value={values.includes(option.key)} onValueChange={() => toggle(option.key)} label={option.value} />
-                        </View>
-                    </Row>
+                    </Switch>
                 ))}
+                {settings.hide_replies ? (
+                    <Switch size="small" label={settings.hide_replies.title}
+                        className="min-h-11 justify-between gap-3 rounded-xl px-3 web:hover:bg-muted"
+                        value={hideReplies} onValueChange={setHideReplies}>
+                        <Text className="flex-1 min-w-0 text-popover-foreground text-sm font-medium">{settings.hide_replies.title}</Text>
+                    </Switch>
+                ) : null}
             </View>
             <Row className="justify-end">
                 <NeoButton style="borderedProminent" controlSize="regular" loading={saving} label={t('Save')} onPress={save} />

@@ -3,15 +3,15 @@
     <div class="bx-messenger-conference-call-thumb">
         <img class="bx-def-round-corners rounded-full" src="__thumb__" />
     </div>
-    <div class="bx-messenger-conference-call-buttons bx-def-font-large">
-       <a href="javascript:void(0);" onclick="oMessenger.onHangUp(this, __id__);">
-            <i class="sys-icon sys-colored phone-off col-red1 bx-def-label"></i>
-       </a>
-        <a href="javascript:void(0);" onclick="oMessenger.getCall(this, __id__, '__room__', true);">
-            <i class="sys-icon sys-colored phone col-green1 bx-def-label"></i>
-        </a>
-        <a href="javascript:void(0);" onclick="oMessenger.getCall(this, __id__, '__room__');">
-            <i class="sys-icon sys-colored video col-gray bx-def-label"></i>
-        </a>
+    <div class="bx-messenger-conference-call-buttons">
+        <button type="button" class="bx-messenger-call-btn bx-messenger-call-btn-decline" title="<bx_text_attribute:_bx_messenger_call_decline />" aria-label="<bx_text_attribute:_bx_messenger_call_decline />" onclick="oMessenger.onHangUp(this, __id__);">
+            <i class="sys-icon phone-off"></i>
+        </button>
+        <button type="button" class="bx-messenger-call-btn bx-messenger-call-btn-accept" title="<bx_text_attribute:_bx_messenger_call_answer_audio />" aria-label="<bx_text_attribute:_bx_messenger_call_answer_audio />" onclick="oMessenger.getCall(this, __id__, '__room__', true);">
+            <i class="sys-icon phone"></i>
+        </button>
+        <button type="button" class="bx-messenger-call-btn bx-messenger-call-btn-accept" title="<bx_text_attribute:_bx_messenger_call_answer_video />" aria-label="<bx_text_attribute:_bx_messenger_call_answer_video />" onclick="oMessenger.getCall(this, __id__, '__room__');">
+            <i class="sys-icon video"></i>
+        </button>
     </div>
 </div>

@@ -1,7 +1,7 @@
 /**
  * Static browse renderer (`browse_simple` in elements/_map).
  *
- * Does not fetch or paginate: maps already-loaded `data.data` items to Unit
+ * Renders UNA paging links when supplied and maps already-loaded `data.data` items to Unit
  * cards. Views: list (default), row, gallery (`BrowseSimpleView`). Optional
  * `limit_by`.
  *
@@ -16,10 +16,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Unit from 'app/components/unit'
+import GuestPaging from './guest-paging'
+import { SuggestionPreview } from 'app/components/units/suggestion-preview'
 import Galery from 'app/ui/molecules/content/gallery'
 import EmptyState from 'app/ui/molecules/misc/empty-state'
 import { View, Row } from 'app/design/view'
 import { layoutForList } from 'app/customization/functions'
+import { UNIFIED_CARD_LIST_SURFACE_CLASS } from 'app/lib/list-layout'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import {
     hasAnyBrowseSimpleItems,
@@ -102,6 +105,8 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         normalizedData.module === 'bx_forum' &&
         effectiveView === BrowseSimpleView.Row;
 
+    const isSuggestionPreview = unitType === 'general-profile-list' &&
+        limitedData.some(item => item?.suggestion_count !== undefined);
     const items = limitedData.map((item, index) => {
         const unitProps = {
             unit: unitType,
@@ -114,7 +119,8 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
             data: item
         };
 
-        const itemKey = getItemKey?.(item) ?? index;
+        // Keep the action state with its profile when a preview rotates.
+        const itemKey = getItemKey?.(item) ?? (isSuggestionPreview && item?.id != null ? `${item.module}:${item.id}` : index);
         const unitElement = <Unit key={`item${itemKey}`} {...unitProps} />;
 
         return effectiveView === BrowseSimpleView.Row ? (
@@ -137,14 +143,23 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         content = <Galery autoscroll={autoscroll} items={items} />;
     } else if (effectiveView === BrowseSimpleView.Row) {
         content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
+    } else if (isSuggestionPreview) {
+        content = <SuggestionPreview layout={layout}>{items}</SuggestionPreview>;
     } else if (isForumList) {
         content = (
-            <View className="@container/list w-full rounded-card bg-card/60 shadow-card-outline dark:shadow-card-outline-deep overflow-hidden divide-y divide-border/60">
+            <View className={`@container/list ${UNIFIED_CARD_LIST_SURFACE_CLASS}`}>
                 {items}
             </View>
         );
     } else {
         content = <View className="w-full gap-0.5">{items}</View>;
     }
-    return <BlockWrapper {...wrapperProps}>{content}</BlockWrapper>;
+    return (
+        <BlockWrapper {...wrapperProps}>
+            {content}
+            {!hasTabs && !normalizedLimit && normalizedData.guest_pagination
+                ? <GuestPaging links={normalizedData.guest_pagination} />
+                : null}
+        </BlockWrapper>
+    );
 }

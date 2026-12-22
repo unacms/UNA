@@ -166,6 +166,9 @@ class BxBaseModProfileAlertsResponse extends BxBaseModGeneralAlertsResponse
 
         $iSender = $oAlert->aExtras['initiator'];
         $oSender = BxDolProfile::getInstance($iSender);
+        if(!$oSender || ((int)$oRecipient->getAccountId() > 0 && (int)$oRecipient->getAccountId() === (int)$oSender->getAccountId()))
+            return;
+
         sendMailTemplate($CNF['EMAIL_FRIEND_REQUEST'], 0, $iRecipient, array(
             'SenderUrl' => $oSender->getUrl(),
             'SenderDisplayName' => $oSender->getDisplayName(),

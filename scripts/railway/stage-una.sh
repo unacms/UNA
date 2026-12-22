@@ -16,5 +16,6 @@ unzip -q "$packages"/*.zip -d "$unpacked"
 pkg_dir=$(find "$unpacked" -mindepth 1 -maxdepth 1 -type d | head -n 1)
 cp -a "$pkg_dir"/. "$out"/
 cp "$here"/Dockerfile "$here"/entrypoint.sh "$here"/railway.toml "$here"/.railwayignore \
-    "$here"/configure.php "$here"/seed.php "$here"/languages.php "$out"/
+    "$here"/configure.php "$here"/seed.php "$here"/languages.php \
+    "$here"/modules.php "$here"/reset.php "$out"/
 chmod +x "$out"/entrypoint.sh

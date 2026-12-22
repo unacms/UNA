@@ -31,6 +31,7 @@ import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { layoutForList } from 'app/customization/functions'
+import { isUnifiedCardListEndpoint, UNIFIED_CARD_LIST_SURFACE_CLASS } from 'app/lib/list-layout'
 import Galery from 'app/ui/molecules/content/gallery'
 import { NeoButtonLink } from 'app/design/controls'
 import { useWindowHeight } from 'app/context/measure';
@@ -44,7 +45,8 @@ import { setListScrollOffset } from 'app/lib/cache/list-scroll-cache'
 import { resolveBrowseEmptyState, shouldShowEmptyState, showsNextPageSkeleton, socketChannelForList, useUniListQuery } from 'app/lib/browse-query'
 import { components } from 'app/components/registry';
 import { BrowseItem } from 'app/lib/common-helpers'
-import { useIsDesktop } from 'app/context/measure';
+import { guestFeaturedPage } from 'app/lib/browse-query/guest-page'
+import { useHydrated, useIsDesktop } from 'app/context/measure';
 import { BlockTitle } from 'app/ui/molecules/page/page-block'
 const blockTheme = appSetting('theme', 'blocks');
 const AT_TOP_SCROLL_THRESHOLD = 50;
@@ -53,13 +55,22 @@ const SKELETON_DELAY_MS = 250;
 /** Holds the list hidden, drawing nothing, until the skeletons are due. */
 const BLANK_PRELOAD = <View />;
 
+import { SwitchableFeed } from './feed-controls'
+
 export default function Browse(props) {
+    if (props.legacyFeeds || props.data?.params?.feed_switcher)
+        return <SwitchableFeed {...props} List={BrowseList} />
+    return <BrowseList {...props} />
+}
+
+function BrowseList(props) {
 
     const isWeb = Platform.OS === 'web'
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser();
     const Form = components['element']['form'];
     const isDesktop = useIsDesktop();
+    const hydrated = useHydrated();
     const uniRef = useRef()
     const isFocused = useIsFocused();
     const isFocusedRef = useRef(isFocused);
@@ -164,6 +175,11 @@ export default function Browse(props) {
         [qKeyUri, qKeyRequestUrl, qKeyUserId, qKeyCachePrefix, paramsKey]
     )
 
+    // The initial guest entry remounts the sidebar below the comments on
+    // smaller screens. Use the embedded first page on both sides of that move.
+    const guestPage = isWeb && !currentUser && (props.initialGuestEntry || (props.sidebar && !hydrated))
+        ? guestFeaturedPage(data, props.block?.source, props.params)
+        : undefined;
     const {
         status,
         pagesData,
@@ -178,6 +194,7 @@ export default function Browse(props) {
         listReady,
     } = useUniListQuery({
         queryKey: qKey,
+        guestPage,
         requestUrl: data.request_url,
         defaultParams: defParams,
         enabled: !!data.request_url,
@@ -227,6 +244,7 @@ export default function Browse(props) {
     )
 
     const layout = layoutForList(data.module);
+    const stackedCards = props.stackFeatured && props.sidebar && !isOneLine;
     // The inside title lines up with the cards: its row takes the list items' spacing classes
     // (container-query paddings and margins from `layoutForList`), without their widths.
     const titleInset = useMemo(
@@ -346,6 +364,10 @@ export default function Browse(props) {
             const limitedItems = props.extraProps?.limit
                 ? uniqueItems.slice(0, props.extraProps?.limit)
                 : (isOneLine && !props.noContainer) ? uniqueItems.slice(0, numColumns) : uniqueItems
+            const multiColumn = isOneLine && numColumns > 1;
+            const margin = multiColumn ? appSetting('browse', 'margin') : '';
+            const itemWidth = multiColumn ? 'p-2 w-1/' + numColumns : 'w-full';
+            const itemClass = stackedCards ? `${layout} lg:contents` : `${margin} ${data.unit === 'feed' ? '' : itemWidth}`;
             contentElement = limitedItems.map((item, index) => {
                 if (props.noContainer) {
                     return (<Unit
@@ -361,9 +383,8 @@ export default function Browse(props) {
                         data={item}
                     />);
                 }
-                const margin = isOneLine && numColumns > 1 ? appSetting('browse', 'margin') : '';
                 return (
-                    <View key={`item${index}`} className={`${margin} ${data.unit !== 'feed' ? (isOneLine && numColumns > 1 ? ' p-2 w-1/' + numColumns : 'w-full') : ''}`}>
+                    <View key={`item${index}`} className={itemClass}>
                         <Unit
                             unit={data.unit ? data.unit : ''}
                             mode={unitMode}
@@ -437,11 +458,14 @@ export default function Browse(props) {
         ListHeaderComponent = () => filterElement
     }
 
+    const isUnifiedCardList = isWeb && isUnifiedCardListEndpoint(data, unitMode) && numColumns <= 1
+
     const uniListProps = {
         preloadComponent: PreloadComponent,
         refer: uniRef,
         layout: layout,
         mode: layout == 'w-full' ? 'simple' : '',
+        listClassName: isUnifiedCardList ? UNIFIED_CARD_LIST_SURFACE_CLASS : undefined,
         data: dataItems,
         unit: data.unit,
         height: isWeb ? (props?.isInPanel ? windowHeight - 64 : props?.height) : props?.height,
@@ -450,6 +474,7 @@ export default function Browse(props) {
         isInPanel: props?.isInPanel,
         maxToRenderPerBatch: 10,
         initialNumToRender: 10,
+        ...(guestPage && props.stackFeatured && !props.sidebar ? { initialItemCount: guestPage.data.length } : {}),
         no_scroll: props.no_scroll,
         onRefresh: refetch,
         refreshing: isRefetching,
@@ -509,7 +534,7 @@ export default function Browse(props) {
                         </Row>
                     )}
                     {isDesktop && filterElement}
-                    <View className={`w-full ${!isOneLine || numColumns <= 1 ? 'gap-0.5' : ''}`}>
+                    <View className={stackedCards ? 'w-full sm:max-lg:flex-row sm:max-lg:flex-wrap lg:gap-0.5' : `w-full ${!isOneLine || numColumns <= 1 ? 'gap-0.5' : ''}`}>
                     {contentElement}
                     </View>
                 </View>

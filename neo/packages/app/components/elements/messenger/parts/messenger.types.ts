@@ -70,6 +70,10 @@ export type Jot = Loose & {
     lot_hash?: string;
     reply?: number | string;
     reply_message?: string;
+    /** Replies in the thread this message starts (0 for a reply). */
+    replies?: number | string;
+    /** A reply: the message that starts its thread. */
+    thread?: number | string;
     saved?: number;
     /** Images, shown in the carousel. */
     files?: Loose[];
@@ -78,6 +82,19 @@ export type Jot = Loose & {
     menu?: ApiMenu;
     reactions?: Loose;
     author_data?: ProfileData;
+    /** A video call message: who started the call, when (unix time), and whether it goes on. */
+    call?: JotCall | null;
+};
+
+export type JotCall = {
+    /** The chat's id (start_call takes it); the message's lot_id is the chat's hash. */
+    lot?: number;
+    author: number;
+    start: number;
+    end: number;
+    active: number;
+    /** 1 while the call goes on and the apps can join it (a LiveKit call). */
+    joinable?: number;
 };
 
 /** Unread on opening a talk: the 'new messages' line. */

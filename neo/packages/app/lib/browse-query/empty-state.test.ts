@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveBrowseEmptyState, shouldShowEmptyState } from './empty-state.ts';
+import { hasEmptyCommentPage, resolveBrowseEmptyState, shouldShowEmptyState } from './empty-state.ts';
 
 test('shows empty state when list is ready, empty, and has no next page (false or undefined)', () => {
     assert.equal(
@@ -80,4 +80,13 @@ test('resolveBrowseEmptyState respects Studio custom overrides and API fallback'
     assert.equal(resolveBrowseEmptyState(defaultPage, response), response);
     assert.equal(resolveBrowseEmptyState(defaultPage, null), defaultPage);
     assert.equal(resolveBrowseEmptyState(null, null), null);
+});
+
+test('only an explicit zero and an empty list establish an empty comment thread', () => {
+    assert.equal(hasEmptyCommentPage({ total_count: 0, data: [] }), true);
+    assert.equal(hasEmptyCommentPage(undefined), false);
+    assert.equal(hasEmptyCommentPage({ total_count: 0 }), false);
+    assert.equal(hasEmptyCommentPage({ data: [] }), false);
+    assert.equal(hasEmptyCommentPage({ total_count: 3, data: [] }), false);
+    assert.equal(hasEmptyCommentPage({ total_count: 0, data: [{ id: 1 }] }), false);
 });

@@ -25,6 +25,9 @@ echo "== System patch"
 manage -c update -o "patch=/opt/una/tmp/patch/$(ls "$site/tmp/patch" | head -n 1)/"
 "$here/site.sh" sql "$name" "SELECT CONCAT('system version: ', version) FROM sys_modules WHERE name = 'system'"
 
+actual=$("$here/site.sh" sql "$name" "SELECT version FROM sys_modules WHERE name = 'system'")
+[ "$actual" = "$version" ] || { echo "Expected system $version, got $actual" >&2; exit 1; }
+
 echo "== Module packs"
 installed=$("$here/site.sh" sql "$name" "SELECT name FROM sys_modules")
 modules=
@@ -46,3 +49,9 @@ chmod -R a+rwX "$site/modules"
 if [ -n "$modules" ]; then
     manage -c update_modules -o "${modules#,}"
 fi
+
+echo "== Installed versions and migration failures"
+"$here/site.sh" sql "$name" "SELECT name, version, path FROM sys_modules" > "$base/versions.tsv"
+python3 "$here/versions.py" "$repo" "$version" "$base/versions.tsv"
+failed=$("$here/site.sh" sql "$name" "SELECT COUNT(*) FROM sys_migrations WHERE status='failed'")
+[ "$failed" = 0 ] || { echo "$failed failed migrations" >&2; exit 1; }

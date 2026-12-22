@@ -86,8 +86,22 @@ div.bx-messenger-conference-call .bx-messenger-conference-call-buttons{
 	@apply flex w-full items-center justify-evenly;
 }
 
-div.bx-messenger-conference-call .bx-messenger-conference-call-buttons i {
-	@apply text-center p-2 rounded-[1.25rem] min-w-[2.5rem] text-xl;
+/* Answer and decline: round buttons with a white Lucide icon */
+div.bx-messenger-conference-call .bx-messenger-call-btn {
+	@apply flex items-center justify-center w-12 h-12 rounded-full border-0 p-0 cursor-pointer text-white transition-colors;
+}
+
+div.bx-messenger-conference-call .bx-messenger-call-btn svg,
+div.bx-messenger-conference-call .bx-messenger-call-btn i.sys-icon {
+	@apply w-6 h-6;
+}
+
+div.bx-messenger-conference-call .bx-messenger-call-btn-decline {
+	@apply bg-red-600 hover:bg-red-700;
+}
+
+div.bx-messenger-conference-call .bx-messenger-call-btn-accept {
+	@apply bg-green-600 hover:bg-green-700;
 }
 
 div.bx-messenger-conference-call > div {
@@ -138,10 +152,6 @@ div.bx-messenger-conference-call > div {
 	line-height: 1rem !important;
 	font-size: 0.8rem !important;
 	right: -1.1rem;
-}
-
-div.bx-messenger-conference-call .bx-messenger-conference-call-buttons i{
-	line-height: 1.5rem;
 }
 
 @media (max-width:480px){

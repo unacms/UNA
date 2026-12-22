@@ -1,0 +1,18 @@
+<div class="bx-base-pofile-unit-with-cover bx-suggestion-row box-border">
+    <a class="bx-suggestion-photo rounded-full overflow-hidden" href="__content_url__" onclick="__content_click__" aria-hidden="true" tabindex="-1">
+        <bx_if:show_thumbnail>
+            <bx_if:show_thumb_image><img class="w-full h-full object-cover" loading="lazy" src="__thumb_url__" alt="" /></bx_if:show_thumb_image>
+            <bx_if:show_thumb_letter><span class="flex items-center justify-center w-full h-full font-semibold text-white" style="--bx-card-letter:__color__">__letter__</span></bx_if:show_thumb_letter>
+        </bx_if:show_thumbnail>
+    </a>
+    <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-1">
+            <a class="truncate text-sm font-semibold hover:underline" href="__content_url__" onclick="__content_click__">__title__</a>
+            __badges__
+        </div>
+        <bx_if:summary>
+            <div class="flex items-center gap-1 text-xs bx-def-font-grayed">__avatars__<span class="truncate">__count__</span></div>
+        </bx_if:summary>
+    </div>
+    <bx_if:meta><div class="bx-menu-btn-size-small flex-none">__meta__</div></bx_if:meta>
+</div>

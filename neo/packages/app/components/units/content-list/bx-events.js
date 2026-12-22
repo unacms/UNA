@@ -1,3 +1,4 @@
+import { useHydrated } from 'app/context/measure'
 import { formatDateInterval, useDateLocaleTag } from 'app/lib/util'
 import { useTranslation } from 'react-i18next'
 import { UnitProfileCard } from 'app/components/units/helpers'
@@ -6,11 +7,12 @@ import { UnitProfileCard } from 'app/components/units/helpers'
 // name, the date, who is going and interested, then Attend and Follow.
 export default function Unit({ data, unitType, module }) {
     const { t } = useTranslation()
+    const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     // A skeleton keeps the date's line, so the card does not grow when it loads.
     let subtitle = data?.skeleton ? ' ' : null
     if (data?.date_start)
-        subtitle = formatDateInterval(data.date_start, data.date_end, t, dateLocaleTag)
+        subtitle = formatDateInterval(data.date_start, data.date_end, t, dateLocaleTag, hydrated ? undefined : 'UTC')
 
     return (
         <UnitProfileCard

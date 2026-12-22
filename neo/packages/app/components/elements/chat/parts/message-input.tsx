@@ -4,6 +4,7 @@ import { View, Row } from 'app/design/view';
 import { useIsDesktop } from 'app/context/measure';
 import { hasLiquidGlass } from 'app/lib/util';
 import { GlassSurface } from 'app/ui/atoms/glass-surface';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 
 const isWeb = Platform.OS === 'web';
 
@@ -45,17 +46,30 @@ export function focusInputOnMouseDown(e: { target: unknown; currentTarget: unkno
 
 export function MessageInput({ expanded, avatar, actions, header, footer, children }: MessageInputProps) {
     const isDesktop = useIsDesktop();
+    const webGlass = useWebGlassConfig();
     const growFromBottom = !isDesktop;
     const rounded = expanded ? 'rounded-2xl' : 'rounded-full';
-    // iOS 26: Liquid Glass that grows with the editor; elsewhere a translucent card.
+    // iOS 26: native SwiftUI Liquid Glass; Web: WebGL2 frosted Liquid Glass (`GlassSurface` + CSS fallback).
+    const useWebLiquidGlass = isWeb && webGlass.effect === 'liquid';
+    const useGlassSurface = hasLiquidGlass || useWebLiquidGlass;
     const surface = hasLiquidGlass ? '' : 'bg-popover/80 backdrop-blur-lg shadow-btn-glass dark:shadow-btn-glass-deep';
 
     return (
         <View
             className={`w-full flex-auto web:cursor-text ${surface} ${rounded}`}
-            {...(isWeb ? { onMouseDown: focusInputOnMouseDown } : null)}
+            {...(isWeb ? { ...(useWebLiquidGlass ? { 'data-glass-host': '' } : null), onMouseDown: focusInputOnMouseDown } : null)}
         >
-            {hasLiquidGlass ? <GlassSurface rounded={rounded} /> : null}
+            {useGlassSurface ? (
+                <GlassSurface
+                    rounded={rounded}
+                    blur={webGlass.blur}
+                    tint={webGlass.tint}
+                    optics={webGlass.optics}
+                    verticalHighlight={webGlass.verticalHighlight}
+                    swell={false}
+                    pull={false}
+                />
+            ) : null}
             {header}
             <Row className={`w-full gap-1 flex-auto ${growFromBottom ? 'items-end' : 'items-start'} `}>
                 <View className="flex-auto ">

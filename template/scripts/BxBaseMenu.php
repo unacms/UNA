@@ -890,6 +890,8 @@ class BxBaseMenu extends BxDolMenu
             $a['class_add'] .= ' bx-menu-item-icon-only';
         if($bIsSelected)
             $a['class_add'] .= ' bx-menu-tab-active';
+        if(!$this->_bIsApi)
+            $a['bx_if:current_page'] = ['condition' => $bIsSelected, 'content' => []];
         if(!$a['icon_only'] && $this->_isInplaceEdit())
             $a['class_add'] .= $this->_getInplaceEditClasses($a, $aKeys);
         $a['class_add'] .= $this->_getVisibilityClass($a);
@@ -1119,7 +1121,14 @@ class BxBaseMenu extends BxDolMenu
 
     protected function _getMenuAreaLabel($a)
     {
-        return ($sAreaLabel = $a['area_label'] ?? '') && ($sAreaLabel = strip_tags(_t($sAreaLabel))) ? bx_html_attribute($sAreaLabel) : '';
+        $sAction = ($sAreaLabel = $a['area_label'] ?? '') && ($sAreaLabel = strip_tags(_t($sAreaLabel))) ? bx_html_attribute($sAreaLabel) : '';
+        if (!isset($a['area_label_count'])) {
+            return $sAction;
+        }
+
+        // Count-only buttons need the translated action and the visible number.
+        $iCount = (int)$a['area_label_count'];
+        return ($sAction ?: $this->_getMenuTitle($a)) . ($iCount > 0 ? ' ' . $iCount : '');
     }
 
     /**

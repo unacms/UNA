@@ -72,18 +72,24 @@ class BxClssFormEntry extends BxBaseModTextFormEntry
         return parent::insert ($aValsToAdd, $isIgnore);
     }
 
+    public function getClassContextError()
+    {
+        if (!$this->_oProfileContext)
+            return _t('_bx_classes_txt_err_cant_add_class_without_context');
+
+        if (isset($this->aInputs['module_id']) && !$this->aInputs['module_id']['values'])
+            return _t('_bx_classes_txt_err_cant_add_class_without_modules');
+
+        if (!isAdmin() && !$this->_oModule->serviceIsCourseAdmin($this->_oProfileContext->id()))
+            return _t('_sys_txt_access_denied');
+
+        return '';
+    }
+
     public function getCode($bDynamicMode = false)
     {
-        if (!$this->_bViewMode) {
-            if (!$this->_oProfileContext)
-                return MsgBox(_t('_bx_classes_txt_err_cant_add_class_without_context'));
-
-            if (isset($this->aInputs['module_id']) && !$this->aInputs['module_id']['values'])
-                return MsgBox(_t('_bx_classes_txt_err_cant_add_class_without_modules'));
-
-            if (!isAdmin() && !$this->_oModule->serviceIsCourseAdmin($this->_oProfileContext->id()))
-                return MsgBox(_t('_sys_txt_access_denied'));
-        }
+        if (!$this->_bViewMode && ($sError = $this->getClassContextError()) !== '')
+            return MsgBox($sError);
 
         return parent::getCode($bDynamicMode);
     }

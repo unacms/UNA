@@ -30,7 +30,7 @@ class SearchTabsOffTest extends TestCase
                 $sApp = @file_get_contents($sModuleDir . '/install/sql/enable-app.sql');
                 $this->assertStringNotContainsString("`name`='" . $a[3] . "'", (string)$sApp, $a[3] . ' is not turned on for the apps');
 
-                $sMigration = @file_get_contents($sModuleDir . '/migrations/2026112595_search_tab_off.sql');
+                $sMigration = @file_get_contents(__DIR__ . '/../../fixtures/rc5/modules/boonex/' . basename($sModuleDir) . '/migrations/2026112595_search_tab_off.sql');
                 $this->assertIsString($sMigration, $a[3] . ': migration');
                 $this->assertStringContainsString("SET `active` = 0 WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `name` = '" . $a[3] . "' AND `active` = 1;", $sMigration);
                 $this->assertStringContainsString("AND `active_api` = 1;", $sMigration);

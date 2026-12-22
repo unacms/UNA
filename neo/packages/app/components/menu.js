@@ -1,5 +1,6 @@
+import { isInlineGuestAction } from 'app/lib/action-fit';
 import { View, Pressable } from 'app/design/view'
-import { appSetting, menuItemsByName, withMenuButtonParams } from 'app/lib/util';
+import { appSetting, menuItemsByName, withConfigDisplayType, withMenuButtonParams } from 'app/lib/util';
 import { components } from 'app/components/registry';
 import { useCurrentUser } from 'app/context/user'
 import { useMemo, memo, useContext } from "react";
@@ -125,15 +126,19 @@ export default function ElementMenu(oProps) {
     const bShowContent = oParams.showContent === 'true';
 
 
-    const sortedItems = [...(oProps.items || [])].sort((a, b) => {
+    // An item without `display_type` may name one in its UNA config (`withConfigDisplayType`).
+    const sortedItems = (oProps.items || []).map(withConfigDisplayType).sort((a, b) => {
         
         const pa = (a.primary === true || a.primary === 1) ? 1 : 0;
         const pb = (b.primary === true || b.primary === 1) ? 1 : 0;
         return pb - pa;
     });
 
+    const guestActions = isWeb && !currentUser && !!oProps.actionRowRef;
     const filteredItems = useMemo(() => {
         return (bAutoFilter ? menuItemsByName(oProps.object, sortedItems, currentUser) : sortedItems).filter((aItem) => {
+            if (guestActions && !isInlineGuestAction(aItem, oProps.counters)) return false;
+
             // Check if item should be shown based on `bShowMatched` and `sDisplayType`
             if (bShowMatched && aItem.display_type !== sDisplayType) {
                 return false;
@@ -176,11 +181,14 @@ export default function ElementMenu(oProps) {
             // If all checks pass, the item should be included in the filtered list
             return true;
         });
-    }, [bAutoFilter, oProps.object, sortedItems, currentUser, bShowMatched, sDisplayType, sShowSelected, aExcept, aExceptTitle]);
+    }, [guestActions, oProps.counters, bAutoFilter, oProps.object, sortedItems, currentUser, bShowMatched, sDisplayType, sShowSelected, aExcept, aExceptTitle]);
 
 	if (!oProps.items){
 	    return;
 	}
+
+    if (oProps.hideWhenEmpty && !filteredItems.length)
+        return null;
 
     if (!oProps?.items?.length)
         return [];
@@ -279,6 +287,7 @@ export default function ElementMenu(oProps) {
                 isUseStaticWidth={isUseStaticWidth}
                 sDisplayType={sDisplayType} params={oParams} />
         }}
+        actionRowRef={oProps.actionRowRef}
         isFixedCount={oParams.isFixedCount}
         persistent={oProps.persistent}
         allowZeroPersistant={oProps.allowZeroPersistant}

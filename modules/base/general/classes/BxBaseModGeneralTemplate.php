@@ -177,7 +177,10 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if(empty($CNF['PARAM_CHARS_SUMMARY']))
             return '';
 
-        // get summary
+        // Preserve the same block boundaries as the guest API before truncating the preview.
+        if (!isLogged())
+            $sText = bx_strip_tags_with_spaces($sText);
+
         $sLinkMore = ' <a title="' . bx_html_attribute(_t('_sys_read_more', $sTitle)) . '" href="' . $sUrl . '"><i class="sys-icon ellipsis"></i></a>';
         return strmaxtextlen($sText, (int)getParam($CNF['PARAM_CHARS_SUMMARY']), $sLinkMore);
     }
@@ -241,6 +244,9 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if ($bActAsProfile)
             $sUrl = 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id=' . $oProfile->id();
         $sUrl = BxDolPermalinks::getInstance()->permalink($sUrl);
+        if ($this->_bIsApi && !isLogged()) {
+            $sUrl = bx_api_get_relative_url($sUrl);
+        }
         return _t($CNF['T']['txt_all_entries_in'], $sUrl, $oProfile->getDisplayName(), $this->getModule()->_oDb->getEntriesNumByContext($oProfile->id()));
     }
     
@@ -263,6 +269,8 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
             ]
         ];
         $aVars['entry_text'] = $this->getText($aData);
+        if (!isLogged())
+            $aVars['entry_text'] = bx_normalize_entry_headings($aVars['entry_text']);
         $aVars['badges'] = $this->getModule()->serviceGetBadges($aData[$CNF['FIELD_ID']]);
         if (!empty($CNF['OBJECT_METATAGS'])) {
             $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);
@@ -586,7 +594,10 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
                             $aItem['type'] = 'sound';
                             $aItem['data'] = bx_api_get_image($sStorage, $aAttachment['id']);
                         }
-                        
+                        // what a module adds to its files for the apps (Market: type and version)
+                        if (!empty($aAttachment['api']) && is_array($aAttachment['api']))
+                            $aItem = array_merge($aItem, $aAttachment['api']);
+
                         $aResult[] = $aItem;
                     }
                 }
@@ -630,7 +641,11 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         $iProfileId = - $iContextId;
 
         $oProfile = BxDolProfile::getInstance($iProfileId);
-        if (!$oProfile) 
+        $bGuestApi = $this->_bIsApi && !isLogged();
+        if ($bGuestApi && !($oProfile instanceof BxDolProfile))
+            return '';
+
+        if (!$oProfile)
             $oProfile = BxDolProfileUndefined::getInstance();
 
         if (!$oProfile)
@@ -638,6 +653,16 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $sName = $oProfile->getDisplayName();
         $sAddon = $sFuncContextAddon ? $this->$sFuncContextAddon($aData, $oProfile) : '';
+        if ($bGuestApi) {
+            return [bx_api_get_block('profiles_list', [
+                'data' => [BxDolProfile::getData($oProfile)],
+                'guest_context' => [
+                    'description' => $sFuncContextDesc ? $this->$sFuncContextDesc($aData) : '',
+                    'addon' => $sAddon,
+                ],
+            ])];
+        }
+
         $aVars = array (
             'author_url' => $oProfile->getUrl(),
             'author_thumb_url' => $oProfile->getThumb(),
@@ -930,6 +955,18 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $iProfileId = bx_get_logged_profile_id();
 
+        if ($this->_bIsApi && !$iProfileId && !isLogged()) {
+            $aItems = [];
+            foreach ($aPolls as $aPoll) {
+                $aAnswers = $this->_getPollAnswers($aPoll);
+                if (is_array($aAnswers) && $aAnswers) {
+                    $aItems[] = $this->_getGuestPoll($aPoll, $aAnswers, $CNF);
+                }
+            }
+
+            return $aItems ? [bx_api_get_block('entity_poll', ['guest_polls' => $aItems])] : [];
+        }
+
         $sPolls = '';
         foreach($aPolls as $aPoll)
             $sPolls .= $this->getPollItem($aPoll, $iProfileId);
@@ -941,6 +978,24 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         return $this->getJsCode('poll') . $this->parseHtmlByName('poll_items.html', array(
             'polls' => $sPolls
         ));
+    }
+
+    // Guests see the question and choices without voting controls or individual results.
+    protected function _getGuestPoll($aPoll, $aAnswers, $CNF)
+    {
+        $aChoices = [];
+        foreach ($aAnswers as $aAnswer) {
+            $aChoices[] = [
+                'id' => (int)$aAnswer['id'],
+                'title' => bx_process_output($aAnswer['title'], BX_DATA_TEXT),
+            ];
+        }
+
+        return [
+            'id' => (int)$aPoll[$CNF['FIELD_POLL_ID']],
+            'title' => bx_process_output($aPoll[$CNF['FIELD_POLL_TEXT']], BX_DATA_TEXT),
+            'subentries' => $aChoices,
+        ];
     }
 
     public function entryPollAnswers($aPoll, $bDynamic = false)
@@ -1215,6 +1270,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         }
 
     	return $this->parseHtmlByName('poll_item_answers.html', [
+            'bx_if:guest' => ['condition' => !isLogged(), 'content' => [true]],
             'html_id' => $this->_oConfig->getHtmlIds('poll_content') . $aPoll[$CNF['FIELD_POLL_ID']],
             'bx_repeat:answers' => $aTmplVarsAnswers
         ]);

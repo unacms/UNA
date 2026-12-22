@@ -23,6 +23,7 @@ class MenuActionsStatsTest extends BxDolIntegrationTestCase
     {
         if($this->_iPostId) {
             $oDb = BxDolDb::getInstance();
+            $oDb->query("DELETE FROM `bx_posts_reactions` WHERE `object_id` = :id", ['id' => $this->_iPostId]);
             $oDb->query("DELETE FROM `bx_posts_posts` WHERE `id` = :id", ['id' => $this->_iPostId]);
             $oDb->cleanMemoryAll();
             $this->_iPostId = 0;
@@ -110,6 +111,36 @@ class MenuActionsStatsTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('<img', $sCounter, 'No commenters\' avatars beside the number.');
         $sText = trim(strip_tags(preg_replace('#<script\b.*?</script>#s', '', $sCounter)));
         $this->assertSame((string)$oCmts->getCommentsCountAll(), $sText, 'The counter is the number alone.');
+    }
+
+    public function testGuestPostImageUsesTheEscapedEntryTitle(): void
+    {
+        $this->bxBecomeGuest();
+        $iId = $this->addPost(0, 0);
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $aData = $oModule->_oDb->getContentInfoById($iId);
+        $aData[$oModule->_oConfig->CNF['FIELD_TITLE']] = 'Sunrise "over" sea & sand';
+        $aVars = $oModule->_oTemplate->getTmplVarsText($aData);
+        // Supply an image URL without requiring a storage upload in the fixture.
+        $aVars['bx_if:show_image']['condition'] = true;
+        $aVars['bx_if:show_image']['content']['entry_image'] = BX_DOL_URL_ROOT . 'cover.jpg';
+        $sBody = $oModule->_oTemplate->parseHtmlByName('entry-text.html', $aVars);
+        $this->assertStringContainsString('alt="Sunrise &quot;over&quot; sea &amp; sand"', $sBody);
+    }
+
+    public function testReloadedPostHasOneReactionSummary(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iId = $this->addPost(3, 0);
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `bx_posts_reactions` (`object_id`, `reaction`, `count`, `sum`) VALUES (:id, 'like', 1, 1)", ['id' => $iId]);
+        $oDb->cleanMemoryAll();
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $sBody = $oModule->_oTemplate->entryText($oModule->_oDb->getContentInfoById($iId));
+        $sActions = $this->actionsMenu($iId, '')->getCode();
+        $sWrapper = 'counter-wrapper-' . BX_DOL_VOTE_TYPE_REACTIONS . '-';
+        $this->assertSame(1, substr_count($sActions, $sWrapper));
+        $this->assertSame(1, substr_count($sBody . $sActions, $sWrapper));
     }
 
     public function testStatsRowFollowsCounters(): void

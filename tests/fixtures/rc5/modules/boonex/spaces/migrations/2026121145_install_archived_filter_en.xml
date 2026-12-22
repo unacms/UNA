@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- Manage: the filter of archived items says "Archived", as the item's "This ... was archived." (#6879) -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_spaces_grid_filter_item_title_adm_hidden" old="Hidden"><![CDATA[Archived]]></string_upd>
+</resources>

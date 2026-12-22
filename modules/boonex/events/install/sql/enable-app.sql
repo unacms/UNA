@@ -39,7 +39,10 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_joined' A
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_favorites' AND `module`='bx_events' AND `title_system`='_bx_events_page_block_title_sys_favorites_entries' AND `title`='_bx_events_page_block_title_favorites_entries';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_favorites' AND `module`='bx_events' AND `title_system`='' AND `title`='_bx_events_page_block_title_favorites_entries_info';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_favorites' AND `module`='bx_events' AND `title_system`='' AND `title`='_bx_events_page_block_title_favorites_entries_actions';
-UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_view_profile' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_create_post_context' AND `title`='_sys_page_block_title_create_post_context';
+-- Either module can be the one that creates the event page blocks.
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_view_profile' AND `module`='bx_events' AND `title_system`='' AND `title`='_bx_events_page_block_title_profile_description' AND `type`='service' AND `active`=1 AND `active_api`=0 AND COALESCE(`config_api`, '')='';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_view_profile' AND `module`='system' AND `title_system`='_sys_page_block_title_sys_create_post_context' AND `title`='_sys_page_block_title_create_post_context' AND `type`='service' AND `active`=1 AND `active_api`=0 AND COALESCE(`config_api`, '')='' AND EXISTS (SELECT 1 FROM `sys_modules` WHERE `name`='bx_timeline' AND `enabled`=1 AND `sync_app`=1);
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_view_profile' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_view_profile' AND `title`='_bx_timeline_page_block_title_view_profile' AND `type`='service' AND `active`=1 AND `active_api`=0 AND COALESCE(`config_api`, '')='' AND EXISTS (SELECT 1 FROM `sys_modules` WHERE `name`='bx_timeline' AND `enabled`=1 AND `sync_app`=1);
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_joined' AND `module`='bx_events' AND `title_system`='_bx_events_page_block_title_sys_joined_calendar' AND `title`='_bx_events_page_block_title_joined_calendar';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_view_profile' AND `module`='bx_events' AND `title_system`='' AND `title`='_bx_events_page_block_title_profile_sessions';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_events_profile_sessions' AND `module`='bx_events' AND `title_system`='' AND `title`='_bx_events_page_block_title_profile_sessions';
@@ -75,10 +78,8 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_acti
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_more' AND `module`='bx_events' AND `name`='approve-event-profile';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_more' AND `module`='bx_events' AND `name`='event-sessions';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_more' AND `module`='bx_events' AND `name`='event-questionnaire';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-fan-add';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-fan-remove';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-subscribe-add';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-subscribe-remove';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-fans';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-subscriptions';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_actions_all' AND `module`='bx_events' AND `name`='profile-check-in';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_meta' AND `module`='bx_events' AND `name`='members';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_meta' AND `module`='bx_events' AND `name`='subscribers';

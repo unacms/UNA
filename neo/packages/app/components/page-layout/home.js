@@ -1,14 +1,14 @@
-import { View, Row, ScrollView } from 'app/design/view'
-import { BlockByName } from 'app/components/block'
+import { View, Row } from 'app/design/view'
+import { BlockByData, BlockByName } from 'app/components/block'
 import React, { useState, useMemo, useRef, useLayoutEffect, useCallback } from 'react'
 import { appSetting } from 'app/lib/util'
 import { usePref, setPref } from 'app/context/prefs'
 import { useCurrentUser } from 'app/context/user'
-import { useTranslation } from 'react-i18next'
+import { isHiddenOn } from 'app/lib/hidden-on'
 import Profile from 'app/ui/molecules/profile/profile'
 import { Text } from 'app/design/typography'
 import { Platform } from 'react-native'
-import { components } from 'app/components/registry'
+import { FeedSegments } from 'app/components/elements/feed-controls'
 import {
     Panel,
     PanelGroup,
@@ -18,25 +18,14 @@ import {
 import { useLayoutSettings } from 'app/context/layout-settings'
 import Badge from 'app/ui/molecules/profile/badge'
 import Badges from 'app/ui/molecules/profile/badges'
-import { useBreakpoint, useIsDesktop, useBreakpointName } from 'app/context/measure';
+import { useScreenTier, useBreakpointName } from 'app/context/measure';
 import { useHeaderHeight, useInformerStripVisibleHeight } from 'app/context/jotai/layout';
 import { PageHeaderOptions } from 'app/ui/molecules/header/options';
 import { NeoButtonLink } from 'app/design/controls';
 import HomeCover from 'app/components/elements/covers/home-cover';
 import { PageFooter } from 'app/components/nav/menu-footer';
 import { hasMenuProfile } from 'app/components/elements/profile-menu';
-
-const getTimelineBlock = (name, timelineBlocks) => {
-    const map = {
-        foryou: 'bx_timeline:get_block_view_feed_and_hot',
-        account: 'bx_timeline:get_block_view_account',
-        hot: 'bx_timeline:get_block_view_hot',
-        public: 'bx_timeline:get_block_view_home',
-        channels: 'bx_timeline:get_block_view_channels',
-    };
-
-    return timelineBlocks.find(item => item.name === map[name]);
-};
+import { homeFeedBlocks, pickFeedType } from 'app/lib/feed-switcher';
 
 // A block UNA marks `splash_only` (the sign-in and join blocks while they are off for the apps) is for the splash,
 // which finds it in the page's blocks; the home page leaves it out.
@@ -49,19 +38,12 @@ const mapLayoutBlocks = (items = []) =>
 const defineCells = (blocks, data) => {
     if (data?.layout_parsed) {
         const elements = data.elements || {};
-        const centerCell = elements.cell_center || [];
-
-        const sideBarBlocks = mapLayoutBlocks(elements.cell_right);
-        const centerBlocks = mapLayoutBlocks(elements.cell_top);
-        const navBarBlocks = mapLayoutBlocks(elements.cell_left);
-        const timelineBlocks = mapLayoutBlocks(
-            centerCell.filter(item => item?.source?.includes('bx_timeline'))
-        );
-        const topBlocks = mapLayoutBlocks(
-            centerCell.filter(item => !item?.source?.includes('bx_timeline'))
-        );
-
-        return { sideBarBlocks, topBlocks, centerBlocks, navBarBlocks, timelineBlocks };
+        return {
+            sideBarBlocks: mapLayoutBlocks(elements.cell_right),
+            centerBlocks: mapLayoutBlocks(elements.cell_top),
+            navBarBlocks: mapLayoutBlocks(elements.cell_left),
+            topBlocks: [],
+        };
     }
 
     const mapFromBlocks = (predicate) =>
@@ -73,9 +55,7 @@ const defineCells = (blocks, data) => {
     const topBlocks = mapFromBlocks(b => b.topbar);
     const centerBlocks = mapFromBlocks(b => b.center);
     const navBarBlocks = mapFromBlocks(b => b.leftbar);
-    const timelineBlocks = [];
-
-    return { sideBarBlocks, topBlocks, centerBlocks, navBarBlocks, timelineBlocks };
+    return { sideBarBlocks, topBlocks, centerBlocks, navBarBlocks };
 };
 
 
@@ -90,14 +70,13 @@ export const leftCellHasProfile = (data) =>
 
 /**
  * What the home page has beside and under its top blocks on this screen: side columns (web only, where they are
- * pinned to the window: the member's profile and feed menu or left blocks, right blocks) and a feed (a guest's home
+ * pinned to the window: the member's profile or left blocks, right blocks) and a feed (a guest's home
  * has none unless UNA gives guests a timeline block).
  */
-const homeColumns = ({ isWeb, currentUser, feedList, blocks, navBarBlocks, sideBarBlocks, timelineBlocks }) => {
+const homeColumns = ({ isWeb, currentUser, hasFeed, navBarBlocks, sideBarBlocks }) => {
     const hasProfile = Boolean(appSetting('layout', 'show_profile_info') && currentUser)
-    const hasLeftColumn = (hasProfile || feedList.length > 1 || navBarBlocks.length > 0)
+    const hasLeftColumn = (hasProfile || navBarBlocks.length > 0)
     const hasSideColumns = isWeb && (hasLeftColumn || sideBarBlocks.length > 0)
-    const hasFeed = timelineBlocks.length > 0 || feedList.some(item => blocks?.[item.name + '_feed'])
     // Native: the feed list owns the scrolling and the space under the floating header, so the cover and the center
     // blocks go at the top of the list (centerInFeed). Above the list they would sit under the header.
     const centerInFeed = !isWeb && hasFeed && !hasSideColumns
@@ -186,9 +165,8 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
      <Button startDecorator="Plus" variant="badge" title="fdfdsf"></Button>
 </>
     )*/
-    const MenuItemSidebarWithWrapper = components['menu-item']['sidebar_with_wrapper'];
-    const isWeb = Platform.OS == 'web'
-    const isDesktop = useIsDesktop();
+    const isWeb = Platform.OS === 'web'
+    const tier = useScreenTier()
     const { feedUnit } = useLayoutSettings();
 
     const headerHeight = useHeaderHeight();
@@ -197,17 +175,17 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     const [sideBarWidth, setSideBarWidth] = useState(undefined);
     const [asideWidth, setAsideWidth] = useState(undefined);
 
-    const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
-
-    // Stored preference is applied after hydration; SSR and first paint use the default.
-    const feedType = usePref('feedType') ?? appSetting('feed', 'default_feed')
-
-    const feedList = appSetting('feed', 'list')
-
-    function setFeedTypeEx(mode) {
-        setPref('feedType', mode)
-    }
+    const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks } = useMemo(() => defineCells(blocks, data), [blocks, data])
+    const rows = useMemo(() => homeFeedBlocks(
+        (data?.elements?.cell_center || []).filter(block => !block.splash_only),
+        block => !isHiddenOn(block.hidden_on, tier, !isWeb)
+    ), [data, tier, isWeb])
+    const primary = rows.findIndex(({ block }) => block.content?.[0]?.data?.unit === 'feed')
+    // Projects without a parsed Studio layout still supply their own named lists.
+    const projectFeeds = data?.layout_parsed ? [] : appSetting('feed', 'list').filter(item => blocks?.[item.name + '_feed'])
+    const projectType = pickFeedType(usePref('feedType'), projectFeeds, appSetting('feed', 'default_feed'))
+    const hasFeed = primary >= 0 || projectFeeds.length > 0
 
     const handleSideBarLayout = useCallback(({ nativeEvent: { layout } }) => {
         const nextWidth = layout?.width;
@@ -221,7 +199,6 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
         setAsideWidth(prevWidth => (prevWidth === nextWidth ? prevWidth : nextWidth));
     }, []);
 
-    const { sideBarBlocks, navBarBlocks, topBlocks, centerBlocks, timelineBlocks } = defineCells(blocks, data);
     const profileFromUna = leftCellHasProfile(data);
 
 
@@ -233,7 +210,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     // menu). On the web the side columns are fixed to the window, so whatever is above them would slide under them:
     // with side columns these go at the top of the middle column, above the feed; without any (a guest's home), across
     // the page's content width above it, as UNA's site shows them.
-    const { hasSideColumns, hasFeed, centerInFeed, centerAbove } = homeColumns({ isWeb, currentUser, feedList, blocks, navBarBlocks, sideBarBlocks, timelineBlocks })
+    const { hasSideColumns, centerInFeed, centerAbove } = homeColumns({ isWeb, currentUser, hasFeed, navBarBlocks, sideBarBlocks })
     const hasTop = Boolean(data?.cover_home) || centerBlocks?.length > 0
     const BlocksCenter = hasTop ? <View className={topBlocksClassName(hasSideColumns)}>
         <HomeCover cover={data?.cover_home} hiddenOn={data?.cover_hidden_on} />
@@ -248,77 +225,45 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
             )
         })}</View> : null
 
-    // The top of the feed list: on native the cover and the center blocks (homeColumns), then the top cell's blocks.
-    const headerBlocks = (
+    const renderRow = ({ block, legacy }, index, headerBlocks) => (
+        <View key={block.id ?? index} className="mb-0.5 sm:mb-3">
+            <BlockByData
+                uri={data.uri}
+                url={data.url}
+                data={block}
+                name={block.source}
+                legacyFeeds={legacy}
+                unitMode={block.content?.[0]?.data?.unit === 'feed' ? feedUnit : undefined}
+                exProps={{ headerBlocks }}
+            />
+        </View>
+    )
+
+    // Web siblings keep the composer mounted through a view change. On native,
+    // the primary list scrolls its preceding blocks under the floating header.
+    const before = centerInFeed ? (
+        <>
+            {BlocksCenter}
+            {rows.slice(0, primary).map((row, index) => renderRow(row, index))}
+        </>
+    ) : null
+    const projectHeader = (
         <>
             {centerInFeed ? BlocksCenter : null}
-            {topBlocks?.map((item, index) => {
-                return (
-                    <View className='mb-0.5 sm:mb-3' key={'block_' + index}><BlockByName
-                        name={item.block}
-                        data={data}
-                        {...item.block.props}
-                    /></View>
-                )
-            })}
+            {topBlocks.map(({ block }, index) => (
+                <BlockByName key={index} name={block} data={data} {...block.props} />
+            ))}
+            <FeedSegments items={projectFeeds} selected={projectType} onSelect={name => setPref('feedType', name)} />
         </>
     )
-
-    const MenuItemSubmenu = components['menu-item']['submenu'];
-
-    const subHeader = useMemo(() =>
-        feedList.length > 1 ? (
-            <ScrollView horizontal={true} className='flex w-full scrollbar-hide ps-3 py-2'>
-                <Row className={`${feedList.length > 1 ? ' gap-2 ' : ''}`}>
-                    {feedList.map((item, index) => (
-                        <View key={'row_' + index}>
-                            <MenuItemSubmenu
-                                icon={item.icon}
-                                title={item.showTitle ? t(item.title) : ''}
-                                pressed={feedType == item.name}
-                                onPress={() => {
-                                    setFeedTypeEx(item.name)
-                                }}
-                            />
-                        </View>
-                    ))}
-                </Row>
-            </ScrollView>
-        ) : null,
-        [feedList, feedType]
-    );
-
-    const FeedContent = (
-        <>
-
-            {feedList.map((item, index) => {
-                if (feedType == item.name) {
-                    return (
-                        <View className='' key={'view' + index}>
-                            <BlockByName
-                                data={data}
-
-                                name={
-                                    blocks?.[item.name + '_feed_form']
-                                }
-                            />
-                            <BlockByName
-                                data={data}
-                                name={timelineBlocks.length ? getTimelineBlock(item.name, timelineBlocks) : blocks?.[item.name + '_feed']}
-                                unitMode={feedUnit}
-                                exProps={{
-                                    headerBlocks: headerBlocks,
-                                }}
-                            />
-                        </View>
-                    )
-                }
-                return (
-                    <React.Fragment key={'empty_' + index}></React.Fragment>
-                )
-            })}
-        </>
-    )
+    const FeedContent = data?.layout_parsed
+        ? rows.map((row, index) => centerInFeed && index < primary ? null : renderRow(row, index, index === primary ? before : null))
+        : hasFeed ? (
+            <View key={projectType}>
+                <BlockByName data={data} name={blocks[projectType + '_feed_form']} />
+                <BlockByName data={data} name={blocks[projectType + '_feed']} unitMode={feedUnit} exProps={{ headerBlocks: projectHeader }} />
+            </View>
+        ) : projectHeader
 
     const AsideContent = (
         <>
@@ -398,29 +343,9 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                     </View>
                 )}
 
-                {feedList.length > 1 && (
-                    <View className="py-3 border-b border-border/60 gap-0.5 -mx-2">
-                        {feedList.map((item, index) => {
-                            return (
-                                <MenuItemSidebarWithWrapper
-                                    key={`menu-${index}`}
-                                    onPress={() => {
-                                        setFeedTypeEx(item.name)
-                                    }}
-                                    isActive={feedType == item.name}
-                                    icon={item.icon}
-                                    title={t(item.title)}
-                                    index={index}
-                                    userUrl={currentUser?.url}
-                                />
-                            )
-                        })}
-                    </View>
-                )}
-
                 {navBarBlocks.map((item, index) => {
                     return (
-                        <View className={(appSetting('layout', 'show_profile_info') || feedList.length > 1) || index > 0 ? " " : ''} key={'block_' + index}>
+                        <View className={appSetting('layout', 'show_profile_info') || index > 0 ? " " : ''} key={'block_' + index}>
                             <BlockByName
                                 name={item.block}
                                 data={data}
@@ -451,7 +376,6 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
         return appSetting('layouts', 'home') || appSetting('layouts', 'cols-l-c-r');
     }, []);
     const groupRef = useRef(null);
-    const currentBreakpoint = useBreakpoint();
     const { cells = {} } = cellsCustomConfig || {};
     const currentBreakpointName = useBreakpointName();
 
@@ -507,12 +431,11 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
 
     const content = (
         <>
-            <PageHeaderOptions sub={subHeader} band mobileOnly />
             {/* The home cover is the page's heading: no title in the header over it. */}
             {data?.cover_home ? <PageHeaderOptions showTitle={false} /> : null}
             {centerAbove ? BlocksCenter : null}
         
-            {hasFeed || hasSideColumns ? <PanelGroup
+            {hasFeed || hasSideColumns || rows.length || topBlocks.length ? <PanelGroup
                 ref={groupRef}
                 key={`cells-home${cellsCustomConfig.sizable ? 'sizable' : 'static'}`}
                 autoSaveId={cellsCustomConfig.sizable ? `cells-home` : undefined}
@@ -575,7 +498,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     // the site footer, at the bottom of the screen at least, as UNA's does.
     if (currentUser) return content
     return (
-        <View className="w-full flex-col" style={isWeb ? { minHeight: `calc(100vh - ${headerHeight}px)` } : undefined}>
+        <View className="w-full flex-col" style={isWeb ? { minHeight: `calc(100dvh - ${headerHeight}px - var(--neo-page-bottom, 0px))` } : undefined}>
             {content}
             <View className="flex-1" />
             <PageFooter />

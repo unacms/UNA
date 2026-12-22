@@ -110,11 +110,11 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
     /** Installed sites get the same through migrations, which leave an operator's own name or description alone. */
     public function testMigrationsCarryItToInstalledSites(): void
     {
-        $this->assertStringContainsString("BxDolMigrationsHelper::addColumn('sys_objects_menu', 'info',", self::read('migrations/2026120250_install_menus_info.php'));
+        $this->assertStringContainsString("BxDolMigrationsHelper::addColumn('sys_objects_menu', 'info',", self::read('tests/fixtures/rc5/migrations/2026120250_install_menus_info.php'));
 
-        $sKeys = self::read('migrations/2026120251_install_menus_info_keys.sql');
-        $sNames = self::read('migrations/2026120252_install_menu_names.sql');
-        $sStrings = self::read('migrations/2026120253_install_menus_info_en.xml');
+        $sKeys = self::read('tests/fixtures/rc5/migrations/2026120251_install_menus_info_keys.sql');
+        $sNames = self::read('tests/fixtures/rc5/migrations/2026120252_install_menu_names.sql');
+        $sStrings = self::read('tests/fixtures/rc5/migrations/2026120253_install_menus_info_en.xml');
         foreach (self::MENUS as $sObject => $a) {
             $this->assertStringContainsString("SET `info` = '" . $a[0] . "' WHERE `object` = '" . $sObject . "' AND `info` = '';", $sKeys);
             $this->assertStringContainsString('<string_add name="' . $a[0] . '">', $sStrings);
@@ -133,7 +133,7 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($aEn['_bx_artificer_menu_info_sidebar_site'] ?? '');
 
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `info` = '_bx_artificer_menu_info_sidebar_site' WHERE `object` = 'bx_artificer_sidebar_site';", self::read('modules/boonex/artificer/install/sql/enable.sql'));
-        $this->assertStringContainsString("AND `info` = '';", self::read('modules/boonex/artificer/migrations/2026120254_enable_menu_info.sql'));
+        $this->assertStringContainsString("AND `info` = '';", self::read('tests/fixtures/rc5/modules/boonex/artificer/migrations/2026120254_enable_menu_info.sql'));
     }
 
     /** Studio draws the description from a template, under the menu's name, and the menu's form has the field. */

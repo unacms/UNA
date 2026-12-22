@@ -1,3 +1,5 @@
+import { guestDenialTitle } from 'app/lib/page-recovery'
+import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import React, { useEffect, useCallback, useState } from 'react';
 import Footer from 'app/customization/nav/footer';
@@ -6,6 +8,7 @@ import Informer from 'app/components/elements/informer';
 import Suggestions from 'app/ui/molecules/misc/suggestions';
 import AsyncWorker from 'app/ui/molecules/system/async-worker';
 import PushPrompt from 'app/ui/molecules/system/push-prompt-host';
+import CallHost from 'app/ui/molecules/call/call-host';
 import { View } from 'app/design/view';
 import { useCurrentUser } from 'app/context/user'
 import BottomSheet from 'app/ui/molecules/dialogs/bottomsheet-content';
@@ -17,7 +20,7 @@ import { useTranslation } from 'react-i18next'
 import PopupModal from 'app/ui/molecules/dialogs/popup-modal'
 import { PageHeader } from 'app/ui/molecules/header/page-header';
 import { HeaderOptionsProvider } from 'app/ui/molecules/header/options';
-import { useFooter } from 'app/context/jotai/layout';
+import { useFooter, useFooterHeight } from 'app/context/jotai/layout';
 import AppSidebar from 'app/ui/molecules/sidebar/app-sidebar';
 import { resolvePageLayout } from 'app/lib/header-layout';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
@@ -71,15 +74,16 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:h-auto focus:w-auto focus:overflow-visible focus:whitespace-normal focus:rounded-lg focus:border focus:border-border focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-card-foreground focus:shadow-md focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ring"
             >
-                Skip to content
+                {t('skip_to_main_content')}
             </a>
             <Suggestions />
             <AsyncWorker />
             <PushPrompt />
+            <CallHost />
             {hasSidebar && <AppSidebar pageData={data} />}
             {!isDesktop && <Informer />}
             <HeaderOptionsProvider>
-                <PageHeader layoutName={layoutName} pageData={data} />
+                <PageHeader layoutName={layoutName} pageData={data} guestProfile={!currentUser && layoutName === 'profile'} />
                 <Content layoutName={layoutName} currentUser={currentUser} url={data?.url} stripInMain={isDesktop}>{children}</Content>
             </HeaderOptionsProvider>
             <Footer />
@@ -94,15 +98,15 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
 
 });
 
-const metaAdder = (queryProperty, value) => {
-    let element = document.querySelector(`meta[${queryProperty}]`);
-    if (element) {
-        element.setAttribute("content", value);
-    } else {
-        element = `<meta ${queryProperty} content="${value}" />`;
-        document.head.insertAdjacentHTML("beforeend", element);
+function setPreviewTitle(value) {
+    let element = document.querySelector('meta[property="og:title"]');
+    if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute('property', 'og:title');
+        document.head.appendChild(element);
     }
-};
+    element.setAttribute('content', value);
+}
 
 export default function Layout(props) {
 
@@ -112,17 +116,19 @@ export default function Layout(props) {
     const { layoutName } = layout;
     const theme = useThemeName();
 
-    // Set theme attributes - must be in useEffect for SSR compatibility
+    const { hydrated, contrastPref, motionPref, densityPref } = useLayoutSettings();
+
+    // Keep the head script's theme until the saved preferences have loaded.
     useEffect(() => {
+        if (!hydrated) return;
         const root = document.documentElement;
         root.setAttribute('theme', theme);
         root.setAttribute('data-theme', theme);
-    }, [theme]);
+    }, [hydrated, theme]);
 
     // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Off, which wins over the system's
     // prefers-contrast) and `data-motion` (`reduce`, or `full` for Off, which wins over the system's); none until the
     // viewer turns one, where CSS follows the system (global.web.css).
-    const { contrastPref, motionPref, densityPref } = useLayoutSettings();
     useEffect(() => {
         const root = document.documentElement;
         if (contrastPref === 'more') root.dataset.contrast = 'more';
@@ -133,6 +139,17 @@ export default function Layout(props) {
         if (densityPref === 'compact') root.dataset.density = 'compact';
         else delete root.dataset.density;
     }, [contrastPref, motionPref, densityPref]);
+
+    useEffect(() => {
+        if (densityPref !== 'compact') return;
+        const heights = compactFieldHeights(appSetting('theme', 'neo_button', 'compactHeights'));
+        const style = document.documentElement.style;
+        const previous = Object.keys(heights).map(key => [key, style.getPropertyValue(key)]);
+        for (const [key, value] of Object.entries(heights)) style.setProperty(key, value + 'px');
+        return () => {
+            for (const [key, value] of previous) style.setProperty(key, value);
+        };
+    }, [densityPref]);
 
     const handlePageShow = useCallback((event) => {
         storageClear();
@@ -170,24 +187,17 @@ export default function Layout(props) {
     }
 
 
+    const denialTitle = !currentUser && data?.page_status
+        ? guestDenialTitle(data, appSetting('config', 'title')) : undefined;
+    const pageTitle = denialTitle ?? data?.title;
+    const documentTitle = !currentUser && !data?.page_status && !data?.redirect && data?.meta?.document_title;
     useEffect(() => {
-        if (data?.title) {
-            if (appSetting('notifications', 'count_in_title')) {
-                if (currentUser?.notifications > 0) {
-                    document.title = decodeText('(' + currentUser?.notifications + ') ' + data?.title);
-                }
-                else {
-                    document.title = decodeText(data?.title);
-                }
-            }
-            else {
-                document.title = decodeText(data?.title);
-            }
-
-        }
-        metaAdder('property="og:title"', decodeText(data?.title))
-
-    }, [currentUser?.notifications]);
+        if (!pageTitle) return;
+        const count = currentUser?.notifications;
+        const prefix = count > 0 && appSetting('notifications', 'count_in_title') ? '(' + count + ') ' : '';
+        document.title = prefix + decodeText(documentTitle || pageTitle);
+        setPreviewTitle(decodeText(pageTitle));
+    }, [currentUser?.notifications, pageTitle, documentTitle]);
 
     const themeSuffix = useThemeValue('', '_dark');
     const stylesBgImage = {
@@ -218,6 +228,8 @@ export default function Layout(props) {
 const Content = React.memo(({ children, currentUser, layoutName, url, stripInMain }) => {
     const externalScripts = appSetting('layout', 'external_scripts') || [];
     const footer = useFooter();
+    const footerHeight = useFooterHeight();
+    const isDesktop = useIsDesktop();
 
     const isHideHeader = (appSetting('layout', 'hide_header_for_non_logged') && !currentUser) || appSetting('layout', 'hide_header_for_all');
     // Only reserve bottom space when the tab bar is actually rendered.
@@ -225,14 +237,19 @@ const Content = React.memo(({ children, currentUser, layoutName, url, stripInMai
     // and only when the footer atom is truthy and not hidden by the unconfirmed-email gate. Avoids phantom scroll on auth/guest pages.
     const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     const showBottomTabBar = footer && !lockUnconfirmed && (currentUser || appSetting('layout', 'show_tabbar_on_mobile_non_logged'));
-    const mainClassName = `${(!isChatLayout(layoutName) &&layoutName != 'post' && layoutName != 'task' && !isHideHeader && showBottomTabBar) ? ' pb-16 web:lg:pb-0 lg:pb-0 ' : ''} w-full mx-auto`;
+    // The measured bar includes its padding and standalone inset. Reserve it once,
+    // outside the page, and subtract the same amount from viewport-sized layouts.
+    const reserveBar = !isDesktop && showBottomTabBar && !isHideHeader &&
+        !isChatLayout(layoutName) && layoutName !== 'post' && layoutName !== 'task';
+    const bottomInset = reserveBar ? footerHeight : 0;
     const contentKey = (layoutName === 'layout_1_column_wiki' || layoutName === 'wiki')
         ? 'wiki'
         : url;
 
     return (
         <View className="w-full mx-auto items-stretch cnt-root" key={contentKey}>
-            <main id="main-content" tabIndex={-1} className={`${mainClassName} outline-none scroll-mt-24`}>
+            <main id="main-content" tabIndex={-1} className="w-full mx-auto outline-none scroll-mt-24"
+                style={{ '--neo-page-bottom': `${bottomInset}px`, paddingBottom: bottomInset }}>
                 {/* The informer strip on desktop: right under the header, before the page's cover, tabs and blocks. */}
                 {stripInMain && <Informer />}
                 {children}

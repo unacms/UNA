@@ -77,6 +77,7 @@
         this.iLastReadJotId = 0;
         this.iReplyId = 0;
         this.iThreadId = 0;
+        this.iReplyThreadRoot = 0; // the message whose thread is shown in place of the feed
         this.iScrollDownPositionJotId = 0; // position of the scroll for down arrow on history page when user jump to reply
         this.oSendPool = new Map();
 
@@ -100,6 +101,8 @@
         this.oActiveAudioInstance = null;
         this.oActiveEmojiObject = Object.create(null);
         this.sJitsiServerUrl = oOptions.jitsi_server;
+        this.sCallsProvider = oOptions.calls_provider || 'jitsi';
+        this.oRingingCalls = Object.create(null); // lot id => time its incoming call started ringing here
         this.aDatesItervals = [];
         this.aSearchJotsList = null;
         this.iScrollbarWidth = 0;
@@ -146,6 +149,7 @@
         this.quill = null;
 
         $(window).on('popstate', (e) => this.updateHistory(e));
+        this.initCallEvents();
 
         this.oNotifications = Object.assign({
             'inbox': 0,
@@ -1395,6 +1399,8 @@
             if (oJot.length)
                 this.updateScrollPosition('center', undefined, oJot, () => oJot.addClass(selectedJot.substr(1)));
             else {
+                // a message out of the open thread (search, scroll down): back to the feed, at that message
+                this.iReplyThreadRoot = 0;
                 this.iSelectedJot = iJotId;
                 this.loadJotsForLot(this.oSettings.lot, iJotId, fCallback);
             }
@@ -1930,6 +1936,8 @@
         if (!iLotId)
             return fEmpty;
 
+        _this.iReplyThreadRoot = 0; // another conversation opens with its feed
+
         if (_this.isBlockVersion()) {
             _this.oMenu.toggleBlockGroupsPanel();
             $(historyColumn).html('');
@@ -2115,6 +2123,97 @@
         }, 'json');
     }
     /**
+     * Shows the thread of a message in place of the conversation's feed: the message that starts it and its
+     * replies, with Back above them. A reply opens the thread it is in. Messages sent there answer the message
+     * that starts the thread, unless another one is picked to reply to.
+     */
+    oMessenger.prototype.openReplyThread = function (iJotId, fCallback) {
+        const _this = this,
+            { talkBlock, mainTalkBlock } = window.oMessengerSelectors.HISTORY,
+            iLotId = this.oSettings.lot;
+
+        if (!+iJotId)
+            return;
+
+        bx_loading($(mainTalkBlock), true);
+        $.post('modules/?r=messenger/load_reply_thread', { jot_id: iJotId }, function ({ code, html, root }) {
+            bx_loading($(mainTalkBlock), false);
+            if (+code || iLotId !== _this.oSettings.lot)
+                return;
+
+            const bOpening = !_this.iReplyThreadRoot;
+            _this.iReplyThreadRoot = +root;
+            if (bOpening)
+                _this.cleanReplayArea();
+
+            $(mainTalkBlock)
+                .find(talkBlock)
+                .html(html)
+                .initJotIcons()
+                .initAccordion()
+                .bxProcessHtml()
+                .end()
+                .bxMsgTime()
+                .waitForImages(() => _this.updateScrollPosition(+iJotId !== +root ? 'position' : 'bottom', 'fast', $(`[data-id="${iJotId}"]`)));
+
+            if (typeof fCallback === 'function')
+                fCallback();
+        }, 'json');
+    }
+
+    /**
+     * Updates the "N replies" links of the messages in the feed, once the feed has taken the change.
+     */
+    oMessenger.prototype.refreshReplyCounts = function () {
+        const _this = this,
+            { conversationBody } = window.oMessengerSelectors.HISTORY,
+            { jotMain } = window.oMessengerSelectors.JOT,
+            sLink = '.bx-messenger-reply-thread-link';
+
+        clearTimeout(this.iReplyCountsTimer);
+        this.iReplyCountsTimer = setTimeout(() => {
+            const iLotId = _this.oSettings.lot,
+                aIds = $(`${conversationBody} ${jotMain}[data-id]`).map(function () { return +$(this).data('id'); }).get();
+
+            if (!iLotId || !aIds.length || _this.iReplyThreadRoot)
+                return;
+
+            $.post('modules/?r=messenger/get_reply_counts', { lot: iLotId, ids: aIds }, function ({ code, links }) {
+                if (+code || iLotId !== _this.oSettings.lot || _this.iReplyThreadRoot)
+                    return;
+
+                aIds.forEach((iJotId) => {
+                    const oContainer = $(`${conversationBody} ${jotMain}[data-id="${iJotId}"] .bx-messenger-jots-message-container`).first(),
+                        oLink = oContainer.children(sLink);
+
+                    if (!links || !links[iJotId]) {
+                        oLink.remove();
+                        return;
+                    }
+
+                    if (oLink.length)
+                        oLink.replaceWith(links[iJotId]);
+                    else
+                        $(links[iJotId]).insertAfter(oContainer.children('.bx-messenger-jot-reactions, .bx-messenger-jots-message-wrapper').last());
+                });
+            }, 'json');
+        }, 800);
+    }
+
+    /**
+     * Back from a thread to the conversation's feed, at the message that starts the thread.
+     */
+    oMessenger.prototype.closeReplyThread = function () {
+        const iRootId = this.iReplyThreadRoot;
+        if (!iRootId)
+            return;
+
+        this.iReplyThreadRoot = 0;
+        this.cleanReplayArea();
+        this.loadJotsForLot(this.oSettings.lot, iRootId);
+    }
+
+    /**
      * Main send message function, occurs when member send message
      * @param string sMessage text of the message
      * @param object mixedObjects, it may be array of files or object with elements
@@ -2243,6 +2342,8 @@
             oParams.reply = +_this.iReplyId;
             _this.cleanReplayArea();
         }
+        else if (_this.iReplyThreadRoot)
+            oParams.reply = +_this.iReplyThreadRoot; // in a thread a message answers the message that starts it
 
         if (_this.bCreateNew) {
             oParams.lot = 0;
@@ -2280,7 +2381,8 @@
                 code,
                 time,
                 lot_id,
-                separator
+                separator,
+                hidden
             }) {
                 switch (parseInt(code)) {
                     case 0:
@@ -2362,9 +2464,19 @@
                         if (!_this.iAttachmentUpdate) {
                             _this.broadcastMessage({
                                 addon: {
-                                    jot_id: jot_id
+                                    jot_id: jot_id,
+                                    reply: +oParams.reply || 0 // the others' feeds update their "N replies" for a reply only
                                 }
                             });
+                        }
+
+                        // an own reply adds to the "N replies" of its thread in the feed; where replies are kept
+                        // in threads, it leaves the feed (with files it stays until they are uploaded to it)
+                        if (oParams.reply && !_this.iReplyThreadRoot) {
+                            if (+hidden && iJotId && !(oParams.files && oParams.files.length) && typeof oParams.giphy === 'undefined')
+                                $(`${jotMain}[data-id="${iJotId}"]`, conversationBody).fadeOut('fast', function () { $(this).remove(); });
+
+                            _this.refreshReplyCounts();
                         }
                         break;
 
@@ -2515,6 +2627,61 @@
         }
     };
 
+    /**
+     * Calls started, taken or ended elsewhere (in NEO, or on another device of the member) come from the
+     * sockets server as 'call_<profile id>' of the 'bx_messenger' channel; calls between site pages also
+     * come through the jot server (getVideoCall).
+     */
+    oMessenger.prototype.initCallEvents = function () {
+        const iProfileId = +this.oSettings.user_id;
+        if (!iProfileId || typeof window.oBxDolSockets?.subscribe !== 'function')
+            return;
+
+        window.oBxDolSockets.subscribe('bx', 'messenger', 'call_' + iProfileId, (oData) => {
+            const iLot = +oData?.convo;
+            if (!iLot)
+                return;
+
+            switch (oData.call) {
+                case 'start':
+                    this.getVideoCall({ lot: iLot, vc: 'start', user_id: +oData.user_id });
+                    break;
+
+                case 'stop':
+                case 'joined':
+                    this.hideCallPopup(iLot);
+                    break;
+
+                case 'declined':
+                    // A one-to-one call ends when the other member does not take it.
+                    if (this.oJitsi && +this.oJitsi._lotId === iLot && +this.oJitsi._participantsNumber <= 2) {
+                        this.closeJitsi(this.sJitsiMain, iLot);
+                        this.beep();
+                    }
+                    break;
+            }
+        });
+    };
+
+    /**
+     * Hides the incoming call window of the chat without telling the others.
+     */
+    oMessenger.prototype.hideCallPopup = function (iLotId) {
+        const oPopup = $(`div[data-conferance='${iLotId}']`);
+
+        this.stopActiveSound();
+        delete this.oRingingCalls[iLotId];
+        if (typeof (this.aJitisActiveUsers[iLotId]) !== 'undefined')
+            delete this.aJitisActiveUsers[iLotId];
+
+        if (oPopup.length)
+            oPopup
+                .closest('.bx-popup-active:visible')
+                .dolPopupHide({
+                    removeOnClose: true
+                });
+    };
+
     oMessenger.prototype.getVideoCall = function ({ lot, vc, user_id }) {
         const _this = this;
 
@@ -2523,6 +2690,11 @@
 
         switch (vc) {
             case 'start':
+                // The same call can arrive from the jot server and from the sockets server.
+                if (_this.oRingingCalls[lot] && Date.now() - _this.oRingingCalls[lot] < 15000)
+                    break;
+
+                _this.oRingingCalls[lot] = Date.now();
                 if (!$(_this.sJitsiMain).length && (!_oMessenger.isBlockVersion() || (_oMessenger.isBlockVersion() && _oMessenger.oSettings.lot === lot)))
                     $.get('modules/?r=messenger/get_call_popup', { lot },
                         function (oData) {
@@ -2544,6 +2716,8 @@
                         }, 'json');
                 break;
             case 'stop':
+                // The call ended: a new call in the chat rings again.
+                delete _this.oRingingCalls[lot];
                 if (typeof (_this.aJitisActiveUsers[lot]) !== 'undefined') {
                     if ($(`div[data-conferance='${lot}']`).length && _this.aJitisActiveUsers[lot].owner === user_id) {
                         _this.onCloseCallPopup($(`div[data-conferance='${lot}']`), lot);
@@ -2902,6 +3076,40 @@
 
         if (this.iThreadId)
             return;
+
+        // Someone changed the conversation's settings (replies in threads): its feed is loaded again.
+        if (sAction === 'reload_feed') {
+            if (+user_id !== +_this.oSettings.user_id && !this.iReplyThreadRoot)
+                this.loadJotsForLot(this.oSettings.lot);
+            return;
+        }
+
+        // The feed's "N replies" follow a new reply (its event says it is one), a deleted message (it may be
+        // a reply anywhere in a thread) and a reconnect. A new message's event names no action: it is loaded as 'new'.
+        const sChange = sAction || 'new',
+            bNewReply = sChange === 'new' && user_id !== undefined && typeof addon === 'object' && addon !== null && +addon.reply > 0;
+        if (!this.iReplyThreadRoot && (bNewReply || (sChange === 'delete' && user_id !== undefined) || (action === 'msg' && !position)))
+            this.refreshReplyCounts();
+
+        // A cleared history leaves no thread to show.
+        if (this.iReplyThreadRoot && sChange === 'clear')
+            this.iReplyThreadRoot = 0;
+
+        // A thread is shown in place of the feed: it is loaded again for a change in the conversation made by
+        // someone else (a socket event names its author) and after a reconnect, not when it is scrolled.
+        if (this.iReplyThreadRoot) {
+            // ... only for a change in this thread: a reply to one of its messages, or one of its messages changed
+            const oThread = $('[data-reply-thread]'),
+                bInThread = (iId) => +iId > 0 && $(`${jotMain}[data-id="${+iId}"]`, oThread).length > 0,
+                bFromOthers = user_id !== undefined && +user_id !== +_this.oSettings.user_id && (
+                    (sChange === 'new' && typeof addon === 'object' && addon !== null && bInThread(addon.reply)) ||
+                    (['edit', 'delete', 'reaction', 'update_attachment', 'vc'].includes(sChange) && bInThread(jot_id)));
+            if (bFromOthers || (action === 'msg' && !position)) {
+                clearTimeout(this.iReplyThreadReload);
+                this.iReplyThreadReload = setTimeout(() => _this.iReplyThreadRoot && _this.openReplyThread(_this.iReplyThreadRoot), 300);
+            }
+            return;
+        }
 
         switch (sAction) {
             case 'update_attachment':
@@ -3288,7 +3496,7 @@
 
                             window.glBxVideoCallTerminated.push(function (e) {
                                 _this.stopActiveSound();
-                                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotId }, (oData) => {
+                                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotId, call: oData.call || 0 }, (oData) => {
                                     const oInfo = {
                                         jot_id: jot_id,
                                         addon: 'vc',
@@ -3321,7 +3529,10 @@
                 return false;
             };
 
-        if (oMUtils.isMobileDevice()) {
+        // LiveKit calls run in the browser on every device.
+        if (this.sCallsProvider === 'livekit')
+            fDesktopCall();
+        else if (oMUtils.isMobileDevice()) {
             if (!oMUtils.isUnaMobileApp())
                 bx_confirm(_t('_bx_messenger_jitsi_mobile_warning'), fDesktopCall, fMobileCall);
             else
@@ -3331,6 +3542,9 @@
     };
 
     oMessenger.prototype.onCloseCallPopup = function (oEl, iLotId, sType = 'break', bClose = true) {
+        // Taken or declined here: a new call in the chat rings again.
+        delete this.oRingingCalls[iLotId];
+
         const oParams = {
             type: 'vc',
             vc: sType,
@@ -3363,12 +3577,15 @@
             });
     };
 
-    oMessenger.prototype.closeJitsi = function (oElement, iLotID) {
+    oMessenger.prototype.closeJitsi = function (oElement, iLotID, sIdentity, iCall) {
+        delete this.oRingingCalls[iLotID];
+
         const oJitsi = this.oJitsi,
             _this = this,
             { jotMain } = window.oMessengerSelectors.JOT,
             fClose = function () {
-                const jotId = $(_this.sJitsiJoinButton)
+                // The message of this call, not of another call left open in the chat.
+                const jotId = (oJitsi && oJitsi._jotId) || $(_this.sJitsiJoinButton)
                     .last()
                     .closest(jotMain)
                     .data('id');
@@ -3388,7 +3605,8 @@
                 };
 
                 _this.stopActiveSound();
-                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot }, (oData) => {
+                // The call this window was in: leaving it touches no other call of the chat.
+                $.get('modules/?r=messenger/stop_jvc/', { lot_id: iLotID || _this.oSettings.lot, identity: sIdentity || (oJitsi && oJitsi._identity) || '', call: iCall || (oJitsi && oJitsi._callId) || 0 }, (oData) => {
                     if (+oData.code && oData.msg)
                         bx_alert(oData.msg);
                     sFunc();
@@ -3949,13 +4167,19 @@
             $.post('modules/?r=messenger/save_lot_settings', {
                 lot: _oMessenger.oSettings.lot,
                 options: aOptions
-            }, ({ code, msg }) => {
+            }, ({ code, msg, hide_replies_changed }) => {
                 $(oEl)
                     .closest('.bx-popup-applied:visible')
                     .dolPopupHide();
 
                 if (+code && msg)
                     bx_alert(msg);
+                else if (!+code && +hide_replies_changed) {
+                    if (!_oMessenger.iReplyThreadRoot)
+                        _oMessenger.loadJotsForLot(_oMessenger.oSettings.lot); // the feed follows the thread setting
+
+                    _oMessenger.broadcastMessage({ action: 'msg', addon: 'reload_feed' }); // and the others' feeds too
+                }
 
             }, 'json');
 
@@ -4023,7 +4247,15 @@
             _oMessenger.cleanReplayArea();
         },
         jumpToParentMessage: function (oElement, iJumpJotId) {
-            const { jotMain } = window.oMessengerSelectors.JOT;
+            const { jotMain } = window.oMessengerSelectors.JOT,
+                iReplyJotId = oElement ? +$(oElement).closest(jotMain).data('id') : 0;
+
+            // the quote in a reply in the feed opens its thread; in the thread it goes to the answered message
+            if (iReplyJotId && !_oMessenger.iReplyThreadRoot) {
+                _oMessenger.openReplyThread(iReplyJotId);
+                return;
+            }
+
             if (iJumpJotId && oElement)
                 _oMessenger.iScrollDownPositionJotId = $(oElement).closest(jotMain).data('id');
 
@@ -4203,7 +4435,7 @@
                 $(window)
                     .on('beforeunload', () => _t('_bx_messenger_are_you_sure_close_jisti'))
                     .on('unload', () => {
-                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId }, (oData) => {
+                        $.get('modules/?r=messenger/stop_jvc/', { lot_id: oJitsi._lotId, identity: oJitsi._identity || '', call: oJitsi._callId || 0 }, (oData) => {
                             const oInfo = {
                                 jot_id: oJitsi._jotId,
                                 addon: 'vc',
@@ -4232,8 +4464,8 @@
             }
         },
 
-        onJitsiClose: (oElement, iLotId) => {
-            _oMessenger.closeJitsi(oElement, iLotId);
+        onJitsiClose: (oElement, iLotId, sIdentity, iCall) => {
+            _oMessenger.closeJitsi(oElement, iLotId, sIdentity, iCall);
         },
 
         /**
@@ -4404,6 +4636,10 @@
                 }));
         },
         onHangUp: (oEl, iLotId) => {
+            // The one who started the call learns of it through the sockets server too, in NEO as well.
+            if (_oMessenger.sCallsProvider === 'livekit')
+                $.post('modules/?r=messenger/decline_call', { lot: iLotId });
+
             _oMessenger.onCloseCallPopup(oEl, iLotId);
         },
         stopActiveSound: () => _oMessenger.stopActiveSound(),
@@ -4585,6 +4821,13 @@
                 _oMessenger.loadTalk(iLotId, iJotId); // set previous area type value to allow to load new talk, because area should be different
                 _oMessenger.oHistory.pushState({ action: 'load_talk', lot: iLotId, jot: iJotId }, null);
             });
+        },
+        onOpenReplyThread: function (oObject, iJotId) {
+            const { jotMain } = window.oMessengerSelectors.JOT;
+            _oMessenger.openReplyThread(iJotId || +$(oObject).closest(jotMain).data('id'));
+        },
+        onCloseReplyThread: function () {
+            _oMessenger.closeReplyThread();
         },
         onReplyInThread: function (oObject) {
             const { jotMain } = window.oMessengerSelectors.JOT,

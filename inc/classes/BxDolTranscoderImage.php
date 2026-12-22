@@ -96,6 +96,10 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
      */ 
     public function isMimeTypeSupported($sMimeType)
     {
+        if (empty($sMimeType) || !is_string($sMimeType)) {
+            return false;
+        }
+
         $sMimeType = strtolower($sMimeType);
         switch ($sMimeType) {
             case 'image/gif':
@@ -145,6 +149,20 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
     }
 
     /**
+     * A guest's first request can resolve a large mobile cover before the density cookie arrives.
+     * Both densities use the same file. Keep the shared transcoder unchanged for other images.
+     */
+    public function forCoverImage()
+    {
+        if(!$this->isDevicePixelRatioUnknown() || isLogged() || !$this->isMobileResizeLimited())
+            return $this;
+
+        $oCover = clone $this;
+        $oCover->forceDevicePixelRatio(1);
+        return $oCover;
+    }
+
+    /**
      * Whether this request can't tell the screen's pixel density: a browser's request without the
      * devicePixelRatio cookie, for a transcoder that makes 2x copies.
      */
@@ -188,7 +206,36 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         // Without a known density image_transcoder.php takes it from the request's cookie.
         $sDpx = $this->isDevicePixelRatioUnknown() ? '' : '&dpx=' . $this->getDevicePixelRatio();
 
-        return BX_DOL_URL_ROOT . 'image_transcoder.php?o=' . $this->_aObject['object'] . '&h=' . $mixedHandler . $sDpx . '&t=' . time() . '&s=' . $this->getHandlerSignature($mixedHandler);
+        return $this->getImageUrlPrefix($mixedHandler) . $sDpx . '&t=' . time() . '&s=' . $this->getHandlerSignature($mixedHandler);
+    }
+
+    protected function getImageUrlPrefix($mixedHandler)
+    {
+        return BX_DOL_URL_ROOT . 'image_transcoder.php?o=' . $this->_aObject['object'] . '&h=' . $mixedHandler;
+    }
+
+    /**
+     * Resolve only the deferred image the template already selected. The mobile resize
+     * limit makes both densities identical. Leave missing and private copies deferred.
+     */
+    public function getReadyMobileImageUrl($mixedHandler, $sSelectedUrl)
+    {
+        $aCopy = $this->getReadyMobileImage($mixedHandler, $sSelectedUrl, false);
+        return $aCopy ? $aCopy['url'] : false;
+    }
+
+    /** As above, with actual dimensions for local responsive image candidates. */
+    public function getReadyMobileImage($mixedHandler, $sSelectedUrl, $bMeasure = true)
+    {
+        if (!str_starts_with($sSelectedUrl, $this->getImageUrlPrefix($mixedHandler) . '&t='))
+            return false;
+
+        $oMobile = $this->forCoverImage();
+        if ($oMobile === $this || !$oMobile->isFileReady($mixedHandler))
+            return false;
+
+        $aCopy = $oMobile->getPublicImageCopy($mixedHandler, $bMeasure);
+        return !empty($aCopy['url']) ? $aCopy : false;
     }
 
     public function isFileReady ($mixedHandlerOrig, $isCheckOutdated = true)

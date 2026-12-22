@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Feed params sent by API clients and by live update checks are cleaned the way the web's
@@ -258,6 +260,45 @@ class TimelineApiParamsTest extends BxDolIntegrationTestCase
         $this->assertSame(0, (int)$aParams['viewer_id'], 'The viewer is the logged-in profile.');
         $this->assertFalse($aParams['dynamic_mode']);
         $this->assertArrayNotHasKey('unknown', $aParams);
+    }
+
+    public function testOnlyBoundedGuestProfileFeedsCanBeEmbedded(): void
+    {
+        $aParams = ['type' => BX_BASE_MOD_NTFS_TYPE_OWNER, 'view' => BX_TIMELINE_VIEW_TIMELINE, 'browse' => 'list',
+            'owner_id' => 1, 'start' => 0, 'per_page' => 12];
+        $oModule = $this->module();
+        $this->assertTrue($this->bxCallProtected($oModule, '_canEmbedGuestProfileFeed', $aParams, true));
+        $this->assertFalse($this->bxCallProtected($oModule, '_canEmbedGuestProfileFeed', $aParams, false));
+        foreach (['type' => 'other', 'view' => 'outline', 'browse' => 'id', 'owner_id' => 0, 'start' => 12,
+            'dynamic_mode' => true, 'per_page' => 0] as $sKey => $mixedValue) {
+            $this->assertFalse($this->bxCallProtected($oModule, '_canEmbedGuestProfileFeed', [$sKey => $mixedValue] + $aParams, true), $sKey);
+        }
+        $this->assertFalse($this->bxCallProtected($oModule, '_canEmbedGuestProfileFeed', ['per_page' => 1000000] + $aParams, true));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testGuestProfilePageOptsInToTheSameVisibleFeed(): void
+    {
+        $this->setApiModule();
+        $iOwner = (int)BxDolProfile::getInstanceByAccount($this->bxAccount('user')->id())->id();
+        $iPublic = $this->addEvent(BX_TIMELINE_STATUS_ACTIVE, $iOwner);
+        $iPending = $this->addEvent(BX_TIMELINE_STATUS_ACTIVE, $iOwner, 'pending');
+        $aFeed = $this->module()->serviceGetBlockView($iOwner)[0]['data'];
+        $this->assertNotEmpty($aFeed['data']);
+        define('BX_API_PAGE', true);
+        unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+        $aNormal = $this->module()->serviceGetBlockView($iOwner)[0]['data'];
+        $this->assertArrayNotHasKey('guest_first_page', $aNormal);
+        $this->assertSame([], $aNormal['data']);
+        $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+        $aEmbedded = $this->module()->serviceGetBlockView($iOwner)[0]['data'];
+        $this->assertTrue($aEmbedded['guest_first_page']);
+        $aIds = array_map('intval', array_column($aEmbedded['data'], 'id'));
+        $this->assertContains($iPublic, $aIds);
+        $this->assertNotContains($iPending, $aIds);
+        $this->assertSame(array_column($aFeed['data'], 'id'), array_column($aEmbedded['data'], 'id'));
+        $this->assertSame($aFeed['has_more'], $aEmbedded['has_more']);
     }
 
     public function testJsonParamsAreCleaned(): void

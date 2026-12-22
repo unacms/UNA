@@ -96,11 +96,24 @@ class BxDolInstallController
 
     function actionSiteConfig ()
     {        
-        $this->_oView->pageStart();
-
         $oSiteConfig = new BxDolInstallSiteConfig();
         // the modules are installed one per request, so that no request runs into a web server timeout
         $oSiteConfig->setModulesBatch(true);
+        if (isset($_POST['site_config']) && ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            // Filesystem warnings must not flush headers or prefix the JSON with HTML.
+            ob_start();
+            try {
+                $aResult = $oSiteConfig->submitSteps($_POST);
+            } finally {
+                ob_end_clean();
+            }
+            echo json_encode($aResult, JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
+
+        $this->_oView->pageStart();
         $sForm = $oSiteConfig->getFormHtml();
 
         $this->_oView->out('site_config.php', compact('sForm'));

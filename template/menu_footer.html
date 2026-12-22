@@ -6,10 +6,9 @@
             <bx_repeat:menu_links>
                 <li class="bx-menu-item bx-menu-item-__name__ __class_add__">
                     <bx_if:link>
-                        <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__>
+                        <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__<bx_if:tooltip> data-bx-tooltip="__tooltip__" data-bx-tooltip-side="top"</bx_if:tooltip>>
                             <bx_include_auto:menu_icon.html />
                             <bx_if:title>__title__</bx_if:title>
-                            <bx_if:tooltip><span class="bx-menu-footer-tooltip" aria-hidden="true">__tooltip__</span></bx_if:tooltip>
                         </a>
                     </bx_if:link>
                     <bx_if:text>
@@ -27,10 +26,9 @@
             <bx_repeat:menu_tools>
                 <li class="bx-menu-item bx-menu-item-__name__ __class_add__">
                     <bx_if:link>
-                        <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__>
+                        <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__<bx_if:tooltip> data-bx-tooltip="__tooltip__" data-bx-tooltip-side="top"</bx_if:tooltip>>
                             <bx_include_auto:menu_icon.html />
                             <bx_if:title>__title__</bx_if:title>
-                            <bx_if:tooltip><span class="bx-menu-footer-tooltip" aria-hidden="true">__tooltip__</span></bx_if:tooltip>
                         </a>
                     </bx_if:link>
                     <bx_if:text>

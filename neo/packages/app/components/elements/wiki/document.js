@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Linking, Platform } from 'react-native'
 import { Row, View } from 'app/design/view'
 import { H1C, Text } from 'app/design/typography'
@@ -12,6 +12,7 @@ import Markdown from 'app/ui/atoms/markdown'
 import Menu from 'app/components/menu'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import Time from 'app/ui/atoms/time'
+import { useGuestWiki } from './use-guest-wiki'
 import { getWikiBlockPayload } from './helpers'
 import { useTranslation } from 'react-i18next'
 
@@ -331,11 +332,12 @@ export function WikiArticleBlock({
 }) {
     const { menu, added, attributes, body, raw } = getWikiBlockPayload(block);
     const hasDocHeader = Boolean(attributes?.title);
+    const guestArticle = useGuestWiki(Boolean(body));
 
     // Padding on mobile only: from `sm` the wiki center column pads itself,
     // and the block's px would push the article off the breadcrumb line.
     return (
-        <BlockWrapper block={block} config={block?.config_api} showTitle={!hasDocHeader} showPadding={['mobile']}>
+        <BlockWrapper block={block} config={block?.config_api} showTitle={!hasDocHeader} showPadding={['mobile']} visibleOnEnter={guestArticle}>
             {hasDocHeader ? (
                 <WikiDocumentHeader
                     markdownSource={raw}
@@ -343,7 +345,12 @@ export function WikiArticleBlock({
                     pageUrl={pageUrl}
                 />
             ) : null}
-            {body ? <Markdown data={body} /> : null}
+            {/* A first article can suspend on the parser even during in-layout navigation. */}
+            {body ? (
+                <Suspense fallback={null}>
+                    <Markdown renderOnServer={guestArticle} data={body} />
+                </Suspense>
+            ) : null}
             {menu?.items?.length ? (
                 <Row className="mb-2 justify-end">
                     <View className="w-full">

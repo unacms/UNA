@@ -28,7 +28,7 @@ class PageAddActionTemplateTest extends BxDolTestCase
 
         $sCss = self::read('template/css/tailwind.css');
         $this->assertStringContainsString("body:not(.bx-std) .bx-btn.bx-btn-icon-mobile {\n        @apply gap-1.5 rounded-full;", $sCss, 'A pill, the icon 6px from the label, as NeoButton small.');
-        $this->assertMatchesRegularExpression('/@media not all and \(min-width: 1024px\) \{.*\.bx-btn\.bx-btn-icon-mobile \.bx-btn-icon-mobile-label \{\s*position: absolute;.*\.bx-btn\.bx-btn-icon-mobile\.bx-btn-small \{\s*@apply w-9 min-w-9 px-0;/s', $sCss, 'Below lg: round, icon-only, the label still its name.');
+        $this->assertMatchesRegularExpression('/@media not all and \(min-width: 1024px\) \{.*\.bx-btn\.bx-btn-icon-mobile \.bx-btn-icon-mobile-label \{\s*position: absolute;.*\.bx-btn\.bx-btn-icon-mobile\.bx-btn-small \{\s*@apply w-\[var\(--bx-control-small\)\] min-w-\[var\(--bx-control-small\)\] px-0;/s', $sCss, 'Below lg: round, icon-only, the label still its name.');
     }
 
     /**
@@ -78,7 +78,7 @@ class PageAddActionTemplateTest extends BxDolTestCase
                 $this->assertNotSame('plus', $a[4], $sModule . ': its own add icon, not the Add menu\'s plus.');
                 $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $a[4], $sModule . ': a Lucide name.');
 
-                $sMigration = __DIR__ . '/../../../modules/boonex/' . $sModule . '/migrations/2026112581_add_icon.sql';
+                $sMigration = __DIR__ . '/../../../tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/2026112581_add_icon.sql';
                 $this->assertFileExists($sMigration, $sModule . ': installed sites get it too.');
                 $this->assertStringContainsString("SET `icon` = '" . $a[4] . "' WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `link` = '" . $a[3] . "' AND `icon` = 'plus';", file_get_contents($sMigration), $sModule);
             }

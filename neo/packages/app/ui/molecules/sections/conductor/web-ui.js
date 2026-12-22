@@ -1,3 +1,5 @@
+import { SelectionGroup } from 'app/design/controls/selection-slide'
+import { SelectionItem } from 'app/design/controls/selection-control'
 import { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo, memo, createContext, useContext } from 'react'
 import { Text, headingProps } from 'app/design/typography'
 import { View, Row, Pressable } from 'app/design/view'
@@ -6,7 +8,9 @@ import { SidebarTitle } from 'app/ui/molecules/sidebar-title'
 import { buildMenuSections, hasMenuSections } from 'app/lib/menu-sections'
 import {
     appSetting,
+    LAYOUT_BREAKPOINTS,
     decodeTextNode,
+    getBreakpoint,
     getMenuSettings,
     getMenuSectionNav,
     menuItemsFilter,
@@ -17,6 +21,8 @@ import {
     hasConductorSubitems,
     conductorHref,
     conductorListQueryKey,
+    processUrl,
+    listBlockShell,
     buildConductorSidebarExpandedMap,
     mergeConductorSidebarExpandedMap,
     getConductorRouteChildren,
@@ -33,14 +39,21 @@ import {
     LeftColumnMenuDropdown,
     Addon,
     TabItem,
+    useGuestTabHref,
     TabList,
     ListScene,
     FiltersButton,
 } from './shared-ui'
+import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
+import { guestListInitialCount } from 'app/lib/list-layout'
+import { LeadCardProvider } from 'app/context/lead-card'
+import { guestTabUpdatedAt, guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { profileListSections } from './guest-profile-lists'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 import Link from 'app/ui/atoms/link'
+import GuestPaging from 'app/components/elements/guest-paging'
 import { MENU_HIGHLIGHT_CLASS, useMenuHighlight } from 'app/ui/atoms/menu-highlight'
 import { useInplacePage } from 'app/context/inplace-edit'
 import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks'
@@ -61,7 +74,7 @@ import {
     PanelHandler,
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
-import { useIsDesktop, useBreakpointName } from 'app/context/measure'
+import { useScreenTier, useHydrated, useIsDesktop, useBreakpoint, useBreakpointName, useMeasureStore } from 'app/context/measure'
 import Snackbar from 'app/ui/atoms/snackbar'
 import { useHeaderHeight } from 'app/context/jotai/layout'
 import { ItemRenderer } from 'app/components/item-renderer'
@@ -121,6 +134,49 @@ function scrollTabToStart() {
     window.scrollTo({ top, left: 0, behavior: 'auto' })
 }
 
+// A single endpoint represents one list, never the whole profile tab.
+// Reuse the ordinary web list for every sibling, including its guest rows,
+// paging, empty state and Studio shell. Keep the surrounding columns once.
+export function TabScene(props) {
+    const { pageRoute, layoutName } = props
+    const { currentUser } = useCurrentUser()
+    const tier = useScreenTier()
+    const routes = useMemo(() => {
+        const page = pageRoute?.pageData
+        if (currentUser || page?.user || layoutName !== 'profile' || !page?.layout_parsed) return null
+        const cells = page.elements
+        const plan = profileListSections(cells?.cell_center, tier)
+        if (!plan) return null
+        const { sections, standalone, primary } = plan
+        // ListScene reads route.data. Only carry the blocks in this section.
+        const sectionRoute = elements => {
+            const { content, ...parsed } = processUrl({ ...page, elements })
+            return { ...pageRoute, ...parsed, data: content }
+        }
+        if (!sections.length) return [sectionRoute({ ...cells, cell_center: standalone })]
+
+        return sections.map(({ list, before, after }, index) => {
+            const last = index === sections.length - 1
+            const elements = {
+                cell_top: index === 0 ? cells.cell_top : [],
+                cell_left: index === 0 ? cells.cell_left : [],
+                cell_center: [...before, list],
+                cell_bottom: last ? [...after, ...(cells.cell_bottom || [])] : after,
+                cell_right: last ? cells.cell_right : [],
+            }
+            const parsed = sectionRoute(elements)
+            // Preserve filter changes already made on the original endpoint.
+            const endpoint = list === primary ? pageRoute.endpoint : parsed.endpoint
+            return { ...parsed, endpoint: { ...endpoint, block: listBlockShell(list) } }
+        })
+    }, [pageRoute, layoutName, currentUser, tier])
+
+    if (!routes) return <TabListScene {...props} />
+    return routes.map(route => (
+        <TabListScene key={route.endpoint?.block?.id ?? 'static'} {...props} pageRoute={route} />
+    ))
+}
+
 /**
  * The center list for one tab, including its own TanStack query.
  *
@@ -150,7 +206,7 @@ function scrollTabToStart() {
  *        (`navigator` with a list) the column has no padding of its own, so
  *        the page blocks among the rows take the 16px the list's cards have.
  */
-export const TabScene = ({
+const TabListScene = ({
     pageRoute,
     isInited,
     skeleton,
@@ -160,6 +216,8 @@ export const TabScene = ({
     onFormChangedValues,
     leftColumnExcludedFromMainIds = null,
     fillViewport = false,
+    initialProfile,
+    leftBreakpoint,
     isLeftColumnShown,
     isRightColumnShown,
     layoutName,
@@ -174,6 +232,13 @@ export const TabScene = ({
     const uniRef = useRef()
     const { t } = useTranslation()
     const layout = layoutForList(pageRoute?.endpoint)
+    const { currentUser } = useCurrentUser()
+    const hydrated = useHydrated()
+    const seededPage = currentUser ? undefined : matchingGuestPage(pageRoute?.endpoint, pageRoute?.pageData?.url)
+    // Lazy profile tabs can seed each independent list from the same response.
+    // Filters change the endpoint params. A refresh changes the revision.
+    const guestPageUpdatedAt = guestTabUpdatedAt(pageRoute, layoutName, keyword, ts)
+    const guestPage = !hydrated || guestPageUpdatedAt !== undefined ? seededPage : undefined
 
     const qKey = useMemo(
         () => conductorListQueryKey({
@@ -211,6 +276,8 @@ export const TabScene = ({
     } = useConductorList({
         route: pageRoute,
         queryKey: qKey,
+        guestPage,
+        guestPageUpdatedAt,
         enabled: !!pageRoute?.endpoint?.request_url,
         deferNewItems: true,
         refetchOnWindowFocus: true,
@@ -235,6 +302,7 @@ export const TabScene = ({
                     scene.paddings
                 )
                 : null}
+            {seededPage?.guest_pagination && !keyword && <GuestPaging links={seededPage.guest_pagination} />}
             <Snackbar
                 visible={hasNewData}
                 onPress={() => {
@@ -253,6 +321,8 @@ export const TabScene = ({
             />
         </>
     ), [
+        seededPage,
+        keyword,
         pageRoute?.endpoint?.request_url,
         pageRoute?.endpoint?.params?.per_page,
         listItems?.length,
@@ -263,28 +333,62 @@ export const TabScene = ({
         t,
     ])
 
+    // Static sections have no query. A browse section needs its matching first
+    // page, otherwise its blocks still belong to the loading state.
+    const guestGallery = !currentUser && !fillViewport && layoutName !== 'profile' && isStaticGallery(pageRoute)
+    // Phone cards can wrap onto a second line. Measure each row rather than
+    // extrapolating the first card's height all the way to the sidebar.
+    const phone = useBreakpoint() < LAYOUT_BREAKPOINTS.sm
+    const guestGrid = !currentUser && !fillViewport && !guestGallery && layout !== 'w-full'
+    const gridMode = guestGrid && phone ? 'stacked' : ''
+    // Phone hydration replaces VirtuosoGrid with Virtuoso. Seed the replacement
+    // too, or the blocks below the grid take its place until it measures a row.
+    const renderGuestRows = !currentUser && !fillViewport && !guestGallery
+        && (!hydrated || gridMode === 'stacked') && (!!seededPage || !pageRoute?.endpoint?.request_url)
     const uniListProps = useMemo(() => ({
         listState: pageRoute?.state,
-        mode: layout == 'w-full' ? 'simple' : '',
+        mode: layout === 'w-full' ? 'simple' : gridMode,
         storagekey: pageRoute?.storageKeyValue,
         // Viewport-locked pages (tasks-home) own their own scroller; skip
         // Virtuoso so the single page block can fill and scroll internally.
         useWindowScroll: !fillViewport,
-        no_scroll: fillViewport,
-    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport])
+        // Keep the gallery in the initial document with the surrounding Studio blocks.
+        no_scroll: fillViewport || guestGallery,
+        flowLayout: guestGallery,
+        // Virtuoso otherwise renders zero rows on the server, even with initial query data.
+        ...(renderGuestRows ? { initialItemCount: guestListInitialCount(seededPage, skeletonSlotsForLayout(layout)) } : null),
+    }), [pageRoute?.state, layout, pageRoute?.storageKeyValue, fillViewport, renderGuestRows, seededPage, guestGallery, gridMode])
 
+    const sceneRoute = useMemo(() => {
+        if (guestGallery) return { ...pageRoute, guestGallery }
+        if (!currentUser && layoutName === 'profile') return guestProfileScene(pageRoute, initialProfile)
+        return pageRoute
+    }, [pageRoute, currentUser, layoutName, initialProfile, guestGallery])
+
+    // Mirror the side panel's responsive visibility for the first paint.
+    // Once the tier is known the normal Studio filtering takes over.
+    const stackInfo = !hydrated && sceneRoute?.initialGuestProfile && Object.hasOwn(LAYOUT_BREAKPOINTS, leftBreakpoint)
+        && canStackGuestProfileInfo(sceneRoute.leftbar?.content)
+    // ListScene defaults an undefined left column to the right sidebar.
+    // A guest section without a profile must explicitly decline that copy.
+    const mobileLeft = showLeftColumnInList || stackInfo
     const scene = (
         <ListScene
-            route={pageRoute}
+            route={sceneRoute}
+            separateGridBlocks={guestGrid}
+            flatListTitle={!currentUser && !pageRoute?.pageData?.user && layoutName !== 'profile' && !pageRoute?.endpoint?.block
+                ? pageRoute?.endpoint?.titleBlock
+                : undefined}
+            guestLeadPage={layoutName === 'profile' ? undefined : seededPage}
             skeleton={skeleton}
             skeletonCount={skeletonSlotsForLayout(layout)}
             listItems={listItems}
             includeSidebar={showSidebarInList}
-            showMobileLeftColumn={showLeftColumnInList}
+            showMobileLeftColumn={currentUser ? mobileLeft : Boolean(mobileLeft)}
             leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
             onFormChangedValues={onFormChangedValues}
             // Same bottom spacing as the list rows below (see item-renderer).
-            leftColumnClassName="gap-y-4 mb-0.5 sm:mb-4"
+            leftColumnClassName={`gap-y-4 mb-0.5 sm:mb-4${stackInfo ? ` ${leftBreakpoint}:hidden` : ''}`}
             blockClassName={blockClassName}
             blockTopClassName={blockTopClassName}
             isInited={isInited}
@@ -304,6 +408,8 @@ export const TabScene = ({
         />
     )
 
+    const lead = guestGallery && guestGalleryLead(pageRoute)
+    if (lead) return <LeadCardProvider item={lead} priority="all">{scene}</LeadCardProvider>
     if (!fillViewport) return scene
     return <View className="h-full min-h-0">{scene}</View>
 };
@@ -433,23 +539,31 @@ export const TabSceneColumns = ({
     const panelSizesKey = asId + '-' + currentBreakpointName
     const onLayout = useCallback((sizes) => {
         if (
-            JSON.stringify(sizes) != JSON.stringify(defaultLayouts) &&
-            asId &&
-            defaultLayouts
+            asId && defaultLayouts &&
+            // When constraints change, the panels may report a clamped size to
+            // the previous breakpoint's callback before the new layout applies.
+            currentBreakpointName === getBreakpoint(useMeasureStore.getState().currentBreakpoint) &&
+            JSON.stringify(sizes) !== JSON.stringify(defaultLayouts)
         ) {
             // Read the latest map from the store (not the render closure) to avoid clobbering other keys.
             setPref('panelSizes', { ...usePrefsStore.getState().persisted.panelSizes, [panelSizesKey]: sizes })
         }
         setTimeout(() => window.dispatchEvent(new Event('resize_panel')), 100)
-    }, [asId, panelSizesKey, defaultLayouts])
+    }, [asId, panelSizesKey, defaultLayouts, currentBreakpointName])
 
-    // Apply stored sizes (or the defaults) whenever the arrangement changes or
-    // the stored preference hydrates.
+    // Apply the current breakpoint's sizes before the server layout gives
+    // way to the resizable panels, including when saved sizes arrive later.
     const storedSizes = panelSizes[panelSizesKey]
-    useEffect(() => {
-        const next = storedSizes || defaultLayouts
-        if (next) groupRef.current?.setLayout(next)
-    }, [storedSizes, defaultLayouts, pageRoute])
+    useLayoutEffect(() => {
+        if (typeof window === 'undefined') return
+        // Sizes fit only the same panels: a page whose cell came back empty (or a size saved for
+        // another set of panels) would throw "Invalid N panel layout", so the panels keep their own sizes.
+        const panelCount = 1 + (isLeftColumn ? 1 : 0) + (isRightColumn ? 1 : 0)
+        const fits = (sizes) => Array.isArray(sizes) && sizes.length === panelCount &&
+            Math.abs(sizes.reduce((sum, size) => sum + Number(size), 0) - 100) < 1
+        if (fits(storedSizes)) groupRef.current?.setLayout(storedSizes)
+        else if (fits(defaultLayouts)) groupRef.current?.setLayout(defaultLayouts)
+    }, [storedSizes, defaultLayouts, pageRoute, isLeftColumn, isRightColumn])
 
     // Scroll the new tab into view. Runs twice — synchronously and on the next
     // frame — because the list height is not final until it has painted.
@@ -486,6 +600,7 @@ export const TabSceneColumns = ({
                 <>
                     <Panel
                         className={`hidden ${leftBreakpoint}:block`}
+                        sizes={{ base: leftBase, responsive: leftResponsive }}
                         {...leftPanelProps}
                     >
                         {leftColumn}
@@ -497,7 +612,11 @@ export const TabSceneColumns = ({
                     />
                 </>
             )}
-            <Panel {...centerPanelProps} className={fillViewport ? 'h-full min-h-0' : undefined}>
+            <Panel
+                sizes={{ base: centerBase, responsive: centerResponsive }}
+                {...centerPanelProps}
+                className={fillViewport ? 'h-full min-h-0' : undefined}
+            >
                 <View
                     className={`${isRightColumn ? 'flex-auto' : 'w-full mx-auto'
                         } ${layoutName !== 'navigator' || !pageRoute?.endpoint?.request_url
@@ -522,6 +641,7 @@ export const TabSceneColumns = ({
                     />
                     <Panel
                         className={`hidden ${rightBreakpoint}:block `}
+                        sizes={{ base: rightBase, responsive: rightResponsive }}
                         {...rightPanelProps}
                     >
                         {rightColumn}
@@ -680,12 +800,12 @@ const AddMenu = ({ menu, filter, only, style = 'glass', actionStyle = style, con
 const TabMenuContext = createContext(null)
 
 /** Inline pill inside DynamicMenu. */
-function TabMenuItem({ item }) {
+function TabMenuItem({ item, visibleItemsCount }) {
     const { selectedIndex, onSelect } = useContext(TabMenuContext)
     return (
         <TabItem
             item={item}
-            selectedIndex={selectedIndex}
+            selectedIndex={selectedIndex < visibleItemsCount ? selectedIndex : -1}
             onPress={onSelect}
         />
     )
@@ -694,6 +814,7 @@ function TabMenuItem({ item }) {
 /** Row inside the "▾" overflow dropdown; closes the dropdown on select. */
 const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
     const { onSelect } = useContext(TabMenuContext)
+    const href = useGuestTabHref(item)
     const { t } = useTranslation()
     const { title, icon, menu_settings } = item
     const itemClassName = menu_settings?.class ? ` ${menu_settings.class}` : ''
@@ -713,6 +834,7 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
         return (
             <Pressable
                 className={itemClassName}
+                href={href}
                 accessibilityRole="link"
                 accessibilityLabel={decodeTextNode(title)}
                 onPress={handlePress}
@@ -728,6 +850,7 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
     return (
         <Pressable
             className={itemClassName}
+            href={href}
             onPress={handlePress}
         >
             <Row className="web:hover:cursor-pointer justify-between flex flex-row h-10 px-3 text-base rounded-xl web:hover:bg-muted items-center ">
@@ -742,15 +865,8 @@ const TabMenuItemEx = memo(function TabMenuItemEx({ item }) {
 const TabMenuButtonEx = memo(function TabMenuButtonEx({ visibleItemsCount }) {
     const { selectedIndex } = useContext(TabMenuContext)
     return (
-        <View className="pr-3">
-            <NeoButton
-                style="borderless"
-                controlSize="small"
-                borderShape="circle"
-                image="ChevronDown"
-                interactive
-                selected={visibleItemsCount <= selectedIndex}
-            />
+        <View className="pr-3 web:z-auto">
+            <SelectionItem section dropdown icon="ChevronDown" selected={visibleItemsCount <= selectedIndex} />
         </View>
     )
 })
@@ -768,6 +884,9 @@ const TabMenu = function TabMenu({
     onChangeRoute,
 }) {
     const { t } = useTranslation()
+    const isDesktop = useIsDesktop()
+    const isDynamicMenu = !!conductorTheme.menu_is_dynamic
+        && (isDesktop || !conductorTheme.menu_dynamic_desktop_only)
     const name = 'cnd-main-menu'
     const useCompactNav = hasConductorSubitems(routes)
     const filteredItems = routes.filter((aItem) => aItem.hideInTop != true)
@@ -806,33 +925,36 @@ const TabMenu = function TabMenu({
 
     return (
         <TabMenuContext.Provider value={menuContext}>
-            {!conductorTheme.menu_is_dynamic ? (
-                <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
-                    <View className={menuClasses} {...menuMarks}>
-                        <TabList
-                            routes={routes}
-                            index={selectedIndex}
-                            onSelect={onSelect}
-                            itemWrapperClassName=""
-                        />
+            <SelectionGroup>
+                {!isDynamicMenu ? (
+                    <View ref={scrollerRef} className="w-full min-w-0 overflow-x-auto web:scrollbar-none">
+                        <View className={menuClasses} {...menuMarks}>
+                            <TabList
+                                routes={routes}
+                                index={selectedIndex}
+                                onSelect={onSelect}
+                                itemWrapperClassName=""
+                            />
+                        </View>
                     </View>
-                </View>
-            ) : (
-                <DynamicMenu
-                    name={name}
-                    offsetWidth={80}
-                    ButtonEx={TabMenuButtonEx}
-                    MenuItemEx={TabMenuItemEx}
-                    MenuItem={TabMenuItem}
-                    containerClasses="w-full justify-between "
-                    items={filteredItems}
-                    isButtonOutside={false}
-                    menuClasses={menuClasses}
-                    menuExClasses="mr-auto ml-4 items-end"
-                    triggerAccessibilityLabel={t('More options')}
-                    triggerClassName="u-neo-btn-link hit-area-4"
-                />
-            )}
+                ) : (
+                    <DynamicMenu
+                        name={name}
+                        offsetWidth={80}
+                        ButtonEx={TabMenuButtonEx}
+                        MenuItemEx={TabMenuItemEx}
+                        MenuItem={TabMenuItem}
+                        containerClasses="w-full justify-between "
+                        items={filteredItems}
+                        isButtonOutside={false}
+                        menuClasses={`${menuClasses} web:z-auto`}
+                        itemWrapperClassName="web:z-auto"
+                        menuExClasses="mr-auto ml-4 items-end"
+                        triggerAccessibilityLabel={t('More options')}
+                        triggerClassName={appSetting('theme', 'selection').target}
+                    />
+                )}
+            </SelectionGroup>
         </TabMenuContext.Provider>
     )
 }
@@ -1387,9 +1509,11 @@ export function TopSidebar({
                 <View className={`${widthClass} mx-auto w-full`}>
                     {/* First line, from lg: below it the page header shows the title and the actions. A page whose title
                         is off (Studio → Pages → page → Title) has none: its Add goes to the end of the tab row. */}
-                    {/* Without the title row the page keeps its heading, for screen readers only. */}
-                    {!showTitle && !!srTitle && (
-                        <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+                    {/* The compact header's label is plain text. Supply the heading only while its desktop row is absent. */}
+                    {!!srTitle && (
+                        <Text {...headingProps(1)} className={showTitle ? `sr-only ${conductorTheme.hide_top_menu_from}:hidden` : 'sr-only'}>
+                            {srTitle}
+                        </Text>
                     )}
                     {showTitle && (
                         // 44px icon with 10px above and below: the 64px strip of a compact profile cover, the group centred in it.
@@ -1436,6 +1560,10 @@ export function TopSidebar({
             style={styles}
             className={`${!omitDefaultBackground ? conductorTheme.menu : ''} ${isHideOnDesktop ? conductorTheme.hide_top_menu_from + ':hidden' : ''}`}
         >
+            {/* A section's desktop heading lives in the sidebar, which this bar replaces on narrow screens. */}
+            {layoutName === 'navigator' && !!srTitle && (
+                <Text {...headingProps(1)} className="sr-only">{srTitle}</Text>
+            )}
             <View
                 className={`${isHideOnDesktop ? '' : 'mx-auto'} ${widthClass} mx-auto`}
             >
@@ -1504,6 +1632,7 @@ export const TabBar = ({
     const { t } = useTranslation()
     const menuSettings = getMenuSettings(menu.object, menu.config, menu)
     const isDesktop = useIsDesktop()
+    const { currentUser } = useCurrentUser()
     // Left-column menus and the Filters trigger sit at the end of the tab row while the left
     // panel is off screen (below its breakpoint, which can be wider than `isDesktop`).
     const hasLeftColumnMenus = (showLeftColumnMenus ?? !isDesktop) && leftColumnMenus.length > 0
@@ -1528,11 +1657,21 @@ export const TabBar = ({
         isDesktop &&
         (coverMode === 'none' ||
             !!appSetting('cover', 'more_menu_in_navbar', profileModule))
+    // On desktop, when every tab is hidden by its menu class (`flex lg:hidden`: About, Profile, which the
+    // sidebar shows) and the row has nothing else (the actions menu stays on the cover, no filters, no
+    // Search), the row would be an empty band: it is left out.
+    const topRoutes = routes.filter((route) => route.hideInTop != true)
+    const isRowEmptyOnDesktop = isDesktop
+        && topRoutes.length > 0
+        && topRoutes.every((route) => /(^|\s)lg:hidden(\s|$)/.test(route?.menu_settings?.class || ''))
+        && !hasRowEnd
+        && !(menu?.search?.context || menu?.search?.author)
+        && !(pageData.cover_block?.actions_menu && showActionsInTabBar)
     const isShowSecondLine = (
         routes.length > 1 ||
         !!pageData.cover_block?.actions_menu ||
         hasRowEnd
-    )
+    ) && !isRowEmptyOnDesktop
     return (
         <TopSidebar
             layoutName={layoutName}
@@ -1546,16 +1685,16 @@ export const TabBar = ({
             actionButtons={<AddMenu menu={menu} filter="hideInTopBar" actionStyle="glassProminent" labelled />}
             // No section name where the page's title is off on desktop: the Add button moves to the tab row's end.
             title={showTitle ? t(menuSettings?.name) : ''}
-            // On desktop the page's heading stays for screen readers (below it the page header names the page).
-            srTitle={!showTitle && isDesktop ? t(menuSettings?.name) : ''}
+            // Guest sections retain a level-one heading at narrow widths even when the visible title is off.
+            srTitle={!currentUser || (!showTitle && isDesktop) ? t(menuSettings?.name) : ''}
             icon={sectionIcon}
             contentWidth={contentWidth}
         >
-             {isShowSecondLine && <Row className="px-0 w-full items-center">
+             {isShowSecondLine && <Row className="conductor-tabs px-0 w-full items-center">
                 {/* The tab row is 56px on every screen: the 36px pills with 10px above and below (`menu_cnt` py-2.5, inside
                   the scroller so their shadows aren't clipped), as the header's 44px buttons and a section's 44px icon
-                  have 10px around them. min-h-14 keeps the row when there are no tabs (filters only). */}
-                <View className="flex-1 min-h-14 justify-center min-w-0">
+                  have 10px around them. The minimum keeps the row when there are no tabs (filters only). */}
+                <View className="flex-1 min-h-[var(--neo-section-tabs-height)] justify-center min-w-0">
                     {routes.length > 1 && <TabMenu
                         menu={menu}
                         routes={routes}

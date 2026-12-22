@@ -1,6 +1,9 @@
-import { useCallback, useState, useEffect, useMemo } from 'react'
+import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
+import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
-import { isPageTitleOn } from 'app/lib/page-cover';
+import { navigatorBlockClass } from './layout-spacing'
+import HomeCover from 'app/components/elements/covers/home-cover';
+import { guestSectionCover, isPageTitleOn } from 'app/lib/page-cover';
 import { View } from 'app/design/view'
 import {
     appSetting,
@@ -21,6 +24,7 @@ import {
     conductorHref,
     getConductorLayoutCols,
     getConductorColumnsConfig,
+    hasConductorRightColumn,
     isConductorColumnShown,
 } from './helpers'
 import {
@@ -38,6 +42,7 @@ import {
 } from './web-ui'
 import { useLeftColumn, useConductorFilters } from './use-conductor'
 import { useConductorRoutes } from './use-conductor-routes'
+import { useConductorResetRoutes } from './use-conductor-reset-routes'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { useBottomSheetStore } from 'app/context/bottomsheet'
@@ -269,9 +274,18 @@ export function Conductor({
 
     // Only the URL tab is hydrated up front; the rest load their page JSON the
     // first time they are selected.
+    const loadTab = useEffectEvent((selectedIndex) => {
+        // The same-origin proxy can ask UNA for the first rows with the tab.
+        // Direct cross-origin API hosts may not allow the extra header.
+        const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
+            && appSetting('config', 'use_proxy_web') ? { ts } : undefined
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+    })
     useEffect(() => {
-        void ensureRouteInited(routes, index, setRoutes, prepareData)
+        loadTab(index)
     }, [index])
+    // `reset_routes`: the named tabs load again when opened.
+    useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
 
     /**
      * Route the *columns* render from. While a newly selected tab is still
@@ -279,6 +293,15 @@ export function Conductor({
      * re-expand. The center list always follows `activeRoute`.
      */
     const tabRoute = activeRoute?.inited ? activeRoute : prevRoute
+    // Both side panels and the center list hydrate the same initial guest tab.
+    const [initialProfile] = useState(() =>
+        !hydrated && !currentUser && layoutName === 'profile' ? activeRoute?.link : undefined
+    )
+    const panelRoute = useMemo(() =>
+        !currentUser && layoutName === 'profile' && initialProfile && tabRoute?.link === initialProfile
+            ? { ...tabRoute, initialGuestProfile: true }
+            : tabRoute,
+    [currentUser, layoutName, initialProfile, tabRoute])
     /**
      * The page whose cover band and title settings show: the current tab's own (Studio → Pages → that page → Cover,
      * Title), as the site shows each tab as its own page. A tab switch only pushes the URL, so `data` stays the page
@@ -286,6 +309,8 @@ export function Conductor({
      * flashes. A profile's cover (`cover_block`, `context`) stays the opened page's, mounted across its tabs.
      */
     const settingsPage = tabRoute?.pageData ?? data
+    const sectionCover = showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile
+    const welcome = sectionCover && layoutName === 'navigator' ? guestSectionCover(settingsPage, currentUser) : undefined
     // The section's title on desktop (its title row, or the left column's title): the page's title settings for this
     // viewer (Studio → Pages → page → Title), with or without the cover. Phones and tablets show it in the page header.
     const isTitleOn = isPageTitleOn(settingsPage, Boolean(currentUser), 'desktop', false)
@@ -293,7 +318,7 @@ export function Conductor({
     // (UNA's `section_nav`, getMenuSectionNav); otherwise the nav stays in the tab row, as on the site.
     const isSectionSidebar = layoutName === 'navigator' && getMenuSectionNav(menu) === 'sidebar'
     const hasLeftColumn = tabRoute?.leftbar?.content?.length > 0 || isSectionSidebar
-    const hasRightColumn = (tabRoute?.sidebar?.content?.length > 0) || !!tabRoute?.blocks?.browse_sidebar
+    const hasRightColumn = hasConductorRightColumn(tabRoute)
     // TabSceneColumns hides each side panel below its configured breakpoint,
     // which need not match the desktop switch (`tablet_mode_from`). The list
     // takes over the blocks of whichever panel is hidden right now.
@@ -479,25 +504,29 @@ export function Conductor({
             {/* In the section's panel, menu blocks' links line up with the panel's own (pulled out with -mx-1, so
                 their icons align with the section title's); in a plain column each block keeps its own padding. */}
             <LeftColumnContent
-                route={tabRoute}
+                route={panelRoute}
                 onChange={onFormChangedValues}
                 menuItemsClassName={isPlainLeftColumn(layoutName, menu) ? undefined : '-mx-1'}
             />
         </LeftColumnContainer>
     ) : null
 
+    // Until hydration the tab bar lives inside the page. On touch widths it then moves
+    // into the header. Mark only the guest sections that actually make that hand-off.
+    const guestProfileCover = !currentUser && layoutName === 'profile' && data?.cover_block?.profile && !isHideCover
+    const movesGuestTabs = !currentUser && !isUseCurrentHeader && !isTasksHome && !hydrated
     const rightColumn = hasRightColumn ? (
         <RightColumnContainer
-            route={tabRoute}
+            route={panelRoute}
             stickyColumnStyle={isTasksHome ? LOCKED_COLUMN_STYLE : stickyColumnStyle}
         />
     ) : null
 
     return (
         <View
-            className={`w-full h-full${isTasksHome ? ' min-h-0 overflow-hidden' : ''}`}
+            className={`w-full h-full${movesGuestTabs ? ' guest-section-shell' : ''}${isTasksHome ? ' min-h-0 overflow-hidden' : ''}`}
             style={{
-                minHeight: `calc(100dvh - ${pageHeaderHeight}px)`,
+                minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px) - var(--neo-tabs-reserve, 0px))`,
                 ...(isTasksHome && pageHeight > 0 ? { height: pageHeight } : {}),
             }}
         >
@@ -514,14 +543,26 @@ export function Conductor({
             {hideTabs && data?.uri !== menuHub ? <PageHeaderOptions backButton={backToHub} mobileOnly /> : null}
             {/* The page's cover band above the section's title and tabs, as on the site (desktop; not a profile,
                 whose cover is its own). */}
-            {showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile ? <PageCoverBand data={settingsPage} /> : null}
+            {sectionCover && !welcome ? <PageCoverBand data={settingsPage} /> : null}
             {(isUseCurrentHeader || isDesktop) && headerComponent}
             <View
                 // Grows to the wrapper's viewport min-height (flex-auto), so the columns and the
                 // column line reach the page bottom on a short or empty tab, as on wiki pages.
                 // `conductor-tab-content` is a hook: web-ui.js and use-cover-morph-driver.web.js find this element by it.
-                className={`conductor-tab-content ${contentWidth} mx-auto${isTasksHome ? ' min-h-0 flex-1 h-full overflow-hidden' : ' flex-auto'}${sectionRootHidden}`}
+                className={`conductor-tab-content${guestProfileCover ? ' guest-profile-content' : ''} ${contentWidth} mx-auto${isTasksHome ? ' min-h-0 flex-1 h-full overflow-hidden' : ' flex-auto'}${sectionRootHidden}`}
+                style={guestProfileCover ? {
+                    '--neo-profile-header': `${pageHeaderHeight}px`,
+                    '--neo-profile-strip': `${getCoverMorphSizing(isDesktop).stripH}px`,
+                } : undefined}
             >
+                {welcome ? (
+                    <HomeCover
+                        cover={welcome}
+                        hiddenOn={settingsPage.cover_hidden_on}
+                        headingLevel={2}
+                        className={navigatorBlockClass}
+                    />
+                ) : null}
                 <TabSceneHeader
                     route={activeRoute}
                     contentWidth={contentWidth}
@@ -544,6 +585,8 @@ export function Conductor({
                         skeleton={skeleton}
                         leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
                         fillViewport={isTasksHome}
+                        initialProfile={initialProfile}
+                        leftBreakpoint={columnCells.left?.breakpoint}
                         isLeftColumnShown={isLeftColumnShown}
                         isRightColumnShown={isRightColumnShown}
                         layoutName={layoutName}

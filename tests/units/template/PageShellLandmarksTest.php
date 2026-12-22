@@ -72,6 +72,27 @@ class PageShellLandmarksTest extends BxDolTestCase
         $this->assertStringNotContainsString('id="bx-content-main"', $s);
     }
 
+    public function testSkipLinkStaysOnTheRequestedPageWithASiteBase(): void
+    {
+        $sHeader = self::read('template/_header.html');
+        $this->assertStringContainsString('href="__skip_link_page__#bx-content-main"', $sHeader);
+        $sPrevious = $_SERVER['REQUEST_URI'] ?? null;
+        try {
+            $_SERVER['REQUEST_URI'] = '/organizations-home?start=6&filter=a%20b&name="Example"';
+            $sUrl = BxDolTemplate::getInstance()->parseSystemKey('skip_link_page', null, false);
+            $this->assertStringEndsWith('/organizations-home?start=6&amp;filter=a%20b&amp;name=&quot;Example&quot;', $sUrl);
+            $this->assertSame(parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST), parse_url($sUrl, PHP_URL_HOST));
+
+            unset($_SERVER['REQUEST_URI']);
+            $this->assertSame(BX_DOL_URL_ROOT, BxDolTemplate::getInstance()->parseSystemKey('skip_link_page', null, false));
+        } finally {
+            if ($sPrevious === null)
+                unset($_SERVER['REQUEST_URI']);
+            else
+                $_SERVER['REQUEST_URI'] = $sPrevious;
+        }
+    }
+
     public function testMainKeepsTheFooterAtTheBottomInThemeShells(): void
     {
         $s = self::read('template/css/general.css');

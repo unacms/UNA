@@ -107,7 +107,7 @@ class SplashSiteShellTest extends BxDolTestCase
 
     public function testMigrationChangesOnlyTheDefaultCode(): void
     {
-        $s = self::read('migrations/2026111880_splash_in_site_shell.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026111880_splash_in_site_shell.sql');
 
         $this->assertMatchesRegularExpression("/WHERE `name` = 'sys_site_splash_code' AND REPLACE\\(`value`, '\\\\r', ''\\) = REPLACE\\('/", $s);
         $this->assertSame(1, substr_count($s, 'UPDATE `sys_options`'));
@@ -120,8 +120,8 @@ class SplashSiteShellTest extends BxDolTestCase
      */
     public function testSecondMigrationTakesThePreviousDefaultWithTheCopyrightSign(): void
     {
-        $sFirst = self::read('migrations/2026111880_splash_in_site_shell.sql');
-        $sSecond = self::read('migrations/2026111897_splash_in_site_shell_copyright.sql');
+        $sFirst = self::read('tests/fixtures/rc5/migrations/2026111880_splash_in_site_shell.sql');
+        $sSecond = self::read('tests/fixtures/rc5/migrations/2026111897_splash_in_site_shell_copyright.sql');
 
         $sWhere = "WHERE `name` = 'sys_site_splash_code' AND REPLACE(REPLACE(`value`, '\\r', ''), _utf8mb4 0xC2A9, '&copy;') = REPLACE('";
         $this->assertSame(1, substr_count($sSecond, $sWhere));
@@ -149,7 +149,7 @@ class SplashSiteShellTest extends BxDolTestCase
      */
     public function testTypeAndDarkArtMigrationChangesOnlyThePreviousDefault(): void
     {
-        $s = self::read('migrations/2026112483_splash_type_and_dark_art.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026112483_splash_type_and_dark_art.sql');
         $sBefore = self::defaultCodeBeforeTypeAndDarkArt();
 
         $this->assertNotSame(self::defaultCode(), $sBefore);
@@ -170,7 +170,7 @@ class SplashSiteShellTest extends BxDolTestCase
      */
     public function testPageSidesMigrationChangesOnlyThePreviousDefault(): void
     {
-        $s = self::read('migrations/2026120410_install_splash_page_sides.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120410_install_splash_page_sides.sql');
         $sBefore = self::defaultCodeBeforePageSides();
 
         $this->assertStringContainsString('UNA-Migration-Scope: install', $s);
@@ -196,7 +196,7 @@ class SplashSiteShellTest extends BxDolTestCase
         $this->assertStringContainsString('--bx-landing-text: #e4e4e7;', $sRules, 'Dark: gray-400 to gray-200.');
         $this->assertStringContainsString(':root:not([data-contrast="less"]) .bx-landing {', $sRules, 'The system setting unless it is turned off.');
 
-        $s = self::read('migrations/2026120420_install_splash_contrast.sql');
+        $s = self::read('tests/fixtures/rc5/migrations/2026120420_install_splash_contrast.sql');
         $sBefore = self::defaultCodeBeforeContrast();
         $this->assertStringContainsString('UNA-Migration-Scope: install', $s);
         $this->assertSame(1, substr_count($s, 'UPDATE `sys_options`'));

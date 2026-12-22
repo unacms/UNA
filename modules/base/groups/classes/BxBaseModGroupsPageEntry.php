@@ -115,6 +115,46 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
         return $this->_getInvitationCode() . parent::getCode();
     }
 
+    /**
+     * The apps get the invitation the site shows in its popup (@see _getInvitationCode): `invitation` with its words and
+     * the requests that accept or decline it, while the viewer is invited to this context (by the link's `key` or not).
+     */
+    public function getPageAPI ($aBlocks = [])
+    {
+        $a = parent::getPageAPI($aBlocks);
+        if(!empty($a['elements']) && ($aInvitation = $this->_getInvitationAPI()))
+            $a['invitation'] = $aInvitation;
+
+        return $a;
+    }
+
+    protected function _getInvitationAPI()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if(empty($CNF['TABLE_INVITES']) || !$this->_oProfile || !($iProfileId = bx_get_logged_profile_id()))
+            return [];
+
+        $iGroupProfileId = $this->_oProfile->id();
+        if(!$this->_oModule->serviceIsInvited($iGroupProfileId, $iProfileId))
+            return [];
+
+        $sKey = $this->_oModule->serviceGetInvitedKey($iGroupProfileId, $iProfileId);
+        if($sKey === '')
+            return [];
+
+        $sCallback = '/api.php?r=' . $this->_oModule->getName() . '/process_invite/&params[]=' . rawurlencode($sKey) . '&params[]=' . $iGroupProfileId . '&params[]=';
+
+        return [
+            'title' => _t($CNF['T']['txt_invitation_popup_title']),
+            'text' => _t($CNF['T']['txt_invitation_popup_text']),
+            'accept' => _t($CNF['T']['txt_invitation_popup_accept_button']),
+            'decline' => _t($CNF['T']['txt_invitation_popup_decline_button']),
+            'callback_accept' => $sCallback . '1',
+            'callback_decline' => $sCallback . '0',
+        ];
+    }
+
     protected function _getPageMetaType()
     {
         return 'website';

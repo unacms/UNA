@@ -164,20 +164,26 @@ BxTimelineMain.prototype.initFlickityImages = function(oParent, sSelectorItemIma
         return;
 
     var oCarousel = oParent;
+    this.initFlickityImageCells(oCarousel, sItem);
+    this.syncFlickityFocus(oCarousel);
+};
+
+BxTimelineMain.prototype.initFlickityImageCells = function(oCarousel, sItem) {
+    var oImages = oCarousel.find(sItem + ' img');
+    // imagesLoaded probes src even when the browser chose another srcset candidate.
+    // The slide's own load event below already resizes the carousel.
+    var bResponsiveGuest = document.body.classList.contains('bx-user-unauthorized') && oImages.is('[srcset]');
 
     oCarousel.flickity({
         cellSelector: sItem,
         cellAlign: 'left',
-        imagesLoaded: true,
+        imagesLoaded: !bResponsiveGuest,
         wrapAround: true,
         pageDots: false
     });
-    this.syncFlickityFocus(oCarousel);
 
-    oCarousel.find(sItem + ' img').each(function() {
-        $(this).load(function() {
-            oCarousel.flickity('resize');
-        });
+    oImages.on('load error', function() {
+        oCarousel.flickity('resize');
     });
 };
 
@@ -210,21 +216,8 @@ BxTimelineMain.prototype.initFlickityAttachments = function(oParent) {
         return;
 
     var oCarousel = oParent;
-
-    oCarousel.flickity({
-        cellSelector: sItem,
-        cellAlign: 'left',
-        imagesLoaded: true,
-        wrapAround: true,
-        pageDots: false
-    });
+    this.initFlickityImageCells(oCarousel, sItem);
     this.syncFlickityFocus(oCarousel);
-
-    oCarousel.find(sItem + ' img').each(function() {
-        $(this).load(function() {
-            oCarousel.flickity('resize');
-        });
-    });
 
     oCarousel.find(sItem + ' video').each(function() {
         this.addEventListener('loadedmetadata', function() {

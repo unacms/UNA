@@ -153,6 +153,45 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->bxSyncModuleProfiles($iProfileId);
     }
 
+    public function testGuestCanonicalKeepsDistinctBrowseResults(): void
+    {
+        $this->bxBecomeGuest();
+        $_GET = ['i' => 'discussions', '_q' => 'discussions'];
+        $oPage = BxDolPage::getObjectInstanceByURI('discussions');
+        $oTemplate = BxDolTemplate::getInstance();
+        $oPageState = new ReflectionProperty($oTemplate, 'aPage');
+        $aPrevious = $oPageState->getValue($oTemplate);
+        try {
+            $oTemplate->setPageUrl('page.php?i=discussions');
+            foreach([
+                [[], null],
+                [['type' => ''], ''],
+                [['per_page' => '6'], ''],
+                [['type' => '0', 'start' => '6'], null],
+                [['type' => '', 'start' => '0', 'per_page' => '6'], ''],
+                [['start' => '6', 'per_page' => '6', 'utm_source' => 'test'], 'start=6&per_page=6'],
+                [['category' => '3', 'start' => '0'], 'category=3'],
+                [['category' => '3', 'start' => '6', 'per_page' => '6'], 'category=3&start=6&per_page=6'],
+                [['category' => ['3']], null],
+                [['start' => '-6'], null],
+                [['search' => 1, 'start' => '6'], null],
+            ] as [$aParams, $sExpected]) {
+                $_GET = ['i' => 'discussions', '_q' => 'discussions'] + $aParams;
+                $this->assertSame($sExpected, $oPage->getGuestBrowseCanonicalQuery());
+                $this->assertSame(1, preg_match('/<link rel="canonical" href="([^"]+)"/', $oTemplate->getMetaInfo(), $aMatch));
+                $sQuery = parse_url(html_entity_decode($aMatch[1]), PHP_URL_QUERY);
+                parse_str((string)$sQuery, $aActual);
+                unset($aActual['i']);
+                $this->assertSame($sExpected ?? '', http_build_query($aActual));
+            }
+            $_GET = ['i' => 'discussions', 'start' => '6', 'per_page' => '6', 'api' => 1];
+            $aPage = $oPage->getPageAPI();
+            $this->assertSame('start=6&per_page=6', $aPage['meta']['browse_canonical_query'] ?? null);
+        } finally {
+            $oPageState->setValue($oTemplate, $aPrevious);
+        }
+    }
+
     public function testThePageIsTheSectionsAndHasTheOverviewBlocksInOrder(): void
     {
         $aPage = $this->page();
@@ -325,6 +364,89 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         }
         finally {
             $this->cleanupFixtures($aCreatedIds, [], []);
+        }
+    }
+
+    public function testGuestOverviewHasTheSamePageLinksAsTheWebBlock(): void
+    {
+        $aCreated = [];
+        $sHeader = $_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? null;
+        [$iAccount, $iProfile] = $this->member('Paging author');
+        try {
+            for($i = 0; $i < 7; $i++)
+                $aCreated[] = $this->insertDiscussion($iProfile, 'Guest paging ' . $i, time() + $i);
+            $this->bxBecomeGuest();
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+            foreach([[0, []], [6, []], [0, ['keyword' => 'paging']], [0, ['profile_id' => $iProfile]]] as [$iStart, $aFilter]) {
+                $_GET = $aFilter + ['api' => 1, 'i' => 'discussions', 'params' => ['discussions', '', json_encode(['start' => $iStart] + $aFilter)]];
+                $this->resetForumModule();
+                BxDolService::cleanMemoryCache();
+                unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_overview']);
+                $aPage = BxDolPage::getObjectInstance('bx_forum_overview')->getPageAPI();
+                $aBrowse = [];
+                foreach($aPage['elements'] as $aCell)
+                    foreach($aCell as $aBlock) {
+                        $aData = $aBlock['content'][0]['data'] ?? [];
+                        if(isset($aData['params']['type']))
+                            $aBrowse[$aData['params']['type']] = $aData;
+                    }
+
+                if(!$iStart && !$aFilter) {
+                    $this->assertNotEmpty($aBrowse['featured']['data'] ?? []);
+                    $this->assertArrayNotHasKey('guest_pagination', $aBrowse['featured']);
+                }
+                $aLinks = $aBrowse['updated']['guest_pagination'] ?? [];
+                if ($aFilter) {
+                    $this->assertSame([], $aLinks, 'Never drop a search or profile filter when changing pages.');
+                    continue;
+                }
+                $sDirection = $iStart ? 'prev' : 'next';
+                $this->assertSame(_t('_sys_paginate_' . $sDirection), $aLinks[$sDirection]['label'] ?? null);
+                $this->assertSame('/discussions?start=' . (6 - $iStart) . '&per_page=6', $aLinks[$sDirection]['url']);
+                if(!$iStart)
+                    $this->assertArrayNotHasKey('prev', $aLinks);
+            }
+        } finally {
+            if($sHeader === null)
+                unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            else
+                $_SERVER['HTTP_X_NEO_GUEST_LIST'] = $sHeader;
+            BxDolService::cleanMemoryCache();
+            $this->cleanupFixtures($aCreated, [], [$iAccount]);
+        }
+    }
+
+    public function testGuestEmbeddedListEndsAfterTheLastDiscussion(): void
+    {
+        $aCreated = [];
+        $sHeader = $_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? null;
+        [$iAccount, $iProfile] = $this->member('Browse author');
+        try {
+            $aCreated[] = $this->insertDiscussion($iProfile, 'Guest list end');
+            $this->bxBecomeGuest();
+            $_GET = ['api' => 1, 'i' => 'discussions-author', 'profile_id' => $iProfile, 'params' => ['discussions-author']];
+            $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+            $this->resetForumModule();
+            BxDolService::cleanMemoryCache();
+            unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_author']);
+            $aPage = BxDolPage::getObjectInstance('bx_forum_author')->getPageAPI();
+            $aList = [];
+            foreach ($aPage['elements'] as $aCell)
+                foreach ($aCell as $aBlock)
+                    if (($aBlock['source'] ?? '') === 'bx_forum:browse_author')
+                        $aList = $aBlock['content'][0]['data'] ?? [];
+
+            $this->assertTrue($aList['guest_first_page'] ?? false);
+            $this->assertCount(1, $aList['data']);
+            $this->assertSame($iProfile, (int)$aList['params']['author']);
+            $this->assertFalse($aList['has_more'] ?? null);
+        } finally {
+            if ($sHeader === null)
+                unset($_SERVER['HTTP_X_NEO_GUEST_LIST']);
+            else
+                $_SERVER['HTTP_X_NEO_GUEST_LIST'] = $sHeader;
+            unset($GLOBALS['bxDolClasses']['BxDolPage!bx_forum_author']);
+            $this->cleanupFixtures($aCreated, [], [$iAccount]);
         }
     }
 

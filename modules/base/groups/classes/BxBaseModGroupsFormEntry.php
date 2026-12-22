@@ -68,8 +68,9 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         $this->_bDisplayInvite = isset($CNF['OBJECT_FORM_ENTRY_DISPLAY_INVITE']) && $CNF['OBJECT_FORM_ENTRY_DISPLAY_INVITE'] == $this->aParams['display'];
 
         if (isset($this->aInputs['initial_members'])) {
+            // Nobody is preselected: the author joins as an admin anyway (BxBaseModGroupsFormsEntryHelper::makeAuthorAdmin).
             if(!isset($this->aInputs['initial_members']['value']))
-                $this->aInputs['initial_members']['value'] = $this->_bDisplayInvite ? [] : [bx_get_logged_profile_id()];
+                $this->aInputs['initial_members']['value'] = [];
 
             if($this->_bDisplayInvite)
                 $this->aInputs['initial_members'] = array_merge($this->aInputs['initial_members'], [

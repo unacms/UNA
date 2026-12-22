@@ -895,9 +895,12 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         //--- Event -> Post for Alerts Engine ---//
     }
 
-    public function enableSettingsLike($iId, $bValue, $bAdministration = false)
+    /**
+     * @param int $iProfileId the member whose settings change; 0 is the one logged in.
+     */
+    public function enableSettingsLike($iId, $bValue, $bAdministration = false, $iProfileId = 0)
     {
-        return $this->_changeSettingsLike($iId, 'activate', [$bValue], $bAdministration);
+        return $this->_changeSettingsLike($iId, 'activate', [$bValue], $bAdministration, $iProfileId);
     }
 
     public function changeSettingsValueLike($iId, $sField, $mixedValue, $bAdministration = false)
@@ -1214,7 +1217,7 @@ class BxNtfsModule extends BxBaseModNotificationsModule
     /*
      * INTERNAL METHODS
      */
-    protected function _changeSettingsLike($iId, $sAction, $aArgs, $bAdministration = false)
+    protected function _changeSettingsLike($iId, $sAction, $aArgs, $bAdministration = false, $iProfileId = 0)
     {
         $aSetting = $this->_oDb->getSetting(array(
             'by' => $bAdministration ? 'id' : 'tsu_id', 
@@ -1236,7 +1239,7 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         $sMethod = $sAction . 'SettingById' . (!$bAdministration ? 'User' : '');
 
         if(!$bAdministration)
-            $aArgs[] = bx_get_logged_profile_id();
+            $aArgs[] = $iProfileId ? (int)$iProfileId : bx_get_logged_profile_id();
         $aArgs[] = $aSettingsIds;
 
         return call_user_func_array([$this->_oDb, $sMethod], $aArgs);

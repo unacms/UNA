@@ -12,6 +12,8 @@ class Fold
 {
     /** Tables whose rows have no unique key of their own, with the columns that name a row. */
     public const KEYS = [
+        // The Homepage group is seeded with UNIX_TIMESTAMP() on each install.
+        'bx_messenger_groups' => ['module', 'url'],
         'sys_acl_actions' => ['Module', 'Name'],
         // Only the id is unique: the seeds are told apart by what they are. A copy made in Studio keeps
         // those and has duplicate = 1, so `duplicate` in the key leaves the site's copies alone.
@@ -25,6 +27,8 @@ class Fold
         // Not the id: modules pick a random one on every install.
         'sys_menu_templates' => ['template', 'title'],
         'sys_objects_rss' => ['object'],
+        // BxDolSearch::getSections keys sections by name. Order depends on which modules ran first.
+        'sys_objects_search' => ['ObjectName'],
         // A block's content tells apart blocks of one page with the same title.
         'sys_pages_blocks' => ['object', 'module', 'title_system', 'title', 'type', 'content'],
         'sys_preloader' => ['module', 'type', 'content'],
@@ -51,6 +55,7 @@ class Fold
         'sys_pages_layout_columns.layout_id' => 'sys_pages_layouts',
         'sys_std_roles_actions2roles.role_id' => 'sys_std_roles',
         'sys_std_roles_actions2roles.action_id' => 'sys_std_roles_actions',
+        'sys_recommendation_criteria.object_id' => 'sys_objects_recommendation',
         'sys_std_pages_widgets.page_id' => 'sys_std_pages',
         'sys_std_pages_widgets.widget_id' => 'sys_std_widgets',
         'sys_std_widgets.page_id' => 'sys_std_pages',
@@ -137,9 +142,9 @@ class Fold
 
     /**
      * Tables whose rows have fixed ids that the code or the install SQL refers to by number
-     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id that is random: modules take one
-     * of 1000 to 9999 at install. A row below it keeps its id in a baseline, and a reference to it is written as the
-     * number, as install SQL and the migrations write it. Other rows and references are found by their key.
+     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id allocated to modules.
+     * Older releases chose module ids randomly. New installs use AUTO_INCREMENT from that limit.
+     * A baseline keeps ids below the limit and refers to them by number. Other rows are found by key.
      */
     public const FIXED_IDS = [
         'sys_menu_templates' => 1000,
@@ -560,6 +565,25 @@ class Fold
         return $this->_oPdo->quote((string)$v);
     }
 
+    // RC5 keeps the installed icon set. Its original Lucide conversions only ran on Lucide sites.
+    private function _iconCondition(string $sTable, string $sColumn): string
+    {
+        if (($this->_aOpt['release'] ?? '') !== '15.0.0-RC5') {
+            return '';
+        }
+        $aColumns = [
+            'sys_acl_levels' => 'Icon',
+            'sys_grid_actions' => 'icon',
+            'sys_menu_items' => 'icon',
+            'sys_pages_blocks' => 'icon',
+            'sys_statistics' => 'icon',
+            'sys_storage_mime_types' => 'icon_font',
+        ];
+        return ($aColumns[$sTable] ?? '') === $sColumn
+            ? " AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide')"
+            : '';
+    }
+
     protected function _where(array $aRow): string
     {
         $a = [];
@@ -644,7 +668,7 @@ class Fold
                                 continue;
                             }
                             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
-                            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
+                            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . $this->_iconCondition($t, $c) . ';';
                         }
                     }
                     continue;
@@ -731,7 +755,7 @@ class Fold
             if ($c === 'active' || $c === 'active_api' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v) || ($bTaken && !in_array($c, self::APP_COLUMNS, true)))
                 continue;
             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
-            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
+            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . $this->_iconCondition($t, $c) . ';';
         }
     }
 
@@ -811,6 +835,8 @@ class Fold
      */
     public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
     {
+        if ($sTable === 'sys_objects_search' && $sColumn === 'Order')
+            return true;
         if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
             return true;
         if (in_array($sColumn, self::TIME_COLUMNS, true))

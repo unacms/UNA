@@ -2,7 +2,7 @@
 // Run with `node --test packages/app/components/form-fields/editor-mention-html.test.ts` from the NEO root.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mentionsToUnaLinks, unaLinksToMentions, schemeBareLinks, EDITOR_LINK_RE } from './editor-mention-html.js';
+import { linkifyHtml, mentionsToUnaLinks, unaLinksToMentions, schemeBareLinks, EDITOR_LINK_RE } from './editor-mention-html.js';
 import { buildUnaMentionHtml, mentionAttributesForUser, mentionDisplayText } from '../../lib/editor/editor-mention-shared.ts';
 
 const TAG_URL = 'https://example.com/searchKeyword.php?keyword=travel';
@@ -141,4 +141,11 @@ test('links with a scheme, paths, mentions and hashtags keep their href', () => 
         '<a data-href="unacms.com">x</a>',
     ];
     for (const html of kept) assert.equal(schemeBareLinks(html), html);
+});
+
+test('an escaped bracket or quote is not part of a URL', () => {
+    assert.equal(
+        linkifyHtml('&lt;https://example.com/a?b=1&amp;c=2&gt; &quot;example.com/x&quot;'),
+        '&lt;<a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>&gt; &quot;<a href="https://example.com/x">example.com/x</a>&quot;',
+    );
 });

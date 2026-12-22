@@ -298,6 +298,12 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
              * @hook @ref hook-account-confirm
              */
             bx_alert('account', $this->isConfirmed() ? 'confirm' : 'unconfirm', $iId);
+
+            // Tell the account's open pages (e.g. the "confirm your email" screen) that the email is confirmed,
+            // whichever way it was: by the letter's link or code, or by an administrator.
+            if ($isConfirmed && ($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+                $oSockets->sendEvent('sys_account', $iId, 'confirmed', '');
+
             return true;
         }
         return false;
@@ -720,6 +726,26 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * "Your account was deleted" to a member who deleted their own account. Sent while the account is still there:
+     * the deletion itself is a background job.
+     */
+    public function sendAccountDeletedEmail($iAccountId = false)
+    {
+        $iAccountId = (int)$iAccountId;
+        if(!$iAccountId)
+            $iAccountId = $this->_iAccountID;
+
+        $aAccountInfo = $this->getInfo($iAccountId);
+        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+            return false;
+
+        return sendMailTemplate('t_AccountDeleted', $iAccountId, 0, [
+            'name' => $this->getDisplayName($iAccountId),
+            'email' => $aAccountInfo['email'],
+        ], BX_EMAIL_SYSTEM);
+    }
+
+    /**
      * Get account info
      */
     public function getInfo($iAccountId = false)
@@ -829,6 +855,20 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
 
         if(!empty($aTemplateVars) && is_array($aTemplateVars))
             $aTmplVars = array_merge ($aTmplVars, $aTemplateVars);
+
+        if($sTemplate === 'account_unit.html') {
+            // An account without a profile has no public destination. A caller may
+            // supply a real link through the unit's template variables.
+            $bLinked = !empty($aTmplVars['content_url']) && !preg_match('/^\s*javascript:/i', $aTmplVars['content_url']);
+            $aTmplVars['bx_if:linked'] = [
+                'condition' => $bLinked,
+                'content' => ['content_url' => $aTmplVars['content_url'], 'title' => $aTmplVars['title']],
+            ];
+            $aTmplVars['bx_if:unlinked'] = [
+                'condition' => !$bLinked,
+                'content' => ['title' => $aTmplVars['title']],
+            ];
+        }
 
         return BxDolTemplate::getInstance()->parseHtmlByName($sTemplate, $aTmplVars);
     }

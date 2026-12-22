@@ -35,3 +35,34 @@ export function isUrl(str: unknown): boolean {
         return false;
     }
 }
+
+const SITE_PATH_BASE = 'https://site.invalid';
+
+function hasControlChar(value: string): boolean {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code < 0x20 || code === 0x7f) return true;
+    }
+    return false;
+}
+
+/**
+ * An untrusted value (a query parameter, already decoded once) as a path on this site, `/path?query#hash`,
+ * or null. Rejects anything a browser could resolve to another origin: a backslash (`/\evil.com` is
+ * `https://evil.com/`), a scheme (`:` before the first `/`, `?` or `#`), control characters, and `//host`.
+ * A value without its leading slash (`groups?x=1`) is a path too.
+ */
+export function safeSitePath(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const raw = value.trim();
+    if (!raw || raw.includes('\\') || hasControlChar(raw) || raw.startsWith('//')) return null;
+    if ((raw.split(/[/?#]/)[0] ?? '').includes(':')) return null;
+    const path = raw.startsWith('/') ? raw : '/' + raw;
+    try {
+        const url = new URL(path, SITE_PATH_BASE);
+        if (url.origin !== SITE_PATH_BASE) return null;
+    } catch {
+        return null;
+    }
+    return path;
+}

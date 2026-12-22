@@ -42,6 +42,7 @@
     <string name="_bx_timeline_option_videos_autoplay_on_mute"><![CDATA[Включено (без звука)]]></string>
     <string name="_bx_timeline_option_videos_autoplay_on"><![CDATA[Включено (cо звуком)]]></string>
     <string name="_bx_timeline_option_preload_comments"><![CDATA[Количество предварительно загруженных комментариев (до 7 штук)]]></string>
+    <string name="_bx_timeline_option_preload_comments_newest_first"><![CDATA[Показывать новые предварительно загруженные комментарии первыми]]></string>
     <string name="_bx_timeline_option_enable_jump_to_switcher"><![CDATA[Показывать переключатель 'Перейти к']]></string>
     <string name="_bx_timeline_option_enable_sort_by_reaction"><![CDATA[Сортировать по дате последнего комментария (экспериментально, работает только для обновлений)]]></string>
     <string name="_bx_timeline_option_enable_sort_by_unread"><![CDATA[Сортировать по состоянию "непрочитанный" (показывать непрочитанные первыми, экспериментально).]]></string>
@@ -409,6 +410,8 @@
     <string name="_bx_timeline_alert_action_added"><![CDATA[добавить]]></string>
     <string name="_bx_timeline_alert_action_post_common"><![CDATA[добавить сообщение]]></string>
     <string name="_bx_timeline_alert_action_repost"><![CDATA[добавить репост]]></string>
+    <string name="_bx_timeline_alert_action_added_question"><![CDATA[добавить вопрос]]></string>
+    <string name="_bx_timeline_alert_action_added_answer"><![CDATA[добавить ответ]]></string>
     <string name="_bx_timeline_alert_action_post_common_personal"><![CDATA[Новый контент]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_member"><![CDATA[Новый контент]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_context"><![CDATA[Новый контент]]></string>

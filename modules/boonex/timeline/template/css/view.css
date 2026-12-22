@@ -788,6 +788,10 @@ div.bx-tl-view-item  div.bx-tl-item-images.bx-tl-ii-single div.bx-tl-item-image 
     outline: 1px solid rgb(0 0 0 / 0.10);
     outline-offset: -1px;
 }
+.bx-tl-view-item .bx-tl-ii-single img.bx-tl-item-image[width][height] {
+    width: 100%;
+    height: auto;
+}
 :where(.dark) div.bx-tl-view-timeline div.bx-tl-item-images div.bx-tl-item-image img,
 :where(.dark) div.bx-tl-view-item div.bx-tl-item-images div.bx-tl-item-image img,
 :where(.dark) div.bx-tl-view-outline div.bx-tl-item-image img {
@@ -842,6 +846,18 @@ div.bx-tl-view div.bx-tl-item-attachments:not(.bx-tl-ia-showcase) div.bx-tl-item
 div.bx-tl-view div.bx-tl-item-attachments:not(.bx-tl-ia-showcase) div.bx-tl-item-attachment img {
     height: 11.25rem;
 }
+/* Give a gallery photo the whole slide without cropping it. */
+.bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment:has(> a > img.bx-tl-item-image) {
+    width: 100%;
+}
+.bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment > a:has(> img.bx-tl-item-image),
+.bx-tl-view .bx-tl-ia-gallery .flickity-slider .bx-tl-item-attachment > a > img.bx-tl-item-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 div.bx-tl-view-outline div.bx-tl-item-attachment img {
     max-width: 100%;
     object-fit: cover;
@@ -1123,13 +1139,13 @@ div.bx-tl-luii-username {
 }
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm,
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm > a {
-    width: 2.25rem;
+    width: calc(var(--bx-control-small) - var(--bx-segment-gap));
     padding: 0 !important;
 }
 .bx-tl-feed-density-switch .sys-icon {
-    width: 1rem;
-    height: 1rem;
-    font-size: 1rem;
+    width: var(--bx-segment-icon);
+    height: var(--bx-segment-icon);
+    font-size: var(--bx-segment-icon);
     flex-shrink: 0;
 }
 
@@ -1371,6 +1387,7 @@ html[data-density="compact"] .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item
     margin-inline-start: 0.25rem !important;
 }
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-ia-counters,
+.bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachments:not(:has(img)),
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-images ~ .bx-tl-item-attachments,
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-image:not(:first-child),
 .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item-attachment:not(:first-child),
@@ -1441,4 +1458,3 @@ html[data-density="compact"] .bx-tl-view-timeline.bx-tl-view-compact .bx-tl-item
         justify-self: end;
     }
 }
-

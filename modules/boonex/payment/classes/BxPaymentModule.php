@@ -215,7 +215,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
             'GetBlockCarts' => 'BxPaymentCart',
             'GetBlockCart' => 'BxPaymentCart',
             'GetBlockCartHistory' => 'BxPaymentCart',
-            
+
+            'GetBlockDetails' => 'BxPaymentDetails',
+
             'GetBlockListMy' => 'BxPaymentSubscriptions',
             'GetBlockHistory' => 'BxPaymentSubscriptions',
             'Cancel' => 'BxPaymentSubscriptions',
@@ -1602,7 +1604,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
         return $bResult;
     }
     
-    public function registerPayment($mixedPending)
+    public function registerPayment($mixedPending, $aParams = [])
     {
     	$aPending = is_array($mixedPending) ? $mixedPending : $this->_oDb->getOrderPending(['type' => 'id', 'id' => (int)$mixedPending]);
     	if(empty($aPending) || !is_array($aPending))
@@ -1619,6 +1621,14 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $sLicense = $this->_oConfig->getLicense();
         $aCustoms = !empty($aPending['customs']) ? $this->_oConfig->s2a($aPending['customs'], false) : [];
         $aCart = $bTypeSingle ? $this->_oDb->getCartContent($iClientId) : [];
+
+        $sCurrency = '';
+        if(!($sCurrency = $aParams['currency'] ?? '') && !($sCurrency = $aPending['currency'] ?? ''))
+            $sCurrency = $this->getVendorCurrencyCode($iSellerId);
+
+        $fDiscounted = 1;
+        if(($fAmountPaid = $aParams['amount'] ?? false) !== false && ($fAmountPending = (float)$aPending["amount"]) > 0)
+            $fDiscounted = (float)$fAmountPaid / $fAmountPending;
 
         $bResult = false;
         $aItems = $this->_oConfig->descriptorsM2A($aPending['items']);
@@ -1639,8 +1649,8 @@ class BxPaymentModule extends BxBaseModPaymentModule
                 'module_id' => (int)$aItem['module_id'],
                 'item_id' => (int)$aItem['item_id'],
                 'item_count' => (int)$aItem['item_count'],
-                'amount' => (int)$aItem['item_count'] * $this->_oConfig->getPrice($sType, $aItemInfo),
-                'currency' => !empty($aPending['currency']) ? $aPending['currency'] : $this->getVendorCurrencyCode($iSellerId),
+                'amount' => round($fDiscounted * $this->_oConfig->getPrice($sType, $aItemInfo) * (int)$aItem['item_count'], 2),
+                'currency' => $sCurrency,
             	'license' => $sLicense,
             ]);
 

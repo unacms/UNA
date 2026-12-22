@@ -43,6 +43,7 @@ const LIST = { modal: 'px-2', page: '-mx-2', explore: '-mx-2' } as const;
 
 export default function SearchWindow({
     initialQuery = {},
+    initialPlaceholder,
     mode = 'modal',
     autoFocus = true,
     onClose,
@@ -51,6 +52,8 @@ export default function SearchWindow({
     onStatusChange,
 }: SearchWindowProps) {
     const { t } = useTranslation();
+    // The results page places each group directly under PageTitle.
+    const groupHeadingLevel = mode === 'page' ? 2 : 3;
     const [query, setQuery] = useState<SearchQuery>(initialQuery);
     const [keyword, setKeyword] = useState<string>(initialQuery.keyword ?? '');
     const [aiToken, setAiToken] = useState(0);
@@ -81,7 +84,7 @@ export default function SearchWindow({
     const strings = {
         ...rawStrings,
         title: rawStrings.title || t('Search'),
-        placeholder: rawStrings.placeholder || t('Search') + '…',
+        placeholder: rawStrings.placeholder || initialPlaceholder || t('Search') + '…',
         hint: rawStrings.hint || t('Type to search everything you can see.'),
         error: rawStrings.error || t('Search didn’t work. Please try again.'),
         full: rawStrings.full || t('Open full results'),
@@ -337,7 +340,7 @@ export default function SearchWindow({
                                 <View key={group.name} className={'pt-4 web:transition-opacity' + (error || loading ? ' opacity-50' : '')}>
                                     {/* a tab names the module it shows; without tabs the heading says how many */}
                                     {!(oneGroup && tabs) && (
-                                        <Text className="px-2 pb-1 text-xs font-medium text-muted-foreground" role="heading" aria-level={3}>
+                                        <Text className="px-2 pb-1 text-xs font-medium text-muted-foreground" role="heading" aria-level={groupHeadingLevel}>
                                             {group.title}
                                             {!tabs && ' ' + countText(group.count, group.count_more)}
                                         </Text>

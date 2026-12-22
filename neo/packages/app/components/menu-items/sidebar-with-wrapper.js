@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { components } from 'app/components/registry'
 import { NeoButton, NeoButtonLink } from 'app/design/controls'
 
@@ -30,7 +31,9 @@ export default function MenuItemSidebarWithWrapper({
     )
 
     const commonProps = {
-        alt: title,
+        // The web link already contains the visible title and counter.
+        // A title-only aria-label would hide the count from assistive tech.
+        alt: Platform.OS === 'web' && finalLink && title && addon ? undefined : title,
         style: 'borderless',
         controlSize: 'regular',
         width: 'fill',

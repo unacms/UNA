@@ -56,6 +56,18 @@ class BxDolSockets extends BxDolFactory implements iBxDolSingleton
         return;
     }
 
+    /**
+     * Several events of one channel, such as one for each member of a chat. A server that can take
+     * them together gets fewer requests, each of which the page waits for.
+     * @param array $aEvents event name => message
+     */
+    public function sendEvents($sSocket, $iContentId, $aEvents)
+    {
+        foreach ($aEvents as $sEvent => $sMessage) {
+            $this->sendEvent($sSocket, $iContentId, $sEvent, $sMessage);
+        }
+    }
+
     public function getJsCode()
     {
         return '';

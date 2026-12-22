@@ -1,5 +1,6 @@
 import { components, coreFormFields } from 'app/components/registry';
 import { FILES_FIELD_MIRRORS, resolveFormFieldType } from 'app/lib/form/form-helpers';
+import { fileFieldsFormValues } from 'app/lib/form/file-fields';
 import {
     datetimeInitialValue,
     doubleRangeInitialValue,
@@ -30,7 +31,8 @@ type InitialValues = Record<string, any>;
 function locationInitialValues(input: Input, syncName: boolean) {
     const { name, value } = input;
     const base = { [name]: ownInitialValue(value) };
-    if (!locationStringOf(value)) return base;
+    // An empty place is an empty string: the object would be sent as "[object Object]".
+    if (!locationStringOf(value)) return syncName && value && typeof value === 'object' ? { [name]: '' } : base;
     return { ...base, ...locationFormValues(name, value, syncName) };
 }
 
@@ -79,7 +81,8 @@ const INITIAL_VALUES_BY_TYPE: Record<string, (input: Input) => InitialValues> = 
         const images = input.values_src;
         const ids = images ? filesFieldValue(images) : '';
         const mirror = images && FILES_FIELD_MIRRORS[input.name];
-        return mirror ? { [input.name]: ids, [mirror]: ids } : { [input.name]: ids };
+        const fileFields = fileFieldsFormValues(input.file_fields, images);
+        return mirror ? { ...fileFields, [input.name]: ids, [mirror]: ids } : { ...fileFields, [input.name]: ids };
     },
 };
 

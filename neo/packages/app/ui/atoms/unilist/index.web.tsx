@@ -1,7 +1,7 @@
 import { VirtuosoGrid, Virtuoso } from 'react-virtuoso'
 import type { ViewStyle } from 'react-native'
 import { View } from 'app/design/view'
-import { useRef, useEffect, useState, useCallback, forwardRef, useMemo, type ComponentType, type HTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useEffect, useState, useCallback, forwardRef, useMemo, type ComponentType, type HTMLAttributes, type ReactNode } from 'react'
 import { paddingForList } from 'app/customization/functions'
 import { usePageListEndpoint } from 'app/ui/molecules/page/page-chrome'
 import {
@@ -208,6 +208,23 @@ const GridListComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
     )
 })
 
+const SimpleListClassNameContext = createContext<string | undefined>(undefined)
+
+/** Single-column list container with caller-provided surface classes (e.g. unified card list). */
+const SimpleListComponent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function SimpleListComponent(
+    { className, ...props },
+    ref
+) {
+    const listClassName = useContext(SimpleListClassNameContext)
+    return (
+        <div
+            ref={ref}
+            className={`${listClassName || ''} ${className || ''}`.trim() || undefined}
+            {...props}
+        />
+    )
+})
+
 /**
  * Preload → fade in. The list stays mounted under the skeleton (at zero
  * height) so Virtuoso can measure and the header's filter form keeps its
@@ -274,6 +291,7 @@ export default function UniList(props: UniListProps) {
         scrollToLastItem,
         paddingTop,
         components: componentsProp,
+        listClassName,
         no_scroll,
         flowLayout,
         // consumed only to keep them out of `rest`: url is native's remount
@@ -294,7 +312,8 @@ export default function UniList(props: UniListProps) {
 
     const uniRef = useRef<any>(undefined)
     const rows = useMemo(() => dedupeById(rawData), [rawData])
-    const isGrid = mode != 'simple'
+    const stacked = mode === 'stacked'
+    const isGrid = !stacked && mode !== 'simple'
     const listPadding = paddingForList(usePageListEndpoint(endpoint))
 
     // ------------------------------------------------------------------
@@ -397,11 +416,12 @@ export default function UniList(props: UniListProps) {
     // Virtuoso pieces
     // ------------------------------------------------------------------
 
+    const rowClass = stacked && layout ? `min-h-px ${layout}` : 'min-h-px'
     const itemContent = useCallback((index: number, item: any) => (
-        <View className={isGrid ? 'min-h-px h-full' : 'min-h-px'}>
+        <View className={isGrid ? 'min-h-px h-full' : rowClass}>
             {renderItem({ item, index })}
         </View>
-    ), [renderItem, isGrid])
+    ), [renderItem, isGrid, rowClass])
 
     /** Grid cell: `layout` class sets the column width (w-1/2, w-1/3, …). */
     const GridItemComponent = useMemo(() => {
@@ -420,11 +440,11 @@ export default function UniList(props: UniListProps) {
 
     const virtuosoComponents = useMemo(
         () => ({
-            ...(isGrid ? { List: GridListComponent, Item: GridItemComponent } : {}),
+            ...(isGrid ? { List: GridListComponent, Item: GridItemComponent } : listClassName ? { List: SimpleListComponent } : {}),
             Footer: FooterComponent,
             ...componentsProp,
         }),
-        [isGrid, GridItemComponent, FooterComponent, componentsProp]
+        [isGrid, listClassName, GridItemComponent, FooterComponent, componentsProp]
     )
 
     // ------------------------------------------------------------------
@@ -433,7 +453,7 @@ export default function UniList(props: UniListProps) {
 
     if (no_scroll) {
         return (
-            <View className={flowLayout ? 'w-full' : 'h-full min-h-0'}>
+            <View className={`${flowLayout ? 'w-full' : 'h-full min-h-0'} ${listClassName || ''}`.trim()}>
                 {rows.map((item, index) => (
                     <View
                         key={item?.id ?? item?.key ?? `row-${index}`}
@@ -470,7 +490,12 @@ export default function UniList(props: UniListProps) {
         components: virtuosoComponents,
         itemContent,
         computeItemKey,
-        ...(scrollToLastItem ? { initialTopMostItemIndex: rows.length } : {}),
+        // Chat: open with the newest row at the bottom and stay pinned there while new rows arrive
+        // or images load (unless the reader scrolled up).
+        ...(scrollToLastItem && !isGrid ? {
+            initialTopMostItemIndex: { index: 'LAST', align: 'end' },
+            followOutput: (isAtBottom: boolean) => (isAtBottom ? 'smooth' : false),
+        } : {}),
         ...(isGrid ? { readyStateChanged: onGridReadyStateChanged } : {}),
         ...rest,
     }
@@ -489,7 +514,15 @@ export default function UniList(props: UniListProps) {
                 {renderSlot(ListHeaderComponent)}
                 {/* Empty: the message replaces the list below the header (a feed's composer stays), as
                     native's ListEmptyComponent; an empty fixed-height list would push it out of view. */}
-                {listOrEmpty(rows.length, ListEmptyComponent, () => <List {...virtuosoProps} />)}
+                {listOrEmpty(rows.length, ListEmptyComponent, () => (
+                    listClassName && !isGrid ? (
+                        <SimpleListClassNameContext.Provider value={listClassName}>
+                            <List {...virtuosoProps} />
+                        </SimpleListClassNameContext.Provider>
+                    ) : (
+                        <List {...virtuosoProps} />
+                    )
+                ))}
                 <div ref={endRef} aria-hidden="true" />
             </View>
         </View>

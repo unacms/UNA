@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
-<!-- UNA-Migration-Scope: install -->
-<!-- Edit mode of pages: the buttons that open Studio's Edit windows of a menu item, a field or a block, and of a whole menu or form. -->
-<resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_page_inplace_edit_settings"><![CDATA[Все настройки]]></string_add>
-    <string_add name="_sys_page_inplace_edit_settings_menu"><![CDATA[Настройки меню]]></string_add>
-    <string_add name="_sys_page_inplace_edit_settings_form"><![CDATA[Настройки формы]]></string_add>
-</resources>

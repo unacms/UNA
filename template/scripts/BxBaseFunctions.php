@@ -1002,12 +1002,12 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
             foreach($mixedFileUrl as $sName => $sFileUrl) {
                 // The default SVG gets the height only; the browser takes the width from its aspect ratio.
                 $iLogoWidth = !$bDefault ? (int)$oDesigns->getSiteLogoWidth() : 0;
-                $sWidth = $iLogoWidth > 0 ? 'width:' . round($iLogoWidth/16, 3) . 'rem;' : '';
+                $sWidth = $iLogoWidth > 0 ? 'width:calc(' . round($iLogoWidth/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
                 $iLogoHeight = (int)$oDesigns->getSiteLogoHeight();
                 if($bDefault && $iLogoHeight <= 0)
                     $iLogoHeight = 36; // the SVG's own size is 335x100; 36px inside the header's 44px link
-                $sHeight = $iLogoHeight > 0 ? 'height:' . round($iLogoHeight/16, 3) . 'rem;' : '';
+                $sHeight = $iLogoHeight > 0 ? 'height:calc(' . round($iLogoHeight/16, 3) . 'rem * var(--bx-header-logo-scale, 1));' : '';
 
                 // width/height attributes let the browser reserve the space before the image arrives
                 $aSize = BxDolDesigns::getLogoSizeAttrs(
@@ -1383,6 +1383,18 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * The site name beside the email header's logo ({site_logo_caption} marker): only next to an image logo.
+     * Without one, {site_logo} is the site title already, and the header would show the name twice.
+     * @return string the site title as {site_name} gives it, or an empty string
+     */
+    public function getEmailLogoCaption()
+    {
+        $aSources = $this->getEmailLogoSources();
+
+        return $aSources['logo']['url'] !== '' ? (string)getParam('site_title') : '';
+    }
+
+    /**
      * Where the email header's logos come from: the email logos uploaded in Designer (sys_site_logo_email*) when they
      * are a PNG, JPEG or GIF, else the site's logos. Without a light logo there is no dark one either, and a light email
      * logo is never paired with the site's dark logo.
@@ -1490,6 +1502,12 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         return false;
     }
 
+    /** Ordered choices a template can share with the guest footer in the apps. */
+    public function getColorSchemeOptions()
+    {
+        return [];
+    }
+
     /**
      * The colour scheme menu, hidden until a trigger opens it with bx_menu_popup_inline('#' + $sId, ...).
      */
@@ -1498,41 +1516,28 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         return '';
     }
 
-    /**
-     * The Accessibility menu, hidden until a trigger opens it with bx_menu_popup_inline('#' + $sId, ...): Increase
-     * contrast and Reduce motion, each a switch. A switch starts at what the browser (the system) asks for; turning it
-     * keeps the visitor's choice in this browser, like the theme and the sounds level. functions.js sets the switches
-     * (bx_a11y_mark_switches) and applies a choice at once (bx_a11y_toggle), so the menu is the same for everyone and
-     * stays outside the menus' cache.
-     */
-    public function getAccessibilityMenu($sId)
+    /** The same explicit style axis as menu buttons. Auto follows Designer's web preset. */
+    public static function getSwitcherStyleClass($sStyle)
     {
-        // Each setting is a switch that shows what applies now: the visitor's choice, else the browser's (the system's)
-        // setting. Turning it saves the choice (functions.js, bx_a11y_toggle). The switch is the forms' (form_field_switcher.html).
-        $aSettings = [
-            'contrast' => 'contrast',
-            'motion' => 'circle-speed-lines',
-            'density' => 'rows-3',
-        ];
+        if($sStyle === BxDolMenu::BUTTON_STYLE_GLASS)
+            return 'bx-switch-glass';
+        if(in_array($sStyle, [BxDolMenu::BUTTON_STYLE_REGULAR, BxDolMenu::BUTTON_STYLE_PLAIN], true))
+            return 'bx-switch-plain';
 
+        return 'bx-switch-auto';
+    }
+
+    /** Each switch owns the full row. functions.js synchronizes the visitor's choices after opening. */
+    public function getAccessibilityMenu($sId, $sButtonStyle = '')
+    {
         $aRows = [];
-        foreach($aSettings as $sSetting => $sIcon) {
-            $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
+        foreach(['contrast' => 'contrast', 'motion' => 'activity', 'density' => 'rows-3'] as $sSetting => $sIcon)
             $aRows[] = [
                 'icon' => $this->getIconAsHtml($sIcon),
-                'title' => $sTitle,
-                'switcher' => $this->_oTemplate->parseHtmlByName('form_field_switcher.html', [
-                    'class' => 'bx-a11y-switch off',
-                    'checked' => 'false',
-                    'bx_if:show_label' => [
-                        'condition' => true,
-                        'content' => ['label' => bx_html_attribute($sTitle)],
-                    ],
-                    'checkbox' => '',
-                ]),
+                'title' => _t('_sys_txt_accessibility_' . $sSetting),
                 'name' => $sSetting,
+                'style_class' => self::getSwitcherStyleClass($sButtonStyle),
             ];
-        }
 
         return $this->transBox($sId, $this->_oTemplate->parseHtmlByName('menu_accessibility.html', [
             'bx_repeat:rows' => $aRows,
@@ -1607,6 +1612,23 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
         return $this->_oTemplate->parseHtmlByName('design_accent.html', [
             'bx_repeat:steps' => $aSteps,
+        ]);
+    }
+
+    /** Artificer's CSS glass uses the same clamped Designer settings as the NEO page API. */
+    protected function getInjHeadDesignSwitches()
+    {
+        $aGlass = BxDolDesigns::getWebGlassSettings();
+        if(!$aGlass || $aGlass['preset'] === 'standard')
+            return '';
+
+        return $this->_oTemplate->parseHtmlByName('design_switches.html', [
+            'blur' => (float)$aGlass['blur'],
+            'tint' => (float)$aGlass['tint'],
+            'highlight' => (float)$aGlass['highlight'],
+            'border' => (float)$aGlass['border'],
+            'shadow' => (float)$aGlass['shadow'],
+            'softness' => (float)$aGlass['shadow_softness'],
         ]);
     }
 

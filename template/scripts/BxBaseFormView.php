@@ -1486,6 +1486,11 @@ BLAH;
 
     function genWrapperInput($aInput, $sContent)
     {
+        // In the API a custom input (Labels, Usernames suggestions) returns its description as an array, and getCodeAPI
+        // runs genForm only to see that the form is not empty: such an input has no markup here.
+        if(!is_string($sContent))
+            $sContent = is_scalar($sContent) ? (string)$sContent : '';
+
         $aAttrs = $this->_genWrapperInputAttrs($aInput);
 
         $sClass = "bx-form-input-wrapper bx-form-input-wrapper-{$aInput['type']}";
@@ -1933,20 +1938,18 @@ BLAH;
      */
     function genInputSwitcher(&$aInput)
     {
-        $aInput['type'] = 'checkbox';
-        $sCheckbox = $this->genInputStandard($aInput);
-
-        $aInput['type'] = 'switcher';
-
-        $sClass = 'off';
-        if(isset($aInput['checked']) && $aInput['checked'])
-            $sClass = 'on';
+        $aCheckbox = array_merge($aInput, ['type' => 'checkbox']);
+        $bOn = !empty($aInput['checked']);
+        $sClass = $bOn ? 'on' : 'off';
+        if(($aInput['size'] ?? '') === 'small')
+            $sClass .= ' bx-switch-small';
 
         return $this->oTemplate->parseHtmlByName('form_field_switcher.html', [
-            'class' => $sClass,
-            'checked' => $sClass == 'on' ? 'true' : 'false', // the button's initial aria-checked; jquery.webForms.js keeps it in step
-            'checkbox' => $sCheckbox,
-            'bx_if:show_label' => $this->genInputSwitcherLabel($aInput)
+            'class' => $sClass . ' ' . BxBaseFunctions::getSwitcherStyleClass($aInput['button_style'] ?? ''),
+            'checked' => $bOn ? 'true' : 'false',
+            'checkbox' => $this->genInputStandard($aCheckbox),
+            'bx_if:show_label' => $this->genInputSwitcherLabel($aInput),
+            'bx_if:disabled' => ['condition' => !empty($aInput['attrs']['disabled']), 'content' => []],
         ]);
     }
 
@@ -2090,9 +2093,10 @@ BLAH;
         $bTagsAllowed = $bHtml || $bCode || ($aInput['html_tags'] ?? false);
         $sValue = '';
         if(isset($aInput['value'])) {
-            // Code keeps its entities: an "&copy;" or "&lt;" left as it is would be shown by the browser as its
-            // character, and the save would store the character in place of the entity.
-            if($bCode) {
+            // Code and HTML keep their entities: an "&copy;" or "&lt;" left as it is would be shown by the browser as
+            // its character. The save would store the character in place of the entity, and in HTML a "&lt;b&gt;"
+            // written as text would become a tag.
+            if($bCode || $bHtml) {
                 $sValue = htmlspecialchars((string)$aInput['value'], ENT_COMPAT, 'UTF-8');
             }
             else {
@@ -2498,6 +2502,8 @@ BLAH;
         $aAttrs = ['id' => $aInput['name'] . time() . mt_rand(0, 100)];
 
         $aAttrs['class'] = 'bx-form-input-autotoken bx-form-input-text bx-def-font-inputs';
+        if(!empty($aInput['custom']['only_once']))
+            $aAttrs['class'] .= ' bx-form-input-autotoken-single';
         if($bDisabled)
             $aAttrs['class'] .= ' bx-form-input-disabled';
         if(!empty($aInput['attrs']['class']))
@@ -2663,7 +2669,8 @@ BLAH;
 
     function _isSelected ($sValue, $sCurValue)
     {
-        return ((string)$sValue === (string)$sCurValue);
+        // a 'Set' field shown as a single select or radio (Extended Search) gets its value as an array
+        return !is_array($sCurValue) && (string)$sValue === (string)$sCurValue;
     }
 
     function _isSelectedMultiple ($sValue, $aCurValues)

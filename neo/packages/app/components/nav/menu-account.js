@@ -1,4 +1,4 @@
-import { Row, Pressable } from 'app/design/view'
+import { Row, Pressable, ScrollView, View } from 'app/design/view'
 import { NeoButton } from 'app/design/controls'
 import { useCurrentUser } from 'app/context/user'
 import {
@@ -12,7 +12,7 @@ import DropdownMenu from 'app/ui/atoms/dropdown-menu'
 import { useTranslation } from 'react-i18next'
 import Profile from 'app/ui/molecules/profile/profile'
 import ProfileSwitcher from 'app/components/elements/profile-switcher'
-import { useState, useRef, useEffect } from 'react'
+import { Fragment, useState, useRef, useEffect } from 'react'
 import { Text } from 'app/design/typography'
 import { fetcher } from 'app/lib/fetcher'
 import { Icon } from 'app/ui/atoms/icon'
@@ -23,17 +23,30 @@ import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
 import { appStatic } from 'app/lib/app-static';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
+import { isStoreReviewEnabled, openStoreReviewPage } from 'app/lib/store-review';
+
+/**
+ * "Rate the app" ({rate_app}): opens the store's review form. Native only and only when the
+ * `store_review` store ids are set; otherwise a {rate_app} item from UNA's menu is dropped.
+ * With `store_review.account_menu` it is added above Sign out when UNA's menu has none.
+ */
+function withRateAppItem(items) {
+    if (!Array.isArray(items)) return items
+    if (!isStoreReviewEnabled()) return items.filter((item) => item?.link !== '{rate_app}')
+    if (!items.length || !appSetting('store_review', 'account_menu') || items.some((item) => item?.link === '{rate_app}'))
+        return items
+    const logoutIndex = items.findIndex((item) => typeof item?.link === 'string' && item.link.includes('logout'))
+    const index = logoutIndex >= 0 ? logoutIndex : items.length
+    return [...items.slice(0, index), { link: '{rate_app}', title: 'Rate the app', icon: 'Star' }, ...items.slice(index)]
+}
 
 export default function MenuAccount({ buttonProps, children }) {
     const redirectdRef = useRef()
     const { currentUser, setCurrentUser } = useCurrentUser()
-    // `menu_account` / `menu_footer` settings pin the items; unset, they come from UNA's menus.
+    // MenuFooter handles its own static settings and the shared Navigation menu.
     const staticAccount = appSetting('menu_items', 'menu_account');
-    const staticFooter = appSetting('menu_items', 'menu_footer');
     const useStaticAccount = Array.isArray(staticAccount) && staticAccount.length > 0;
-    const useStaticFooter = Array.isArray(staticFooter) && staticFooter.length > 0;
     const { menuData: accountMenuData } = useMenuData(useStaticAccount ? null : appSetting('menu_items', 'objects', 'account'));
-    const { menuData: footerMenuData } = useMenuData(useStaticFooter ? null : appSetting('menu_items', 'objects', 'footer'));
     
     const [data, setData] = useState(false)
     const profileFetchRef = useRef(null)
@@ -42,9 +55,9 @@ export default function MenuAccount({ buttonProps, children }) {
 
     const { t } = useTranslation()
 
-    const menu_account_items = useStaticAccount
+    const menu_account_items = withRateAppItem(useStaticAccount
         ? menuItemsByName('', staticAccount, currentUser)
-        : menuItemsByNameNew('menu_post', accountMenuData, currentUser)
+        : menuItemsByNameNew('menu_post', accountMenuData, currentUser))
 
     // Profiles are listed only where the menu has a `{switch_profile}` row.
     const hasProfileSwitcher = menu_account_items.some((item) => item.link === '{switch_profile}')
@@ -70,10 +83,6 @@ export default function MenuAccount({ buttonProps, children }) {
                 profileFetchRef.current = null
             })
     }, [menuOpen, data, hasProfileSwitcher])
-
-    const menu_footer_items = useStaticFooter
-        ? menuItemsByName('', staticFooter, currentUser)
-        : menuItemsByNameNew('menu_post', footerMenuData, currentUser)
 
     let profile = null
     if (currentUser) {
@@ -101,34 +110,43 @@ export default function MenuAccount({ buttonProps, children }) {
 
     const isButton = !children
 
-    const otherProfiles =
-        data?.profiles
-            ?.map((profile) => ({
-                ...profile,
-                link: '{switch_profile}',
-            }))
-            .slice(0, 3) || []
+    // All of them: the list scrolls past about five rows (`{other_profiles}` below).
+    const otherProfiles = data?.profiles || []
 
-    const updatedMenu = menu_account_items.flatMap((item) =>
-        item.link === '{switch_profile}'
-            ? [
-                { ...currentUser, link: '{switch_profile}' },
-                ...(otherProfiles.length > 0 ? [{ link: '{separator}' }, ...otherProfiles] : []),
-                { link: '{switch_profile_selector}' },
-                { link: '{separator}' },
-            ]
-            : item
-    )
-
-    // The viewer's own profile row (UNA's `profile` item, or a `{profile}` link resolved to the viewer's url)
-    // shows the viewer's avatar instead of its icon; a row's image wins over its icon.
-    const ownUrl = String(currentUser?.url || '').replace(/^\/+/, '')
+    const resolveLink = (link) => link?.includes('://')
+        ? link
+        : link?.startsWith('/')
+            ? link
+            : '/' + link
     const normalizePath = (link) => {
         if (typeof link !== 'string' || !link || link.startsWith('{') || link.startsWith('javascript:')) return ''
         const clean = link.split(/[?#]/)[0]
         if (!clean) return ''
         return clean.startsWith('/') ? clean : '/' + clean
     }
+    const isDestructiveItem = (item, resolvedLink) =>
+        item.name === 'logout' || normalizePath(resolvedLink) === '/logout'
+
+    // The menu is long: Log Out goes up next to Manage profiles, so it is in sight without scrolling.
+    const logoutItem = hasProfileSwitcher
+        ? menu_account_items.find((item) => isDestructiveItem(item, resolveLink(item.link)))
+        : undefined
+
+    const updatedMenu = menu_account_items.flatMap((item) => {
+        if (item === logoutItem) return []
+        return item.link === '{switch_profile}'
+            ? [
+                { ...currentUser, link: '{switch_profile}' },
+                ...(otherProfiles.length > 0 ? [{ link: '{separator}' }, { link: '{other_profiles}' }] : []),
+                { link: '{switch_profile_selector}' },
+                { link: '{separator}' },
+            ]
+            : [item]
+    })
+
+    // The viewer's own profile row (UNA's `profile` item, or a `{profile}` link resolved to the viewer's url)
+    // shows the viewer's avatar instead of its icon; a row's image wins over its icon.
+    const ownUrl = String(currentUser?.url || '').replace(/^\/+/, '')
     const ownPath = normalizePath(currentUser?.url)
     const isOwnProfileItem = (item) =>
         item.name === 'profile' || (!!ownUrl && String(item.link || '').replace(/^\/+/, '') === ownUrl)
@@ -139,8 +157,6 @@ export default function MenuAccount({ buttonProps, children }) {
         const targetPath = normalizePath(resolvedLink)
         return !!targetPath && pagePath === targetPath
     }
-    const isDestructiveItem = (item, resolvedLink) =>
-        item.name === 'logout' || normalizePath(resolvedLink) === '/logout'
 
     const handleSwitch = async (id) => {
         setMenuOpen(false)
@@ -154,6 +170,65 @@ export default function MenuAccount({ buttonProps, children }) {
         } else {
             redirectdRef.current.redirect(currentUser.url)
         }
+    }
+
+    const handleLogout = () => {
+        setMenuOpen(false)
+        redirectdRef.current?.redirect(resolveLink(logoutItem.link))
+    }
+
+    // A profile's row: the viewer's own (current) one, or another to switch to.
+    const renderProfileRow = (item) => {
+        const isOtherProfile = currentUser.id != item.id
+        const isCurrentOwnProfile = !isOtherProfile && !!ownPath && pagePath === ownPath
+        const switchLabel = isOtherProfile ? t('Switch to {{name}}', { name: item.display_name }) : undefined
+        const profileRow = (
+            <Pressable
+                className="w-full web:focus-visible:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring rounded-xl"
+                aria-current={isCurrentOwnProfile ? 'page' : undefined}
+                accessibilityLabel={switchLabel}
+                onPress={() => handleSwitch(item.id)}
+            >
+                <Row
+                    className={`items-center justify-between gap-2 w-full min-h-11 ps-2 pe-3 py-1.5 rounded-xl group web:transition-colors web:duration-150 web:ease-out ${
+                        isCurrentOwnProfile
+                            ? 'neo-menu-current bg-accent-200/60 dark:bg-accent-900/60'
+                            : 'web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14]'
+                    }`}
+                >
+                    <Row className="items-center gap-2 flex-auto min-w-0">
+                        <Profile
+                            {...item}
+                            url_avatar={item.avatar}
+                            displayType="unit_wo_info"
+                            displaySize="sm"
+                        />
+                        <Text
+                            numberOfLines={1}
+                            className={`flex-1 min-w-0 text-sm leading-5 font-medium truncate web:transition-colors web:duration-150 web:ease-out ${
+                                isCurrentOwnProfile
+                                    ? 'text-accent-foreground'
+                                    : 'text-secondary-foreground web:group-hover:text-foreground'
+                            }`}
+                        >
+                            {item.display_name}
+                        </Text>
+                    </Row>
+                    {isOtherProfile && (
+                        <Icon
+                            icon="RefreshCcwDot"
+                            size={17}
+                            className="neo-map-switch-icon shrink-0 w-[17px] h-[17px] text-muted-foreground web:group-hover:text-foreground"
+                        />
+                    )}
+                </Row>
+            </Pressable>
+        )
+        return isOtherProfile ? (
+            <Tooltip content={switchLabel} side="top" className="w-full">
+                {profileRow}
+            </Tooltip>
+        ) : profileRow
     }
 
 
@@ -170,57 +245,23 @@ export default function MenuAccount({ buttonProps, children }) {
                     let sTitle = t(item.title)
                     let sType = ''
                     if (item.link == '{switch_profile}') {
-                        const isOtherProfile = currentUser.id != item.id
-                        const isCurrentOwnProfile = !isOtherProfile && !!ownPath && pagePath === ownPath
-                        const switchLabel = isOtherProfile ? t('Switch to {{name}}', { name: item.display_name }) : undefined
-                        const profileRow = (
-                            <Pressable
-                                className="w-full web:focus-visible:outline-none web:focus-visible:ring-2 web:focus-visible:ring-ring rounded-xl"
-                                aria-current={isCurrentOwnProfile ? 'page' : undefined}
-                                accessibilityLabel={switchLabel}
-                                onPress={() => handleSwitch(item.id)}
+                        sTitle = renderProfileRow(item)
+                    }
+                    // The other profiles, all of them: past about five rows they scroll. Padded inside the
+                    // scroller so the rows' focus rings aren't clipped; the rows have their own hover.
+                    if (item.link == '{other_profiles}') {
+                        sTitle = (
+                            <ScrollView
+                                nestedScrollEnabled
+                                className="neo-menu-no-highlight neo-scroll-fade -m-1 max-h-60"
+                                contentContainerClassName="p-1 gap-1"
                             >
-                                <Row
-                                    key={index}
-                                    className={`items-center justify-between gap-2 w-full min-h-11 ps-2 pe-3 py-1.5 rounded-xl group web:transition-colors web:duration-150 web:ease-out ${
-                                        isCurrentOwnProfile
-                                            ? 'neo-menu-current bg-accent-200/60 dark:bg-accent-900/60'
-                                            : 'web:hover:bg-neutral-950/[0.06] web:dark:hover:bg-neutral-50/[0.08] web:active:bg-neutral-950/[0.11] web:dark:active:bg-neutral-50/[0.14] active:bg-neutral-950/[0.11] dark:active:bg-neutral-50/[0.14]'
-                                    }`}
-                                >
-                                    <Row className="items-center gap-2 flex-auto min-w-0">
-                                        <Profile
-                                            {...item}
-                                            url_avatar={item.avatar}
-                                            displayType="unit_wo_info"
-                                            displaySize="sm"
-                                        />
-                                        <Text
-                                            numberOfLines={1}
-                                            className={`flex-1 min-w-0 text-sm leading-5 font-medium truncate web:transition-colors web:duration-150 web:ease-out ${
-                                                isCurrentOwnProfile
-                                                    ? 'text-accent-foreground'
-                                                    : 'text-secondary-foreground web:group-hover:text-foreground'
-                                            }`}
-                                        >
-                                            {item.display_name}
-                                        </Text>
-                                    </Row>
-                                    {isOtherProfile && (
-                                        <Icon
-                                            icon="RefreshCcwDot"
-                                            size={17}
-                                            className="neo-map-switch-icon shrink-0 w-[17px] h-[17px] text-muted-foreground web:group-hover:text-foreground"
-                                        />
-                                    )}
-                                </Row>
-                            </Pressable>
+                                {otherProfiles.map((profile) => (
+                                    <Fragment key={profile.id}>{renderProfileRow(profile)}</Fragment>
+                                ))}
+                            </ScrollView>
                         )
-                        sTitle = isOtherProfile ? (
-                            <Tooltip content={switchLabel} side="top" className="w-full">
-                                {profileRow}
-                            </Tooltip>
-                        ) : profileRow
+                        sType = 'separator'
                     }
                     if (item.link == '{separator}') {
                         sTitle = (
@@ -230,8 +271,8 @@ export default function MenuAccount({ buttonProps, children }) {
                     }
                     if (item.link == '{switch_profile_selector}') {
                         sTitle = (
-                            <Row className="neo-menu-no-highlight w-full items-center flex-auto py-0.5">
-                                <ProfileSwitcher className="w-full u-neo-btn-link hit-area-4" hideTitle={true} accessibilityLabel={t('Manage profiles')}>
+                            <Row className="neo-menu-no-highlight w-full items-center flex-auto gap-2 py-0.5">
+                                <ProfileSwitcher className="flex-auto min-w-0 u-neo-btn-link hit-area-4" hideTitle={true} accessibilityLabel={t('Manage profiles')}>
                                     <NeoButton
                                         controlSize="small"
                                         width="fill"
@@ -240,15 +281,33 @@ export default function MenuAccount({ buttonProps, children }) {
                                         interactive
                                     />
                                 </ProfileSwitcher>
+                                {logoutItem ? (
+                                    // Shares the row with Manage profiles: a fill-width button needs a shrinking wrapper.
+                                    <View className="flex-auto min-w-0">
+                                        <NeoButton
+                                            controlSize="small"
+                                            width="fill"
+                                            role="destructive"
+                                            image={logoutItem.icon || 'LogOut'}
+                                            label={t(logoutItem.title)}
+                                            onPress={handleLogout}
+                                        />
+                                    </View>
+                                ) : null}
                             </Row>
                         )
                         sType = 'separator'
                     }
-                    const resolvedLink = item.link?.includes('://')
-                        ? item.link
-                        : item.link?.startsWith('/')
-                            ? item.link
-                            : '/' + item.link
+                    if (item.link == '{rate_app}') {
+                        return {
+                            id: 'menu-' + index,
+                            title: t(item.title || 'Rate the app'),
+                            icon: item.icon || 'Star',
+                            className: item.className,
+                            onPress: () => { openStoreReviewPage().catch(() => { }) },
+                        }
+                    }
+                    const resolvedLink = resolveLink(item.link)
                     const destructive = !sType && typeof sTitle === 'string' && isDestructiveItem(item, resolvedLink)
                     const current = !sType && !destructive && typeof sTitle === 'string' && isCurrentItem(item, resolvedLink)
                     return {
@@ -269,14 +328,11 @@ export default function MenuAccount({ buttonProps, children }) {
                     }
                 })}
                 footer={
-                    menu_footer_items.length > 0 ? (
-                        <MenuFooter
-                            cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
-                            itemClassName="text-xs text-nowrap"
-                            menu_items={menu_footer_items}
-                            size="xs"
-                        />
-                    ) : null
+                    <MenuFooter
+                        cntClasses="flex w-full items-center border-t border-border/60 justify-center flex-row flex-wrap gap-x-1 pt-2 pb-1 px-1 mt-1"
+                        itemClassName="text-xs text-nowrap"
+                        size="xs"
+                    />
                 }
                 buttonProps={isButton ? buttonProps : undefined}
                 resolveContent={(contentKey) => appStatic(contentKey)}

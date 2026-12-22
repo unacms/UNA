@@ -3999,6 +3999,19 @@ class BxBaseModGeneralModule extends BxDolModule
         return new $sClass($sMode, $aParams);
     }
 
+    /**
+     * Only the web server asks for a guest list with the page. Keep custom endpoints,
+     * paging and unbounded queries on the ordinary browse path. The header never
+     * grants access: the caller checks browse permission and the search object's error.
+     */
+    protected function _canEmbedGuestBrowse($oSearch, $sType, $bGuest)
+    {
+        return $bGuest && $sType === 'browse' && $oSearch instanceof BxBaseModGeneralSearchResult
+            && empty($oSearch->aCurrent['api_request_url'])
+            && empty($oSearch->aCurrent['paginate']['start'])
+            && bx_api_get_per_page($oSearch->aCurrent['paginate']['perPage'] ?? null, 0) > 0;
+    }
+
     public function _serviceBrowse ($sMode, $aParams = false, $iDesignBox = BX_DB_PADDING_DEF, $bDisplayEmptyMsg = false, $bAjaxPaginate = true, $sClassSearchResult = 'SearchResult')
     {
         if(CHECK_ACTION_RESULT_ALLOWED !== ($sMsg = $this->checkAllowedBrowse()))
@@ -4027,8 +4040,17 @@ class BxBaseModGeneralModule extends BxDolModule
             if($bBrowseSimple && isset($aConfigApi['per_page']) && ($iPerPage = bx_api_get_per_page($aConfigApi['per_page'], 0)))
                 $o->aCurrent['paginate']['perPage'] = $iPerPage;
 
-            $a = $o->processingAPI($bBrowseSimple);
+            $bEmbed = defined('BX_API_PAGE') && !empty($aBlock) && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+                && $this->_canEmbedGuestBrowse($o, $sContentType, !isLogged());
+            $a = $o->processingAPI($bBrowseSimple || $bEmbed);
             if($a && is_array($a)) {
+                if($bEmbed && isset($a['data']) && is_array($a['data']))
+                    $a = bx_api_guest_first_page($a, $o->aCurrent['paginate'] ?? []);
+
+                if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
+                    && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
+                    $a['guest_pagination'] = $aLinks;
+
                 $a['hide_empty_msg'] = !(bool)$bDisplayEmptyMsg;
                 // Sent back with the next request (serviceBrowse), which has no block to ask.
                 if(isset($a['params']) && is_array($a['params'])) {
@@ -4904,7 +4926,7 @@ class BxBaseModGeneralModule extends BxDolModule
             $sAbstract = isset($CNF['FIELD_ABSTRACT']) && isset($aContentInfo[$CNF['FIELD_ABSTRACT']]) ? $aContentInfo[$CNF['FIELD_ABSTRACT']] : '';
 
             $sText = isset($CNF['FIELD_TEXT']) && isset($aContentInfo[$CNF['FIELD_TEXT']]) ? $aContentInfo[$CNF['FIELD_TEXT']] : '';
-            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(strip_tags($sText), 240);
+            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(bx_strip_tags_with_spaces($sText), 240);
 
             $aResults = [
                 'url' => $sUrl,

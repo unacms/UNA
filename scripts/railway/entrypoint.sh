@@ -109,6 +109,23 @@ if [ "$rc" -eq 1 ]; then
     exit 1
 fi
 
+# A fresh install on request: CI sets the service variable UNA_DB_RESET to a new value (the
+# `reset-db` label, docs/ci.md), or anyone may set it by hand. When the database hasn't been
+# reset for that value yet, this start empties the database and the storage folder and installs
+# again. The value is recorded in the database only after the install succeeds, so later starts
+# leave the site alone, and a failed install is tried again from scratch on the next start.
+RESET_DONE=false
+if php /usr/local/lib/una-railway/reset.php pending; then
+    echo "UNA_DB_RESET is '${UNA_DB_RESET}': emptying the database and storage for a fresh install..."
+    php /usr/local/lib/una-railway/reset.php drop
+    # Dotfiles (.htaccess) and the volume's lost+found stay.
+    find storage -mindepth 1 -maxdepth 1 ! -name '.*' ! -name lost+found -exec rm -rf {} +
+    rm -rf cache/* cache_public/* tmp/*
+    rm -f inc/header.inc.php
+    RESET_DONE=true
+    rc=2
+fi
+
 if [ "$rc" -eq 2 ]; then
     echo "Installing UNA with cmd.php..."
     php install/cmd.php \
@@ -141,6 +158,15 @@ fi
 HTTP_HOST="${RAILWAY_PUBLIC_DOMAIN:-localhost}" php periodic/migration.php --channel=dev || echo "Setting the update channel failed (exit $?)" >&2
 if [ "$rc" -eq 0 ]; then
     HTTP_HOST="${RAILWAY_PUBLIC_DOMAIN:-localhost}" php periodic/migration.php || echo "Migrations failed (exit $?)" >&2
+fi
+
+# Modules of this image that the database lacks: ones added to the repository since the site was
+# installed, or left out of the list above. Installs and enables each, after the migrations so
+# the modules it depends on are current. A failed module is logged and tried again next start.
+php /usr/local/lib/una-railway/modules.php || echo "Installing missing modules failed (exit $?)" >&2
+
+if [ "$RESET_DONE" = true ]; then
+    php /usr/local/lib/una-railway/reset.php mark
 fi
 
 # API key, origins and client URL for the NEO front end (idempotent, every start).

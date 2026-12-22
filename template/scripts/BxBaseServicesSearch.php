@@ -341,10 +341,17 @@ class BxBaseServicesSearch extends BxDol
             $aParams = bx_api_get_browse_params($aParams);
         $aParams = !empty($aParams['params']) && is_array($aParams['params']) ? $aParams['params'] : [];
 
-        // the apps search the modules Studio > API > Settings lists for them (sys_api_search_sections)
-        $oSearch = BxDolSearchUnified::getInstance();
-        $oSearch->setApiSections(true);
+        // Hashtags share the site's tag-enabled sections, independently of the app text search list.
+        $bTag = ($aParams['type'] ?? '') === 'keyword' && empty($aParams['ai']) && !isLogged()
+            && is_string($aParams['keyword'] ?? null) && trim($aParams['keyword']) !== '';
+        $oSearch = $bTag ? BxDolSearchUnified::forGuestTags() : BxDolSearchUnified::getInstance();
+        if(!$bTag)
+            $oSearch->setApiSections(true);
         $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
+        if($bTag && $aQuery['keyword'] !== '') {
+            $aQuery['type'] = 'keyword';
+            $aQuery['per_page'] = $oSearch->getTagPageSize($aQuery, (int)($aParams['per_page'] ?? 0));
+        }
 
         $aResult = [
             'query' => $oSearch->toUrlParams($aQuery),
@@ -362,6 +369,11 @@ class BxBaseServicesSearch extends BxDol
         return [bx_api_get_block('search_window', $aResult)];
     }
 
+    protected static function getSearchPlaceholderKey($bAi)
+    {
+        return $bAi ? '_sys_search_window_placeholder_ai' : '_sys_search_window_placeholder';
+    }
+
     /**
      * The words of the search window for the apps, in the viewer's language, so the apps and the site say the same:
      * `{0}` and `{1}` stand for a number and a name where they have them.
@@ -370,7 +382,7 @@ class BxBaseServicesSearch extends BxDol
     {
         $aKeys = [
             'title' => '_sys_search_window_title',
-            'placeholder' => $bAi ? '_sys_search_window_placeholder_ai' : '_sys_search_window_placeholder',
+            'placeholder' => static::getSearchPlaceholderKey($bAi),
             'error' => '_sys_search_window_error',
             'hint' => $sScope == BxDolSearchUnified::SCOPE_GLOBAL ? '_sys_search_window_hint' : '_sys_search_window_hint_scope',
             'tab_all' => '_sys_search_window_tab_all',
@@ -428,13 +440,18 @@ class BxBaseServicesSearch extends BxDol
         if(bx_is_api()) {
             $oSearch->setApiSections(true);
             // a `static` item with its element's name: an app built before it draws nothing there, not an error
-            return [bx_api_get_block('static', [
+            $aData = [
                 'element' => 'search_window',
                 'mode' => 'explore',
                 'query' => (object)$oSearch->toUrlParams($oSearch->normalize($_GET)),
                 // the phone header's Search opens Explore with the field focused
                 'focus' => bx_get('search') ? 1 : 0,
-            ])];
+            ];
+            // The guest field renders before the app requests its scope and results.
+            if(!isLogged() && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1')
+                $aData['placeholder'] = _t(static::getSearchPlaceholderKey(BxDolAiSearchParser::getInstance()->isAvailable()));
+
+            return [bx_api_get_block('static', $aData)];
         }
 
         return (new BxTemplSearchWindow())->getPage($oSearch->normalize($_GET), 'explore');

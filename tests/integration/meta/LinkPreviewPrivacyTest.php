@@ -195,6 +195,69 @@ class LinkPreviewPrivacyTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('id', $_GET, 'The request is put back.');
     }
 
+    public function testGuestProfileNotFoundMessage(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('Persons are not installed.');
+
+        $oProfile = BxDolProfile::getInstanceByAccount($this->bxAccount('admin')->id());
+        if (!$oProfile || $oProfile->getModule() != 'bx_persons')
+            $this->markTestSkipped('The test account has no person profile.');
+
+        $oModule = BxDolModule::getInstance('bx_persons');
+        $iProfileWas = $oModule->setProfileId(0);
+        $sObject = BxDolPageQuery::getPageObjectNameByURI('view-persons-profile');
+        $oDb = BxDolDb::getInstance();
+        $sStatus = $oProfile->getStatus();
+        // Keep pending profile data out of the shared profile instance used by other tests.
+        $sProfileKey = 'BxDolProfile_' . $oProfile->id();
+        unset($GLOBALS['bxDolClasses'][$sProfileKey]);
+        $sUpdate = "UPDATE `sys_profiles` SET `status` = :status WHERE `id` = :id";
+        $getPage = static function ($iId, $bRestrict = false) use ($sObject) {
+            BxDolDb::getInstance()->cleanMemoryAll();
+            $GLOBALS['glMemCache'] = [];
+            unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
+            $_GET = ['i' => 'view-persons-profile', 'id' => $iId, 'api' => 1];
+            $oPage = BxDolPage::getObjectInstanceByURI('view-persons-profile');
+            if ($bRestrict) {
+                $oDefinition = new ReflectionProperty($oPage, '_aObject');
+                $oDefinition->setValue($oPage, array_merge($oDefinition->getValue($oPage), ['visible_for_levels' => 0]));
+            }
+            return $oPage->getPageAPI();
+        };
+
+        try {
+            $aMissing = $getPage(0);
+            $this->assertSame(404, $aMissing['page_status']);
+            $this->assertArrayNotHasKey('guest_not_found', $aMissing);
+
+            $iContentId = $oProfile->getContentId();
+            $this->_aPersonBackup = ['id' => $iContentId, 'value' => $oDb->getOne("SELECT `allow_view_to` FROM `bx_persons_data` WHERE `id` = :id", ['id' => $iContentId])];
+            $sPrivacy = "UPDATE `bx_persons_data` SET `allow_view_to` = :value WHERE `id` = :id";
+            $oDb->query($sUpdate, ['status' => BX_PROFILE_STATUS_PENDING, 'id' => $oProfile->id()]);
+            $oDb->query($sPrivacy, ['value' => BX_DOL_PG_ALL, 'id' => $iContentId]);
+            $aData = $getPage($iContentId);
+            $this->assertSame(404, $aData['page_status']);
+            $this->assertSame([
+                'title' => _t('_sys_txt_profile_not_available_title'),
+                'text' => _t('_sys_txt_profile_not_available_text'),
+            ], $aData['guest_not_found'] ?? null);
+
+            $this->assertArrayNotHasKey('guest_not_found', $getPage($iContentId, true));
+
+            $oDb->query($sPrivacy, ['value' => BX_DOL_PG_HIDDEN, 'id' => $iContentId]);
+            $aHidden = $getPage($iContentId);
+            $this->assertSame(404, $aHidden['page_status']);
+            $this->assertArrayNotHasKey('guest_not_found', $aHidden);
+        }
+        finally {
+            $GLOBALS['bxDolClasses'][$sProfileKey] = $oProfile;
+            $oDb->query($sUpdate, ['status' => $sStatus, 'id' => $oProfile->id()]);
+            unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
+            $oModule->setProfileId($iProfileWas);
+        }
+    }
+
     public function testClosedProfileShowsNoInfo(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
@@ -228,6 +291,7 @@ class LinkPreviewPrivacyTest extends BxDolIntegrationTestCase
         }
 
         $this->assertArrayNotHasKey('page_status', $aData);
+        $this->assertArrayNotHasKey('guest_not_found', $aData);
         $sDefault = bx_replace_markers(_t('_sys_page_meta_description_default'), ['site_title' => getParam('site_title')]);
         $this->assertSame(htmlspecialchars(BxTemplFunctions::getInstance()->getMetaText($sDefault), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $aData['description'], 'The site default, not the About text.');
         if (!empty($aData['cover_block']['profile']))

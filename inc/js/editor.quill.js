@@ -21,7 +21,8 @@ function bx_editor_init(oParams) {
         container: bEmptyToolbar ? [] : oParams.toolbar,
             handlers: {
             'show-html': function() {
-                 bx_alert('<textarea class="bx-def-font-inputs bx-form-input-textarea bx-form-input-html-quill-code" id="' + oParams.name + '_code">' + oEditor.container.firstChild.innerHTML + '</textarea>',function() {
+                 //--- the HTML is escaped, or the browser shows its entities as characters and "&lt;b&gt;" comes back as a tag
+                 bx_alert('<textarea class="bx-def-font-inputs bx-form-input-textarea bx-form-input-html-quill-code" id="' + oParams.name + '_code">' + $('<div>').text(oEditor.container.firstChild.innerHTML).html() + '</textarea>',function() {
                      oEditor.container.firstChild.innerHTML = $('#'+oParams.name+'_code').val();
                  });
             },  
@@ -131,15 +132,15 @@ function bx_editor_init(oParams) {
                     node.setAttribute('dchar', value.denotationChar);
                     node.setAttribute('data-profile-id', value.dataProfileId);
                 }
-                if (value.url && value.title && value.dataProfileId){
-                    node.setAttribute('href', value.url);
-                    node.innerHTML = value.text;
+                //--- a saved mention or hashtag: a hashtag has no profile, and it can come without a link
+                else if (value.text){
+                    node.textContent = value.text;
                     node.setAttribute('title', value.title);
-                    if (value.dchar)
-                        node.setAttribute('dchar', value.dchar);
-                    else
-                        node.setAttribute('dchar', '@');
-                    node.setAttribute('data-profile-id', value.dataProfileId);
+                    node.setAttribute('dchar', value.dchar);
+                    if (value.url)
+                        node.setAttribute('href', value.url);
+                    if (value.dataProfileId)
+                        node.setAttribute('data-profile-id', value.dataProfileId);
                 }
 
                 const sDenotationChar = node.getAttribute('dchar');
@@ -172,8 +173,18 @@ function bx_editor_init(oParams) {
                 }
             };
             
+            //--- NEO saves a mention without "title" and "dchar": they are in its text and its class
             static value(node) {
-                return { url: node.getAttribute('href') ,title: node.getAttribute('title'), dchar: node.getAttribute('dchar'), dataProfileId: node.getAttribute('data-profile-id'), text: node.innerText }
+                const sText = node.textContent.replace(/\uFEFF/g, '');
+                const sDchar = node.getAttribute('dchar') || (node.classList.contains('bx-tag-link') ? '#' : '@');
+
+                return {
+                    url: node.getAttribute('href'),
+                    title: node.getAttribute('title') || (sText.startsWith(sDchar) ? sText.substring(sDchar.length) : sText),
+                    dchar: sDchar,
+                    dataProfileId: node.getAttribute('data-profile-id'),
+                    text: sText
+                };
             }
                 
             static formats(node) {
@@ -454,6 +465,9 @@ function bx_editor_init(oParams) {
     $(oParams.selector).next().find('button.ql-align[value="justify"]').attr('title', _t('_sys_txt_quill_tooltip_align_justify'));
     $(oParams.selector).next().find('span.ql-header .ql-picker-label').attr({'title': _t('_sys_txt_quill_tooltip_header'), 'aria-label': _t('_sys_txt_quill_tooltip_header')});
 
+    if (!bEmptyToolbar)
+        bx_editor_fit_toolbar(oEditor);
+
     //--- quill-mention points aria-owns at its list, but only inserts that list into the document when
     //--- the list opens, so the reference dangles and every page with an editor reports an invalid
     //--- ARIA value. The editor is not a combobox, so the attribute has nothing to say here.
@@ -529,6 +543,101 @@ function bx_editor_init(oParams) {
     return oEditor
 }
     
+// Keep Quill's controls and handlers, including the subset selected in Studio.
+function bx_editor_fit_toolbar(editor) {
+    const toolbar = editor.getModule('toolbar')?.container;
+    const header = toolbar?.querySelector('.ql-header.ql-picker .ql-picker-label');
+    if (!header || !toolbar.classList.contains('ql-snow'))
+        return;
+
+    toolbar.classList.add('bx-ql-toolbar');
+    const icon = name => $('<i>', {class: 'sys-icon ' + name, 'aria-hidden': 'true'})[0];
+    header.replaceChildren(icon('type'), icon('chevron-down'));
+
+    // RTL is a toggle, not another mutually exclusive alignment value.
+    const pickers = editor.theme.pickers || [];
+    const align = pickers.find(picker => picker.container.classList.contains('ql-align'));
+    const direction = toolbar.querySelector('button.ql-direction[value="rtl"]');
+    if (align && direction && align.container.parentElement === direction.parentElement) {
+        align.options.append(direction);
+        const title = [align.label.title, direction.title].join(', ');
+        align.label.title = title;
+        align.label.setAttribute('aria-label', title);
+        direction.addEventListener('click', () => align.close());
+        align.options.querySelectorAll('.ql-picker-item').forEach(item => {
+            const value = item.dataset.value || 'left';
+            if (['left', 'center', 'right', 'justify'].includes(value))
+                item.setAttribute('aria-label', _t('_sys_txt_quill_tooltip_align_' + value));
+        });
+    }
+
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'bx-ql-more';
+    more.append(icon('ellipsis'));
+    toolbar.append(more);
+    if (typeof bx_iconset_init_lucide === 'function')
+        bx_iconset_init_lucide();
+
+    function expand(open) {
+        toolbar.classList.toggle('bx-ql-open', open);
+        more.setAttribute('aria-expanded', String(open));
+        more.title = _t(open ? '_sys_show_less' : '_sys_show_more');
+        more.setAttribute('aria-label', more.title);
+    }
+    more.addEventListener('click', () => expand(!toolbar.classList.contains('bx-ql-open')));
+    expand(false);
+
+    // Measure the editor column, not the viewport. Reserve the last fitting
+    // button for More only if another command would otherwise wrap.
+    const tools = Array.from(toolbar.querySelectorAll('.ql-formats > :is(button, .ql-picker)'));
+    let width, styleWidth;
+    function fit() {
+        // The density setting can change the style picker without resizing the column.
+        const currentStyleWidth = header.parentElement.offsetWidth;
+        if (width === toolbar.clientWidth && (!currentStyleWidth || styleWidth === currentStyleWidth))
+            return;
+        width = toolbar.clientWidth;
+        styleWidth = currentStyleWidth;
+        more.hidden = true;
+        tools.forEach(tool => tool.classList.remove('bx-ql-extra'));
+        const first = tools.find(tool => tool.offsetWidth);
+        if (!first)
+            return;
+        const bottom = first.offsetTop + first.offsetHeight;
+        const wrap = tools.findIndex(tool => tool.offsetWidth && tool.offsetTop >= bottom);
+        if (wrap < 0) {
+            expand(false);
+            return;
+        }
+        // A wide picker may wrap while the narrower More button still fits.
+        tools[wrap].before(more);
+        more.hidden = false;
+        let start = wrap;
+        if (more.offsetTop >= bottom) {
+            start--;
+            tools[start].before(more);
+        }
+        tools.slice(start).forEach(tool => tool.classList.add('bx-ql-extra'));
+    }
+    fit();
+    if (typeof ResizeObserver !== 'undefined') {
+        editor.bxToolbarObserver = new ResizeObserver(() => {
+            fit();
+            // The color and heading menus can be wider than the space after the trigger.
+            for (const {container, options} of pickers) {
+                if (!options.offsetWidth)
+                    continue;
+                const left = Math.min(container.offsetLeft, width - options.offsetWidth);
+                options.style.left = (Math.max(0, left) - container.offsetLeft) + 'px';
+            }
+        });
+        editor.bxToolbarObserver.observe(toolbar);
+        editor.bxToolbarObserver.observe(header.parentElement);
+        pickers.forEach(picker => editor.bxToolbarObserver.observe(picker.options));
+    }
+}
+
 function bx_editor_activate(oEditor)
 {
     oEditor.focus();

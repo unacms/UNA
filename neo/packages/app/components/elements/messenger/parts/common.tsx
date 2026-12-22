@@ -2,11 +2,11 @@ import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { fetcher } from 'app/lib/fetcher';
 import { useState, useEffect, useRef, useCallback, useMemo, type ComponentType, type ReactNode } from 'react';
-import { appSetting, isNativeTabsEnabled } from 'app/lib/util'
+import { appSetting, isNativeTabsEnabled, decodeText, stripTags } from 'app/lib/util'
 import { Platform, type ViewStyle } from 'react-native'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { playCue } from 'app/lib/sound'
-import { useCurrentUser } from 'app/context/user';
+import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { KbStickyView } from 'app/ui/atoms/kb-avoiding-view';
 import CreateConvo, { CreateConvoButton as CreateConvoButtonJs } from 'app/components/elements/messenger/parts/new-convo';
@@ -15,10 +15,12 @@ import { useBottomSheetData } from 'app/context/bottomsheet';
 import Profile from 'app/ui/molecules/profile/profile'
 import ElementMsgJs from 'app/components/elements/msg';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { pendingOnIncoming, pendingOnVisibility, type ConvoId, type PendingRead } from 'app/lib/messenger-pending-read'
 import { getWindowSafeAreaInsets, useCurrentTabPath, useIsFocused, useRouter, useSafeAreaInsets } from 'app/lib/hooks/router'
 import { useIsPushedScreen } from 'app/context/tab-chrome';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
 import { useTranslation } from 'react-i18next'
+import { NeoButton } from 'app/design/controls'
 import ChatPanels from 'app/components/elements/chat/parts/chat-panels'
 import { useIsDesktop } from 'app/context/measure';
 import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu';
@@ -33,6 +35,7 @@ import Confirm from 'app/ui/molecules/dialogs/confirm';
 import ConvoSettings from 'app/components/elements/messenger/parts/convo-settings';
 import ConvoFiles from 'app/components/elements/messenger/parts/convo-files';
 import ConvoSearchResults from 'app/components/elements/messenger/parts/convo-search';
+import { ConvoCallButton } from 'app/ui/molecules/call/call-button';
 import {
     PanelHeader,
     PANEL_HEADER_HEIGHT,
@@ -44,6 +47,8 @@ import { EdgeBlurView, edgeBlurConfig } from 'app/ui/atoms/edge-blur';
 import type { AddButtons, ConvoAction, Convo, Jot, JotsState, MessengerMenuItem } from 'app/components/elements/messenger/parts/messenger.types';
 
 const isWeb = Platform.OS === 'web';
+/** A thread has no older page to load. */
+const noop = () => {};
 
 // Keep in sync with tabBarStyle.height in app/components/nav/tabs/native-tabs.js
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 52 : 56
@@ -82,6 +87,10 @@ type MessengerProps = {
  * Composer (small screens: stacked list ↔ chat; web desktop: resizable
  * two-column split inside the UNA block).
  */
+// UNA creates a talk as soon as it is opened (Message button, "+"), before any message.
+// Search results carry no total_messages: only a known zero counts as empty.
+const isEmptyConvo = (convo?: Convo) => convo?.total_messages != null && Number(convo.total_messages) === 0;
+
 export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchConvos, data, pageData, onSave, addButtons, menuItems, menuIndex, onMenuChange }: MessengerProps) {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
@@ -110,6 +119,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const [panelsVisible, setPanelsVisible] = useState({ convos: true, jots: isSmallScreen ? false : true });
     const panelsVisibleRef = useRef(panelsVisible);
     panelsVisibleRef.current = panelsVisible;
+    // The open conversation is on screen: this screen is focused and its messages panel shows (not back at the
+    // list, not another tab). Current values, for socket and data callbacks.
+    const isChatOnScreen = () => isFocusedRef.current && panelsVisibleRef.current.jots;
+    // The newest message from others that came while the chat was hidden (lib/messenger-pending-read).
+    const pendingReadRef = useRef<PendingRead>(null);
+    const markJotRead = (lot: ConvoId, jot: ConvoId) => {
+        const params = JSON.stringify({ lot, jot, load: 'ids' });
+        fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
+    };
     const [commentForm, setCommentForm] = useState<FormData | false>(false);
     const [jotUpdated, setJotUpdated] = useState<LoosePayload | false>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -122,10 +140,31 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // Saved messages removed from the open list since the last page: UNA pages by offset.
     const removedJotsRef = useRef(0);
     const [convosData, setConvosData] = useState<Convo[]>((convos && convos.data) || []);
+    // Back on screen in the same conversation: read what came while it was hidden, on UNA and in the list.
+    useEffect(() => {
+        const step = pendingOnVisibility(pendingReadRef.current, { convoId, onScreen: !!(isFocused && panelsVisible.jots) });
+        pendingReadRef.current = step.pending;
+        const read = step.markRead;
+        if (!read) return;
+        markJotRead(read.lot, read.jot);
+        setConvosData((prev) => prev.map((convo) => (convo.id == read.lot && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)));
+    }, [isFocused, panelsVisible.jots, convoId]);
     const selectedConvoIndex = convosData && convoId ? convosData.findIndex(item => item.id === convoId) : -1;
     const selectedConvo: Convo | undefined = selectedConvoIndex >= 0 ? convosData[selectedConvoIndex] : undefined;
+    // An empty talk stays out of the list until its first message, unless it is the one open now.
+    const visibleConvos = useMemo(
+        () => convosData.filter((convo) => !isEmptyConvo(convo) || (convo.id === convoId && panelsVisible.jots)),
+        [convosData, convoId, panelsVisible.jots]
+    );
+    const visibleConvoIndex = convoId ? visibleConvos.findIndex((item) => item.id === convoId) : -1;
     const { currentUser } = useCurrentUser();
     const currentUserId = currentUser ? currentUser.id : undefined;
+
+    // `messenger.clear_badge_on_visit`: while the messenger is the visible screen, its bubble stays cleared.
+    const messengerRaw = currentUser ? currentUser.counters?.bx_messenger_new_messages : undefined;
+    useEffect(() => {
+        if (isFocused) useCurrentUserStore.getState().markMessengerSeen();
+    }, [messengerRaw, currentUserId, isFocused]);
     // NativeTabs screens run under the tab bar (iOS floats it, Android draws
     // it over the page), so lists pad and the composer rests this far up.
     // Window insets, not `insets`: NativeTabs can report the keyboard height
@@ -141,6 +180,25 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         ? 0
         : tabBarOverlayInset || TAB_BAR_HEIGHT + (Platform.OS === 'android' ? insets.bottom : 0);
     const [replyItem, setReplyItem] = useState<Jot | false>(false);
+    // The thread shown in place of the feed: the message that starts it and its replies, oldest first.
+    const [thread, setThread] = useState<{ root: number; jots: Jot[] } | null>(null);
+    const threadRef = useRef(thread);
+    useEffect(() => {
+        threadRef.current = thread;
+    }, [thread]);
+    // The conversation keeps replies in their threads only (its setting): the feed lists no reply.
+    const hideRepliesRef = useRef(false);
+    // Replies already counted under the message that starts their thread (a reply can arrive twice).
+    const countedRepliesRef = useRef(new Set<string>());
+    // A reply => the message its thread starts with, for the replies seen in the feed, in threads and arriving:
+    // a deleted reply's event carries only its id.
+    const replyRootsRef = useRef(new Map<string, number>());
+    const rememberRoots = useCallback((list: Jot[]) => {
+        for (const jot of list) {
+            const root = Number(jot?.thread) || Number(jot?.reply);
+            if (jot?.id != null && root > 0) replyRootsRef.current.set(String(jot.id), root);
+        }
+    }, []);
     // iOS: one blur from the screen bottom up through the composer, instead of
     // the tab screen's bar blur plus a separate one behind the composer.
     const footerBlur = edgeBlurConfig('footer');
@@ -155,7 +213,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         return () => setPageBottomBlur(false);
     }, [ownsBottomBlur, setPageBottomBlur]);
 
-    const { data: dynamicData } = useFetchForm('/api.php?r=bx_messenger/get_send_form/Services&params=' + JSON.stringify({ id: selectedConvo?.id, convo_id: selectedConvo?.id, reply_id: replyItem ? replyItem?.id : 0 }), commentForm || null);
+    const { data: dynamicData } = useFetchForm('/api.php?r=bx_messenger/get_send_form/Services&params=' + JSON.stringify({ id: selectedConvo?.id, convo_id: selectedConvo?.id, reply_id: replyItem ? replyItem?.id : (thread ? thread.root : 0) }), commentForm || null);
 
     useEffect(() => {
         data.form.data.inputs.message.value = '';
@@ -205,7 +263,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         let timer: ReturnType<typeof setTimeout> | undefined;
         const unsubscribe = subscribe('bx_messenger', 'profile_' + currentUserId, (event) => {
             if (event?.user_id == currentUserId || listSearchRef.current) return;
-            if (event?.id && event.id == convoIdRef.current && panelsVisibleRef.current.jots) return;
+            if (event?.id && event.id == convoIdRef.current && isChatOnScreen()) return;
 
             clearTimeout(timer);
             timer = setTimeout(() => fetchConvos(), 400);
@@ -218,7 +276,10 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     }, [currentUserId, fetchConvos]);
 
     useEffect(() => {
-        setConvosData((convos && convos.data) || []);
+        // The open talk is being read (its messages are marked read on UNA as they load): no unread badge.
+        const openId = isChatOnScreen() ? convoIdRef.current : '';
+        const list = (convos && convos.data) || [];
+        setConvosData(openId ? list.map((convo) => (convo.id == openId && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)) : list);
     }, [convos]);
 
     // Read by `fetchItems`, which is stable and runs after a request.
@@ -250,7 +311,9 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             }
 
             jotsPaginationRef.current = sResponse.data.params;
+            rememberRoots(newJots);
             removedJotsRef.current = 0;
+            if (!isAddJots) hideRepliesRef.current = Number(sResponse.data?.hide_replies) === 1;
 
             setJots(prevJots => ({
                 ...(prevJots || {}),
@@ -277,7 +340,23 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         } finally {
             isFetchingJots.current = false;
         }
-    }, [])
+    }, [rememberRoots])
+
+    // The thread of a message, shown in place of the feed; a reply opens the thread it is in.
+    // `reload`: the open thread follows a change; a thread that is gone (its first message deleted) closes quietly.
+    const loadThread = useCallback(async (jotId: number | string, reload = false) => {
+        const lot = convoIdRef.current;
+        const response = await fetcher('/api.php?r=bx_messenger/get_reply_thread/Services&params=' + encodeURIComponent(JSON.stringify({ jot: jotId, lot })))
+            .catch(() => null);
+        if (lot !== convoIdRef.current || (reload && threadRef.current?.root !== Number(jotId))) return;
+        if (response?.data?.code != 0 || !Array.isArray(response?.data?.jots)) {
+            if (reload) setThread(null);
+            else setShowMsg(response?.data?.message || t('Error'));
+            return;
+        }
+        rememberRoots(response.data.jots);
+        setThread({ root: Number(response.data.root), jots: response.data.jots });
+    }, [t, rememberRoots]);
 
     // ---------------------------------------------------------------------
     // URL / history sync (web). pushState for user navigation, replaceState
@@ -361,7 +440,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     useEffect(() => {
         if (isSmallScreen) return;
         if (convos && convos.menu && convos.menu !== selectedMenu) return;
-        const first = convosData[0];
+        const first = convosData.find((convo) => !isEmptyConvo(convo));
         if (convoId == '' && first) {
             setConvoId(first.id);
             syncConvoUrl(first.id);
@@ -375,6 +454,9 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         hasMoreJots.current = true;
         jotsPaginationRef.current = null;
         removedJotsRef.current = 0;
+        countedRepliesRef.current = new Set();
+        replyRootsRef.current = new Map();
+        setThread(null);
         setJots(false);
         fetchItems(selectedConvo.id, false);
 
@@ -391,12 +473,20 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         if (event.id == convoId) {
             // Someone else's message in the open conversation: one subtle ready per update.
             const incoming: Jot[] = event.action == 'added' && Array.isArray(event.data?.jots) ? event.data.jots : [];
-            const fromOthers = incoming.some((jot) => {
+            const isFromOthers = (jot: Jot) => {
                 const author = jot?.author_data?.id ?? jot?.author;
                 return author != null && author != currentUserId;
-            });
-            if (fromOthers) playCue('ready', { emphasis: 'subtle' });
+            };
+            const lastFromOthers = [...incoming].reverse().find(isFromOthers);
+            if (lastFromOthers && isChatOnScreen()) playCue('ready', { emphasis: 'subtle' });
             setJotUpdated(event);
+            // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
+            // the list and the header bubble.
+            if (lastFromOthers?.id) {
+                const step = pendingOnIncoming(pendingReadRef.current, { lot: event.id, jot: lastFromOthers.id, onScreen: isChatOnScreen() });
+                pendingReadRef.current = step.pending;
+                if (step.markRead) markJotRead(step.markRead.lot, step.markRead.jot);
+            }
         }
     }
 
@@ -420,6 +510,28 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
         const incoming: Jot[] = Array.isArray(jotUpdated.data?.jots) ? jotUpdated.data.jots : [];
 
+        // Someone changed the conversation's settings: replies may now be in the feed or out of it.
+        if (jotUpdated.action == 'settings') {
+            if (jotUpdated.user_id != currentUserId && convoIdRef.current && !threadRef.current) {
+                hasMoreJots.current = true;
+                jotsPaginationRef.current = null;
+                fetchItems(convoIdRef.current, false);
+            }
+            return;
+        }
+
+        // An open thread is loaded again for a change in it: a reply to one of its messages (at any depth), or
+        // one of its messages edited or deleted. Changes elsewhere in the conversation leave it as it is.
+        const openThread = threadRef.current;
+        if (openThread) {
+            const inThread = new Set(openThread.jots.map(item => Number(item.id)));
+            const touches = jotUpdated.action == 'deleted'
+                ? inThread.has(Number(jotUpdated.data))
+                : ['added', 'edited'].includes(String(jotUpdated.action)) && incoming.some(jot =>
+                    inThread.has(Number(jot?.id)) || inThread.has(Number(jot?.reply)) || Number(jot?.thread) === openThread.root);
+            if (touches) loadThread(openThread.root, true);
+        }
+
         // Saved section: the list holds the viewer's saved messages only, new ones aren't saved yet.
         if (jotUpdated.action == 'added' && selectedMenuRef.current !== 'saved') {
             if (incoming.length) {
@@ -433,18 +545,33 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
                         nextConvos[targetIndex] = {
                             ...targetConvo,
-                            message: latestJot.message ?? targetConvo.message,
+                            // The jot is HTML; the list preview is plain text, as in get_convos_list.
+                            message: latestJot.message != null
+                                ? decodeText(stripTags(String(latestJot.message).replace(/<br\s*\/?>/gi, ' ')))
+                                : targetConvo.message,
                             date: latestJot.created ?? targetConvo.date,
+                            // Not an empty talk any more: it stays in the list.
+                            total_messages: Math.max(1, Number(targetConvo.total_messages) || 0),
                         };
                         return nextConvos;
                     });
                 }
+                // A reply counts under the message that starts its thread, once.
+                rememberRoots(incoming);
+                const newReplies = incoming.filter(jot => Number(jot?.reply) > 0 && !countedRepliesRef.current.has(String(jot.id)));
+                newReplies.forEach(jot => countedRepliesRef.current.add(String(jot.id)));
                 setJots(prevJots => {
                     const prevList: Jot[] = prevJots ? prevJots.data?.jots || [] : [];
                     const seen = new Set(prevList.map(item => item?.id));
-                    const merged = [...prevList];
+                    const merged = newReplies.length ? prevList.map((item) => {
+                        const added = newReplies.filter(jot => (Number(jot.thread) || Number(jot.reply)) === Number(item.id) && !seen.has(jot.id)).length;
+                        return added ? { ...item, replies: Number(item.replies || 0) + added } : item;
+                    }) : [...prevList];
                     for (const jot of incoming) {
                         if (jot?.id == null || seen.has(jot.id)) continue;
+                        // Replies kept in their threads stay out of the feed.
+                        // (a reply whose answered message is gone starts a thread: it has no `thread`, and stays)
+                        if (hideRepliesRef.current && Number(jot.thread) > 0) continue;
                         seen.add(jot.id);
                         merged.push(jot);
                     }
@@ -456,7 +583,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                         },
                     };
                 });
-                scrolTo();
+                if (!threadRef.current) scrolTo();
             }
         }
         if (jotUpdated.action == 'added' && jotUpdated.data?.msg) {
@@ -477,6 +604,21 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             });
         }
         if (jotUpdated.action == 'deleted') {
+            // A deleted reply: its thread's "N replies" in the feed are asked for again.
+            const root = replyRootsRef.current.get(String(jotUpdated.data));
+            const lot = convoIdRef.current;
+            if (root && lot) {
+                fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(JSON.stringify({ lot, jot: root, load: 'ids', read: 0 })))
+                    .then((response) => {
+                        const fresh: Jot | undefined = Array.isArray(response?.data?.jots) ? response.data.jots[0] : undefined;
+                        if (!fresh || lot !== convoIdRef.current) return;
+                        setJots(prevJots => {
+                            if (!prevJots || !prevJots.data.jots.some(item => Number(item.id) === root)) return prevJots;
+                            return { ...prevJots, data: { ...prevJots.data, jots: prevJots.data.jots.map(item => Number(item.id) === root ? { ...item, replies: Number(fresh.replies || 0) } : item) } };
+                        });
+                    })
+                    .catch(() => undefined);
+            }
             const idToRemove = jotUpdated.data;
             setJots(prevJots => {
                 const prevList: Jot[] = prevJots ? prevJots.data?.jots || [] : [];
@@ -534,13 +676,19 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         return () => subscription.remove();
     }, [isSmallScreen, showConvo]);
 
-    // After delete / leave: the list is refetched, the first talk of the current one is opened.
+    // After delete / leave: the list is refetched and the next talk opens (never the one just left,
+    // which the old list still holds). Small screens go back to the list.
     const openFirstConvo = useCallback(() => {
         fetchConvos();
-        const first = convos && convos.data ? convos.data[0] : undefined;
-        setConvoId(first ? first.id : '');
-        syncConvoUrl(first?.id);
-    }, [convos, fetchConvos, syncConvoUrl]);
+        const next = (convos ? convos.data : undefined)?.find((item: Convo) => item.id !== selectedConvo?.id && !isEmptyConvo(item));
+        if (isSmallScreen || !next) {
+            setConvoId('');
+            showConvo();
+            return;
+        }
+        setConvoId(next.id);
+        syncConvoUrl(next.id);
+    }, [convos, fetchConvos, syncConvoUrl, selectedConvo?.id, isSmallScreen, showConvo]);
 
     const deleteConvo = useCallback(async () => {
         let request_url = '/api.php?r=bx_messenger/delete_convo/Services&params=' + JSON.stringify({ lot: selectedConvo?.id2 });
@@ -632,7 +780,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                 <ConvoSettings
                     lotId={lotId ?? ''}
                     settings={sResponse.data}
-                    onSaved={() => setBottomSheetData(false)}
+                    onSaved={(hideReplies?: boolean) => {
+                        setBottomSheetData(false);
+                        // The feed follows the thread setting: load it again.
+                        if (hideReplies !== undefined && hideReplies !== hideRepliesRef.current && convoIdRef.current) {
+                            hasMoreJots.current = true;
+                            jotsPaginationRef.current = null;
+                            fetchItems(convoIdRef.current, false);
+                        }
+                    }}
                     onError={(message: string) => {
                         setBottomSheetData(false);
                         setShowMsg(message);
@@ -642,7 +798,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             showClose: true,
             snapPoints: ['50%', '50%'],
         });
-    }, [selectedConvo?.id2]);
+    }, [selectedConvo?.id2, fetchItems]);
 
     // Header search in the open conversation's messages; it closes when another conversation opens.
     const [convoSearch, setConvoSearch] = useState<{ convoId: string | null; term: string }>({ convoId: null, term: '' });
@@ -717,6 +873,16 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         setReplyItem(item)
     }, [])
 
+    const handleOpenThread = useCallback((item: Jot) => {
+        setReplyItem(false);
+        loadThread(item.id);
+    }, [loadThread]);
+
+    const handleCloseThread = useCallback(() => {
+        setReplyItem(false);
+        setThread(null);
+    }, []);
+
     // Saved section: a message removed from saved leaves the list; an emptied talk leaves the talks list.
     const handleSavedChange = useCallback((item: Jot, saved: boolean) => {
         if (saved || selectedMenuRef.current !== 'saved') return;
@@ -757,8 +923,8 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const isChatOpen = !!(panelsVisible.jots && selectedConvo);
     const chatHeader = useMemo(() => {
         if (!isSmallScreen || !isChatOpen || !selectedConvo) return null;
-        return <MobileChatHeader title={selectedConvo.title} onBack={showConvo} menu={selectedConvo.menu} menuKey={selectedConvo.id} onAction={handleConvoAction} searchOpen={searchOpen} onSearchToggle={toggleSearch} onSearch={handleSearchTerm} />;
-    }, [isSmallScreen, isChatOpen, selectedConvo?.id, selectedConvo?.title, showConvo, selectedConvo?.menu, handleConvoAction, searchOpen, toggleSearch, handleSearchTerm]);
+        return <MobileChatHeader title={thread ? t('Thread') : selectedConvo.title} onBack={thread ? handleCloseThread : showConvo} menu={selectedConvo.menu} menuKey={selectedConvo.id} onAction={handleConvoAction} searchOpen={searchOpen} onSearchToggle={toggleSearch} onSearch={handleSearchTerm} lotId={selectedConvo.id2} />;
+    }, [isSmallScreen, isChatOpen, selectedConvo?.id, selectedConvo?.id2, selectedConvo?.title, showConvo, thread, handleCloseThread, selectedConvo?.menu, handleConvoAction, searchOpen, toggleSearch, handleSearchTerm]);
     const listActions = useMemo(() => (
         isSmallScreen && !isChatOpen
             ? <MobileListActions searchOpen={listSearch.open} onSearchToggle={listSearch.toggle} addButtons={addButtons} />
@@ -792,7 +958,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         // Small screens show the list or the chat, never both, so a "current" row
         // would only linger after Back. Desktop keeps it highlighted next to the open chat.
         renderItem: ({ item, index }: { item: Convo; index: number }) => (
-            <ItemConvo selectedIndex={isSmallScreen ? -1 : selectedConvoIndex} item={item} index={index} changeConvo={changeConvo} />
+            <ItemConvo selectedIndex={isSmallScreen ? -1 : visibleConvoIndex} item={item} index={index} changeConvo={changeConvo} />
         ),
     };
 
@@ -817,7 +983,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                 {panelsVisible.convos && <View className='w-full'>
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         onSearch={handleSearch}
                         addButtons={addButtons}
                         isSmallScreen={true}
@@ -838,11 +1004,14 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     ) : null}
                     {jotsLoaded && !searchOpen && (
                         <JotsPanel
-                            data={jotsList}
-                            unread={unread}
+                            key={thread ? 'thread-' + thread.root : 'feed'}
+                            data={thread ? thread.jots : jotsList}
+                            unread={thread ? undefined : unread}
+                            inThread={!!thread}
+                            onOpenThread={handleOpenThread}
                             onSavedChange={handleSavedChange}
                             refListJots={refListJots}
-                            startReached={handleStartReached}
+                            startReached={thread ? noop : handleStartReached}
                             handleReply={handleReply}
                             isSmallScreen={true}
                             footerInset={composerInset + bottomBarInset}
@@ -905,7 +1074,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             left={
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         panelHeight={contentHeight}
                         listHeight={contentHeight}
                         onSearch={handleSearch}
@@ -932,12 +1101,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                                 ) : null}
                                 {jotsLoaded && !searchOpen ? (
                                     <JotsPanel
-                                        data={jotsList}
-                                        unread={unread}
+                                        key={thread ? 'thread-' + thread.root : 'feed'}
+                                        data={thread ? thread.jots : jotsList}
+                                        unread={thread ? undefined : unread}
+                                        inThread={!!thread}
+                                        onOpenThread={handleOpenThread}
                                         onSavedChange={handleSavedChange}
                                         listHeight={desktopJotsHeight}
                                         refListJots={refListJots}
-                                        startReached={handleStartReached}
+                                        startReached={thread ? noop : handleStartReached}
                                         handleReply={handleReply}
                                         isSmallScreen={false}
                                         headerInset={PANEL_HEADER_HEIGHT}
@@ -946,7 +1118,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                                 ) : null}
                                 <EdgeBlurView edge="top" config={edgeBlurConfig('footer')} className={CHAT_OVERLAY_HEADER} washClassName={CHAT_OVERLAY_HEADER_FADE} pointerEvents="box-none">
                                     <View pointerEvents="auto">
-                                        <PanelHeader title={selectedConvo.title || ''} search={searchOpen ? <ConvoSearchField onSearch={handleSearchTerm} /> : null} actions={<Row className="items-center gap-3"><ConvoSearchButton open={searchOpen} onPress={toggleSearch} style="glass" /><ConvoActionsMenu key={selectedConvo.id} menu={selectedConvo.menu} onAction={handleConvoAction} style="glass" /></Row>} />
+                                        <PanelHeader title={thread ? t('Thread') : selectedConvo.title || ''} back={thread ? <NeoButton style="glass" controlSize="regular" borderShape="circle" image="ArrowLeft" accessibilityLabel={t('Back')} onPress={handleCloseThread} /> : null} search={searchOpen ? <ConvoSearchField onSearch={handleSearchTerm} /> : null} actions={<Row className="items-center gap-3"><ConvoCallButton lotId={selectedConvo.id2} /><ConvoSearchButton open={searchOpen} onPress={toggleSearch} style="glass" /><ConvoActionsMenu key={selectedConvo.id} menu={selectedConvo.menu} onAction={handleConvoAction} style="glass" /></Row>} />
                                     </View>
                                 </EdgeBlurView>
                                 {listError ? (

@@ -40,8 +40,10 @@
 import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { useWindowWidth, useIsDesktop } from 'app/context/measure';
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { appSetting, getBreakpoint, isExpoUI } from 'app/lib/util';
 import { ThemeName, useThemeValue } from 'app/design/theme';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
 import type { NeoButtonAddon, NeoButtonProps } from 'app/design/controls/neo-button/neo-button.types';
 import { LEGACY_TO_CONTROL_SIZE, MIN_TARGET, hitSlopForHeight } from 'app/design/controls/neo-button/control-scale';
 
@@ -81,25 +83,28 @@ const SCOPE_KEYS = new Set([
  * nothing silently breaks. Spacing scale: 1 unit = 0.25rem = 4px
  * (so 44px → 11, 12px → px-3, 8px gap → gap-x-2, etc.).
  */
+// Heights are already density-adjusted. Relative spacing utilities would shrink them twice on web.
 const MIN_SIZE_CLASS: Record<number, string> = {
-    28: 'min-h-7 min-w-7',
-    32: 'min-h-8 min-w-8',
-    36: 'min-h-9 min-w-9',
-    40: 'min-h-10 min-w-10',
-    44: 'min-h-11 min-w-11',
-    52: 'min-h-13 min-w-13',
-    60: 'min-h-15 min-w-15',
-    64: 'min-h-16 min-w-16',
+    24: 'min-h-[24px] min-w-[24px]',
+    28: 'min-h-[28px] min-w-[28px]',
+    32: 'min-h-[32px] min-w-[32px]',
+    36: 'min-h-[36px] min-w-[36px]',
+    40: 'min-h-[40px] min-w-[40px]',
+    44: 'min-h-[44px] min-w-[44px]',
+    52: 'min-h-[52px] min-w-[52px]',
+    60: 'min-h-[60px] min-w-[60px]',
+    64: 'min-h-[64px] min-w-[64px]',
 };
 const FIXED_SIZE_CLASS: Record<number, string> = {
-    28: 'h-7 w-7',
-    32: 'h-8 w-8',
-    36: 'h-9 w-9',
-    40: 'h-10 w-10',
-    44: 'h-11 w-11',
-    52: 'h-13 w-13',
-    60: 'h-15 w-15',
-    64: 'h-16 w-16',
+    24: 'h-[24px] w-[24px]',
+    28: 'h-[28px] w-[28px]',
+    32: 'h-[32px] w-[32px]',
+    36: 'h-[36px] w-[36px]',
+    40: 'h-[40px] w-[40px]',
+    44: 'h-[44px] w-[44px]',
+    52: 'h-[52px] w-[52px]',
+    60: 'h-[60px] w-[60px]',
+    64: 'h-[64px] w-[64px]',
 };
 const PADDING_X_CLASS: Record<number, string> = {
     0: 'px-0',
@@ -494,9 +499,11 @@ export function parseNeoButtonAddon(addon: NeoButtonAddon): { text: string; vari
  */
 export function useResolvedNeoButton(props: NeoButtonProps = {}) {
     const env = useNeoEnv();
+    const webGlass = useWebGlassConfig();
     const themeKey = useThemeValue('light', 'dark');
     const providerStyle = useNeoButtonStyle();
     const providerSize = useNeoControlSize();
+    const { densityPref } = useLayoutSettings();
     const tree = appSetting('theme', 'neo_button');
 
     return useMemo(() => {
@@ -543,9 +550,12 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
         const baseCfg = controlSize === defaultSize
             ? sizeCfg
             : (resolveScoped(sizesTree[defaultSize], { ...env, controlSize: defaultSize }) || {});
-        const height: number = sizeCfg.height ?? baseCfg.height ?? 44;
+        const compactHeight = densityPref === 'compact' ? tree?.compactHeights?.[controlSize] : undefined;
+        const height: number = compactHeight ?? sizeCfg.height ?? baseCfg.height ?? 44;
         const paddingX: number = sizeCfg.paddingX ?? baseCfg.paddingX ?? 16;
-        const fontCls = sizeCfg.font ?? baseCfg.font ?? 'text-base';
+        const font = sizeCfg.font ?? baseCfg.font ?? 'text-base';
+        const leading = compactHeight && tree?.compactLineHeight?.[controlSize];
+        const fontCls = leading ? [font, leading].join(' ') : font;
         const iconSize: number = sizeCfg.icon ?? baseCfg.icon ?? 24;
         const hitSlop: number = sizeCfg.hitSlop ?? hitSlopForHeight(height);
         const labelGap: number = sizeCfg.labelGap ?? baseCfg.labelGap ?? 8;
@@ -573,9 +583,11 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
         // 5) Resolve style slot maps. State is computed by the renderer; we
         //    return resolver functions so the renderer can call them per
         //    state without re-resolving the whole tree.
-        //    `glassFx` swaps in the style's `realistic` slots (web only — see
-        //    `defaults.glassEffect` in the theme).
-        const glassEffect = props.glassEffect ?? resolveScoped(defaults.glassEffect, ctx);
+        //    `liquidGlass` enables the WebGL2 `GlassLayer` (default on web for
+        //    `glass` / `glassProminent`); `glassFx` swaps in legacy CSS `realistic` slots.
+        const themeGlassEffect = resolveScoped(defaults.glassEffect, ctx);
+        const glassEffect = props.glassEffect ?? (isWeb && themeGlassEffect === 'liquid' ? webGlass.effect : themeGlassEffect);
+        const liquidGlass = isWeb && GLASS_STYLES.has(style) && glassEffect === 'liquid';
         const glassFx = isWeb && GLASS_STYLES.has(style) && glassEffect === 'realistic';
         const styleDef = glassFx
             ? mergeOrReplace(stylesTree[style], stylesTree[style]?.realistic)
@@ -666,7 +678,7 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
             // Slot resolvers (call with current state)
             containerCls, segmentCls, textCls,
             // Behaviour
-            transition, behaviors, haptics, glassFx,
+            transition, behaviors, haptics, glassFx, liquidGlass,
             // Visuals
             tint, defaultImage,
             // Env (for debugging / ad-hoc consumers)
@@ -678,7 +690,7 @@ export function useResolvedNeoButton(props: NeoButtonProps = {}) {
                 ?? 'rgba(0,0,0,0.5)',
         };
     }, [
-        env, themeKey, providerStyle, providerSize, tree,
+        env, themeKey, providerStyle, providerSize, densityPref, tree, webGlass.effect,
         props.role, props.style, props.buttonStyle, props.controlSize, props.borderShape,
         props.imagePlacement, props.align, props.width,
         props.tint, props.transition, props.focusRing, props.pressAnimation,

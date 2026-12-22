@@ -510,6 +510,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     function actionGetView()
     {
         $aParams = $this->_prepareParamsGet();
+        if (bx_get('feed_switcher') && !$this->isFeedOffered($aParams['type'])) {
+            echoJson(['code' => 1]);
+            return;
+        }
 
         $this->_iOwnerId = $aParams['owner_id'];
         $oProfileOwner = BxDolProfile::getInstance($this->_iOwnerId);
@@ -1366,7 +1370,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
      *
      * @code bx_srv('bx_timeline', 'has_posts_by', [[12, 14]]); @endcode
      *
-     * Whether any of the profiles has written a post. The homepage setup checklist uses it (BxDolTours).
+     * Whether any of the profiles has put content in the feed (a post in the feed or content of another module). The homepage setup checklist uses it (BxDolTours).
      *
      * @param $aProfileIds array of profile IDs.
      * @return boolean
@@ -1378,7 +1382,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
      */
     public function serviceHasPostsBy($aProfileIds)
     {
-        return $this->_oDb->hasCommonPostsBy(array_map('intval', (array)$aProfileIds));
+        return $this->_oDb->hasContentPostsBy(array_map('intval', (array)$aProfileIds));
     }
 
     /**
@@ -1406,7 +1410,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(empty($aProfileIds))
             return BxDolTours::STEP_LOCKED;
 
-        return $this->_oDb->hasCommonPostsBy(array_map('intval', $aProfileIds)) ? BxDolTours::STEP_DONE : BxDolTours::STEP_TODO;
+        return $this->_oDb->hasContentPostsBy(array_map('intval', $aProfileIds)) ? BxDolTours::STEP_DONE : BxDolTours::STEP_TODO;
     }
 
     /**
@@ -4847,6 +4851,28 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(isAdmin())
             return true;
 
+        /**
+         * @hooks
+         * @hookdef hook-bx_timeline-is_allowed_edit 'bx_timeline', 'is_allowed_edit' - hook to deny 'edit' action for an event, its author included. Is called for everyone except admins, before the author and ACL checks.
+         * - $unit_name - equals `bx_timeline`
+         * - $action - equals `is_allowed_edit`
+         * - $object_id - event ID
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `event` - [array] event info array as key&value pairs
+         *      - `perform` - [boolean] whether the action is being performed (not only checked)
+         *      - `result` - [null|boolean|string] by ref, null by default (no opinion, the usual checks follow), can be overridden in hook processing. Set false or a string with an error message to deny the action
+         * @hook @ref hook-bx_timeline-is_allowed_edit
+         */
+        $mixedResult = null;
+        bx_alert($this->getName(), 'is_allowed_edit', (int)$aEvent['id'], (int)$this->getUserId(), [
+            'event' => $aEvent,
+            'perform' => $bPerform,
+            'result' => &$mixedResult,
+        ]);
+        if($mixedResult !== null)
+            return $mixedResult;
+
         $iUserId = (int)$this->getUserId();
         $iOwnerId = (int)$aEvent['owner_id'];
         $iObjectId = abs((int)$aEvent['object_id']);
@@ -4879,6 +4905,28 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         if(isAdmin())
             return true;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_timeline-is_allowed_delete 'bx_timeline', 'is_allowed_delete' - hook to deny 'delete' action for an event, its author included. Is called for everyone except admins, before the author and ACL checks.
+         * - $unit_name - equals `bx_timeline`
+         * - $action - equals `is_allowed_delete`
+         * - $object_id - event ID
+         * - $sender_id - profile ID of the current user
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `event` - [array] event info array as key&value pairs
+         *      - `perform` - [boolean] whether the action is being performed (not only checked)
+         *      - `result` - [null|boolean|string] by ref, null by default (no opinion, the usual checks follow), can be overridden in hook processing. Set false or a string with an error message to deny the action
+         * @hook @ref hook-bx_timeline-is_allowed_delete
+         */
+        $mixedResult = null;
+        bx_alert($this->getName(), 'is_allowed_delete', (int)$aEvent['id'], (int)$this->getUserId(), [
+            'event' => $aEvent,
+            'perform' => $bPerform,
+            'result' => &$mixedResult,
+        ]);
+        if($mixedResult !== null)
+            return $mixedResult;
 
         $iUserId = (int)$this->getUserId();
         $iOwnerId = (int)$aEvent['owner_id'];
@@ -6287,6 +6335,12 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $this->_getBlockView($aBrowseParams);
     }
 
+    private function isFeedOffered($sType)
+    {
+        $aMenu = $this->_oTemplate->getFeedsSwitcher();
+        return in_array($sType, array_column($aMenu['items'], 'name'), true);
+    }
+
     protected function _serviceGetBlockViews($aBrowseParams = [])
     {
         $aParams = $this->_prepareParams($aBrowseParams);
@@ -6339,13 +6393,29 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $aParams = $this->_prepareParams($aBrowseParams);
         $this->_iOwnerId = $aParams['owner_id'];
 
+        // A stale tab can survive a Studio change. Recheck the viewer's menu on every
+        // switched request, including later pages. Fixed feeds have their own visibility.
+        if (!empty($aParams['feed_switcher']) && !$this->isFeedOffered($aParams['type'])) {
+            return [];
+        }
+
         $aResult = $this->_oTemplate->getViewBlock($aParams);
+
+        /*
+         * The first page of a home feed carries the feeds the apps switch between and the one they
+         * open on, the same as the site's switcher (BxTimelineTemplate::getFeedsSwitcher). Further
+         * pages (get_posts) and profile feeds don't need it.
+         */
+        $aFeeds = null;
+        if($this->_bIsApi && (int)$aParams['start'] <= 0 && in_array($aParams['type'], [BX_BASE_MOD_NTFS_TYPE_PUBLIC, BX_TIMELINE_TYPE_FEED, BX_TIMELINE_TYPE_HOT, BX_TIMELINE_TYPE_FOR_YOU, BX_TIMELINE_TYPE_CHANNELS], true))
+            $aFeeds = $this->_oTemplate->getFeedsSwitcher();
 
         return $this->_bIsApi ? [bx_api_get_block('browse', array_merge([
             'unit' => 'feed',  
             'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
             'params' => $aParams,
             'data' => $aResult,
+            'feeds' => $aFeeds,
             'filter_form' => $aParams['filter'] == 'panel' ? ['name' => 'filterform', 'data' => $this->_oTemplate->getViewFilters($aParams)]: null
         ], $this->_oTemplate->getHasMoreApi(), ['empty_state' => $this->getEmptyStateApi()]))] : $aResult;
     }
@@ -6397,6 +6467,14 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $aCheck = checkActionModule($this->getUserId(), 'post', $this->getName());
         return $aCheck[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ? $aCheck[CHECK_ACTION_MESSAGE] : false;
+    }
+
+    protected function _canEmbedGuestProfileFeed($aParams, $bGuest)
+    {
+        return $bGuest && $aParams['type'] === BX_BASE_MOD_NTFS_TYPE_OWNER
+            && $aParams['view'] === BX_TIMELINE_VIEW_TIMELINE && $aParams['browse'] === 'list'
+            && (int)$aParams['owner_id'] > 0 && empty($aParams['start']) && empty($aParams['dynamic_mode'])
+            && bx_api_get_per_page($aParams['per_page'], 0, static::$_iClientPerPageMax) > 0;
     }
 
     protected function _getBlockView($aBrowseParams = array())
@@ -6462,9 +6540,11 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $oMenu->setSelected('', $sView . '-view-all');
 
         $bRead = !$mixedContent;
-        if($bRead) {
-            $mixedContent = $this->_oTemplate->getViewBlock($aParams);
-        }
+        // Only the profile's own block, after profile access and any content override.
+        $bEmbed = $bRead && $this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+            && $this->_canEmbedGuestProfileFeed($aParams, !isLogged());
+        if($bRead)
+            $mixedContent = $bEmbed ? $this->_oTemplate->getViewBlockApi($aParams) : $this->_oTemplate->getViewBlock($aParams);
 
         if($this->_bIsApi)
             return [bx_api_get_block('browse', array_merge([
@@ -6472,7 +6552,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
                 'params' => $aParams,
                 'data' => $mixedContent
-            ], $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
+            ], $bEmbed ? ['guest_first_page' => true] : [], $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
 
         BxDolTemplate::getInstance()->addPageRssLink(_t('_bx_timeline_page_title_view'), $sRssUrl);
 
@@ -6907,6 +6987,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $mParams = [];
 
         $aParams = $this->_prepareParamsClient($mParams);
+        if (!$bItem && !empty($mParams['feed_switcher'])) {
+            $aParams['feed_switcher'] = true;
+        }
         $aParams['dynamic_mode'] = !empty($mParams['dynamic_mode']);
 
         if($bItem && isset($mParams['browse']) && $mParams['browse'] === 'id') {

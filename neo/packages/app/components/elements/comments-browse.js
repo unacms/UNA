@@ -1,3 +1,5 @@
+import BlockNotice from 'app/ui/molecules/page/block-notice';
+import { hasEmptyCommentPage } from 'app/lib/browse-query/empty-state';
 import { appSetting, stripTags } from 'app/lib/util';
 import { Pressable, View, Row } from 'app/design/view';
 import UniList from 'app/ui/atoms/unilist'
@@ -61,6 +63,7 @@ function dismissCommentEditorKeyboard() {
 }
 
 export function CommentsBrowse({
+    initialGuestEntry = false,
     browse,
     requestUrl,
     module,
@@ -88,8 +91,13 @@ export function CommentsBrowse({
     const listDraggingRef = useRef(false);
     const listDragTimeoutRef = useRef(null);
 
+    // Id of the comment the viewer just posted: kept flush above the composer until they scroll.
+    const newCommentIdRef = useRef(null);
+
     const markListDragging = useCallback(() => {
         listDraggingRef.current = true;
+        // The viewer took over scrolling: stop re-pinning the just-posted comment.
+        newCommentIdRef.current = null;
         if (listDragTimeoutRef.current) clearTimeout(listDragTimeoutRef.current);
     }, []);
 
@@ -109,11 +117,19 @@ export function CommentsBrowse({
     const { currentUser } = useCurrentUser();
     const viewMode = browse?.data?.view;
 
-    const [refetchState, dispatch] = useReducer(refetchUniListReducer, {
-        visibleItems: [],
+    // The guest page already contains the first replies. Rendering them with the post also
+    // lets Next preload their unit, so the list can measure real rows on its first pass.
+    const [refetchState, dispatch] = useReducer(refetchUniListReducer, null, () => ({
+        visibleItems: Platform.OS === 'web' && initialGuestEntry && !isCommentId(scrollToIndex) && browse?.data?.data
+            ? buildFlatListFromTree(browse.data.data, viewMode)
+            : [],
         hasNewData: false
-    })
+    }))
 
+    // Virtuoso is still measuring when the query accepts the server's first page.
+    // Dropping these rows on that render briefly collapses the thread. Keep only
+    // the seeded count, capped if a refresh returns fewer replies.
+    const [initialReplyCount] = useState(refetchState.visibleItems.length);
     const refetchRef = useRef({
         skipToast: false,
         isFirstLoad: true,
@@ -123,7 +139,10 @@ export function CommentsBrowse({
     })
     // State, not the ref: the empty placeholder must re-render once the first
     // page lands, even when the list stays empty.
-    const [isLoaded, setIsLoaded] = useState(false)
+    // UNA can already have supplied an empty first page. Render its message
+    // with the thread instead of inserting it above the footer after mount.
+    const [isLoaded, setIsLoaded] = useState(() => Platform.OS === 'web' && !currentUser && !isModal && !embedded
+        && !isCommentId(scrollToIndex) && hasEmptyCommentPage(browse?.data))
 
     const baseParams = {
         //static
@@ -278,6 +297,7 @@ export function CommentsBrowse({
                     refetchRef.current.skipToast = true
                 }
 
+                newCommentIdRef.current = newItem.id
                 setScrollIndex(newItem.id)
             }
         })
@@ -533,12 +553,26 @@ export function CommentsBrowse({
         }
     }
 
+    // The composer's room changes after posting (the keyboard closes): pin the just-posted comment again.
+    useEffect(() => {
+        const id = newCommentIdRef.current;
+        if (id == null) return undefined;
+        const items = refetchState.visibleItems;
+        if (!items.length || items[items.length - 1].id != id) return undefined;
+        const timer = setTimeout(() => flashListRef.current?.scrollToEnd?.({ animated: true }), 50);
+        return () => clearTimeout(timer);
+    }, [marginBottom]);
+
+    // UNA supplies its translated sign-in links only for a visible guest thread with a composer.
+    const guestNotice = Platform.OS === 'web' && !currentUser && !canPost && !formMsg && !embedded && !isModal
+        && typeof browse?.guest_notice === 'string' && browse.guest_notice;
+
     const renderListFooter = useCallback(() => (
         <TouchableWithoutFeedback onPress={dismissComposerIfIdle}>
             <View>
                 {(browseParams.object_id && hasNextPage && isFetchingNextPage) ? (
                     <View className=''><Loading /></View>
-                ) : (browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty', { canPost, formMsg }) : null)}
+                ) : (!guestNotice && browseParams.object_id && !refetchState.visibleItems.length && isLoaded ? appStatic('components_comments_empty', { canPost, formMsg }) : null)}
                 {/* Spacer so last comments clear sticky composer (+ keyboard on native). */}
                 {marginBottom > 0 ? <View style={{ height: marginBottom }} collapsable={false} /> : null}
             </View>
@@ -549,6 +583,7 @@ export function CommentsBrowse({
         isFetchingNextPage,
         refetchState.visibleItems.length,
         isLoaded,
+        guestNotice,
         canPost,
         formMsg,
         marginBottom,
@@ -571,6 +606,7 @@ export function CommentsBrowse({
                         hideActions={hideActions}
                         replyId={replyId}
                         {...item}
+                        initialGuestEntry={initialGuestEntry && Platform.OS === 'web'}
                         module={browseParams.module}
                         view={viewMode}
                         max_level={browseParams.max_level}
@@ -579,7 +615,7 @@ export function CommentsBrowse({
                 </View>
             </TouchableWithoutFeedback>
         );
-    }, [scrollToIndex, hideActions, replyId, browseParams.module, browseParams.max_level, viewMode, dismissComposerIfIdle, flush]);
+    }, [initialGuestEntry, scrollToIndex, hideActions, replyId, browseParams.module, browseParams.max_level, viewMode, dismissComposerIfIdle, flush]);
 
     return (
         <>
@@ -602,7 +638,7 @@ export function CommentsBrowse({
                 // Web: the post's own blocks and the comments header are rows of this list. Render
                 // them on the server and in the first client render, so the post doesn't appear
                 // (and push the page) only once Virtuoso has measured the window.
-                initialItemCount={headCount}
+                initialItemCount={headCount + Math.min(initialReplyCount, refetchState.visibleItems.length)}
                 extraData={marginBottom}
                 refer={flashListRef}
                 onRefresh={refetch}
@@ -617,7 +653,11 @@ export function CommentsBrowse({
                 onMomentumScrollEnd={clearListDragging}
             />
             </View>
-            {/*!refetchState.visibleItems.length && appStatic('components_comments_empty')*/}
+            {guestNotice ? (
+                <View className="py-3 items-center">
+                    <BlockNotice html={guestNotice} />
+                </View>
+            ) : null}
             <Snackbar
                 visible={refetchState.hasNewData}
                 position="top"
@@ -711,7 +751,7 @@ function countCommentsAbove(pagesData) {
     return Math.max(0, count)
 }
 
-function buildFlatListFromTree(items, viewMode) {
+export function buildFlatListFromTree(items, viewMode) {
     const result = []
 
     function walk(items, level, last_child_in, lvls) {
@@ -719,7 +759,8 @@ function buildFlatListFromTree(items, viewMode) {
 
         Object.keys(items).forEach((k) => {
             let ilen = Object.keys(items[k]).length
-            let item = ilen == 1 ? items[k][Object.keys(items[k])[0]] : items[k]
+            // Keep layout fields and parent references out of the shared page and query data.
+            const item = { ...(ilen == 1 ? items[k][Object.keys(items[k])[0]] : items[k]) }
 
             let childs = Object.keys(item.items || {})
             let last_child = 0
@@ -979,7 +1020,10 @@ function CommentsFormInner ({ form: initialForm, requestUrl, module, objectId, i
         if (dynamicData?.data?.browse && dynamicData?.data?.browse?.new?.[0]) {
             // UNA sends the object's comments counter with the new count: every copy of it on screen shows it.
             if (dynamicData.data.browse.element) storeObjectsFrom(dynamicData.data.browse.element);
-            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]] });
+            const item = dynamicData.data.browse.data.data[0]['i' + dynamicData.data.browse.new[0]];
+            emitter.emit(EVENTS.commentThread(module, objectId), { action: 'new_content', data: item });
+            // For any listener, whatever the thread: UNA's whole response (its `response` flags) and the new comment.
+            emitter.emit(EVENTS.comment, { action: 'added', module, objectId, data: dynamicData.data, item });
             handleCancel() 
         }
     }, [dynamicData]);
@@ -1031,8 +1075,11 @@ function CommentsFormInner ({ form: initialForm, requestUrl, module, objectId, i
                     <Row className='items-start justify-between max-w-full relative'>
                         <View className=' flex-auto pr-4'>
                             <Row className='max-w-full '>
-                                <Text className='text-xs text-popover-foreground '>{t('Reply to:')} </Text>
-                                <Text className='font-semibold text-xs text-popover-foreground '>{ProfileDisplayName(formData.author.display_name)}</Text>
+                                {/* One text run: a trailing space in a separate flex item is dropped on web. */}
+                                <Text className='text-xs text-popover-foreground '>
+                                    {t('Reply to:')}{' '}
+                                    <Text className='font-semibold text-xs text-popover-foreground '>{ProfileDisplayName(formData.author.display_name)}</Text>
+                                </Text>
                             </Row>
                             <Text className=' text-sm overflow-hidden text-popover-foreground ' numberOfLines={3}>{formData.parent_id > 0 ? formData.text : ''}</Text>
                         </View>

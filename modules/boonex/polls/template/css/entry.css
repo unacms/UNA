@@ -135,3 +135,7 @@ div.bx-polls-result-graph .bx-polls-rg-text {
         transform:scaleX(1)
     }
 }
+/* The disabled icon is decorative. Poll answers remain readable for guests. */
+.bx-user-unauthorized .bx-polls-content .bx-vote-likes .bx-vote-element-holder .bx-vote-do-vote.bx-vote-disabled {
+    color: inherit;
+}

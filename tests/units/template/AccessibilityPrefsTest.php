@@ -37,7 +37,7 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $sMenu = BxTemplFunctions::getInstance()->getAccessibilityMenu('bx-test-accessibility');
 
         $this->assertStringContainsString('id="bx-test-accessibility"', $sMenu);
-        foreach (['contrast' => 'contrast', 'motion' => 'circle-speed-lines', 'density' => 'rows-3'] as $sSetting => $sIcon) {
+        foreach (['contrast' => 'contrast', 'motion' => 'activity', 'density' => 'rows-3'] as $sSetting => $sIcon) {
             $sTitle = _t('_sys_txt_accessibility_' . $sSetting);
             $this->assertNotSame('_sys_txt_accessibility_' . $sSetting, $sTitle, 'The title is installed.');
             $this->assertStringContainsString('data-bx-a11y-switch="' . $sSetting . '"', $sMenu, 'bx_a11y_mark_switches and bx_a11y_toggle find the row by this attribute.');
@@ -48,6 +48,9 @@ class AccessibilityPrefsTest extends BxDolTestCase
         // The standard switch, named by its row's title; script sets it from the browser's setting or the saved choice.
         $this->assertSame(3, substr_count($sMenu, 'role="switch"'));
         $this->assertSame(3, substr_count($sMenu, 'bx-switcher-cont bx-a11y-switch off'));
+        $this->assertSame(3, substr_count($sMenu, 'bx-switch-small bx-switch-auto'));
+        $this->assertSame(3, substr_count($sMenu, 'class="bx-switch-track"'));
+        $this->assertSame(3, substr_count($sMenu, '<button class="bx-switch-row group" type="button" role="switch"'));
         $this->assertStringNotContainsString('data-bx-a11y-option', $sMenu, 'No System/On/Off options any more.');
 
         $s = self::read('inc/js/functions.js');
@@ -55,6 +58,36 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $this->assertStringContainsString("bx_a11y_toggle(oSwitch.closest('[data-bx-a11y-switch]').dataset.bxA11ySwitch);", $s);
         $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'more' : 'less');", $s, 'Turning Increase contrast saves either way, so it no longer follows the browser.');
         $this->assertStringContainsString("bx_a11y_set(sName, bOn ? 'reduce' : 'full');", $s, 'Turning Reduce motion off saves full: the site moves although the system asks for less.');
+    }
+
+    public function testSwitchStyleUsesTheMenuButtonStyleAndOnlyKnownClasses(): void
+    {
+        $oFunctions = BxTemplFunctions::getInstance();
+        foreach (['glass' => 'glass', 'regular' => 'plain', 'plain' => 'plain', '' => 'auto', 'unsupported' => 'auto'] as $sStyle => $sClass) {
+            $sMenu = $oFunctions->getAccessibilityMenu('bx-test-switch-style', $sStyle);
+            $this->assertSame(3, substr_count($sMenu, 'bx-switch-small bx-switch-' . $sClass));
+        }
+    }
+
+    public function testFormSwitchesKeepTheirCheckboxAndState(): void
+    {
+        $aForm = ['form_attrs' => ['id' => 'bx-test-switch'], 'params' => [], 'inputs' => []];
+        $oForm = new BxTemplFormView($aForm);
+        $aInput = ['type' => 'switcher', 'name' => 'preference', 'value' => 1, 'checked' => true, 'attrs' => ['aria-label' => 'Preference']];
+        $s = $oForm->genInputSwitcher($aInput);
+        $this->assertStringContainsString('bx-switcher-cont on bx-switch-auto', $s);
+        $this->assertStringContainsString('aria-checked="true"', $s);
+        $this->assertStringContainsString('aria-label="Preference"', $s);
+        $this->assertStringContainsString('type="checkbox"', $s);
+        $this->assertStringNotContainsString('bx-switch-small', $s);
+        $aInput['checked'] = false;
+        $aInput['size'] = 'small';
+        $aInput['attrs']['disabled'] = 'disabled';
+        $aInput['button_style'] = 'glass';
+        $s = $oForm->genInputSwitcher($aInput);
+        $this->assertStringContainsString('bx-switcher-cont off bx-switch-small bx-switch-glass', $s);
+        $this->assertStringContainsString('aria-checked="false"', $s);
+        $this->assertMatchesRegularExpression('/<button [^>]* disabled/', $s);
     }
 
     public function testFooterAndYourAccountOpenTheMenu(): void

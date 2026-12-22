@@ -1,16 +1,21 @@
+import { useLayoutSettings } from 'app/context/layout-settings';
 import { Suspense, useEffect, useState, useMemo, useCallback, useId, useRef } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { getFormFieldByData, isFormResponseComplete, normalizeFormResponseData, updateFormDirtyState, isFormUnsavedCloseGuardSkipped, formHasPendingUploads, clearFormPendingUploads, formResponseHasFieldErrors, FILES_FIELD_MIRRORS } from 'app/lib/form/form-helpers'
-import { dispatchFormSubmit, finishFormResponseEffect } from 'app/lib/form/submit-lifecycle'
+import { dispatchFormSubmit, finishFormResponseEffect, formRedirectPath } from 'app/lib/form/submit-lifecycle'
 import { getDefaultPasteStorageKey } from 'app/components/form-fields/media-attachments'
 import { markFormBaseline } from 'app/lib/form/use-form-field'
 import { getFormInitialValues } from 'app/lib/form/form-initial-values'
 import { selectorInitialValue } from 'app/lib/form/field-initial-values'
+import { isFileFieldKey } from 'app/lib/form/file-fields'
 import { View, Row } from 'app/design/view'
 import { components } from 'app/components/registry';
-import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual } from 'app/lib/util';
+import { FeedbackHaptics, appSetting, isNumeric, isObjectsEqual, decodeText, stripTags } from 'app/lib/util';
 import { playCue } from 'app/lib/sound';
-import { sessionCacheGet, sessionCacheSet } from 'app/lib/util/storage';
+import { sessionCacheGet, sessionCacheSet, storageClear } from 'app/lib/util/storage';
+import { getPageData } from 'app/lib/util/page-data';
+import { useCurrentUserStore } from 'app/context/user';
+import { clearClientSessionState } from 'app/lib/platform/session-cleanup';
 import { Platform } from 'react-native';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { FormInstanceProvider } from 'app/context/form-instance';
@@ -25,14 +30,39 @@ import { getTabKeyFromPathname } from 'app/lib/navigation/tab-history'
 import { inplaceField, useInplaceFormDisplay } from 'app/components/elements/inplace-edit/inplace-form';
 
 const isWeb = Platform.OS === 'web';
-const EMPTY_WATCH = {};
 
-/** Resolve UNA redirect block URI (same rules as elements/redirect). */
-function resolveRedirectUri(redirectItem) {
-    const rawUri = redirectItem?.data?.uri;
-    if (!rawUri || rawUri === '/') return '/home';
-    return rawUri;
+const LOGIN_FORM = 'sys_login';
+const LOGIN_USER_RETRY_DELAYS_MS = [0, 700, 1500];
+
+/**
+ * Native: after a successful login, make sure the app switches to the signed-in user even if the
+ * redirected page renders before (or without) the new session. Resolves once the user is set or
+ * the retries are over; does nothing when a user is already set.
+ */
+async function ensureLoggedInUser() {
+    for (const delay of LOGIN_USER_RETRY_DELAYS_MS) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        const { currentUser, setCurrentUser } = useCurrentUserStore.getState();
+        if (currentUser?.id) return;
+        try {
+            const page = await getPageData('home', false, { maxAttempts: 1, silent: true });
+            const user = page?.data?.user;
+            if (user?.id) {
+                const now = useCurrentUserStore.getState().currentUser;
+                if (!now?.id) {
+                    // The same cleanup as root.js does on login.
+                    clearClientSessionState();
+                    setCurrentUser(user);
+                    storageClear();
+                }
+                return;
+            }
+        } catch {
+            // try again after the next delay
+        }
+    }
 }
+const EMPTY_WATCH = {};
 
 function FormProviders({ instanceId, methods, children }) {
     return (
@@ -118,6 +148,9 @@ function FormContent({
     form_type: formType,
 }) {
     const { t } = useTranslation();
+    const { densityPref } = useLayoutSettings();
+    const compact = densityPref === 'compact' ? appSetting('forms', 'compact') : undefined;
+    const fieldGap = compact?.field_gap ?? appSetting('forms', 'field_gap');
     const router = useRouter();
     const pathname = usePathname();
     const isAutoChange = !!onChange;
@@ -172,6 +205,10 @@ function FormContent({
     }, [name, formInstanceId]);
 
     const { data: dynamicData, error: submitError, outcome: submitOutcome } = useFetchForm(request?.url, postData);
+    // A new submit may redirect to the same uri again (a form that stays mounted, e.g. login retried).
+    useEffect(() => {
+        redirectedUriRef.current = null;
+    }, [postData]);
     // A submit whose result makes no sound: the `isSubmit` auto-submit.
     const quietResultRef = useRef(false);
 
@@ -229,11 +266,18 @@ function FormContent({
         }
 
         const rawData = dynamicData.data;
+        // Login succeeded (native): the form reports its response once the user is switched,
+        // so the button stays busy until then.
+        let pendingLogin = null;
 
         finishFormResponseEffect({
             rawData,
             formInstanceId,
-            emit: (payload) => emitter.emit(EVENTS.form(name), payload),
+            emit: (payload) => {
+                const send = () => emitter.emit(EVENTS.form(name), payload);
+                if (pendingLogin) pendingLogin.finally(send);
+                else send();
+            },
             run: () => {
                 if (isFormResponseComplete(rawData)) {
                     setFormBundle(prev => ({
@@ -261,10 +305,16 @@ function FormContent({
                 const hideOnMsg = !!(appSetting('forms', name) || {}).hide_on_msg;
 
                 if (redirectItem) {
-                    const uri = resolveRedirectUri(redirectItem);
+                    const uri = formRedirectPath(
+                        redirectItem.data?.uri,
+                        name,
+                        isWeb && name === LOGIN_FORM ? window.location.search : '',
+                        appSetting('messenger', 'url')
+                    );
                     if (redirectedUriRef.current !== uri) {
                         redirectedUriRef.current = uri;
                         redirectTo(router, uri, getTabKeyFromPathname(pathname));
+                        if (!isWeb && name === LOGIN_FORM) pendingLogin = ensureLoggedInUser();
                     }
                 }
 
@@ -383,6 +433,16 @@ function FormContent({
                 }
             });
 
+            // Plain textareas are stored with HTML entities (&quot; etc.): show them as characters.
+            // Strict scope: only `&name;`, so `?a=1&copy=2` stays as is.
+            if (
+                input.type === 'textarea' &&
+                ![1, 2, 3].includes(Number(input.html)) &&
+                typeof input.value === 'string'
+            ) {
+                input.value = decodeText(input.value, { scope: 'strict' });
+            }
+
             // defaultValues — price comes as `{ value, currency }` from UNA API
             if (input.type === 'price') {
                 const amount =
@@ -462,6 +522,9 @@ function FormContent({
                 if (input?.type !== 'files') continue;
                 for (const k of [key, FILES_FIELD_MIRRORS[key]]) {
                     if (k) values[k] = methods.getValues(k) ?? '';
+                }
+                for (const [k, v] of Object.entries(methods.getValues())) {
+                    if (isFileFieldKey(input.file_fields, k)) values[k] = v;
                 }
             }
         }
@@ -557,6 +620,28 @@ function FormContent({
             _handleSubmit();
         }
     }, [isSubmit, _handleSubmit]);
+
+    // Field links (`forms.field_links`): a person's edit of a trigger field sets dependent fields.
+    // Only `type === 'change'` (their input), so server prefill / reset / setValue never trigger it.
+    const formDisplay = formBundle.form?.params?.display;
+    const { watch: watchForm, setValue: setFormValue } = methods;
+    useEffect(() => {
+        const links = appSetting('forms', 'field_links')?.[formDisplay];
+        if (!Array.isArray(links) || !links.length) return undefined;
+        const sub = watchForm((values, { name: changed, type }) => {
+            if (type !== 'change' || !changed) return;
+            // Only a non-empty edit counts (clearing a field shouldn't turn anything on).
+            const text = stripTags(String(values[changed] ?? '')).replaceAll('&nbsp;', ' ').trim();
+            if (!text) return;
+            links.forEach(({ on, set }) => {
+                if (!on?.includes(changed) || !set) return;
+                Object.keys(set).forEach((target) => {
+                    if (values[target] != set[target]) setFormValue(target, set[target], { shouldDirty: true });
+                });
+            });
+        });
+        return () => sub.unsubscribe();
+    }, [formDisplay, watchForm, setFormValue]);
 
     // watch() subscribes the whole Form to every field write. Only filter
     // (onChange) forms need that; kitchen-sink / regular submit forms do not.
@@ -684,7 +769,7 @@ function FormContent({
         const lastNonHiddenIndex = lastNonHiddenIndexFromEnd === -1 ? -1 : inputs.length - 1 - lastNonHiddenIndexFromEnd;
 
         // One style for the whole form, set in UNA; fields that can't float a label keep it above.
-        const labelStyle = resolveLabelStyle(formBundle.form?.params?.label_style);
+        const labelStyle = resolveLabelStyle(formBundle.form?.params?.label_style, [name, formBundle.form?.params?.display]);
         const requiredMark = resolveRequiredMark(formBundle.form?.params?.required_mark);
 
         inputs = inputs.map((input, index) => ({
@@ -775,7 +860,7 @@ function FormContent({
                 {Element && <Element {...formBundle.extra} />}
                 {errorMessage}
                 {!hideFormOnMsg ? (
-                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full gap-4'}`} data-inplace-form={inplaceDisplay || undefined}>
+                    <View className={`${layout === 'hor' ? 'flex-row gap-x-4 items-center w-full' : 'w-full ' + fieldGap}`} data-inplace-form={inplaceDisplay || undefined}>
                         {inplaceDisplay && Array.isArray(inputs) ? inputs.map((input) => inplaceField(input, inplaceDisplay)) : inputs}
                         {(isAutoChange) && <Row className={`items-center justify-between  ${layout === 'hor' ? ' ' : ' '} `}>
                             {(stableStringify(defaultFormValues) != stableStringify(currentFormValues)) && <NeoButton

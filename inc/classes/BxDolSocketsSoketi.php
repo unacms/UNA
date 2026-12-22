@@ -41,6 +41,48 @@ class BxDolSocketsSoketi extends BxDolSockets
     }
 
     /**
+     * Requests sendEvents keeps open at once: a large chat's events go in parallel without opening a connection for
+     * each ten of them.
+     */
+    const EVENTS_REQUESTS_AT_ONCE = 5;
+
+    /**
+     * Ten events a request (the batch limit of Pusher and of Soketi by default) instead of one, and a few requests at
+     * once (EVENTS_REQUESTS_AT_ONCE): the page waits about as long as the slowest of each few, not for each in turn.
+     */
+    public function sendEvents($sSocket, $iContentId, $aEvents)
+    {
+        $aBatch = array();
+        foreach ($aEvents as $sEvent => $sMessage) {
+            $aBatch[] = array('channel' => $sSocket . '_' . $iContentId, 'name' => $sEvent, 'data' => $sMessage);
+        }
+
+        if (empty($aBatch)) {
+            return;
+        }
+
+        $fLog = function ($mixedReason) {
+            $this->writeLog($mixedReason instanceof Throwable ? $mixedReason->getFile() . ':' . $mixedReason->getLine() . ' ' . $mixedReason->getMessage() : (string)$mixedReason, BX_LOG_ERR);
+        };
+
+        // The requests are made as the pool has room for them.
+        $fRequests = function () use ($aBatch, $fLog) {
+            foreach (array_chunk($aBatch, 10) as $aChunk) {
+                try {
+                    yield $this->getPusher()->triggerBatchAsync($aChunk);
+                }
+                catch (Exception $oException) {
+                    $fLog($oException);
+                }
+            }
+        };
+
+        \GuzzleHttp\Promise\Each::ofLimit($fRequests(), self::EVENTS_REQUESTS_AT_ONCE, null, function ($mixedReason) use ($fLog) {
+            $fLog($mixedReason);
+        })->wait();
+    }
+
+    /**
      * One client for all events of a request. The request waits while an event is sent, so it
      * waits BX_DOL_SOCKETS_TIMEOUT at most (the library's default is 30 s): a comment or a
      * follow sends two events, and a sockets server that doesn't answer held them for a minute.

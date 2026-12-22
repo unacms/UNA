@@ -1,3 +1,5 @@
+import { HEADER_CENTER_DEFAULT } from '../lib/header-layout.ts';
+
 export const settingsLayout = {
     layout: {
         body: ' bg-background ',
@@ -109,6 +111,13 @@ export const settingsLayout = {
         show_tabbar_on_mobile_non_logged: false,
 
         header: {
+            // Below lg the header shows the logo's mark in a glass button; false: the full logo link at every width.
+            logo_mark_below_lg: true,
+            // The mark and its two insets fill the regular button at each density.
+            logo: {
+                regular: { height: 36, inset: 4 },
+                compact: { height: 32, inset: 2 },
+            },
             container: ' w-full z-50 header-fixed web:fixed native:absolute native:top-0 native:left-0 native:right-0  web:top-0  web:transition-[transform,background-color,border-color] web:duration-300 web:ease-in-out ',
             /**
              * Color wash behind glass chrome. Applied as an overlay that
@@ -155,7 +164,7 @@ export const settingsLayout = {
             // logo and the actions; its tabs sit at its start, its middle or its end (`content_center_align`), as
             // UNA's Designer places the main menu. 44px high, the tabs' height: before the fit is measured the row
             // wraps and shows its first line only (components/nav/menu-top.tsx).
-            content_center: ' hidden flex-initial min-w-0 h-11 lg:flex gap-2 items-center ',
+            content_center: HEADER_CENTER_DEFAULT,
             content_right: ' items-end flex-none pe-4 gap-3',
             // The sides from `lg`, per place of the main menu, web only. A side that grows takes the room the bar
             // leaves, never less than its own content. In the middle both grow, so they are equal while the header
@@ -480,9 +489,10 @@ export const settingsLayout = {
                 center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
             },
         },
-        // Discussions pages match UNA's layout_top_area_bar_left (left column from md / 768px),
-        // keeping Categories in sync with bx_forum_categories (hidden on phone) and
-        // bx_forum_categories_hor (hidden on tablet/desktop).
+        // Discussions pages match UNA's layout_top_area_bar_left / layout_bar_left (2 columns:
+        // left Categories from md / 768px + full-width discussions column), keeping Categories
+        // aligned across Overview, Home, and Category views and in sync with bx_forum_categories
+        // (hidden on phone) and bx_forum_categories_hor (hidden on tablet/desktop).
         discussions: {
             adjustable: true,
             sizable: true,
@@ -501,18 +511,12 @@ export const settingsLayout = {
             sizable: true,
             cells: {
                 left: {
-                    defaultSize: 25,
-                    minSize: 20,
-                    maxSize: 30,
+                    defaultSize: 33.33,
+                    minSize: 15,
+                    maxSize: 40,
                     breakpoint: 'md',
                 },
-                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
-                right: {
-                    defaultSize: 25,
-                    minSize: 20,
-                    maxSize: 30,
-                    breakpoint: 'xl',
-                },
+                center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
             },
         },
         'discussions-category': {
@@ -520,18 +524,12 @@ export const settingsLayout = {
             sizable: true,
             cells: {
                 left: {
-                    defaultSize: 25,
-                    minSize: 20,
-                    maxSize: 30,
+                    defaultSize: 33.33,
+                    minSize: 15,
+                    maxSize: 40,
                     breakpoint: 'md',
                 },
-                center: { defaultSize: 50, minSize: 40, maxSize: 60 },
-                right: {
-                    defaultSize: 25,
-                    minSize: 20,
-                    maxSize: 30,
-                    breakpoint: 'xl',
-                },
+                center: { defaultSize: 66.67, minSize: 60, maxSize: 85 },
             },
         },
         'cols-c-r': {

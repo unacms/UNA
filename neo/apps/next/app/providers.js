@@ -8,7 +8,7 @@ import { Provider as JotaiProvider } from 'jotai'
 import i18n from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import * as WebBrowser from 'expo-web-browser'
-import { Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Subscriber from 'app/ui/molecules/system/subscriber'
 import InterfaceSounds from 'app/ui/molecules/system/interface-sounds'
 import { useLayoutSettings } from 'app/context/layout-settings'
@@ -66,7 +66,7 @@ export function Providers({ children, initialLang = 'en', initialResources, init
 
     /**
      * On the server, `useTranslation` must not read the shared singleton: the
-     * page renders inside Suspense once its data arrives, and by then another
+     * page renders once its data arrives, and by then another
      * request may have switched the singleton's language (server "Welcome to"
      * vs client "Bienvenido a"). Resources are inline, so init is synchronous.
      */
@@ -117,12 +117,9 @@ export function Providers({ children, initialLang = 'en', initialResources, init
                     {onVercel ? <Analytics /> : null}
                     {onVercel ? <SpeedInsights /> : null}
                     <InitialMenusContext.Provider value={menus}>
-                        {/* Stays mounted across client-side navigations: when a target route's lazy page-layout chunk
-                            suspends inside Next's route transition, React keeps the previous page visible until it loads
-                            instead of committing a blank body; on signed-in direct loads it catches the post-seed mount. */}
-                        <Suspense fallback={null}>
-                            {children}
-                        </Suspense>
+                        {/* Let the route resolve before streaming the shell. An outer Suspense
+                            would commit HTTP 200 before the page can call notFound(). */}
+                        {children}
                     </InitialMenusContext.Provider>
                     <Subscriber />
                     <AnalyticsTracker />

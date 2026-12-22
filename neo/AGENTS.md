@@ -26,7 +26,8 @@ Upstream changes to `packages/app/customization/` reach every fork, so treat tha
 
 - Keep each customization file a short re-export of a core default. New behaviour and new defaults go into core (`default/`, `settings/`, components), where forks can override them.
 - Don't rename, move or delete a customization file, a default it re-exports (`settingsDefault`, `resourcesDefault`, `componentsMapDefault`, `skeletonsMapDefault`, `staticDefault`, `animatedIcons`, ...) or a function in `default/functions.js` without a fallback. Forks override them by name, and a rename silently orphans the override: renaming `config/images_allowlist.js` to `images-allowlist.js` did that to one fork in August 2026.
-- Never add a file that forks create for themselves: `customization/config/app.config.js`, `apps/expo/eas.json`, `apps/next/public/.well-known/*`. Each one would conflict in every fork that has its own.
+- Never add a file that forks create for themselves: `customization/config/app.config.js`, `apps/expo/eas.json`. Each one would conflict in every fork that has its own.
+- App Links / Universal Links: core serves `/.well-known/assetlinks.json`, `/.well-known/apple-app-site-association` and `/apple-app-site-association` from routes in `apps/next/app/`, filled from `customization/config/digital-asset-links.js` (defaults in `default/digital-asset-links.ts`: empty lists, links open in the browser).
 
 ## Forks and the customization layer
 
@@ -34,7 +35,7 @@ Core code imports fixed paths under `app/customization/...`. Upstream, each of t
 
 Rules for forks:
 
-1. Edit only `packages/app/customization/**`. Files that upstream doesn't have are yours too: `apps/expo/eas.json`, `.github/workflows/*`, `apps/next/public/.well-known/*`. Leave `.gitignore`, `.easignore`, `apps/expo/app.config.js`, `apps/*/package.json` and all core code alone; put local ignores in `.git/info/exclude`.
+1. Edit only `packages/app/customization/**`. Files that upstream doesn't have are yours too: `apps/expo/eas.json`, `.github/workflows/*`. App Links / Universal Links go in `customization/config/digital-asset-links.js` (package, fingerprints, team and bundle ids; env `ANDROID_APP_SIGNING_SHA256` and `APPLE_TEAM_ID` win). A fork that still has its own `apps/next/public/.well-known/*` (or `public/apple-app-site-association`) removes those files when it syncs: Next.js refuses a `public/` file and a route on the same path. Leave `.gitignore`, `.easignore`, `apps/expo/app.config.js`, `apps/*/package.json` and all core code alone; put local ignores in `.git/info/exclude`.
 2. Extend defaults instead of copying them: mutate or spread the default export, so later upstream additions still reach you.
 3. Keep secrets out of git. Use `.env.local` locally and Vercel or EAS environment variables for builds. Never put `UNA_API_KEY` in `config/app.config.js` `extra`: everything in `extra` ships inside the app binary, and the native app doesn't use the key.
 4. Take upstream changes by syncing from unacms/neo `main` (GitHub "Sync fork", or `gh repo sync <owner>/<fork> --branch main`). After a sync, check whether a seam you override was renamed or removed: `git diff --name-status --diff-filter=DR <old> <new> -- packages/app/customization packages/app/default`.
@@ -47,7 +48,7 @@ Rules for forks:
 | `icons-svg.js` | Custom icons for web and native (inline SVG by name). They win over Lucide and over animated icons. |
 | `icons.js` | Native-only icon components. Web draws Lucide icons by name from `/lucide/<stroke>/<Name>.svg`. |
 | `animated-icons.js` | Spread the default registry and add keys; see [animated-icons.md](animated-icons.md). |
-| `static.js` | Static components. A `components_<uri>` key also replaces that page. |
+| `static.js` | Static components. A `components_<uri>` key also replaces that page. `components_guest_footer` replaces the site footer under a post or Timeline entry a guest opens on web (default: `PageFooter`). |
 | `functions.js` | Re-exports `app/default/functions`. Declare a local export with the same name to replace one function. |
 | `loading.js`, `sounds.js`, `covers/`, `splash-mockups/`, `nav/footer.web.js` | Replace the export. |
 | `push.js` | Add your push provider to `pushProvidersDefault` (`app/lib/push/providers`) and name it in `notifications.push_provider`; see [Push notifications](#push-notifications). |
@@ -375,6 +376,10 @@ Push goes through a provider in `app/lib/push`: an object with `isConfigured`, `
 - A new provider implements `PushProvider`. Core's go in `pushProvidersDefault` (`lib/push/providers.ts`); a fork adds its own in `customization/push.js`, which re-exports that map, and names it in `notifications.push_provider`. Don't register one from `customization/settings.js`: the server reads the settings, and `app/lib/push` is client code. A fork can replace the dialog through `push_prompt` in `customization/molecules/_map.js`.
 - The older `notifications.onesignal_prompt_delay_ms` and `onesignal_request_on_load` (`notifications` or `native`; `false` turns the dialog off) still apply where a fork sets them.
 - Sign-out calls `logoutPush()` (`lib/platform/session-cleanup.ts`), so the next account isn't sent the previous one's notifications. The same cleanup runs when a session starts, so a provider's `logout()` must be cheap when nothing is linked; OneSignal's only unlinks once its SDK is loaded in this run. A link belongs to the session it was asked for in (`pushSession()`, passed to `linkPushMember`): once that session has ended it is dropped, and an unlink waits for a link already on its way (`lib/push/sessions.ts`, with tests), so a member who answers the system's request after signing out is not linked again.
+
+### Home feeds
+
+The home page's feeds and their switcher are UNA's: the items of the "Timeline view" menu (Studio > Navigation, `bx_timeline_menu_view`) that are on, in the menu's order, with a Site and an Apps switch each. The site's Feed block draws them as tabs; the first page of each home feed block carries the ones on for the apps as `feeds` (`{ items: [{ name, title }], default }`, `BxTimelineTemplate::getFeedsSwitcher`). `lib/feed-switcher.ts` (with tests) maps UNA's types to the home layout's feeds (`feed` is `account`, `feed_and_hot` is `foryou`), takes icons from `feed.list` or its own defaults, and keeps the viewer's saved feed only while it is still offered, else UNA's default, as the site does. One feed shows no switcher, on either side. `feed.list` and `feed.default_feed` apply to a UNA that sends no `feeds`, or everywhere with `feed.follow_una: false`.
 
 ### Page header
 

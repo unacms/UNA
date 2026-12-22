@@ -149,6 +149,8 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'FJVCT_END' => 'end',
             'FJVCT_PART' => 'participants',
             'FJVCT_JOINED' => 'joined',
+            // the call service the call went through (livekit, jitsi), '' for calls older than this field
+            'FJVCT_PROVIDER' => 'provider',
 
             // jitsi public video conference fields
             'FPJVC_ID' => 'id',
@@ -162,6 +164,7 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'FLS_ACTIONS' => 'actions',
             'FLS_SETTINGS' => 'settings',
             'FLS_ICON' => 'icon',
+            'FLS_HIDE_REPLIES' => 'hide_replies',
 
             // messenger lot settings
             'FSJ_ID' => 'jot_id',
@@ -289,6 +292,9 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
                 'video_rec',
                 'smiles'
             ),
+            // A reply thread: the first message of a chain of replies (`reply`) and every reply in it.
+            'REPLY-THREAD-MAX-DEPTH' => 50, // levels of replies to replies that are followed
+            'REPLY-THREAD-MAX-JOTS' => 500, // messages a thread shows at most
             'SEARCH-CRITERIA' => array('titles', 'participants', 'content'),
             'VIEW-IN-TALKS' => array(BX_MSG_TALK_TYPE_MR, BX_MSG_TALK_TYPE_REPLIES, BX_MSG_TALK_TYPE_SAVED),
             //options
@@ -313,7 +319,12 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             'EMOJI_SET' => getParam($aModule['db_prefix'] . 'emoji_set'),
             'REACTIONS_SIZE' => (int)getParam($aModule['db_prefix'] . 'reactions_size'),
             'EMOJI_PREVIEW' => getParam($aModule['db_prefix'] . 'show_emoji_preview') == 'on',
-            'ENABLE-JITSI' => getParam($aModule['db_prefix'] . 'jitsi_enable') == 'on' && trim((string)getParam($aModule['db_prefix'] . 'jitsi_server')) !== '', // video calls need a server the operator chose
+            // Video calls are on when they are ticked and the chosen service has its settings: a Jitsi server, or a LiveKit URL, key and secret.
+            'ENABLE-JITSI' => getParam($aModule['db_prefix'] . 'jitsi_enable') == 'on' && $this->isCallsServiceReady($aModule['db_prefix']),
+            'CALLS-PROVIDER' => $this->getCallsProvider($aModule['db_prefix']),
+            'LIVEKIT-URL' => trim((string)getParam($aModule['db_prefix'] . 'livekit_url')),
+            'LIVEKIT-API-KEY' => trim((string)getParam($aModule['db_prefix'] . 'livekit_api_key')),
+            'LIVEKIT-API-SECRET' => trim((string)getParam($aModule['db_prefix'] . 'livekit_api_secret')),
             'JITSI-SERVER' => getParam($aModule['db_prefix'] . 'jitsi_server'),
             'JITSI-CHAT' => getParam($aModule['db_prefix'] . 'jitsi_chat') == 'on',
             'JITSI-CHAT-SYNC' => getParam($aModule['db_prefix'] . 'jitsi_sync') == 'on',
@@ -562,14 +573,43 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
         return 'UNA' . md5(BX_DOL_URL_ROOT . $mixedLotId . $mixedAuthor . BX_DOL_SECRET);
     }
 
-    public function isJitsiAllowed($iType){
+    /**
+     * Video call service: 'livekit' or 'jitsi'. A site without the option (not updated yet) keeps Jitsi.
+     */
+    protected function getCallsProvider($sPrefix)
+    {
+        return getParam($sPrefix . 'calls_provider') == 'livekit' ? 'livekit' : 'jitsi';
+    }
+
+    protected function isCallsServiceReady($sPrefix)
+    {
+        if ($this->getCallsProvider($sPrefix) == 'livekit') {
+            // The same rule the tokens are signed by, a secret too short for them included.
+            bx_import('LiveKit', array('class_prefix' => $this->_sClassPrefix, 'path' => $this->_sDirectory));
+            $oLiveKit = new BxMessengerLiveKit(getParam($sPrefix . 'livekit_url'), getParam($sPrefix . 'livekit_api_key'), getParam($sPrefix . 'livekit_api_secret'));
+            return $oLiveKit->isConfigured();
+        }
+
+        return trim((string)getParam($sPrefix . 'jitsi_server')) !== '';
+    }
+
+    public function isLiveKit()
+    {
+        return $this->CNF['CALLS-PROVIDER'] == 'livekit';
+    }
+
+    /**
+     * @param bool $bPerform count the action against the member's limit: only when the call is started, not when it's
+     *                       only checked whether it could be
+     */
+    public function isJitsiAllowed($iType, $bPerform = true){
         if (!$this->CNF['ENABLE-JITSI'])
 	        return false;
 
 	    if ($this->CNF['JITSI-ONLY-FOR-PRIVATE'] && ($iType == BX_IM_TYPE_PUBLIC || $iType == BX_IM_TYPE_SETS))
 	        return false;
 
-	    return $this->isAllowedAction(BX_MSG_ACTION_CREATE_VC) === true;
+	    return $this->isAllowedAction(BX_MSG_ACTION_CREATE_VC, 0, $bPerform) === true;
     }
 
     public function getValidUrl($sUrl, $sType = 'domain'){
@@ -582,7 +622,7 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
         return $sType === 'domain' ? $sDomain : "https://{$sDomain}";
     }
 
-    public function isAllowedAction($sAction = BX_MSG_ACTION_SEND_MESSAGE, $iProfileId = 0){
+    public function isAllowedAction($sAction = BX_MSG_ACTION_SEND_MESSAGE, $iProfileId = 0, $bPerform = true){
         if (!$iProfileId)
             $iProfileId = bx_get_logged_profile_id();
 
@@ -591,7 +631,7 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
             return false;
 
         if ($sAction && ($sMembershipAction = str_replace('_', ' ', $sAction))){
-           $aCheck = checkActionModule($iProfileId, $sMembershipAction, $this->getName(), true);
+           $aCheck = checkActionModule($iProfileId, $sMembershipAction, $this->getName(), $bPerform);
            if ($aCheck[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED)
                 return $aCheck[CHECK_ACTION_MESSAGE];
         }

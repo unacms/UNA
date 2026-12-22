@@ -42,6 +42,7 @@
     <string name="_bx_timeline_option_videos_autoplay_on_mute"><![CDATA[Enabled without sound]]></string>
     <string name="_bx_timeline_option_videos_autoplay_on"><![CDATA[Enabled with sound]]></string>
     <string name="_bx_timeline_option_preload_comments"><![CDATA[Number of preloaded comments (up to 7 items)]]></string>
+    <string name="_bx_timeline_option_preload_comments_newest_first"><![CDATA[Show preloaded comments newest first]]></string>
     <string name="_bx_timeline_option_enable_jump_to_switcher"><![CDATA[Show 'Jump to' switcher]]></string>
     <string name="_bx_timeline_option_enable_sort_by_reaction"><![CDATA[Sort by the date of last comment (experimental, works for updates only)]]></string>
     <string name="_bx_timeline_option_enable_sort_by_unread"><![CDATA[Sort by 'unread' state (show unread first, experimental).]]></string>
@@ -415,6 +416,8 @@
     <string name="_bx_timeline_alert_action_added"><![CDATA[add]]></string>
     <string name="_bx_timeline_alert_action_post_common"><![CDATA[add post]]></string>
     <string name="_bx_timeline_alert_action_repost"><![CDATA[repost]]></string>
+    <string name="_bx_timeline_alert_action_added_question"><![CDATA[add question]]></string>
+    <string name="_bx_timeline_alert_action_added_answer"><![CDATA[add answer]]></string>
     <string name="_bx_timeline_alert_action_post_common_personal"><![CDATA[New content]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_member"><![CDATA[New content]]></string>
     <string name="_bx_timeline_alert_action_post_common_follow_context"><![CDATA[New content]]></string>

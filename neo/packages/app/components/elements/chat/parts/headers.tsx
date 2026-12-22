@@ -194,10 +194,11 @@ export const PANEL_HEADER_HEIGHT = 64;
 
 /** Desktop: title + optional actions row at the top of the content panel (conversation, agents). */
 /** `search` (a search field) takes the title's place while set. */
-export function PanelHeader({ title, actions, search }: { title: string; actions?: ReactNode; search?: ReactNode }) {
+export function PanelHeader({ title, actions, search, back }: { title: string; actions?: ReactNode; search?: ReactNode; back?: ReactNode }) {
     return (
         <Row className="h-16 items-center max-w-full">
             <Row className="flex-1 min-w-0 items-center gap-3 px-4 overflow-hidden">
+                {back ? <View className="shrink-0">{back}</View> : null}
                 {search ? (
                     <View className="flex-1 min-w-0">{search}</View>
                 ) : (

@@ -21,7 +21,7 @@ class SignUpIntroTest extends BxDolIntegrationTestCase
 
         $this->_aGetBackup = $_GET;
         $this->_sJoinBackup = getParam('sys_account_join');
-        $this->_aRowsBackup = BxDolDb::getInstance()->getAll("SELECT `id`, `padding_size`, `title_size` FROM `sys_pages_blocks` WHERE `object` = 'sys_home' AND `title` IN ('_sys_page_block_title_login', '_sys_page_block_title_create_account')");
+        $this->_aRowsBackup = BxDolDb::getInstance()->getAll("SELECT `id`, `padding_size`, `title_size`, `padding_hidden_on`, `title_hidden_on`, `bg_hidden_on` FROM `sys_pages_blocks` WHERE `object` = 'sys_home' AND `title` IN ('_sys_page_block_title_login', '_sys_page_block_title_create_account')");
 
         setParam('sys_account_join', BxDolAccount::JOIN_OPEN);
         $this->bxBecomeGuest();
@@ -32,7 +32,10 @@ class SignUpIntroTest extends BxDolIntegrationTestCase
     {
         $oDb = BxDolDb::getInstance();
         foreach ($this->_aRowsBackup as $aRow)
-            $oDb->query("UPDATE `sys_pages_blocks` SET `padding_size` = :p, `title_size` = :t WHERE `id` = :id", ['p' => $aRow['padding_size'], 't' => $aRow['title_size'], 'id' => $aRow['id']]);
+            $oDb->query("UPDATE `sys_pages_blocks` SET `padding_size` = :p, `title_size` = :t, `padding_hidden_on` = :ph, `title_hidden_on` = :th, `bg_hidden_on` = :bh WHERE `id` = :id", [
+                'p' => $aRow['padding_size'], 't' => $aRow['title_size'], 'id' => $aRow['id'],
+                'ph' => $aRow['padding_hidden_on'], 'th' => $aRow['title_hidden_on'], 'bh' => $aRow['bg_hidden_on'],
+            ]);
 
         setParam('sys_account_join', $this->_sJoinBackup);
         unset($GLOBALS['bxDolClasses']['BxInvModule']);
@@ -279,13 +282,20 @@ class SignUpIntroTest extends BxDolIntegrationTestCase
         $this->assertSame([], $oSplash->getAuthBlock('system:no_such_form'));
 
         foreach (['large' => 'bx-db-padding-large', 'compact' => 'bx-db-padding-compact', '' => ''] as $sSize => $sClass) {
-            $oDb->query("UPDATE `sys_pages_blocks` SET `padding_size` = :p, `title_size` = '' WHERE `id` = :id", ['p' => $sSize, 'id' => $aBlock['id']]);
+            $oDb->query("UPDATE `sys_pages_blocks` SET `padding_size` = :p, `title_size` = '', `padding_hidden_on` = '', `title_hidden_on` = '', `bg_hidden_on` = '' WHERE `id` = :id", ['p' => $sSize, 'id' => $aBlock['id']]);
             $sBox = $oSplash->getFormInBox('system:login_form', ['Sign in', 'About it', 'user'], '<form></form>');
 
             $this->assertMatchesRegularExpression('/^<div class="bx-page-block-container' . ($sClass !== '' ? ' ' . $sClass : '') . ' " >/', $sBox, 'Padding: ' . ($sSize ?: 'regular'));
             $this->assertStringContainsString('<form></form>', $sBox);
             $this->assertStringContainsString('bx-db-container', $sBox, 'A regular design box.');
         }
+
+        $oDb->query("UPDATE `sys_pages_blocks` SET `padding_size` = 'large', `padding_hidden_on` = '1', `title_hidden_on` = '2', `bg_hidden_on` = '4' WHERE `id` = :id", ['id' => $aBlock['id']]);
+        $sBox = $oSplash->getFormInBox('system:login_form', 'Title', 'content');
+        $this->assertStringContainsString('bx-db-hide-padding-phone', $sBox);
+        $this->assertStringContainsString('bx-db-hide-title-tablet', $sBox);
+        $this->assertStringContainsString('bx-db-hide-bg-desktop', $sBox);
+        $this->assertStringContainsString('bx-db-padding-large', $sBox);
 
         // A form whose block the home page lacks gets the regular box.
         $this->assertMatchesRegularExpression('/^<div class="bx-page-block-container " >/', $oSplash->getFormInBox('system:no_such_form', 'Title', 'content'));

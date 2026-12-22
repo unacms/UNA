@@ -1,9 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutSettings } from 'app/context/layout-settings';
+import { useWebGlassConfig } from 'app/context/web-glass-settings';
+import { useReduceMotion } from 'app/lib/hooks/use-reduce-motion';
+import { switchGeometry, switchGlass } from 'app/lib/switch-geometry';
+import { GlassSurface } from 'app/ui/atoms/glass-surface';
 import { useAnimatedValue } from 'app/lib/hooks/use-animated-value';
-import { Animated } from 'react-native'
-import { appSetting, FeedbackHaptics } from 'app/lib/util'
+import { Animated, I18nManager, Platform } from 'react-native'
+import { appSetting, cn, FeedbackHaptics, hasLiquidGlass } from 'app/lib/util'
 import { Pressable, View } from 'app/design/view'
 import { nativeDriver } from 'app/lib/platform/animation'
 import { cueAttributes, playPressCue } from 'app/lib/sound'
@@ -21,22 +26,9 @@ const SWITCH_SIZE_ALIASES: Record<LegacyControlSize, ControlSize> = {
     default: 'regular',
 };
 
-/** Thumb travel (px) — matches track/thumb sizes + padding at rem=16 */
-const DEFAULT_THUMB_TRAVEL: Record<ControlSize, number> = {
-    small: 12,
-    regular: 20,
-    large: 24,
-};
-
 export function resolveControlSize(size?: ControlSize | LegacyControlSize | string | null): string {
     if (!size) return 'regular';
     return SWITCH_SIZE_ALIASES[size as LegacyControlSize] ?? size;
-}
-
-function resolveThumbTravel(resolvedSize: string): number {
-    const fromTheme = switcherTheme?.thumb_travel?.[resolvedSize];
-    if (typeof fromTheme === 'number') return fromTheme;
-    return DEFAULT_THUMB_TRAVEL[resolvedSize as ControlSize] ?? DEFAULT_THUMB_TRAVEL.regular;
 }
 
 type SwitchProps = {
@@ -46,6 +38,11 @@ type SwitchProps = {
     size?: ControlSize | LegacyControlSize;
     /** When false, skips haptics + native click sound. */
     feedback?: boolean;
+    /** Like menu buttons, automatic follows Designer, explicit plain/regular opts out. */
+    buttonStyle?: string;
+    /** A single switch owns both its row contents and its trailing track. */
+    children?: ReactNode;
+    className?: string;
     /**
      * Accessible name: screen readers announce a switch by it (WCAG 4.1.2). Pass the
      * visible caption next to the switch.
@@ -60,63 +57,35 @@ export default function Switch({
     size = 'regular',
     feedback = true,
     label,
+    buttonStyle,
+    children,
+    className,
 }: SwitchProps) {
     const resolvedSize = resolveControlSize(size);
-    const trackSize =
-        switcherTheme[`u-controls-switcher-track-${resolvedSize}`]
-        ?? switcherTheme['u-controls-switcher-track-regular'];
-    const thumbSize =
-        switcherTheme[`u-controls-switcher-thumb-${resolvedSize}`]
-        ?? switcherTheme['u-controls-switcher-thumb-regular'];
-    const travel = resolveThumbTravel(resolvedSize);
+    const { densityPref } = useLayoutSettings();
+    const reduced = useReduceMotion();
+    const glass = useWebGlassConfig();
+    const glassStyle = switchGlass(buttonStyle, glass.effect);
+    const nativeGlass = glassStyle && hasLiquidGlass;
+    const webGlass = glassStyle && Platform.OS === 'web' && glass.effect === 'liquid';
+    const track = switchGeometry(resolvedSize, densityPref === 'compact');
+    const travel = I18nManager.isRTL && Platform.OS !== 'web' ? -track.travel : track.travel;
     const nextValue = !value;
+    const toX = value ? travel : 0;
+    const translateX = useAnimatedValue(toX);
+    const previous = useRef({ value, travel });
 
-
-    const translateX = useAnimatedValue(value ? travel : 0);
-    const scale = useAnimatedValue(1);
-    const mountedRef = useRef(false);
-    const travelRef = useRef(travel);
-
-    // Keep travel in sync without animating when only size changes.
     useEffect(() => {
-        if (travelRef.current === travel) return;
-        travelRef.current = travel;
-        translateX.setValue(value ? travel : 0);
-    }, [travel, value, translateX]);
-
-    // iOS-like slide + scale bump + light bounce when `value` changes.
-    useEffect(() => {
-        const toX = value ? travel : 0;
-
-        if (!mountedRef.current) {
-            mountedRef.current = true;
+        const animate = !reduced && previous.current.value !== value && previous.current.travel === travel;
+        previous.current = { value, travel };
+        if (!animate) {
             translateX.setValue(toX);
-            scale.setValue(1);
             return;
         }
-
-        Animated.parallel([
-            Animated.spring(translateX, {
-                toValue: toX,
-                useNativeDriver: nativeDriver,
-                bounciness: 12,
-                speed: 14,
-            }),
-            Animated.sequence([
-                Animated.timing(scale, {
-                    toValue: 1.18,
-                    duration: 90,
-                    useNativeDriver: nativeDriver,
-                }),
-                Animated.spring(scale, {
-                    toValue: 1,
-                    useNativeDriver: nativeDriver,
-                    bounciness: 10,
-                    speed: 16,
-                }),
-            ]),
-        ]).start();
-    }, [value, travel, translateX, scale]);
+        const motion = Animated.timing(translateX, { toValue: toX, duration: 180, useNativeDriver: nativeDriver });
+        motion.start();
+        return () => motion.stop();
+    }, [value, travel, toX, translateX, reduced]);
 
     const handlePress = useCallback(() => {
         if (disabled) return;
@@ -138,14 +107,45 @@ export default function Switch({
             disabled={disabled}
             {...(feedback && !disabled ? cueAttributes('toggle') : {})}
             onPress={handlePress}
-            className={`${switcherTheme['u-controls-switcher-track']} ${trackSize} ${value ? switcherTheme['u-controls-switcher-track-active-col'] : switcherTheme['u-controls-switcher-track-col']} ${disabled ? switcherTheme['u-controls-switcher-track-disabled'] : ''}`}
+            className={cn(
+                'flex-row items-center web:focus-visible:outline-2 web:focus-visible:outline-offset-2 web:focus-visible:outline-primary',
+                children ? 'group' : 'min-h-[24px] shrink-0 rounded-full',
+                disabled && switcherTheme['u-controls-switcher-track-disabled'],
+                className,
+            )}
         >
-            {/* Thumb styles on design View — RN Animated.View drops className on web. */}
-            <Animated.View style={{ transform: [{ translateX }, { scale }] }}>
-                <View
-                    className={`${switcherTheme['u-controls-switcher-thumb']} ${thumbSize}`}
-                />
-            </Animated.View>
+            {children}
+            <View
+                pointerEvents="none"
+                {...(webGlass ? { onTransitionEnd: (event: React.TransitionEvent<HTMLElement>) => {
+                    // Remeasure the final colour after the track finishes fading.
+                    if (event.propertyName === 'background-color') {
+                        event.currentTarget.querySelector('[data-glass-host]')?.dispatchEvent(new Event('glass-measure'));
+                    }
+                } } : {})}
+                className={cn(
+                    'neo-switch-track text-foreground', switcherTheme['u-controls-switcher-track'],
+                    value ? switcherTheme['u-controls-switcher-track-active-col'] : switcherTheme['u-controls-switcher-track-col'],
+                    reduced && 'web:transition-none',
+                )}
+                style={{ width: track.width, height: track.height, paddingLeft: track.inset, paddingRight: track.inset }}
+            >
+                {/* The wrapper mirrors the travel in RTL, leaving the row in reading order. */}
+                <View className="web:rtl:-scale-x-100">
+                    <Animated.View style={{ transform: [{ translateX }] }}>
+                        <View
+                            {...(webGlass ? { 'data-glass-host': '', 'data-state': value ? 'on' : 'off' } : {})}
+                            className={cn('neo-switch-thumb', switcherTheme['u-controls-switcher-thumb'], nativeGlass ? 'bg-transparent' : glassStyle && switcherTheme['u-controls-switcher-thumb-glass'])}
+                            style={{ width: track.thumb, height: track.thumbHeight }}
+                        >
+                            {nativeGlass || webGlass ? (
+                                <GlassSurface rounded="rounded-full" blur={glass.blur} tint={glass.tint}
+                                    optics={glass.optics} verticalHighlight={glass.verticalHighlight} disabled={disabled} />
+                            ) : null}
+                        </View>
+                    </Animated.View>
+                </View>
+            </View>
         </Pressable>
     );
 }

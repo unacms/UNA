@@ -5,6 +5,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class BxDolTranscoderImageApiUrlTestDouble extends BxDolTranscoderImage
 {
     public $iOrigCalls = 0;
+    public $iMaxDimension = 0;
+    public $bMobile = false;
     public $mixedOrigUrl = false;
 
     public function setUpDouble($oStorage, $mixedOrigUrl)
@@ -12,6 +14,16 @@ class BxDolTranscoderImageApiUrlTestDouble extends BxDolTranscoderImage
         $this->_aObject = ['object' => 'test_image', 'source_type' => 'Storage', 'source_params' => ['object' => 'sys_images']];
         $this->_oStorage = $oStorage;
         $this->mixedOrigUrl = $mixedOrigUrl;
+    }
+
+    public function isMobile()
+    {
+        return $this->bMobile;
+    }
+
+    public function getMaxResizeDimention($sFilter = 'Resize', $sKey = '')
+    {
+        return $this->iMaxDimension;
     }
 
     public function getOrigFileUrl($mixedHandler)
@@ -71,6 +83,23 @@ class BxDolTranscoderImageApiUrlTest extends BxDolTestCase
         $o = (new ReflectionClass(BxDolTranscoderImageApiUrlTestDouble::class))->newInstanceWithoutConstructor();
         $o->setUpDouble($oStorage, $mixedOrigUrl);
         return $o;
+    }
+
+    public function testOnlyLargeMobileImagesHaveOnePossibleDensity()
+    {
+        $o = $this->transcoder('https://example.com/s/cover.png', $oStorage);
+        $o->forceDevicePixelRatio(2);
+        $o->iMaxDimension = BX_DOL_MAX_RETINA_DIMENSION_MOBILE;
+        $this->assertFalse($o->isMobileResizeLimited());
+        $this->assertSame(2, $o->getDevicePixelRatio());
+
+        $o->bMobile = true;
+        $this->assertTrue($o->isMobileResizeLimited());
+        $this->assertSame(1, $o->getDevicePixelRatio());
+
+        $o->iMaxDimension--;
+        $this->assertFalse($o->isMobileResizeLimited());
+        $this->assertSame(2, $o->getDevicePixelRatio());
     }
 
     public static function providerForApi()

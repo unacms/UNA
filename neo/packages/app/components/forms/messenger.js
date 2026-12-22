@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { getFormFieldByData } from 'app/lib/form/form-helpers'
 import { Keyboard, Platform } from 'react-native'
 import { useFormContext } from 'react-hook-form'
-import { editorHtmlHasContent, editorHtmlIsSubmittable, hasFiles, removeEmptyTags } from 'app/lib/util'
+import { appSetting, editorHtmlHasContent, editorHtmlIsSubmittable, hasFiles, removeEmptyTags } from 'app/lib/util'
 import { useCurrentUser } from 'app/context/user'
 import Profile from 'app/ui/molecules/profile/profile'
 import { FileButton } from 'app/lib/form/form-helpers'
@@ -162,7 +162,7 @@ export default function FormMessenger(props) {
                     initialHeight: minHeightEditor,
                     maxHeight: maxHeightEditor,
                     onEnterSubmit: handleEditorEnterSubmit,
-                    enableSubmitOnEnter: isDesktop,
+                    enableSubmitOnEnter: isDesktop && appSetting('messenger', 'submit_on_enter_desktop') !== false,
                     focus: true,
                 }
             )}

@@ -71,6 +71,8 @@ export type SearchWindowStatus = {
 export type SearchWindowProps = {
     /** The query it opens with (a scope, the results page's URL params). */
     initialQuery?: SearchQuery;
+    /** The localized Explore prompt until the search scope arrives. */
+    initialPlaceholder?: string;
     mode?: SearchWindowMode;
     autoFocus?: boolean;
     /** The dialog's close (modal mode). */

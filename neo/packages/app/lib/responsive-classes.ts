@@ -53,6 +53,11 @@ const PRESETS: Record<string, ResponsivePreset> = {
         default: () => '',
         off: 'px-0',
     },
+    'block-pad-t': {
+        on: () => appSetting('theme', 'blocks', 'u-block-pad-t'),
+        default: () => '',
+        off: 'pt-0',
+    },
     // The same at Studio's padding sizes (lib/block-size.ts `blockSizeKey`).
     'block-pad-y-compact': {
         on: () => appSetting('theme', 'blocks', 'u-block-pad-y-compact'),
@@ -64,6 +69,11 @@ const PRESETS: Record<string, ResponsivePreset> = {
         default: () => '',
         off: 'px-0',
     },
+    'block-pad-t-compact': {
+        on: () => appSetting('theme', 'blocks', 'u-block-pad-t-compact'),
+        default: () => '',
+        off: 'pt-0',
+    },
     'block-pad-y-large': {
         on: () => appSetting('theme', 'blocks', 'u-block-pad-y-large'),
         default: () => '',
@@ -73,6 +83,11 @@ const PRESETS: Record<string, ResponsivePreset> = {
         on: () => appSetting('theme', 'blocks', 'u-block-pad-x-large'),
         default: () => '',
         off: 'px-0',
+    },
+    'block-pad-t-large': {
+        on: () => appSetting('theme', 'blocks', 'u-block-pad-t-large'),
+        default: () => '',
+        off: 'pt-0',
     },
     title: {
         on: () => 'flex',

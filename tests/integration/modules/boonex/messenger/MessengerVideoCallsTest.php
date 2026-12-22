@@ -3,7 +3,7 @@
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Messenger's video calls need a Jitsi server the operator chose: with calls off, or on without a server, nobody
+ * Messenger's video calls through Jitsi need a Jitsi server the operator chose: with calls off, or on without a server, nobody
  * gets the call button in a conversation, the video call action on profiles, or the call windows.
  */
 #[Group('integration')]
@@ -18,7 +18,7 @@ class MessengerVideoCallsTest extends BxDolTestCase
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
             $this->markTestSkipped('Messenger is not installed.');
 
-        foreach (['bx_messenger_jitsi_enable', 'bx_messenger_jitsi_server'] as $sName)
+        foreach (['bx_messenger_jitsi_enable', 'bx_messenger_jitsi_server', 'bx_messenger_calls_provider'] as $sName)
             $this->aPrior[$sName] = getParam($sName);
 
         $this->bEnabledPrior = BxDolModule::getInstance('bx_messenger')->_oConfig->CNF['ENABLE-JITSI'];
@@ -36,6 +36,7 @@ class MessengerVideoCallsTest extends BxDolTestCase
     /** Whether a config read from these options lets video calls start. */
     private function callsAllowed(string $sEnable, string $sServer): bool
     {
+        setParam('bx_messenger_calls_provider', 'jitsi');
         setParam('bx_messenger_jitsi_enable', $sEnable);
         setParam('bx_messenger_jitsi_server', $sServer);
 

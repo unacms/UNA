@@ -83,13 +83,13 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
     public function testWave2SqlMigrationsExistWithValidHeadersAndIdempotentUpdates(): void
     {
         $aMigrations = [
-            'modules/boonex/posts/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
-            'modules/boonex/persons/migrations/2026120700_enable_browse_home_canvas.sql' => 'enable',
-            'modules/boonex/organizations/migrations/2026120700_enable_browse_home_and_card_actions.sql' => 'enable',
-            'modules/boonex/photos/migrations/2026120700_enable_browse_home_and_card_meta.sql' => 'enable',
-            'modules/boonex/photos/migrations/2026120701_app_card_meta.sql' => 'app',
-            'modules/boonex/videos/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
-            'modules/boonex/videos/migrations/2026120701_app_card_meta.sql' => 'app',
+            'tests/fixtures/rc5/modules/boonex/posts/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
+            'tests/fixtures/rc5/modules/boonex/persons/migrations/2026120700_enable_browse_home_canvas.sql' => 'enable',
+            'tests/fixtures/rc5/modules/boonex/organizations/migrations/2026120700_enable_browse_home_and_card_actions.sql' => 'enable',
+            'tests/fixtures/rc5/modules/boonex/photos/migrations/2026120700_enable_browse_home_and_card_meta.sql' => 'enable',
+            'tests/fixtures/rc5/modules/boonex/photos/migrations/2026120701_app_card_meta.sql' => 'app',
+            'tests/fixtures/rc5/modules/boonex/videos/migrations/2026120700_enable_browse_home_gallery_canvas.sql' => 'enable',
+            'tests/fixtures/rc5/modules/boonex/videos/migrations/2026120701_app_card_meta.sql' => 'app',
         ];
 
         $sVersionFile = self::read('inc/version.inc.php');
@@ -221,6 +221,17 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
         $sUnitCardCss = self::read('modules/base/profile/template/css/unit_card.css');
         $this->assertStringContainsString('.bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper)', $sUnitCardCss);
         $this->assertStringContainsString('.bx-base-unit-showcase-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card', $sUnitCardCss);
+    }
+
+    public function testGuestCardCountersAndEmptyRowsReserveTheMiniControlHeight(): void
+    {
+        $sCss = self::read('modules/base/profile/template/css/unit_card.css');
+        foreach (['a.bx-conn-counter', 'ul.bx-menu-custom.bx-menu-custom-hor::before'] as $sTarget) {
+            $this->assertMatchesRegularExpression(
+                '/\.bx-user-unauthorized [^{}]*\.bx-base-pofile-card [^{}]*' . preg_quote($sTarget, '/') . '\s*\{[^}]*min-height:\s*var\(--bx-control-mini\);/',
+                $sCss
+            );
+        }
     }
 
     public function testUnaApiAlwaysPopulatesLightweightConnectionCountsWhileGatingAvatarLists(): void

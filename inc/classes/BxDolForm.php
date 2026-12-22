@@ -1040,7 +1040,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         $oRv = null;
 
         if(($a['secret'] ?? false) && ($sValueInit = $a['value_init'] ?? false))
-            $a['db'] = array_merge($a['db'], [
+            $a['db'] = array_merge($a['db'] ?? [], [
                 'pass' => 'secret',
                 'params' => [$sValueInit]
             ]);
@@ -1595,10 +1595,12 @@ class BxDolFormChecker
                 $aInputs[$k]['value'] = bx_process_input($val);
         }
 
+        // a form rendered earlier in this process keeps its CSRF field, it's never a value to save
+        unset($aInputs['csrf_token']);
+
         // check CSRF token if it's needed.
         if (getParam('sys_security_form_token_enable') == 'on' && $this->_bFormCsrfChecking === true && !bx_is_api()) {
             $mixedCsrfTokenUsr = BxDolForm::getSubmittedValue('csrf_token', $this->_sFormMethod, $this->_aSpecificValues);
-            unset($aInputs['csrf_token']);
 
             if ($mixedCsrfTokenUsr === false || !BxDolForm::isCsrfTokenValid($mixedCsrfTokenUsr)) {
                 $aInputs[$sSubmitName]['error'] = _t('_sys_txt_form_submission_error_csrf_expired');

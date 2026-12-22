@@ -4,7 +4,7 @@ import { updateRouteDataForConnection, appSetting } from 'app/lib/util'
 import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
 import { FLUSH_LIST_MODULES } from 'app/components/units/flush-list'
-import { resolveLayoutForList } from 'app/lib/list-layout'
+import { isUnifiedCardListEndpoint, resolveLayoutForList } from 'app/lib/list-layout'
 import { getUnitActionNames, getUnitViewAction, isProfileUnitModule, pickUnitActions } from 'app/lib/unit-actions'
 import { components } from 'app/components/registry';
 import { settingsLayout } from 'app/settings/layout'
@@ -65,6 +65,10 @@ export function paddingForList(endpoint) {
     // list's edges too (below the subtabs, and inside the card where it shows).
     if (endpoint?.unit == "notifications")
         return ['sm:py-1.5', card].join(' ').trim();
+    // Unified single-column card lists (e.g. Discussions): rows have no per-card p-2 gutter,
+    // so the list takes the column's 16px inset from sm up (matching TabSceneColumns sm:px-4 sm:pt-4).
+    if (isUnifiedCardListEndpoint(endpoint))
+        return ['sm:m-4', card].join(' ').trim();
     // Profile and context lists run flush rows on mobile: edge-to-edge card rows, each 1px
     // below the one above, like the Notifications and Messages rows. The
     // sm+ grid spaces its cards (`padding_content`: container queries from
@@ -200,6 +204,7 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
     }
 
     const MenuItem = components['menu-item']['unit']
+    const guestCard = Platform.OS === 'web' && !!data.guest_card;
 
     const ownButton = isProfileUnitModule(moduleName) && unitType === 'person_friends'
         ? unitMessageItem(data, handleClick, t)
@@ -208,7 +213,7 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
 
     let primary = actions.primary;
     let secondary = actions.secondary;
-    if (!primary) {
+    if (!primary && data.guest_card?.show_view !== false) {
         const view = getUnitViewAction(moduleName);
         primary = {
             title: i18n.t(view.title),
@@ -221,9 +226,9 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
     }
 
     return {
-        primaryMenuItem: <MenuItem menuItem={primary} isPrimary={true}/>,
-        secondaryMenuItem: secondary ? <MenuItem menuItem={secondary} isPrimary={false}/> : null,
-        deleteMenuItem: actions.dismiss ? <MenuItem menuItem={unitDismissItem(actions.dismiss)} isPrimary={false}/> : null,
+        primaryMenuItem: primary ? <MenuItem guestCard={guestCard} menuItem={primary} isPrimary={true}/> : null,
+        secondaryMenuItem: secondary ? <MenuItem guestCard={guestCard} menuItem={secondary} isPrimary={false}/> : null,
+        deleteMenuItem: actions.dismiss ? <MenuItem guestCard={guestCard} menuItem={unitDismissItem(actions.dismiss)} isPrimary={false}/> : null,
     };
 }
 

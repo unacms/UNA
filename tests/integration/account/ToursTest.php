@@ -253,6 +253,41 @@ class ToursTest extends BxDolIntegrationTestCase
         $this->assertSame(['mobile-app'], BxBasePage::getHiddenOnNamesAPI($iMobileApp));
     }
 
+    public function testFirstPostCountsContentOfAnyModuleButNotJoining(): void
+    {
+        if(!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Timeline is not installed.');
+
+        $aProfile = BxDolDb::getInstance()->getRow("SELECT `type`, `content_id` FROM `sys_profiles` WHERE `type` <> 'system' LIMIT 1");
+        if(!$aProfile)
+            $this->markTestSkipped('No profile module has a profile on this site.');
+
+        // A profile id nobody has, so only the rows below are its events.
+        $iProfileId = 2147480001;
+        $oDb = BxDolDb::getInstance();
+        $sInsert = "INSERT INTO `bx_timeline_events` (`owner_id`, `type`, `action`, `object_id`, `object_owner_id`, `object_privacy_view`, `description`, `date`, `status`) VALUES (:id, :type, 'added', :object, :id, 3, 'phpunit', UNIX_TIMESTAMP(), 'active')";
+        $aIds = [];
+
+        try {
+            // Joining: the "added" event of a profile (its object is in sys_profiles) is not a post.
+            $oDb->query($sInsert, ['id' => $iProfileId, 'type' => $aProfile['type'], 'object' => (int)$aProfile['content_id']]);
+            $aIds[] = (int)$oDb->lastId();
+            BxDolService::cleanMemoryCache();
+            $this->assertFalse(BxDolService::call('bx_timeline', 'has_posts_by', [[$iProfileId]]), 'a new profile\'s "joined" event is not the first post');
+
+            // A post of the Posts module (or any content module) in the feed is.
+            $oDb->query($sInsert, ['id' => $iProfileId, 'type' => 'bx_posts', 'object' => 1]);
+            $aIds[] = (int)$oDb->lastId();
+            BxDolService::cleanMemoryCache();
+            $this->assertTrue(BxDolService::call('bx_timeline', 'has_posts_by', [[$iProfileId]]), 'content of a module in the feed is the first post');
+        }
+        finally {
+            foreach($aIds as $iId)
+                $oDb->query("DELETE FROM `bx_timeline_events` WHERE `id` = :id", ['id' => $iId]);
+            BxDolService::cleanMemoryCache();
+        }
+    }
+
     public function testEveryRowCountsAndDoneSaysSetUp(): void
     {
         $this->bxLoginAsAdmin();

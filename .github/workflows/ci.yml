@@ -10,6 +10,9 @@ name: UNA CI
 #   changed. Master deploys the half that changed to production.
 # - "[no deploy]" in a PR title or in the head commit on master skips every deploy; the tests
 #   still run. "Run workflow" on master deploys both halves by hand.
+# - A PR merged with the `reset-db` label, or "Run workflow" on master with "reset database"
+#   ticked, wipes the production database and storage and installs UNA afresh with every module
+#   (UNA_DB_RESET in scripts/railway/entrypoint.sh).
 
 on:
   push:
@@ -26,6 +29,10 @@ on:
         description: Deploy the PR's preview (false only runs the checks)
         type: boolean
         default: true
+      reset_db:
+        description: On master, wipe the production database and install UNA afresh (all accounts and content are lost)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +64,7 @@ jobs:
       lint_neo: ${{ steps.plan.outputs.lint_neo }}
       deploy_una: ${{ steps.plan.outputs.deploy_una }}
       deploy_neo: ${{ steps.plan.outputs.deploy_neo }}
+      reset_db: ${{ steps.plan.outputs.reset_db }}
       deps_key: ${{ steps.plan.outputs.deps_key }}
       timings_key: ${{ steps.timings.outputs.cache-matched-key }}
     steps:
@@ -96,6 +104,8 @@ jobs:
         REPO: ${{ github.repository }}
         GH_TOKEN: ${{ github.token }}
         INPUT_DEPLOY: ${{ inputs.deploy }}
+        INPUT_RESET_DB: ${{ inputs.reset_db }}
+        SHA: ${{ github.sha }}
       run: |
         # No pipefail: `grep -q` may close the pipe before printf is done.
         set -eu
@@ -152,7 +162,19 @@ jobs:
           out lint_neo false
           deploy_una=$una; deploy_neo=$neo_deploy
           if [ "$EVENT" = workflow_dispatch ]; then deploy_una=true; deploy_neo=true; fi
-          if [ "$REF" != refs/heads/master ] || [ "$no_deploy" = true ]; then deploy_una=false; deploy_neo=false; fi
+          # A full reinstall: "reset database" ticked on "Run workflow", or the PR this push
+          # merged has the `reset-db` label. It deploys UNA even when only neo/ changed.
+          reset_db=false
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [ "$INPUT_RESET_DB" = true ] && reset_db=true
+          elif [ "$EVENT" = push ]; then
+            # Read first, so a failed API call fails this job instead of reading as "no label".
+            labels=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | .labels[].name')
+            printf '%s\n' "$labels" | grep -qx 'reset-db' && reset_db=true
+          fi
+          [ "$reset_db" = true ] && deploy_una=true
+          if [ "$REF" != refs/heads/master ] || [ "$no_deploy" = true ]; then deploy_una=false; deploy_neo=false; reset_db=false; fi
+          out reset_db "$reset_db"
         else
           out test_una "$una"
           out lint_neo "$neo"
@@ -291,7 +313,11 @@ jobs:
       with:
         php-version: ${{ matrix.php }}
         extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
-        ini-values: short_open_tag=On, memory_limit=256M
+        # memory_limit: one PHPUnit process runs every test of a leg with all modules installed and peaks above
+        # 400 MB (the whole Integration suite, measured), so 256M ended it with "Premature end of PHP process".
+        # display_errors: a PHP fatal in a test (memory exhausted, for one) is printed. Without it the log only says
+        # "Premature end of PHP process when running <test>", with no reason.
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=On
         tools: phpunit:12
 
     - name: Restore dependencies
@@ -326,40 +352,12 @@ jobs:
       id: install
       if: env.RUN_TESTS == 'true'
       run: |
-        # OAuth before the modules that require it. English, Artificer and Persons are the
-        # installer's own language, template and profile type, so they are repeated first.
-        # Timeline and Notifications next, so later modules can register with them.
-        modules=$(printf '%s,' \
-          bx_oauth \
-          bx_en \
-          bx_artificer \
-          bx_persons \
-          bx_notifications \
-          bx_timeline \
-          bx_accounts \
-          bx_ai_proxy \
-          bx_albums \
-          bx_analytics \
-          bx_antispam \
-          bx_api \
-          bx_channels \
-          bx_convos \
-          bx_developer \
-          bx_editor \
-          bx_events \
-          bx_forum \
-          bx_groups \
-          bx_invites \
-          bx_market \
-          bx_massmailer \
-          bx_messenger \
-          bx_posts \
-          bx_payment \
-          bx_tasks \
-          bx_resources \
-          bx_ru \
-        )
-        modules=${modules%,}
+        # Installed in this order. install/cmd.php skips a name that no module has, and a name
+        # given twice is installed once (a second install of an installed module fails).
+        modules=bx_posts,bx_timeline,bx_contact,bx_developer,bx_antispam,bx_convos,bx_organizations,bx_notifications,bx_accounts,bx_albums,bx_facebook,bx_oauth,bx_payment,bx_market,bx_groups,bx_intercom,bx_googlecon,bx_linkedin,bx_twitter,bx_mailchimp,bx_forum,bx_acl,bx_events,bx_files,bx_glossary,bx_googletagman,bx_photos,bx_polls,bx_quoteofday,bx_smtp,bx_shopify,bx_snipcart,bx_se_migration,bx_spaces,bx_stripe_connect,bx_unacon,bx_videos,bx_charts,bx_dolcon,bx_fontawesome,bx_channels,bx_massmailer,bx_plyr,bx_ads,bx_decorous,bx_lucid,bx_credits,bx_wiki,bx_tasks,bx_courses,bx_classes,bx_artificer,bx_donations,bx_feedback,bx_help_tours,bx_stream,bx_attendant,bx_messenger,bx_analytics,bx_reputation,bx_podcasts,bx_ru
+        # Not in that list, but tests need them: Invites, AI Proxy, Editor, API, Resources.
+        modules=$modules,bx_invites,bx_resources
+        modules=$(printf '%s' "$modules" | tr ',' '\n' | awk '!seen[$0]++' | paste -sd, -)
         php install/cmd.php \
           -m "$modules" \
           --db_host=127.0.0.1 \
@@ -821,6 +819,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_TEAM: yasko
       UNA_API_KEY: ${{ secrets.UNA_API_KEY }}
+      RESET_DB: ${{ needs.changes.outputs.reset_db }}
     steps:
     - uses: actions/checkout@v6
       with:
@@ -849,6 +848,13 @@ jobs:
         railway variable set --service una --environment "$RAILWAY_ENVIRONMENT" --skip-deploys \
           UNA_CLIENT_URL=https://unacms.app \
           ${UNA_API_KEY:+UNA_API_KEY="$UNA_API_KEY"}
+        # A new value makes the next start wipe the database and install afresh, once
+        # (scripts/railway/entrypoint.sh); this run's id is new every time.
+        if [ "$RESET_DB" = true ]; then
+          echo "Full reinstall requested: the production database and storage will be wiped."
+          railway variable set --service una --environment "$RAILWAY_ENVIRONMENT" --skip-deploys \
+            UNA_DB_RESET="github-run-$GITHUB_RUN_ID"
+        fi
 
     - name: Deploy artefact
       run: railway up ./deploy --path-as-root --no-gitignore --verbose --ci --service una --environment "$RAILWAY_ENVIRONMENT" --project "$RAILWAY_PROJECT_ID"
@@ -858,9 +864,11 @@ jobs:
       run: scripts/railway/domains.sh railway-domain api.unacms.app "$RAILWAY_ENVIRONMENT" una
 
     - name: Smoke test
-      # A fresh production install takes about 4 minutes; allow 10.
+      # A fresh production install takes about 4 minutes, more with every module; allow 10, or 20
+      # after a reset.
       run: |
-        for i in $(seq 1 60); do
+        tries=60; [ "$RESET_DB" = true ] && tries=120
+        for i in $(seq 1 "$tries"); do
           code=$(curl -s -o /dev/null -w '%{http_code}' https://api.unacms.app/ || true)
           [ "$code" = "200" ] && { echo "api.unacms.app is up"; exit 0; }
           # Until the certificate is issued, check the Railway hostname instead.
@@ -938,3 +946,136 @@ jobs:
         done
         echo "NEO did not answer 200 at $NEO_URL (last: $code)" >&2
         exit 1
+
+  ui-tests:
+    # The Playwright suite in tests/ui. It runs after the PHPUnit legs (Units and Integration, summed up
+    # by `tests`) and only when they passed; it doesn't wait for the package build, NEO lint or the
+    # deploys, and none of them waits for it. It installs UNA afresh in the runner and serves it with PHP's built-in
+    # server (tests/ui/router.php), so it tests this commit, not a deployed environment.
+    name: UI tests
+    needs: [changes, tests]
+    if: ${{ !cancelled() && needs.changes.outputs.test_una == 'true' && needs.tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UI_URL: http://localhost:8080/
+      # The installer's administrator password (install/cmd.php); the seeded accounts get it too.
+      UI_PASSWORD: unauna
+      PHP_CLI_SERVER_WORKERS: 4
+    services:
+      mysql:
+        image: mariadb:11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: una
+          MYSQL_USER: una
+          MYSQL_PASSWORD: una
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        filter: blob:none
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/upgrade/
+          !/neo/
+
+    # WARNING: after `composer update` or `composer upgrade`, replace this commit SHA
+    # with the current shivammathur/setup-php release. Every Setup PHP step must match.
+    - name: Setup PHP
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      with:
+        php-version: '8.5'
+        extensions: intl, curl, gd, mbstring, zip, exif, pdo_mysql
+        # display_errors off: a notice or deprecation printed into an AJAX response breaks its JSON (the
+        # avatar upload hung after the crop dialog because of Intervention's PHP 8.5 deprecations).
+        # Errors still go to the server log, which is uploaded with the results.
+        ini-values: short_open_tag=On, memory_limit=1G, display_errors=Off, log_errors=On
+
+    - name: Restore dependencies
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ needs.changes.outputs.deps_key }}
+        path: ${{ env.DEPS_PATHS }}
+        fail-on-cache-miss: true
+
+    - name: Setup Node
+      uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: tests/ui/package-lock.json
+
+    - name: Prepare writable paths
+      run: |
+        mkdir -p cache cache_public logs tmp storage
+        chmod a+rwX inc cache cache_public logs tmp storage
+        test -f plugins/ffmpeg/ffmpeg.exe && chmod 0755 plugins/ffmpeg/ffmpeg.exe
+
+    # The server answers on port 8080, so the installer records that host: UNA builds its URLs from it.
+    - name: Install UNA
+      run: |
+        php install/cmd.php \
+          -m bx_posts,bx_timeline,bx_notifications,bx_help_tours \
+          --db_host=127.0.0.1 \
+          --db_name=una \
+          --db_user=una \
+          --db_password=una \
+          --server_http_host=localhost:8080 \
+          --server_php_self=/install/index.php
+
+    # The accounts the specs log in as: every email in the fixtures, plus the ones in tests/ui/.env.
+    - name: Create the test accounts
+      run: |
+        emails=$( { grep -rhoE '"?email"?: *"[^"]+"' tests/ui/fixtures | grep -oE '[^"]+@[^"]+'; grep -hoE '"[^"]+@[^"]+"' tests/ui/.env | tr -d '"'; } | sort -u | grep -v '^invalid@' | grep -v '^admin@' )
+        echo "$emails"
+        php tests/ui/seed.php "$UI_PASSWORD" $emails
+
+    # Every script which loads inc/header.inc.php redirects to the installer while the install folder exists.
+    - name: Start UNA
+      run: |
+        rm -rf install
+        nohup php -S 127.0.0.1:8080 -t . tests/ui/router.php > "$RUNNER_TEMP/php-server.log" 2>&1 &
+        for i in $(seq 1 30); do
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/login || true)
+          [ "$code" = 200 ] && exit 0
+          sleep 2
+        done
+        echo "UNA did not answer 200 on /login (last: $code)" >&2
+        cat "$RUNNER_TEMP/php-server.log"
+        exit 1
+
+    - name: Install Playwright
+      working-directory: tests/ui
+      run: |
+        npm ci
+        npx playwright install --with-deps chromium
+
+    - name: Run UI tests
+      working-directory: tests/ui
+      env:
+        CI: 'true'
+        baseUrl: ${{ env.UI_URL }}
+        userAdminPwd: ${{ env.UI_PASSWORD }}
+        userRegularPwd: ${{ env.UI_PASSWORD }}
+        userTomPwd: ${{ env.UI_PASSWORD }}
+      run: npm test
+
+    - name: Upload UI test results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ui-tests-results
+        retention-days: 7
+        path: |
+          tests/ui/results/
+          ${{ runner.temp }}/php-server.log
+        if-no-files-found: ignore

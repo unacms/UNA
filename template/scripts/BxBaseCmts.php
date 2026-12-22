@@ -206,6 +206,18 @@ class BxBaseCmts extends BxDolCmts
     }
 
     /**
+     * The block title for a web page: the number is an element that the comments JS
+     * (BxDolCmts::_updateCountLabels) changes when a comment is added or removed.
+     */
+    public function getCommentsBlockTitleHtml()
+    {
+        return _t($this->_aT['block_comments_title'], $this->_oTemplate->parseHtmlByName('comments_block_title_count.html', [
+            'js_object' => $this->_sJsObjName,
+            'count' => (int)$this->getCommentsCountAll(0, true)
+        ]));
+    }
+
+    /**
      * get full comments block with initializations
      */
     function getCommentsBlock($aBp = [], $aDp = [])
@@ -240,7 +252,7 @@ class BxBaseCmts extends BxDolCmts
         $sPostFormBottom = $this->getFormBoxPost($aBp, array_merge($aDp, ['type' => $this->_sDisplayType, 'position' => BX_CMT_PFP_BOTTOM]));
         $sJsContent = $this->getJsScript($aBp, $aDp);
 
-        $sBlockTitle = $this->getCommentsBlockTitle();
+        $sBlockTitle = $this->getCommentsBlockTitleHtml();
         $sBlockMenu = $this->_getControlsBox();
 
         /**
@@ -1396,7 +1408,8 @@ class BxBaseCmts extends BxDolCmts
             $sMsg = '';
             if(!isLogged()) {
                 $oPermalink = BxDolPermalinks::getInstance();
-                $sMsg = _t('_cmt_msg_login_required', $oPermalink->permalink('page.php?i=login'), $oPermalink->permalink('page.php?i=create-account'));
+                $sPrefix = bx_is_api() ? '/' : '';
+                $sMsg = _t('_cmt_msg_login_required', $sPrefix . $oPermalink->permalink('page.php?i=login'), $sPrefix . $oPermalink->permalink('page.php?i=create-account'));
             }
             else
                 $sMsg = $this->msgErrPostAllowed();

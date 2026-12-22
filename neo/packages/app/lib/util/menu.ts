@@ -711,4 +711,19 @@ export function getMenuSectionListItems<T extends MenuItem>(menu: (MenuWithItems
     return isMenuSectionList(menu) ? flattenMenuSections(items || []) : items;
 }
 
+/**
+ * A menu item with no `display_type` of its own takes the one its UNA config (`config_api`, a string
+ * or an object) names, with that config's `data` when the item has none. Other items come back as is.
+ */
+export function withConfigDisplayType<T extends MenuItem>(item: T): T {
+    if (!item || item.display_type || !item.config) return item;
+    const config = typeof item.config === 'string' ? strToObj(item.config) : item.config;
+    if (!config || typeof config !== 'object' || !config.display_type) return item;
+    return {
+        ...item,
+        display_type: config.display_type,
+        ...(item.data == null && config.data != null ? { data: config.data } : {}),
+    };
+}
+
 export { withMenuButtonParams } from 'app/lib/menu-button-params';

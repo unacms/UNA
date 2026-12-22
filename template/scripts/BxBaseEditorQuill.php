@@ -43,6 +43,8 @@ class BxBaseEditorQuill extends BxDolEditor
             if(!oTextarea.length || typeof({bx_var_editor_name}) == 'undefined')
                 return;
 
+            if ({bx_var_editor_name}.bxToolbarObserver)
+                {bx_var_editor_name}.bxToolbarObserver.disconnect();
             {bx_var_editor_name} = undefined;
 
             oTextarea.siblings('.ql-toolbar,.ql-container').remove();
@@ -220,7 +222,15 @@ class BxBaseEditorQuill extends BxDolEditor
             '_sys_txt_quill_tooltip_color',
             '_sys_txt_quill_tooltip_background',
             '_sys_txt_quill_tooltip_align',
+            '_sys_txt_quill_tooltip_align_left',
+            '_sys_txt_quill_tooltip_align_center',
+            '_sys_txt_quill_tooltip_align_right',
+            '_sys_txt_quill_tooltip_align_justify',
+            '_sys_txt_quill_tooltip_emoji',
+            '_sys_txt_quill_tooltip_show_html',
             '_sys_txt_quill_tooltip_header',
+            '_sys_show_more',
+            '_sys_show_less',
             '_sys_txt_quill_tooltip_embed',
             '_sys_txt_quill_tooltip_embed_popup_header',
             '_sys_txt_quill_tooltip_link_popup_header',

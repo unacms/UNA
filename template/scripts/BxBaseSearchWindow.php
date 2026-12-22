@@ -91,7 +91,14 @@ class BxBaseSearchWindow extends BxDol
             'ai' => $bAi ? 1 : 0,
             'chips' => $aParts['chips'],
             'results' => $aParts['results'],
-            'results_url' => $aParts['results_url'],
+            // the results page is the full results: no link to itself; Esc closes only the popup, so the keys hint is its alone
+            'bx_if:footer' => [
+                'condition' => $this->_sMode != 'page',
+                'content' => [
+                    'keys_class' => $bPage ? 'hidden' : 'hidden md:inline',
+                    'results_url' => $aParts['results_url'],
+                ],
+            ],
             'icon_search' => $this->_getIcon('search', 'size-5 text-gray-500 dark:text-gray-400'),
             'bx_if:close' => ['condition' => !$bPage, 'content' => []],
         ]);
@@ -408,6 +415,7 @@ class BxBaseSearchWindow extends BxDol
                 'bx_if:head' => [
                     'condition' => !($bOneGroup && $aTabs),
                     'content' => [
+                        'heading_level' => $this->_sMode === 'page' ? 2 : 3,
                         'title' => bx_process_output($aGroup['title']),
                         'bx_if:count' => [
                             'condition' => !$aTabs,

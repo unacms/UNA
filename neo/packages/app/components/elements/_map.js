@@ -1,3 +1,5 @@
+import { Suspense, useState } from 'react';
+import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
 import { DynamicFallback } from 'app/lib/dynamic-fallback';
 
@@ -10,10 +12,29 @@ import DataTable from './table';
 import Static from './static';
 import Mockup from './mockup';
 
+// Author, entry and actions arrive together in guest page HTML. Let the page
+// hydrate them together so a row cannot collapse as its neighbours load.
+// Client-only, modal and native rows keep their own loading boundary.
+function entryRow(Component) {
+    return function EntryRow(props) {
+        const row = <Component {...props} />;
+        const hydrated = useHydrated();
+        // A sidebar row moved into the list after hydration is a new mount.
+        // Only the original server rows should suspend with the page.
+        const [serverRow] = useState(() => !hydrated && (
+            // Keep the server's "Posted in" card in place while its chunk loads.
+            (props.sidebar && props.type === 'profiles_list' && !!props.data?.guest_context) ||
+            props.extraProps?.guestGallery || (props.extraProps?.initialGuestProfile
+                && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type))
+        ));
+        return (props.initialGuestEntry && props.type !== 'browse_simple') || serverRow ? row : <Suspense fallback={null}>{row}</Suspense>;
+    };
+}
+
 // Everything else is its own chunk: fetched when a page renders it, and
 // preloaded in the HTML when it was rendered during SSR (see lib/dynamic-fallback.js).
 const Browse = dynamic(() => import('./browse'), { loading: DynamicFallback });
-const BrowseSimple = dynamic(() => import('./browse-simple'), { loading: DynamicFallback });
+const BrowseSimple = entryRow(dynamic(() => import('./browse-simple')));
 const BrowseList = dynamic(() => import('./browse-list'), { loading: DynamicFallback });
 const Form = dynamic(() => import('./form'), { loading: DynamicFallback });
 const Msg = dynamic(() => import('./msg'), { loading: DynamicFallback });
@@ -21,16 +42,16 @@ const Informer = dynamic(() => import('./informer'), { loading: DynamicFallback 
 const Onboarding = dynamic(() => import('./onboarding'), { loading: DynamicFallback });
 const Login = dynamic(() => import('./login'), { loading: DynamicFallback });
 const Redirect = dynamic(() => import('./redirect'), { loading: DynamicFallback });
-const EntityPoll = dynamic(() => import('./entity-poll'), { loading: DynamicFallback });
+const EntityPoll = entryRow(dynamic(() => import('./entity-poll')));
 const EntityAttachments = dynamic(() => import('./entity-attachments'), { loading: DynamicFallback });
 const MarketAttachments = dynamic(() => import('./market-attachments'), { loading: DynamicFallback });
-const EntityAuthor = dynamic(() => import('./entity-author'), { loading: DynamicFallback });
-const EntityActions = dynamic(() => import('./entity-actions'), { loading: DynamicFallback });
-const EntityInfo = dynamic(() => import('./entity-info'), { loading: DynamicFallback });
+const EntityAuthor = entryRow(dynamic(() => import('./entity-author')));
+const EntityActions = entryRow(dynamic(() => import('./entity-actions')));
+const EntityInfo = entryRow(dynamic(() => import('./entity-info')));
 const EntityCover = dynamic(() => import('./entity-cover'), { loading: DynamicFallback });
 const ProfileMenu = dynamic(() => import('./profile-menu'), { loading: DynamicFallback });
 const CategoriesList = dynamic(() => import('./categories-list'), { loading: DynamicFallback });
-const FeedItem = dynamic(() => import('./feed-item'), { loading: DynamicFallback });
+const FeedItem = entryRow(dynamic(() => import('./feed-item')));
 const ProfileSwitcher = dynamic(() => import('./profile-switcher'), { loading: DynamicFallback });
 const ProfileContacts = dynamic(() => import('./contacts'), { loading: DynamicFallback });
 const SimpleList = dynamic(() => import('./simple-list'), { loading: DynamicFallback });
@@ -38,11 +59,11 @@ const Lang = dynamic(() => import('./lang'), { loading: DynamicFallback });
 const Menu = dynamic(() => import('./menu'), { loading: DynamicFallback });
 const Grid = dynamic(() => import('./grid'), { loading: DynamicFallback });
 const MultiPostForm = dynamic(() => import('./multi-post-form'), { loading: DynamicFallback });
-const Comments = dynamic(() => import('./comments'), { loading: DynamicFallback });
+const Comments = entryRow(dynamic(() => import('./comments')));
 const CommentContent = dynamic(() => import('./comment-content'), { loading: DynamicFallback });
-const ProfileList = dynamic(() => import('./profiles-list'), { loading: DynamicFallback });
+const ProfileList = entryRow(dynamic(() => import('./profiles-list')));
 const Logout = dynamic(() => import('./logout'), { loading: DynamicFallback });
-const EntityText = dynamic(() => import('./entity-text'), { loading: DynamicFallback });
+const EntityText = entryRow(dynamic(() => import('./entity-text')));
 EntityText.checkEmpty = entityTextCheckEmpty;
 const AiAgent = dynamic(() => import('./ai_agent'), { loading: DynamicFallback });
 const AiAgentsAdmin = dynamic(() => import('./ai_agents_admin'), { loading: DynamicFallback });

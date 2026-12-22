@@ -34,6 +34,15 @@
         --neo-shadow-modal-deep: inset 0 0 0 1px rgb(var(--surface-edge-more)), 0 12px 24px -6px rgb(0 0 0 / 0.55), 0 24px 48px -12px rgb(0 0 0 / 0.65);
     }
 }
+/* GlassLayer reads the thumb's palette colour independently of the track underneath. */
+.neo-switch-thumb {
+    --glass-tint: rgb(var(--white));
+}
+@media (forced-colors: active) {
+    .neo-switch-track { outline: 1px solid ButtonText; }
+    .neo-switch-thumb { background: ButtonText !important; }
+}
+
 @media (forced-colors: active) {
     .shadow-block-outline,
     .shadow-card-outline,
@@ -522,6 +531,15 @@ html {
     scrollbar-color: rgb(var(--border)) rgb(var(--muted) / 0.5);
     min-height: 100%;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* A modal's scroll lock (react-remove-scroll) sets overflow:hidden and a scrollbar margin on body. html is
+   the scroller here, so that overflow doesn't propagate to the viewport: body becomes the sticky scrollport
+   at scrollTop 0 and sticky sidebars jump back to their natural (off-screen) place. Wheel and touch stay
+   locked by RemoveScroll's handlers; the gutter is already reserved by scrollbar-gutter. */
+html body[data-scroll-locked] {
+    overflow: visible !important;
+    margin-right: 0 !important;
 }
 
 /* Viewport-locked pages (tasks-home): the page block is the scroller, not the document.
@@ -1324,7 +1342,7 @@ webview {
     display: inline-block;
     position: relative;
 }
-.neo-count-num > span {
+.neo-count-num > :where(span) {
     display: inline-block;
 }
 .neo-count-out-up,
@@ -1332,6 +1350,9 @@ webview {
     position: absolute;
     inset-inline-start: 0;
     top: 0;
+}
+.neo-count-num > [data-previous-count]::before {
+    content: attr(data-previous-count);
 }
 .neo-count-in-up {
     animation: neo-count-in-up 350ms cubic-bezier(0.2, 0, 0, 1) both;
@@ -1612,6 +1633,38 @@ webview {
 /* Compact UI density mode (`data-density="compact"` on <html>, toggled in Accessibility / Display preferences).
    Tightens card/block paddings, vertical stack gaps, and list/menu row rhythm to match UNA's Compact mode. */
 :root[data-density='compact'] {
-    --spacing: 0.21875rem;
+    /* UNA's compact layout unit also sizes server-rendered splash artwork. */
+    --bx-density-unit: 0.21875rem;
+    --spacing: var(--bx-density-unit);
+    --neo-block-padding-large: var(--neo-block-padding-large-compact);
 }
+
+/* iOS 27 vertical top/bottom specular highlight for WebGL2 Liquid Glass surfaces.
+ * Shown only once WebGL2 glass is ready; scales with the host during hover swell,
+ * press bounce, and pointer gel pull. Intensity is scaled by --neo-glass-vh (0..1). */
+.neo-glass-vertical-rim {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.85 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.38 * var(--neo-glass-vh, 1)));
+}
+[data-glass-ready] > .neo-glass-vertical-rim {
+    opacity: 1;
+}
+:where(.dark, [data-theme='dark']) [data-glass-ready] > .neo-glass-vertical-rim,
+[data-glass-ready][data-glass-tone='dark'] > .neo-glass-vertical-rim {
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.34 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.14 * var(--neo-glass-vh, 1)));
+}
+[data-glass-ready] > .neo-glass-vertical-rim[data-glass-material='tinted'] {
+    box-shadow:
+        inset 0 1px 0.5px 0 rgb(255 255 255 / calc(0.45 * var(--neo-glass-vh, 1))),
+        inset 0 -1px 0.5px 0 rgb(255 255 255 / calc(0.20 * var(--neo-glass-vh, 1)));
+}
+
 

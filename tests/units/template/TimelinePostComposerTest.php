@@ -35,6 +35,17 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
     {
         $sCss = str_replace("\r", '', file_get_contents(__DIR__ . '/../../../modules/boonex/timeline/template/css/post.css'));
         $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-html-editor \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
+        // Quill rings its wrapper (template/css/tailwind.css), which sat as a second ring inside the text box's.
+        $this->assertMatchesRegularExpression('/#bx_timeline_post #bx-form-element-text \.bx-form-input-wrapper \{[^}]*box-shadow: none !important;[^}]*outline: none !important;/', $sCss);
+    }
+
+    /** The upload bar does not move the tools, and the files keep a distance from the text box only when there are some. */
+    public function testUploadingKeepsTheToolsInPlaceAndTheFilesApart(): void
+    {
+        $sCss = self::read('modules/boonex/timeline/template/css/post.css');
+        $this->assertStringContainsString('.bx-tl-composer-tools { position: relative; }', $sCss);
+        $this->assertMatchesRegularExpression('/\.bx-tl-composer-tools \.uploader_progress \{[^}]*position: absolute;[^}]*top: 100%;/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx_timeline_post \.bx-tl-composer-body > \.bx-form-element-wrapper:has\(\.bx-form-input-files-result > \*\) \{\s*padding-block-start: \.5rem;/', $sCss);
     }
 
     public function testComposerRendersItsCloseButtonOnEveryFormRender(): void
@@ -49,6 +60,33 @@ class TimelinePostComposerTest extends \PHPUnit\Framework\TestCase
             '#sys-cpf-form .bx-tl-composer-actions .sys-cpf-close',
             self::read('modules/boonex/timeline/template/css/post.css')
         );
+    }
+
+    public function testQuillLoadsTheTooltipsUsedByItsToolbar(): void
+    {
+        $sEditor = self::read('template/scripts/BxBaseEditorQuill.php');
+        preg_match_all("/_t\('(_sys_txt_quill_tooltip_[a-z0-9_]+)'\)/", self::read('inc/js/editor.quill.js'), $aKeys);
+        $this->assertContains('_sys_txt_quill_tooltip_align_left', $aKeys[1]);
+        foreach (array_unique($aKeys[1]) as $sKey)
+            $this->assertStringContainsString("'$sKey'", $sEditor);
+    }
+
+    public function testQuillKeepsStudioControlsAndKeyboardAccessInNarrowEditors(): void
+    {
+        $sJs = self::read('inc/js/editor.quill.js');
+        $sEditor = self::read('template/scripts/BxBaseEditorQuill.php');
+        $sCss = self::read('template/css/editor.quill.css');
+
+        $this->assertStringContainsString("header.replaceChildren(icon('type'), icon('chevron-down'))", $sJs);
+        $this->assertStringContainsString('align.options.append(direction)', $sJs);
+        $this->assertStringContainsString("more.type = 'button'", $sJs);
+        $this->assertStringContainsString("more.setAttribute('aria-expanded', String(open))", $sJs);
+        foreach (['_sys_show_more', '_sys_show_less'] as $sKey)
+            $this->assertStringContainsString("'$sKey'", $sEditor);
+        $this->assertStringContainsString('bxToolbarObserver.observe(toolbar)', $sJs);
+        $this->assertStringContainsString('bxToolbarObserver.disconnect()', $sEditor);
+        $this->assertStringContainsString(':not(.bx-ql-open) .bx-ql-extra', $sCss);
+        $this->assertStringNotContainsString('.ql-picker-item::before', $sCss, 'The text style choices keep their labels.');
     }
 
     public function testEmptyToolbarEditorJsHidesBlockToolbar(): void

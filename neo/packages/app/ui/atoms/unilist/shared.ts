@@ -72,8 +72,8 @@ export type UniListProps<T = any> = {
     scrollProps?: { headerHeight?: number; [key: string]: unknown }
 
     // Web only (ignored on native)
-    /** 'simple' = single column list, else grid. */
-    mode?: 'simple' | '' | string
+    /** 'simple' = single column, 'stacked' = variable-height cards with layout insets, else grid. */
+    mode?: 'simple' | 'stacked' | '' | string
     /** Fixed height → own scroller; none → window scroll. */
     height?: number | string
     useWindowScroll?: boolean
@@ -85,6 +85,8 @@ export type UniListProps<T = any> = {
     paddingTop?: number | string
     /** Extra Virtuoso `components`. */
     components?: Record<string, any>
+    /** Extra className applied to the single-column list container (`mode="simple"` / `no_scroll`). */
+    listClassName?: string
     /** Plain column, no virtualization. */
     no_scroll?: boolean
     flowLayout?: boolean
@@ -125,7 +127,7 @@ export const REVEAL_DELAY_MS = 50
 /** Handled only by index.web.tsx; must never reach LegendList. */
 export const WEB_ONLY_PROPS = [
     'mode', 'height', 'useWindowScroll', 'sortable', 'onSort',
-    'scrollToLastItem', 'paddingTop', 'components', 'no_scroll', 'flowLayout',
+    'scrollToLastItem', 'paddingTop', 'components', 'listClassName', 'no_scroll', 'flowLayout',
 ]
 
 /**
@@ -137,7 +139,7 @@ export const NATIVE_ONLY_PROPS = [
     'keyboardBottomOffset', 'estimatedItemSize', 'refreshControl', 'progressViewOffset', 'scrollProps',
     'contentContainerStyle', 'contentContainerClassName',
     'maxToRenderPerBatch', 'initialNumToRender', 'initialScrollIndex', 'numColumns',
-    'keyExtractor', 'extraData', 'keyboardShouldPersistTaps', 'keyboardDismissMode',
+    'keyExtractor', 'extraData', 'keyboardShouldPersistTaps', 'keyboardDismissMode', 'automaticallyAdjustKeyboardInsets',
     'onScrollBeginDrag', 'onScrollEndDrag', 'onMomentumScrollBegin', 'onMomentumScrollEnd',
 ]
 

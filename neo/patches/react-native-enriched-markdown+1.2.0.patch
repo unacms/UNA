@@ -1,0 +1,40 @@
+diff --git a/node_modules/react-native-enriched-markdown/lib/module/web/EnrichedMarkdownText.js b/node_modules/react-native-enriched-markdown/lib/module/web/EnrichedMarkdownText.js
+--- a/node_modules/react-native-enriched-markdown/lib/module/web/EnrichedMarkdownText.js
++++ b/node_modules/react-native-enriched-markdown/lib/module/web/EnrichedMarkdownText.js
+@@ -1,6 +1,6 @@
+ "use strict";
+
+-import { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
++import { use, useState, useEffect, useMemo, useSyncExternalStore } from 'react';
+ import { normalizeMarkdownStyle } from "../normalizeMarkdownStyle.web.js";
+ import { zeroTrailingMargins, parseErrorFallbackStyle, buildStyles } from "./styles.js";
+ import { isParserReady, loadParser, parseMarkdownSync, subscribeParserReady } from "./parseMarkdown.js";
+@@ -24,10 +24,17 @@
+
+ // `ast` is null when the parse threw; `error` is what it threw.
+
+-// The server never loads the WASM, so hydration starts from "not ready" too.
++// Opt-in for server documents. React must see the same parsed content during
++// hydration. Only the parser is shared, never the document or its parse tree.
++let initialLoad;
++function initialParser() {
++  return initialLoad ??= loadParser().then(() => true, () => false);
++}
++
+ const isParserReadyOnServer = () => false;
+ export const EnrichedMarkdownText = ({
+   markdown,
++  renderOnServer = false,
+   markdownStyle = {},
+   md4cFlags = {},
+   linkRecognition,
+@@ -69,7 +76,8 @@
+   const inlineCodeLinkRegex = linkRecognition?.inlineCode;
+   const textLinkKey = textLinkRegex?.toString() ?? null;
+   const inlineCodeLinkKey = inlineCodeLinkRegex?.toString() ?? null;
+-  const parserReady = useSyncExternalStore(subscribeParserReady, isParserReady, isParserReadyOnServer);
++  const ready = useSyncExternalStore(subscribeParserReady, isParserReady, isParserReadyOnServer);
++  const parserReady = ready || (renderOnServer && use(initialParser()));
+
+   // Only the first load waits; once the WASM is up, every render parses the
+   // markdown it was given, so no commit shows empty or previous content.

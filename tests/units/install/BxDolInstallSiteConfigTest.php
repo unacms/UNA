@@ -11,6 +11,7 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
      * replace the default icon set, or are for developers and migrations.
      */
     private const NEVER_PRESELECTED = array(
+        'orgs', 'editor', 'messenger', 'albums',
         'invites', 'fontawesome', 'intercom', 'markerio', 'google_tagmanager', 'shopify', 'snipcart', 'xero',
         'opencv', 'elasticsearch', 'profiler', 'developer', 'dolphin_migration', 'se_migration',
         'drupal', 'azrb2c', 'azrcon', 'cidaascon', 'oktacon', 'cas', 'dolcon', 'facebook_connect', 'googlecon',
@@ -74,6 +75,7 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         $aOrder = array_column($oTools->getInstallOrder($oTools->getModules('module'), BxDolInstallSiteConfig::$aStarterModules, BX_INSTALL_FIRST_MODULE), 'home_uri');
 
         $this->assertSame('persons', $aOrder[0]);
+        $this->assertContains('photos', $aOrder);
         foreach (BxDolInstallSiteConfig::$aStarterModules as $sUri)
             $this->assertContains($sUri, $aOrder);
         $this->assertSame(array(), array_values(array_intersect($aOrder, self::NEVER_PRESELECTED)), 'a starter app depends on a module that must not be preselected');
@@ -214,6 +216,27 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         foreach (array('Database access denied', 'Database select failed', 'Database host failed', 'Database not allowed', 'Database connect failed') as $sCase)
             $this->assertStringContainsString("'" . $sCase . "' => array ('msg' =>", $sSource);
         $this->assertStringNotContainsString("=> true;\n                \$aErrorFields[BX_INSTALL_ERR_GENERAL] = \$this->_aDbErrorMap", $sSource);
+    }
+
+    public function testStepResponseDoesNotReturnSubmittedValues(): void
+    {
+        self::load();
+        $o = $this->getMockBuilder(BxDolInstallSiteConfig::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['checkConfig', 'processConfigDataDb', 'processConfigDataHeader'])
+            ->getMock();
+        $o->expects($this->exactly(2))->method('checkConfig')->willReturn([]);
+        $o->method('processConfigDataDb')->willReturnOnConsecutiveCalls(
+            ['db_password' => 'Check password', 'general' => 'Access denied'], []
+        );
+        $o->method('processConfigDataHeader')->willReturn(['general' => 'Cannot write &lt;file&gt;']);
+        $aInput = ['admin_password' => 'omitted1', 'db_password' => 'omitted2'];
+        $this->assertSame(['ok' => false, 'step' => 'database', 'errors' => [
+            'db_password' => 'Check password', 'general' => 'Access denied'
+        ]], $o->submitSteps($aInput));
+        $this->assertSame(['ok' => false, 'step' => 'site', 'errors' => [
+            'general' => 'Cannot write <file>'
+        ]], $o->submitSteps($aInput));
     }
 
     public function testQueueNeedsItsToken(): void

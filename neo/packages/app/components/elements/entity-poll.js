@@ -2,7 +2,7 @@ import { View, Row } from 'app/design/view';
 import Image, { POST_ENTRY_COVER_SIZES, POST_ENTRY_COVER_WIDTH_CAP } from 'app/ui/atoms/image';
 import { getCoverAspectClass } from 'app/lib/image/upload-settings';
 import { Text, H1C } from 'app/design/typography';
-import { appSetting, getYouTubeVideoId } from 'app/lib/util'
+import { appSetting, cn, getYouTubeVideoId } from 'app/lib/util'
 import Video from 'app/ui/atoms/video';
 import Youtube from 'app/ui/molecules/content/youtube'
 import { fetcher } from 'app/lib/fetcher';
@@ -14,6 +14,7 @@ import { NeoButton } from 'app/design/controls'
 import { BlockWrapper } from 'app/components/block-wrapper'
 
 function Results({ data }) {
+    const { t } = useTranslation()
     if (data) {
         const backgroundColor = appSetting('theme', 'profile_colors');
         const backgroundColor2 = backgroundColor.map(color => getColor(color));
@@ -36,7 +37,7 @@ function Results({ data }) {
                                             {item2.title}
                                         </Text>
                                         <Text className="font-medium flex-wrap w-full text-popover-foreground  text-xs">
-                                            {item2.width} ({item2.votes.count} votes)
+                                            {item2.width} ({t('poll_vote_count', { count: Number(item2.votes.count) })})
                                         </Text>
                                     </View>
                                 </Row>
@@ -98,7 +99,7 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
             {(!data.is_hidden_results && totalVotes > 0) && (
                 
                     <NeoButton
-                        label={state.isShowResults ? "Show poll" : "Show results"}
+                        label={state.isShowResults ? t('poll_show_poll') : t('poll_show_results')}
                         controlSize="small"
                         classNames={{ root: 'self-center' }}
                         onPress={() => dispatch({ type: 'TOGGLE_RESULTS' })}
@@ -110,13 +111,17 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
             {state.isShowResults && <Results data={state.results} />}
 
             {!!data.subentries && !state.isShowResults && data.subentries.map((item2, index) => (
-                <Row key={`lbl-${index}`} className={` items-center border border-border/60 bg-card web:hover:border-ring web:hover:ring rounded-lg ${state.isVoted ? 'opacity-50 web:hover:ring-0' : ' web:active:bg-muted'}`}>
+                <Row key={`lbl-${index}`} className={cn(
+                    'items-center border border-border/60 bg-card rounded-lg',
+                    state.isVoted && 'opacity-50',
+                    !disabled && !state.isVoted && 'web:hover:border-ring web:hover:ring web:active:bg-muted',
+                )}>
                     <RadioButton
                         value={item2.entry_id}
                         status={item2.id == state.value ? 'checked' : 'unchecked'}
                         title={item2.title}
                         disabled={state.isVoted || disabled}
-                        onPress={() => vote(item2.id, results_url)}
+                        onPress={disabled || state.isVoted ? undefined : () => vote(item2.id, results_url)}
                     />
                 </Row>
             ))}
@@ -124,7 +129,18 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
     );
 }
 
-export default function ElementEntityPoll({ data, block, blockWrapperProps }) {
+export default function ElementEntityPoll({ data, block, blockWrapperProps, priorityCover }) {
+    if (Array.isArray(data.guest_polls)) {
+        return (
+            <BlockWrapper {...blockWrapperProps}>
+                <View className="gap-2">
+                    {data.guest_polls.map(poll => (
+                        <PollItem key={poll.id} data={poll} showTitle disabled />
+                    ))}
+                </View>
+            </BlockWrapper>
+        );
+    }
     const videoId = data.video_embed && getYouTubeVideoId(data.video_embed) || null;
     return (
         <BlockWrapper {...blockWrapperProps}><View className="w-full">
@@ -142,6 +158,7 @@ export default function ElementEntityPoll({ data, block, blockWrapperProps }) {
                             alt={data.title}
                             className="u-cover"
                             view="cover"
+                            {...(priorityCover ? { priority: 'high', loading: 'eager' } : {})}
                             sizes={POST_ENTRY_COVER_SIZES}
                             optimizedWidthCap={POST_ENTRY_COVER_WIDTH_CAP}
                         />

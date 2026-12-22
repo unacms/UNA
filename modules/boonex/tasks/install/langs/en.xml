@@ -670,6 +670,7 @@
     <string name="_bx_tasks_txt_empty_title"><![CDATA[No tasks yet]]></string>
     <string name="_bx_tasks_txt_delete_task_list"><![CDATA[Delete task list]]></string>
     <string name="_bx_tasks_txt_new_task"><![CDATA[New task]]></string>
+    <string name="_bx_tasks_txt_home_empty"><![CDATA[You have no tasks yet. Tasks are kept in groups and other communities: open the Tasks tab of one you are a member of, or use New task.]]></string>
     <string name="_bx_tasks_txt_total"><![CDATA[Total: {0}]]></string>
     <string name="_bx_tasks_txt_estimate"><![CDATA[Estimate: {0}]]></string>
     <string name="_bx_tasks_txt_set"><![CDATA[set...]]></string>

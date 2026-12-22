@@ -700,3 +700,31 @@
  * Next loads customization/design/styles/global.css + global.web.css immediately after this sheet
  * — see apps/next/app/layout.js. Use those for extra @theme / @utility / @layer or plain CSS.
  */
+
+/* The guest tab row moves from the section to the page header at hydration.
+ * Reserve its slot above the content from the first paint, with the live row in
+ * that slot. No row is reserved where Studio supplies no tabs or hides the bar. */
+:root {
+    --neo-section-tabs-height: --spacing(14);
+}
+@media (width < theme(--breakpoint-lg)) {
+    .cnt-root:has(> main > .guest-section-shell > .header-fixed .conductor-tabs) {
+        --neo-tabs-reserve: var(--neo-section-tabs-height);
+        margin-block-start: var(--neo-tabs-reserve);
+    }
+    .guest-section-shell > .header-fixed {
+        margin-block-start: calc(-1 * var(--neo-tabs-reserve, 0px));
+    }
+}
+
+/* Give a short profile the same scroll room as the cover driver before its
+ * first measurement. The driver's measured inline height then takes over. */
+.guest-profile-content {
+    --neo-profile-top: var(--neo-profile-header);
+    min-height: calc(100dvh - var(--neo-profile-top) - var(--neo-profile-strip) - var(--neo-section-tabs-height));
+}
+@media (width < theme(--breakpoint-lg)) {
+    .guest-profile-content {
+        --neo-profile-top: 0px;
+    }
+}

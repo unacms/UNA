@@ -580,13 +580,23 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 
             $a = BxDolService::call($aModule['name'], 'get_participating_profiles', array($oProfile->id()));
 
-            // for an organization we should treat the organization profile itself as a participant of itself
-            // to be able to post into an organization's context while being logged as that organization
-            if ($aModule['name'] == 'bx_organizations' && $oProfile->getModule() == 'bx_organizations') $a = array_merge($a, [$oProfile->id()]);
+            if (!is_array($a))
+                $a = [];
+
+            // Include the organization itself before excluding archived contexts.
+            if ($aModule['name'] == 'bx_organizations' && $oProfile->getModule() == 'bx_organizations')
+                $a[] = $oProfile->id();
+
+            if ($a && is_object($oModule->_oDb) && method_exists($oModule->_oDb, 'getArchivedProfileIds'))
+                $a = array_diff($a, $oModule->_oDb->getArchivedProfileIds($a));
 
             $aSpaces = array();       
             foreach ($a as $iProfileId) {
                 if (!($o = BxDolProfile::getInstance($iProfileId)))
+                    continue;
+
+                // an archived context (#6035) takes no new content; content already in it keeps its value, see _validatePrivacyField
+                if ($o->getStatus() == BX_PROFILE_STATUS_HIDDEN)
                     continue;
 
                 // check whether a profile is allowed to post this type of content to a context

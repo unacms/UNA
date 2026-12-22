@@ -1784,19 +1784,30 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         return $aResult;
     }
 
+    /**
+     * "Page not found" for the redirect page. The site gets the 404 page; the apps (api.php) get it as an API message,
+     * since ending the request here would leave api.php without a body.
+     */
+    protected function _getRedirectNotFound()
+    {
+        if (bx_is_api())
+            return [bx_api_get_msg('_sys_request_page_not_found_cpt')];
+
+        BxDolTemplate::getInstance()->displayPageNotFound();
+        exit;
+    }
+
     public function serviceRedirect($sUrl = false)
     {
-        if (!getParam('sys_confirmation_before_redirect')) {
-            BxDolTemplate::getInstance()->displayPageNotFound();
-            exit;
-        }
+        if (!getParam('sys_confirmation_before_redirect'))
+            return $this->_getRedirectNotFound();
 
         if (false === $sUrl)
             $sUrl = bx_get('url');
 
-        if (!$sUrl || !preg_match('@^https?://@', $sUrl)) {
-            http_response_code(500);
-            return MsgBox(_t('_error occured'));
+        // nothing to go to (no url, or not a web address): the page doesn't exist, it isn't a server error
+        if (!$sUrl || !is_string($sUrl) || !preg_match('@^https?://@', $sUrl)) {
+            return $this->_getRedirectNotFound();
         }
         else {
 
@@ -1982,6 +1993,37 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
     {
         header('Content-Type: application/xml; charset=utf-8');
         echo BxDolSitemap::getInstance()->getSitemapXml();
+        exit;
+    }
+
+    public function serviceLlmsTxt()
+    {
+        $this->_serveGuestDiscovery(false);
+    }
+
+    public function serviceArdJson()
+    {
+        $this->_serveGuestDiscovery(true);
+    }
+
+    protected function _serveGuestDiscovery(bool $bManifest): void
+    {
+        $oSitemap = BxDolSitemap::getInstance();
+        if(!$oSitemap->isDiscoveryAvailable()) {
+            http_response_code(404);
+            header('Cache-Control: no-store');
+            exit;
+        }
+
+        header('Vary: Host', false);
+        if($bManifest) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($oSitemap->getResourceManifest(), JSON_UNESCAPED_SLASHES);
+        }
+        else {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo $oSitemap->getSiteGuide();
+        }
         exit;
     }
 

@@ -146,26 +146,16 @@ class BxMediaModule extends BxDolModule
      */
     public function serviceIncludeJs ()
     {
-        $this->_oTemplate->addJs([
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-preview.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-transform.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-crop.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-resize.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-file-validate-size.min.js',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-file-validate-type.min.js',
-            'BxMediaEditor.js',
-            'BxMediaUploader.js',
-            'BxMediaChanger.js',
-        ]);
+        // The head injection runs on every page. A guest form or editable image
+        // requests the assets itself, including forms opened after page load.
+        if(isLogged())
+            $this->addEditorAssets();
+    }
 
-        $this->_oTemplate->addCss([
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond.min.css',
-            BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'filepond/|filepond-plugin-image-preview.min.css',
-            'main.css',
-            'media-editor.css',
-        ]);
-
+    public function addEditorAssets()
+    {
+        $this->_oTemplate->addJs($this->_oConfig->getEditorScripts());
+        $this->_oTemplate->addCss($this->_oConfig->getEditorStyles());
         $this->_oTemplate->addJsTranslation($this->_oConfig->getEditorTranslations());
     }
 }

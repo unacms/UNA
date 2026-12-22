@@ -65,7 +65,7 @@ class BxBaseMenuFooter extends BxTemplMenu
             $sResult .= $this->getSoundsMenu();
 
         if($this->_isItemShown('accessibility')) {
-            $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY);
+            $sResult .= BxTemplFunctions::getInstance()->getAccessibilityMenu(self::POPUP_ACCESSIBILITY, $this->getButtonStyle());
         }
 
         if($this->_isItemShown('edit_mode'))
@@ -179,16 +179,19 @@ class BxBaseMenuFooter extends BxTemplMenu
                     break;
 
                 case 'switch_template':
-                    $aTemplates = get_templates_array(true, true);
+                    // The base menu already resolved Studio's Icon only setting, including the no-icon fallback.
+                    if(!$this->_bIsApi && $aItem['bx_if:title']['condition']) {
+                        $aTemplates = get_templates_array(true, true);
+                        $sTemplateTitle = $aTemplates[$this->_oTemplate->getCode()] ?? '';
+                        $sTitle = _t('_sys_menu_item_title_switch_template_mask', $aItem['title'], $sTemplateTitle);
+                        $aItems[$iKey]['title'] = $sTitle;
+                        $aItems[$iKey]['bx_if:title']['content']['title'] = $sTitle;
+                    }
 
-                    $sTemplateName = $this->_oTemplate->getCode();                    
-                    $sTemplateTitle = isset($aTemplates[$sTemplateName]) ? $aTemplates[$sTemplateName] : '';
-
-                    $sTitle = _t('_sys_menu_item_title_switch_template_mask', $aItems[$iKey]['title'], $sTemplateTitle);
-
-                    $aItems[$iKey]['title'] = $sTitle;
-                    $aItems[$iKey]['bx_if:title']['condition'] = (bool)$sTitle;
-                    $aItems[$iKey]['bx_if:title']['content']['title'] = $sTitle;
+                    // Opens its menu at itself, as the language switcher (bx_menu_popup marks it expanded); in the
+                    // account menu that menu stays open under it (bx_menu_popup_inline).
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false"';
                     break;
 
                 /**
@@ -196,11 +199,13 @@ class BxBaseMenuFooter extends BxTemplMenu
                  * names each one. The item's system title names the button.
                  */
                 case 'color_scheme':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-color-scheme-switch="1"';
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-color-scheme-switch="1"';
                     break;
 
                 case 'sounds':
-                    $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
+                    if(!$this->_bIsApi)
+                        $aItems[$iKey]['attrs'] .= ' aria-haspopup="menu" aria-expanded="false" data-bx-sounds-switch="1"';
                     break;
 
                 // The apps draw their own switch (no `attrs` there).
@@ -255,36 +260,37 @@ class BxBaseMenuFooter extends BxTemplMenu
         $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
         $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage] ?? $sLanguage);
         // The name starts with the code it shows, so speech users can say what they see (WCAG 2.5.3 Label in Name).
-        $sName = mb_strtoupper($sLanguage) . ', ' . $sLabel;
+        $bShowCode = empty($a['icon_only']);
+        $sName = $bShowCode ? mb_strtoupper($sLanguage) . ', ' . $sLabel : $sLabel;
         $sTitle = $this->_oTemplate->parseHtmlByName('menu_footer_language.html', [
             'code' => bx_process_output($sLanguage)
         ]);
 
         $a['title'] = $sTitle;
-        $a['bx_if:title']['condition'] = true;
+        $a['bx_if:title']['condition'] = $bShowCode;
         $a['bx_if:title']['content']['title'] = $sTitle;
-        $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' title="' . bx_html_attribute($sLabel) . '" aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
+        $a['title_attr'] = bx_html_attribute($sLabel);
+        $a['attrs'] = preg_replace('/ (title|aria-label)="[^"]*"/', '', $a['attrs']) . ' aria-label="' . bx_html_attribute($sName) . '" aria-haspopup="menu" aria-expanded="false"';
 
         return $a;
     }
 
-    /**
-     * The Powered by badge is the UNA logo alone: its name shows above it on hover and keyboard focus (bx_if:tooltip in
-     * menu_footer.html), not as the browser's tooltip. Every item sets the block, so the template always parses it.
-     * The apps name the badge themselves (title_attr, _getMenuItemAPI).
-     */
+    /** Use the shared tooltip for the language code and icon controls in both footer locations. */
     protected function _addTooltip ($a)
     {
         if($this->_bIsApi)
             return $a;
 
-        $bBadge = $a['name'] == 'powered_by';
-        if($bBadge && !empty($a['attrs']))
-            $a['attrs'] = preg_replace('/ title="[^"]*"/', '', $a['attrs']);
+        $bLanguage = $a['name'] == 'switch_language';
+        $sTooltip = '';
+        if($bLanguage || $a['name'] == 'powered_by' || !empty($a['icon_only']) || empty($a['bx_if:title']['condition'])) {
+            $sTooltip = $bLanguage ? $a['title_attr'] : $this->_getMenuTitle($a);
+            $a['attrs'] = preg_replace('/ title="[^"]*"/', '', $a['attrs'] ?? '');
+        }
 
         $a['bx_if:tooltip'] = [
-            'condition' => $bBadge,
-            'content' => ['tooltip' => $bBadge ? bx_process_output(_t('_sys_txt_powered_by_una')) : ''],
+            'condition' => $sTooltip !== '',
+            'content' => ['tooltip' => $sTooltip],
         ];
 
         return $a;
@@ -357,8 +363,21 @@ class BxBaseMenuFooter extends BxTemplMenu
         }
 
         // The apps show their language switcher with the site's languages only (the item is sent while there are two or more, see _isVisible).
-        if($a['name'] == 'switch_language')
-            $aResult['languages'] = array_keys(BxDolLanguagesQuery::getInstance()->getLanguages(false, true));
+        if($a['name'] == 'switch_language') {
+            $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+            $aResult['languages'] = array_keys($aLanguages);
+            if(!isLogged())
+                foreach($aLanguages as $sCode => $sLanguage)
+                    $aResult['language_labels'][$sCode] = _t('_sys_menu_item_title_switch_language_current', $sLanguage);
+        }
+
+        if($a['name'] == 'color_scheme' && !isLogged()) {
+            $aResult['title_attr'] = $aResult['title'] ?: _t($a['title_system'] ?? '_sys_menu_item_title_system_color_scheme');
+            foreach(BxTemplFunctions::getInstance()->getColorSchemeOptions() as $aOption) {
+                $aOption['icon'] = BxDolIconset::getObjectInstance()->getIcon($aOption['icon']);
+                $aResult['color_schemes'][] = $aOption;
+            }
+        }
 
         if(!$this->_isTextItem($a))
             return $aResult;
@@ -441,11 +460,15 @@ class BxBaseMenuFooter extends BxTemplMenu
                 break;
 
             case 'color_scheme':
-                $bResult = BxTemplFunctions::getInstance()->isColorSchemeSwitchable();
+                // NEO changes its own colour scheme independently of the site's PHP template.
+                $bResult = $this->_bIsApi || BxTemplFunctions::getInstance()->isColorSchemeSwitchable();
                 break;
 
             case 'sounds':
-                $bResult = BxDolSounds::getInstance()->isOn('site');
+                $oSounds = BxDolSounds::getInstance();
+                $bResult = $this->_bIsApi
+                    ? ($oSounds->isOn('neo_web') || $oSounds->isOn('ios') || $oSounds->isOn('android'))
+                    : $oSounds->isOn('site');
                 break;
 
             // The operator's edit mode, on the site and in the apps, while the setting is on (the site's menu cache keeps it apart, '_ie').

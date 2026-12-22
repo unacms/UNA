@@ -156,6 +156,40 @@ class EmailHeaderLogoTest extends BxDolIntegrationTestCase
         $this->assertSame($this->title(), BxTemplFunctions::getInstance()->getEmailLogo());
     }
 
+    /**
+     * The default header names the site once: the site name on the right ({site_logo_caption}) only beside an image logo,
+     * since without one {site_logo} is the site title.
+     */
+    public function testDefaultHeaderNamesTheSiteOnce(): void
+    {
+        $sHeader = $this->defaultHeader();
+
+        $this->assertStringContainsString('{site_logo}', $sHeader);
+        $this->assertStringContainsString('text-align:right;">{site_logo_caption}</td>', $sHeader);
+        $this->assertStringNotContainsString('>{site_name}</td>', $sHeader);
+    }
+
+    public function testNoCaptionBesideTheTitle(): void
+    {
+        setParam('sys_site_logo', 0);
+        if (BxDolDesigns::getInstance()->getSiteLogo() || getParam('sys_site_logo_email'))
+            $this->markTestSkipped('The template or the email has a logo of its own.');
+
+        $this->assertSame('', BxTemplFunctions::getInstance()->getEmailLogoCaption());
+        $sHtml = BxDolEmailTemplates::getInstance()->parseContent('<td>{site_logo}</td><td>{site_logo_caption}</td>', []);
+        $this->assertSame('<td>' . $this->title() . '</td><td></td>', $sHtml);
+    }
+
+    public function testCaptionBesideAnImageLogo(): void
+    {
+        setParam('sys_site_logo_dark', 0);
+        $this->useLogo('png', $this->png());
+
+        $this->assertSame((string)getParam('site_title'), BxTemplFunctions::getInstance()->getEmailLogoCaption());
+        $sHtml = BxDolEmailTemplates::getInstance()->parseContent('<td>{site_logo_caption}</td>', []);
+        $this->assertSame('<td>' . getParam('site_title') . '</td>', $sHtml);
+    }
+
     public function testHeaderMarkerIsReplaced(): void
     {
         setParam('sys_site_logo', 0);

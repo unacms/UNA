@@ -408,6 +408,11 @@ class BxTasksConfig extends BxBaseModTextConfig
         return $aItems[$iValue]['LKey'] ?? '';
     }
 
+    public function timerMinutes(int $iSeconds): int
+    {
+        return intdiv(max(0, $iSeconds) + 59, 60);
+    }
+
     public function timeA2I($a)
     {
         if(!$a || !is_array($a) || count($a) != 2)

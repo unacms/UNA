@@ -131,15 +131,21 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     protected function _getCellImportant($mixedValue, $sKey, $aField, $aRow)
     {
+        if($this->_bAgRows) {
+            return $this->_getCellSwitcherFor('important', 'change_important', $this->_getSwitcherLabel($sKey, $aField), $sKey, $aField, $aRow);
+        }
+
         $oForm = new BxTemplFormView([], $this->_oTemplate);
         $oForm->addCssJs();
 
         $iId = $aRow[$this->_aOptions['field_id']];
         $aInput = [
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_change_important_' . $iId,
             'caption' => '',
             'attrs' => [
+                'aria-label' => $this->_agSwitcherLabel($sKey, $aField, $aRow),
                 'bx_grid_action_single' => 'change_important',
                 'bx_grid_action_confirm' => '',
                 'bx_grid_action_data' => $iId,
@@ -206,6 +212,11 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
 
     protected function _getCellValue($mixedValue, $sKey, $aField, $aRow)
     {
+        // AG Grid: a switch of its own, which sends the row's id and 'checked' to change_value as the classic one does.
+        if($this->_bAgRows) {
+            return $this->_getCellSwitcherFor('value', 'change_value', $this->_getSwitcherLabel($sKey, $aField), $sKey, $aField, $aRow);
+        }
+
         $sAttr = $this->_convertAttrs(
             $aField, 'attr_cell',
             'bx-def-padding-sec-bottom bx-def-padding-sec-top',
@@ -216,9 +227,11 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
         $oForm->addCssJs();
         $aInput = array(
             'type' => 'switcher',
+            'size' => 'small',
             'name' => $this->_sObject . '_change_value_' . $aRow[$this->_aOptions['field_id']],
             'caption' => '',
             'attrs' => array (
+                'aria-label' => $this->_agSwitcherLabel($sKey, $aField, $aRow),
                 'bx_grid_action_single' => 'change_value',
                 'bx_grid_action_confirm' => '',
                 'bx_grid_action_data' => $aRow[$this->_aOptions['field_id']],
@@ -298,10 +311,15 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
     	return $this->_getActionDefault ($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
     }
 
+    /**
+     * The apps get the settings of every delivery type at once, a list for each. AG Grid (_bAgRows, built in API mode
+     * too) shows one delivery type, row by row, as the classic grid does.
+     */
     protected function _getData ($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
-        if(!$this->_bIsApi)
+        if(!$this->_bIsApi || $this->_bAgRows) {
             return parent::_getData($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
+        }
         
         $sSource = $this->_aOptions['source'];
 
@@ -343,14 +361,40 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
             $aResult = array_merge($aResult, $aRows);
         }
 
+        // Every type's groups with their titles come at once: AG Grid loads them in one go (_agExtraConfig).
+        $this->_iTotalCount = count($aResult);
+
         return $aResult;
+    }
+
+    /**
+     * Grouped settings are listed by type, a page for each type, with the type's title before them: AG Grid loads
+     * them all at once, not page by page.
+     */
+    protected function _agExtraConfig()
+    {
+        return $this->_bGrouped ? ['client' => 1] : [];
     }
 
     protected function _updateSettingTitle($sTitle, &$aRow)
     {
         return $this->_oModule->_oDb->updateSetting(array('title' => $sTitle), array('id' => $aRow['id']));
     }
-    
+
+    /**
+     * Settings share order numbers (New comments and Mentions are both 1), and MySQL returns equal rows in any
+     * order, which changed after a switch was turned. So equal orders go by the group, then by the setting, and a
+     * group takes the lowest order of its settings.
+     */
+    protected function _getDataSqlOrderClause ($sOrderByFilter, $sOrderField, $sOrderDir, $bFieldsOnly = false)
+    {
+        $sOrderClause = parent::_getDataSqlOrderClause($sOrderByFilter, $sOrderField, $sOrderDir, true);
+        if($sOrderClause == '`' . $this->_aOptions['field_order'] . '` ' . $this->_sDefaultSortingOrder)
+            $sOrderClause = $this->_bGrouped ? "MIN(`ts`.`order`) ASC, `ts`.`group` ASC" : "`ts`.`order` ASC, `ts`.`group` ASC, `ts`.`id` ASC";
+
+        return $bFieldsOnly || empty($sOrderClause) ? $sOrderClause : " ORDER BY " . $sOrderClause;
+    }
+
     protected function _isSettingsGroupValid(&$aRow)
     {
         if(!$this->_bGrouped)

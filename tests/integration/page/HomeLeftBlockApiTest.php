@@ -80,7 +80,7 @@ class HomeLeftBlockApiTest extends BxDolIntegrationTestCase
     private function runMigration(string $sFile): void
     {
         $oDb = BxDolDb::getInstance();
-        $sSql = file_get_contents(__DIR__ . '/../../../migrations/' . $sFile);
+        $sSql = file_get_contents(__DIR__ . '/../../../tests/fixtures/rc5/migrations/' . $sFile);
         $this->assertIsString($sSql, $sFile);
 
         $sMode = $oDb->getOne("SELECT @@SESSION.sql_mode");

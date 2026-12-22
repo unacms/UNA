@@ -285,15 +285,15 @@ export const settingsButtons = {
             // `haptics={false}` on a button opts out.
             haptics: 'Medium',
             // How `glass` / `glassProminent` render on web:
-            //   'standard'  — flat surface: theme fill + `shadow-btn-glass*` tokens.
-            //   'realistic' — layered glass: conic rim, light sweep, blurred
-            //                 ground shadow, tilt on press (`.neo-glass*` in
-            //                 `design/styles/global.css`). Fills come from
-            //                 `styles.<glass>.realistic`, merged over the style.
-            // Web only: Expo UI draws real liquid glass on iOS, and the native
-            // JS fallback has no mask / backdrop-filter to build it with.
+            //   'liquid'    — WebGL2 refracting liquid glass (`bilalgursen/liquid-glass`
+            //                 `GlassLayer`): optical refraction, specular rims, spring
+            //                 hover/press swell and gel pull, with CSS fallback when
+            //                 WebGL2 is unavailable.
+            //   'standard'  — flat CSS surface: theme fill + `shadow-btn-glass*` tokens.
+            //   'realistic' — legacy CSS layered glass (`.neo-glass*` in `global.css`).
+            // Web only: Expo UI draws native SwiftUI Liquid Glass on iOS 26+.
             // Per button: `<NeoButton glassEffect="standard" />`.
-            glassEffect: { default: 'standard', web: 'standard' },
+            glassEffect: { default: 'standard', web: 'liquid' },
             // Behavioral flags. The resolver gates event handlers on these so
             // web-only hover code does not run on native, etc.
             behaviors: {
@@ -307,6 +307,10 @@ export const settingsButtons = {
         // Scale: mini 28 / small 36 / regular 44 / large 52 / xlarge 64 (same heights as legacy xs/sm/base/lg/xl).
         // hitSlop is derived: max(0, ceil((44 − height) / 2)) → mini 8, small 4, regular+ 0 (resolver `hitSlopForHeight`).
         // Add an explicit `hitSlop` only to deviate; the resolver warns in dev if height + 2·hitSlop < 44.
+        // The compact scale changes the footprint, keeping each tier's type, icon and shape.
+        // The field heights in the web and native accessibility scopes use these same values.
+        compactHeights: { mini: 24, small: 32, regular: 36, large: 44, xlarge: 52 },
+        compactLineHeight: { regular: 'leading-6', large: 'leading-6', xlarge: 'leading-7' },
         controlSizes: {
             mini:    { height: 28, paddingX: 10,  font: 'text-xs ', icon: 16, labelGap: 4, contentInsets: { mediaLeading: { left: 2 } } },
             small:   { height: 36, paddingX: 12, font: 'text-sm ', icon: 20, labelGap: 6, contentInsets: { mediaLeading: { left: 4 } } },

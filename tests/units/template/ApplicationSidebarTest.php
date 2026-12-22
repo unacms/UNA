@@ -114,10 +114,10 @@ class ApplicationSidebarTest extends BxDolTestCase
         $iDrawer = strpos($sCss, '@media (max-width: 1279.98px) {');
         $sWide = substr($sCss, $iWide, $iDrawer - $iWide);
         $this->assertStringNotContainsString(".bx-app-sidebar-narrow .bx-app-sidebar-logo {\n        display: none;", $sWide);
-        $this->assertStringContainsString(".bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo:not(:has(#bx-mark)) img {\n        width: 2.25rem !important;\n        object-fit: cover;\n        object-position: left center;", $sWide);
+        $this->assertStringContainsString(".bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo:not(:has(#bx-mark)) img {\n        width: var(--bx-app-logo-size) !important;\n        object-fit: cover;\n        object-position: left center;", $sWide);
         $this->assertStringContainsString(".bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-logo #bx-mark {\n        display: block !important;", $sWide);
         $sDrawer = substr($sCss, $iDrawer);
-        $this->assertStringContainsString(".bx-main.bx-pt-application .bx-app-sidebar-logo:not(:has(#bx-mark)) img {\n        width: 2.25rem !important;", $sDrawer, 'The drawer\'s row also holds three 44px buttons: the logo\'s mark, as in the narrow sidebar.');
+        $this->assertStringContainsString(".bx-main.bx-pt-application .bx-app-sidebar-logo:not(:has(#bx-mark)) img {\n        width: var(--bx-app-logo-size) !important;", $sDrawer, 'The drawer\'s row also holds three 44px buttons: the logo\'s mark, as in the narrow sidebar.');
         $this->assertStringNotContainsString(".bx-app-sidebar-logo {\n        display: none;", $sDrawer, 'The drawer never hides the logo.');
         $this->assertStringNotContainsString('#bx-logo-container', $sCss, 'The logo is never hidden for being in the header.');
     }
@@ -223,6 +223,6 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/\.bx-app-sidebar-resizer::after \{[^}]*background-color: rgb\(37 99 235\);/', $sWide, 'Hovered, dragged or focused, the handle is the accent colour, as in NEO.');
 
         $this->assertStringContainsString('_sys_txt_sidebar_resize', self::read('modules/boonex/english/data/langs/system/en.xml'));
-        $this->assertStringContainsString('_sys_txt_sidebar_resize', self::read('migrations/2026111951_application_toolbar_en.xml'));
+        $this->assertStringContainsString('_sys_txt_sidebar_resize', self::read('tests/fixtures/rc5/migrations/2026111951_application_toolbar_en.xml'));
     }
 }

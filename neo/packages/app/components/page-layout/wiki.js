@@ -12,6 +12,7 @@ import {
 } from 'app/ui/molecules/page/resizable-panels'
 import { useBreakpoint, useBreakpointName, useIsDesktop } from 'app/context/measure'
 import { BlockWrapper } from 'app/components/block-wrapper'
+import EmptyState from 'app/ui/molecules/misc/empty-state'
 import { SidebarTitle } from 'app/ui/molecules/sidebar-title'
 import { BlockByData } from 'app/components/block'
 import DropdownPopup from 'app/ui/atoms/dropdown-popup'
@@ -135,11 +136,11 @@ function PageContentWiki({ data, scrollRef, url }) {
     // Do not fall back to cell_right[0] — that cell may hold unrelated blocks.
     const rightBlock = findWikiTocBlock(pageData?.data)
     const breadcrumbs = useMemo(
-        () => buildWikiBreadcrumbs(
+        () => !leftMenu && !wikiCenterBlocks.length ? [] : buildWikiBreadcrumbs(
             leftMenu?.content?.[0]?.data?.content?.items,
             pageData.url || routeUrl,
         ),
-        [leftMenu, pageData.url, routeUrl],
+        [leftMenu, pageData.url, routeUrl, wikiCenterBlocks.length],
     )
 
     // TOC entries derived from the Markdown source (see extractMarkdownHeadings).
@@ -248,27 +249,28 @@ function PageContentWiki({ data, scrollRef, url }) {
         return () => observer.disconnect()
     }, [headerOffset, isWeb, tocItems])
 
+    const pageTitle = stripTags(pageData.data?.title)
+    const mountLeftSidebar = Boolean(leftMenu)
     const mountRightSidebar = showTocMenu
-    // Without the TOC panel the group has two panels; center absorbs the right share.
-    const centerPanelLayoutProps = mountRightSidebar
+    const leftDefaultSize = mountLeftSidebar ? leftPanelProps.defaultSize : 0
+    const rightDefaultSize = mountRightSidebar ? rightPanelProps.defaultSize : 0
+    // The article takes the space of any missing sidebars.
+    const centerPanelLayoutProps = mountLeftSidebar && mountRightSidebar
         ? centerPanelProps
         : {
             ...centerPanelProps,
-            defaultSize: 100 - (leftPanelProps.defaultSize ?? 0),
+            defaultSize: 100 - (leftDefaultSize ?? 0) - (rightDefaultSize ?? 0),
             maxSize: 100,
         }
-    const leftDefaultSize = leftPanelProps.defaultSize
     const centerDefaultSize = centerPanelLayoutProps.defaultSize
-    const rightDefaultSize = rightPanelProps.defaultSize
 
     useEffect(() => {
         if (!isWeb) return
-        groupRef.current?.setLayout(
-            mountRightSidebar
-                ? [leftDefaultSize, centerDefaultSize, rightDefaultSize]
-                : [leftDefaultSize, centerDefaultSize]
-        )
-    }, [currentBreakpointName, mountRightSidebar, leftDefaultSize, centerDefaultSize, rightDefaultSize])
+        const sizes = [centerDefaultSize]
+        if (mountLeftSidebar) sizes.unshift(leftDefaultSize)
+        if (mountRightSidebar) sizes.push(rightDefaultSize)
+        groupRef.current?.setLayout(sizes)
+    }, [currentBreakpointName, mountLeftSidebar, mountRightSidebar, leftDefaultSize, centerDefaultSize, rightDefaultSize])
 
     const tocMenuLabel = stripTags(rightBlock?.title) || t('On this page')
 
@@ -364,6 +366,7 @@ function PageContentWiki({ data, scrollRef, url }) {
                     // window-scroll sticky. clip still contains resize overflow without that.
                     style={isWeb ? { overflow: 'clip' } : undefined}
                 >
+                    {mountLeftSidebar ? (
                     <Panel id="wiki-left" order={1} className={`hidden ${leftBreakpoint}:block ${currentBreakpointName}:w-full`} {...leftPanelProps}>
                         {/* Stretch with the panel group (driven by center column). Sticky stays at
                             top:0 so overflow scroll can pass behind translucent / floating headers.
@@ -393,7 +396,10 @@ function PageContentWiki({ data, scrollRef, url }) {
                             </View>
                         </View>
                     </Panel>
+                    ) : null}
+                    {mountLeftSidebar ? (
                     <PanelHandler gap={`hidden ${leftBreakpoint}:block`} sizable={cellsCustomConfig.sizable} panelLine={cellsCustomConfig['panel-line']} />
+                    ) : null}
                     <Panel id="wiki-center" order={2} className={`native:w-full   ${currentBreakpointName}:w-full`} {...centerPanelLayoutProps}>
                         {/* 16px sides up to xl, the header's inset and the phone padding: the "On this page"
                             trigger on the breadcrumb row ends on the line of the header's buttons. Wider from
@@ -428,7 +434,14 @@ function PageContentWiki({ data, scrollRef, url }) {
                                     </View>
                                 </View>
                             ) : null}
-                           {wikiCenterBlocks.map((block) => (
+                            {!wikiCenterBlocks.length ? (
+                                <EmptyState
+                                    state={{ title: pageTitle, text: pageTitle ? t('wiki_empty_page') : undefined }}
+                                    fallbackTitle={t('wiki_empty_page')}
+                                    fill={false}
+                                />
+                            ) : null}
+                            {wikiCenterBlocks.map((block) => (
                                 isWikiActionBlock(block) ? (
                                     <BlockByData
                                         key={`wiki-action-${block.id || block.source}`}

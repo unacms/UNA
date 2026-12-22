@@ -5,6 +5,7 @@ import { useRouter } from 'app/lib/hooks/router'
 import { useCallback, type CSSProperties } from 'react';
 import { appSetting, cn, sanitazeUrl, isExternalUrl, decodeTextNode } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter';
+import { unaFileDownloadHref } from 'app/lib/navigation/una-app-path';
 import { opensInThisTab } from 'app/lib/navigation/same-tab-click';
 import type { LinkProps } from './link.types';
 
@@ -122,6 +123,16 @@ export default function ElementLink({
         return children;
     }
 
+    const downloadHref = unaFileDownloadHref(href);
+    if (downloadHref) {
+        return (
+            <a {...domProps} href={downloadHref} download className={mode === 'plain' ? className : composedClassName}
+                onClick={handleLinkClick} onPointerDown={onPointerDown} aria-label={accessibleLabel}>
+                {children}
+            </a>
+        );
+    }
+
     if (emulate === true){
         return (
             <Pressable
@@ -147,6 +158,8 @@ export default function ElementLink({
                 rel={rel}
                 href={href}
                 className={className}
+                tabIndex={domProps.tabIndex as number | undefined}
+                aria-hidden={domProps['aria-hidden'] as boolean | undefined}
                 // Inline style (NeoButtonLink: `--neo-hit-*` hit-area insets).
                 style={domProps.style as CSSProperties | undefined}
                 prefetch={isPrefetch}

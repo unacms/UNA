@@ -39,7 +39,6 @@ import { selectOverflowTab } from './tab-press';
 import { useRouter, usePathname, useSafeAreaInsets } from 'app/lib/hooks/router';
 import { rememberSelectedTab } from 'app/lib/navigation/tab-history';
 import { useBottomSheetData } from 'app/context/bottomsheet';
-import { useCurrentUser } from 'app/context/user';
 import { hasAppDrawer } from 'app/context/app-sidebar';
 
 const IOS_TAB_BAR_HEIGHT = 52;
@@ -319,7 +318,6 @@ export default function ExpoUITabNavigator({
     const pathname = usePathname();
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const { setCurrentUser } = useCurrentUser();
     const { setBottomSheetData } = useBottomSheetData();
     const hideLabels = areTabBarLabelsHidden(TabList);
     const photoIcon = useAvatarTabIcon(isIos ? currentUser?.avatar : null);
@@ -371,7 +369,6 @@ export default function ExpoUITabNavigator({
         const tabUrl = await selectOverflowTab({
             item,
             currentUser,
-            setCurrentUser,
             setBottomSheetData,
             router,
             moreTabIndex,
@@ -454,7 +451,8 @@ export default function ExpoUITabNavigator({
                     selected: { color: selectedInk },
                 }}
                 labelVisibilityMode={hideLabels ? 'unlabeled' : 'labeled'}
-                tabBarRespectsIMEInsets={isAndroid}
+                // The keyboard covers the bar, as on iOS: lifted over the keyboard, the bar hid the field being typed in.
+                tabBarRespectsIMEInsets={false}
                 screenListeners={screenListeners}
                 unstable_nativeProps={{
                     nativeContainerStyle: {

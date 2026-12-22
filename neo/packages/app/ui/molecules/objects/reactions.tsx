@@ -473,7 +473,7 @@ function isPointInRect(x: number, y: number, rect: Rect | undefined, slop = 0) {
     return x >= rect.left - slop && x <= rect.right + slop && y >= rect.top - slop && y <= rect.bottom + slop;
 }
 
-function ReactionPopover({
+export function ReactionPopover({
     children: panel,
     trigger,
     panelWidth,
@@ -793,7 +793,7 @@ const BAR_HEIGHT = 56;
 const PICKER_WIDTH = 336;
 const PICKER_HEIGHT = 380;
 
-function ReactionBar({
+export function ReactionBar({
     items,
     getIcon,
     getColor,

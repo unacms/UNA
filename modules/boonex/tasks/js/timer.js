@@ -30,6 +30,17 @@ BxTasksTimer.prototype.init = function (iContentId, iProfileId, bStarted) {
         if(bStarted)
             $this._setTimer(iContentId, iProfileId);
     });
+
+    //--- Logging time (report.php of the time object) pauses the timer on the server before anything
+    //--- else: when that request fails, the timer must stop counting here too.
+    if(!this._bErrorHandler) {
+        this._bErrorHandler = true;
+
+        $(document).ajaxError(function(oEvent, oXhr, oSettings) {
+            if(oSettings && oSettings.url && oSettings.url.indexOf('report.php') != -1 && oSettings.url.indexOf('sys=bx_tasks_time') != -1)
+                $this._clearTimers();
+        });
+    }
 };
 
 BxTasksTimer.prototype.start = function (oSource, iContentId, iProfileId) {
@@ -165,7 +176,17 @@ BxTasksTimer.prototype._performAction = function (oSource, sAction, iContentId, 
             processJsonData(oData);
         },
         'json'
-    );
+    ).fail(function() {
+        //--- the server's state is unknown now: stop counting rather than show time that isn't tracked
+        $this.loadingInTimer(oSource, false);
+
+        if(iContentId)
+            $this._clearTimer(iContentId, iProfileId);
+        else
+            $this._clearTimers();
+
+        bx_alert(_t('_sys_txt_error_occured'));
+    });
 
     return false;
 };
@@ -219,7 +240,7 @@ BxTasksTimer.prototype._clearTimer = function(iContentId, iProfileId) {
         return;
 
     clearInterval(this._aTimers[sTimer]);
-    this._aTimers = this._aTimers.splice(sTimer, 1);
+    delete this._aTimers[sTimer];
 };
 
 BxTasksTimer.prototype._clearTimers = function() {
