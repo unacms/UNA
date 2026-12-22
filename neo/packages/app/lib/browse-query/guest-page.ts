@@ -178,20 +178,33 @@ type GuestCard = {
     cover?: { src?: string }
 }
 
-/** Tablets can paint the adjacent profile photo as their largest element
- * when the first card shows initials. Phones show small avatars and desktops
- * have a larger banner. Only hint the original result in its original slot. */
-export function guestCardPriority(page: GuestPage | undefined, item: GuestCard | undefined, index: number): 'all' | 'tablet' | undefined {
-    if (!page || (index !== 0 && index !== 1) || item?.id == null || item.skeleton) return
+export type GuestCardPriority = 'all' | 'tablet' | 'wide-tablet'
+
+function isPlainCard(row: GuestCard | undefined, unit: string): boolean {
+    return row?.id != null && !row.skeleton && (!row.unit || row.unit === unit)
+        && !row.image?.src && !row.cover?.src
+}
+
+function tabletCardPriority(page: GuestPage, row: GuestCard, index: number): GuestCardPriority | undefined {
+    const content = page.unit === 'general-content-card'
+    if (!content && page.unit !== 'general-profile-card') return
+    if (index !== 1 && !(content && index === 2)) return
+    if (row.unit && row.unit !== page.unit) return
+    if (!row.image?.src && !row.cover?.src) return
+    for (let i = 0; i < index; ++i) {
+        if (!isPlainCard(page.data[i] as GuestCard | undefined, page.unit)) return
+    }
+    return index === 1 ? 'tablet' : 'wide-tablet'
+}
+
+/** Only the seeded guest grid gets hints. Profiles can lead with initials.
+ * A content grid can start with two text-only cards on a three-column tablet. */
+export function guestCardPriority(page: GuestPage | undefined, item: GuestCard | undefined, index: number): GuestCardPriority | undefined {
+    if (!page || item?.id == null || item.skeleton) return
     const row = page.data[index] as GuestCard | undefined
     if (row?.id !== item.id || row.skeleton) return
     if (index === 0) return 'all'
-
-    if (page.unit !== 'general-profile-card' || (row.unit && row.unit !== page.unit)) return
-    const first = page.data[0] as GuestCard | undefined
-    if (first?.id == null || first.skeleton || (first.unit && first.unit !== page.unit)) return
-    if (first.image?.src || first.cover?.src) return
-    if (row.image?.src || row.cover?.src) return 'tablet'
+    return tabletCardPriority(page, row, index)
 }
 
 /** VirtuosoGrid measures one card for every cell. Let trailing Studio blocks

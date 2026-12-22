@@ -1,6 +1,7 @@
+import type { GuestCardPriority } from 'app/lib/browse-query/guest-page'
 import { createContext, use, useMemo, type ReactNode } from 'react'
 
-type LeadCard = { item: unknown; priority: 'all' | 'tablet' }
+type LeadCard = { item: unknown; priority: GuestCardPriority }
 const LeadCardContext = createContext<LeadCard | null>(null)
 
 // Limit the hint to the matching card, including in nested galleries.

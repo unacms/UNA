@@ -357,6 +357,12 @@ const guestCardSizes = Platform.OS === 'web'
     ? cardImageSizes(ROW_AVATAR.width, LAYOUT_BREAKPOINTS.sm)
     : 'auto';
 
+function tabletPhotoMedia(lead) {
+    if (lead !== 'tablet' && lead !== 'wide-tablet') return undefined;
+    const min = lead === 'wide-tablet' ? LAYOUT_BREAKPOINTS.md : LAYOUT_BREAKPOINTS.sm;
+    return `(min-width: ${min}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`;
+}
+
 function useGuestWebCard() {
     const signedIn = useCurrentUserStore((state) => Boolean(state.currentUser));
     return Platform.OS === 'web' && !signedIn;
@@ -380,9 +386,7 @@ export function UnitProfileImage({
     // letter where it has neither, as UNA's site card does.
     const priority = useLeadCardPriority(data);
     const sizes = resolveCardImageSizes(guestCardSizes, useGuestWebCard(), priority);
-    const preloadMedia = priority === 'tablet'
-        ? `(min-width: ${LAYOUT_BREAKPOINTS.sm}px) and (max-width: ${LAYOUT_BREAKPOINTS.lg - 1}px)`
-        : undefined;
+    const preloadMedia = tabletPhotoMedia(priority);
     const src = data?.image?.src || data?.cover?.src;
     const isOnline = !skeleton && Boolean(Number(data?.online ?? data?.author_data?.online));
     return (
@@ -474,6 +478,7 @@ export function UnitImage({
     alt,
     skeleton,
     priority,
+    preloadMedia,
     view,
     className = 'u-cover',
     skeletonClassName,
@@ -492,6 +497,7 @@ export function UnitImage({
                     sizes={sizes}
                     optimizedWidthCap={optimizedWidthCap}
                     priority={priority}
+                    preloadMedia={preloadMedia}
                 />
             ) : null}
         </Skeleton>
@@ -917,8 +923,9 @@ export function UnitContentByline({ data, skeleton, respectMenu = false }) {
 export function UnitContentCard({ data, module, listIndex, summary = true }) {
     const isSkeleton = data?.skeleton;
     const guestWeb = useGuestWebCard();
-    const priority = useLeadCardPriority(data) === 'all' ? 'high' : listIndex === 0;
-    const sizes = resolveCardImageSizes(guestCardSizes, guestWeb, priority);
+    const lead = useLeadCardPriority(data);
+    const priority = lead === 'all' ? 'high' : listIndex === 0;
+    const sizes = resolveCardImageSizes(guestCardSizes, guestWeb, lead || priority);
     const image = getContentCardImage(data);
     const showMedia = isSkeleton || !!image;
     const summaryText = summary && !isSkeleton ? getContentCardSummary(data) : '';
@@ -937,6 +944,7 @@ export function UnitContentCard({ data, module, listIndex, summary = true }) {
                             skeletonClassName="h-full w-full"
                             rounded="rounded-xl"
                             sizes={sizes}
+                            preloadMedia={tabletPhotoMedia(lead)}
                             priority={priority}
                         />
                     </View>
