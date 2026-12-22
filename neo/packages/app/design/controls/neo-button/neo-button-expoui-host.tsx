@@ -135,11 +135,12 @@ export function useNativeButtonPress(handler: (() => void) | undefined) {
     }, [press]);
 
     const touchHandlers = React.useMemo<NativeTouchHandlers>(() => {
-        const end = () => { touch.current = { down: false, at: Date.now() }; };
         return {
             onTouchStart: () => { touch.current = { down: true, at: Date.now() }; },
-            onTouchEnd: end,
-            onTouchCancel: end,
+            onTouchEnd: () => { touch.current = { down: false, at: Date.now() }; },
+            // A cancelled touch never reaches the wrapper's `onPress`: on Android the Compose button takes the
+            // touch over (the wrapper's responder is cancelled) and presses itself, so its own click must go through.
+            onTouchCancel: () => { touch.current = { down: false, at: 0 }; },
         };
     }, []);
 
