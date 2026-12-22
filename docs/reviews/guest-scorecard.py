@@ -2,7 +2,6 @@
 
 import csv
 import math
-import sys
 from statistics import median
 
 CLIENTS = ("una", "neo")
@@ -29,7 +28,7 @@ def number(row, name):
     return value
 
 
-def render(latest, comparisons):
+def validate(latest, comparisons):
     routes = {key[0] for key in latest}
     if not routes or len(latest) != len(routes) * len(CLIENTS) * len(VIEWS):
         raise ValueError("Each route needs both clients at all three widths")
@@ -42,6 +41,10 @@ def render(latest, comparisons):
         if any(number(row, name) <= 0 for name in TIMES):
             raise ValueError("Expected positive paint and Speed Index times")
 
+    return len(routes), rows
+
+
+def comparison_gains(comparisons):
     matched = [r for r in comparisons.values() if r["Screen"] == "matched"]
     gains = []
     for row in matched:
@@ -49,7 +52,13 @@ def render(latest, comparisons):
             raise ValueError("A matched comparison needs two sets of three runs")
         gains.append([number(row, name + " gain %") >= 20 for name in TIMES])
 
-    print(f"**{len(routes):,} routes · {len(rows):,} measurements · {len(matched):,} matched comparisons**\n")
+    return gains
+
+
+def render(latest, comparisons):
+    route_count, rows = validate(latest, comparisons)
+    gains = comparison_gains(comparisons)
+    print(f"**{route_count:,} routes · {len(rows):,} measurements · {len(gains):,} matched comparisons**\n")
     print("| Lighthouse category | At 100 | Below 100 |")
     print("| --- | ---: | ---: |")
     for name in SCORES:
@@ -76,6 +85,4 @@ def render(latest, comparisons):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit("Usage: python3 guest-scorecard.py latest.csv paired-updated.csv")
-    render(load(sys.argv[1]), load(sys.argv[2]))
+    render(load("latest.csv"), load("paired-updated.csv"))
