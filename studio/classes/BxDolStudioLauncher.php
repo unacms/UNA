@@ -9,6 +9,8 @@
 
 class BxDolStudioLauncher extends BxTemplStudioWidgets implements iBxDolSingleton
 {
+    protected const GITHUB_STAR = 'studio-github-star';
+
     protected $aIncludes;
 
     function __construct()
@@ -53,6 +55,16 @@ class BxDolStudioLauncher extends BxTemplStudioWidgets implements iBxDolSingleto
 
         $aResult = array('code' => 1, 'message' => _t('_adm_err_operation_failed'));
         switch($sAction) {
+            case 'launcher-release':
+            case 'launcher-release-star':
+                if(!isAdmin() || !getLoggedId())
+                    return self::getAccessDeniedError();
+
+                if($sAction == 'launcher-release-star')
+                    return ['code' => BxDolToursQuery::getInstance()->setSeen(getLoggedId(), self::GITHUB_STAR) ? 0 : 1];
+
+                return $this->showRelease($_POST['version'] ?? '');
+
             case 'launcher-browser':
                 $sType = bx_process_input(bx_get('type'));
 
@@ -101,6 +113,41 @@ class BxDolStudioLauncher extends BxTemplStudioWidgets implements iBxDolSingleto
         }
 
         return $aResult;
+    }
+
+    protected function getReleaseKey($sVersion)
+    {
+        // sys_accounts_tours.tour holds 32 characters, including the prefix.
+        return 'release-' . get_mb_substr(hash('sha256', $sVersion), 0, 24);
+    }
+
+    protected function showRelease($sVersion)
+    {
+        $iAccountId = getLoggedId();
+        $oSeen = BxDolToursQuery::getInstance();
+        if(!$sVersion || $sVersion !== bx_get_ver() || !$oSeen->setSeen($iAccountId, $this->getReleaseKey($sVersion), true))
+            return ['code' => 0, 'show' => false];
+
+        $bStar = !$oSeen->isSeen($iAccountId, self::GITHUB_STAR);
+        if($bStar && $this->hasStarredUna()) {
+            $oSeen->setSeen($iAccountId, self::GITHUB_STAR);
+            $bStar = false;
+        }
+
+        return ['code' => 0, 'show' => true, 'star' => $bStar];
+    }
+
+    protected function hasStarredUna()
+    {
+        if(!BxDolModuleQuery::getInstance()->isEnabledByName('bx_github'))
+            return false;
+
+        // An unavailable optional integration must not prevent reading the release notes.
+        try {
+            return BxDolModule::getInstance('bx_github')->hasStarredUna();
+        } catch (Throwable $oException) {
+            return false;
+        }
     }
 
     public function isLeftColumn()

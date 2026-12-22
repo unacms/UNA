@@ -38,6 +38,8 @@ BxDolStudioLauncher.prototype.init = function() {
     var $this = this;
 
     $(document).ready(function() {
+        $this.initRelease();
+
         var hammertime = new Hammer($('.bx-std-widgets').get(0));
         hammertime.get('press').set({time: 1000});
         hammertime.on('press', function(oEvent) {
@@ -81,6 +83,88 @@ BxDolStudioLauncher.prototype.init = function() {
 
         $this.disableJitter();
     });
+};
+
+BxDolStudioLauncher.prototype.initRelease = function() {
+    var oCard = document.getElementById('bx-std-release');
+    if(!oCard)
+        return;
+
+    var oLauncher = this;
+    var oStar = oCard.querySelector('.bx-std-release-star');
+    var oClose = oCard.querySelector('.bx-std-release-dismiss');
+    var oSearch = document.getElementById('bx-std-launcher-search');
+
+    var oScroller = oCard.closest('.bx-std-one-col, .bx-std-page-column.bx-std-page-content');
+    var oSize = new ResizeObserver(function() {
+        oScroller.style.setProperty('--bx-release-space', (oCard.offsetHeight + 40) + 'px');
+    });
+
+    function busy() {
+        return document.hidden || oLauncher.bJitterMode || (oSearch && oSearch.value) ||
+            (window.glTour && glTour.isActive()) || $('.bx-popup-applied:visible, #bx-informer .bx-informer-msg:visible').length;
+    }
+
+    function dismiss() {
+        if(oCard.contains(document.activeElement))
+            $('li.bx-menu-tab-search input:visible, .bx-std-widget-icon a:visible').first().trigger('focus');
+
+        oSize.disconnect();
+        oScroller.style.removeProperty('--bx-release-space');
+        oCard.remove();
+        document.removeEventListener('keydown', escape);
+    }
+
+    function escape(oEvent) {
+        if(oEvent.key === 'Escape' && !busy())
+            dismiss();
+    }
+
+    function show(oResult) {
+        if(busy()) {
+            setTimeout(function() { show(oResult); }, 3000);
+            return;
+        }
+
+        if(!oResult) {
+            $.post(oLauncher.sActionsUrl, {
+                action: 'launcher-release',
+                version: oCard.dataset.version,
+                csrf_token: sStudioCsrfToken
+            }, function(oData) {
+                if(oData.show)
+                    show(oData);
+            }, 'json');
+            return;
+        }
+
+        if(!oResult.star)
+            oStar.remove();
+
+        oCard.hidden = false;
+        oSize.observe(oCard);
+        oClose.addEventListener('click', dismiss);
+        document.addEventListener('keydown', escape);
+        $('#bx-std-launcher-status').text($('#bx-std-release-title').text());
+    }
+
+    function rememberStar() {
+        // Let the link open normally. A click is a preference, not proof of a star.
+        var oData = new URLSearchParams({action: 'launcher-release-star', csrf_token: sStudioCsrfToken});
+        fetch(oLauncher.sActionsUrl, {method: 'POST', body: oData, keepalive: true}).catch(function() {});
+        setTimeout(function() {
+            if(document.activeElement === oStar)
+                oClose.focus();
+            oStar.remove();
+        }, 0);
+    }
+
+    oStar.addEventListener('click', rememberStar);
+    oStar.addEventListener('auxclick', function(oEvent) {
+        if(oEvent.button === 1)
+            rememberStar();
+    });
+    setTimeout(show, 3000);
 };
 
 BxDolStudioLauncher.prototype.browser = function(oLink, sType) {

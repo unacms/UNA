@@ -34,13 +34,16 @@ class BxDolToursQuery extends BxDolDb
         ]) == 1;
     }
 
-    public function setSeen($iAccountId, $sTour)
+    public function setSeen($iAccountId, $sTour, $bFirstOnly = false)
     {
-        return $this->query("INSERT IGNORE INTO `sys_accounts_tours` (`account_id`, `tour`, `added`) VALUES (:account, :tour, :added)", [
+        $mixedResult = $this->query("INSERT IGNORE INTO `sys_accounts_tours` (`account_id`, `tour`, `added`) VALUES (:account, :tour, :added)", [
             'account' => (int)$iAccountId,
             'tour' => $sTour,
             'added' => time()
-        ]) !== false;
+        ]);
+
+        // Two launcher tabs may request the same announcement at once.
+        return $bFirstOnly ? $mixedResult === 1 : $mixedResult !== false;
     }
 
     public function deleteByAccount($iAccountId)
