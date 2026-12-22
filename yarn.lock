@@ -44,15 +44,15 @@
   dependencies:
     "@types/hammerjs" "^2.0.36"
 
-"@full-ui/headless-calendar@7.1.5":
-  version "7.1.5"
-  resolved "https://registry.yarnpkg.com/@full-ui/headless-calendar/-/headless-calendar-7.1.5.tgz#b9235bfef607c530c8597ad55758a45b8fbb5f84"
-  integrity sha512-kTSGhUM7NkdJFvv6Pu9WWQrLDUg9L/1l1DSOp/IoOEutH0n2AEu10wWXl37kgXHU1+3WpxDM7h+MXTaO++QH2A==
+"@full-ui/headless-calendar@7.2.0":
+  version "7.2.0"
+  resolved "https://registry.yarnpkg.com/@full-ui/headless-calendar/-/headless-calendar-7.2.0.tgz#2974f5c61b4049ae87c2f0cb93b66e353c8d5016"
+  integrity sha512-BL74QrAYpxuTceH2/EilmpPcLbdjsyQuDqE8ZgiZw3y8xd/odAfp6ElJn5PrRPX8/GjuekKyl1B62J5vDN9kEg==
 
-"@fullcalendar/core@7.1.5":
-  version "7.1.5"
-  resolved "https://registry.yarnpkg.com/@fullcalendar/core/-/core-7.1.5.tgz#bd99d3f7fa5da64ec44d3c662ad8da7b277bd7f4"
-  integrity sha512-adUp5YFeQmEJ5MAF0Qs3U0cNNvxQQ+dmAXiG5FFzrHULMkdB0ktnyTkcGcfM9ZlDlO4cxrRLXFiBwALJ13+Utg==
+"@fullcalendar/core@7.2.0":
+  version "7.2.0"
+  resolved "https://registry.yarnpkg.com/@fullcalendar/core/-/core-7.2.0.tgz#af3322e5bacd2b37ea2539ab8e6b021601686379"
+  integrity sha512-vJthiKOACvFEPNCGXt67wcsbp6IhXXJf6D2GshBLX5kkWN+fwrh+x6bbt6dvv8mlqE+fh7TfiGXZB2b7KTtFVw==
 
 "@gar/promise-retry@^1.0.0", "@gar/promise-retry@^1.0.2", "@gar/promise-retry@^1.0.3":
   version "1.0.3"
@@ -1887,14 +1887,14 @@ fsevents@~2.3.2:
   resolved "https://registry.yarnpkg.com/fsevents/-/fsevents-2.3.3.tgz#cac6407785d03675a2a5e1a5305c697b347d90d6"
   integrity sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==
 
-fullcalendar@^7.1.5:
-  version "7.1.5"
-  resolved "https://registry.yarnpkg.com/fullcalendar/-/fullcalendar-7.1.5.tgz#46329b8e9c32b3bd761bde9d7e74d8dc9b5d3eaf"
-  integrity sha512-xWxQ6Mn2GhiwY663/dinfeUTMq7066tJfEdKy5Dxw8UoC1g/Dp3x6bnMapHrX4MaOgxyUsXEdUvMFB6PbZlHpg==
+fullcalendar@^7.2.0:
+  version "7.2.0"
+  resolved "https://registry.yarnpkg.com/fullcalendar/-/fullcalendar-7.2.0.tgz#e61c0b11ccfbe3bb5391fc486de7f0b70baab048"
+  integrity sha512-s+/yUgRiBFfaPJXHt5soWkKSxygYnYnVrIwmUlmy0mD336iwEbNuJw991Wq3klv+Se0WjYubNNLD6LHT4KanFA==
   dependencies:
-    "@full-ui/headless-calendar" "7.1.5"
-    "@fullcalendar/core" "7.1.5"
-    preact "^10.29.8"
+    "@full-ui/headless-calendar" "7.2.0"
+    "@fullcalendar/core" "7.2.0"
+    preact "^11.3.0"
 
 function-bind@^1.1.2:
   version "1.1.2"
@@ -4105,10 +4105,10 @@ postcss@^8.4.47:
     picocolors "^1.1.1"
     source-map-js "^1.2.2"
 
-preact@^10.29.8:
-  version "10.29.8"
-  resolved "https://registry.yarnpkg.com/preact/-/preact-10.29.8.tgz#fc85b82dc2474e245b1430b51781d417361f5fc3"
-  integrity sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==
+preact@^11.3.0:
+  version "11.3.0"
+  resolved "https://registry.yarnpkg.com/preact/-/preact-11.3.0.tgz#0a982a666d5db68e0ab3ed93bdd53e9ddd18d996"
+  integrity sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==
 
 prismjs@^1.29.0:
   version "1.30.0"
