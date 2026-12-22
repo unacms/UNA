@@ -317,8 +317,18 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if(!empty($sBrowseParams)) {
         	$aBrowseParams = bx_process_input(json_decode(urldecode($sBrowseParams), true));
         	if(!empty($aBrowseParams) && is_array($aBrowseParams))
-            	$this->setBrowseParams($aBrowseParams);
+                $this->setBrowseParams($this->_prepareBrowseParamsRequest($aBrowseParams));
         }
+    }
+
+    /**
+     * Browse params (bp) sent by the client, before they are set. Anyone can send any bp, so a grid that builds SQL
+     * from them keeps here only what the client may choose. Params passed to setBrowseParams by the code are not
+     * filtered.
+     */
+    protected function _prepareBrowseParamsRequest($aBrowseParams)
+    {
+        return $aBrowseParams;
     }
 
     /**

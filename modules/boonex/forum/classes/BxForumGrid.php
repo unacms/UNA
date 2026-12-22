@@ -39,6 +39,16 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected $_sFilter3Value;
     protected $_aFilter3Values;
 
+    /**
+     * What a 'where' condition in bp from a request may use: the fields and operators of the module's browse services,
+     * whose conditions come back with pagination. Groups nest up to $_iBrowseWhereDepth levels, $_iBrowseWhereConditions
+     * conditions each.
+     */
+    protected $_aBrowseWhereFields = ['author', 'author_comment', 'cat', 'title', 'text', 'text_comments', 'keyword_comment'];
+    protected $_aBrowseWhereOperators = ['=', 'IN', 'LIKE'];
+    protected $_iBrowseWhereDepth = 3;
+    protected $_iBrowseWhereConditions = 20;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
         $this->_sModule = 'bx_forum';
@@ -152,6 +162,54 @@ class BxForumGrid extends BxBaseModGeneralGrid
         if(!empty($this->_aBrowseParams['per_page']))
             $iPerPage = $this->_bIsApi ? bx_api_get_per_page($this->_aBrowseParams['per_page'], $iPerPage) : (int)$this->_aBrowseParams['per_page'];
         $this->_aOptions['paginate_per_page'] = $iPerPage;
+    }
+
+    /**
+     * select, join and group_by are set by _getDataSql only. A 'where' keeps the conditions on the fields and with the
+     * operators of $_aBrowseWhereFields and $_aBrowseWhereOperators, without a table: the query names it.
+     */
+    protected function _prepareBrowseParamsRequest($aBrowseParams)
+    {
+        unset($aBrowseParams['select'], $aBrowseParams['join'], $aBrowseParams['group_by']);
+
+        if(isset($aBrowseParams['where'])) {
+            $mixedWhere = is_array($aBrowseParams['where']) ? $this->_prepareBrowseWhereRequest($aBrowseParams['where']) : false;
+            if($mixedWhere !== false)
+                $aBrowseParams['where'] = $mixedWhere;
+            else
+                unset($aBrowseParams['where']);
+        }
+
+        return parent::_prepareBrowseParamsRequest($aBrowseParams);
+    }
+
+    protected function _prepareBrowseWhereRequest($aGrp, $iDepth = 0)
+    {
+        if(!isset($aGrp['grp']) || (bool)$aGrp['grp'] !== true) {
+            if(!isset($aGrp['fld'], $aGrp['val'], $aGrp['opr']) || !in_array($aGrp['fld'], $this->_aBrowseWhereFields, true) || !in_array($aGrp['opr'], $this->_aBrowseWhereOperators, true))
+                return false;
+
+            $mixedVal = $aGrp['val'];
+            if($aGrp['opr'] == 'IN') {
+                if(empty($mixedVal) || !is_array($mixedVal) || count($mixedVal) != count(array_filter($mixedVal, 'is_scalar')))
+                    return false;
+                $mixedVal = array_values($mixedVal);
+            }
+            else if(!is_scalar($mixedVal))
+                return false;
+
+            return ['fld' => $aGrp['fld'], 'val' => $mixedVal, 'opr' => $aGrp['opr']];
+        }
+
+        if($iDepth >= $this->_iBrowseWhereDepth || !isset($aGrp['opr'], $aGrp['cnds']) || !in_array($aGrp['opr'], ['AND', 'OR'], true) || !is_array($aGrp['cnds']) || count($aGrp['cnds']) > $this->_iBrowseWhereConditions)
+            return false;
+
+        $aCnds = [];
+        foreach($aGrp['cnds'] as $mixedCnd)
+            if(is_array($mixedCnd) && ($aCnd = $this->_prepareBrowseWhereRequest($mixedCnd, $iDepth + 1)) !== false)
+                $aCnds[] = $aCnd;
+
+        return $aCnds ? ['grp' => true, 'opr' => $aGrp['opr'], 'cnds' => $aCnds] : false;
     }
 
     public function getCode ($isDisplayHeader = true)
@@ -498,17 +556,29 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlSelectFromCondition($aCnd)
     {
-    	$sResult = "";
     	if(!isset($aCnd['fld']))
-            return $sResult;
+            return "";
 
-        $sResult = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbla']))
-            $sResult = "`" . $aCnd['tbla'] . "`." . $sResult;
-        else if(!empty($aCnd['tbl']))
-            $sResult = "`" . $aCnd['tbl'] . "`." . $sResult;
+        return $this->_getSqlColumn($aCnd['fld'], !empty($aCnd['tbla']) ? $aCnd['tbla'] : ($aCnd['tbl'] ?? ''));
+    }
 
-        return $sResult;
+    /**
+     * Table, alias and field names here are letters, digits and underscores only.
+     */
+    protected function _isSqlName($s)
+    {
+        return $this->_oModule->_oDb->isValidFieldName($s, true);
+    }
+
+    /**
+     * `table`.`field`, or `field` without a table; '' when a name is not valid.
+     */
+    protected function _getSqlColumn($sField, $sTable = '')
+    {
+        if(!$this->_isSqlName($sField) || (!empty($sTable) && !$this->_isSqlName($sTable)))
+            return "";
+
+        return (!empty($sTable) ? "`" . $sTable . "`." : "") . "`" . $sField . "`";
     }
 
     protected function _getSqlJoinFromGroup($aGrp)
@@ -532,21 +602,17 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlJoinFromCondition($aCnd)
     {
-    	$sResult = "";
-    	if(!isset($aCnd['tp'], $aCnd['tbl1'], $aCnd['fld1'], $aCnd['fld2']))
-            return $sResult;
+        if(!isset($aCnd['tp'], $aCnd['tbl1'], $aCnd['fld1'], $aCnd['fld2']) || !in_array($aCnd['tp'], ['INNER', 'LEFT', 'RIGHT'], true) || !$this->_isSqlName($aCnd['tbl1']))
+            return "";
 
         $sTbl1A = $aCnd['tbl1'];
         if(!empty($aCnd['tbl1a']))
             $sTbl1A = $aCnd['tbl1a'];
 
-        $sField1 = "`" . $sTbl1A . "`.`" . $aCnd['fld1'] . "`";
-
-        $sField2 = "`" . $aCnd['fld2'] . "`";
-        if(!empty($aCnd['tbl2a']))
-            $sField2 = "`" . $aCnd['tbl2a'] . "`." . $sField2;
-        else if(!empty($aCnd['tbl2']))
-            $sField2 = "`" . $aCnd['tbl2'] . "`." . $sField2;
+        $sField1 = $this->_getSqlColumn($aCnd['fld1'], $sTbl1A);
+        $sField2 = $this->_getSqlColumn($aCnd['fld2'], !empty($aCnd['tbl2a']) ? $aCnd['tbl2a'] : ($aCnd['tbl2'] ?? ''));
+        if($sField1 === "" || $sField2 === "")
+            return "";
 
         return $aCnd['tp'] . " JOIN `" . $aCnd['tbl1'] . "` AS `" . $sTbl1A . "` ON (" . $sField1 . " = " . $sField2 . ")";
     }
@@ -557,7 +623,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
             return $this->_getSqlWhereFromCondition($aGrp);
 
         $sResult = "";
-        if(!isset($aGrp['opr'], $aGrp['cnds']) || empty($aGrp['cnds']) || !is_array($aGrp['cnds']))
+        if(!isset($aGrp['opr'], $aGrp['cnds']) || !in_array($aGrp['opr'], ['AND', 'OR'], true) || empty($aGrp['cnds']) || !is_array($aGrp['cnds']))
             return $sResult;
 
         $sOprGrp = " " . $aGrp['opr'] . " ";
@@ -578,7 +644,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected function _getSqlWhereFromCondition($aCnd)
     {
         $sResult = "";
-        if(!isset($aCnd['fld'], $aCnd['val'], $aCnd['opr']))
+        if(!isset($aCnd['fld'], $aCnd['val'], $aCnd['opr']) || !$this->_isSqlName($aCnd['fld']))
             return $sResult;
 
         $sMethod = '_getSqlWhereFromCondition' . bx_gen_method_name($aCnd['fld']);
@@ -589,25 +655,39 @@ class BxForumGrid extends BxBaseModGeneralGrid
             else
                 return $mixedResult;
         }
-        
-        $sField = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbl']))
-            $sField = "`" . $aCnd['tbl'] . "`." . $sField;
+
+        $sField = $this->_getSqlColumn($aCnd['fld'], $aCnd['tbl'] ?? '');
+        if($sField === "")
+            return $sResult;
 
         switch($aCnd['opr']) {
             case 'IN':
+            case 'NOT IN':
                 if(empty($aCnd['val']) || !is_array($aCnd['val']))
                     break;
 
-                $sResult .= $sField . " IN (" . $this->_oModule->_oDb->implode_escape($aCnd['val']) . ")";
+                $sResult .= $sField . " " . $aCnd['opr'] . " (" . $this->_oModule->_oDb->implode_escape($aCnd['val']) . ")";
                 break;
 
             case 'LIKE':
+                if(!is_scalar($aCnd['val']))
+                    break;
+
                 $sResult .= $sField . " LIKE " . $this->_oModule->_oDb->escape('%' . $aCnd['val'] . '%');
                 break;
 
-            default:
+            case '=':
+            case '<>':
+            case '!=':
+            case '<':
+            case '>':
+            case '<=':
+            case '>=':
+                if(!is_scalar($aCnd['val']))
+                    break;
+
                 $sResult .= $sField . " " . $aCnd['opr'] . " " . $this->_oModule->_oDb->escape($aCnd['val']);
+                break;
         }
 
         return $sResult;
@@ -634,17 +714,10 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlGroupByFromCondition($aCnd)
     {
-    	$sResult = "";
     	if(!isset($aCnd['fld']))
-            return $sResult;
+            return "";
 
-        $sResult = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbla']))
-            $sResult = "`" . $aCnd['tbla'] . "`." . $sResult;
-        else if(!empty($aCnd['tbl']))
-            $sResult = "`" . $aCnd['tbl'] . "`." . $sResult;
-
-        return $sResult;
+        return $this->_getSqlColumn($aCnd['fld'], !empty($aCnd['tbla']) ? $aCnd['tbla'] : ($aCnd['tbl'] ?? ''));
     }
 
     protected function _getSqlWhereFromConditionAuthorComment($aCnd)

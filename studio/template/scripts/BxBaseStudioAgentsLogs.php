@@ -13,7 +13,7 @@ class BxBaseStudioAgentsLogs extends BxTemplStudioGridAgents
     public function __construct ($aOptions, $oTemplate = false)
     {
         parent::__construct ($aOptions, $oTemplate);
-        $this->addMarkers($this->_aBrowseParams);
+        $this->addMarkers(['agent_id' => (int)($this->_aBrowseParams['agent_id'] ?? 0)]);
     }
 
     protected function _getCellLevel ($mixedValue, $sKey, $aField, $aRow) 
