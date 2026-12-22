@@ -21,25 +21,31 @@ const metals = {
     gold: ['#ffe49c', '#805005'],
 }
 
-export function HomeScore({ data, blockWrapperProps }) {
+export function LevelBadge({ data }) {
     const { densityPref } = useLayoutSettings()
     const badgeSize = densityPref === 'compact' ? 40 : 44
     const [backgroundColor, color] = metals[data.metal] ?? ['#e8e9ed', '#454854']
+    return (
+        <View
+            className="shrink-0 rounded-full items-center justify-center"
+            style={{ backgroundColor, width: badgeSize, height: badgeSize }}
+        >
+            {data.image ? (
+                <Image src={data.image} alt="" className="w-6 h-6" view="contain" />
+            ) : (
+                <Icon icon={data.icon} size={24} color={color} />
+            )}
+        </View>
+    )
+}
+
+export function HomeScore({ data, blockWrapperProps }) {
     const [narrow, setNarrow] = useState(true)
     return (
         <BlockWrapper {...blockWrapperProps}>
             <View className="gap-4" onLayout={({ nativeEvent }) => setNarrow(nativeEvent.layout.width < 240)}>
                 <Row className="items-center gap-3">
-                    <View
-                        className="shrink-0 rounded-full items-center justify-center"
-                        style={{ backgroundColor, width: badgeSize, height: badgeSize }}
-                    >
-                        {data.image ? (
-                            <Image src={data.image} alt="" className="w-6 h-6" view="contain" />
-                        ) : (
-                            <Icon icon={data.icon} size={24} color={color} />
-                        )}
-                    </View>
+                    <LevelBadge data={data} />
                     <View className="flex-1">
                         <Text className="text-lg font-semibold text-foreground">{data.level}</Text>
                         <Text className="text-sm text-muted-foreground">{data.name}</Text>
@@ -47,11 +53,13 @@ export function HomeScore({ data, blockWrapperProps }) {
                 </Row>
                 <Row>
                     {data.counts.map(({ title, score }, index) => (
-                        <View key={title} className={index ? (narrow ? 'flex-1 border-s border-border ps-1' : 'flex-1 border-s border-border ps-3') : 'flex-[1.15]'}>
-                            <Text className="text-xs text-muted-foreground">{title}</Text>
-                            <Text adjustsFontSizeToFit className={`font-bold tabular-nums ${score.length > 5 ? 'text-base' : narrow ? 'text-lg' : 'text-2xl'} ${index ? accent : 'text-foreground'}`}>
-                                {score}
-                            </Text>
+                        <View key={title} className="flex-1 min-w-0">
+                            <View className={index ? (narrow ? 'border-s border-border ps-1' : 'border-s border-border ps-3') : ''}>
+                                <Text className="text-xs text-muted-foreground">{title}</Text>
+                                <Text adjustsFontSizeToFit className={`font-bold tabular-nums ${score.length > 5 ? 'text-base' : narrow ? 'text-lg' : 'text-2xl'} ${index ? accent : 'text-foreground'}`}>
+                                    {score}
+                                </Text>
+                            </View>
                         </View>
                     ))}
                 </Row>

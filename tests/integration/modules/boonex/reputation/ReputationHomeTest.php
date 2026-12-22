@@ -18,6 +18,13 @@ class ReputationHomeTest extends BxDolIntegrationTestCase
         bx_import('Db', $this->oModule->_aModule);
     }
 
+    public function testLevelBadgesShareMetalsAcrossDuplicateThresholds(): void
+    {
+        $aLevels = array_map(fn($iStart) => ['points_in' => $iStart], [500, 1, 100, 1]);
+        $this->assertSame([1 => 'bronze', 100 => 'silver', 500 => 'gold'], BxReputationConfig::levelMetals($aLevels));
+        $this->assertSame([], BxReputationConfig::levelMetals([]));
+    }
+
     public function testLevelProgress(): void
     {
         $aLevels = [
@@ -64,6 +71,14 @@ class ReputationHomeTest extends BxDolIntegrationTestCase
                 $this->assertSame($iPoints, $aRows[4]['points']);
                 $this->assertArrayNotHasKey(5, $oDb->getHomeLeaders($iDays, 3, 5, 999));
                 $this->assertCount(3, $oDb->getHomeLeaders($iDays, 3, 1, 45));
+
+                $aBoard = $oDb->getStandings($iDays, 3, 4);
+                $this->assertSame([1, 2, 3], array_keys($aBoard['rows']));
+                $this->assertSame(3, (int)$aBoard['viewer']['position']);
+                $this->assertSame($iPoints, (int)$aBoard['viewer']['points']);
+                $this->assertSame(45, $aBoard['maximum']);
+                $this->assertNull($oDb->getStandings($iDays, 3, 0)['viewer']);
+                $this->assertNull($oDb->getStandings($iDays, 3, 5)['viewer']);
             }
         }
         finally {

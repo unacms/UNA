@@ -27,7 +27,8 @@ import {
 } from 'app/lib/conductor-route-match'
 import {
     filterMobileLeftColumnItems,
-    filterVisibleLeftColumnItems,
+    partitionVisibleLeftColumn,
+    stacksAboveList,
 } from 'app/lib/conductor-left-column'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
@@ -1055,27 +1056,16 @@ export const isLeftColumnFilterForm = (item) => !!item?.data?.config_api?.use_as
  * stay in the list (see isLeftColumnFilterForm). Blocks hidden on the current screen tier are dropped.
  */
 export function partitionLeftColumn(leftColumnContent = [], layoutName, visibility = {}) {
-    const visibleItems = filterVisibleLeftColumnItems(leftColumnContent, visibility)
-    const menuBlocks = visibleItems.filter(
-        (item) =>
-            !isLeftColumnFilterForm(item) &&
-            !!item?.data?.config_api?.use_as_menu &&
-            getDropdownItemsFromLeftColumnBlock(item).length > 0
+    const { menuBlocks, filterBlocks } = partitionVisibleLeftColumn(
+        leftColumnContent, layoutName, item => getDropdownItemsFromLeftColumnBlock(item).length > 0, visibility
     )
-    const filterBlocks = visibleItems.filter((item) => {
-        if (isLeftColumnFilterForm(item)) return false
-        if (layoutName !== 'navigator') return false
-        if (!item?.data?.config_api?.use_as_menu) return true
-        // Menu flag set but no extractable links → keep in Filters
-        return getDropdownItemsFromLeftColumnBlock(item).length === 0
-    })
     return { menuBlocks, filterBlocks }
 }
 
 /**
  * Ids that should not also render in the main list.
  * Left panel on screen (web, `isDesktop`): nothing excluded, the panel shows its blocks.
- * Navigator: all left-column ids but filter forms. Else: menu + filter blocks only.
+ * Navigator: exclude blocks unless they stack above the list. Else: menu + filter blocks only.
  */
 export function getLeftColumnExcludedFromMainIds({
     layoutName,
@@ -1088,7 +1078,7 @@ export function getLeftColumnExcludedFromMainIds({
     if (layoutName === 'navigator') {
         return new Set(
             leftColumnContent
-                .filter((item) => !isLeftColumnFilterForm(item))
+                .filter((item) => !stacksAboveList(item))
                 .map((item) => item?.id)
                 .filter((id) => id != null)
         )

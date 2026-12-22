@@ -129,8 +129,10 @@
     <string name="_bx_reputation_home_more"><![CDATA[Смотреть все]]></string>
     <string name="_bx_reputation_home_next"><![CDATA[До уровня «{1}» осталось баллов: {0}]]></string>
     <string name="_bx_reputation_home_one"><![CDATA[До уровня «{0}» остался 1 балл]]></string>
-    <string name="_bx_reputation_home_total"><![CDATA[Всего баллов]]></string>
+    <string name="_bx_reputation_home_total"><![CDATA[Всего]]></string>
     <string name="_bx_reputation_home_you"><![CDATA[Вы]]></string>
+    <string name="_bx_reputation_leaderboard_rank"><![CDATA[Ваше место]]></string>
+    <string name="_bx_reputation_leaderboard_search"><![CDATA[Поиск по имени]]></string>
 
     <!-- Errors, Warnings, Messages -->
     <string name="_bx_reputation_err_cannot_perform"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>

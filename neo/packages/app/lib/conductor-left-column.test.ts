@@ -114,3 +114,12 @@ test('only a single unrestricted profile info block can stack before the screen 
         assert.equal(canStackGuestProfileInfo([{ data: { ...info, ...overrides } }]), false);
     }
 });
+
+test('a stacked score card stays out of Filters on mobile web and native', () => {
+    const card = { id: 'score', data: { config_api: { stack_on_mobile: true } } };
+    const filter = { id: 'filter', data: {} };
+    for (const isApp of [false, true]) {
+        const result = partitionVisibleLeftColumn([card, filter], 'navigator', () => false, { tier: 'phone', isApp });
+        assert.deepEqual(result, { menuBlocks: [], filterBlocks: [filter] });
+    }
+});
