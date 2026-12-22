@@ -341,10 +341,17 @@ class BxBaseServicesSearch extends BxDol
             $aParams = bx_api_get_browse_params($aParams);
         $aParams = !empty($aParams['params']) && is_array($aParams['params']) ? $aParams['params'] : [];
 
-        // the apps search the modules Studio > API > Settings lists for them (sys_api_search_sections)
-        $oSearch = BxDolSearchUnified::getInstance();
-        $oSearch->setApiSections(true);
+        // Hashtags share the site's tag-enabled sections, independently of the app text search list.
+        $bTag = ($aParams['type'] ?? '') === 'keyword' && empty($aParams['ai']) && !isLogged()
+            && is_string($aParams['keyword'] ?? null) && trim($aParams['keyword']) !== '';
+        $oSearch = $bTag ? BxDolSearchUnified::forGuestTags() : BxDolSearchUnified::getInstance();
+        if(!$bTag)
+            $oSearch->setApiSections(true);
         $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
+        if($bTag && $aQuery['keyword'] !== '') {
+            $aQuery['type'] = 'keyword';
+            $aQuery['per_page'] = $oSearch->getTagPageSize($aQuery, (int)($aParams['per_page'] ?? 0));
+        }
 
         $aResult = [
             'query' => $oSearch->toUrlParams($aQuery),
