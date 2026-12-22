@@ -498,7 +498,13 @@ install SQL is: a changed install default is for new sites, and what an operator
 `tmp/fold/migrations`) on a copy of the previous release's database and compares its `sys_options`
 and `sys_menu_templates` (`Fold::SITE_TABLES`) with the copy the baselines ran on. The result is
 `tmp/fold/check-migrations.txt`, each line `table key: <baselines> instead of <migrations>`. Read it
-before `--write`; an empty file is the goal. For every line decide who is right, and fix the fold, not the generated baseline
+before `--write`; an empty file is the goal. A module introduced in this release has no
+tables on the previous site. The check runs its original migrations twice on a separate copy
+of the new schema, keeping the old-site comparison limited to modules the site could have had.
+Both baseline checks still run every module. New module settings can therefore appear only on
+the baseline side of the comparison.
+
+For every line decide who is right, and fix the fold, not the generated baseline
 (it is generated again): the rules are constants of `scripts/release/fold.lib.php`, with the
 unit tests in `tests/units/scripts/release/FoldTest.php`.
 
@@ -516,7 +522,7 @@ unit tests in `tests/units/scripts/release/FoldTest.php`.
   baseline keeps the id and refers to it as a number; a row above it is found by its key.
 - A `sys_options` value that differs by a few seconds (`sys_transcoder_unsigned_before`, which is
   `UNIX_TIMESTAMP()`) is the two runs at different times, no error. A row of a module that the previous
-  release didn't have (it is not in the old database, so its migrations run nowhere) is expected too.
+  release didn't have is expected too, since its migrations run on the new schema only.
 - A line for a table outside `Fold::SITE_TABLES` is not found this way. Add the table to the list when
   a release changes its defaults the same way.
 

@@ -654,6 +654,9 @@ class Fold
                         $aResult[$sScope]['delete'][] = $this->_delete($t, $aMatch);
                     }
                     else {
+                        // A reference key can be an array. Only scalar keys name operator choices.
+                        $mKey = reset($aMatch);
+                        $aKeep = is_scalar($mKey) ? (self::KEEP_VALUES[$t][(string)$mKey] ?? []) : [];
                         foreach ($aNew[0] as $c => $v) {
                             if ($v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v))
                                 continue;
@@ -662,7 +665,7 @@ class Fold
                                 $this->aNotes["sys_objects_page {$aNew[0]['object']}: an updated site keeps its layout (Fold::KEPT_PAGES)"] = true;
                                 continue;
                             }
-                            if (in_array($c, self::KEEP_VALUES[$t][(string)reset($aMatch)] ?? [], true)) {
+                            if (in_array($c, $aKeep, true)) {
                                 // Nothing to write, but somebody changed an install default: it is for new sites only.
                                 $this->aNotes["$t.$c of " . json_encode($aMatch, JSON_UNESCAPED_UNICODE) . ' is ' . self::shorten($aOld[0][$c]) . ' in the old release and ' . self::shorten($v) . ' in the new one; an updated site keeps its own value (Fold::KEEP_VALUES)'] = true;
                                 continue;
