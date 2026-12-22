@@ -102,6 +102,104 @@ class BxReputationDb extends BxBaseModNotificationsDb
         return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
     }
 
+    public function getHomeLeaderboardBlock()
+    {
+        $sActive = $this->_bIsApi ? 'active_api' : 'active';
+        return $this->getRow("SELECT `visible_for_levels`, `hidden_on` FROM `sys_pages_blocks`
+            WHERE `object`='sys_home' AND `module`=:module AND `cell_id`>0 AND `$sActive`=1
+            AND `title_system`='_bx_reputation_page_block_title_leaderboard' LIMIT 1",
+            ['module' => $this->_oConfig->getName()]);
+    }
+
+    public function getPeriodPoints($iProfileId, $iContextId = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $aTotals = $this->getRow("SELECT
+            SUM(IF(`date` >= UNIX_TIMESTAMP(NOW() - INTERVAL 7 DAY), `points`, 0)) AS week,
+            SUM(`points`) AS month
+            FROM `{$CNF['TABLE_EVENTS']}` WHERE `owner_id`=:id AND `context_id`=:context
+            AND `date` >= UNIX_TIMESTAMP(NOW() - INTERVAL 30 DAY)", ['id' => $iProfileId, 'context' => $iContextId]);
+
+        return [7 => (int)$aTotals['week'], 30 => (int)$aTotals['month']];
+    }
+
+    // Rank only the short list and the viewer. Ties share a position as on the full leaderboard.
+    private function getScoresSql($iDays, $iContextId)
+    {
+        $iContextId = (int)$iContextId;
+        $CNF = &$this->_oConfig->CNF;
+        $sProfiles = "`{$CNF['TABLE_PROFILES']}` p";
+        $sWhere = "p.context_id=$iContextId AND p.profile_id>0 AND p.visible<>0";
+        $sScores = "SELECT p.profile_id, p.points FROM $sProfiles WHERE $sWhere AND p.points<>0";
+        if($iDays) {
+            $iDays = (int)$iDays;
+            $sScores = "SELECT p.profile_id, SUM(e.points) AS points FROM `{$CNF['TABLE_EVENTS']}` e
+                INNER JOIN $sProfiles ON p.profile_id=e.owner_id AND p.context_id=e.context_id
+                WHERE $sWhere AND e.date >= UNIX_TIMESTAMP(NOW() - INTERVAL $iDays DAY)
+                GROUP BY p.profile_id HAVING SUM(e.points)<>0";
+        }
+
+        return $sScores;
+    }
+
+    public function getHomeLeaders($iDays, $iLimit, $iViewer, $iScore, $iContextId = 0)
+    {
+        $sScores = $this->getScoresSql($iDays, $iContextId);
+        $aRows = $this->getAllWithKey($sScores . ' ORDER BY points DESC, profile_id ASC LIMIT ' . (int)$iLimit, 'profile_id');
+        $iPosition = 0;
+        $iPrevious = null;
+        foreach($aRows as $iId => $aRow) {
+            if($iPrevious !== (int)$aRow['points'])
+                $iPosition++;
+            $iPrevious = (int)$aRow['points'];
+            $aRows[$iId]['position'] = $iPosition;
+        }
+
+        $CNF = &$this->_oConfig->CNF;
+        if($iScore && !isset($aRows[$iViewer]) && $this->getOne("SELECT 1 FROM `{$CNF['TABLE_PROFILES']}`
+            WHERE profile_id=:id AND context_id=:context AND visible<>0", ['id' => $iViewer, 'context' => $iContextId])) {
+            $aRows[$iViewer] = [
+                'pinned' => true,
+                'profile_id' => $iViewer,
+                'points' => $iScore,
+                'position' => (int)$this->getOne("SELECT 1 + COUNT(DISTINCT points) FROM ($sScores) scores WHERE points>:score", ['score' => $iScore])
+            ];
+        }
+        return $aRows;
+    }
+
+    // Search after scoring so a single match keeps its rank among all visible profiles.
+    public function getStandings($iDays, $iLimit, $iViewer, $iContextId = 0, $sSearch = '')
+    {
+        $iLimit = max(1, (int)$iLimit);
+        $iScore = 0;
+        if($iViewer)
+            $iScore = $iDays ? $this->getPeriodPoints($iViewer, $iContextId)[$iDays] : $this->getProfilePoints($iViewer, $iContextId);
+
+        $aTop = $this->getHomeLeaders($iDays, $sSearch === '' ? $iLimit : 1, $iViewer, $iScore, $iContextId);
+        $aResult = [
+            'viewer' => $aTop[$iViewer] ?? null,
+            'maximum' => $aTop ? max(0, (int)reset($aTop)['points']) : 0,
+            'rows' => [],
+        ];
+        if($sSearch === '') {
+            $aResult['rows'] = array_slice($aTop, 0, $iLimit, true);
+            return $aResult;
+        }
+
+        $aIds = $this->_getProfileIdByTerm($sSearch);
+        if(!$aIds)
+            return $aResult;
+
+        $sScores = $this->getScoresSql($iDays, $iContextId);
+        $sIds = $this->implode_escape($aIds);
+        $aResult['rows'] = $this->getAllWithKey("SELECT matches.*,
+            (SELECT COUNT(DISTINCT higher.points) FROM ($sScores) higher WHERE higher.points >= matches.points) AS position
+            FROM ($sScores) matches WHERE matches.profile_id IN ($sIds)
+            ORDER BY matches.points DESC, matches.profile_id ASC LIMIT $iLimit", 'profile_id');
+        return $aResult;
+    }
+
     public function getEventsStats($aParams)
     {
         $CNF = &$this->_oConfig->CNF;

@@ -23,7 +23,17 @@ class CompactModeTest extends BxDolTestCase
         $this->assertStringContainsString('html[data-density="compact"]', $sCss);
     }
 
-    public function testTimelineIncludesCompactFeedToggleAndStyles()
+    public function testTimelineUsesFullCardsWhileCompactIsWorkInProgress()
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('bx_timeline module is not installed.');
+
+        $this->assertSame('', BxDolModule::getInstance('bx_timeline')->_oTemplate->getDensityToggle());
+        $sPlaceholder = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/block_async_timeline.html');
+        $this->assertStringNotContainsString('bx-tl-feed-unit', $sPlaceholder);
+    }
+
+    public function testTimelineRetainsCompactFeedToggleAndStyles()
     {
         $sTpl = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/feed_density_toggle.html');
         $sBlockTpl = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/timeline/template/block_view.html');

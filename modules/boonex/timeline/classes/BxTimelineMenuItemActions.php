@@ -440,6 +440,7 @@ class BxTimelineMenuItemActions extends BxTemplMenuCustom
         $aReportsParams = array(
             // a report is no public count: the action keeps its label in every Counters mode
             'show_do_report_label' => true,
+            'menu_row' => $this->_sObject == $this->_oModule->_oConfig->getObject('menu_item_manage'),
             'show_counter' => false,
             'dynamic_mode' => $this->_bDynamicMode
         );

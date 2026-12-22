@@ -15,6 +15,11 @@ export function blockSize(value: unknown): BlockSize {
     return SIZES.has(value) ? (value as BlockSize) : '';
 }
 
+// Header links and menu buttons follow Studio's title size, independently of the block padding.
+export function blockActionSize(titleSize: unknown): 'mini' | 'small' {
+    return blockSize(titleSize) === 'compact' ? 'mini' : 'small';
+}
+
 /** The theme key (`theme.blocks`) or responsive preset for `key` at `size`: `u-block-pad-x` → `u-block-pad-x-compact`. */
 export function blockSizeKey(key: string, size: unknown): string {
     const sized = blockSize(size);

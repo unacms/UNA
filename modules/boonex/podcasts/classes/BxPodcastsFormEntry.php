@@ -23,6 +23,108 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
 
         if (isset($CNF['FIELD_PHOTO']) && isset($this->aInputs[$CNF['FIELD_PHOTO']]))
             $this->aInputs[$CNF['FIELD_PHOTO']]['init_reordering'] = true;
+
+        if (isset($this->aInputs[$CNF['FIELD_SOURCE']]))
+            $this->aInputs[$CNF['FIELD_SOURCE']]['values'] = [
+                BxPodcastsConfig::SOURCE_MANUAL => _t('_bx_podcasts_form_entry_input_source_manual'),
+                BxPodcastsConfig::SOURCE_EXTERNAL => _t('_bx_podcasts_form_entry_input_source_external'),
+            ];
+    }
+
+    public function getCode($bDynamicMode = false)
+    {
+        $sResult = parent::getCode($bDynamicMode);
+
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if (!isset($this->aInputs[$CNF['FIELD_SOURCE']]))
+            return $sResult;
+
+        // the rows that depend on how the episodes are added: the uploaders or the feed's URL
+        $sInclude = $this->_oModule->_oTemplate->addJs(['entry_form.js'], $bDynamicMode);
+        $sResult .= ($bDynamicMode ? $sInclude : '') . $this->_oModule->_oTemplate->getJsCode('entry_form', [
+            'sFormId' => $this->getId(),
+            'sSourceName' => $CNF['FIELD_SOURCE'],
+            'aRows' => [
+                BxPodcastsConfig::SOURCE_MANUAL => $CNF['FIELD_PHOTO'],
+                BxPodcastsConfig::SOURCE_EXTERNAL => $CNF['FIELD_EXTERNAL_URL'],
+            ],
+        ]);
+
+        return $sResult;
+    }
+
+    public function initChecker ($aValues = [], $aSpecificValues = [])
+    {
+        parent::initChecker($aValues, $aSpecificValues);
+
+        if (!$this->isSubmitted() || !$this->isValid() || !$this->_isExternalSource())
+            return;
+
+        $sUrl = trim((string)$this->getCleanValue($this->_oModule->_oConfig->CNF['FIELD_EXTERNAL_URL']));
+        if ($sUrl === '') {
+            $this->_setInputError($this->_oModule->_oConfig->CNF['FIELD_EXTERNAL_URL'], '_bx_podcasts_form_entry_input_external_url_err_empty');
+            return;
+        }
+
+        // the episodes are read from the feed later, but a URL that is not a feed is refused here
+        if ($this->_oModule->getImporter()->fetchFeed($sUrl) === false)
+            $this->_setInputError($this->_oModule->_oConfig->CNF['FIELD_EXTERNAL_URL'], '_bx_podcasts_form_entry_input_external_url_err');
+    }
+
+    public function insert ($aValsToAdd = [], $isIgnore = false)
+    {
+        // a podcast of a feed is not shown to the viewers until its episodes are imported
+        if ($this->_isExternalSource())
+            $aValsToAdd[$this->_oModule->_oConfig->CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_AWAITING;
+
+        $iContentId = parent::insert($aValsToAdd, $isIgnore);
+
+        // the feed of a new podcast is imported by a background job, the new episodes are added by the cron job
+        if ($iContentId && $this->_isExternalSource())
+            $this->_oModule->queueImport($iContentId);
+
+        return $iContentId;
+    }
+
+    public function update ($iContentId, $aValsToAdd = [], &$aTrackTextFieldsChanges = null)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        $sStatus = $aContentInfo ? (string)$aContentInfo[$CNF['FIELD_STATUS']] : '';
+
+        $bUrlChanged = false;
+
+        if ($this->_isExternalSource()) {
+            // a podcast that gets another feed waits for its episodes again
+            $sUrlOld = $aContentInfo ? (string)$aContentInfo[$CNF['FIELD_EXTERNAL_URL']] : '';
+            if ($sUrlOld !== trim((string)$this->getCleanValue($CNF['FIELD_EXTERNAL_URL']))) {
+                $aValsToAdd[$CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_AWAITING;
+                $bUrlChanged = true;
+            }
+        }
+        else if (in_array($sStatus, [BxPodcastsConfig::STATUS_AWAITING, BxPodcastsConfig::STATUS_FAILED], true))
+            // the episodes are added here now, nothing is waited for
+            $aValsToAdd[$CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_ACTIVE;
+
+        $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
+
+        // another feed is imported by a background job, the episodes a feed gets later are added by the cron job
+        if ($bUrlChanged && $mixedResult !== false)
+            $this->_oModule->queueImport($iContentId);
+
+        return $mixedResult;
+    }
+
+    protected function _isExternalSource()
+    {
+        return $this->getCleanValue($this->_oModule->_oConfig->CNF['FIELD_SOURCE']) === BxPodcastsConfig::SOURCE_EXTERNAL;
+    }
+
+    protected function _setInputError($sName, $sKey)
+    {
+        $this->aInputs[$sName]['error'] = _t($sKey);
+        $this->setValid(false);
     }
 
     public function processFiles ($sFieldFile, $iContentId = 0, $isAssociateWithContent = false)
@@ -48,7 +150,7 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
             $aExif = unserialize($aInfo['exif']);
         }
 
-        if (false === $this->_oModule->_oDb->associateFileWithContent ($iContentId, $iFileId, $iProfileId, $this->getCleanValue('title-' . $iFileId), $aInfo['size'], $aInfo['exif']))
+        if (false === $this->_oModule->_oDb->associateFileWithContent ($iContentId, $iFileId, $iProfileId, $this->getCleanValue('title-' . $iFileId), $aInfo['size'], $aInfo['exif'], (string)$this->getCleanValue('text-' . $iFileId)))
             return;
 
         // an episode's copies are made by the cron: queue them now, as the site's pages do when they first show one

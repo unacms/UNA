@@ -247,6 +247,7 @@ class BxCoursesConfig extends BxBaseModGroupsConfig
                 'txt_sample_score_up_single' => '_bx_courses_txt_sample_score_up_single',
                 'txt_sample_score_down_single' => '_bx_courses_txt_sample_score_down_single',
                 'txt_private_group' => '_bx_courses_txt_private_entry',
+                'menu_item_title_sm_members' => '_bx_courses_menu_item_title_sm_members',
                 'txt_N_fans' => '_bx_courses_txt_N_fans',
                 'txt_ntfs_join_invitation' => '_bx_courses_txt_ntfs_join_invitation',
                 'txt_ntfs_join_request' => '_bx_courses_txt_ntfs_join_request',

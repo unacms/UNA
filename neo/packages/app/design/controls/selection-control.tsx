@@ -20,10 +20,10 @@ function useSelectionScale() {
 }
 
 /** An inset switch selects a value in one block. The source and view switches have independent groups. */
-export function SegmentTrack({ children, label }: { children: ReactNode; label?: string }) {
+export function SegmentTrack({ children, label, stretch }: { children: ReactNode; label?: string; stretch?: boolean }) {
     const { theme, height, scale } = useSelectionScale()
     return (
-        <Row role="group" accessibilityLabel={label} className="relative self-start flex-none items-center"
+        <Row role="group" accessibilityLabel={label} className={cn('relative flex-none items-center', stretch ? 'w-full' : 'self-start')}
             style={{ paddingLeft: theme.inset, paddingRight: theme.inset, gap: theme.gap }}>
             <View pointerEvents="none" className={cn('absolute inset-x-0', theme.track, scale.track)}
                 style={{ height, top: (Math.max(MIN_TARGET, height) - height) / 2 }} />
@@ -33,8 +33,9 @@ export function SegmentTrack({ children, label }: { children: ReactNode; label?:
 }
 
 /** Section links own the whole touch cell. The smaller pill inside is purely visual. */
-export function SelectionItem({ section, label, icon, selected, open, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
+export function SelectionItem({ section, stretch, label, icon, selected, open, onPress, href, disabled, addon, accessibilityLabel, dropdown, trailingIcon }: {
     section?: boolean
+    stretch?: boolean
     /** The menu already owns the press and the accessibility role. */
     dropdown?: boolean
     trailingIcon?: string
@@ -60,16 +61,17 @@ export function SelectionItem({ section, label, icon, selected, open, onPress, h
     const size = section ? height : height - 2 * theme.inset
     const target = { minHeight: Math.max(MIN_TARGET, height), minWidth: section ? MIN_TARGET : undefined }
     const shape = section ? theme.pill : scale.plate
+    const padding = label ? (stretch ? theme.inset : scale.padding) : 0
     const plate = (
-        <View className={theme.content}
+        <View className={cn(theme.content, stretch && 'w-full')}
             style={{
                 minHeight: size,
-                paddingLeft: label ? scale.padding : 0,
-                paddingRight: label ? scale.padding : 0,
+                paddingLeft: padding,
+                paddingRight: padding,
                 minWidth: section ? MIN_TARGET : height - theme.gap,
             }}>
             <SelectionFace selected={selected} className={cn(shape, highlighted ? variant.selected : variant.rest)} />
-            <Row className={theme.foreground}>
+            <Row className={cn(theme.foreground, stretch && 'max-w-full')}>
                 {icon ? <Icon icon={icon} size={theme.icon} className={ink} /> : null}
                 {label ? <Text numberOfLines={1} className={cn(theme.label, scale.type, ink, trailingIcon && theme.dropdownLabel)}>{label}</Text> : null}
                 {badge ? (
@@ -93,7 +95,7 @@ export function SelectionItem({ section, label, icon, selected, open, onPress, h
                 FeedbackHaptics('Medium')
                 onPress(event)
             } : undefined}
-            className={cn(theme.target, disabled && theme.disabled)}
+            className={cn(theme.target, stretch && 'flex-1 min-w-0', disabled && theme.disabled)}
             style={target}
         >
             {plate}

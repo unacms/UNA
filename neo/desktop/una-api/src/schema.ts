@@ -4260,6 +4260,17 @@ export interface components {
             /** @description Uploads of purpose `podcast` (POST /uploads): audio or video files, its episodes, each titled with its file name */
             media_ids?: components["schemas"]["Id"][];
             /**
+             * @description How its episodes are added: `manual` for `media_ids`, `external` for a feed, which needs `external_url` and takes no `media_ids`
+             * @default manual
+             * @enum {string}
+             */
+            source?: "manual" | "external";
+            /**
+             * Format: uri
+             * @description The RSS feed a podcast of `source` `external` gets its episodes from: 422 when it is not a feed the site may read, and when `source` is not `external`
+             */
+            external_url?: string | null;
+            /**
              * @description Its episodes' too
              * @default public
              * @enum {string}
@@ -4605,6 +4616,16 @@ export interface components {
              */
             module: string;
             title: string;
+            /**
+             * @description How its episodes are added: `manual` for uploads made here, `external` for a feed
+             * @enum {string}
+             */
+            source: "manual" | "external";
+            /**
+             * Format: uri
+             * @description The feed its episodes are imported from when `source` is `external`; null otherwise
+             */
+            external_url: string | null;
             /** @description The start of its text, as plain text */
             excerpt: string;
             /** @description Its text as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers; null in lists */
@@ -4652,6 +4673,13 @@ export interface components {
             audience?: ("public" | "members" | "friends" | "private") | null;
             /** @description false is 422: the site can't turn comments off */
             comments_enabled?: boolean | null;
+            /** @description How its episodes are added from now on: `manual` takes the feed away, `external` needs `external_url` */
+            source?: ("manual" | "external") | null;
+            /**
+             * Format: uri
+             * @description The RSS feed of a podcast of `source` `external`, whose episodes are imported by a background job when it is a new one: 422 when it is not a feed the site may read, and when `source` is not `external`
+             */
+            external_url?: string | null;
         };
         PodcastStats: {
             /** @description Episodes in it */

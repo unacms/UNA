@@ -391,8 +391,9 @@ class BxBaseConnection extends BxDolConnection
             'aHtmlIds' => $this->_aHtmlIds,
             'aRequestParams' => $this->_prepareRequestParamsData($aParams)
         ];
-        if(($sKey = 'content_type') && !empty($aParams[$sKey]))
-            $aParamsJs['sContentType'] = $aParams[$sKey];
+        // The button may initialize the shared instance before its first counter exists.
+        // Use the same direction as _getCounterCount, preserving explicit content and common lists.
+        $aParamsJs['sContentType'] = $aParams['content_type'] ?? BX_CONNECTIONS_CONTENT_TYPE_INITIATORS;
 
         $sCode = "if(window['" . $sJsObject . "'] == undefined) var " . $sJsObject . " = new BxDolConnection(" . json_encode($aParamsJs) . ");";
 

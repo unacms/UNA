@@ -92,6 +92,19 @@ class BxBaseScriptControlsTest extends BxDolTestCase
         $this->assertStringNotContainsString('role=', $this->anchor($sCode, 'Open'));
     }
 
+    public function testStandaloneBlockActionDoesNotUseScrollableTabs(): void
+    {
+        $oFunctions = BxTemplFunctions::getInstance();
+        $sAction = $oFunctions->designBoxMenu('', [
+            ['title' => 'Open', 'href' => BX_DOL_URL_ROOT, 'size' => 'mini'],
+        ]);
+
+        $this->assertStringContainsString('bx-db-actions', $sAction);
+        $this->assertStringContainsString('bx-btn-mini', $this->anchor($sAction, 'Open'));
+        $this->assertStringNotContainsString('bx-db-menu-tab', $sAction);
+        $this->assertStringContainsString('bx-db-menu-tab', $oFunctions->designBoxMenu('Tabs', true));
+    }
+
     public function testShowMoreLessToggleIsAButton(): void
     {
         $oMenu = new BxTemplMenu(['object' => 'bx_script_controls_test_menu', 'template' => 'menu_vertical.html', 'menu_items' => []], BxDolTemplate::getInstance());

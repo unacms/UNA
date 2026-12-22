@@ -230,6 +230,11 @@
     margin:0;
 }
 
+.bx-podcasts-media-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .bx-podcasts-media-controls {
     position:absolute;
     top:0;

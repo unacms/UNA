@@ -25,7 +25,12 @@
     <string name="_bx_podcasts_form_entry_display_view"><![CDATA[View Podcast]]></string>
     <string name="_bx_podcasts_form_entry_input_author"><![CDATA[Author]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_do_submit"><![CDATA[Submit]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_external_url"><![CDATA[RSS feed URL]]></string>
     <string name="_bx_podcasts_form_entry_input_do_submit"><![CDATA[Submit]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url"><![CDATA[RSS feed URL]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_err"><![CDATA[The RSS feed cannot be read. Please check the URL.]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_err_empty"><![CDATA[RSS feed URL is required.]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_info"><![CDATA[The RSS feed of a podcast hosted on Acast, Spreaker, Riverside, Buzzsprout, Libsyn or Spotify for Creators (Anchor), or on any other podcast host that provides an RSS feed. The episodes of the feed are added to the podcast automatically, the new ones as they appear.]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_title"><![CDATA[Title]]></string>
     <string name="_bx_podcasts_form_entry_input_title"><![CDATA[Title]]></string>
     <string name="_bx_podcasts_form_entry_input_title_err"><![CDATA[Title is required min 3 max 160.]]></string>
@@ -37,11 +42,17 @@
     <string name="_bx_podcasts_form_entry_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete the podcast]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_pictures"><![CDATA[Episodes]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_privacy"><![CDATA[Privacy]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_source"><![CDATA[Episodes source]]></string>
     <string name="_bx_podcasts_form_entry_input_pictures"><![CDATA[Episodes]]></string>
     <string name="_bx_podcasts_form_entry_input_privacy"><![CDATA[Privacy]]></string>
+    <string name="_bx_podcasts_form_entry_input_source"><![CDATA[Episodes source]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_external"><![CDATA[Import from an RSS feed]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_info"><![CDATA[Upload the episodes here, or import them from an external RSS feed.]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_manual"><![CDATA[Upload episodes here]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_allow_view_to"><![CDATA[Visibility]]></string>
     <string name="_bx_podcasts_form_entry_input_allow_view_to"><![CDATA[Visibility]]></string>
     <string name="_bx_podcasts_form_entry_input_allow_view_favorite_list"><![CDATA[Visibility]]></string>
+    <string name="_bx_podcasts_form_entry_file_text"><![CDATA[Description]]></string>
     <string name="_bx_podcasts_form_entry_file_title"><![CDATA[Caption]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_date_added"><![CDATA[Created]]></string>
     <string name="_bx_podcasts_form_entry_input_date_added"><![CDATA[Created]]></string>
@@ -57,6 +68,7 @@
     <string name="_bx_podcasts_form_media_input_delete_confirm_info"><![CDATA[This action cannot be undone]]></string>
     <string name="_bx_podcasts_form_media_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete the episode]]></string>
     <string name="_bx_podcasts_form_media_input_sys_title"><![CDATA[Caption]]></string>
+    <string name="_bx_podcasts_form_media_input_text"><![CDATA[Description]]></string>
     <string name="_bx_podcasts_form_media_input_title"><![CDATA[Caption]]></string>
     <string name="_bx_podcasts_form_media_input_sys_content_id"><![CDATA[Podcast]]></string>
     <string name="_bx_podcasts_form_media_input_content_id"><![CDATA[Podcast]]></string>
@@ -321,6 +333,8 @@
     <string name="_bx_podcasts_txt_msg_status_hidden"><![CDATA[This podcast was hidden.]]></string>
     <string name="_bx_podcasts_txt_msg_status_pending"><![CDATA[This podcast is pending approval.]]></string>
     <string name="_bx_podcasts_txt_err_cannot_perform_action"><![CDATA[The action could not be completed. Please try again.]]></string>
+    <string name="_bx_podcasts_txt_import_awaiting"><![CDATA[Scheduled for publishing as soon as its episodes are imported from the feed.]]></string>
+    <string name="_bx_podcasts_txt_import_failed"><![CDATA[The podcast is not published because its feed cannot be read. Edit the podcast to fix the feed's URL.]]></string>
     <string name="_bx_podcasts_type_episodic"><![CDATA[Episodic]]></string>
     <string name="_bx_podcasts_type_serial"><![CDATA[Serial]]></string>
     <string name="_bx_podcasts_uploader_html5_default_message"><![CDATA[Drop video or audio files here to upload or click here to select files]]></string>
@@ -368,6 +382,7 @@
     <string name="_bx_podcasts_form_entry_input_link"><![CDATA[Website]]></string>
 
     <string name="_bx_podcasts_form_media_input_sys_season"><![CDATA[Season]]></string>
+    <string name="_bx_podcasts_form_media_input_sys_text"><![CDATA[Description]]></string>
     <string name="_bx_podcasts_form_media_input_season"><![CDATA[Season number]]></string>
     <string name="_bx_podcasts_form_media_input_sys_episode"><![CDATA[Episode]]></string>
     <string name="_bx_podcasts_form_media_input_episode"><![CDATA[Episode number]]></string>

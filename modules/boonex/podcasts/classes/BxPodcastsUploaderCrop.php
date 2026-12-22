@@ -23,7 +23,8 @@ class BxPodcastsUploaderCrop extends BxTemplUploaderCrop
     {
         $sTitle = $this->_oModule->_oDb->getFileTitle($aFile['id']);
         $a = array(
-            'file_title' => $sTitle ? $sTitle : ''
+            'file_title' => $sTitle ? $sTitle : '',
+            'file_text' => bx_process_output((string)$this->_oModule->_oDb->getFileText($aFile['id']))
         );
         $a['file_title_attr'] = bx_html_attribute($a['file_title']);
         return $a;

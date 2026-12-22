@@ -19,21 +19,26 @@ type SegmentProps = {
     selected: string
     onSelect: (name: string) => void
     label?: string
+    stretch?: boolean
 }
 
-export function FeedSegments({ items, selected, onSelect, label }: SegmentProps) {
+export function FeedSegments({ items, selected, onSelect, label, stretch }: SegmentProps) {
     const { t } = useTranslation()
     if (items.length < 2) return null
+    const track = (
+        <SegmentTrack label={label} stretch={stretch}>
+            {items.map(item => (
+                <SelectionItem key={item.name} label={item.showTitle ? t(item.title ?? item.name) : undefined}
+                    accessibilityLabel={t(item.title ?? item.name)} icon={item.icon} selected={selected === item.name}
+                    stretch={stretch} onPress={() => onSelect(item.name)} />
+            ))}
+        </SegmentTrack>
+    )
+    if (stretch) return track
     return (
         <View className="max-w-full">
             <ScrollView horizontal className="scrollbar-hide -m-1" contentContainerClassName="p-1">
-                <SegmentTrack label={label}>
-                    {items.map(item => (
-                        <SelectionItem key={item.name} label={item.showTitle ? t(item.title ?? item.name) : undefined}
-                            accessibilityLabel={t(item.title ?? item.name)} icon={item.icon} selected={selected === item.name}
-                            onPress={() => onSelect(item.name)} />
-                    ))}
-                </SegmentTrack>
+                {track}
             </ScrollView>
         </View>
     )

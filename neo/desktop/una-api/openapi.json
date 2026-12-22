@@ -9265,7 +9265,7 @@
         "tags": [
           "podcasts"
         ],
-        "description": "Through the site's podcast form. `title` is needed (the form's length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context's, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can't turn comments off. The uploads are audio and video files only (the site's own pages take images too).",
+        "description": "Through the site's podcast form. `title` is needed (the form's length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context's, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can't turn comments off. The uploads are audio and video files only (the site's own pages take images too). `source` is how its episodes are added: `manual` (the default) for `media_ids`, or `external` for a feed, which needs `external_url` (422 when it is not a feed the site may read) and takes no `media_ids`. A podcast of a feed is not shown until a background job has imported its episodes, so its `state` is `processing` until then.",
         "security": [
           {
             "oauth2": [
@@ -9459,11 +9459,11 @@
       },
       "patch": {
         "operationId": "updatePodcast",
-        "summary": "Change a podcast's title, text or audience",
+        "summary": "Change a podcast's title, text, audience or how its episodes are added",
         "tags": [
           "podcasts"
         ],
-        "description": "One's own, or any for moderators (the module's edit check; 403 otherwise). A new audience is its episodes' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422).",
+        "description": "One's own, or any for moderators (the module's edit check; 403 otherwise). A new audience is its episodes' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422). `source` `external` with `external_url` makes it a podcast of a feed (422 when the URL is not a feed the site may read): its episodes are imported by a background job and its `state` is `processing` until they are. `source` `manual` takes the feed away, and a podcast that was waiting for its episodes is shown at once.",
         "security": [
           {
             "oauth2": [
@@ -23023,6 +23023,24 @@
             },
             "description": "Uploads of purpose `podcast` (POST /uploads): audio or video files, its episodes, each titled with its file name"
           },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "external"
+            ],
+            "default": "manual",
+            "description": "How its episodes are added: `manual` for `media_ids`, `external` for a feed, which needs `external_url` and takes no `media_ids`"
+          },
+          "external_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "format": "uri",
+            "description": "The RSS feed a podcast of `source` `external` gets its episodes from: 422 when it is not a feed the site may read, and when `source` is not `external`"
+          },
           "audience": {
             "type": "string",
             "enum": [
@@ -24184,6 +24202,8 @@
           "id",
           "module",
           "title",
+          "source",
+          "external_url",
           "excerpt",
           "text_html",
           "preview",
@@ -24214,6 +24234,22 @@
           },
           "title": {
             "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "external"
+            ],
+            "description": "How its episodes are added: `manual` for uploads made here, `external` for a feed"
+          },
+          "external_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "The feed its episodes are imported from when `source` is `external`; null otherwise"
           },
           "excerpt": {
             "type": "string",
@@ -24374,6 +24410,30 @@
               "null"
             ],
             "description": "false is 422: the site can't turn comments off"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manual",
+                  "external"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How its episodes are added from now on: `manual` takes the feed away, `external` needs `external_url`"
+          },
+          "external_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "format": "uri",
+            "description": "The RSS feed of a podcast of `source` `external`, whose episodes are imported by a background job when it is a new one: 422 when it is not a feed the site may read, and when `source` is not `external`"
           }
         }
       },

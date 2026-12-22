@@ -368,3 +368,25 @@ div.bx-popup-menu-main.sys-add-content ul {
 .bx-menu-item .sys-action-counter .sys-action-counter-label .sys-action-counter-icon .sys-icon.sys-icon-emoji {
     line-height: 1rem;
 }
+
+/* The Report action has a wrapper around the link. Stretch its hit area to the row edges. */
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .sys-action.bx-report,
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .bx-report-element-holder {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .bx-report-element-holder > a:has(.bx-stl-mii > *) {
+    padding-inline: 0.5rem 0.75rem !important;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .bx-report .sys-action-do {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    white-space: normal;
+}
+.bx-artificer .bx-popup :is(.bx-menu-object-bx_timeline_menu_item_manage, .bx-menu-object-sys_cmts_item_manage) .bx-report .bx-stl-mit {
+    margin-inline-start: 0;
+    min-width: 0;
+}

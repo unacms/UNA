@@ -13,6 +13,37 @@ class BxReputationConfig extends BxBaseModNotificationsConfig
 {
     protected $_oDb;
 
+    // Multi-level sites may retain earlier badges. Show the highest assigned active one.
+    public static function homeProgress($iPoints, $aLevels, $aAssigned)
+    {
+        $aCurrent = $aNext = null;
+        foreach($aLevels as $aLevel) {
+            $iStart = (int)$aLevel['points_in'];
+            if($iStart > $iPoints) {
+                if(!$aNext || $iStart < $aNext['points_in'])
+                    $aNext = $aLevel;
+            }
+            else if(in_array($aLevel['id'], $aAssigned) && (!$aCurrent || $iStart > $aCurrent['points_in']))
+                $aCurrent = $aLevel;
+        }
+        $iBase = $aCurrent['points_in'] ?? 0;
+        $iTarget = $aNext['points_in'] ?? 0;
+        $iPercent = $aNext && $iTarget > $iBase ? max(0, (int)floor(100 * ($iPoints - $iBase) / ($iTarget - $iBase))) : ($aCurrent ? 100 : 0);
+        $sMetal = $aCurrent ? self::levelMetals($aLevels)[(int)$iBase] : 'neutral';
+        return ['level' => $aCurrent, 'next' => $aNext, 'percent' => $iPercent, 'metal' => $sMetal];
+    }
+
+    // Divide the site's distinct active thresholds into bronze, silver and gold.
+    public static function levelMetals($aLevels)
+    {
+        $aStarts = array_unique(array_map('intval', array_column($aLevels, 'points_in')));
+        sort($aStarts, SORT_NUMERIC);
+        $aMetals = [];
+        foreach($aStarts as $iIndex => $iStart)
+            $aMetals[$iStart] = ['bronze', 'silver', 'gold'][(int)floor(3 * $iIndex / count($aStarts))];
+        return $aMetals;
+    }
+
     public function __construct($aModule)
     {
         parent::__construct($aModule);

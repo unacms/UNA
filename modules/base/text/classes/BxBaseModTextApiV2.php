@@ -594,19 +594,7 @@ class BxBaseModTextApiV2
         if (($mCheck = $this->_oModule->checkAllowedEdit($aContent)) !== CHECK_ACTION_RESULT_ALLOWED)
             throw BxDolApiV2Problem::forbidden(is_string($mCheck) && $mCheck !== '' ? BxDolApiV2Map::text($mCheck) : 'The viewer may not edit this ' . static::API_NOUN);
 
-        $aValues = [];
-        if (array_key_exists('title', $aBody) && $aBody['title'] !== null) {
-            if (($sTitle = trim((string)$aBody['title'])) === '')
-                throw BxDolApiV2Problem::validation([['field' => 'title', 'code' => 'required', 'message' => 'It needs a title']]);
-            $aValues[$CNF['FIELD_TITLE']] = $sTitle;
-        }
-        if (array_key_exists('text_html', $aBody) && $aBody['text_html'] !== null)
-            $aValues[$CNF['FIELD_TEXT']] = $this->_cleanHtml((string)$aBody['text_html']);
-        if (array_key_exists('audience', $aBody) && $aBody['audience'] !== null) {
-            if ((int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']] < 0)
-                throw BxDolApiV2Problem::validation([['field' => 'audience', 'code' => 'context_post', 'message' => 'One in a context is seen by whom the context lets see it']]);
-            $aValues[$CNF['FIELD_ALLOW_VIEW_TO']] = $this->_privacyOf($aBody['audience']);
-        }
+        $aValues = $this->_updateValues($aBody, $aContent);
         if (($aBody['comments_enabled'] ?? null) === false)
             throw BxDolApiV2Problem::validation([['field' => 'comments_enabled', 'code' => 'unsupported', 'message' => 'This site does not turn comments off']]);
 
@@ -626,6 +614,35 @@ class BxBaseModTextApiV2
         }
 
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
+    }
+
+    /**
+     * What an edit takes from the request body: the module's field => the value as it came, only
+     * the fields that are sent (and are not null). A module's class adds its own fields by
+     * overriding this and calling its parent.
+     * @param array $aBody the request body
+     * @param array $aContent the stored content row
+     * @return array field => value
+     */
+    protected function _updateValues($aBody, $aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $aValues = [];
+        if (array_key_exists('title', $aBody) && $aBody['title'] !== null) {
+            if (($sTitle = trim((string)$aBody['title'])) === '')
+                throw BxDolApiV2Problem::validation([['field' => 'title', 'code' => 'required', 'message' => 'It needs a title']]);
+            $aValues[$CNF['FIELD_TITLE']] = $sTitle;
+        }
+        if (array_key_exists('text_html', $aBody) && $aBody['text_html'] !== null)
+            $aValues[$CNF['FIELD_TEXT']] = $this->_cleanHtml((string)$aBody['text_html']);
+        if (array_key_exists('audience', $aBody) && $aBody['audience'] !== null) {
+            if ((int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']] < 0)
+                throw BxDolApiV2Problem::validation([['field' => 'audience', 'code' => 'context_post', 'message' => 'One in a context is seen by whom the context lets see it']]);
+            $aValues[$CNF['FIELD_ALLOW_VIEW_TO']] = $this->_privacyOf($aBody['audience']);
+        }
+
+        return $aValues;
     }
 
     /*
