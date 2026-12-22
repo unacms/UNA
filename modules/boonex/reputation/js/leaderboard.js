@@ -29,11 +29,49 @@ BxReputationLeaderboard.selectPeriod = function(oLink, sPeriod) {
     var oBoard = $(oLink).closest('.bx-rep-board');
     oBoard.find('.bx-menu-item').removeClass('bx-menu-tab-active').find('a').attr('aria-pressed', 'false');
     $(oLink).attr('aria-pressed', 'true').closest('.bx-menu-item').addClass('bx-menu-tab-active');
+    if(oBoard.hasClass('bx-rep-standings')) {
+        oBoard.attr('data-days', sPeriod.replace('d-', ''));
+        BxReputationLeaderboard.refresh(oBoard, 0);
+        return false;
+    }
     oBoard.children('.bx-rep-panel').each(function() {
         this.hidden = this.dataset.period !== sPeriod;
     });
     return false;
 };
+
+BxReputationLeaderboard.refresh = function(oBoard, iDelay) {
+    clearTimeout(oBoard.data('timer'));
+    var oLast = oBoard.data('request');
+    if(oLast)
+        oLast.abort();
+
+    oBoard.data('timer', setTimeout(function() {
+        var oResults = oBoard.find('.bx-rep-results').attr('aria-busy', 'true');
+        var oRequest = $.getJSON(oBoard.attr('data-url'), {
+            standings: 1,
+            context_id: oBoard.attr('data-context'),
+            days: oBoard.attr('data-days'),
+            username: oBoard.find('input[type=search]').val(),
+            _t: Date.now()
+        }).done(function(oData) {
+            if(!oData.content)
+                return;
+            var oNext = $(oData.content);
+            oBoard.find('.bx-rep-summary').replaceWith(oNext.find('.bx-rep-summary'));
+            oResults.replaceWith(oNext.find('.bx-rep-results'));
+            oBoard.find('.bx-rep-results').bxProcessHtml();
+        }).always(function() {
+            oResults.removeAttr('aria-busy');
+            oBoard.removeData('request');
+        });
+        oBoard.data('request', oRequest);
+    }, iDelay));
+};
+
+$(document).off('input.bxRepSearch', '.bx-rep-search input').on('input.bxRepSearch', '.bx-rep-search input', function() {
+    BxReputationLeaderboard.refresh($(this).closest('.bx-rep-standings'), 300);
+});
 
 BxReputationLeaderboard.prototype.changeLeaderboardFilters = function(oLink, oRequestParams)
 {

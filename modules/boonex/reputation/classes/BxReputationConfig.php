@@ -29,15 +29,19 @@ class BxReputationConfig extends BxBaseModNotificationsConfig
         $iBase = $aCurrent['points_in'] ?? 0;
         $iTarget = $aNext['points_in'] ?? 0;
         $iPercent = $aNext && $iTarget > $iBase ? max(0, (int)floor(100 * ($iPoints - $iBase) / ($iTarget - $iBase))) : ($aCurrent ? 100 : 0);
-        // Divide the site's distinct active thresholds into bronze, silver and gold.
-        $sMetal = 'neutral';
-        if($aCurrent) {
-            $aStarts = array_unique(array_map('intval', array_column($aLevels, 'points_in')));
-            sort($aStarts, SORT_NUMERIC);
-            $iIndex = array_search((int)$iBase, $aStarts, true);
-            $sMetal = ['bronze', 'silver', 'gold'][min(2, (int)floor(3 * $iIndex / count($aStarts)))];
-        }
+        $sMetal = $aCurrent ? self::levelMetals($aLevels)[(int)$iBase] : 'neutral';
         return ['level' => $aCurrent, 'next' => $aNext, 'percent' => $iPercent, 'metal' => $sMetal];
+    }
+
+    // Divide the site's distinct active thresholds into bronze, silver and gold.
+    public static function levelMetals($aLevels)
+    {
+        $aStarts = array_unique(array_map('intval', array_column($aLevels, 'points_in')));
+        sort($aStarts, SORT_NUMERIC);
+        $aMetals = [];
+        foreach($aStarts as $iIndex => $iStart)
+            $aMetals[$iStart] = ['bronze', 'silver', 'gold'][(int)floor(3 * $iIndex / count($aStarts))];
+        return $aMetals;
     }
 
     public function __construct($aModule)

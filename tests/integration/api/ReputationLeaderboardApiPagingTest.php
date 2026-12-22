@@ -94,6 +94,21 @@ class ReputationLeaderboardApiPagingTest extends BxDolIntegrationTestCase
         $this->assertSame($this->_iDefault, $this->limit(json_encode(['params' => ['limit' => 100000, 'days' => 7]])));
     }
 
+    public function testGuestStandingsUseConfiguredLimitAndSupportedPeriods(): void
+    {
+        $aParams = ['standings' => true, 'days' => 7, 'limit' => 100000];
+        $aBoard = BxDolService::call('bx_reputation', 'get_leaderboard', [$aParams], 'Module', true);
+        $this->assertSame([$this->_iDefault], $this->_oDb->aLimits);
+        $this->assertSame(7, $aBoard['days']);
+        $this->assertSame(['0', '7', '30'], array_column($aBoard['periods'], 'period'));
+        $this->assertNull($aBoard['viewer']);
+        $this->assertSame([], $aBoard['profiles']);
+
+        $aParams['days'] = 999;
+        $aBoard = BxDolService::call('bx_reputation', 'get_leaderboard', [$aParams], 'Module', true);
+        $this->assertSame(0, $aBoard['days']);
+    }
+
     public function testServerCallsKeepTheirParams(): void
     {
         $this->bxSetProtected($this->_oModule, '_bIsApi', false, BxBaseModGeneralModule::class);
@@ -108,6 +123,12 @@ class ReputationLeaderboardApiPagingTest extends BxDolIntegrationTestCase
 class ReputationLeaderboardApiPagingTestDb extends BxReputationDb
 {
     public $aLimits = [];
+
+    public function getStandings($iDays, $iLimit, $iViewer, $iContextId = 0, $sSearch = '')
+    {
+        $this->aLimits[] = (int)$iLimit;
+        return ['viewer' => null, 'rows' => [], 'maximum' => 0];
+    }
 
     public function getEventsStats($aParams)
     {

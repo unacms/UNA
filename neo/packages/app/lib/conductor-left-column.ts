@@ -4,6 +4,7 @@ export type LeftColumnBlock = {
         hidden_on?: unknown;
         config_api?: {
             use_as_filter?: unknown;
+            stack_on_mobile?: unknown;
             use_as_menu?: unknown;
         } | null;
         [key: string]: unknown;
@@ -54,6 +55,11 @@ export function isLeftColumnFilterFormBlock(item: LeftColumnBlock | null | undef
     return !!item?.data?.config_api?.use_as_filter;
 }
 
+/** Keep content above the list when the left panel collapses on web or native. */
+export function stacksAboveList(item: LeftColumnBlock | null | undefined): boolean {
+    return isLeftColumnFilterFormBlock(item) || !!item?.data?.config_api?.stack_on_mobile;
+}
+
 /**
  * Split visible left-column blocks into top-menu dropdowns (`use_as_menu`) vs Filters sheet blocks.
  * Blocks hidden on the current screen tier are dropped first.
@@ -67,12 +73,12 @@ export function partitionVisibleLeftColumn<T extends LeftColumnBlock>(
     const visibleItems = filterVisibleLeftColumnItems(leftColumnContent, visibility);
     const menuBlocks = visibleItems.filter(
         (item) =>
-            !isLeftColumnFilterFormBlock(item) &&
+            !stacksAboveList(item) &&
             !!item?.data?.config_api?.use_as_menu &&
             hasDropdownLinks(item)
     );
     const filterBlocks = visibleItems.filter((item) => {
-        if (isLeftColumnFilterFormBlock(item)) return false;
+        if (stacksAboveList(item)) return false;
         if (layoutName !== 'navigator') return false;
         if (!item?.data?.config_api?.use_as_menu) return true;
         return !hasDropdownLinks(item);

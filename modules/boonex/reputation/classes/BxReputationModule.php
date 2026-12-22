@@ -133,7 +133,7 @@ class BxReputationModule extends BxBaseModNotificationsModule
         $mixedResult = $this->_oTemplate->getBlockActions($iStart, $iLimit);
 
         return !$this->_bIsApi ? $mixedResult : [
-            bx_api_get_block('reputation_actions', $mixedResult)
+            $this->_getActionsApiBlock($mixedResult)
         ];
     }
 
@@ -149,15 +149,19 @@ class BxReputationModule extends BxBaseModNotificationsModule
         // The query includes one extra row so the pager can detect the next page.
         $oPaginate->setNumFromDataArray($aActions);
 
-        return [bx_api_get_block('reputation_actions', $aActions, ['ext' => [
-            'guest_pagination' => $aActions ? $oPaginate->getPageLinks() : [],
+        return [$this->_getActionsApiBlock($aActions, ['guest_pagination' => $aActions ? $oPaginate->getPageLinks() : []])];
+    }
+
+    protected function _getActionsApiBlock($aActions, $aExtra = [])
+    {
+        return bx_api_get_block('reputation_actions', $aActions, ['ext' => $aExtra + [
             'headings' => [
                 'action' => _t('_bx_reputation_txt_unit_action'),
                 'active' => _t('_bx_reputation_txt_points_active'),
                 'passive' => _t('_bx_reputation_txt_points_passive'),
             ],
             'legend' => bx_html_to_plain_text(_t('_bx_reputation_txt_actions_legend')),
-        ]])];
+        ]]);
     }
 
     public function serviceGetBlockLevels()
@@ -191,7 +195,7 @@ class BxReputationModule extends BxBaseModNotificationsModule
             return false;
 
         $aBlock = BxDolPage::getBlockProcessing();
-        if(($aBlock['object'] ?? '') === 'sys_home' && !$iContextId && $iProfileId == bx_get_logged_profile_id()) {
+        if(in_array($aBlock['object'] ?? '', ['sys_home', 'bx_reputation_history'], true) && !$iContextId && $iProfileId == bx_get_logged_profile_id()) {
             $aScore = $this->_oTemplate->getHomeScore($iProfileId);
             return $this->_bIsApi ? [bx_api_get_block('reputation_home_score', $aScore)] : $aScore;
         }
@@ -472,6 +476,7 @@ class BxReputationModule extends BxBaseModNotificationsModule
 
         return array_merge($aParams, [
             'dynamic_mode' => true,
+            'standings' => !empty($mParams['standings']) || (!$this->_bIsApi && bx_get('standings') == 1),
         ]);
     }
 }
