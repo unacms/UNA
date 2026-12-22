@@ -87,6 +87,18 @@ export function resolvePageTitleMode(
 }
 
 
+/** An explicit header preference wins. Otherwise a page with its own heading
+ * suppresses the default title, even if a section supplies a custom title. */
+export function resolveHeaderTitleOverride(
+    showTitle: boolean | null | undefined,
+    ownHeading: boolean,
+    customTitle: unknown,
+): boolean | null | undefined {
+    if (showTitle != null) return showTitle;
+    if (ownHeading) return false;
+    return customTitle ? true : showTitle;
+}
+
 /** Before hydration the server has no viewport. Let the browser apply Studio's guest title tiers. */
 export function guestHeaderTitleClass(page: PageTitleSettings, override?: boolean | null, homeCover?: unknown): string | null {
     // Home registers showTitle={false} when its own heading mounts after hydration.

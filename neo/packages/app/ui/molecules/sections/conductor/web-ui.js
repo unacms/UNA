@@ -34,7 +34,6 @@ import {
 } from './helpers'
 import {
     getNavigatorBlockInset,
-    navigatorBlockClass,
 } from './layout-spacing'
 import {
     LeftColumnMenuDropdown,
@@ -626,7 +625,7 @@ export const TabSceneColumns = ({
                             // 16px (item-renderer) is the space above the footer. No gap above the first block on
                             // phones: it meets the cover or tab row, as on native. A section's list (navigator with a
                             // list) has none: its cards and blocks inset themselves 16px (paddingForList, TabScene).
-                            ? navigatorBlockClass
+                            ? 'sm:px-4 sm:pt-4'
                             : ''
                         }${fillViewport ? ' h-full min-h-0 overflow-hidden' : ''}`}
                 >
