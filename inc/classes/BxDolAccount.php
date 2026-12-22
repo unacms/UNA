@@ -298,6 +298,12 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
              * @hook @ref hook-account-confirm
              */
             bx_alert('account', $this->isConfirmed() ? 'confirm' : 'unconfirm', $iId);
+
+            // Tell the account's open pages (e.g. the "confirm your email" screen) that the email is confirmed,
+            // whichever way it was: by the letter's link or code, or by an administrator.
+            if ($isConfirmed && ($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+                $oSockets->sendEvent('sys_account', $iId, 'confirmed', '');
+
             return true;
         }
         return false;

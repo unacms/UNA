@@ -451,6 +451,32 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         if (!$this->isFileReady($mixedHandler) && ($this->_sQueueTable || !$this->transcode($mixedHandler)))
             return false;
 
+        return $this->getPublicImageCopy($mixedHandler);
+    }
+
+    /** Read an existing public copy without creating or queuing one. */
+    protected function getPublicImageCopy($mixedHandler, $bMeasure = true)
+    {
+        $iFileId = $this->getPublicImageCopyId($mixedHandler, $sPath);
+        if (!$iFileId)
+            return false;
+
+        $iWidth = $iHeight = 0;
+        if ($bMeasure && $sPath && ($aSize = @getimagesize($sPath))) {
+            $iWidth = (int)$aSize[0];
+            $iHeight = (int)$aSize[1];
+        }
+
+        return [
+            'url' => $this->_oStorage->getFileUrlById($iFileId),
+            'width' => $iWidth,
+            'height' => $iHeight,
+        ];
+    }
+
+    /** Check a ready copy before putting its URL into public HTML. */
+    protected function getPublicImageCopyId($mixedHandler, &$sPath = null)
+    {
         $sHandler = $this->processHandlerForRetinaDevice($mixedHandler);
         $iFileId = $this->_oDb->getFileIdByHandler($sHandler);
         $aFile = $iFileId ? $this->_oStorage->getFile($iFileId) : false;
@@ -468,17 +494,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         if (!$sPath && $this->_oStorage instanceof BxDolStorageLocal)
             return false;
 
-        $iWidth = $iHeight = 0;
-        if ($sPath && ($aSize = @getimagesize($sPath))) {
-            $iWidth = (int)$aSize[0];
-            $iHeight = (int)$aSize[1];
-        }
-
-        return [
-            'url' => $this->_oStorage->getFileUrlById($iFileId),
-            'width' => $iWidth,
-            'height' => $iHeight,
-        ];
+        return $iFileId;
     }
 
     /**

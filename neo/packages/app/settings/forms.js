@@ -3,6 +3,8 @@
 export const settingsForms = {
     forms: {
         single_editor: true,
+        // How the date field shows the chosen month: '2-digit' (05), 'short' (May), 'long' (May, in full).
+        date_display_month: '2-digit',
         optional_text: '', // OLD appSetting('layout', 'form_fields_optional_text')
         mandatory_icon: 'Asterisk', // OLD appSetting('layout', 'form_fields_mandatory_icon')
         auto_ghosts_in_files: true,
@@ -24,7 +26,8 @@ export const settingsForms = {
          * Floating labels: the caption rests inside the field like a placeholder, then moves to
          * its top once the field is focused or has a value. `null` follows UNA (Studio > Designer >
          * Settings, or a form display's own style; regular labels unless UNA says adaptive).
-         * `false` never floats labels, `true` floats them in every form.
+         * `false` never floats labels, `true` floats them in every form. A list of form names
+         * (display names, as `without_captions`) floats them in those forms when UNA sends no style.
          */
         adaptive_labels: null,
         visibility_control_names: [
@@ -41,6 +44,13 @@ export const settingsForms = {
             'bx_messenger',
             'bx_timeline_post_add_profile',
         ],
+
+        /*
+         * Per form display: when the person edits a field listed in `on` (a non-empty value), set the
+         * fields in `set`. Server prefill, reset and setValue never trigger it. Example:
+         * { bx_group_edit: [{ on: ['writing_prompt'], set: { show_prompt: 1 } }] }
+         */
+        field_links: {},
 
         password_eye_button: {
             image: {

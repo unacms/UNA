@@ -38,6 +38,8 @@ export type DropdownMenuItemData = DropdownGridMenuItem & {
     rows?: DropdownMenuItemData[];
     /** The current page's row of a navigation menu: the selected look and `aria-current`, not a radio option. */
     current?: boolean;
+    /** Client-side action instead of a link (e.g. "Rate the app"); the menu closes first. */
+    onPress?: (event?: unknown) => void;
     /** Destructive action (Sign out, Delete): red text, soft red hover wash and icon chip. */
     destructive?: boolean;
     /** Data attributes on the row: the operator's edit mode marks a menu's item for its overlay (inplace-marks). */
@@ -71,6 +73,8 @@ export type DropdownMenuProps = {
     cancelable?: boolean;
     tabsOverflowSize?: 'sm' | 'md' | 'lg';
     openOnFocus?: boolean;
+    /** Web: restore focus after selection. Cancel still returns to the trigger. */
+    focusAfterSelect?: () => void;
     /** Controlled open state (popup only). */
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -129,6 +133,7 @@ export { DropdownMenuOpenContext };
 function isNavigableDropdownItem(item: DropdownMenuItemData | undefined, onSelect: DropdownMenuProps['onSelect']) {
     if (typeof onSelect === 'function') return false;
     if (!item || typeof item.link !== 'string' || !item.link) return false;
+    if (typeof item.onPress === 'function') return false;
     if (item.target === 'modal') return false;
     if (item.type === 'group_header' || item.type === 'separator') return false;
     return true;
@@ -171,6 +176,7 @@ function DropdownMenuPopup({
     footer,
     tabsOverflowSize,
     openOnFocus,
+    focusAfterSelect,
     open: openProp,
     onOpenChange: onOpenChangeProp,
     contentClassName: contentClassNameProp,
@@ -197,8 +203,10 @@ function DropdownMenuPopup({
     const openModalWithContent = useOpenModalWithContent();
     const isGridLayout = variant === 'grid';
 
+    const returnFocusRef = useRef<(() => void) | null>(null);
     const setIsOpen = useCallback(
         (next: boolean) => {
+            if (next) returnFocusRef.current = null;
             if (!isControlled) {
                 setUncontrolledOpen(next);
             }
@@ -301,7 +309,12 @@ function DropdownMenuPopup({
 
     const handleSelect = useCallback(
         (event: unknown, item: DropdownMenuItemData) => {
+            returnFocusRef.current = focusAfterSelect ?? null;
             setIsOpen(false);
+            if (typeof item?.onPress === 'function') {
+                item.onPress(event);
+                return;
+            }
             onSelect
                 ? onSelect(item)
                 : item.target == 'modal' ? (item.content ? openModalWithContent({
@@ -309,7 +322,7 @@ function DropdownMenuPopup({
                     content: resolveContent ? resolveContent(item.content, item) : item.content as ReactNode,
                 }) : openModalByUrl(item.link)) : redirectdRef.current?.redirect('' + item.link);
         },
-        [onSelect, setIsOpen, resolveContent, openModalWithContent, openModalByUrl]
+        [onSelect, focusAfterSelect, setIsOpen, resolveContent, openModalWithContent, openModalByUrl]
     );
 
     useEffect(() => {
@@ -333,6 +346,7 @@ function DropdownMenuPopup({
                 align={align}
                 minPopupWidth={popupMinWidth}
                 maxPopupWidth={popupMaxWidth}
+                returnFocusRef={returnFocusRef}
                 openOnFocus={
                     openOnFocus ?? variant === 'tabs-overflow'
                 }
@@ -515,6 +529,11 @@ function useMenuSheetPress({ onSelect, resolveContent, setBottomSheetData, redir
         (item: DropdownMenuItemData, event?: unknown) => {
             FeedbackHaptics('Medium');
             setBottomSheetData(false);
+            // A row with its own action and no link (account menu "Rate the app"), as in the popup.
+            if (typeof item?.onPress === 'function') {
+                item.onPress(event);
+                return;
+            }
             if (onSelect) {
                 onSelect(item, event);
                 return;
@@ -703,6 +722,7 @@ export default function DropdownMenu({
     cancelable = true,
     tabsOverflowSize,
     openOnFocus,
+    focusAfterSelect,
     open,
     buttonProps,
     onOpenChange,
@@ -736,6 +756,7 @@ export default function DropdownMenu({
                 variant={variant}
                 tabsOverflowSize={tabsOverflowSize}
                 openOnFocus={openOnFocus}
+                focusAfterSelect={focusAfterSelect}
                 open={open}
                 onOpenChange={onOpenChange}
                 contentClassName={contentClassName}

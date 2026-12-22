@@ -16,6 +16,7 @@ import { Modal, NeoButton, NeoButtonLink } from 'app/design/controls'
 import { SelectUsers } from 'app/components/form-fields/initial-members'
 import { buildTasksHomeUrl } from 'app/components/elements/tasks/helpers'
 import { iconForTaskPriority, iconForTaskStatus } from 'app/lib/tasks-meta'
+import { infoTimeFormat, infoTimeZone } from './entity-info-time'
 
 /** A field of UNA's view form as the API sends it (`BxBaseFormView::getCodeAPI`); modules add keys of their own. */
 type InfoField = {
@@ -269,13 +270,6 @@ function normalizeSelectValues(values: any): SelectOption[] {
     if (!values) return []
     if (Array.isArray(values)) return values
     return Object.entries(values).map(([key, value]) => ({ key, value: value as string }))
-}
-
-// Start and end describe a scheduled interval. Activity timestamps still use elapsed time.
-function infoTimeFormat(field: InfoField) {
-    return field.type === 'datetime' && ['date_start', 'date_end', 'start_date', 'end_date'].includes(field.name)
-        ? 'datetime'
-        : undefined
 }
 
 function fieldValueToUnix(value: unknown): number | null {
@@ -739,6 +733,7 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
                             stylesName=" text-sm text-secondary-foreground "
                             ts={isNaN(a.value) ? new Date(a.value).getTime() / 1000 : Number(a.value)}
                             format={infoTimeFormat(a)}
+                            timeZone={infoTimeZone(a, Object.values(data.inputs || {}))}
                         />
                     </ReadonlyValue>
                 )

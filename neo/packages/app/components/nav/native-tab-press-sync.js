@@ -15,7 +15,7 @@ export default function NativeTabPressSync({ tabKey }) {
     const pathname = usePathname();
     const router = useRouter();
     const isFocused = useIsFocused();
-    const { currentUser, setCurrentUser } = useCurrentUser();
+    const { currentUser } = useCurrentUser();
     const { setBottomSheetData } = useBottomSheetData();
 
     useEffect(() => {
@@ -47,7 +47,6 @@ export default function NativeTabPressSync({ tabKey }) {
                 tab,
                 tabIndex,
                 currentUser,
-                setCurrentUser,
                 setBottomSheetData,
                 pathname,
                 router,
@@ -63,7 +62,6 @@ export default function NativeTabPressSync({ tabKey }) {
         router,
         tabKey,
         currentUser,
-        setCurrentUser,
         setBottomSheetData,
     ]);
 

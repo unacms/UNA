@@ -37,6 +37,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     protected $_sUnitCard;
     protected $_aUnitCardTemplates;
     protected $_sUnitCardViewIcon;
+    protected $_bCardImageChecked = false;
     
     function __construct(&$oConfig, &$oDb)
     {
@@ -92,7 +93,8 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
          * Example: "unit_private.html" for "unit.html" or "unit_wo_links_private.html" for "unit_wo_links.html"
          */ 
         $oModule = $this->getModule();
-        if ($oModule->serviceCheckAllowedViewForProfile($aData) !== 0){
+        $bAllowedView = $oModule->serviceCheckAllowedViewForProfile($aData) === CHECK_ACTION_RESULT_ALLOWED;
+        if (!$bAllowedView){
             $sTemplatePrivate = str_replace('.html', '_private.html' , $sTemplate);
             if($this->parseHtmlByName($sTemplatePrivate, array())){
                 $sTemplate = $sTemplatePrivate;
@@ -129,19 +131,38 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             bx_content_cache_set($sCacheKey, $aVars);
         }
 
+        // Loading depends on the placement, so keep it out of the shared profile cache.
+        if($sTemplate === 'unit_wo_info_links.html')
+            $aVars['bx_if:show_thumb_image']['content']['bx_if:lazy_image'] = [
+                'condition' => !empty($aParams['lazy_image']) && $this->_isCounterIcon($sTemplate, $sTemplateSize),
+                'content' => [true],
+            ];
+
         // get snippet menu
         $bCard = $this->_isUnitCard($sTemplate);
+        $bRow = !empty($aParams['suggestion_row']) && $sTemplate === 'unit_with_cover.html';
+        $aParams['suggestion_row'] = $bRow;
         $aTmplVarsMeta = array();
         if($this->_isTemplateWithMeta($sTemplate)) {
-            $aTmplVarsMeta = $this->getSnippetMenuVars ($iProfile, $bPublic, array_merge($aParams, ['card' => $bCard]));
+            $aTmplVarsMeta = $this->getSnippetMenuVars ($iProfile, $bPublic, array_merge($aParams, ['card' => $bCard || $bRow]));
         }
 
         // snippet meta menu is never cached
         $aVars['bx_if:meta']['condition'] = !empty($aTmplVarsMeta);
         $aVars['bx_if:meta']['content'] = $aTmplVarsMeta;
 
-        // a card with no button to offer (a guest's, the viewer's own) opens the profile; the viewer's own says so
-        if($bCard) {
+        if ($bRow) {
+            $sTemplate = 'unit_suggestion.html';
+            $this->addCss('unit_suggestion.css');
+            $aSummary = $bAllowedView && !empty($aTmplVarsMeta['count_key'])
+                ? $this->getSuggestionSummary($iProfile, $aTmplVarsMeta['count_key']) : [];
+            $aVars['bx_if:summary'] = ['condition' => !empty($aSummary), 'content' => $aSummary];
+        }
+        elseif ($bCard) {
+            // Resolve at most one lead image per gallery template, outside the shared unit cache.
+            if ($sTemplateSize === 'card')
+                $this->_resolveCardImage($aVars, $aData, $aParams);
+
             $aVars = array_merge($aVars, $this->_getUnitCardVars($aVars, $iProfile, !empty($aTmplVarsMeta['buttons'])));
             $sTemplate = $this->_sUnitCard;
             $this->addCss('unit_card.css');
@@ -415,10 +436,15 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     public function getConnectionsPreview ($iProfileId, $aShow = [])
     {
         $aTmplVarsProfiles = [];
+        $aUnitParams = ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']];
+        if(!empty($aShow['lazy_images']))
+            $aUnitParams['lazy_image'] = true;
+        unset($aShow['lazy_images']);
+
         foreach($this->getModule()->getConnectionsPreviewIds($iProfileId, $aShow) as $iId) {
             if(($oProfile = BxDolProfile::getInstanceMagic($iId)) !== false) {
                 $aTmplVarsProfiles[] = [
-                    'unit' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']])
+                    'unit' => $oProfile->getUnit(0, $aUnitParams)
                 ];
             }
         }
@@ -430,6 +456,34 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         return $this->parseHtmlByName('connections_preview.html', [
             'bx_repeat:profiles' => $aTmplVarsProfiles
         ]);
+    }
+
+    // Resolve viewer-specific metadata outside the shared profile unit cache.
+    protected function getSuggestionSummary($iProfileId, $sKey)
+    {
+        $bMutual = $sKey === 'mutual_friends';
+        $oConnection = BxDolConnection::getObjectInstance($bMutual ? 'sys_profiles_friends' : 'sys_profiles_subscriptions');
+        if (!$oConnection) {
+            return [];
+        }
+
+        $iViewer = bx_get_logged_profile_id();
+        $iCount = $bMutual ? $oConnection->getCommonContentCount($iProfileId, $iViewer, true)
+            : $oConnection->getConnectedInitiatorsCount($iProfileId);
+        if (!$iCount) {
+            return [];
+        }
+
+        $aProfiles = [];
+        if ($bMutual) {
+            foreach ($this->getModule()->getSuggestionMutuals($iProfileId) as $oProfile) {
+                $aProfiles[] = ['unit' => $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon'], 'lazy_image' => true])];
+            }
+        }
+        return [
+            'count' => _tn($bMutual ? '_sys_menu_item_title_sm_friends_mutual' : '_sys_menu_item_title_sm_subscribers', $iCount),
+            'avatars' => $aProfiles ? $this->parseHtmlByName('connections_preview.html', ['bx_repeat:profiles' => $aProfiles]) : '',
+        ];
     }
 
     function getSnippetMenuVars ($iProfileId, $bPublic = null, $aParams = [])
@@ -459,9 +513,15 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             $oMetaMenu->setCard($bCard);
         }
 
-        $aResult = [
-            'meta' => $oMetaMenu->getCode()
-        ];
+        $bRow = !empty($aParams['suggestion_row']) && $oMetaMenu instanceof BxBaseModProfileMenuSnippetMeta;
+        if ($bRow) {
+            $oMetaMenu->setSuggestionRow();
+        }
+
+        $aResult = ['meta' => $oMetaMenu->getCode()];
+        if ($bRow) {
+            $aResult['count_key'] = $oMetaMenu->getSuggestionCountKey();
+        }
         if($bCard) {
             $aResult['buttons'] = $oMetaMenu->getButtonsCount();
         }
@@ -513,6 +573,35 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
                 ]
             ],
         ];
+    }
+
+    protected function _resolveCardImage(&$aVars, $aData, $aParams)
+    {
+        $aConfig = &$this->_oConfig->CNF;
+        if ($this->_bCardImageChecked || empty($aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['condition']))
+            return;
+
+        $this->_bCardImageChecked = true;
+        if (empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']) || bx_is_api() || !bx_is_mobile())
+            return;
+
+        $aImage = &$aVars['bx_if:show_thumbnail']['content']['bx_if:show_thumb_image']['content'];
+        $bCover = $aImage['thumb_url'] === $aVars['cover_url'];
+        $sField = $aConfig[$bCover ? 'FIELD_COVER' : 'FIELD_PICTURE'] ?? '';
+        if (empty($aParams[$bCover ? 'is_allowed_view_cover_img' : 'is_allowed_view_profile_img']) || empty($aData[$sField]))
+            return;
+
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        if (!($oGallery instanceof BxDolTranscoderImage))
+            return;
+
+        $sUrl = $oGallery->getReadyMobileImageUrl($aData[$sField], $aImage['thumb_url']);
+        if (!$sUrl)
+            return;
+
+        $aImage['thumb_url'] = $sUrl;
+        if (!empty($aImage['bx_if:card_sources']['condition']))
+            $aImage['bx_if:card_sources']['content']['gallery_src'] = bx_html_attribute($sUrl);
     }
 
     /**
@@ -817,6 +906,7 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
             if($bShowPicture) {
                 $sPicturePopup = BxTemplFunctions::getInstance()->transBox($sPicturePopupId, $this->parseHtmlByName('image_popup.html', [
                     'image_url' => $sUrlPicture,
+                    'bx_if:lazy_picture' => ['condition' => !isLogged(), 'content' => [true]],
                     'title_attr' => bx_html_attribute($sTitle),
                 ]), true, true);
             }
@@ -1095,16 +1185,6 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         return $sImageUrl;
     }
 
-    private function canResolveGuestCover($sField, $sTranscodeObject, $oTranscoder)
-    {
-        $CNF = &$this->_oConfig->CNF;
-        return $sField === ($CNF['FIELD_COVER'] ?? null)
-            && $sTranscodeObject === ($CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? null)
-            && $oTranscoder instanceof BxDolTranscoderImage
-            && $oTranscoder->isDevicePixelRatioUnknown() && !isLogged()
-            && $oTranscoder->isMobileResizeLimited();
-    }
-
     /**
      * Get profile picture icon url
      */
@@ -1114,11 +1194,11 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
         if (isset($aData[$sField]) && $aData[$sField]) {
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sTranscodeObject);
             if ($oImagesTranscoder) {
-                // Resolve a ready cover before the first density cookie arrives. Leave the shared transcoder unchanged.
-                if ($this->canResolveGuestCover($sField, $sTranscodeObject, $oImagesTranscoder)) {
-                    $oImagesTranscoder = clone $oImagesTranscoder;
-                    $oImagesTranscoder->forceDevicePixelRatio(1);
-                }
+                $CNF = &$this->_oConfig->CNF;
+                if ($sField === ($CNF['FIELD_COVER'] ?? null) && $sTranscodeObject === ($CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? null)
+                    && $oImagesTranscoder instanceof BxDolTranscoderImage)
+                    $oImagesTranscoder = $oImagesTranscoder->forCoverImage();
+
                 $sImageUrl = $oImagesTranscoder->getFileUrl($aData[$sField]);
             }
         }

@@ -10,14 +10,17 @@ const ADAPTIVE_LABEL_TYPES = new Set(['text', 'password', 'phone', 'embed']);
 /**
  * The label style of a form. UNA sends it with every form as `params.label_style`
  * (Studio > Designer > Settings, or the form display's own style). `forms.adaptive_labels`
- * overrides it for the whole app: `false` never floats labels, `true` always does.
- * Anything else, a UNA without the setting included, is regular.
+ * overrides it for the whole app: `false` never floats labels, `true` always does. A list of
+ * form names floats labels in those forms where UNA sends no style (a UNA without the setting).
+ * Anything else is regular.
  */
-export function resolveLabelStyle(unaStyle?: unknown): FormLabelStyle {
+export function resolveLabelStyle(unaStyle?: unknown, formNames: unknown[] = []): FormLabelStyle {
     const forced = appSetting('forms', 'adaptive_labels');
     if (forced === true) return 'adaptive';
     if (forced === false) return 'regular';
-    return unaStyle === 'adaptive' ? 'adaptive' : 'regular';
+    if (unaStyle === 'adaptive' || unaStyle === 'regular') return unaStyle;
+    if (Array.isArray(forced) && formNames.some((name) => !!name && forced.includes(name))) return 'adaptive';
+    return 'regular';
 }
 
 /** Whether this field (its UNA input JSON plus the `label_style` its form adds) floats its label. */

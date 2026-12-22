@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guestFeaturedPage, splitGuestGridRows, isGuestLeadCard, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { guestTabUpdatedAt, guestFeaturedPage, splitGuestGridRows, guestCardPriority, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -118,11 +118,33 @@ test('only populated static galleries use document flow, regardless of block ord
 })
 
 test('only a real first row matching the guest page gets the lead image hint', () => {
-    assert.equal(isGuestLeadCard(2, { id: 2 }, 0), true)
-    assert.equal(isGuestLeadCard(2, { id: 2 }, 1), false)
-    assert.equal(isGuestLeadCard(2, { id: 3 }, 0), false)
-    assert.equal(isGuestLeadCard(2, { id: 2, skeleton: true }, 0), false)
-    assert.equal(isGuestLeadCard(undefined, {}, 0), false)
+    const seed = { ...page, data: [{ id: 2 }] }
+    assert.equal(guestCardPriority(seed, { id: 2 }, 0), 'all')
+    assert.equal(guestCardPriority(seed, { id: 2 }, 1), undefined)
+    assert.equal(guestCardPriority(seed, { id: 3 }, 0), undefined)
+    assert.equal(guestCardPriority(seed, { id: 2, skeleton: true }, 0), undefined)
+    assert.equal(guestCardPriority(undefined, {}, 0), undefined)
+})
+
+test('a letter avatar yields priority to the adjacent profile photo or cover only', () => {
+    const initials = { id: 1 }
+    const photo = { id: 2, image: { src: '/avatar.jpg' } }
+    const cover = { id: 3, cover: { src: '/cover.jpg' } }
+    const profiles = { ...page, unit: 'general-profile-card', data: [initials, photo, cover] }
+    assert.equal(guestCardPriority(profiles, initials, 0), 'all')
+    assert.equal(guestCardPriority(profiles, photo, 1), 'tablet')
+    assert.equal(guestCardPriority(profiles, cover, 2), undefined)
+    assert.equal(guestCardPriority(profiles, photo, 0), undefined)
+    assert.equal(guestCardPriority(profiles, cover, 1), undefined)
+    assert.equal(guestCardPriority(profiles, { ...photo, skeleton: true }, 1), undefined)
+    assert.equal(guestCardPriority({ ...profiles, data: [initials, cover] }, cover, 1), 'tablet')
+    assert.equal(guestCardPriority({ ...profiles, data: [cover, photo] }, photo, 1), undefined)
+    assert.equal(guestCardPriority({ ...profiles, data: [photo, cover] }, photo, 0), 'all')
+    assert.equal(guestCardPriority({ ...profiles, data: [initials, initials, photo] }, photo, 2), undefined)
+    assert.equal(guestCardPriority({ ...page, data: [initials, photo] }, photo, 1), undefined)
+    assert.equal(guestCardPriority({ ...profiles, data: [{ ...initials, skeleton: true }, photo] }, photo, 1), undefined)
+    assert.equal(guestCardPriority({ ...profiles, data: [initials, { ...photo, unit: 'other' }] }, photo, 1), undefined)
+    assert.equal(guestCardPriority({ ...profiles, data: [initials, initials] }, initials, 1), undefined)
 })
 
 test('guest grids keep cards together and stack sidebar and after-list blocks in Studio order', () => {
@@ -147,4 +169,16 @@ test('Featured reuses only its own original guest rows, including an empty first
     assert.equal(guestFeaturedPage({ ...featured, request_url: '' }, source), undefined)
     assert.equal(guestFeaturedPage(page, source), undefined)
     assert.equal(guestFeaturedPage(undefined, source), undefined)
+})
+
+test('a guest profile tab keeps its original age only for the loaded page revision', () => {
+    const route = { guestTab: { ts: 4, updatedAt: 123 }, pageData: {}, inited: true }
+    assert.equal(guestTabUpdatedAt(route, 'profile', '', 4), 123)
+    assert.equal(guestTabUpdatedAt(route, 'profile', '', 5), undefined)
+    assert.equal(guestTabUpdatedAt(route, 'profile', 'search', 4), undefined)
+    assert.equal(guestTabUpdatedAt(route, 'navigator', '', 4), undefined)
+    for (const changed of [{ inited: false }, { guestTab: undefined }, { pageData: undefined },
+        { pageData: { user: { id: 1 } } }, { pageData: { page_status: 403 } }]) {
+        assert.equal(guestTabUpdatedAt({ ...route, ...changed }, 'profile', '', 4), undefined)
+    }
 })

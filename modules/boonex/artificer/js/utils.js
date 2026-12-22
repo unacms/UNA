@@ -237,6 +237,14 @@ BxArtificerUtils.prototype.submenuClickAl = function(oElement) {
     var sClass = 'bx-menu-tab-active';
     var oItem = $(oElement).parent().addClass(sClass);
 
+    // Keep the current page in sync after an in-place section change, including items moved under More.
+    var oSection = oItem.closest('.bx-menu-main-submenu');
+    if(oSection.length) {
+        oSection.find('a[aria-current="page"]').removeAttr('aria-current');
+        $(oElement).attr('aria-current', 'page');
+        oSection.children('.bx-menu-item-more-auto').toggleClass('bx-mma-has-active', oItem.parents('.bx-menu-item-more-auto').length > 0);
+    }
+
     oItem.siblings().removeClass(sClass);
     oItem.siblings('.bx-menu-item-more-auto').find('li').removeClass(sClass);
 

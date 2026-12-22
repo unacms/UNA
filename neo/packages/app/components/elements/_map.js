@@ -22,6 +22,8 @@ function entryRow(Component) {
         // A sidebar row moved into the list after hydration is a new mount.
         // Only the original server rows should suspend with the page.
         const [serverRow] = useState(() => !hydrated && (
+            // Keep the server's "Posted in" card in place while its chunk loads.
+            (props.sidebar && props.type === 'profiles_list' && !!props.data?.guest_context) ||
             props.extraProps?.guestGallery || (props.extraProps?.initialGuestProfile
                 && ['entity_text', 'entity_info', 'profiles_list'].includes(props.type))
         ));
@@ -49,7 +51,7 @@ const EntityInfo = entryRow(dynamic(() => import('./entity-info')));
 const EntityCover = dynamic(() => import('./entity-cover'), { loading: DynamicFallback });
 const ProfileMenu = dynamic(() => import('./profile-menu'), { loading: DynamicFallback });
 const CategoriesList = dynamic(() => import('./categories-list'), { loading: DynamicFallback });
-const FeedItem = dynamic(() => import('./feed-item'), { loading: DynamicFallback });
+const FeedItem = entryRow(dynamic(() => import('./feed-item')));
 const ProfileSwitcher = dynamic(() => import('./profile-switcher'), { loading: DynamicFallback });
 const ProfileContacts = dynamic(() => import('./contacts'), { loading: DynamicFallback });
 const SimpleList = dynamic(() => import('./simple-list'), { loading: DynamicFallback });

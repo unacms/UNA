@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Platform } from 'react-native';
+import { useCurrentUser } from 'app/context/user';
 import { appSetting, findElementBySource, hasNonEmptyContent, parseUrl, parseQueryString } from 'app/lib/util';
 import type { PageData } from 'app/lib/util/page-data';
 import { View } from 'app/design/view';
@@ -14,7 +15,7 @@ import type { ComponentProps } from 'react';
 
 type SearchPageLayoutProps = {
     /** UNA's page: its address (`url`, with the query) and its cover and title. */
-    data?: (NonNullable<ComponentProps<typeof PageCoverBand>['data']> & NonNullable<ComponentProps<typeof PageTitle>['data']> & { url?: string; elements?: PageData['elements'] }) | null;
+    data?: (NonNullable<ComponentProps<typeof PageCoverBand>['data']> & NonNullable<ComponentProps<typeof PageTitle>['data']> & { url?: string; user?: unknown; elements?: PageData['elements'] }) | null;
     blocks?: { browse?: string | { name?: string; [key: string]: unknown } };
     [key: string]: unknown;
 };
@@ -34,10 +35,12 @@ const DEFAULT_BROWSE_BLOCK = {
 export default function PageLayout(props: SearchPageLayoutProps) {
     const [status, setStatus] = useState<SearchWindowStatus>({ hasScope: false, error: false, loading: true });
 
+    const { currentUser } = useCurrentUser();
+    const guestWeb = Platform.OS === 'web' && !props.data?.user && !currentUser;
     const initialQuery = useMemo(() => {
         const params = parseQueryString(parseUrl(String(props.data?.url ?? '')).queryString);
-        return normalizeSearchQuery(params);
-    }, [props.data?.url]);
+        return normalizeSearchQuery(params, guestWeb);
+    }, [props.data?.url, guestWeb]);
 
     const browseBlock = props.blocks?.browse ?? DEFAULT_BROWSE_BLOCK;
     const browseSource = typeof browseBlock === 'string' ? browseBlock : browseBlock?.name;

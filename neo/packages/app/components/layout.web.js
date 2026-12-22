@@ -1,3 +1,4 @@
+import { guestDenialTitle } from 'app/lib/page-recovery'
 import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale'
 import { useLayoutSettings } from 'app/context/layout-settings'
 import React, { useEffect, useCallback, useState } from 'react';
@@ -115,17 +116,19 @@ export default function Layout(props) {
     const { layoutName } = layout;
     const theme = useThemeName();
 
-    // Set theme attributes - must be in useEffect for SSR compatibility
+    const { hydrated, contrastPref, motionPref, densityPref } = useLayoutSettings();
+
+    // Keep the head script's theme until the saved preferences have loaded.
     useEffect(() => {
+        if (!hydrated) return;
         const root = document.documentElement;
         root.setAttribute('theme', theme);
         root.setAttribute('data-theme', theme);
-    }, [theme]);
+    }, [hydrated, theme]);
 
     // Accessibility settings (per device): `data-contrast` (`more`, or `less` for Off, which wins over the system's
     // prefers-contrast) and `data-motion` (`reduce`, or `full` for Off, which wins over the system's); none until the
     // viewer turns one, where CSS follows the system (global.web.css).
-    const { contrastPref, motionPref, densityPref } = useLayoutSettings();
     useEffect(() => {
         const root = document.documentElement;
         if (contrastPref === 'more') root.dataset.contrast = 'more';
@@ -184,14 +187,17 @@ export default function Layout(props) {
     }
 
 
+    const denialTitle = !currentUser && data?.page_status
+        ? guestDenialTitle(data, appSetting('config', 'title')) : undefined;
+    const pageTitle = denialTitle ?? data?.title;
     const documentTitle = !currentUser && !data?.page_status && !data?.redirect && data?.meta?.document_title;
     useEffect(() => {
-        if (!data?.title) return;
+        if (!pageTitle) return;
         const count = currentUser?.notifications;
         const prefix = count > 0 && appSetting('notifications', 'count_in_title') ? '(' + count + ') ' : '';
-        document.title = prefix + decodeText(documentTitle || data.title);
-        setPreviewTitle(decodeText(data.title));
-    }, [currentUser?.notifications, data?.title, documentTitle]);
+        document.title = prefix + decodeText(documentTitle || pageTitle);
+        setPreviewTitle(decodeText(pageTitle));
+    }, [currentUser?.notifications, pageTitle, documentTitle]);
 
     const themeSuffix = useThemeValue('', '_dark');
     const stylesBgImage = {

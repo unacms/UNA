@@ -1,7 +1,8 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import NextImage from 'next/image';
+import NextImage, { getImageProps as nextImageProps } from 'next/image';
+import { preload } from 'react-dom';
 import type { ImageInnerProps, ImageProps } from './image.types';
 import { cn, decodeText } from 'app/lib/util';
 import {
@@ -29,7 +30,9 @@ function ElementImageInner(props: ImageInnerProps) {
         unoptimized: forceUnoptimized = false,
         className,
         contentFit,
+        contentPosition,
         priority,
+        preloadMedia,
         loading,
         onError,
         onLoad,
@@ -53,6 +56,19 @@ function ElementImageInner(props: ImageInnerProps) {
     const objectFit = contentFit ?? (isCover ? 'cover' : undefined);
     const imageKey = `${normalizedSrc}-${useOptimized ? 'opt' : 'orig'}`;
 
+    // Leave the image lazy outside the matching layout. Use the same Next
+    // loader and sizes so the browser can reuse its selected candidate.
+    if (preloadMedia && !priority && isCover && useOptimized) {
+        const { props: candidate } = nextImageProps({ src: normalizedSrc, alt: '', fill: true, sizes: sizesAttr, loader });
+        preload(candidate.src, {
+            as: 'image',
+            media: preloadMedia,
+            fetchPriority: 'high',
+            imageSrcSet: candidate.srcSet,
+            imageSizes: candidate.sizes,
+        });
+    }
+
     const image = (
         <NextImage
             key={imageKey}
@@ -71,7 +87,7 @@ function ElementImageInner(props: ImageInnerProps) {
             width={isCover ? undefined : width}
             height={isCover ? undefined : height}
             style={isCover
-                ? (objectFit ? { objectFit } : undefined)
+                ? { objectFit, objectPosition: contentPosition }
                 : (objectFit ? { ...style, objectFit } : style)}
         />
     );

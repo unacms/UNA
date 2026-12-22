@@ -20,6 +20,19 @@ export function matchingGuestPage(endpoint?: Endpoint, pageUrl?: string): GuestP
     return matchesPagerLink(page.params, pageUrl) ? page : undefined
 }
 
+/** A lazy profile tab may have several lists. Each still needs its own
+ * matchingGuestPage check. A reset or a new page revision drops the seed. */
+export function guestTabUpdatedAt(route: {
+    guestTab?: { ts?: unknown; updatedAt: number }
+    inited?: boolean
+    pageData?: { user?: unknown; page_status?: unknown }
+}, layout: string, keyword: unknown, ts: unknown): number | undefined {
+    const tab = route?.guestTab
+    if (!tab || tab.ts !== ts || keyword || layout !== 'profile' || !route.inited) return
+    const page = route.pageData
+    if (page && !page.user && !page.page_status) return tab.updatedAt
+}
+
 // Only the original, unfiltered Featured block can reuse its embedded rows.
 // Keep the endpoint's own paging parameters for all subsequent requests.
 export function guestFeaturedPage(page?: GuestPage & { filter_form?: unknown }, source?: string, overrides?: unknown): GuestPage | undefined {
@@ -157,9 +170,28 @@ export function isStaticGallery(route?: StaticSection): boolean {
     return route.data.some(mediaViewPhoto) || !!firstGalleryItems(route.data) || isShowcasePage(route.data)
 }
 
-/** Keep the hint tied to the server's first result, even after sorting or pagination. */
-export function isGuestLeadCard(leadId: unknown, item: { id?: unknown; skeleton?: unknown } | undefined, index: number): boolean {
-    return index === 0 && leadId != null && item?.id === leadId && !item.skeleton
+type GuestCard = {
+    id?: unknown
+    skeleton?: unknown
+    unit?: string
+    image?: { src?: string }
+    cover?: { src?: string }
+}
+
+/** Tablets can paint the adjacent profile photo as their largest element
+ * when the first card shows initials. Phones show small avatars and desktops
+ * have a larger banner. Only hint the original result in its original slot. */
+export function guestCardPriority(page: GuestPage | undefined, item: GuestCard | undefined, index: number): 'all' | 'tablet' | undefined {
+    if (!page || (index !== 0 && index !== 1) || item?.id == null || item.skeleton) return
+    const row = page.data[index] as GuestCard | undefined
+    if (row?.id !== item.id || row.skeleton) return
+    if (index === 0) return 'all'
+
+    if (page.unit !== 'general-profile-card' || (row.unit && row.unit !== page.unit)) return
+    const first = page.data[0] as GuestCard | undefined
+    if (first?.id == null || first.skeleton || (first.unit && first.unit !== page.unit)) return
+    if (first.image?.src || first.cover?.src) return
+    if (row.image?.src || row.cover?.src) return 'tablet'
 }
 
 /** VirtuosoGrid measures one card for every cell. Let trailing Studio blocks

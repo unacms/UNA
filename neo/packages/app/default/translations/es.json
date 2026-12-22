@@ -204,6 +204,8 @@
     "Ignore": "Ignorar",
     "New notifications": "Notificaciones nuevas",
     "Create a profile to continue": "Crea un perfil para continuar",
+    "This post is no longer available": "Esta publicación ya no está disponible",
+    "You can't view this post": "No puedes ver esta publicación",
     "Continue with Google": "Continuar con Google",
     "Continue with GitHub": "Continuar con GitHub",
     "Continue with LinkedIn": "Continuar con LinkedIn",
@@ -657,5 +659,6 @@
     "Thread": "Hilo",
     "View thread": "Ver el hilo",
     "thread_replies": "{{count}} respuesta",
-    "thread_replies_plural": "{{count}} respuestas"
+    "thread_replies_plural": "{{count}} respuestas",
+    "Rate the app": "Valorar la app"
 }

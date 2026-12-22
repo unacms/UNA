@@ -33,9 +33,9 @@ import { HeaderMenuContext, headerMenuObjects, headerToolbarObjects, keepHeaderM
 import { navbarSkeletonFromOutline } from 'app/lib/navbar-size';
 import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { resolveHeaderLayout, resolveHeaderMenu } from 'app/lib/header-layout';
+import { resolveHeaderLayout, resolveHeaderMenu, shouldMountNavbar } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
-import { guestHeaderTitleClass, isPageTitleOn } from 'app/lib/page-cover';
+import { guestHeaderTitleClass, isPageTitleOn, resolveHeaderTitleOverride } from 'app/lib/page-cover';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 const DEFAULT_CONTENT_PINNED_FIXED =
@@ -302,14 +302,12 @@ export function usePageHeaderBase(pageData) {
     // the page it was opened on.
     const titlePage = options.page ?? pageData;
     const hydrated = useHydrated();
-    let titleOverride = options.showTitle;
-    if (titleOverride == null && isOwnHeading) titleOverride = false;
-    if (titleOverride == null && options.title) titleOverride = true;
+    const titleOverride = resolveHeaderTitleOverride(options.showTitle, isOwnHeading, options.title);
     // Match the responsive guest logo on the first paint. Forks with a custom
     // desktop breakpoint keep their measured header.
     const initialGuestHeader = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg';
     const initialTitleClass = initialGuestHeader
-        ? guestHeaderTitleClass(titlePage, titleOverride, pageData?.cover_home)
+        ? guestHeaderTitleClass(titlePage, titleOverride, isHome && pageData?.cover_home)
         : null;
     const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (initialGuestHeader
         ? Boolean(initialTitleClass)
@@ -426,6 +424,9 @@ export function usePageHeaderBase(pageData) {
         isShowTitle,
         initialTitleClass,
         isWeb,
+        // Both layers of a collapsible header share the same screen tier.
+        // Keep the server's desktop markup until hydration resolves it.
+        mountNavbar: isWeb && shouldMountNavbar(!currentUser && !pageData?.user, screenTier, appSetting('layout', 'header', 'content_center')),
         onHeaderLayout,
         sectionIcon,
         onMainHeaderLayout,
@@ -452,6 +453,7 @@ export const PageHeaderBody = memo(({
     isShowTitle,
     initialTitleClass,
     isWeb,
+    mountNavbar,
     onMainHeaderLayout,
     onSubHeaderLayout,
     pageData,
@@ -510,8 +512,9 @@ export const PageHeaderBody = memo(({
     // native (Expo UI) buttons trip Fabric's layout ownership assert in debug
     // builds (facebook/react-native#52349).
     const { width: windowWidth } = useWindowDimensions();
+    const isLogoMarkBelowLg = appSetting('layout', 'header')?.logo_mark_below_lg !== false;
     let logoSize = null;
-    if (!isWeb) logoSize = screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
+    if (!isWeb) logoSize = !isLogoMarkBelowLg || screenTierOf(windowWidth) === 'desktop' ? 'desktop' : 'compact';
     const ContextSelector = components['molecule']['context_selector'];
     const HeaderElement = components['molecule']['header_element'];
     const pathname = usePathname();
@@ -554,7 +557,7 @@ export const PageHeaderBody = memo(({
     const Logo = (
         <>
             {/* Below lg, keep the mark centred in a regular button at either density. */}
-            {(isWeb || logoSize === 'compact') && <View className="lg:hidden">
+            {isLogoMarkBelowLg && (isWeb || logoSize === 'compact') && <View className="lg:hidden">
                 <NeoButtonLink
                     href="/home"
                     alt={t('Home')}
@@ -568,7 +571,7 @@ export const PageHeaderBody = memo(({
                 </NeoButtonLink>
             </View>}
             {/* Preserve the full logo's link target when the artwork shrinks. */}
-            {(isWeb || logoSize === 'desktop') && <View className="hidden lg:flex neo-header-logo">
+            {(isWeb || logoSize === 'desktop') && <View className={isLogoMarkBelowLg ? 'hidden lg:flex neo-header-logo' : 'flex neo-header-logo'}>
                 <Link href="/home" alt={t('Home')} className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1">
                     {appStatic('logo', { ...logoProps, mode: 'full' })}
                 </Link>
@@ -649,7 +652,7 @@ export const PageHeaderBody = memo(({
                     </Row>
                 </View>
                 {/* A 404 borrows the home page's data for its chrome: no tab is the current page there. */}
-                {isWeb && !lockUnconfirmed && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
+                {mountNavbar && !lockUnconfirmed && <MenuTop url={is404 ? null : pageData?.url} uri={is404 ? null : pageData?.uri} align={headerLayout.align} />}
                 <View className={`${appSetting('layout', 'header', 'content_right')} ${appSetting('layout', 'header', 'content_right_align')?.[headerLayout.align] ?? ''}`}>
                     {/* Native: a guest's Menu ends the header, after Log In, on every page, as the mobile web's menu does. */}
                     {isWeb ? headerActions : (

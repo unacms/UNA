@@ -1,4 +1,6 @@
 {
+    "This post is no longer available": "This post is no longer available",
+    "You can't view this post": "You can't view this post",
     "wiki_empty_page": "Nothing here yet",
     "app_name": "UNA",
     "poll_show_poll": "Show poll",
@@ -262,5 +264,6 @@
     "Thread": "Thread",
     "View thread": "View thread",
     "thread_replies": "{{count}} reply",
-    "thread_replies_plural": "{{count}} replies"
+    "thread_replies_plural": "{{count}} replies",
+    "Rate the app": "Rate the app"
 }

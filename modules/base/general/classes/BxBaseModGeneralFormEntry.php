@@ -72,8 +72,8 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             $this->aInputs[$CNF['FIELD_LOCATION_PREFIX']]['manual_input'] = true;
         }
 
-        // add ability to change author by admins in some apps
-        if (!empty($CNF['FIELD_AUTHOR']) && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()) && $this->_isChangeUserForAdmins($this->aParams['display']))
+        // Reassignment is an edit action. Creation uses the posting profile.
+        if (!empty($CNF['FIELD_AUTHOR']) && $this->_isChangeUserForAdmins($this->aParams['display']) && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()))
             $this->aInputs = array_merge([
                 $CNF['FIELD_AUTHOR'] => [
                     'type' => 'custom',
@@ -126,13 +126,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
     protected function _isChangeUserForAdmins($sDisplay)
     {
-        if(!$this->_bAllowChangeUserForAdmins)
-            return false;
-
-        if($this->_isModeAdd($sDisplay) || $this->_isModeEdit($sDisplay))
-            return true;
-
-        return false;
+        return $this->_bAllowChangeUserForAdmins && $this->_isModeEdit($sDisplay);
     }
 
     function getCode($bDynamicMode = false)

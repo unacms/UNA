@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { GuestActions } from 'app/lib/guest-action';
 import { View, Row } from 'app/design/view';
 import Menu from 'app/components/menu';
@@ -32,6 +33,7 @@ const HIDDEN_PREFIXES = ['edit-', 'add-images-to-album', 'delete-', 'move-image'
  * every count beside labels, the reactions summary beside counts, nothing beside button groups.
  */
 export default function ElementEntityActions({ data, blockWrapperProps, extraProps, initialGuestEntry, compact = false }: Props) {
+    const actionRowRef = useRef(null);
     const mode = menuCountersMode(data) || 'group'
 
     const items = (data.items || []).filter(
@@ -49,12 +51,13 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
     return (
         <GuestActions.Provider value={!!extraProps?.guestGallery || !!initialGuestEntry}>
             <BlockWrapper {...blockWrapperProps}>
-                <Row className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
+                <Row ref={actionRowRef} className="w-full flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1">
                     <View className={extraProps?.guestGallery ? "min-w-0 grow" : "min-w-0"}>
                         <Menu
                             {...menuData}
                             alignItems="start"
                             autoSize={true}
+                            actionRowRef={actionRowRef}
                             autoFilter={false}
                             // The look of the buttons is UNA's (Studio > Navigation > the actions menu > "Button style" /
                             // "Button size"). The defaults are for a menu UNA leaves on Automatic.
@@ -66,6 +69,8 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
                                 button_full_width: false,
                                 // UNA's Counters for the menu (Studio > Navigation): button groups unless it says otherwise.
                                 ...countersModeParams(mode),
+                                // The detailed page already shows the comments: the counter is not a link.
+                                comments_no_link: true,
                             }}
                         />
                     </View>
@@ -74,7 +79,7 @@ export default function ElementEntityActions({ data, blockWrapperProps, extraPro
                             {...data}
                             items={stats}
                             displayType="button"
-                            params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false }}
+                            params={{ ...counters, show_action: false, show_counter: true, show_combined: true, show_action_count: false, comments_no_link: true }}
                         />
                     )}
                 </Row>

@@ -640,6 +640,19 @@ html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-show
     line-height: 1rem;
     font-weight: 500;
 }
+/* a button in the meta line, not one of the card's own (Guest follow's "Follow anonymously"), takes the room its
+   label needs and shortens the label only where the line has less */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-base-general-unit-meta li.bx-menu-item:not(.bx-menu-item-button) {
+    min-width: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-base-general-unit-meta li.bx-menu-item:not(.bx-menu-item-button) .bx-btn {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.75rem;
+}
 html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do {
     width: auto;
     min-width: 0;

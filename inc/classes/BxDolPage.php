@@ -1339,6 +1339,12 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         return in_array($sType, self::INPLACE_EDIT_TYPES, true);
     }
 
+    /** A browse page may keep its category or offset in the guest canonical. */
+    public function getGuestBrowseCanonicalQuery()
+    {
+        return null;
+    }
+
     /**
      * The meta description of a page by its object name, without making the page: the page's own description, else
      * the site's default one (`_sys_page_meta_description_default`), with the site's title in place of its marker.

@@ -206,7 +206,7 @@ class BxDolScore extends BxDolObjectVote
 
     public function actionGetVotedBy()
     {
-        if (!$this->isEnabled())
+        if (!$this->isEnabled() || !$this->isAllowedVoteViewVoters())
            return '';
 
         $aParams = $this->_getRequestParamsData();

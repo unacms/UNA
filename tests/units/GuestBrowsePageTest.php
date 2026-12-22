@@ -31,4 +31,24 @@ class GuestBrowsePageTest extends BxDolTestCase
             $this->assertFalse($oModule->canEmbed($oSearch));
         }
     }
+
+    public function testGuestEndRequiresTheCompleteLookaheadResult(): void
+    {
+        $fnEndsHere = static function ($aPaging, $aData): bool {
+            $aPage = bx_api_guest_first_page(['data' => $aData], $aPaging);
+            return ($aPage['has_more'] ?? null) === false;
+        };
+        $aPage = ['num' => 2, 'start' => 0, 'perPage' => '2'];
+        $aRows = [['id' => 1], ['id' => 2]];
+        $this->assertTrue($fnEndsHere($aPage, $aRows));
+        $this->assertFalse($fnEndsHere(['num' => 0] + $aPage, []));
+        $aExplicit = ['data' => $aRows, 'has_more' => true];
+        $this->assertSame($aExplicit + ['guest_first_page' => true], bx_api_guest_first_page($aExplicit, $aPage));
+        $this->assertTrue($fnEndsHere(['perPage' => 24] + $aPage, $aRows));
+        $this->assertFalse($fnEndsHere(['num' => 3] + $aPage, $aRows));
+        $this->assertFalse($fnEndsHere($aPage, [$aRows[0]]));
+        $this->assertFalse($fnEndsHere(['start' => 2] + $aPage, $aRows));
+        $this->assertFalse($fnEndsHere(['perPage' => 0] + $aPage, $aRows));
+        $this->assertFalse($fnEndsHere([], $aRows));
+    }
 }

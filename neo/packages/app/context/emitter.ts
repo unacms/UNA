@@ -92,6 +92,7 @@ export const EVENTS = {
         /* Feed list.
          *     new_content — data
          *     remove_content — id
+         *     edited_content — data (the post reloaded after an edit)
          */
 
     commentThread: (module: string, objectId: string | number) => `comment_${module}_${objectId}`,
@@ -102,7 +103,10 @@ export const EVENTS = {
          */
 
     comment: 'comment',
-        /* send */
+        /* Any comment thread.
+         *     send
+         *     added — { module, objectId, data: UNA's response to the posted comment, item: the new comment }
+         */
 
     connections: 'connections',
         /* changed — reload?, object? */

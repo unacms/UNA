@@ -377,6 +377,10 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
 
         $this->assertArrayHasKey('switch_language', $aItems);
+        $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+        $this->assertSame(array_keys($aLanguages), $aItems['switch_language']['languages']);
+        foreach($aLanguages as $sCode => $sTitle)
+            $this->assertSame(_t('_sys_menu_item_title_switch_language_current', $sTitle), $aItems['switch_language']['language_labels'][$sCode]);
         $this->assertStringNotContainsString('<', $aItems['switch_language']['title'], 'A plain title, not the site\'s code-and-label HTML.');
     }
 
@@ -438,11 +442,30 @@ class BxBaseMenuFooterTest extends BxDolTestCase
             $this->assertStringContainsString('data-bx-color-scheme="' . $iCode . '"', $sMenu, 'Each option carries the code oBxArtificerUtils.setColorScheme takes.');
     }
 
+    public function testGuestApiSharesThemeChoicesWithoutWebActions(): void
+    {
+        $aItem = $this->item('color_scheme') + ['id' => 1, 'title_system' => '_sys_menu_item_title_system_color_scheme'];
+        $aApi = $this->callProtected($this->footer(), '_getMenuItemAPI', [$aItem]);
+        $this->assertSame(_t($aItem['title_system']), $aApi['title_attr']);
+        $aOptions = BxTemplFunctions::getInstance()->getColorSchemeOptions();
+        $aApiOptions = $aApi['color_schemes'] ?? [];
+        $this->assertSame(array_column($aOptions, 'name'), array_column($aApiOptions, 'name'));
+        $this->assertSame(array_column($aOptions, 'title'), array_column($aApiOptions, 'title'));
+        foreach($aApiOptions as $i => $aOption) {
+            $this->assertSame(['name', 'icon', 'title'], array_keys($aOption));
+            $this->assertSame(BxDolIconset::getObjectInstance()->getIcon(array_values($aOptions)[$i]['icon']), $aOption['icon']);
+        }
+        $aItem['title'] = '_sys_menu_item_title_system_accessibility';
+        $aCustom = $this->callProtected($this->footer(), '_getMenuItemAPI', [$aItem]);
+        $this->assertSame(_t($aItem['title']), $aCustom['title_attr']);
+    }
+
     public function testCoreTemplateHasNoColorScheme(): void
     {
         $oCore = (new ReflectionClass(BxBaseFunctions::class))->newInstanceWithoutConstructor();
 
         $this->assertFalse($oCore->isColorSchemeSwitchable());
+        $this->assertSame([], $oCore->getColorSchemeOptions());
         $this->assertSame('', $oCore->getColorSchemeMenu('bx-test-color-scheme'));
     }
 

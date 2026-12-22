@@ -27,11 +27,13 @@ import { MentionSuggestionsDropdown } from 'app/lib/editor/mention-suggestions-d
 import { buildUnaMentionHtml } from 'app/lib/editor/editor-mention-shared'
 import { useIsDesktop } from 'app/context/measure'
 import { getEditorPasteImagesMode } from 'app/lib/editor/editor-paste-images'
+import { useFormInstanceId } from 'app/context/form-instance'
 
 
 const inputSettings = appSetting('theme', 'inputs');
 
 export default function RftText(props) {
+    const formInstanceId = useFormInstanceId()
     const {
         value = '',
         initialHeight = 120,
@@ -581,6 +583,8 @@ export default function RftText(props) {
             emitter.emit(EVENTS.form(formName), {
                 action: 'pasted_images',
                 images,
+                // The same form can be mounted twice (edit-comment popup + composer): only this one takes them.
+                form_instance_id: formInstanceId,
                 ...(isLimitedHtml ? { inlinePaste: false } : null),
             })
         }

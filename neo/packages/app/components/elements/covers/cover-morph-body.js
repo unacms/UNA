@@ -3,10 +3,11 @@
 import { View, Row } from 'app/design/view';
 import { Text, headingProps } from 'app/design/typography'
 import { appSetting, formatDateInterval, cloneObject, cn, useDateLocaleTag } from 'app/lib/util';
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { withMergedItemLists } from 'app/lib/profile-connections'
-import { useHydrated, useIsDesktop } from 'app/context/measure'
+import { DESKTOP_FROM, useHydrated, useIsDesktop } from 'app/context/measure'
 import { components } from 'app/components/registry'
 import {
     CoverMenuMeta,
@@ -15,10 +16,12 @@ import {
 } from './menu-cover'
 import { Platform } from 'react-native'
 import { CoverImage, CoverBackButton } from './cover-elements'
+import { savedProfileCoverPosition } from 'app/lib/page-cover'
 import { getCoverAspectClass } from 'app/lib/image/upload-settings'
 import { useShowCoverBackButton } from 'app/components/elements/use-cover-back'
 import {
     AVATAR_COLLAPSED,
+    AVATAR_EXPANDED_MOBILE,
     TITLE_EXPANDED,
     TITLE_COLLAPSED,
     MORPH_TRANSITION,
@@ -55,7 +58,7 @@ export function CoverMorphBody({
     onSlotLayout,
 }) {
     const { t } = useTranslation()
-    const { currentUser } = useCurrentUser()
+    const { currentUser, setCurrentUser } = useCurrentUser()
     const hydrated = useHydrated()
     const dateLocaleTag = useDateLocaleTag()
     const isDesktop = useIsDesktop()
@@ -65,6 +68,8 @@ export function CoverMorphBody({
     const profileData = data?.profile
     const canShowBack = useShowCoverBackButton()
     const showCoverBack = !suppressCoverBackButton && canShowBack
+    // The own avatar: feed avatars and the `cover.add_own_photo` camera follow the new photo at once.
+    const onOwnAvatarUploaded = useCallback((url) => setCurrentUser({ avatar: url }), [setCurrentUser])
 
     if (!profileData?.module) return null
 
@@ -78,6 +83,15 @@ export function CoverMorphBody({
         profileData?.module == 'bx_persons' ||
         appSetting('cover', 'show_pic_by_module', profileData?.module)
     const bAllowEdit = data?.allow_edit && appSetting('cover', 'allow_edit')
+    const isOwnProfile = !!currentUser?.id && currentUser.id == profileData?.id
+    // `cover.add_own_photo`: the viewer's own person profile without a photo gets the camera on the
+    // avatar, and the hint under the name.
+    const bAddOwnPhoto =
+        !!appSetting('cover', 'add_own_photo') &&
+        profileData?.module == 'bx_persons' &&
+        isOwnProfile &&
+        !(currentUser.avatar || profileData?.url_avatar)
+    const ownPhotoHint = bAddOwnPhoto ? appSetting('cover', 'add_own_photo_hint') : ''
 
     const foundItem = currentUser?.informer?.find(
         (item) => item.id == 'sys-switch-profile-context',
@@ -91,6 +105,13 @@ export function CoverMorphBody({
 
     const isMin = coverMode === 'min'
     const isNone = coverMode === 'none'
+    // SSR starts in desktop mode. Let the browser pick the expanded avatar once
+    // and reuse it when the same cover shrinks on scroll.
+    const avatarSizes = Platform.OS === 'web' && !currentUser && !isNone
+        ? `(min-width: ${DESKTOP_FROM}px) ${sizing.desktopPx}px, ${sizing.mobilePx}px`
+        : undefined
+    // Match the responsive preload before useIsDesktop can measure the window.
+    const initialAvatar = avatarSizes && !hydrated && !collapsed
     const isCoverFixed = !!appSetting('cover', 'fixed')
     const coverAspect = getCoverAspectClass(profileData?.module, true)
     const coverAllowed = showImage && !isMin && !isNone
@@ -98,9 +119,12 @@ export function CoverMorphBody({
     // Web keeps an empty flow-sized box so sticky collapse can still expand.
     const hasImageBlock = coverAllowed && !collapsed
     const keepCoverFlow = coverAllowed && collapsed && Platform.OS === 'web'
+    // `more_menu_in_navbar`: only the web conductor has that navbar; on a native iPad (desktop width)
+    // the actions stay in the cover.
     const menusInNavbar =
         (isNone && isDesktop) ||
         (isDesktop &&
+            Platform.OS === 'web' &&
             !!appSetting('cover', 'more_menu_in_navbar', profileData?.module))
     // `none`: desktop skips the identity strip; narrow keeps a compact bar
     // (back, avatar, menus). Compact also applies after morph collapse.
@@ -173,6 +197,8 @@ export function CoverMorphBody({
         profileData.module == context.list[0].module
     const showAlwaysSelector =
         !suppressContextSelector && appSetting('context_selector', 'show_always')
+    // Both the persistent and overflow menus can filter out every Studio item.
+    const hideEmptyActions = Platform.OS === 'web' && !currentUser
     const showMorphAvatar = !!bPerson && !(isNone && isAddSelector)
 
     return (
@@ -204,6 +230,9 @@ export function CoverMorphBody({
                             >
                                 <CoverImage
                                     mode="cover"
+                                    coverPosition={Platform.OS === 'web' && !currentUser
+                                        ? savedProfileCoverPosition(profileData.info?.cover_data)
+                                        : undefined}
                                     coverData={data?.cover}
                                     defaultArt={data?.cover_default}
                                     profileData={profileData}
@@ -288,6 +317,7 @@ export function CoverMorphBody({
                         <View
                             onLayout={onSlotLayout}
                             className={cn(
+                                initialAvatar && 'guest-cover-initial',
                                 'cover-morph-slot relative shrink-0 overflow-visible web:transition-[width,height]',
                                 MORPH_TRANSITION,
                                 compactBar
@@ -301,6 +331,18 @@ export function CoverMorphBody({
                                     ),
                             )}
                         >
+                            {initialAvatar && (
+                                <style media={`(width < ${DESKTOP_FROM}px)`}>
+                                    {`
+                                        .guest-cover-initial .responsive-avatar {
+                                            width: ${sizing.mobilePx}px;
+                                            height: ${sizing.mobilePx}px;
+                                        }
+                                        .guest-cover-initial .avatar-letter-mobile { display: flex; }
+                                        .guest-cover-initial .avatar-letter-desktop { display: none; }
+                                    `}
+                                </style>
+                            )}
                             <View
                                 className={
                                     compactBar
@@ -311,6 +353,8 @@ export function CoverMorphBody({
                                 <CoverImage
                                     is_person={bPerson}
                                     mode="picture"
+                                    avatarSizes={avatarSizes}
+                                    initialMobileSize={initialAvatar ? AVATAR_EXPANDED_MOBILE : undefined}
                                     profileDisplaySize={
                                         compactBar
                                             ? AVATAR_COLLAPSED
@@ -319,8 +363,9 @@ export function CoverMorphBody({
                                     coverData={data?.cover}
                                     defaultArt={data?.cover_default}
                                     profileData={profileData}
-                                    allowEdit={bAllowEdit && !compactBar}
+                                    allowEdit={(bAllowEdit || bAddOwnPhoto) && !compactBar}
                                     allowSwitch={isAllowSwitch}
+                                    onUploaded={isOwnProfile ? onOwnAvatarUploaded : undefined}
                                     animated
                                     priority
                                 />
@@ -375,6 +420,9 @@ export function CoverMorphBody({
                                 <CoverMenuMeta {...data.meta_menu} items={metaMenuItems} />
                                 {metaDate}
                             </Row>
+                            {ownPhotoHint && !compactBar ? (
+                                <Text className="text-muted-foreground text-sm">{ownPhotoHint}</Text>
+                            ) : null}
                             <Row
                                 className={cn(
                                     'items-center gap-2 flex-wrap min-w-0 min-h-5',
@@ -441,14 +489,16 @@ export function CoverMorphBody({
                 {!menusInNavbar && !!menu && !compactBar && !isDesktop ? (
                     <Row
                         className={cn(
-                            'w-full  mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            'w-full mx-auto px-3 mb-2 items-center flex-wrap gap-2 justify-between overflow-visible',
+                            hideEmptyActions && 'empty:mb-0',
                             contentWidth,
                         )}
                     >
-                        <CoverMenu {...menu} uri={uri} isSplitMenu={true} />
+                        <CoverMenu {...menu} uri={uri} isSplitMenu={true} hideWhenEmpty={hideEmptyActions} />
                         <CoverMenuMore
                             {...menu}
                             uri={uri}
+                            hideWhenEmpty={hideEmptyActions}
                             allowZeroPersistant
                             isSplitMenu={true}
                         />

@@ -1,10 +1,11 @@
 import { DataByName } from 'app/components/block'
 import { Conductor } from 'app/ui/molecules/sections/conductor';
 import { useMemo } from 'react';
-import { useEffect } from 'react';
-import { appSetting, clearNotif, cloneObject } from 'app/lib/util';
+import { useEffect, useRef } from 'react';
+import { useIsFocused } from 'app/lib/hooks/router';
+import { appSetting, cloneObject } from 'app/lib/util';
 import { resolveNavigatorMenu } from 'app/lib/navigator-menu';
-import { useCurrentUser } from 'app/context/user'
+import { clearNotifications } from 'app/context/user'
 
 
 function removeBlockFromData(dataOrig, blockName) {
@@ -45,7 +46,6 @@ function getMenuAndData(props) {
 }
 
 export default function PageLayout(props) {
-    const { currentUser, setCurrentUser } = useCurrentUser();
     const { menu: menuData, data: pageData } = useMemo(
         () => getMenuAndData(props),
         [props.data, props.blocks]
@@ -63,20 +63,23 @@ export default function PageLayout(props) {
         [menuData, props.data.uri, props.data.url, props.data.title, props.data.name]
     );
 
+    const isNotificationsPage = appSetting('notifications', 'url') === '/' + props?.data?.url;
     useEffect(() => {
-        if (appSetting('notifications', 'url') === '/' + props?.data?.url) {
-            clearNotif();
-            setCurrentUser({
-                notifications: 0,
-                notificationsTs: Date.now(),
-                counters: {
-                    ...(currentUser?.counters || {}),
-                    bx_notifications: 0,
-                },
-            });
+        if (isNotificationsPage) {
+            clearNotifications();
         }
 
     }, [])
+
+    // Leaving the notifications page (the apps keep it mounted) clears the badge too: what
+    // arrived while the viewer was reading it is not counted as new.
+    const isFocused = useIsFocused();
+    const wasFocusedRef = useRef(isFocused);
+    useEffect(() => {
+        const wasFocused = wasFocusedRef.current;
+        wasFocusedRef.current = isFocused;
+        if (wasFocused && !isFocused && isNotificationsPage) clearNotifications();
+    }, [isFocused, isNotificationsPage]);
 
     return (
         <Conductor

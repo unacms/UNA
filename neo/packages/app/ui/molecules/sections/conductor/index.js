@@ -24,6 +24,7 @@ import { useConductorList } from './use-conductor-list'
 import { useConductorCover, resolveConductorHeaderMode } from './use-conductor-cover'
 import { useConductorCommands } from './use-conductor-commands'
 import { useConductorFocusRefresh } from './use-conductor-focus-refresh'
+import { useConductorResetRoutes } from './use-conductor-reset-routes'
 import { PageHeaderOptions } from 'app/ui/molecules/header/options'
 import { useCurrentUser } from 'app/context/user'
 import { useBottomSheetStore } from 'app/context/bottomsheet'
@@ -89,6 +90,7 @@ export function Conductor({
     keyword,
     prepareData,
     ts,
+    onRefreshPage,
 }) {
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
@@ -352,6 +354,8 @@ export function Conductor({
     useEffect(() => {
         void ensureRouteInited(routes, index, setRoutes, prepareData)
     }, [index])
+    // `reset_routes`: the named tabs load again when opened.
+    useConductorResetRoutes({ routes, index, setRoutes, isFocusedRef })
 
     const { isRefreshing, onStartRefresh } = useConductorCommands({
         isFocusedRef,
@@ -497,7 +501,14 @@ export function Conductor({
         [headerMode, coverBlock, pageUri, pageContext, sceneHeader, filter, ts, coverScrollY, onOverlayHeight, onCollapseRange, onCoverProgress]
     )
 
-    useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh })
+    useConductorFocusRefresh({ routesRef, indexRef, onStartRefresh, refetchList, isFocused })
+
+    // The gesture only: `onStartRefresh` also serves notifications and in-page reloads, which must
+    // not refetch the whole page. `onRefreshPage` (profile) reloads the page JSON too.
+    const onPullRefresh = useCallback(() => {
+        onRefreshPage?.()
+        onStartRefresh()
+    }, [onRefreshPage, onStartRefresh])
 
     // ==================================================================
     // Render
@@ -521,7 +532,7 @@ export function Conductor({
                 <TabScene
                     skeleton={skeleton}
                     numColumns={1}
-                    onRefresh={onStartRefresh}
+                    onRefresh={onPullRefresh}
                     refreshing={isRefreshing}
                     route={activeRoute ?? tabRoute}
                     unitMode={unitMode}

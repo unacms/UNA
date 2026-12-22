@@ -101,6 +101,11 @@ class BxDolCronAccount extends BxDolCron
         $iAccounts = 0;
         $aTmplVarsItems = array();
         foreach($aAccounts as $aAccount) {
+            // only confirmed accounts, unconfirmed ones are mostly spam
+            $oAccount = BxDolAccount::getInstance($aAccount['id']);
+            if(!$oAccount || !$oAccount->isConfirmed())
+                continue;
+
             $oProfile = BxDolProfile::getInstance($aAccount['profile_id']);
             if(!$oProfile)
                 continue;

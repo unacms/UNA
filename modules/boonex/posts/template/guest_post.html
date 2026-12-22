@@ -1,5 +1,6 @@
 <script>
 (function () {
+    document.currentScript?.parentElement?.classList.remove('bx-post-preparing');
     const article = document.querySelector('.bx-artificer.bx-user-unauthorized .bx-layout-cell > .bx-post-byline:first-child + .bx-post-article');
     const page = article?.closest('.bx-layout-topbottom-area-bar-right');
     if (!page) return;

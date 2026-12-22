@@ -24,17 +24,20 @@ const MENU_TEXT_BASE = 'block w-full font-medium text-secondary-foreground web:g
 const MENU_TEXT_SELECTED_BASE = 'block w-full font-medium text-accent-foreground px-2 web:transition-colors web:duration-150 web:ease-out';
 const MENU_TEXT_DESTRUCTIVE_BASE = 'block w-full font-medium text-destructive web:group-hover:text-destructive px-2 web:transition-colors web:duration-150 web:ease-out';
 
+export const DEFAULT_BLOCK_ANIMATION = 'animate-in fade-in slide-in-from-top-2 duration-200';
+
 export const settingsElements = {
     conductor: {
         menu: ' w-full items-left justify-center',
         menu_is_dynamic: false,
+        // With `menu_is_dynamic`: true keeps the "▾" collapse to desktop widths; below them the tabs
+        // stay a horizontally scrolling row. false: collapse at every width.
+        menu_dynamic_desktop_only: false,
         // Padding lives on the scroll *content* (w-max), not the overflow parent —
         // otherwise tabs clip at the inset instead of scrolling edge-to-edge.
-        // Below lg: a 52px row (8px above and below the pills) plus mb-0.5,
-        // 10px from the pills to the end of the header band.
-        // The pills' row, inside the tab row's horizontal scroller, which clips both axes: the 10px above and below the
-        // 36px pills (a 56px row) are inside it, so the pills' shadows (glass spreads) have room and aren't cut.
-        menu_cnt: ' flex-row flex-none w-max gap-2 items-center px-4 py-2.5 ',
+        // Keep focus inside the scroller and the 44px touch cells clear of adjacent actions.
+        menu_cnt: 'flex-row flex-none w-max gap-[6px] items-center px-4 py-1.5',
+        native_menu_cnt: 'px-4 gap-[6px] items-center min-h-14',
         menu_categ_indent: ' pl-8 ',
         topmenu_cnt:
             'w-full px-8 pt-6 items-stretch justify-stretch sticky z-50 t-8 gap-x-8 hidden lg:flex p',
@@ -333,8 +336,8 @@ export const settingsElements = {
         // the header taller; -me-1.5 pulls it 6px toward the content edge (its 12px padding keeps the label
         // inside). max-w-none: the link's own max-w-full would cap it at its narrower margin box and truncate the label.
         'u-block-more-link': '-my-1 -me-1.5 max-w-none',
-        'u-block-animate':
-            'animate-in fade-in slide-in-from-top-2 duration-200',
+        'u-block-animate': DEFAULT_BLOCK_ANIMATION,
+        'u-block-animate-visible': 'animate-in slide-in-from-top-2 duration-200',
     },
    
     tables: {

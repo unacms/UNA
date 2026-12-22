@@ -177,7 +177,10 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if(empty($CNF['PARAM_CHARS_SUMMARY']))
             return '';
 
-        // get summary
+        // Preserve the same block boundaries as the guest API before truncating the preview.
+        if (!isLogged())
+            $sText = bx_strip_tags_with_spaces($sText);
+
         $sLinkMore = ' <a title="' . bx_html_attribute(_t('_sys_read_more', $sTitle)) . '" href="' . $sUrl . '"><i class="sys-icon ellipsis"></i></a>';
         return strmaxtextlen($sText, (int)getParam($CNF['PARAM_CHARS_SUMMARY']), $sLinkMore);
     }

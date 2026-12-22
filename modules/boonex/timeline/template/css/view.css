@@ -1139,13 +1139,13 @@ div.bx-tl-luii-username {
 }
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm,
 .bx-tl-feed-density-switch > li.bx-stl-mil-sm > a {
-    width: 2.25rem;
+    width: calc(var(--bx-control-small) - var(--bx-segment-gap));
     padding: 0 !important;
 }
 .bx-tl-feed-density-switch .sys-icon {
-    width: 1rem;
-    height: 1rem;
-    font-size: 1rem;
+    width: var(--bx-segment-icon);
+    height: var(--bx-segment-icon);
+    font-size: var(--bx-segment-icon);
     flex-shrink: 0;
 }
 

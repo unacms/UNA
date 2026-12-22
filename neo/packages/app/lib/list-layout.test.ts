@@ -9,6 +9,7 @@ import {
     guestListInitialCount,
     isUnifiedCardListEndpoint,
     resolveLayoutForList,
+    suggestionColumns,
 } from './list-layout.ts';
 
 test('FLUSH_LIST_MODULES includes all profile and context modules', () => {
@@ -74,4 +75,12 @@ test('guest unified lists start with the supplied page while grids and static se
     assert.equal(guestListInitialCount({ ...page, data: [] }, 1), 2);
     assert.equal(guestListInitialCount({ ...page, module: 'bx_posts' }, 4), 8);
     assert.equal(guestListInitialCount(undefined, 1), 2);
+});
+
+test('suggestions switch from one row per profile to the profile grid at the list tiers', () => {
+    const tiers = { sm: 640, md: 768, lg: 1024 };
+    for (const [width, columns] of [[0, 1], [280, 1], [639, 1], [640, 2], [767, 2], [768, 3], [1024, 4], [1440, 4]] as const) {
+        assert.equal(suggestionColumns(width, tiers), columns);
+    }
+    assert.equal(suggestionColumns(640, { ...tiers, sm: 700 }), 1);
 });

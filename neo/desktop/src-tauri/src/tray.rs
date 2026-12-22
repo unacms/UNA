@@ -172,7 +172,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             }
         });
     match icon_style() {
-        IconStyle::Template => builder = builder.icon(template_icon()).icon_as_template(true),
+        IconStyle::Template => builder = builder.icon_templated(template_icon()),
         IconStyle::ColourWithDot => {
             if let Some(icon) = app.default_window_icon() {
                 builder = builder.icon(icon.clone());

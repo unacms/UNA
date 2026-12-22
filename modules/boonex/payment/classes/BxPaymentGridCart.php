@@ -167,6 +167,9 @@ class BxPaymentGridCart extends BxBaseModPaymentGridCarts
     {
     	$CNF = &$this->_oModule->_oConfig->CNF;
 
+        if ($this->_bIsApi)
+            return parent::_getActions ($sType, $sActionData, $isSmall, $isDisabled, $isPermanentState, $aRow);
+
     	$sActions = '';
     	if($sType == 'bulk' && !empty($this->_aQueryAppend['seller_id'])) {
             $sActionName = 'checkout';
@@ -243,12 +246,8 @@ class BxPaymentGridCart extends BxBaseModPaymentGridCarts
 
                 $sActions .= $sAction;
             }
-    	}else{
-           if (bx_is_api())
-               return parent::_getActions ($sType, $sActionData, $isSmall, $isDisabled, $isPermanentState, $aRow);
-        }
+    	}
 
-        
     	return $sActions . parent::_getActions ($sType, $sActionData, $isSmall, $isDisabled, $isPermanentState, $aRow);
     }
 

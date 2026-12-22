@@ -1,5 +1,6 @@
 import { View } from 'app/design/view'
 import { Text } from 'app/design/typography'
+import { DEFAULT_BLOCK_ANIMATION } from 'app/settings/theme/elements'
 import { appSetting } from 'app/lib/util'
 import { blockBgClasses, normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { blockSize, blockSizeKey, withoutGap } from 'app/lib/block-size'
@@ -59,6 +60,7 @@ function createBlockComponent({
         padSize,
         titleSize,
         compactTheme,
+        visibleOnEnter,
         rounded,
         ...props
     }) {
@@ -84,11 +86,15 @@ function createBlockComponent({
             ? isPad === undefined ? 'pt-2' : padClasses('pad-t', pad, size)
             : ''
         const padClass = padClasses(padSide, pad, size)
+        // Only replace the stock fade. A custom or disabled block entrance wins.
+        const entrance = visibleOnEnter && blockTheme['u-block-animate'] === DEFAULT_BLOCK_ANIMATION
+            ? blockTheme['u-block-animate-visible'] ?? blockTheme['u-block-animate']
+            : blockTheme['u-block-animate']
         const themeClass = themeClasses(baseClass, size, blockSize(titleSize), compactTheme)
 
         return (
             <Component
-                className={`${baseClass} ${bgClass} ${padClass} ${footerTop} ${animate ? blockTheme['u-block-animate'] || '' : ''} ${themeClass} ${roundedClass} ${className}`}
+                className={`${baseClass} ${bgClass} ${padClass} ${footerTop} ${animate ? entrance || '' : ''} ${themeClass} ${roundedClass} ${className}`}
                 role={role}
                 aria-level={ariaLevel}
                 {...props}

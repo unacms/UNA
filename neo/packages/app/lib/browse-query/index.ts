@@ -7,7 +7,7 @@ import emitter, { EVENTS } from 'app/context/emitter'
 import { subscribe } from 'app/ui/atoms/socket'
 import { refreshHeldRows } from 'app/lib/browse-query/held-rows'
 import {
-    isSameItemsForUniList,
+    hasNewItemsForUniList,
     flattenPagesForUniList,
     dedupeUniListItems,
     fetchUniListData,
@@ -38,12 +38,15 @@ export {
     startPerPageNextPageParam,
     prependItemToUniListQueryCache,
     removeItemFromUniListQueryCache,
+    replaceItemInUniListQueryCache,
+    replaceItemInFeedListsCache,
     mergeFirstPageIntoUniListQueryCache,
     firstPageLeavesAGap,
     replaceUniListQueryWithFirstPage,
     dedupeUniListItems,
     matchesFeedOwnerFilter,
     isSameItemsForUniList,
+    hasNewItemsForUniList,
 } from './helpers'
 export { shouldShowEmptyState, resolveBrowseEmptyState } from './empty-state'
 
@@ -85,12 +88,13 @@ function withoutDeleted(page: any, deletedIds: Set<string>) {
 
 /**
  * Shared UniList infinite query: TanStack is the store.
- * First page is always fetched (no page-JSON seed). Skeletons until that returns.
+ * Only seed an empty query from matching guest rows. Keep a loaded tab’s original freshness.
  */
 export function useUniListQuery({
     queryKey,
     requestUrl,
     guestPage,
+    guestPageUpdatedAt,
     defaultParams,
     enabled = true,
     deferNewItems = true,
@@ -100,11 +104,12 @@ export function useUniListQuery({
     getNextPageParam = cursorNextPageParam,
     listenPageReload = false,
     listenFeed = false,
+    isFeedList = listenFeed,
     listenTimeline = false,
     listenSocket = '',
     matchesNewContent,
     canFetchNext,
-}: { queryKey: any; guestPage?: GuestPage; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
+}: { queryKey: any; guestPage?: GuestPage; guestPageUpdatedAt?: number; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
     const queryClient = useQueryClient()
     // Exposed as `skipToastRef` (tail skeleton count). Not read in render here:
     // whether a data change is shown or deferred is decided by `requested` below.
@@ -124,6 +129,7 @@ export function useUniListQuery({
     const qKeyRef = useRef(queryKey)
     const matchesNewContentRef = useRef(matchesNewContent)
     const canFetchNextRef = useRef(canFetchNext)
+    const isFeedListRef = useRef(isFeedList)
 
     // "Latest value" refs: written in a layout effect, not during render (React Compiler
     // rule). Layout effects run before every passive effect, including TanStack's fetch,
@@ -134,6 +140,7 @@ export function useUniListQuery({
         qKeyRef.current = queryKey
         matchesNewContentRef.current = matchesNewContent
         canFetchNextRef.current = canFetchNext
+        isFeedListRef.current = isFeedList
     })
 
     const qKeyId = JSON.stringify(queryKey)
@@ -141,6 +148,7 @@ export function useUniListQuery({
 
     const queryResult = useInfiniteQuery({
         queryKey,
+        initialDataUpdatedAt: guestPage ? guestPageUpdatedAt : undefined,
         initialData: guestPage ? () => ({
             pageParams: [undefined],
             pages: [listPageFromPayload(guestPage, defaultParams)],
@@ -158,6 +166,8 @@ export function useUniListQuery({
         enabled: queryEnabled,
         // TanStack Query v4 name for `gcTime` (v5); undefined keeps the query-client default.
         cacheTime: gcTime,
+        // A list of posts (timeline): an edited post is patched into every such list kept in memory.
+        meta: isFeedList ? { feedList: true } : undefined,
     })
     const {
         status,
@@ -201,6 +211,17 @@ export function useUniListQuery({
                 setRequested(true)
                 removeItemFromUniListQueryCache(queryClient, cacheKey, data.id)
                 setFrozen((f) => f && { ...f, items: f.items.filter((it: any) => it.id != data.id) })
+            }
+
+            // A post was edited: the cached lists of posts were patched once where it was loaded
+            // (reloadEditedFeedItem); here only this list's frozen rows. Only lists of posts: a notification
+            // or another row with the same numeric id is something else.
+            if (data.action == 'edited_content') {
+                const item = data.data
+                if (item?.id == null || !isFeedListRef.current) return
+                setFrozen((f) => f?.items.some((it: any) => it.id == item.id)
+                    ? { ...f, items: f.items.map((it: any) => (it.id == item.id ? { ...it, ...item, id: it.id } : it)) }
+                    : f)
             }
 
             if (data.action == 'new_content') {
@@ -366,14 +387,15 @@ export function useUniListQuery({
         if (requested) setRequested(false)
     } else if (seen.items !== cacheItems) {
         // Rows on screen are kept while new ones wait behind "Show New"; an empty list has
-        // nothing to keep, so whatever arrives shows at once.
+        // nothing to keep, so whatever arrives shows at once. Only rows not on screen yet count:
+        // a reorder or a removal shows at once.
         const defer =
             deferNewItems &&
             seen.hadData &&
             seen.items.length > 0 &&
             !frozen &&
             !requested &&
-            !isSameItemsForUniList(seen.items, cacheItems)
+            hasNewItemsForUniList(seen.items, cacheItems)
         if (defer) setFrozen({ key: qKeyId, items: seen.items })
         setSeen({ key: qKeyId, items: cacheItems, hadData: !!pagesData })
         if (requested) setRequested(false)

@@ -4045,7 +4045,11 @@ class BxBaseModGeneralModule extends BxDolModule
             $a = $o->processingAPI($bBrowseSimple || $bEmbed);
             if($a && is_array($a)) {
                 if($bEmbed && isset($a['data']) && is_array($a['data']))
-                    $a['guest_first_page'] = true;
+                    $a = bx_api_guest_first_page($a, $o->aCurrent['paginate'] ?? []);
+
+                if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
+                    && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
+                    $a['guest_pagination'] = $aLinks;
 
                 $a['hide_empty_msg'] = !(bool)$bDisplayEmptyMsg;
                 // Sent back with the next request (serviceBrowse), which has no block to ask.
@@ -4922,7 +4926,7 @@ class BxBaseModGeneralModule extends BxDolModule
             $sAbstract = isset($CNF['FIELD_ABSTRACT']) && isset($aContentInfo[$CNF['FIELD_ABSTRACT']]) ? $aContentInfo[$CNF['FIELD_ABSTRACT']] : '';
 
             $sText = isset($CNF['FIELD_TEXT']) && isset($aContentInfo[$CNF['FIELD_TEXT']]) ? $aContentInfo[$CNF['FIELD_TEXT']] : '';
-            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(strip_tags($sText), 240);
+            $sText = BxTemplFunctions::getInstance()->getStringWithLimitedLength(bx_strip_tags_with_spaces($sText), 240);
 
             $aResults = [
                 'url' => $sUrl,

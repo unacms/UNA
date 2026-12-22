@@ -43,7 +43,9 @@ async function connectionRequest(o, iid, cid, action, params) {
     // After the user clicks join/leave: update this button (and leave-redirect).
     // Page JSON is reloaded when the server connection socket arrives.
     const hasRedirect = !!response?.data?.redirect;
-    const isReload = response?.data?.a != 'questionnaire' && !hasRedirect;
+    // A refused action (UNA's `code` and `message`, e.g. the last admin leaving) changed nothing.
+    const isRefused = !!response?.data?.code && !!response?.data?.message;
+    const isReload = response?.data?.a != 'questionnaire' && !hasRedirect && !isRefused;
     if (isReload) storageClear();
 
     return response?.data;

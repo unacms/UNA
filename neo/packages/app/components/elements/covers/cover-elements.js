@@ -130,15 +130,19 @@ export function CoverImage({
     mode,
     profileData,
     coverData,
+    coverPosition,
     allowEdit,
     allowSwitch,
     title,
     profileDisplaySize,
+    avatarSizes,
+    initialMobileSize,
     is_person,
     suppressCoverBackButton = false,
     priority = false,
     animated = false,
     defaultArt = null,
+    onUploaded,
 }) {
     const { imageUrl, isUploading, pick, modal } = useProfileImageUpload({
         kind: mode,
@@ -147,6 +151,7 @@ export function CoverImage({
         storage: coverData?.storage || '',
         initialUrl: mode == 'cover' ? coverData?.src : profileData?.url_avatar,
         isProfile: true,
+        onUploaded,
     })
 
     const handleSwitch = async (id) => {
@@ -173,6 +178,7 @@ export function CoverImage({
                             sizes={LAYOUT_BREAKPOINTS.xl}
                             className="u-cover"
                             src={imageUrl}
+                            contentPosition={coverPosition}
                             priority={priority}
                         />
                     ) : defaultArt?.light ? (
@@ -241,6 +247,8 @@ export function CoverImage({
                         url_avatar={imageUrl}
                         displayType="unit_wo_info"
                         displaySize={profileDisplaySize}
+                        avatarSizes={avatarSizes}
+                        initialMobileSize={initialMobileSize}
                         showOnline
                         onlineDotClassName={onlineDotClassName}
                         priority={priority}

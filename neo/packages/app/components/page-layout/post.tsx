@@ -1,5 +1,6 @@
 import { useState, useDeferredValue, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type ComponentType } from 'react';
 import { View } from 'app/design/view';
+import { usePageChrome } from 'app/ui/molecules/page/page-chrome';
 import { BlockByName, DataByName } from 'app/components/block';
 import { LAYOUT_BREAKPOINTS, isNativeTabsEnabled, findElementBySource } from 'app/lib/util';
 import { CommentsBrowse as CommentsBrowseJs, CommentsForm as CommentsFormJs } from 'app/components/elements/comments-browse'
@@ -18,13 +19,15 @@ import {
     resolvePanelProps,
 } from 'app/ui/molecules/page/resizable-panels'
 import { useSetFooter, useHeaderHeight } from 'app/context/jotai/layout';
+import { PageFooter } from 'app/components/nav/menu-footer';
+import { appStatic } from 'app/lib/app-static';
 import { PageHeaderOptions } from 'app/ui/molecules/header/options';
 import { useSafeAreaInsets, getWindowSafeAreaInsets } from 'app/lib/hooks/router'
 import { useStickyHeaderOffset, stickySidebarStyle } from 'app/lib/hooks/use-sticky-header-offset'
 import { Loading } from 'app/customization/loading'
 import { useCurrentUser } from 'app/context/user'
 import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu'
-import { canStackPostSidebar, followsPostComments } from 'app/lib/post-sidebar'
+import { canPreviewItemAuthor, canStackPostSidebar, followsPostComments } from 'app/lib/post-sidebar'
 import { resolvePostHeaderTitle } from 'app/lib/post-header-title'
 import { decodeTextNode } from 'app/lib/util/html-text'
 // Keep in sync with TAB_BAR_HEIGHT in app/components/nav/tabs/native-tabs.js —
@@ -169,9 +172,11 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const { currentUser } = useCurrentUser();
     const desktop = useIsDesktop();
     const hydrated = useHydrated();
+    const { designbox } = usePageChrome();
     // Keep the same boundary when the touch layout remounts the server-rendered rows.
     const [fromServer] = useState(!hydrated);
-    const initialGuestEntry = fromServer && !data?.user && !currentUser && !isModal && !embedded;
+    const guestEntry = !data?.user && !currentUser && !isModal && !embedded;
+    const initialGuestEntry = fromServer && guestEntry;
     // Keep the visible entry while the folded sidebar's chunks are loading.
     const deferredDesktop = useDeferredValue(desktop);
     const isDesktop = initialGuestEntry ? deferredDesktop : desktop;
@@ -208,7 +213,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const currentBreakpoint = useBreakpoint();
     const currentBreakpointName = useBreakpointName()
     const isLgUp = currentBreakpoint >= LAYOUT_BREAKPOINTS.lg;
-    const isFormFixed = isWeb && !isLgUp;
+    const isFormFixed = isWeb && !isLgUp && !guestEntry;
     const groupRef = useRef<any>(null)
     const setFooter = useSetFooter();
     const searchParams = useLocalSearchParams();
@@ -295,15 +300,26 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const commentsAt = centerBlocks.findIndex((item) => blockHasContentType(item, data, 'comments'));
     const ownsPageComments = !!(commentsBrowse || commentsForm);
     const responsiveGuest = initialGuestEntry && responsiveGuestWeb;
-    // Keep the server's two panels mounted on tablets. CSS stacks them until
-    // desktop, so showing Featured does not require remounting the thread.
-    const stackFeatured = responsiveGuest && data?.layout_parsed && hasTextBlock && !infoPrimaryFields?.length
-        && !ownsPageComments && !leftBarBlocks.length && commentsAt >= 0 && sideBarBlocks.length === 2
-        && (appSetting('layouts', data.uri) || appSetting('layouts', 'cols-c-r'))?.cells?.right?.breakpoint === 'lg'
+    const guestRightColumn = responsiveGuestWeb && guestEntry && data?.layout_parsed
+        && !ownsPageComments && !leftBarBlocks.length
+        && (appSetting('layouts', data.uri) || appSetting('layouts', 'cols-c-r'))?.cells?.right?.breakpoint === 'lg';
+    // Keep the default post panels mounted so Featured can follow the thread.
+    const defaultGuestSidebar = guestRightColumn
+        && hasTextBlock && !infoPrimaryFields?.length && commentsAt >= 0
         && canStackPostSidebar(data.layout, findElementBySource(data, blockSource(centerBlocks[commentsAt])),
             sideBarBlocks.map(item => findElementBySource(data, blockSource(item))));
-    const tabletList = stackFeatured && !isDesktop && currentBreakpoint >= LAYOUT_BREAKPOINTS.sm;
-    const showPanels = isDesktop || tabletList;
+    // Before the viewport resolves, position the existing author panel where the
+    // folded thread will put it. After hydration the narrow DOM keeps author-first
+    // keyboard order. Never render a second copy of the profile or its actions.
+    const previewAuthor = initialGuestEntry && guestRightColumn && isDesktop
+        && !topBlocks.length && !bottomBlocks.length && sideBarBlocks.length === 1
+        && centerBlocks[0] && blockHasContentType(centerBlocks[0], data, 'feed_item')
+        && canPreviewItemAuthor(data.layout,
+            centerBlocks.map(item => findElementBySource(data, blockSource(item))),
+            sideBarBlocks.map(item => findElementBySource(data, blockSource(item))), designbox);
+    const stackFeatured = initialGuestEntry && defaultGuestSidebar;
+    const stackedList = stackFeatured && !isDesktop;
+    const showPanels = isDesktop || stackFeatured;
 
     // Desktop page keeps INFO in the right column. When that column folds
     // (mobile, or the post modal) those blocks used to append after the body.
@@ -324,7 +340,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const showFoldedInfo = hasTextBlock && inlineInfo.length > 0;
     const infoPadding = previewInfo ? 'py-3 lg:hidden' : 'py-3';
     const centerPadding = (responsiveGuest ? 'lg:p-4' : 'mt-0.5 sm:m-0 sm:p-4')
-        + (stackFeatured ? ' sm:max-lg:h-auto!' : '');
+        + (stackFeatured || previewAuthor ? ' max-lg:h-auto!' : '');
     const afterTitle = showFoldedInfo || primaryFields
         ? (
             <View className={primaryFields ? 'pt-2 pb-3 gap-2' : infoPadding}>
@@ -365,12 +381,12 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
     const fromComments = commentsAt < 0 ? [] : centerBlocks.slice(commentsAt);
     // A guest phone renders comments in the centre on the server. Keep them there
     // as the default right-hand recommendations join the single column.
-    const recommendationsLast = foldSidebars && isWeb && !isModal && !embedded && !currentUser && !data?.user
+    const recommendationsLast = defaultGuestSidebar || (foldSidebars && isWeb && guestEntry
         && data?.layout_parsed && !ownsPageComments && commentsAt >= 0 && foldedRestBlocks.length === 1
         && sideBarBlocks.at(-1) === foldedRestBlocks[0]
         && followsPostComments(data.layout,
             findElementBySource(data, blockSource(fromComments[0])),
-            findElementBySource(data, blockSource(foldedRestBlocks[0])));
+            findElementBySource(data, blockSource(foldedRestBlocks[0]))));
     const tail = recommendationsLast
         ? [...fromComments, ...foldedRestBlocks]
         : [...foldedRestBlocks, ...fromComments];
@@ -386,12 +402,18 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         ? mainBlocks.filter((item) => !isOwnedCommentsThreadItem(item, data, commentsData, commentsBlockName))
         : mainBlocks;
 
-    const primaryEntry = threadBlocks.find((item) =>
+    let primaryEntry = threadBlocks.find((item) =>
         blockHasContentType(item, data, 'entity_text') || blockHasContentType(item, data, 'entity_poll'));
+    // A standalone Timeline item can open the column in place of a text or poll entry.
+    if (isWeb && initialGuestEntry && !primaryEntry) {
+        const first = threadBlocks.find((item) => !isAuthor(item));
+        if (first && blockHasContentType(first, data, 'feed_item')) primaryEntry = first;
+    }
+    const firstItemPadding = previewAuthor ? 'lg:pb-3 lg:pt-4 max-lg:pt-0!' : 'sm:pb-3 sm:pt-4';
     const aItems = useMemo(() => threadBlocks.map((value, index) => ({
         id: `block_${value.name}`,
         data: (
-            <View className={'px-4 py-2.5 ' + (index != 0 ? 'pt-0' : 'sm:pb-3 sm:pt-4')}>
+            <View className={'px-4 py-2.5 ' + (index != 0 ? 'pt-0' : firstItemPadding)}>
                 <BlockByName
                     isModal={isModal}
                     data={data}
@@ -404,12 +426,27 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                 />
             </View>
         )
-    })), [threadBlocks, data, isModal, afterTitle, compact, initialGuestEntry, primaryEntry]);
+    })), [threadBlocks, data, isModal, afterTitle, compact, initialGuestEntry, primaryEntry, firstItemPadding]);
 
     const isRightCol = sideBarBlocks.length > 0 && showPanels
     const isLeftCol = leftBarBlocks.length > 0 && showPanels
 
-    const viewProps = isWeb && !embedded ? {
+    // The site footer belongs after the entire page, outside the scrolling thread
+    // and resizable columns. Let short guest pages share the viewport with it.
+    // A project may draw its own (`components_guest_footer` in customization/static.js).
+    const guestFooter = isWeb && guestEntry ? (appStatic('components_guest_footer', undefined) ?? <PageFooter />) : null;
+    // Keep a permitted guest composer in flow above the footer. A thread
+    // without inputs must not leave a fixed wash over the footer controls.
+    const guestComposer = guestFooter && commentsForm?.data?.inputs ? (
+        <CommentsForm
+            objectId={commentsObjectId}
+            module={commentsModule}
+            form={commentsForm}
+            requestUrl={commentsRequestUrl}
+        />
+    ) : null;
+    const guestPageStyle = { minHeight: `calc(100dvh - ${pageHeaderHeight}px - var(--neo-page-bottom, 0px))` };
+    const viewProps = isWeb && !embedded && !guestFooter ? {
         style: { minHeight: !isDesktop ? windowHeight : windowHeight - 64 },
     } : {};
 
@@ -671,7 +708,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
         }
 
         return (
-            <View {...viewProps} className="w-full">
+            <View className="w-full" style={guestFooter ? guestPageStyle : viewProps.style}>
                 {headerOptions}
                 <View className={embedded
                     ? 'w-full flex-1'
@@ -695,7 +732,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <EdgeBlurView
                                 edge="bottom"
@@ -717,10 +754,15 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         </KbAvoidingView>
                     )}
                 </View>
+                {guestFooter}
             </View>
         );
     }
 
+    const panelLayout = stackFeatured ? 'max-lg:block! max-lg:h-auto!'
+        : previewAuthor ? 'max-lg:grid! max-lg:h-auto! max-lg:content-start' : '';
+    const rightPanelClass = previewAuthor ? 'block max-lg:order-first max-lg:h-auto!'
+        : stackFeatured ? 'block max-lg:h-auto!' : `hidden ${rightBreakpoint}:block`;
     const panels = (
         <PanelGroup
             ref={groupRef}
@@ -733,7 +775,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
             }
             direction="horizontal"
             {...viewProps}
-            className={`${contentWidth} ${stackFeatured ? 'sm:max-lg:block! sm:max-lg:h-auto!' : ''} ${isMultiColumn ? 'mx-auto' : ` mx-auto flex-1${embedded ? '' : ' h-full sm:min-h-[calc(100vh-16rem)]'}`} `}
+            className={`${contentWidth} ${panelLayout} ${isMultiColumn ? 'mx-auto' : ` mx-auto flex-1${embedded ? '' : ' h-full sm:min-h-[calc(100vh-16rem)]'}`} `}
             // Default panel-group overflow:hidden creates a scrollport and breaks
             // window-scroll sticky. clip still contains resize overflow without that.
             // Embedded list-open: grow with the blocks so the browse card scrolls.
@@ -801,7 +843,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         )}
                     </Block>
                 ) : (
-                <Block isBg className={`w-full mx-auto `}>
+                <Block isBg={previewAuthor ? ['desktop'] : true} visibleOnEnter={previewAuthor} className="w-full mx-auto">
                     <View
                         onLayout={handleListLayout}
                         style={{ pointerEvents: 'box-none', ...(isFormFixed ? { marginBottom: formHeight } : null) }}
@@ -819,7 +861,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                             formMsg={commentsFormMsg}
                         />
                     </View>
-                    {ownsPageComments && (
+                    {guestFooter ? guestComposer : ownsPageComments && (
                         <KbAvoidingView>
                             <View
                                 onLayout={handleLayout}
@@ -849,7 +891,7 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                         panelLine={cellsCustomConfig['panel-line']}
                     />
                     <Panel
-                        className={stackFeatured ? 'hidden sm:block sm:max-lg:h-auto!' : `hidden ${rightBreakpoint}:block`}
+                        className={rightPanelClass}
                         {...rightPanelProps}
                         sizes={{ base: rightBase, responsive: rightResponsive }}
                     >
@@ -861,9 +903,11 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                 className={embedded
                                     // The centre has no padding to take back: 16px from it, tops aligned.
                                     ? 'web:sticky top-0 hidden sm:flex gap-4 sm:ps-4'
-                                    : stackFeatured
-                                        ? 'hidden sm:flex gap-4 lg:web:sticky lg:-ms-4 lg:p-4 lg:web:overflow-y-auto sm:max-lg:px-4 sm:max-lg:static! sm:max-lg:max-h-none! sm:max-lg:bg-card'
-                                        : 'web:sticky hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4 web:overflow-y-auto'}
+                                    : previewAuthor
+                                        ? 'flex gap-4 lg:web:sticky lg:-ms-4 lg:p-4 lg:web:overflow-y-auto max-lg:static! max-lg:max-h-none! max-lg:px-4 max-lg:py-2.5 sm:max-lg:pt-4 sm:max-lg:pb-3'
+                                        : stackFeatured
+                                            ? 'flex gap-4 lg:web:sticky lg:-ms-4 lg:p-4 lg:web:overflow-y-auto sm:max-lg:px-4 max-lg:static! max-lg:max-h-none! max-lg:bg-card'
+                                            : 'web:sticky hidden sm:flex gap-4 mt-0.5 sm:mt-0 sm:-ms-4 sm:p-4 web:overflow-y-auto'}
                                 style={embedded ? { top: 0 } : stickySidebarScrollStyle}
                             >
                                 {
@@ -880,9 +924,10 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
                                                 key={value.name}
                                                 data={data}
                                                 name={value}
-                                                sidebar={!tabletList}
+                                                sidebar={!stackedList}
                                                 stackFeatured={stackFeatured}
-                                                initialGuestEntry={stackFeatured}
+                                                initialGuestEntry={stackFeatured || previewAuthor}
+                                                {...(previewAuthor ? { showTitle: ['desktop'], showBg: ['desktop'], showPadding: ['desktop'] } : {})}
                                                 infoExclude={primaryFields || undefined}
                                             />
                                         )
@@ -894,6 +939,16 @@ export default function PageLayout({ data, blocks, isModal = false, url, pageCla
             )}
         </PanelGroup>
     );
+
+    if (guestFooter) {
+        return (
+            <View className="w-full" style={guestPageStyle}>
+                {headerOptions}
+                <View className={previewAuthor ? "w-full flex-auto max-lg:bg-card" : "w-full flex-auto"}>{panels}</View>
+                {guestFooter}
+            </View>
+        );
+    }
 
     // Stacked tablets use the panels too. PageHeaderOptions handles the desktop cutoff.
     return (

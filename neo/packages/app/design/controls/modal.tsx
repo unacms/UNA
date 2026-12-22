@@ -41,6 +41,9 @@ const modalSettings = appSetting('theme', 'modal');
 const DIALOG_INSET = 16;
 // Topmost modal wins Escape. Menus that preventDefault on the same keydown run first.
 const webModalEscapeStack: symbol[] = [];
+// Web Enter (`onEnterKey`): left alone in a field, and on a focused control of the dialog (Cancel etc.).
+const MODAL_EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
+const MODAL_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="link"]';
 
 function ModalHeader({ title, titleId, headerBorder, onClose, onBack, closeRef, onHeight }: { title?: ReactNode; titleId?: string; headerBorder: boolean; onClose?: () => void; onBack?: () => void; closeRef?: Ref<any>; onHeight?: (height: number) => void }) {
     const { t } = useTranslation();
@@ -144,6 +147,8 @@ export type ModalProps = {
     scrollable?: boolean;
     /** Skip the "discard unsaved form changes?" confirm on close. */
     skipUnsavedGuard?: boolean;
+    /** Web: Enter while this is the top modal (not in a field, not on a focused control) runs it, e.g. a confirm's OK. */
+    onEnterKey?: () => void;
     children?: ReactNode;
 };
 
@@ -165,7 +170,12 @@ export function Modal({
     fillHeight = false,
     scrollable = false,
     skipUnsavedGuard = false,
+    onEnterKey,
 }: ModalProps) {
+    const onEnterKeyRef = useRef(onEnterKey);
+    useEffect(() => {
+        onEnterKeyRef.current = onEnterKey;
+    }, [onEnterKey]);
     const isIos = Platform.OS === 'ios';
     const isDesktop = useIsDesktop();
     const { height: heightActual1, isKeyboardOpen } = useActualWindowHeight();
@@ -395,12 +405,43 @@ export function Modal({
             tryRequestClose();
         };
 
+        // Enter runs on keyup, armed by a keydown seen while open: the Enter that opened the dialog must
+        // not confirm it, and the parent Form's window keyup must not fire. A held key does not repeat it.
+        let enterArmed = false;
+        const isInsideEditable = (target: any) =>
+            !!fogRef.current?.contains(target) && !!target?.closest?.(MODAL_EDITABLE_SELECTOR);
+
+        const onEnterKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Enter' || !onEnterKeyRef.current || !isTop()) return;
+            const target = event.target as any;
+            if (isInsideEditable(target)) return;
+            // A focused control in the dialog (Cancel etc.) keeps its own Enter.
+            const control = fogRef.current?.contains(target) && target?.closest?.(MODAL_CONTROL_SELECTOR);
+            if (control && !control.hasAttribute('data-modal-surface')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) enterArmed = true;
+        };
+
+        const onEnterKeyUp = (event: KeyboardEvent) => {
+            if (event.key !== 'Enter' || !onEnterKeyRef.current || !isTop()) return;
+            if (isInsideEditable(event.target)) return;
+            event.stopPropagation();
+            if (!enterArmed) return;
+            enterArmed = false;
+            onEnterKeyRef.current();
+        };
+
         window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keydown', onEnterKeyDown, true);
+        window.addEventListener('keyup', onEnterKeyUp, true);
         window.addEventListener('message', onMessage);
         return () => {
             const index = webModalEscapeStack.lastIndexOf(id);
             if (index !== -1) webModalEscapeStack.splice(index, 1);
             window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keydown', onEnterKeyDown, true);
+            window.removeEventListener('keyup', onEnterKeyUp, true);
             window.removeEventListener('message', onMessage);
         };
     }, [onVisible, tryRequestClose]);
@@ -555,7 +596,8 @@ export function Modal({
     }
     else {
         return (
-            <ModalDef visible={onVisible} animationType={animationType} transparent={isWeb} onRequestClose={handleRequestClose}>
+            // A small centered dialog (`autoHeight`) is transparent, or Android paints its grey window behind the fog.
+            <ModalDef visible={onVisible} animationType={animationType} transparent={isWeb || autoHeight} onRequestClose={handleRequestClose}>
                 <SafeAreaProvider initialMetrics={initialWindowMetrics}>
                     <View
                         // Full screen, the panel's colour runs under the status bar and the home indicator too.

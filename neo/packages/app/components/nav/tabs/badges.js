@@ -1,5 +1,6 @@
 import { appSetting } from 'app/lib/util';
 import { Text } from 'app/design/typography';
+import { getMessengerUnread } from 'app/context/user';
 
 /** JS RouterTabs badge: JSX. NativeTabs badge: string. Same match rules, different render. */
 
@@ -11,7 +12,7 @@ function formatBadgeCount(count) {
 export function getBadgeForTab(currentUser, tab) {
     const badgeTextSize = appSetting('theme', 'native_tabs', 'badgeTextSize') || 'text-xs';
     const notifCount = Number(currentUser?.notifications) || 0;
-    const msgCount = Number(currentUser?.counters?.bx_messenger_new_messages) || 0;
+    const msgCount = getMessengerUnread(currentUser);
 
     if (
         (tab.url === appSetting('notifications', 'url') || tab.badge === 'notifications') &&
@@ -26,12 +27,12 @@ export function getBadgeForTab(currentUser, tab) {
 
     if (
         tab.badge === 'notifications, messenger' &&
-        (currentUser?.counters?.bx_messenger_new_messages + currentUser?.notifications) > 0
+        (msgCount + notifCount) > 0
     ) {
         return (
             <Text className={`${badgeTextSize} text-white font-medium`}>
                 {formatBadgeCount(
-                    (currentUser?.counters?.bx_messenger_new_messages || 0) +
+                    getMessengerUnread(currentUser) +
                         (currentUser?.notifications || 0)
                 )}
             </Text>
@@ -62,12 +63,12 @@ export function getBadgeLabel(currentUser, tab) {
     }
     if (tab.badge === 'notifications, messenger') {
         return formatBadgeLabelCount(
-            (currentUser?.counters?.bx_messenger_new_messages || 0) +
+            getMessengerUnread(currentUser) +
                 (currentUser?.notifications || 0)
         );
     }
-    if (tab.url === appSetting('messenger', 'url') && currentUser?.counters?.bx_messenger_new_messages) {
-        return formatBadgeLabelCount(currentUser.counters.bx_messenger_new_messages);
+    if (tab.url === appSetting('messenger', 'url') && getMessengerUnread(currentUser)) {
+        return formatBadgeLabelCount(getMessengerUnread(currentUser));
     }
     return null;
 }

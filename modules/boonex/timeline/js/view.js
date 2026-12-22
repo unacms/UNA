@@ -400,6 +400,11 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
     var $this = this;
     var oViews = $(this._getHtmlId('views_content', this._oRequestParams, {with_type: false})); 
 
+    // Cancel a slower selection before reading the currently visible list.
+    var oPending = oViews.data('bxTimelineSwitch');
+    if(oPending)
+        oPending.abort();
+
     var oViewBefore = $(this._getHtmlId('main', this._oRequestParams));
     if(!oViewBefore.length)
         oViewBefore = oViews.children(':visible');
@@ -410,18 +415,19 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
     if(this._sVideosAutoplay != 'off')
         this.pauseVideos(oViewBefore);
 
-    this._oRequestParams.start = 0;
-    this._oRequestParams.per_page = undefined;
-    this._oRequestParams.per_page_default = undefined;
-    this._oRequestParams.type = sType;
+    // Keep the visible list's cursor and active tab until a permitted view is ready.
+    var oNext = {start: 0, per_page: undefined, per_page_default: undefined, type: sType};
+    var sView = this._getHtmlId('main', Object.assign({}, this._oRequestParams, oNext));
+    function activate() {
+        Object.assign($this._oRequestParams, oNext);
+        var oTab = $(oLink);
+        var sTabActive = 'bx-menu-tab-active';
+        oTab.parents('.bx-db-menu:first').find('li.' + sTabActive).not('.' + $this.sSP + '-feed-density-switch li').removeClass(sTabActive);
+        oTab.parents('li:first').addClass(sTabActive);
+    }
 
-    var oTab = $(oLink);
-    var sTabActive = 'bx-menu-tab-active';
-    oTab.parents('.bx-db-menu:first').find('li.' + sTabActive).not('.' + this.sSP + '-feed-density-switch li').removeClass(sTabActive);
-    oTab.parents('li:first').addClass(sTabActive);
-
-    var sView = this._getHtmlId('main', this._oRequestParams);
     if(oViews.find(sView).length !== 0) {
+        activate();
         oViewBefore.hide();
         if(bViewPlaceholder) {
             oViewPlaceholder.bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed, function() {
@@ -436,9 +442,12 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
         return;
     }
 
-    var oData = this._getDefaultData(oLink);
-    if(oRequestParams != undefined)
-        oData = jQuery.extend({}, oData, oRequestParams);
+    // Omit both sizes so the server resolves the selected view's defaults.
+    // Empty query values would be parsed as zero.
+    var oData = Object.assign(this._getDefaultData(oLink), oNext, {feed_switcher: 1});
+    delete oData.per_page;
+    delete oData.per_page_default;
+    jQuery.extend(oData, oRequestParams || {});
 
     if(bViewPlaceholder) {
         oViewBefore.hide();
@@ -447,26 +456,25 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
     else
         this.loadingIn(oLink, true);
 
-    jQuery.get (
-        this._sActionsUrl + 'get_view',
-        oData,
-        function(oResponse) {
-            if(bViewPlaceholder)
-                oViewPlaceholder.hide();
-            else
-                $this.loadingIn(oLink, false);                
+    var oRequest = jQuery.get(this._sActionsUrl + 'get_view', oData, null, 'json');
+    oViews.data('bxTimelineSwitch', oRequest);
+    oRequest.always(function() {
+        oViews.removeData('bxTimelineSwitch');
+        if(bViewPlaceholder)
+            oViewPlaceholder.hide();
+        else
+            $this.loadingIn(oLink, false);
+    }).done(function(oResponse) {
+        if(!oResponse || !oResponse.content) {
+            oViewBefore.show();
+            return;
+        }
 
-            if(!oResponse.content) {
-                if(oViewBefore.is(':hidden'))
-                    oViewBefore.show();
-
-                return;
-            }
-
-            oViews.append(oResponse.content).find(sView).bxProcessHtml();
-        },
-        'json'
-    );
+        activate();
+        oViews.append(oResponse.content).find(sView).bxProcessHtml();
+    }).fail(function() {
+        oViewBefore.show();
+    });
 };
 
 BxTimelineView.prototype.changePage = function(oLink, iStart, iPerPage, onLoad)

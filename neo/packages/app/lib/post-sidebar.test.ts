@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canStackPostSidebar, followsPostComments } from './post-sidebar.ts';
+import { canPreviewItemAuthor, canStackPostSidebar, followsPostComments } from './post-sidebar.ts';
 
 const layout = 'layout_topbottom_area_bar_right';
 const comments = { source: 'example:entity_comments', config_api: '' };
@@ -62,5 +62,64 @@ test('an empty, missing, filtered, showcase or later page stays in its normal la
     ]) {
         const block = { ...featured, content: [{ type: 'browse', data }] };
         assert.equal(canStackPostSidebar(layout, thread, [info, block]), false);
+    }
+});
+
+const context = {
+    source: 'example:entity_context',
+    content: [{ type: 'profiles_list', data: { guest_context: {}, data: [{ id: 5 }] } }],
+};
+
+test('the default guest context stays between the comments and Featured list', () => {
+    assert.ok(canStackPostSidebar(layout, thread, [context, info, list]));
+    assert.equal(canStackPostSidebar(layout, thread, [info, context, list]), false);
+    assert.equal(canStackPostSidebar(layout, thread, [context, list, info]), false);
+    assert.equal(canStackPostSidebar(layout, thread, [context, info, list, list]), false);
+});
+
+test('context overrides and unrelated or missing profile lists retain their placement', () => {
+    for (const block of [
+        null, { ...context, source: 'other:entity_context' },
+        { ...context, hidden_on: 'mobile' }, { ...context, config_api: { position: 'top' } },
+        { ...context, content: [...context.content, { type: 'form' }] },
+        { ...context, content: [{ type: 'profiles_list' }] },
+        { ...context, content: [{ type: 'profiles_list', data: { guest_context: {}, data: [] } }] },
+    ]) assert.equal(canStackPostSidebar(layout, thread, [block, info, list]), false);
+});
+
+const item = { source: 'example:get_block_item', content: [{ type: 'feed_item' }] };
+const replies = { source: 'example:get_block_item_comments', content: [{ type: 'comments' }] };
+const author = { source: 'example:get_block_item_info', designbox_id: 11, content: [{ type: 'entity_author' }] };
+const itemLayout = 'layout_bar_right';
+
+test('only a standalone feed item and its own author and comments can fold before hydration', () => {
+    assert.ok(canPreviewItemAuthor(itemLayout, [item, replies], [author]));
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies, info], [author]));
+    assert.ok(!canPreviewItemAuthor('layout_bar_left', [item, replies], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [replies, item], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, null], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], []));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], [author, info]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [item, { ...replies, hidden_on: ['mobile'] }], [author]));
+    assert.ok(!canPreviewItemAuthor(itemLayout, [{ ...item, config_api: { compact: true } }, replies], [author]));
+});
+
+test('author preview leaves custom, hidden, mixed or unrelated sidebars alone', () => {
+    for (const override of [
+        { config_api: { designbox: { title: false } } }, { designbox_id: 0 }, { hidden_on: ['tablet'] },
+        { padding_hidden_on: ['desktop'] }, { title_hidden_on: ['mobile'] }, { bg_hidden_on: ['tablet'] },
+        { source: 'other:get_block_item_info' }, { help: 'Help' }, { menu: { items: [{}] } },
+        { content: [...author.content, { type: 'form' }] },
+    ]) {
+        assert.ok(!canPreviewItemAuthor(itemLayout, [item, replies], [{ ...author, ...override }]));
+    }
+});
+
+test('page design box overrides take priority over the stock item preview', () => {
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author], null));
+    assert.ok(canPreviewItemAuthor(itemLayout, [item], [author], {}));
+    for (const designbox of [{ title: false }, { bg: false }, { padding: ['tablet'] }, { rounded: true }]) {
+        assert.ok(!canPreviewItemAuthor(itemLayout, [item], [author], designbox));
     }
 });

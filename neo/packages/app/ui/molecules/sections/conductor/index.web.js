@@ -1,7 +1,9 @@
-import { useCallback, useState, useEffect, useMemo } from 'react'
+import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
-import { isPageTitleOn } from 'app/lib/page-cover';
+import { navigatorBlockClass } from './layout-spacing'
+import HomeCover from 'app/components/elements/covers/home-cover';
+import { guestSectionCover, isPageTitleOn } from 'app/lib/page-cover';
 import { View } from 'app/design/view'
 import {
     appSetting,
@@ -40,6 +42,7 @@ import {
 } from './web-ui'
 import { useLeftColumn, useConductorFilters } from './use-conductor'
 import { useConductorRoutes } from './use-conductor-routes'
+import { useConductorResetRoutes } from './use-conductor-reset-routes'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { useBottomSheetStore } from 'app/context/bottomsheet'
@@ -271,9 +274,18 @@ export function Conductor({
 
     // Only the URL tab is hydrated up front; the rest load their page JSON the
     // first time they are selected.
+    const loadTab = useEffectEvent((selectedIndex) => {
+        // The same-origin proxy can ask UNA for the first rows with the tab.
+        // Direct cross-origin API hosts may not allow the extra header.
+        const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
+            && appSetting('config', 'use_proxy_web') ? { ts } : undefined
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+    })
     useEffect(() => {
-        void ensureRouteInited(routes, index, setRoutes, prepareData)
+        loadTab(index)
     }, [index])
+    // `reset_routes`: the named tabs load again when opened.
+    useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
 
     /**
      * Route the *columns* render from. While a newly selected tab is still
@@ -297,6 +309,8 @@ export function Conductor({
      * flashes. A profile's cover (`cover_block`, `context`) stays the opened page's, mounted across its tabs.
      */
     const settingsPage = tabRoute?.pageData ?? data
+    const sectionCover = showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile
+    const welcome = sectionCover && layoutName === 'navigator' ? guestSectionCover(settingsPage, currentUser) : undefined
     // The section's title on desktop (its title row, or the left column's title): the page's title settings for this
     // viewer (Studio → Pages → page → Title), with or without the cover. Phones and tablets show it in the page header.
     const isTitleOn = isPageTitleOn(settingsPage, Boolean(currentUser), 'desktop', false)
@@ -529,7 +543,7 @@ export function Conductor({
             {hideTabs && data?.uri !== menuHub ? <PageHeaderOptions backButton={backToHub} mobileOnly /> : null}
             {/* The page's cover band above the section's title and tabs, as on the site (desktop; not a profile,
                 whose cover is its own). */}
-            {showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile ? <PageCoverBand data={settingsPage} /> : null}
+            {sectionCover && !welcome ? <PageCoverBand data={settingsPage} /> : null}
             {(isUseCurrentHeader || isDesktop) && headerComponent}
             <View
                 // Grows to the wrapper's viewport min-height (flex-auto), so the columns and the
@@ -541,6 +555,14 @@ export function Conductor({
                     '--neo-profile-strip': `${getCoverMorphSizing(isDesktop).stripH}px`,
                 } : undefined}
             >
+                {welcome ? (
+                    <HomeCover
+                        cover={welcome}
+                        hiddenOn={settingsPage.cover_hidden_on}
+                        headingLevel={2}
+                        className={navigatorBlockClass}
+                    />
+                ) : null}
                 <TabSceneHeader
                     route={activeRoute}
                     contentWidth={contentWidth}

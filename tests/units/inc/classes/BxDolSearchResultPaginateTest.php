@@ -31,6 +31,15 @@ class BxDolSearchResultPaginateTest extends BxDolTestCase
         return $o;
     }
 
+    public function testGuestTagPagesOnlyBreakTiesInTheDefaultNewestOrder(): void
+    {
+        $aCurrent = ['table' => 'items', 'ident' => 'item_id'];
+        $sDate = ' ORDER BY `items`.`added` DESC';
+        $this->assertSame($sDate . ', `items`.`item_id` DESC', BxDolSearchUnifiedQuery::withTagOrder($sDate, $aCurrent));
+        foreach (['', 'ORDER BY RAND()', 'ORDER BY `title` ASC', 'ORDER BY `title` DESC', $sDate . ', `title` ASC'] as $sOrder)
+            $this->assertSame($sOrder, BxDolSearchUnifiedQuery::withTagOrder($sOrder, $aCurrent));
+    }
+
     public function testApiIgnoresPerPageFromQueryString()
     {
         $_GET['per_page'] = '500';

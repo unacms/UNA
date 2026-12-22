@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Work the API feed does for every item: no database writes while nothing changed,
@@ -327,6 +328,25 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         });
         $this->assertSame($this->withoutTs($aBase), $this->withoutTs($aFallback));
         $this->assertNotSame([], $oFallback->queries('`bx_forum_cmts`'), 'The comment element is built again.');
+    }
+
+    #[TestWith([true], 'guest')]
+    #[TestWith([false], 'signed in')]
+    public function testShortTimelinePreviewKeepsBlockBoundaries(bool $bGuest): void
+    {
+        if ($bGuest)
+            $this->bxBecomeGuest();
+
+        $this->assertSame(!$bGuest, (bool)isLogged());
+        $oForum = BxDolModule::getInstance('bx_forum');
+        $this->setApi($oForum, BxBaseModGeneralModule::class, true);
+        $this->_sExtendedUnitsBackup = getParam('sys_api_extended_units');
+        setParam('sys_api_extended_units', '');
+
+        $aContent = $oForum->_oDb->getContentInfoById($this->_iContentId);
+        $aContent['text'] = '<p>Friday at 18:00.</p><p>We have the h<em>all</em>.<br>Bring headphones.</p>';
+        $aResult = $this->bxCallProtected($oForum, '_getContentForTimelinePost', $this->event(), $aContent, []);
+        $this->assertSame('Friday at 18:00. We have the hall. Bring headphones.', $aResult['text']);
     }
 
     public function testApiTimelinePostSkipsAttachments(): void

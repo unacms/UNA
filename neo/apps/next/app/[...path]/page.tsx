@@ -1,9 +1,10 @@
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
 import { unaAppPath } from 'app/lib/navigation/una-app-path';
+import { guestDenialTitle, type GuestAccess } from 'app/lib/page-recovery';
 import { cache } from 'react'
 import Root, { UnavailablePage } from 'app/root-client'
-import { pageResponse } from '../../lib/page-response'
+import { pageResponse, usesNotFound } from '../../lib/page-response'
 import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { headers } from "next/headers"
@@ -13,7 +14,7 @@ import { resolveRequestTenant } from '../../lib/request-tenant'
 import { hostPicksBackend, siteOriginFor } from '../../lib/site-origin'
 import { faviconLinks, httpUrl, type UnaPageIcons } from '../../lib/favicon-links';
 import type { Tenant } from '../../lib/tenant'
-import { isSiteNoindex, pageRobots } from '../../lib/search-indexing';
+import { browseCanonical, guestCanonicalPath, isSiteNoindex, pageRobots } from '../../lib/search-indexing';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -25,6 +26,8 @@ type PageProps = {
 /** Link preview hints; only newer UNA versions send them. */
 type UnaPageMeta = {
     document_title?: string;
+    canonical_path?: string;
+    browse_canonical_query?: string;
     image_width?: number | string;
     image_height?: number | string;
     card?: string;
@@ -42,6 +45,8 @@ type UnaPage = {
     url?: string;
     uri?: string;
     page_status?: number | string;
+    guest_access?: GuestAccess;
+    user?: unknown;
     redirect?: string;
     meta?: UnaPageMeta;
     // The favicons uploaded in UNA's Designer; only newer UNA versions send them.
@@ -156,6 +161,7 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         'x-neo-platform': 'web',
         // UNA decides guest status from the session. Request rows only for server-rendered pages.
         'x-neo-guest-list': '1',
+        'x-neo-guest-paging': 'reputation_actions',
     };
 
     let l = tenantUnaUrl ?? UNA_URL;
@@ -256,15 +262,19 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     const isOpen = !page.page_status && !((data?.code ?? 0) >= 400) && !page.redirect;
     // Only a page UNA reports as missing or closed (404, 403) is kept out of search. A failed
     // request is temporary: UNA down, or a reply that isn't JSON (getData's page_status 503).
+    const automaticNoindex = !page.user && usesNotFound(data, params.path?.join('/') ?? '');
     const isNoIndex = [403, 404].includes(Number(page.page_status)) || data?.code === 404 || data?.code === 403;
     // The page's own rule from UNA and the site's switch (NEO_NOINDEX), for a page that is open.
     const robots = pageRobots(isOpen ? page.meta?.robots : undefined, isSiteNoindex(process.env, (await headers()).get('host')));
     // UNA sends titles HTML-escaped; Next escapes metadata again, so the tab would read `&amp;`.
-    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE) : SITE_TITLE;
+    const name = isOpen ? decodeTextNode(page.title || SITE_TITLE)
+        : decodeTextNode(guestDenialTitle(page, SITE_TITLE) ?? SITE_TITLE);
     const description = isOpen ? previewDescription(page.description) : '';
     const image = isOpen && typeof page.image === 'string' ? page.image : '';
     // `meta` comes from newer UNA versions only.
     const meta: UnaPageMeta = (isOpen && page.meta) || {};
+    const canonical = guestCanonicalPath(meta.canonical_path, page.user)
+        ?? browseCanonical(url, meta.browse_canonical_query, page.user);
     const imageWidth = Number(meta.image_width) > 0 ? Number(meta.image_width) : undefined;
     const imageHeight = Number(meta.image_height) > 0 ? Number(meta.image_height) : undefined;
     const card = image
@@ -288,8 +298,8 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
         ...(origin && { metadataBase: new URL(origin) }),
         title: meta.document_title ? decodeTextNode(meta.document_title) : name,
         ...(description && { description }),
-        ...(isNoIndex ? { robots: { index: false } } : robots && { robots }),
-        alternates: { canonical: url },
+        ...(!automaticNoindex && (isNoIndex ? { robots: { index: false } } : robots && { robots })),
+        alternates: { canonical },
         manifest: isClientProject ? '/static/manifest.json' : '/manifest.json',
         icons: {
             // Designer's favicons (light and dark) when UNA has them, else the build's (lib/favicon-links.ts).
@@ -327,8 +337,7 @@ export default async function Page(props: PageProps) {
     const data = await loadPage(props);
     await followUnaRedirect(props, data?.data);
 
-    // Static file 404 — call notFound immediately
-    if (data?.code === 404 && !isHomePage) {
+    if (usesNotFound(data, path)) {
         notFound();
     }
     
@@ -360,10 +369,6 @@ export default async function Page(props: PageProps) {
         return <Root path={path} data={{ page_status: 403 }} code={403} />;
     }
     if (!data?.data) return <UnavailablePage />;
-
-    if (data.data.page_status == 404) {
-        notFound()
-    }
 
     return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;
 }

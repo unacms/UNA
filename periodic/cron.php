@@ -107,8 +107,12 @@ function checkCronJob($sPeriods, $aDate = array())
     return $bRes;
 }
 
+/**
+ * @return boolean true when the job finished without an exception
+ */
 function runJob($aJob)
 {
+    $bResult = true;
     $fStart = microtime(true);
     $oDb = BxDolCronQuery::getInstance();
     $oDb->updateJob($aJob['id'], ['ts' => time(), 'timing' => 0]);
@@ -129,15 +133,20 @@ function runJob($aJob)
     }
     catch(Exception $oException) {
         bx_log('sys_debug', "Cron Error ({$oException->getCode()}): {$oException->getMessage()}", BX_LOG_ERR);
+        $bResult = false;
     }
 
     $oDb->updateJob($aJob['id'], ['timing' => microtime(true) - $fStart]);
+
+    return $bResult;
 }
 
 bx_import('BxDolCronQuery');
 $oDb = BxDolCronQuery::getInstance();
 
+// `sys_cron_time` is when a run started, `sys_cron_success_time` is when a run finished with every job succeeding
 setParam('sys_cron_time', time());
+$bCronSuccess = true;
 
 // run one time transient jobs
 $aJobsTransient = $oDb->getTransientJobs();
@@ -146,7 +155,8 @@ if (!empty($aJobsTransient)) {
     	$oDb->deleteTransientJobs();
 
         foreach ($aJobsTransient as $aRow)
-            runJob($aRow);
+            if (!runJob($aRow))
+                $bCronSuccess = false;
 
         if (isset($aJobsTransient['sys_perform_upgrade']))
             exit;
@@ -164,8 +174,13 @@ $aDate = getdate(time());
 foreach($aJobs as $aRow) {
     if (!defined('BX_CRON_FILTER') || in_array($aRow['name'], constant('BX_CRON_FILTER')))
         if (checkCronJob($aRow['time'], $aDate))
-            runJob($aRow);
+            if (!runJob($aRow))
+                $bCronSuccess = false;
 }
+
+// A run limited to some jobs says nothing about the rest, so it is not recorded
+if ($bCronSuccess && !defined('BX_CRON_FILTER'))
+    setParam('sys_cron_success_time', time());
 
 // run agents (schedulers)
 if (BxDolAi::getInstance())

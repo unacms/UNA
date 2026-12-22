@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Group/context browse visibility & API decoding for private, closed, secret, and
@@ -105,10 +107,10 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
      * fixture account + profile when the optional `user` test account is not installed.
      * @return array{account_id: int, profile_id: int}
      */
-    protected function bxSwitchToRegularUser(): array
+    protected function bxSwitchToRegularUser(bool $bCreate = false): array
     {
         $oAccount = BxDolAccount::getInstance($this->bxTestEmail('user'), true);
-        if ($oAccount) {
+        if (!$bCreate && $oAccount) {
             $this->bxLoginAsUser();
             $this->bxClearCaches();
             return [
@@ -336,6 +338,37 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
             if (isset($aItem['id']))
                 $aMap[(int)$aItem['id']] = $aItem;
         return $aMap;
+    }
+
+    // getPageAPI defines BX_API_PAGE for the rest of the process.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testGuestMembersEndOnTheOnlyPage(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('bx_persons module is not installed.');
+
+        $iOwner = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Guest members', BX_DOL_PG_ALL, time());
+        $aMember = $this->bxSwitchToRegularUser(true);
+        $this->addFan($aMember['profile_id'], $aGroup['profile_id']);
+        $this->addFan($aGroup['profile_id'], $aMember['profile_id']);
+        $this->bxSwitchToGuest();
+
+        $_GET = ['api' => 1, 'i' => 'group-fans', 'profile_id' => $aGroup['profile_id'], 'params' => ['group-fans']];
+        $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+        unset($GLOBALS['bxDolClasses']['bx_groups'], $GLOBALS['bxDolClasses']['BxGroupsModule']);
+        BxDolService::cleanMemoryCache();
+        $aPage = BxDolPage::getObjectInstance('bx_groups_fans')->getPageAPI();
+        $aList = [];
+        foreach ($aPage['elements'] as $aCell)
+            foreach ($aCell as $aBlock)
+                if (($aBlock['source'] ?? '') === 'bx_groups:browse_members')
+                    $aList = $aBlock['content'][0]['data'] ?? [];
+
+        $this->assertTrue($aList['guest_first_page'] ?? false);
+        $this->assertCount(1, $aList['data']);
+        $this->assertFalse($aList['has_more'] ?? null);
     }
 
     public function testGuestBrowseHidesPrivateAndShowsClosedNormally(): void

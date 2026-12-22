@@ -12,6 +12,9 @@ import Loading from 'app/ui/atoms/loading'
 import { Icon } from 'app/ui/atoms/icon'
 import { useTranslation } from 'react-i18next';
 import { useFormField } from 'app/lib/form/use-form-field';
+import { Platform } from 'react-native';
+
+const isWeb = Platform.OS === 'web';
 
 function suggestionId(item, index) {
     const id = item?.id ?? item?.value ?? item?.profile_id
@@ -161,6 +164,20 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
         onSave(state.selectedUsers, !isSingle);
     };
 
+    const saveOnReturn = () => {
+        if (state.selectedUsers.length > 0) void onSaveInt();
+    };
+    // Web: act on keyup and stop it there, or the parent Form's window keyup listener submits the
+    // whole form (on keydown the modal would close before the keyup).
+    const saveOnReturnProps = isWeb
+        ? {
+            onKeyUp: (event) => {
+                event.stopPropagation();
+                if (event.key === 'Enter' && !event.nativeEvent?.isComposing) saveOnReturn();
+            },
+        }
+        : { onSubmitEditing: saveOnReturn };
+
     return <View className="px-1">
         <ScrollView keyboardDismissMode="none" keyboardShouldPersistTaps="handled" className="w-full overflow-visible min-h-64" >
             <Row className="text-center w-full flex-wrap gap-1 pb-4">
@@ -174,6 +191,8 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
                     onChangeText={onChangeText}
                     role="textbox"
                     autoFocus={autoFocus}
+                    returnKeyType="done"
+                    {...saveOnReturnProps}
                 />
                 {instant && !isSingle ? null : <NeoButton style="borderedProminent" controlSize="large" image="Check" accessibilityLabel={t('Save')} disabled={state.selectedUsers.length == 0} onPress={() => onSaveInt()} />}
             </Row>

@@ -5,6 +5,8 @@ import { fetcher } from 'app/lib/fetcher';
 const useDaemon = (url: string | null | undefined, isLoadOnInit = false, isActive = true, pollingInterval = 60000) => {
     const [daemonData, setDaemonData] = useState<any>(null);
     const [error, setError] = useState<unknown>(null);
+    // When the request behind daemonData was sent.
+    const [requestedAt, setRequestedAt] = useState<number | null>(null);
     const timeoutId = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -14,8 +16,10 @@ const useDaemon = (url: string | null | undefined, isLoadOnInit = false, isActiv
 
         const fetchData = async () => {
             try {
+                const startedAt = Date.now();
                 const sResponse = await fetcher(url!);
                 if (!cancelled) {
+                    setRequestedAt(startedAt);
                     setDaemonData(sResponse.data);
                 }
             } catch (e) {
@@ -47,7 +51,7 @@ const useDaemon = (url: string | null | undefined, isLoadOnInit = false, isActiv
         setDaemonData(null);
     }, [url]);
 
-    return { daemonData, error, daemonUrl: url };
+    return { daemonData, error, daemonUrl: url, requestedAt };
 };
 
 export default useDaemon;

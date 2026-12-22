@@ -16,6 +16,11 @@ class BxPostsGuestLayoutTest extends BxPostsTestCase
                 return $this->_getGuestPostRole($aBlock);
             }
 
+            public function prepares($aCells)
+            {
+                return $this->_canPrepareGuestPost($aCells);
+            }
+
             public function supportsLayout($aObject, $aSection = [])
             {
                 $this->_aObjectOwn = array_intersect_key($aObject, self::SECTION_DEFAULTS);
@@ -50,6 +55,17 @@ class BxPostsGuestLayoutTest extends BxPostsTestCase
                 $this->assertSame('', $oPage->role([$sKey => $mixedValue] + $aBlock), $sKey);
             }
         }
+    }
+
+    public function testOnlyPrepareRenderedDefaultBlocks(): void
+    {
+        $oPage = $this->page();
+        $aCells = [1 => ['trail'], 2 => ['byline', 'article', ''], 3 => ['details', '']];
+        $this->assertTrue($oPage->prepares($aCells));
+        $this->assertTrue($oPage->prepares([3 => ['context', 'details', '']] + $aCells));
+        foreach ([[1 => []], [1 => ['trail', '']], [2 => ['article']], [2 => ['', 'byline', 'article']],
+                  [2 => ['byline', '']], [3 => []], [3 => ['', 'details']], [3 => ['context']]] as $aCustom)
+            $this->assertFalse($oPage->prepares($aCustom + $aCells));
     }
 
     public function testCustomLayoutAndPageCoverArePreserved(): void

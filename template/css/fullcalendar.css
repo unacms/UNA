@@ -1,3 +1,8 @@
+/* Reserve FullCalendar's default month grid while the script is loading. */
+[data-bx-calendar]:empty {
+    aspect-ratio: var(--bx-calendar-aspect-ratio, 1.35);
+}
+
 .fc-header-toolbar{
     display: flex;
     flex-direction: column;

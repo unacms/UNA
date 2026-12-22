@@ -40,14 +40,14 @@ class BxAclGridLevels extends BxTemplGrid
 
     protected function _getCellPeriod($mixedValue, $sKey, $aField, $aRow)
     {
-        if(!$this->_bIsApi) {
+        if(!$this->_bIsApi || $this->_bAgRows) {
             if((int)$mixedValue == 0)
                 $mixedValue = _t('_bx_acl_txt_lifetime');
             else
                 $mixedValue = _t('_bx_acl_txt_n_unit', $mixedValue, _t($this->_aPeriodUnits[$aRow['period_unit']]));
         }
         else
-            $mixedValue = ['period' => $mixedValue, 'unit' => $aRow['period_unit']];
+            $mixedValue = ['type' => 'period', 'period' => $mixedValue, 'unit' => $aRow['period_unit']];
 
     	return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
@@ -56,14 +56,14 @@ class BxAclGridLevels extends BxTemplGrid
     {
         $aCurrency = $this->_oModule->_oConfig->getCurrency();
 
-        if(!$this->_bIsApi) {
+        if(!$this->_bIsApi || $this->_bAgRows) {
             if((float)$mixedValue != 0)
                 $mixedValue = _t('_bx_acl_grid_column_price_value', html_entity_decode($aCurrency['sign']), $mixedValue);
             else 
                 $mixedValue = _t('_bx_acl_txt_free');
         }
         else
-            $mixedValue = ['value' => $mixedValue, 'currency' => $aCurrency['code']];
+            $mixedValue = ['type' => 'price', 'value' => $mixedValue, 'currency' => $aCurrency['code']];
 
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }

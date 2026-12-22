@@ -86,6 +86,16 @@ export function clearCachedConductorState(layoutName: string, url: string) {
     keysByUrl.delete(normalized)
 }
 
+/** Drop the list snapshots of these pages (`normalize` maps a url to the form `urls` use). */
+export function clearCachedConductorStatesByUrls(urls: Set<string>, normalize: (url: string) => string) {
+    if (!urls.size) return
+    for (const [url, keys] of [...keysByUrl]) {
+        if (!urls.has(normalize(url))) continue
+        for (const key of keys) conductorCache.delete(key)
+        keysByUrl.delete(url)
+    }
+}
+
 let notificationsConductorStale = false
 
 export function markNotificationsConductorStale() {

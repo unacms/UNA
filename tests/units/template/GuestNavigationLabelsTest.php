@@ -74,4 +74,13 @@ class GuestNavigationLabelsTest extends BxDolTestCase
         $this->assertSame(_t('_sys_txt_access_denied_guest_page'), $aPrompt['text']);
         $this->assertSame(['/login', '/create-account'], array_column($aPrompt['buttons'], 'link'));
     }
+
+    public function testGuestHeadingOnlyUsesStaticTranslatedPageTitles(): void
+    {
+        $aPrompt = BxBasePage::getGuestPageAccessAPI('_sys_page_title_about');
+        $this->assertSame(_t('_sys_page_title_about'), $aPrompt['page_heading']);
+        $this->assertSame(_t('_sys_acl_state_unauthenticated_title'), $aPrompt['title']);
+        foreach (['Private title', '_unknown_guest_heading_key', '_sys_page_title_with_site', '{title}'] as $sKey)
+            $this->assertArrayNotHasKey('page_heading', BxBasePage::getGuestPageAccessAPI($sKey));
+    }
 }
