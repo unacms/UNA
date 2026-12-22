@@ -64,6 +64,22 @@ class BxGitHubApi extends BxDol
         return true;
     }
 
+    // Only an authenticated 204 confirms a star. Never request write access or follow redirects with a token.
+    public function hasStarredUna($sToken)
+    {
+        $iStatus = 0;
+        bx_file_get_contents('https://api.github.com/user/starred/unacms/UNA', [], 'get', [
+            'Accept: application/vnd.github+json',
+            'Authorization: Bearer ' . $sToken
+        ], $iStatus, [], 2, [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2
+        ]);
+
+        return $iStatus === 204;
+    }
+
     public function getRepositories($sUsername)
     {
         $aRepositories = [];

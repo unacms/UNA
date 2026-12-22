@@ -101,6 +101,19 @@ class BxGitHubDb extends BxDolModuleDb
         return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
     }
 
+    // An app authorization belongs to a profile. Don't guess which account to use if several are connected.
+    public function getSingleAccessToken($iProfileId)
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_AUTHORIZATIONS'];
+        $aTokens = $this->getColumn("SELECT `access_token` FROM `" . $sTable . "` WHERE `profile_id` = :profile
+            AND (`at_expires_in` = 0 OR `changed` + `at_expires_in` > :now) LIMIT 2", [
+            'profile' => (int)$iProfileId,
+            'now' => time()
+        ]);
+
+        return count($aTokens) == 1 ? $aTokens[0] : false;
+    }
+
     public function getAuthorization($iProfileId, $iAppId)
     {
         $aAuthorization = $this->getAuthorizations([

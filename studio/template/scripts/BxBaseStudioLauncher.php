@@ -92,6 +92,7 @@ class BxBaseStudioLauncher extends BxDolStudioLauncher
             'js_code' => $this->getPageJsCode(),
             'includes' => $sIncludes,
             'items' => $sResult,
+            'release' => $this->getReleaseAnnouncement(),
             'empty' => _t('_adm_txt_launcher_search_empty'),
             'edit_title' => _t('_sys_menu_item_title_sa_edit'),
             'edit_done' => _t('_sys_done'),
@@ -109,6 +110,28 @@ class BxBaseStudioLauncher extends BxDolStudioLauncher
         
         $oTemplate->addInjection('injection_body_style', 'text', ' bx-std-page-launcher');
         return $sResult;
+    }
+
+    protected function getReleaseAnnouncement()
+    {
+        $sVersion = bx_get_ver();
+        if(!isAdmin() || !getLoggedId() || !$sVersion || BxDolTours::getInstance()->isSeen($this->getReleaseKey($sVersion)))
+            return '';
+
+        $aSystem = BxDolModuleQuery::getInstance()->getModuleByName('system');
+        $sTitle = !empty($aSystem['updated']) ? '_adm_txt_launcher_release_updated' : '_adm_txt_launcher_release_installed';
+        // A development site can have an unpublished database version from a package trial.
+        $sNotes = 'https://github.com/unacms/UNA/releases';
+        if($sVersion === BX_DOL_VERSION)
+            $sNotes .= '/tag/' . rawurlencode($sVersion);
+
+        return BxDolStudioTemplate::getInstance()->parseHtmlByName('launcher_release.html', [
+            'title' => htmlspecialchars(_t($sTitle, get_mb_replace('/-/u', "\u{2011}", $sVersion))),
+            'version' => htmlspecialchars($sVersion),
+            'notes' => $sNotes,
+            'mark' => BX_DOL_URL_ROOT . 'template/images/mark-generic.svg',
+            'mark_dark' => BX_DOL_URL_ROOT . 'template/images/mark-dark-generic.svg',
+        ]);
     }
 
     public function getPopupBrowser($sType = '')

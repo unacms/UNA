@@ -2696,6 +2696,12 @@
 	<string name="_adm_txt_confirm_cancel"><![CDATA[Отменить]]></string>
 	<string name="_adm_txt_confirm_ok"><![CDATA[OK]]></string>
 	<string name="_adm_txt_launcher_apps"><![CDATA[Приложения]]></string>
+	<string name="_adm_txt_launcher_release_dismiss"><![CDATA[Скрыть для этой версии]]></string>
+	<string name="_adm_txt_launcher_release_installed"><![CDATA[Добро пожаловать в UNA CMS {0}]]></string>
+	<string name="_adm_txt_launcher_release_notes"><![CDATA[Описание выпуска]]></string>
+	<string name="_adm_txt_launcher_release_star"><![CDATA[Поставить звезду на GitHub]]></string>
+	<string name="_adm_txt_launcher_release_tip"><![CDATA[Чтобы получать уведомления о новых версиях на GitHub, выберите Watch → Custom → Releases.]]></string>
+	<string name="_adm_txt_launcher_release_updated"><![CDATA[Установлено обновление UNA CMS {0}]]></string>
 	<string name="_adm_txt_launcher_search_empty"><![CDATA[Ничего не найдено]]></string>
 	<string name="_adm_txt_launcher_search_matches"><![CDATA[Найдено приложений: {0}]]></string>
 	<string name="_adm_txt_launcher_search_matches_one"><![CDATA[Найдено 1 приложение]]></string>

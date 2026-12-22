@@ -2724,6 +2724,12 @@
 	<string name="_adm_txt_confirm_cancel"><![CDATA[Cancel]]></string>
 	<string name="_adm_txt_confirm_ok"><![CDATA[OK]]></string>
 	<string name="_adm_txt_launcher_apps"><![CDATA[Apps]]></string>
+	<string name="_adm_txt_launcher_release_dismiss"><![CDATA[Dismiss for this version]]></string>
+	<string name="_adm_txt_launcher_release_installed"><![CDATA[Welcome to UNA CMS {0}]]></string>
+	<string name="_adm_txt_launcher_release_notes"><![CDATA[Release notes]]></string>
+	<string name="_adm_txt_launcher_release_star"><![CDATA[Star on GitHub]]></string>
+	<string name="_adm_txt_launcher_release_tip"><![CDATA[To get release notifications on GitHub, choose Watch → Custom → Releases.]]></string>
+	<string name="_adm_txt_launcher_release_updated"><![CDATA[Updated to UNA CMS {0}]]></string>
 	<string name="_adm_txt_launcher_search_empty"><![CDATA[No apps match]]></string>
 	<string name="_adm_txt_launcher_search_matches"><![CDATA[{0} apps match]]></string>
 	<string name="_adm_txt_launcher_search_matches_one"><![CDATA[1 app matches]]></string>

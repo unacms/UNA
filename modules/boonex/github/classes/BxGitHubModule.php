@@ -231,6 +231,19 @@ class BxGitHubModule extends BxBaseModGeneralModule
     /*
      * COMMON METHODS
      */
+    public function hasStarredUna()
+    {
+        $oProfile = BxDolProfile::getInstance();
+        if(!isAdmin() || !$oProfile || $oProfile->getAccountId() != getLoggedId())
+            return false;
+
+        $sToken = $this->_oConfig->isAuthorizeByApp()
+            ? $this->_oDb->getSingleAccessToken($oProfile->id())
+            : $this->getAccessToken($oProfile->id());
+
+        return $sToken && $this->_oApi->hasStarredUna($sToken);
+    }
+
     public function getObjectApi()
     {
         bx_import('Api', $this->_aModule);
