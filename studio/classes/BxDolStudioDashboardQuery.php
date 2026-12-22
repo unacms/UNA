@@ -80,8 +80,9 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     {
         bx_import('BxDolAcl');
 
-        $aTypes = array_column(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE]), 'name');
-        $sWhereType = !empty($aTypes) ? "`tp`.`type` IN (" . $this->implode_escape($aTypes) . ")" : "`tp`.`type` <> 'system'";
+        // Enabled apps only, like the Users block above it: a disabled app's profiles stay active but are not shown.
+        $aTypes = array_column(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE, 'active' => 1]), 'name');
+        $sWhereType = !empty($aTypes) ? "`tp`.`type` IN (" . $this->implode_escape($aTypes) . ")" : "1 = 0";
 
         return "SELECT `tp`.`id`, `tp`.`account_id`, COALESCE(`tm`.`IDLevel`, " . (int)MEMBERSHIP_ID_STANDARD . ") AS `level`, COALESCE(UNIX_TIMESTAMP(`tm`.`DateStarts`), `ta`.`added`) AS `since`
             FROM `sys_profiles` AS `tp`
