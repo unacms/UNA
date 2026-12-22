@@ -35,7 +35,7 @@ import { resolveHeaderToolbar } from 'app/lib/header-toolbar';
 import { menuViewerKey } from 'app/lib/menu-remember';
 import { resolveHeaderLayout, resolveHeaderMenu, shouldMountNavbar } from 'app/lib/header-layout';
 import { AppSidebarOpenButton } from 'app/ui/molecules/sidebar/app-sidebar';
-import { guestHeaderTitleClass, isPageTitleOn } from 'app/lib/page-cover';
+import { guestHeaderTitleClass, isPageTitleOn, resolveHeaderTitleOverride } from 'app/lib/page-cover';
 import { isEmailConfirmationLocked } from 'app/lib/confirm-email';
 
 const DEFAULT_CONTENT_PINNED_FIXED =
@@ -302,14 +302,12 @@ export function usePageHeaderBase(pageData) {
     // the page it was opened on.
     const titlePage = options.page ?? pageData;
     const hydrated = useHydrated();
-    let titleOverride = options.showTitle;
-    if (titleOverride == null && isOwnHeading) titleOverride = false;
-    if (titleOverride == null && options.title) titleOverride = true;
+    const titleOverride = resolveHeaderTitleOverride(options.showTitle, isOwnHeading, options.title);
     // Match the responsive guest logo on the first paint. Forks with a custom
     // desktop breakpoint keep their measured header.
     const initialGuestHeader = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg';
     const initialTitleClass = initialGuestHeader
-        ? guestHeaderTitleClass(titlePage, titleOverride, pageData?.cover_home)
+        ? guestHeaderTitleClass(titlePage, titleOverride, isHome && pageData?.cover_home)
         : null;
     const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (initialGuestHeader
         ? Boolean(initialTitleClass)
