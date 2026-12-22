@@ -71,7 +71,7 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
 
     #[BxDolApiV2Operation(method: 'POST', path: '/podcasts', id: 'createPodcast', tag: 'podcasts', auth: 'required',
         summary: 'Make a podcast, with episodes in it or empty',
-        description: 'Through the site\'s podcast form. `title` is needed (the form\'s length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer\'s uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context\'s, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can\'t turn comments off. The uploads are audio and video files only (the site\'s own pages take images too).',
+        description: 'Through the site\'s podcast form. `title` is needed (the form\'s length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer\'s uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context\'s, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can\'t turn comments off. The uploads are audio and video files only (the site\'s own pages take images too). `source` is how its episodes are added: `manual` (the default) for `media_ids`, or `external` for a feed, which needs `external_url` (422 when it is not a feed the site may read) and takes no `media_ids`. A podcast of a feed is not shown until a background job has imported its episodes, so its `state` is `processing` until then.',
         body: 'NewPodcast', responses: [201 => 'Podcast', 403 => null, 415 => null, 422 => null])]
     public function createPodcast(BxDolApiV2Request $oReq)
     {
@@ -86,6 +86,11 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
         if ($sTitle === '')
             throw BxDolApiV2Problem::validation([['field' => 'title', 'code' => 'required', 'message' => 'A podcast needs a title']]);
 
+        $sSource = $this->_source($aBody['source'] ?? null);
+        $sUrl = $this->_feedUrl($aBody['external_url'] ?? null);
+        // the module's form checks that the URL is a feed this site may read
+        $this->_checkSource($sSource, $sUrl, !empty($aBody['media_ids']));
+
         $iPrivacy = $this->_newPrivacy($aBody);
         list($aFileIds, $aPost) = $this->_uploads((array)($aBody['media_ids'] ?? []), $iViewerId);
         // the form takes its uploads in their ghosts' order
@@ -98,22 +103,129 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
             $CNF['FIELD_TITLE'] => $sTitle,
             $CNF['FIELD_TEXT'] => $this->_cleanHtml((string)($aBody['text_html'] ?? '')),
             $CNF['FIELD_ALLOW_VIEW_TO'] => $iPrivacy,
+            $CNF['FIELD_SOURCE'] => $sSource,
+            $CNF['FIELD_EXTERNAL_URL'] => $sUrl,
         ] + $aPost, $aPost, [
             $CNF['FIELD_TITLE'] => 'title',
             $CNF['FIELD_TEXT'] => 'text_html',
             $CNF['FIELD_ALLOW_VIEW_TO'] => 'audience',
             $CNF['FIELD_PHOTO'] => 'media_ids',
+            $CNF['FIELD_SOURCE'] => 'source',
+            $CNF['FIELD_EXTERNAL_URL'] => 'external_url',
         ]);
         return BxDolApiV2Response::created($this->_one($aContent, $iViewerId), '/podcasts/' . (int)$aContent[$CNF['FIELD_ID']]);
     }
 
     #[BxDolApiV2Operation(method: 'PATCH', path: '/podcasts/{id}', id: 'updatePodcast', tag: 'podcasts', auth: 'required',
-        summary: 'Change a podcast\'s title, text or audience',
-        description: 'One\'s own, or any for moderators (the module\'s edit check; 403 otherwise). A new audience is its episodes\' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422).',
+        summary: 'Change a podcast\'s title, text, audience or how its episodes are added',
+        description: 'One\'s own, or any for moderators (the module\'s edit check; 403 otherwise). A new audience is its episodes\' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422). `source` `external` with `external_url` makes it a podcast of a feed (422 when the URL is not a feed the site may read): its episodes are imported by a background job and its `state` is `processing` until they are. `source` `manual` takes the feed away, and a podcast that was waiting for its episodes is shown at once.',
         body: 'PodcastChanges', responses: [200 => 'Podcast', 403 => null, 404 => null, 422 => null])]
     public function updatePodcast(BxDolApiV2Request $oReq)
     {
         return $this->_update($oReq);
+    }
+
+    /**
+     * PodcastChanges: what the base takes, and how the episodes are added: `source` (`manual`,
+     * the default, or `external`) with the URL of the feed a podcast of `external` needs. A
+     * podcast that gets another feed is checked here, as the module's form checks the URL it is
+     * submitted with, and its episodes are imported by a background job (the form queues it).
+     */
+    protected function _updateValues($aBody, $aContent)
+    {
+        $aValues = parent::_updateValues($aBody, $aContent);
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $sSourceStored = $this->_storedSource($aContent);
+        $sUrlStored = trim((string)($aContent[$CNF['FIELD_EXTERNAL_URL']] ?? ''));
+
+        $bSourceSent = array_key_exists('source', $aBody) && $aBody['source'] !== null;
+        $bUrlSent = array_key_exists('external_url', $aBody) && $aBody['external_url'] !== null;
+
+        $sSource = $bSourceSent ? $this->_source($aBody['source']) : $sSourceStored;
+        $sUrl = $bUrlSent ? $this->_feedUrl($aBody['external_url']) : $sUrlStored;
+
+        if ($sSource === BxPodcastsConfig::SOURCE_EXTERNAL) {
+            $this->_checkSource($sSource, $sUrl, false);
+            if ($sUrl !== $sUrlStored && $this->_oModule->getImporter()->fetchFeed($sUrl) === false)
+                throw BxDolApiV2Problem::validation([['field' => 'external_url', 'code' => 'not_a_feed', 'message' => 'This URL is not a feed this site may read']]);
+        }
+        else {
+            // its episodes are added here from now on: it has no feed any more
+            $this->_checkSource($sSource, $bUrlSent ? $sUrl : '', false);
+            $sUrl = '';
+        }
+
+        if ($sSource !== $sSourceStored)
+            $aValues[$CNF['FIELD_SOURCE']] = $sSource;
+        if ($sUrl !== $sUrlStored)
+            $aValues[$CNF['FIELD_EXTERNAL_URL']] = $sUrl;
+
+        return $aValues;
+    }
+
+    /**
+     * How the episodes of a podcast are added: `manual` (uploaded here, what a podcast is when
+     * nothing is sent) or `external` (imported from a feed).
+     * @return string
+     */
+    protected function _source($mSource)
+    {
+        if ($mSource === null || $mSource === '')
+            return BxPodcastsConfig::SOURCE_MANUAL;
+
+        if (!is_scalar($mSource) || !in_array((string)$mSource, [BxPodcastsConfig::SOURCE_MANUAL, BxPodcastsConfig::SOURCE_EXTERNAL], true))
+            throw BxDolApiV2Problem::validation([['field' => 'source', 'code' => 'invalid_value', 'message' => 'Use manual or external']]);
+
+        return (string)$mSource;
+    }
+
+    /**
+     * How the episodes of a podcast are added, as it is kept: a value the site does not know is
+     * `manual`, so that reading a podcast never fails on what was stored.
+     * @return string
+     */
+    protected function _storedSource($aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sSource = (string)($aContent[$CNF['FIELD_SOURCE']] ?? '');
+
+        return in_array($sSource, [BxPodcastsConfig::SOURCE_MANUAL, BxPodcastsConfig::SOURCE_EXTERNAL], true) ? $sSource : BxPodcastsConfig::SOURCE_MANUAL;
+    }
+
+    /**
+     * The URL of the feed a podcast's episodes are imported from, as it is kept.
+     * @return string
+     */
+    protected function _feedUrl($mUrl)
+    {
+        if ($mUrl === null)
+            return '';
+
+        if (!is_scalar($mUrl))
+            throw BxDolApiV2Problem::validation([['field' => 'external_url', 'code' => 'invalid_value', 'message' => 'Send the URL of the feed as a string']]);
+
+        $sUrl = trim((string)$mUrl);
+        if (get_mb_len($sUrl) > 255)
+            throw BxDolApiV2Problem::validation([['field' => 'external_url', 'code' => 'too_long', 'message' => 'Up to 255 characters']]);
+
+        return $sUrl;
+    }
+
+    /**
+     * A podcast of a feed has its episodes imported from it: it needs the feed's URL and takes
+     * no uploads; a podcast whose episodes are added here has no feed.
+     */
+    protected function _checkSource($sSource, $sUrl, $bHasMedia)
+    {
+        if ($sSource === BxPodcastsConfig::SOURCE_EXTERNAL) {
+            if ($sUrl === '')
+                throw BxDolApiV2Problem::validation([['field' => 'external_url', 'code' => 'required', 'message' => 'A podcast whose episodes come from a feed needs the URL of the feed']]);
+            if ($bHasMedia)
+                throw BxDolApiV2Problem::validation([['field' => 'media_ids', 'code' => 'not_allowed', 'message' => 'The episodes of a podcast of a feed are imported from it']]);
+        }
+        else if ($sUrl !== '')
+            throw BxDolApiV2Problem::validation([['field' => 'external_url', 'code' => 'not_allowed', 'message' => 'A podcast whose episodes are added here has no feed: send source external with it']]);
     }
 
     #[BxDolApiV2Operation(method: 'DELETE', path: '/podcasts/{id}', id: 'deletePodcast', tag: 'podcasts', auth: 'required',
@@ -376,6 +488,7 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
         $iAuthorId = (int)$aContent[$CNF['FIELD_AUTHOR']];
         $iPrivacy = (int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']];
         $sHtml = (string)$aContent[$CNF['FIELD_TEXT']];
+        $sUrl = trim((string)($aContent[$CNF['FIELD_EXTERNAL_URL']] ?? ''));
 
         // a single answer reads its own (a list's are primed)
         if (!array_key_exists($iId, $this->_aPreviews))
@@ -395,6 +508,8 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
             'id' => BxDolApiV2Map::id($iId),
             'module' => $this->_oModule->getName(),
             'title' => trim((string)$aContent[$CNF['FIELD_TITLE']]),
+            'source' => $this->_storedSource($aContent),
+            'external_url' => $sUrl !== '' ? $sUrl : null,
             'excerpt' => BxDolApiV2Map::text($sHtml, $iChars > 0 ? $iChars : self::SUMMARY_LENGTH),
             'text_html' => $this->_bFull ? $sHtml : null,
             'preview' => $aPreview,
@@ -513,6 +628,8 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
         $aIdOrNull = ['oneOf' => [$aId, ['type' => 'null']]];
         $aCount = ['type' => 'integer', 'minimum' => 0];
         $aMedia = ['type' => 'array', 'maxItems' => self::MAX_MEDIA, 'items' => $aId];
+        // the values as they are stored, not the config's constants: this is called without the module's classes
+        $aSource = ['type' => 'string', 'enum' => ['manual', 'external']];
 
         return BxBaseModFilesApiV2::fileSchemas() + [
             'PodcastStats' => [
@@ -528,11 +645,13 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
             'Podcast' => [
                 'type' => 'object',
                 'description' => 'A podcast, with its `module`, `content_id` and `url`. Its comments and reactions are those of the Item `content_id`; its episodes are GET /podcasts/{id}/episodes.',
-                'required' => ['id', 'module', 'title', 'excerpt', 'text_html', 'preview', 'author', 'audience', 'context_id', 'state', 'moderation', 'links', 'comments_enabled', 'featured', 'stats', 'content_id', 'url', 'viewer', 'published_at', 'created_at', 'updated_at'],
+                'required' => ['id', 'module', 'title', 'source', 'external_url', 'excerpt', 'text_html', 'preview', 'author', 'audience', 'context_id', 'state', 'moderation', 'links', 'comments_enabled', 'featured', 'stats', 'content_id', 'url', 'viewer', 'published_at', 'created_at', 'updated_at'],
                 'properties' => [
                     'id' => $aId,
                     'module' => ['type' => 'string', 'description' => 'The UNA module (v2 only)', 'example' => 'bx_podcasts'],
                     'title' => ['type' => 'string'],
+                    'source' => $aSource + ['description' => 'How its episodes are added: `manual` for uploads made here, `external` for a feed'],
+                    'external_url' => ['type' => ['string', 'null'], 'format' => 'uri', 'description' => 'The feed its episodes are imported from when `source` is `external`; null otherwise'],
                     'excerpt' => ['type' => 'string', 'description' => 'The start of its text, as plain text'],
                     'text_html' => ['type' => ['string', 'null'], 'description' => 'Its text as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers; null in lists'],
                     'preview' => ['type' => 'array', 'maxItems' => self::PREVIEW, 'items' => ['$ref' => '#/components/schemas/Media'], 'description' => 'The media of its first episodes, in its order; the first is its cover. Copies only, the originals for their owner'],
@@ -598,6 +717,8 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
                     'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255],
                     'text_html' => ['type' => ['string', 'null'], 'maxLength' => 50000, 'description' => 'User HTML the site filters, or plain text (each line a paragraph)'],
                     'media_ids' => $aMedia + ['description' => 'Uploads of purpose `podcast` (POST /uploads): audio or video files, its episodes, each titled with its file name'],
+                    'source' => $aSource + ['default' => 'manual', 'description' => 'How its episodes are added: `manual` for `media_ids`, `external` for a feed, which needs `external_url` and takes no `media_ids`'],
+                    'external_url' => ['type' => ['string', 'null'], 'maxLength' => 255, 'format' => 'uri', 'description' => 'The RSS feed a podcast of `source` `external` gets its episodes from: 422 when it is not a feed the site may read, and when `source` is not `external`'],
                     'audience' => ['type' => 'string', 'enum' => ['public', 'members', 'friends', 'private'], 'default' => 'public', 'description' => 'Its episodes\' too'],
                     'context_id' => ['oneOf' => [$aId, ['type' => 'null']], 'description' => 'A group (or other context) to put it in; not with `audience`'],
                     'comments_enabled' => ['type' => 'boolean', 'default' => true, 'description' => 'false is 422: the site can\'t turn comments off'],
@@ -612,6 +733,8 @@ class BxPodcastsApiV2 extends BxBaseModTextApiV2
                     'text_html' => ['type' => ['string', 'null'], 'maxLength' => 50000, 'description' => 'Replaces the whole text: user HTML the site filters, or plain text (each line a paragraph)'],
                     'audience' => ['oneOf' => [['type' => 'string', 'enum' => ['public', 'members', 'friends', 'private']], ['type' => 'null']], 'description' => 'Not for one in a context (422)'],
                     'comments_enabled' => ['type' => ['boolean', 'null'], 'description' => 'false is 422: the site can\'t turn comments off'],
+                    'source' => ['oneOf' => [$aSource, ['type' => 'null']], 'description' => 'How its episodes are added from now on: `manual` takes the feed away, `external` needs `external_url`'],
+                    'external_url' => ['type' => ['string', 'null'], 'maxLength' => 255, 'format' => 'uri', 'description' => 'The RSS feed of a podcast of `source` `external`, whose episodes are imported by a background job when it is a new one: 422 when it is not a feed the site may read, and when `source` is not `external`'],
                 ],
             ],
             'AddEpisodes' => [

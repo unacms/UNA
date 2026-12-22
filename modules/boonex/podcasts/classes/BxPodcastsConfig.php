@@ -11,6 +11,15 @@
 
 class BxPodcastsConfig extends BxBaseModTextConfig
 {
+    // how the episodes of a podcast are added
+    const SOURCE_MANUAL = 'manual';
+    const SOURCE_EXTERNAL = 'external';
+
+    // the status of a podcast whose episodes come from a feed: it is shown to the viewers once they are all imported
+    const STATUS_ACTIVE = 'active';
+    const STATUS_AWAITING = 'awaiting';
+    const STATUS_FAILED = 'failed';
+
     function __construct($aModule)
     {
         parent::__construct($aModule);
@@ -55,6 +64,8 @@ class BxPodcastsConfig extends BxBaseModTextConfig
             'FIELD_LOCATION' => 'location',
             'FIELD_LOCATION_PREFIX' => 'location',
             'FIELD_LABELS' => 'labels',
+            'FIELD_SOURCE' => 'source',
+            'FIELD_EXTERNAL_URL' => 'external_url',
             'FIELDS_WITH_KEYWORDS' => 'auto', // can be 'auto', array of fields or comma separated string of field names, works only when OBJECT_METATAGS is specified
             'FIELDS_DELAYED_PROCESSING' => 'pictures', // can be array of fields or comma separated string of field names
 
@@ -176,8 +187,8 @@ class BxPodcastsConfig extends BxBaseModTextConfig
                 'processing' => array (
                     'name' => 'bx_podcasts-processing',
                     'map' => array (
-                        'awaiting' => array('msg' => '_bx_podcasts_txt_processing_awaiting', 'type' => BX_INFORMER_ALERT),
-                        'failed' => array('msg' => '_bx_podcasts_txt_processing_failed', 'type' => BX_INFORMER_ERROR)
+                        'awaiting' => array('msg' => '_bx_podcasts_txt_import_awaiting', 'type' => BX_INFORMER_ALERT),
+                        'failed' => array('msg' => '_bx_podcasts_txt_import_failed', 'type' => BX_INFORMER_ERROR)
                     ),
                 ),
             ),
@@ -223,12 +234,14 @@ class BxPodcastsConfig extends BxBaseModTextConfig
 
         $this->_aJsClasses = array(
         	'main' => 'BxPodcastsMain',
-        	'manage_tools' => 'BxPodcastsManageTools'
+        	'manage_tools' => 'BxPodcastsManageTools',
+            'entry_form' => 'BxPodcastsEntryForm'
         );
 
         $this->_aJsObjects = array(
         	'main' => 'oBxPodcastsMain',
-        	'manage_tools' => 'oBxPodcastsManageTools'
+        	'manage_tools' => 'oBxPodcastsManageTools',
+            'entry_form' => 'oBxPodcastsEntryForm'
         );
 
         $this->_aGridObjects = array(

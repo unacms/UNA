@@ -25,7 +25,12 @@
     <string name="_bx_podcasts_form_entry_display_view"><![CDATA[Просмотреть подкаст]]></string>
     <string name="_bx_podcasts_form_entry_input_author"><![CDATA[Автор]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_do_submit"><![CDATA[Опубликовать]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_external_url"><![CDATA[URL RSS-ленты]]></string>
     <string name="_bx_podcasts_form_entry_input_do_submit"><![CDATA[Опубликовать]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url"><![CDATA[URL RSS-ленты]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_err"><![CDATA[Не удалось прочитать RSS-ленту. Проверьте URL.]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_err_empty"><![CDATA[Укажите URL RSS-ленты.]]></string>
+    <string name="_bx_podcasts_form_entry_input_external_url_info"><![CDATA[RSS-лента подкаста, размещённого на Acast, Spreaker, Riverside, Buzzsprout, Libsyn или Spotify for Creators (Anchor), либо на любом другом хостинге подкастов, который даёт RSS-ленту. Эпизоды из ленты добавляются в подкаст автоматически — по мере появления новых.]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_podcasts_form_entry_input_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_podcasts_form_entry_input_title_err"><![CDATA[Заголовок обязателен, мин. 3 макс. 160.]]></string>
@@ -37,11 +42,17 @@
     <string name="_bx_podcasts_form_entry_input_delete_confirm_error"><![CDATA[Отметьте флажок, если действительно хотите удалить этот подкаст]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_pictures"><![CDATA[Эпизоды]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_privacy"><![CDATA[Приватность]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_source"><![CDATA[Источник эпизодов]]></string>
     <string name="_bx_podcasts_form_entry_input_pictures"><![CDATA[Эпизоды]]></string>
     <string name="_bx_podcasts_form_entry_input_privacy"><![CDATA[Приватность]]></string>
+    <string name="_bx_podcasts_form_entry_input_source"><![CDATA[Источник эпизодов]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_external"><![CDATA[Импортировать из RSS-ленты]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_info"><![CDATA[Загрузите эпизоды сюда или импортируйте их из внешней RSS-ленты.]]></string>
+    <string name="_bx_podcasts_form_entry_input_source_manual"><![CDATA[Загрузить эпизоды сюда]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_allow_view_to"><![CDATA[Видимость]]></string>
     <string name="_bx_podcasts_form_entry_input_allow_view_to"><![CDATA[Видимость]]></string>
     <string name="_bx_podcasts_form_entry_input_allow_view_favorite_list"><![CDATA[Видимость]]></string>
+    <string name="_bx_podcasts_form_entry_file_text"><![CDATA[Описание]]></string>
     <string name="_bx_podcasts_form_entry_file_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_date_added"><![CDATA[Создано]]></string>
     <string name="_bx_podcasts_form_entry_input_date_added"><![CDATA[Создано]]></string>
@@ -57,6 +68,7 @@
     <string name="_bx_podcasts_form_media_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено]]></string>
     <string name="_bx_podcasts_form_media_input_delete_confirm_error"><![CDATA[Отметьте флажок, если действительно хотите удалить этот эпизод]]></string>
     <string name="_bx_podcasts_form_media_input_sys_title"><![CDATA[Заголовок]]></string>
+    <string name="_bx_podcasts_form_media_input_text"><![CDATA[Описание]]></string>
     <string name="_bx_podcasts_form_media_input_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_podcasts_form_media_input_sys_content_id"><![CDATA[Подкаст]]></string>
     <string name="_bx_podcasts_form_media_input_content_id"><![CDATA[Подкаст]]></string>
@@ -321,6 +333,8 @@
     <string name="_bx_podcasts_txt_msg_status_hidden"><![CDATA[Данный подкаст был скрыт.]]></string>
     <string name="_bx_podcasts_txt_msg_status_pending"><![CDATA[Данный подкаст ожидает утверждения.]]></string>
     <string name="_bx_podcasts_txt_err_cannot_perform_action"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>
+    <string name="_bx_podcasts_txt_import_awaiting"><![CDATA[Подкаст будет опубликован, как только его эпизоды будут импортированы из фида.]]></string>
+    <string name="_bx_podcasts_txt_import_failed"><![CDATA[Подкаст не опубликован, потому что не удалось прочитать его фид. Отредактируйте подкаст, чтобы исправить ссылку на фид.]]></string>
     <string name="_bx_podcasts_type_episodic"><![CDATA[Эпизодический]]></string>
     <string name="_bx_podcasts_type_serial"><![CDATA[Сериальный]]></string>
     <string name="_bx_podcasts_uploader_html5_default_message"><![CDATA[Перетащите сюда видео или аудио файлы для загрузки]]></string>
@@ -368,6 +382,7 @@
     <string name="_bx_podcasts_form_entry_input_link"><![CDATA[Сайт]]></string>
 
     <string name="_bx_podcasts_form_media_input_sys_season"><![CDATA[Сезон]]></string>
+    <string name="_bx_podcasts_form_media_input_sys_text"><![CDATA[Описание]]></string>
     <string name="_bx_podcasts_form_media_input_season"><![CDATA[Номер сезона]]></string>
     <string name="_bx_podcasts_form_media_input_sys_episode"><![CDATA[Эпизод]]></string>
     <string name="_bx_podcasts_form_media_input_episode"><![CDATA[Номер эпизода]]></string>

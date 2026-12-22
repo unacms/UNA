@@ -145,6 +145,40 @@ class ApiV2PodcastsTest extends ApiV2TestCase
         $this->assertSame(404, $this->http('GET', 'podcasts/' . $aPodcast['id'], $aAuth)['status']);
     }
 
+    public function testHowTheEpisodesOfAPodcastAreAdded(): void
+    {
+        list($iViewer, $sToken) = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aJson = $aAuth + ['Content-Type' => 'application/json'];
+        $aError = fn($a) => [$a['status'], $a['json']['errors'][0]['field'] ?? null];
+
+        // a podcast whose episodes are added here has no feed
+        $aPodcast = $this->makePodcast($aAuth, 'ApiV2Test source', ['First.mp3']);
+        $this->assertSchema('Podcast', $aPodcast);
+        $this->assertSame(['manual', null], [$aPodcast['source'], $aPodcast['external_url']]);
+
+        // a podcast of a feed needs the feed's URL and takes no uploads
+        $this->assertSame([422, 'external_url'], $aError($this->http('POST', 'podcasts', $aJson, json_encode(['title' => 'ApiV2Test feed', 'source' => 'external']))));
+        $this->assertSame([422, 'external_url'], $aError($this->http('POST', 'podcasts', $aJson, json_encode(['title' => 'ApiV2Test feed', 'external_url' => 'https://example.com/feed.xml']))));
+        $this->assertSame([422, 'source'], $aError($this->http('POST', 'podcasts', $aJson, json_encode(['title' => 'ApiV2Test feed', 'source' => 'rss']))));
+        $sEpisode = $this->uploadEpisode($aAuth, 'Feed.mp3');
+        $this->assertSame([422, 'media_ids'], $aError($this->http('POST', 'podcasts', $aJson, json_encode(['title' => 'ApiV2Test feed', 'source' => 'external', 'external_url' => 'https://example.com/feed.xml', 'media_ids' => [$sEpisode]]))));
+        $this->http('DELETE', 'uploads/' . $sEpisode, $aAuth);
+        // the module's form refuses a URL that is not a feed this site may read
+        $this->assertSame([422, 'external_url'], $aError($this->http('POST', 'podcasts', $aJson, json_encode(['title' => 'ApiV2Test feed', 'source' => 'external', 'external_url' => 'https://example.invalid/feed.xml']))));
+
+        // an edit takes them too: a feed needs its URL, and a podcast whose episodes are added here has none
+        $sPath = 'podcasts/' . $aPodcast['id'];
+        $this->assertSame([422, 'external_url'], $aError($this->http('PATCH', $sPath, $aJson, json_encode(['source' => 'external']))));
+        $this->assertSame([422, 'external_url'], $aError($this->http('PATCH', $sPath, $aJson, json_encode(['external_url' => 'https://example.com/feed.xml']))));
+        $this->assertSame([422, 'external_url'], $aError($this->http('PATCH', $sPath, $aJson, json_encode(['source' => 'external', 'external_url' => 'https://example.invalid/feed.xml']))));
+        $a = $this->http('PATCH', $sPath, $aJson, json_encode(['source' => 'manual']));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('Podcast', $a['json']);
+        $this->assertSame(['manual', null], [$a['json']['source'], $a['json']['external_url']]);
+    }
+
     public function testAPrivatePodcastKeepsItsEpisodes(): void
     {
         list($iViewer, $sToken) = $this->userToken();
