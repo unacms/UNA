@@ -96,6 +96,10 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
      */ 
     public function isMimeTypeSupported($sMimeType)
     {
+        if (empty($sMimeType) || !is_string($sMimeType)) {
+            return false;
+        }
+
         $sMimeType = strtolower($sMimeType);
         switch ($sMimeType) {
             case 'image/gif':
