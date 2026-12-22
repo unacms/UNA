@@ -21,7 +21,7 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
     /** Menus whose guest links the sitemap lists. */
     public const MENUS = ['sys_site', 'sys_site_visitor', 'sys_homepage', 'sys_footer'];
 
-    /** At most this many entries of one module, newest first. */
+    /** At most this many entries of one module, newest first, unless the hidden option sys_sitemap_limit_module (Developer) sets another number. */
     public const LIMIT_MODULE = 1000;
 
     /** A sitemap file may list 50,000 links at most. */
@@ -176,6 +176,15 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * How many entries of one module the sitemap lists: the sys_sitemap_limit_module option, else LIMIT_MODULE; never more than a file holds.
+     */
+    public function getLimitModule()
+    {
+        $iLimit = (int)getParam('sys_sitemap_limit_module');
+        return $iLimit > 0 ? min($iLimit, self::LIMIT_TOTAL) : self::LIMIT_MODULE;
+    }
+
+    /**
      * Public entries of one content module.
      * @param string $sModule module name
      * @return array of ['loc' => absolute URL, 'lastmod' => unix time or 0]
@@ -199,7 +208,7 @@ class BxDolSitemap extends BxDolFactory implements iBxDolSingleton
             'field_status' => $CNF['FIELD_STATUS'] ?? '',
             'field_status_admin' => $CNF['FIELD_STATUS_ADMIN'] ?? '',
             'profile_type' => $oModule instanceof BxBaseModProfileModule ? $sModule : '',
-            'limit' => self::LIMIT_MODULE,
+            'limit' => $this->getLimitModule(),
         ];
 
         $oCf = BxDolContentFilter::getInstance();
