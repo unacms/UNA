@@ -15,6 +15,7 @@
 class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
 {
     protected $_sUnitClassShowCase;
+    protected $_bGalleryPhotoChecked = false;
     
     function __construct(&$oConfig, &$oDb)
     {
@@ -85,10 +86,33 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         ]);
 
         // a gallery's card is the apps' card (unit_content_card.css; NEO: UnitContentCard)
-        if($sTemplateName == 'unit_gallery.html')
+        if($sTemplateName == 'unit_gallery.html') {
             $this->addCss('unit_content_card.css');
+            $this->_resolveGalleryPhoto($aTemplateVars, $aData);
+        }
 
         return $this->parseHtmlByName($sTemplateName, $aTemplateVars);
+    }
+
+    /** Check one selected photo per module, after privacy checks and template overrides. */
+    protected function _resolveGalleryPhoto(&$aVars, $aData)
+    {
+        if ($this->_bGalleryPhotoChecked || empty($aVars['bx_if:thumb']['condition']) || empty($aVars['bx_if:thumb']['content']['gallery_url']))
+            return;
+
+        $this->_bGalleryPhotoChecked = true;
+        $aConfig = &$this->_oConfig->CNF;
+        $sField = $aConfig['FIELD_THUMB'] ?? '';
+        if (!$sField || empty($aData[$sField]) || empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']) || bx_is_api() || !bx_is_mobile() || isLogged())
+            return;
+
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        if (!($oGallery instanceof BxDolTranscoderImage))
+            return;
+
+        $sUrl = $oGallery->getReadyMobileImageUrl($aData[$sField], $aVars['bx_if:thumb']['content']['gallery_url']);
+        if ($sUrl)
+            $aVars['bx_if:thumb']['content']['gallery_url'] = $sUrl;
     }
 
     function entryAttachments ($aData, $aParams = array())
