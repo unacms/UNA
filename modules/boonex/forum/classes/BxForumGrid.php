@@ -103,6 +103,12 @@ class BxForumGrid extends BxBaseModGeneralGrid
             if(!$aParams['ajax_paginate']) {
                 list($sPageLink, $aPageParams) = bx_get_base_url_inline();
 
+                // An async block is rendered while serving the block's own URL (?dynamic=tab&pageBlock=N&_q=...&_r=...),
+                // so those markers would be baked into every pager link and following one would ask for the fragment
+                // instead of the page. They identify the request, not the page, so strip them the same way
+                // BxDolPaginate::_getRequestPageUrl() does for a JavaScript-driven pager.
+                unset($aPageParams['dynamic'], $aPageParams['pageBlock'], $aPageParams['_q'], $aPageParams['_r']);
+
                 $aPageParams[$this->_aOptions['paginate_get_start']] = '{start}';
                 $this->_aOptions['paginate_url'] = BxDolPermalinks::getInstance()->permalink(bx_append_url_params($sPageLink, $aPageParams, true, ['{start}']));
             }
