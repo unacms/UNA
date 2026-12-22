@@ -45,6 +45,10 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $sList = self::read('modules/boonex/artificer/data/template/bx_timeline/menu_custom_ver.html');
         $this->assertStringContainsString('bx-stl-mil-wo-gaps rounded-xl group', $sList);
         $this->assertStringNotContainsString('rounded-full', $sList);
+        $sMenuCss = self::read('modules/boonex/artificer/data/template/system/css/menu.css');
+        $this->assertMatchesRegularExpression('/\.sys-action\.bx-report,[^{]*\.bx-report-element-holder\s*\{[^}]*width: 100%;/', $sMenuCss);
+        $sLabel = self::read('template/report_do_report_label.html');
+        $this->assertSame(2, substr_count($sLabel, '__menu_class__'));
 
         foreach ([
             'modules/boonex/artificer/data/template/bx_timeline/menu_custom_item_ver.html',
