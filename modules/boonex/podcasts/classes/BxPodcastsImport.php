@@ -18,6 +18,7 @@ class BxPodcastsImport
 {
     const FEED_TIMEOUT = 30; // seconds to wait for the feed itself
     const DOWNLOAD_ATTEMPTS = 2; // how many times a file of a feed is downloaded when its transfer was cut
+    const DOWNLOAD_RETRY_MAX_TIME = 30; // seconds: only a transfer that failed this fast is tried again, a hung one is not
     const PROBE_TIMEOUT = 20; // seconds to wait for the first bytes of a file that was not downloaded
     const EXTERNAL_ID_LENGTH = 255;
 
@@ -209,28 +210,41 @@ class BxPodcastsImport
      */
     protected function _storeFile($oStorage, $sUrl, $sType, $iProfileId, $iContentId, $sTitle = '')
     {
-        if (!bx_remote_url_is_allowed($sUrl))
+        if (!bx_remote_url_is_allowed($sUrl)) {
+            bx_log('bx_podcasts_import', 'Cannot store ' . $sUrl . ': this site may not read the URL', BX_LOG_ERR);
             return false;
+        }
 
         $sExt = $this->_getExt($sUrl, $sType);
-        if ($sExt === '')
+        if ($sExt === '') {
+            bx_log('bx_podcasts_import', 'Cannot store ' . $sUrl . ': the type of the file is not one this site stores (' . $sType . ')', BX_LOG_ERR);
             return false;
+        }
 
         $sTmpFile = $this->_getTmpFileName($sUrl, $sTitle, $sExt);
-        if ($sTmpFile === false)
+        if ($sTmpFile === false) {
+            bx_log('bx_podcasts_import', 'Cannot store ' . $sUrl . ': the temporary directory ' . BX_DIRECTORY_PATH_TMP . ' takes no new folder', BX_LOG_ERR);
             return false;
+        }
 
         $sHttpCode = 0;
         $bSaved = false;
         $iSize = 0;
+        $iSeconds = 0;
 
         // a transfer that was cut is tried again: the server may have dropped the connection
         for ($iAttempt = 1; $iAttempt <= self::DOWNLOAD_ATTEMPTS; $iAttempt++) {
+            $iStarted = microtime(true);
             $sHttpCode = 0;
             $bSaved = true === bx_file_get_contents($sUrl, [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT, [], false, $sTmpFile);
             $iSize = $bSaved && file_exists($sTmpFile) ? (int)filesize($sTmpFile) : 0;
+            $iSeconds = (int)round(microtime(true) - $iStarted);
 
             if ($bSaved && $iSize > 0 && (int)$sHttpCode >= 200 && (int)$sHttpCode < 300)
+                break;
+
+            // a transfer that hung is not tried again: it would keep the cron busy twice as long
+            if ($iSeconds > self::DOWNLOAD_RETRY_MAX_TIME)
                 break;
         }
 
@@ -262,7 +276,7 @@ class BxPodcastsImport
                     . '; php ' . PHP_VERSION . ', curl ' . (function_exists('curl_version') ? curl_version()['version'] : 'none') . ')';
             }
 
-            bx_log('bx_podcasts_import', 'Cannot store ' . $sUrl . ' (http ' . (int)$sHttpCode . ', ' . $iSize . ' bytes, ' . $sExt . '): ' . $sReason . $sDetails, BX_LOG_ERR);
+            bx_log('bx_podcasts_import', 'Cannot store ' . $sUrl . ' (http ' . (int)$sHttpCode . ', ' . $iSize . ' bytes, ' . $sExt . '): ' . $sReason . ', ' . $iSeconds . ' s' . $sDetails, BX_LOG_ERR);
         }
 
         if (!@unlink($sTmpFile)) {

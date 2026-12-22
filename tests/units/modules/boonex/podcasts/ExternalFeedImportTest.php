@@ -252,7 +252,9 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
 
         // a transfer that was cut is tried again, and the log says what the server sends and what the tmp dir allows
         $this->assertStringContainsString('const DOWNLOAD_ATTEMPTS = 2;', $sImport);
+        $this->assertStringContainsString('const DOWNLOAD_RETRY_MAX_TIME = 30;', $sImport);
         $this->assertStringContainsString("'0-1023'", $sImport);
         $this->assertStringContainsString('Cannot remove the temporary file', $sImport);
+        $this->assertStringContainsString('this site may not read the URL', $sImport);
     }
 }
