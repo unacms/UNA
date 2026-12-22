@@ -425,7 +425,7 @@ class BxBaseCmtsServices extends BxDol
             'entry_url' => $sEntryUrl,
             'entry_caption' => $sEntryCaption,
             'entry_summary' => $sEntrySummary,
-            'subentry_sample' => $CNF['T']['txt_sample_comment_single'] ?? 'a comment',
+            'subentry_sample' => $CNF['T']['txt_sample_comment_single'],
             'subentry_url' => $oComment->getItemUrl($iCommentId, '{bx_url_root}'),
             'subentry_url_api' => $oComment->getItemUrlApi($iCommentId, '{bx_url_root}'),
             'subentry_summary' => $oComment->getViewText($iCommentId),
