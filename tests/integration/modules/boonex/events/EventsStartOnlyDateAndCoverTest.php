@@ -52,6 +52,11 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $iEvent = $this->createStartOnlyEvent($oModule, $iAuthor);
         $iProfile = BxDolProfile::getInstanceByContentAndType($iEvent, 'bx_events')->id();
         $oConnection = BxDolConnection::getObjectInstance($oModule->_oConfig->CNF['OBJECT_CONNECTIONS']);
+        // The cover button owns the connection object even when there is no followers counter yet.
+        $oFollow = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
+        $this->assertStringContainsString('"sContentType":' . json_encode(BX_CONNECTIONS_CONTENT_TYPE_INITIATORS), $oFollow->getElement($iProfile, $iMember));
+        $this->assertStringContainsString('"sContentType":' . json_encode(BX_CONNECTIONS_CONTENT_TYPE_CONTENT), $oFollow->getElement($iProfile, $iMember, ['content_type' => BX_CONNECTIONS_CONTENT_TYPE_CONTENT]));
+
         $_POST['out'] = 'eval';
         $_POST['params'] = 'uniq_id=&dynamic_mode=1';
         foreach (['actionAdd', 'actionRemove'] as $sMethod) {
