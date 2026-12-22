@@ -25,8 +25,8 @@ function BxDolConnection(oOptions)
 }
 
 BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfirm) {
-    var $this = this;
-    var oData = this._getDefaultParams();
+    const $this = this;
+    const oData = this._getDefaultParams();
     oData['act'] = sAction;
     oData['out'] = 'eval';
 
@@ -34,10 +34,10 @@ BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfir
         iContentId = this._iContentId;
 
     const current = document.getElementById(this._aHtmlIds.main + iContentId);
-    if (current && current.closest('.bx-base-pofile-card-meta'))
+    if (current?.closest('.bx-base-pofile-card-meta'))
         oData.card = 1;
 
-    var fPerform = function() {
+    const fPerform = function() {
         bx_loading_btn(oLink, 1);
 
         $.post(
@@ -140,8 +140,7 @@ BxDolConnection.prototype.toggleConnectPopup = function(oLink, iContentId) {
 };
 
 BxDolConnection.prototype.toggleByPopup = function(oLink) {
-    var $this = this;
-    var oData = this._getDefaultParams();
+    const oData = this._getDefaultParams();
     oData['act'] = 'GetConnected';
     oData['fmt'] = 'html';
 
@@ -152,8 +151,8 @@ BxDolConnection.prototype.toggleByPopup = function(oLink) {
 };
 
 BxDolConnection.prototype.getUsers = function(oLink, iStart, iPerPage) {
-    var $this = this;
-    var oData = this._getDefaultParams();
+    const $this = this;
+    const oData = this._getDefaultParams();
     oData['act'] = 'GetUsers';
     oData['start'] = iStart;
     oData['per_page'] = iPerPage;
@@ -188,12 +187,12 @@ BxDolConnection.prototype._loadingInButton = function(e, bShow) {
 };
 
 BxDolConnection.prototype._loadingInPopup = function(e, bShow) {
-    var oParent = $(e).length ? $(e).parents('.bx-popup-content:first') : $('body'); 
+    const oParent = $(e).length ? $(e).parents('.bx-popup-content:first') : $('body');
     bx_loading(oParent, bShow);
 };
 
 BxDolConnection.prototype._getDefaultParams = function() {
-    var oDate = new Date();
+    const oDate = new Date();
     return {
         obj: this._sSystem,
         id: this._iContentId,
