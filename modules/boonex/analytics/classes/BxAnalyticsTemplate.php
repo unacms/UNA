@@ -517,6 +517,10 @@ class BxAnalyticsTemplate extends BxBaseModGeneralTemplate
             'bots' => $this->_getTableHtml($aData['bots'], $oFilter),
             'pages_title' => $aData['pages']['caption'],
             'pages' => $this->_getTableHtml($aData['pages'], $oFilter),
+            'pages_notes' => $this->_getNotesHtml(array_filter([
+                !empty($aData['pages']['other']) ? _t('_bx_analytics_txt_bot_pages_other', $this->formatValue('number', $aData['pages']['other'])) : '',
+                !empty($aData['pages']['retention']) ? _t('_bx_analytics_txt_bot_pages_retention', $aData['pages']['retention']) : '',
+            ])),
         ]);
     }
 

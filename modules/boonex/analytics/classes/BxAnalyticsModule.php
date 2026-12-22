@@ -1254,8 +1254,6 @@ class BxAnalyticsModule extends BxDolModule
         // yesterday's salt is still needed to continue visits that crossed midnight
         $this->_oDb->deleteSaltsBefore(gmdate('Y-m-d', time() - 86400));
 
-        $iBefore = time() - 86400 * $this->_oConfig->getRetentionDays();
-        $this->_oDb->deleteBotsBefore(gmdate('Y-m-d', $iBefore));
         $iDeadline = time() + $CNF['PRUNING_SECONDS'];
 
         $iDeleted = 0;
@@ -1264,6 +1262,8 @@ class BxAnalyticsModule extends BxDolModule
                 $iBatch = $this->_oDb->$sMethod($iTime, $CNF['PRUNING_BATCH']);
                 $iDeleted += $iBatch;
             } while($iBatch >= $CNF['PRUNING_BATCH'] && time() < $iDeadline);
+
+        $iDeleted += $this->compactBotPages(time(), time() + $CNF['COMPACTION_SECONDS']);
 
         $this->pruneReportCache(time());
 
@@ -1284,8 +1284,9 @@ class BxAnalyticsModule extends BxDolModule
     /**
      * What pruning deletes and from when: a BxAnalyticsDb delete method => the time before
      * which its rows go. Vitals have a shorter retention of their own (a row per sampled
-     * page view), never longer than the rest. Rate limit counters are kept for 2 hours.
-     * Error groups that go on happening keep their sample stack as long as the rest.
+     * page view), never longer than the rest, and so do pages bots request. Rate limit
+     * counters are kept for 2 hours. Error groups that go on happening keep their sample
+     * stack as long as the rest. Bot rows are per UTC day: a day goes once all of it is past.
      *
      * The run's time limit is shared, in this order: the small tables that grow fastest
      * come first, so a backlog of events (after the retention was lowered) can't leave the
@@ -1300,13 +1301,61 @@ class BxAnalyticsModule extends BxDolModule
         return [
             // the collector's rate limit counters: the last full hour and the running one
             'deleteLimitsBefore' => (int)$iNow - 7200,
+            'deleteBotPagesBefore' => (int)$iNow - 86400 * $this->_oConfig->getBotPagesRetentionDays(),
             'deleteVitalsBefore' => (int)$iNow - 86400 * $this->_oConfig->getVitalsRetentionDays(),
             'deleteErrorHitsBefore' => $iBefore,
             'deleteErrorGroupsBefore' => $iBefore,
             'clearErrorStacksBefore' => $iBefore,
+            'deleteBotDaysBefore' => $iBefore,
             'deleteEventsBefore' => $iBefore,
             'deleteSessionsBefore' => $iBefore,
         ];
+    }
+
+    /**
+     * Keep the BOT_PAGES_PER_DAY busiest pages of every past UTC day and bot category, and add
+     * the hits of the rest to the day's "other pages" row. Goes day by day from the one after
+     * the last compacted (the hidden option OPTION_BOT_PAGES_COMPACTED), which moves on only
+     * once a day is done, so a large backlog takes several runs and no run reads it all again.
+     * Today is left alone: it is still being written.
+     *
+     * @param int $iNow the time it runs at
+     * @param int $iDeadline the time it stops at, a day half done goes on in the next run
+     * @return int pages deleted
+     */
+    public function compactBotPages($iNow, $iDeadline)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $sToday = gmdate('Y-m-d', (int)$iNow);
+        $sCompacted = (string)getParam($CNF['OPTION_BOT_PAGES_COMPACTED']);
+        $iKeep = (int)$CNF['BOT_PAGES_PER_DAY'];
+
+        $iDeleted = 0;
+        while(($sDay = $this->_oDb->getBotPagesNextDay($sCompacted, $sToday)) !== false) {
+            foreach($this->_oDb->getBotPagesDayCounts($sDay) as $sCategory => $iPages) {
+                if((int)$iPages <= $iKeep)
+                    continue;
+
+                $aThreshold = $this->_oDb->getBotPagesThreshold($sDay, $sCategory, $iKeep);
+                if($aThreshold === false)
+                    continue;
+
+                do {
+                    $iBatch = $this->_oDb->compactBotPages($sDay, $sCategory, $aThreshold, $CNF['PRUNING_BATCH']);
+                    $iDeleted += $iBatch;
+                    if($iBatch >= $CNF['PRUNING_BATCH'] && time() >= $iDeadline)
+                        return $iDeleted;
+                } while($iBatch >= $CNF['PRUNING_BATCH']);
+            }
+
+            $sCompacted = $sDay;
+            setParam($CNF['OPTION_BOT_PAGES_COMPACTED'], $sCompacted);
+            if(time() >= $iDeadline)
+                break;
+        }
+
+        return $iDeleted;
     }
 
     /**

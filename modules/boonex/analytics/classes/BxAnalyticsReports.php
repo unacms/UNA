@@ -899,6 +899,11 @@ class BxAnalyticsReports
                 'values' => ['hits' => (int)$aPage['hits']],
             ];
 
+        // pages may not be recorded, and may be kept for a shorter time than the totals
+        $bPagesTracked = $this->_oConfig->isTrackBotPages();
+        $iPagesDays = $this->_oConfig->getBotPagesRetentionDays();
+        $bPagesPruned = $bPagesTracked && $aBotDays['from'] < gmdate('Y-m-d', (int)$aFilter['now'] - 86400 * $iPagesDays);
+
         return [
             'tab' => $sTab,
             'tabs' => $this->_getTabs(array_flip(array_keys($aCategories)), $sTab, '_bx_analytics_tab_bots_'),
@@ -932,7 +937,9 @@ class BxAnalyticsReports
                     ['key' => 'hits', 'type' => 'number', 'title' => _t('_bx_analytics_metric_bot_hits')],
                 ],
                 'rows' => $aPagesRows,
-                'empty' => _t('_bx_analytics_txt_no_bots'),
+                'empty' => _t($bPagesTracked ? '_bx_analytics_txt_no_bots' : '_bx_analytics_txt_bot_pages_off'),
+                'other' => $this->_oDb->getBotPagesOther($aFilter, $aIn),
+                'retention' => $bPagesPruned ? $iPagesDays : 0,
             ],
         ];
     }
