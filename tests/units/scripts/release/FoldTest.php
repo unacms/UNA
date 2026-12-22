@@ -731,6 +731,36 @@ class FoldTest extends TestCase
         return $o;
     }
 
+    public function testReferenceKeyResolvesAcrossDifferentSiteIds(): void
+    {
+        $sLabel = 'system/system.sql';
+        $sTable = 'sys_recommendation_criteria';
+        $aSchema = [$sTable => $this->_table([
+            'object_id' => $this->_col('int'),
+            'name' => $this->_col('varchar(64)'),
+            'weight' => $this->_col('float'),
+        ], ['criterion' => ['NON_UNIQUE' => '0', 'cols' => 'object_id,name']])];
+        $o = $this->_fold($aSchema, $aSchema);
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $this->_set($o, '_oPdo', $oPdo);
+        $aKey = ['name' => 'sys_friends'];
+        $this->_set($o, '_aIds', [
+            'old' => ['sys_objects_recommendation' => [3 => $aKey]],
+            'new' => ['sys_objects_recommendation' => [8 => $aKey]],
+        ]);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
+        $this->_set($o, '_aEffects', [
+            'old' => [$sLabel => [$sTable => [[], [['object_id' => '3', 'name' => 'shared', 'weight' => '1']]]]],
+            'new' => [$sLabel => [$sTable => [[], [['object_id' => '8', 'name' => 'shared', 'weight' => '2']]]]],
+        ]);
+
+        $aSql = self::_statements($o->rows($sLabel, 'install'), 'install');
+        $this->assertCount(1, $aSql);
+        $this->assertStringContainsString("UPDATE `sys_recommendation_criteria` SET `weight` = '2'", $aSql[0]);
+        $this->assertStringContainsString("FROM `sys_objects_recommendation` WHERE `name` = 'sys_friends'", $aSql[0]);
+    }
+
     public function testRc5KeepsFontAwesomeNamesOnExistingMenus(): void
     {
         $sLabel = 'persons/enable.sql';

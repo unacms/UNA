@@ -522,7 +522,7 @@ unit tests in `tests/units/scripts/release/FoldTest.php`.
   baseline keeps the id and refers to it as a number; a row above it is found by its key.
 - A `sys_options` value that differs by a few seconds (`sys_transcoder_unsigned_before`, which is
   `UNIX_TIMESTAMP()`) is the two runs at different times, no error. A row of a module that the previous
-  release didn't have (it is not in the old database, so its migrations run nowhere) is expected too.
+  release didn't have is expected too, since its migrations run on the new schema only.
 - A line for a table outside `Fold::SITE_TABLES` is not found this way. Add the table to the list when
   a release changes its defaults the same way.
 
