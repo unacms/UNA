@@ -77,19 +77,35 @@ BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfir
     	fPerform();
 };
 
+// dolPopup moves an opened dropdown to the document root and keeps it on close.
+// Discard only dropdowns whose triggers are about to be replaced.
+BxDolConnection.prototype._removeDetachedPopups = function(root) {
+    if (!root)
+        return;
+
+    $('body > [id^="bx-conn-do-popup-"]').filter(function() {
+        const trigger = $(this).data('bx-connection-trigger');
+        return trigger && root.contains(trigger);
+    }).remove();
+};
+
 BxDolConnection.prototype.onConnect = function(oData) {
     if (oData.card_meta) {
         const current = document.getElementById(this._aHtmlIds.main + this._iContentId);
         const meta = current?.closest('.bx-base-pofile-card-meta .bx-base-general-unit-meta');
         if (meta) {
             // The card renderer supplies fresh JS bindings and the correct primary button.
+            this._removeDetachedPopups(meta);
             $(meta).html(oData.card_meta).bxProcessHtml();
             return;
         }
     }
 
-    if(oData.data != 'undefined')
-        $('#' + this._aHtmlIds['main'] + this._iContentId).replaceWith(oData.data).bxProcessHtml();
+    const primary = document.getElementById(this._aHtmlIds.main + this._iContentId);
+    if (primary && typeof oData.data === 'string') {
+        this._removeDetachedPopups(primary);
+        $(primary).replaceWith(oData.data).bxProcessHtml();
+    }
 
     // A connection may change other controls for the same profile. Keep the page and any drafts in place.
     if (!Array.isArray(oData.related_controls) || !document.getElementById(this._aHtmlIds.main + this._iContentId))
@@ -107,8 +123,10 @@ BxDolConnection.prototype.onConnect = function(oData) {
             continue;
 
         const current = document.getElementById(control.id);
-        if (current)
+        if (current) {
+            this._removeDetachedPopups(current);
             $(current).replaceWith(control);
+        }
     }
 };
 
@@ -116,7 +134,9 @@ BxDolConnection.prototype.toggleConnectPopup = function(oLink, iContentId) {
     if(!iContentId)
         iContentId = this._iContentId;
 
-    bx_menu_popup_inline('#' + this._aHtmlIds['do_popup'] + iContentId, oLink);
+    const selector = '#' + this._aHtmlIds.do_popup + iContentId;
+    $(selector).data('bx-connection-trigger', $(oLink)[0]);
+    bx_menu_popup_inline(selector, oLink);
 };
 
 BxDolConnection.prototype.toggleByPopup = function(oLink) {
